@@ -11,7 +11,7 @@ Les échanges internes au Scheduler et au noyau doivent réutiliser les interfac
 Le Scheduler dispose de points d'entrée et de sortie pour les données échangées avec les composants. Les messages de contrôle suivent les contrats et mécanismes de communication déjà définis. Les gros volumes sont séparés du contrôle et placés dans des espaces mémoire partagés.
 
 - **Contrôle interne au noyau :** réutiliser le chemin de requête/réponse existant, notamment les demandes corrélées et leurs délais. EventBus reste une surface d'observation lorsqu'il est utilisé comme tel ; il ne devient pas un bus de commandes générique.
-- **État des composants :** `ContextCollector` émet `CONTEXT_REQUEST` par `Scheduler.emit()`. Le Scheduler enregistre un handler de repli dans le Dispatcher ; celui-ci résout la destination dans le Registry, appelle `ComponentProxy.context()` et retourne `{ok, context}` par le `Future` corrélé. Un handler explicite déjà installé est conservé. Seuls les proxies réellement enregistrés sont interrogeables.
+- **État des composants :** chaque composant doit répondre à une demande d'état du Scheduler, en diffusion aux composants concernés ou en adressage ciblé. Le protocole exact de transport et de collecte des réponses reste à raccorder au mécanisme de communication déjà défini ; EventBus reste observation-only.
 - **Échanges de travail par routes :** réutiliser les contrats de commandes, références et trames de routes sous `/dev/shm`, ainsi que les mécanismes existants de notification et de drainage.
 - **Données volumineuses :** la cible retenue est l'utilisation de buffers `memfd`. Leur création, leur partage, leur synchronisation et leur cycle de vie doivent être raccordés aux modules de routes et de contrôle d'accès déjà présents.
 
