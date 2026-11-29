@@ -1,4 +1,6 @@
-# Interface GitHub finale — dépôt `newicody/projects`
+# Modèle cible du board GitHub — dépôt `newicody/projects`
+
+> Ce document décrit la cible fonctionnelle des vues et du cycle de vie des cartes. Il ne prouve pas que toutes les transitions, publications et automatisations sont déjà raccordées. L'état livré est décrit dans `doc/ROADMAP.md` et `doc/architecture/GIT_ARTIFACT_EXCHANGE.md`.
 
 ## Principe
 
@@ -89,7 +91,7 @@ Fields       : Résumé, Avis Copilot, Serveur, Copilot, Dernière mise à jour
 Le résumé serveur et le résumé Copilot restent courts et lisibles sur la
 carte. Le résultat complet est accessible en cliquant sur la carte.
 
-## Vue `Actions serveur`
+## Vue `Recherches`
 
 ```text
 Layout       : Board
@@ -199,7 +201,7 @@ snapshot ProjectV2 query-only
 → workflow_dispatch dans newicody/projects
 ```
 
-Cette phase d'interface n'ajoute encore aucune publication ou mutation GitHub.
+Ce schéma décrit la cible du déclenchement d'exécution ; il ne signifie pas que le parcours complet est actuellement validé. La création d'une Issue et le premier cadrage Copilot restent distincts de la transition vers `En cours`.
 
 ## Vues organisées — 0284-r1-r4
 
@@ -216,7 +218,7 @@ Historique
 Tous
 ```
 
-`Recherches` remplace le nom d'interface `Actions serveur`. La carte principale
+La vue canonique s'appelle `Recherches`. La carte principale
 reste unique : une recherche n'est pas dupliquée pour afficher Copilot.
 
 La vue `Copilot` expose uniquement le dernier état consultatif :
