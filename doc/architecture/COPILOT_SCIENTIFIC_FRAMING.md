@@ -1,58 +1,65 @@
 # Cadrage scientifique initial Copilot–serveur
 
-## Portée
+## But et séquence
 
-Le cadrage initial est un échange borné, distinct de l'admission et de
-l'exécution. Copilot propose l'objectif, le résultat attendu et les exigences scientifiques
-nécessaires au rapport. L'avis initial v2 contient explicitement les
-`scientific_representations`, `data_requirements`, `analysis_requirements`,
-`visualization_requirements`, `evidence_requirements` et `report_outline`, en
-plus des contraintes fournies et critères de réussite. Ces champs expriment les
-besoins proposés, pas des données ou capacités réputées déjà disponibles. Le serveur examine cette
-proposition à partir des informations réellement détenues par les composants
-et renvoie une seule réponse de cohérence. Copilot reformule ensuite la demande
-une seule fois à partir de cette réponse.
+Le cadrage initial est un échange unique, asynchrone, distinct de l'admission
+et de l'exécution :
 
-Il n'existe pas de boucle automatique de clarification. Une proposition
-ultérieure après consultation des résultats Git est une nouvelle itération de
-la recherche, avec filiation et admission normale par le Scheduler.
+1. Copilot propose l'objectif, le résultat attendu et les représentations
+   scientifiques nécessaires au rapport : données, mesures, analyses,
+   visualisations, preuves et plan du rapport.
+2. Le serveur examine une seule fois la cohérence au regard des données,
+   capacités et contraintes qu'il a réellement vérifiées, puis publie une
+   réponse structurée.
+3. Copilot reformule une seule fois la demande en tenant compte de cette
+   réponse et publie l'artefact précis.
 
-## Contrat initial 0293
+Il n'existe pas de boucle automatique de clarification ni de RPC Copilot–serveur.
+Les échanges passent par des artefacts Git versionnés. Une proposition
+ultérieure après consultation des résultats est une nouvelle itération de la
+recherche, liée à son historique et soumise à l'admission normale du Scheduler.
 
-Le contrat `contracts.copilot_scientific_framing` définit trois artefacts
+## Contrats
+
+Le module `contracts.copilot_scientific_framing` définit trois contenus
 corrélés :
 
-1. l'avis initial existant `missipy.github.copilot_advisory.v2` ;
-2. la réponse serveur `missipy.github.server_scientific_framing_response.v1` ;
-3. la demande reformulée `missipy.github.copilot_refined_research_request.v1`.
+- `missipy.github.copilot_advisory.v2` ;
+- `missipy.github.server_scientific_framing_response.v1` ;
+- `missipy.github.copilot_refined_research_request.v1`.
 
-La réponse serveur expose l'état de cohérence, les représentations prises en
-charge ou non, les données disponibles/manquantes, les capacités vérifiées,
-les contraintes, le plan de rapport et la provenance/fraîcheur des informations.
-Elle ne prétend pas disposer d'informations absentes et n'autorise jamais
-l'exécution.
+L'avis initial v2 contient notamment
+`concrete_objective`, `expected_result`, `provided_constraints`,
+`success_criteria`, `scientific_representations`, `data_requirements`,
+`analysis_requirements`, `visualization_requirements`,
+`evidence_requirements` et `report_outline`.
 
-Chaque artefact référence la demande initiale et l'empreinte de l'avis
-précédent. La demande reformulée est liée au digest exact de la réponse serveur.
-Les contenus Copilot restent non fiables et non autoritatifs.
+La réponse serveur distingue cohérence, représentations supportées/non
+supportées, données disponibles/manquantes, capacités vérifiées, contraintes,
+plan de rapport et provenance/fraîcheur. Elle n'autorise jamais l'exécution.
+Chaque artefact référence les précédents et leurs digests. Les contenus
+Copilot restent non fiables et non autoritatifs.
 
-## Frontières
+## Raccordements réellement présents
 
-- Ce contrat est une validation de données, pas un producteur de capacités ni
-  un moteur d'évaluation de cohérence.
-- Il ne crée ni manager, ni orchestrateur, ni queue, ni bus, ni registre.
-- Il n'appelle pas Copilot, GitHub, PostgreSQL, Qdrant ou le Scheduler.
-- La réponse serveur doit être produite par des lecteurs existants autorisés ;
-  toute donnée inconnue ou périmée doit le rester explicitement.
-- La transition ProjectV2 vers `En cours` demeure le déclencheur du cycle
-  d'exécution. Le cadrage initial ne vaut pas admission.
+- Le workflow initial du bundle produit et publie le premier avis Copilot v2
+  dans Git. Ce sous-parcours a été validé en exécution réelle, avec restauration
+  et rejeu idempotent ainsi que commentaire consultatif.
+- `tools/publish_git_exchange_server_response.py` valide une évaluation
+  fournie ou des instantanés fournis, puis publie la réponse serveur. Il ne
+  collecte pas lui-même l'état des composants.
+- `autodoc-copilot-refinement.yml` est présent dans le bundle source et
+  déclenche une reformulation unique sur le push de `server-response.json`.
 
-## État de réalisation
+## Limites
 
-0293 établit le contrat typé et ses validations. Le premier producteur Copilot
-est maintenant étendu pour produire les exigences de représentation scientifique
-et le contrat initial les valide. Le push Git initial existe dans le workflow
-source 0295 ; son installation et son exécution réelle dans `newicody/projects`
-restent à vérifier. Le producteur serveur et le second appel Copilot relèvent des
-étapes ultérieures du même parcours, pas de la finalisation de cette première
-requête.
+Le fournisseur concret d'instantanés des composants, son raccordement au
+traitement serveur vivant et l'appel automatique du publisher restent à
+démontrer. L'installation et la validation en exploitation de la reformulation
+après réponse serveur ne sont pas établies par la validation du premier avis.
+L'option de consommation de la chaîne complète par l'assembleur d'admissibilité
+n'est pas démontrée comme activée dans le parcours vivant `En cours`.
+
+La présence d'un contrat ou d'un workflow ne vaut pas preuve de raccordement.
+La transition ProjectV2 vers `En cours`, les politiques et l'admission du
+Scheduler restent les portes d'entrée vers l'exécution.
