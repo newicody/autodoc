@@ -73,3 +73,17 @@ seule. Il ne déclenche pas de workflow. Un script distinct d'acceptation
 fonctionnelle reste à créer ; il devra vérifier le déclenchement, l'artefact
 Git, sa restauration/reprise et le commentaire, sans conserver dans la
 documentation des numéros ponctuels d'Issue ou de run.
+
+## Synchronisation vérifiée avec le dépôt cible
+
+Lors du dernier contrôle de la branche `master` de `newicody/projects`,
+les cinq formulaires, le workflow initial, les scripts de construction,
+de readiness et de réconciliation, ainsi que `projectv2_views.json` étaient
+identiques à leurs sources.
+
+En revanche, le workflow `autodoc-copilot-refinement.yml` était absent du
+dépôt cible. Plusieurs documents gérés et le manifeste étaient également en
+dérive. Le parcours initial reste donc installé, mais le workflow de
+reformulation n'est pas encore installé. Après synchronisation, relancer
+l'audit `scripts/audit_projects_bundle_drift.py` ; ce relevé ponctuel doit
+être remplacé par le résultat de chaque nouvel audit.
