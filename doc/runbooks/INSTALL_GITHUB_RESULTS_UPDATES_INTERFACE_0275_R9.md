@@ -1,3 +1,9 @@
+> **Archive de procédure — ne pas utiliser comme mode opératoire actuel.**
+> Ce document conserve un état historique et des commandes propres à une étape
+> antérieure. La référence actuelle est `doc/README.md`, la feuille de route
+> `doc/ROADMAP.md` et, pour le bundle GitHub, le guide
+> `templates/github/projects-repository/INSTALLATION.md`.
+>
 # Installer l'interface Résultats / Actualisations — 0275-r9
 
 ## 1. Copier les formulaires
