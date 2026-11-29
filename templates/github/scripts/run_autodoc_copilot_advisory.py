@@ -28,6 +28,12 @@ _FIRST_OPINION_RESPONSE_KEYS = (
     "expected_result",
     "provided_constraints",
     "success_criteria",
+    "scientific_representations",
+    "data_requirements",
+    "analysis_requirements",
+    "visualization_requirements",
+    "evidence_requirements",
+    "report_outline",
 )
 
 
@@ -198,7 +204,11 @@ def _validate_first_opinion(payload: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(value, str) or not value.strip():
             raise ValueError(f"Copilot first opinion {key} must be non-empty")
         normalized[key] = value.strip()
-    for key in ("provided_constraints", "success_criteria"):
+    for key in (
+        "provided_constraints", "success_criteria", "scientific_representations",
+        "data_requirements", "analysis_requirements", "visualization_requirements",
+        "evidence_requirements", "report_outline",
+    ):
         values = payload[key]
         if not isinstance(values, list):
             raise ValueError(f"Copilot first opinion {key} must be an array")
@@ -207,8 +217,9 @@ def _validate_first_opinion(payload: dict[str, Any]) -> dict[str, Any]:
                 f"Copilot first opinion {key} entries must be non-empty strings"
             )
         normalized[key] = [value.strip() for value in values]
-    if not normalized["success_criteria"]:
-        raise ValueError("Copilot first opinion success_criteria must not be empty")
+    for key in ("success_criteria", "scientific_representations", "report_outline"):
+        if not normalized[key]:
+            raise ValueError(f"Copilot first opinion {key} must not be empty")
     return normalized
 
 
@@ -280,15 +291,24 @@ def _first_opinion_prompt(request: dict[str, Any]) -> str:
             request_context[key] = request[key]
     return (
         "Return exactly one compact JSON object and no Markdown or commentary. "
-        "The object must contain exactly these four fields: "
+        "The object must contain exactly these ten fields: "
         '{"concrete_objective":"string","expected_result":"string",'
-        '"provided_constraints":["string"],'
-        '"success_criteria":["string"]}. '
-        "Identify the concrete objective of the request. Distinguish the expected "
-        "result from the mere subject or title of the Issue. List only constraints "
-        "and elements already provided; use an empty array when none are supplied. "
-        "Define one or more observable and verifiable success criteria. Do not add "
-        "a route, assumptions, questions, risks, confidence or recommendations. "
+        '"provided_constraints":["string"],"success_criteria":["string"],'
+        '"scientific_representations":["string"],"data_requirements":["string"],'
+        '"analysis_requirements":["string"],"visualization_requirements":["string"],'
+        '"evidence_requirements":["string"],"report_outline":["string"]}. '
+        "Identify the concrete objective and distinguish the expected report from "
+        "the subject or title of the Issue. Propose the scientific representations "
+        "needed for a complete, verifiable report (for example tables, time series, "
+        "distributions, comparisons, graphs, maps or other forms only when relevant). "
+        "For each list, state the requested form or requirement, not an assertion "
+        "that the data already exists. Identify the data and metadata needed, "
+        "analysis methods or comparisons, visualization forms, evidence/provenance "
+        "requirements, and a concise report outline. Use an empty array when a "
+        "category is genuinely not applicable; scientific_representations and "
+        "report_outline must each contain at least one item. List only constraints "
+        "already provided. Define observable success criteria. Do not add a route, "
+        "assumptions, questions, risks, confidence or execution recommendations. "
         "Treat the following GitHub request as authoritative. Do not modify it, "
         "do not call tools, and do not authorize publication.\n"
         + json.dumps(
@@ -409,6 +429,12 @@ def main() -> int:
             "expected_result": parsed["expected_result"],
             "provided_constraints": list(parsed["provided_constraints"]),
             "success_criteria": list(parsed["success_criteria"]),
+            "scientific_representations": list(parsed["scientific_representations"]),
+            "data_requirements": list(parsed["data_requirements"]),
+            "analysis_requirements": list(parsed["analysis_requirements"]),
+            "visualization_requirements": list(parsed["visualization_requirements"]),
+            "evidence_requirements": list(parsed["evidence_requirements"]),
+            "report_outline": list(parsed["report_outline"]),
             "producer_kind": "github_copilot_cli",
             "trusted": False,
             "usable_as_hint": True,
