@@ -90,13 +90,14 @@ def _publish(repository: str, branch: str, envelope: Mapping[str, Any]) -> tuple
     content = json.dumps(
         dict(envelope), ensure_ascii=False, sort_keys=True, indent=2
     ) + "\n"
+    encoded_content = base64.b64encode(content.encode("utf-8")).decode("ascii")
     write_result = _gh([
         "-X", "PUT",
         "repos/" + repository + "/contents/" + path,
         "-f", "message=autodoc: publish " + str(envelope["role"])
              + " issue " + str(envelope["issue_number"])
              + " cycle " + str(envelope["cycle_ordinal"]),
-        "-f", "content=" + content,
+        "-f", "content=" + encoded_content,
         "-f", "branch=" + branch,
     ])
     readback = _read_remote(repository, branch, path)
