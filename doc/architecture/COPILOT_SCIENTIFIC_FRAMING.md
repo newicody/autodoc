@@ -3,9 +3,12 @@
 ## Portée
 
 Le cadrage initial est un échange borné, distinct de l'admission et de
-l'exécution. Copilot propose l'objectif, le résultat attendu et surtout les
-représentations scientifiques nécessaires au rapport (tableaux, séries,
-visualisations, comparaisons, preuves et structure). Le serveur examine cette
+l'exécution. Copilot propose l'objectif, le résultat attendu et les exigences scientifiques
+nécessaires au rapport. L'avis initial v2 contient explicitement les
+`scientific_representations`, `data_requirements`, `analysis_requirements`,
+`visualization_requirements`, `evidence_requirements` et `report_outline`, en
+plus des contraintes fournies et critères de réussite. Ces champs expriment les
+besoins proposés, pas des données ou capacités réputées déjà disponibles. Le serveur examine cette
 proposition à partir des informations réellement détenues par les composants
 et renvoie une seule réponse de cohérence. Copilot reformule ensuite la demande
 une seule fois à partir de cette réponse.
@@ -46,6 +49,10 @@ Les contenus Copilot restent non fiables et non autoritatifs.
 
 ## État de réalisation
 
-0293 établit le contrat typé et ses validations. Le producteur serveur, le
-second appel Copilot, la persistance append-only et le raccordement au parcours
-d'artefacts restent à intégrer avant de déclarer l'échange opérationnel.
+0293 établit le contrat typé et ses validations. Le premier producteur Copilot
+est maintenant étendu pour produire les exigences de représentation scientifique
+et le contrat initial les valide. Le push Git initial existe dans le workflow
+source 0295 ; son installation et son exécution réelle dans `newicody/projects`
+restent à vérifier. Le producteur serveur et le second appel Copilot relèvent des
+étapes ultérieures du même parcours, pas de la finalisation de cette première
+requête.
