@@ -1,26 +1,33 @@
-.TH MISSIPY 7 "29 novembre 2026" "Autodoc / MissiPy" "Manuel du parcours"
+.TH MISSIPY 7 "29 novembre 2026" "Autodoc / MissiPy" "Manuel technique"
 .SH NOM
-missipy - manuel du parcours fonctionnel Autodoc / MissiPy
+missipy - manuel technique des composants Autodoc / MissiPy
 .SH DESCRIPTION
-Ce manuel décrit le parcours d'une requête, de son entrée dans GitHub jusqu'à son retour dans Git. Il est organisé en chapitres correspondant aux étapes de la
+Ce manuel décrit l'état réel des composants d'Autodoc / MissiPy, organisé selon les étapes de
 .BR doc/ROADMAP.md .
+Chaque chapitre documente les composants concernés, leurs responsabilités, leurs données, leurs interfaces, leurs contrats, leurs communications, leur configuration et leurs limites d'autorité.
 .PP
-Le manuel ne certifie que les étapes explicitement clôturées dans la roadmap. La présence d'un composant ou d'un contrat ne prouve pas à elle seule qu'il est raccordé ou exploitable.
+Le contenu est maintenu avec les modifications du code. Il ne constitue ni un journal des patches ni un récit de l'évolution du projet. Les exemples de parcours servent à expliquer la coopération des composants ; ils ne remplacent pas leur description technique.
+.PP
+Une distinction est faite entre composant prévu, code présent, composant raccordé et fonctionnement validé. La présence d'un module ou d'un script ne suffit pas à prouver le fonctionnement du parcours complet.
 .SH CHAPITRES
 .TP
 .BR missipy-01-github-copilot (7)
-Entrée d'une requête GitHub, cadrage initial Copilot et publication du premier artefact. Chapitre validé sur un run réel.
-.SH INVARIANTS
+GitHub Issues et ProjectV2, workflow initial Copilot, contrats et artefacts d'échange Git, publication, restauration, configuration et réconciliation des vues.
+.SH INVARIANTS D'ARCHITECTURE
 .IP (bu 2
-Le Scheduler est l'unique autorité d'admission et d'orchestration.
+Le Scheduler est l'unique autorité d'admission, de sélection, de priorité et d'orchestration.
 .IP (bu 2
 PostgreSQL est l'autorité durable de l'état métier ; Qdrant est une projection reconstructible.
 .IP (bu 2
 Git et ProjectV2 sont des surfaces d'échange et de consultation, pas des autorités d'exécution.
 .IP (bu 2
 Les mécanismes d'observation ne prennent pas de décision d'orchestration.
+.IP (bu 2
+Les laboratoires et spécialistes sont sollicités sous l'autorité du Scheduler ; ils ne possèdent pas d'orchestrateur parallèle.
+.SH CONFIGURATION ET INSTALLATION
+Les instructions de configuration propres à chaque composant sont données dans son chapitre. Les procédures opératoires détaillées peuvent être conservées dans les guides d'installation référencés par ces chapitres.
 .SH ÉTAT DU MANUEL
-Le chapitre 01 est disponible. Les chapitres suivants seront ajoutés uniquement après validation effective de leur étape respective.
+Seuls les chapitres correspondant à des étapes documentées sont publiés. Un chapitre décrit l'implémentation actuelle et précise explicitement les parties qui restent non raccordées ou non validées.
 .SH VOIR AUSSI
 .BR missipy-01-github-copilot (7),
 .BR ROADMAP.md (5)
