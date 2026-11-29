@@ -17,6 +17,12 @@ def test_initial_envelope_builder_wraps_existing_v2_advisory(tmp_path: Path):
         "expected_result": "Report",
         "provided_constraints": [],
         "success_criteria": ["Evidence"],
+        "scientific_representations": ["Table", "Curve"],
+        "data_requirements": ["Timestamped measurements"],
+        "analysis_requirements": ["Comparison"],
+        "visualization_requirements": ["Time series"],
+        "evidence_requirements": ["Source provenance"],
+        "report_outline": ["Method", "Results", "Limitations"],
         "trusted": False,
         "usable_as_authority": False,
     }
