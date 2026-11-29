@@ -65,8 +65,11 @@ issues.opened dans newicody/projects
 → premier commentaire Copilot publié par newicody/projects
 ```
 
-Ce premier artefact sert à dégrossir la demande, en particulier la forme de
-représentation scientifique nécessaire au rapport attendu. Le serveur doit
+Ce premier artefact sert à dégrossir la demande et doit notamment expliciter
+les représentations scientifiques, les données requises, les analyses, les
+visualisations, les preuves/provenances et le plan du rapport. Ces éléments
+expriment les besoins proposés par Copilot ; ils ne prétendent pas que le serveur
+possède déjà les données ou capacités correspondantes. Le serveur doit
 ensuite fournir une seule réponse structurée de cohérence (données, capacités,
 contraintes, lacunes et représentations réalisables). Copilot reprend cette
 réponse et publie une demande reformulée précise. Cet échange initial ne boucle
@@ -96,7 +99,7 @@ La configuration `projectv2_views.json` décrit les champs et les vues
 `Recherches`, `Résultats`, `Copilot`, `Connaissances serveur`,
 `Boîtes de thèmes`, `Historique` et `Tous`.
 
-Le workflow initial publie l'avis Copilot v2 dans Git via le secret borné
+Le workflow source initial publie l'avis Copilot v2 dans Git via le secret borné
 `AUTODOC_EXCHANGE_GIT_TOKEN`. Le serveur récupère cet artefact, construit une
 réponse à partir de son état vérifié et la pousse dans Git. Le workflow
 `autodoc-copilot-refinement.yml`, déclenché uniquement par le chemin
