@@ -169,7 +169,7 @@ jobs:
           test -n "$AUTODOC_EXCHANGE_GIT_TOKEN"
 
       - name: Build initial Git exchange envelope
-        if: ${{ hashFiles('out/copilot_advisory.json') != '' }}
+        if: ${{ hashFiles('out/copilot_advisory.json') != '' && steps.restore-initial-exchange.outputs.reused != 'true' }}
         env:
           PYTHONPATH: autodoc-runtime/src
         run: |
