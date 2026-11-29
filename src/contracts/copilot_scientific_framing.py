@@ -68,10 +68,20 @@ def validate_initial_advisory(
         "expected_result",
     ):
         _required_text(name, advisory.get(name))
-    for name in ("provided_constraints", "success_criteria"):
+    for name in (
+        "provided_constraints",
+        "success_criteria",
+        "scientific_representations",
+        "data_requirements",
+        "analysis_requirements",
+        "visualization_requirements",
+        "evidence_requirements",
+        "report_outline",
+    ):
         _string_list(name, advisory.get(name))
-    if not _string_list("success_criteria", advisory.get("success_criteria")):
-        raise ScientificFramingContractError("success_criteria must not be empty")
+    for name in ("success_criteria", "scientific_representations", "report_outline"):
+        if not _string_list(name, advisory.get(name)):
+            raise ScientificFramingContractError(f"{name} must not be empty")
     if advisory.get("trusted") is not False:
         raise ScientificFramingContractError("initial advisory must remain untrusted")
     if advisory.get("usable_as_authority") is not False:
