@@ -1,21 +1,22 @@
 # Communication locale et espaces mémoire partagés
 
-## Statut de cette décision
+## Statut et portée
 
-Ce document formalise une orientation d'architecture destinée aux développements futurs. Il ne certifie pas que le transport local, le transfert de descripteurs ou le cycle de vie des espaces mémoire sont déjà implémentés et raccordés dans le runtime courant.
+Ce document décrit les mécanismes déjà définis dans le dépôt et distingue leur état d'implémentation. Il ne transforme pas une proposition de transport en décision obligatoire.
 
-Le périmètre immédiat est volontairement limité à la communication locale nécessaire au contrôle des échanges et au transfert de données volumineuses. D'autres interfaces de communication peuvent exister ou être ajoutées, mais elles ne sont pas à concevoir ni à intégrer dans ce chantier.
+Les échanges internes au Scheduler et au noyau doivent réutiliser les interfaces déjà prévues : demandes/réponses corrélées dans le chemin du noyau, commandes et contrats de routes pour les échanges de travail, notifications et journalisation associées. Ils ne nécessitent pas par principe un socket supplémentaire.
 
 ## Principe
 
-Le Scheduler dispose de points d'entrée et de sortie pour les données échangées avec les composants. Pour les gros volumes, ces points s'appuient sur des espaces mémoire partagés qui servent de tampons (buffers) et évitent de transporter le contenu volumineux dans les messages de contrôle.
+Le Scheduler dispose de points d'entrée et de sortie pour les données échangées avec les composants. Les messages de contrôle suivent les contrats et mécanismes de communication déjà définis. Les gros volumes sont séparés du contrôle et placés dans des espaces mémoire partagés.
 
-Le canal de contrôle et le canal de données sont deux usages complémentaires d'un même dispositif de communication locale :
+- **Contrôle interne au noyau :** réutiliser le chemin de requête/réponse existant, notamment les demandes corrélées et leurs délais. EventBus reste une surface d'observation lorsqu'il est utilisé comme tel ; il ne devient pas un bus de commandes générique.
+- **Échanges de travail par routes :** réutiliser les contrats de commandes, références et trames de routes sous `/dev/shm`, ainsi que les mécanismes existants de notification et de drainage.
+- **Données volumineuses :** la cible retenue est l'utilisation de buffers `memfd`. Leur création, leur partage, leur synchronisation et leur cycle de vie doivent être raccordés aux modules de routes et de contrôle d'accès déjà présents.
 
-- **Contrôle :** sockets locaux `AF_UNIX` de type `SOCK_SEQPACKET`. Ils transportent les demandes, réponses, ordres, références, métadonnées et petites charges utiles.
-- **Données volumineuses :** espaces mémoire adossés à `memfd`. Le descripteur est transmis au destinataire par `SCM_RIGHTS` sur le canal de contrôle ; le contenu est ensuite lu ou écrit dans l'espace mémoire partagé.
+`AF_UNIX / SOCK_SEQPACKET` n'est pas une exigence générale des échanges internes du Scheduler et n'est pas démontré comme transport déjà retenu et raccordé. Il ne pourra être introduit que pour un besoin interprocessus identifié, par exemple si le transfert d'un descripteur `memfd` entre processus nécessite explicitement `SCM_RIGHTS`. Ce choix devra alors être justifié par la composition réelle et ne devra pas remplacer les interfaces internes existantes.
 
-Il n'est pas prévu de maintenir en parallèle un canal gRPC général. Les autres interfaces spécialisées ne sont pas exclues par cette décision ; elles restent simplement hors du périmètre immédiat.
+Aucun canal gRPC général ni bus de communication parallèle n'est introduit par ce document.
 
 ## Rôle des espaces mémoire
 
@@ -41,8 +42,8 @@ Le détail des états de vanne, des transitions, des règles de concurrence, des
 ## Séparation des responsabilités
 
 - **Scheduler :** décide de l'admission, de l'affectation et du moment où les données sont nécessaires ; expose les points d'entrée/sortie logiques du traitement.
-- **Canal local de contrôle :** transporte les messages courts et les descripteurs de mémoire.
-- **Espaces `memfd` :** tamponnent les données volumineuses.
+- **Contrats et interfaces de communication existants :** transportent les demandes, réponses, commandes, références et métadonnées selon le chemin concerné.
+- **Espaces mémoire partagés, cible `memfd` :** tamponnent les données volumineuses ; le mécanisme de remise du descripteur dépend du découpage réel des processus.
 - **Modules de cycle de vie :** créent, attachent, détachent, ferment et libèrent les espaces ; contrôlent les vannes d'accès.
 - **Composants producteurs/consommateurs :** restent propriétaires de leurs données, de leur format et de leur état de fraîcheur.
 - **PostgreSQL :** conserve l'état métier durable et les références durables nécessaires ; un espace mémoire temporaire ne devient pas une autorité durable.
@@ -90,7 +91,7 @@ Les éléments suivants ne sont pas démontrés comme achevés dans le runtime c
 3. Les transitions 'RouteLease' écrivent un état JSON ; elles ne prouvent pas à elles seules que tous les accès concurrents sont bloqués ou révoqués au niveau du transport.
 4. Le chemin Scheduler/ControlProxy historique utilise 'ActiveRouteMaterializer', tandis que 'RouteRuntimeManager' expose le cycle plus récent par générations. Leur raccordement complet dans une seule composition runtime doit être vérifié ; leur coexistence dans le dépôt ne prouve pas qu'ils forment déjà un seul parcours.
 5. Le transport mmap présent est un prototype de fichiers à slots fixes. Le module 'mmap_fixed_slot_route' le décrit comme file-backed et single-process, sans garantie de sûreté interprocessus.
-6. Aucun usage de 'memfd_create', de transmission 'SCM_RIGHTS' ou de socket 'AF_UNIX / SOCK_SEQPACKET' n'a été retrouvé dans les chemins runtime examinés. Le choix memfd décrit plus haut reste donc une cible à implémenter, et non le transport actuellement fourni.
+6. Aucun usage de 'memfd_create' ni de transfert 'SCM_RIGHTS' n'a été retrouvé dans les chemins runtime examinés. Le transport mmap actuel reste donc un prototype à remplacer/raccorder par la cible memfd. Aucun besoin d'un socket 'AF_UNIX / SOCK_SEQPACKET' pour les échanges internes du Scheduler n'est établi ; ce mécanisme ne doit pas être ajouté par défaut.
 
 Dans cette architecture, « ouvrir/fermer une vanne » désigne l'autorisation et le cycle de vie d'une route d'accès. Les opérations existantes de matérialisation et de nettoyage ne doivent pas être présentées comme des appels système Linux 'mount(2)' / 'umount(2)'. Si un montage de namespace ou de système de fichiers est réellement requis ultérieurement, il devra rester sous la responsabilité du module système spécialisé, distinct du Scheduler, de ControlFS et du transport.
 
@@ -146,12 +147,12 @@ Le handler `ControlProxyRouteRuntimeHandler` actuel reçoit une `RouteDispatchFi
 3. Adapter le handler ControlProxy existant pour transformer la demande Scheduler déjà autorisée en enveloppe et décision typées, puis déléguer au chemin de générations canonique.
 4. Définir et raccorder les transitions de drainage/fermeture avec preuve qu'aucun consommateur n'utilise encore la route avant révocation et nettoyage.
 5. Ajouter des tests de composition OpenRC couvrant l'enregistrement, l'ouverture, l'utilisation, le drainage, la fermeture, la reprise après erreur et le nettoyage.
-6. Remplacer ensuite le fichier mmap à slots fixes par les buffers `memfd` et le transfert `SCM_RIGHTS`, sans changer l'autorité Scheduler ni inventer un nouveau bus.
+6. Remplacer ensuite le fichier mmap à slots fixes par les buffers `memfd`, en raccordant leur remise aux consommateurs selon le mécanisme IPC réellement requis par la composition. N'ajouter `SCM_RIGHTS` et un socket Unix que si un transfert de descripteur interprocessus l'exige, sans changer l'autorité Scheduler ni inventer un nouveau bus.
 
 Ce raccordement doit rester dans la composition process-local déjà existante. Il ne nécessite ni nouveau manager global, ni watcher permanent, ni boucle d'orchestration supplémentaire.
 ## Limites et points à valider avant implémentation
 
-L'orientation `AF_UNIX / SOCK_SEQPACKET + memfd / SCM_RIGHTS` est une décision d'architecture, pas une preuve d'implémentation. L'audit et les développements futurs devront vérifier et définir :
+La cible `memfd` est à raccorder ; `AF_UNIX / SOCK_SEQPACKET + SCM_RIGHTS` n'est pas une décision obligatoire pour les échanges internes et reste conditionnel à un besoin de transfert de descripteur entre processus. L'audit et les développements futurs devront vérifier et définir :
 
 - l'existence effective du transport dans le runtime installé et son raccordement aux composants ;
 - les contrats de messages et de métadonnées des buffers ;
