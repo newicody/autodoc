@@ -78,9 +78,12 @@ l'activation de la chaîne complète dans le parcours réel ne sont pas encore
 démontrés. La reformulation Copilot après réponse serveur n'est donc pas
 déclarée validée.
 
-L'installation du bundle reste effectuée selon le guide
-`templates/github/projects-repository/INSTALLATION.md`. Le script dédié
-d'installation idempotente du bundle n'est pas encore présent. Un script
+Deux installateurs indépendants sont présents :
+`tools/install_github_projects_bundle.py` installe les fichiers gérés depuis le
+manifeste avec contrôle des conflits ; `tools/install_github_projectv2.py`
+applique séparément les champs et vues déclarés. Leur présence ne signifie pas
+que le déploiement distant a été exécuté. Les secrets Actions restent une
+configuration distincte. Un script
 d'acceptation fonctionnelle devra également être ajouté pour déclencher un
 test contrôlé et vérifier automatiquement le workflow, l'artefact Git, sa
 reprise et le commentaire. Ces scripts sont des travaux à réaliser, pas des
