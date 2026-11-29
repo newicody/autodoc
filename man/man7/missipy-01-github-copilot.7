@@ -1,0 +1,70 @@
+.TH MISSIPY-01-GITHUB-COPILOT 7 "29 novembre 2026" "Autodoc / MissiPy" "Manuel du parcours"
+.SH NOM
+missipy-01-github-copilot - entrée GitHub, cadrage Copilot et premier artefact
+.SH OBJET
+Ce chapitre décrit le périmètre validé de l'étape 01 du parcours Autodoc / MissiPy : une nouvelle demande de recherche entre dans GitHub, Copilot produit le premier artefact de cadrage et le résultat est publié dans le dépôt Git avec un retour consultable dans l'Issue.
+.PP
+La création d'une Issue et la demande d'exécution sont deux actes distincts. La création déclenche le cadrage initial ; elle n'autorise ni admission ni exécution d'une tâche.
+.SH FLUX
+.nf
+Nouvelle Issue [Recherche]
+    -> workflow GitHub Actions
+    -> artefact initial Copilot
+    -> publication versionnée dans Git
+    -> commentaire consultatif sur l'Issue
+.fi
+.PP
+Le premier artefact décrit l'objectif concret, le résultat attendu, les contraintes, les critères de réussite, les représentations scientifiques, les données, analyses, visualisations, preuves et le plan du rapport.
+.PP
+Le cadrage initial ne constitue pas un dialogue récursif avec le serveur. Le modèle complet prévu ultérieurement est un échange asynchrone d'artefacts Git ; la réponse scientifique du serveur et la reformulation Copilot ne sont pas couvertes par la validation décrite ici.
+.SH DÉCLENCHEUR D'EXÉCUTION
+La transition ProjectV2 vers
+.B En cours
+reste le signal distinct de demande d'exécution, interprété selon l'intention opérateur et le dispatch idempotent. Le dépôt du premier artefact Copilot ne lance pas le Scheduler.
+.SH VALIDATION
+La validation réelle a été effectuée sur l'Issue
+.BR #57
+dans
+.BR newicody/projects .
+.PP
+Le run GitHub Actions
+.BR 46223747294
+(run 25, tentative 2) s'est terminé avec la conclusion
+.BR success .
+Il a restauré l'artefact initial existant, vérifié son enveloppe et son identité, puis reconnu le rejeu comme
+.BR replay-noop :
+aucun écrasement du fichier Git n'a été effectué. Les artefacts de run et le manifeste ont été publiés, et le commentaire consultatif Copilot a été publié puis relu.
+.PP
+Artefact Git vérifié :
+.UR https://github.com/newicody/projects/blob/master/autodoc/exchanges/issues/57/cycles/1/copilot-initial.json
+copilot-initial.json
+.UE .
+Commentaire vérifié :
+.UR https://github.com/newicody/projects/issues/57#issuecomment-7250582266
+commentaire sur l'Issue #57
+.UE .
+.SH GARDE-FOUS
+.IP (bu 2
+L'artefact initial porte
+.B execution_authorized=false .
+.IP (bu 2
+Le rejeu identique est sans effet ; il ne réécrit pas le chemin Git existant.
+.IP (bu 2
+Copilot fournit un avis consultatif, pas une décision d'admission.
+.IP (bu 2
+Aucun traitement métier ni aucune tâche Scheduler n'a été lancé pendant cette validation.
+.SH LIMITES DE LA VALIDATION
+Cette clôture prouve le déclenchement initial, la publication Git, la restauration/reprise idempotente et le retour consultable dans l'Issue. Elle ne prouve pas :
+.IP (bu 2
+la collecte réelle des états des composants par le serveur ;
+.IP (bu 2
+la réponse scientifique du serveur à l'artefact initial ;
+.IP (bu 2
+la reformulation Copilot après cette réponse ;
+.IP (bu 2
+l'admission, l'exécution ou la livraison d'un résultat scientifique par le Scheduler.
+.SH SUITE DU PARCOURS
+L'étape 02 porte sur la communication à la demande et l'état propre des composants. Elle doit être traitée séparément ; ce chapitre ne préjuge pas de son implémentation.
+.SH VOIR AUSSI
+.BR missipy (7),
+.BR ROADMAP.md (5)
