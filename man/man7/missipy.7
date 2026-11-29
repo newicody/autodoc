@@ -1,55 +1,74 @@
 .TH MISSIPY 7 "29 novembre 2026" "Autodoc / MissiPy" "Manuel technique"
 .SH NOM
-missipy \- présentation technique simplifiée d'Autodoc / MissiPy
+missipy \- composants et fonctionnement d'Autodoc / MissiPy
 .SH DESCRIPTION
-Autodoc / MissiPy est un système de recherche dont l'exécution est organisée par le Scheduler. Ce manuel résume les composants et leurs responsabilités à partir du code présent dans le dépôt. Il est mis à jour lorsque le code, les interfaces ou les raccordements changent.
-.PP
-La
+Ce manuel décrit simplement les composants présents dans le code et leurs responsabilités. Il est actualisé avec les modifications du code et de ses raccordements. La
 .BR doc/ROADMAP.md
-organise le développement. Elle ne constitue pas le manuel et son historique n'est pas reproduit ici.
+organise les étapes du développement ; elle n'est pas un historique à reproduire dans le manuel.
 .SH PRINCIPES D'ARCHITECTURE
 .IP \(bu 2
-Le Scheduler est l'unique autorité d'admission, de sélection, de priorité et d'orchestration.
+Le Scheduler est l'unique autorité d'admission, de sélection et d'orchestration.
 .IP \(bu 2
-PostgreSQL conserve l'état métier durable. Qdrant sert de projection vectorielle et de mécanisme de rappel ; il ne remplace pas PostgreSQL.
+PostgreSQL conserve l'état métier durable. Qdrant est une projection de recherche et de rappel.
 .IP \(bu 2
-Les laboratoires et spécialistes sont appelés sous l'autorité du Scheduler. Ils ne créent pas d'orchestrateur, de file ou de bus parallèle.
+Les laboratoires et spécialistes travaillent sous l'autorité du Scheduler.
 .IP \(bu 2
 EventBus, PassiveSupervisor et VisPy observent le système sans décider de l'exécution.
 .IP \(bu 2
-GitHub Actions et ProjectV2 assurent des fonctions externes de workflow, d'échange et de consultation ; ils ne remplacent ni le Scheduler ni l'état métier SQL.
-.SH ENTRÉE GITHUB ET COPILOT
-Le bundle destiné au dépôt privé
-.B newicody/projects
-définit les formulaires, le workflow GitHub Actions et la configuration ProjectV2. Une Issue de recherche déclenche le cadrage initial par Copilot. Celui-ci produit un avis consultatif décrivant notamment l'objectif, les critères de réussite, les représentations scientifiques, les données, les analyses, les visualisations, les preuves et le plan du rapport.
-.PP
-L'avis est publié comme artefact d'échange Git versionné. Sa publication ne vaut pas autorisation d'exécution. La transition ProjectV2 vers
-.B En cours
-reste distincte et constitue la demande d'exécution traitée par le mécanisme de dispatch puis le Scheduler.
-.PP
-Les contrats d'artefacts imposent l'identité de la recherche et du cycle, la provenance, les références et digests, ainsi que l'absence d'écrasement. Les artefacts Actions servent au transfert et à la traçabilité du workflow ; ils ne remplacent pas les artefacts d'échange versionnés dans Git.
-.SH CONFIGURATION PROJECTSV2
-La configuration déclarative des champs et vues se trouve dans
+GitHub Actions et ProjectV2 assurent le workflow et la consultation ; ils ne remplacent ni le Scheduler ni PostgreSQL.
+.SH ÉTAPE 01 : ENTRÉE GITHUB ET PREMIER ARTEFACT COPILOT
+.SS Composants
+.TP
+.B GitHub Issues
+Porte la demande de recherche et son contenu. Le formulaire correspondant est fourni dans le bundle Projects.
+.TP
+.B GitHub ProjectV2
+Présente les recherches sous forme de cartes, champs et vues. La carte conserve l'identité de la recherche ; sa création ne lance pas son exécution.
+.TP
+.B GitHub Actions
+Exécute le workflow du dépôt
+.BR newicody/projects .
+À l'ouverture d'une Issue de recherche, il prépare la demande et déclenche le cadrage initial.
+.TP
+.B Copilot
+Produit un avis consultatif qui précise l'objectif, les critères de réussite, les représentations scientifiques, les données, les analyses, les visualisations, les preuves et le plan du rapport. Cet avis ne vérifie pas les capacités du serveur et n'autorise pas l'exécution.
+.TP
+.B Contrats d'échange Git
+Définissent l'enveloppe des artefacts, leur identité (Issue et cycle), leur provenance et leurs digests. Les chemins sont append-only : un contenu différent ne remplace pas un artefact déjà publié.
+.TP
+.B Publication et restauration
+Les outils
+.B tools/publish_git_exchange_artifact.py
+et
+.B tools/restore_git_exchange_artifact.py
+publient l'artefact dans Git et permettent de reprendre un artefact déjà publié sans le réécrire. Les artefacts GitHub Actions servent au transfert et à la traçabilité du workflow.
+.TP
+.B Manifeste et commentaire
+Le manifeste relie les éléments produits par le workflow. Le commentaire publié sur l'Issue rend l'avis Copilot consultable ; il reste informatif.
+.SS Configuration ProjectV2
+La configuration des champs et vues est déclarée dans
 .B templates/github/projects-repository/projectv2_views.json .
 Le script
 .B templates/github/projects-repository/scripts/reconcile_projectv2_configuration.py
-compare cette configuration au ProjectV2 distant et prépare un plan de réconciliation. Par défaut, il n'applique aucune modification. L'application nécessite les deux autorisations explicites prévues par le script et la confirmation du digest du plan. Il peut créer les champs et vues manquants ; les ajustements de disposition signalés comme manuels restent à effectuer dans l'interface GitHub.
+compare cette déclaration au ProjectV2 distant et prépare un plan. Sans option d'exécution, il ne modifie rien. L'application exige les autorisations explicites et la confirmation du digest du plan. Il crée les champs et vues manquants ; certains réglages de présentation restent manuels dans GitHub.
 .PP
-Ce réconciliateur n'est pas un installateur complet : il ne copie pas le bundle et n'installe pas à lui seul les formulaires, workflows, secrets ou permissions.
-.SH CONFIGURATION GIT
-Le bundle est copié et synchronisé vers
-.B newicody/projects
-selon les instructions de
+Ce script ne constitue pas un installateur complet : il ne copie pas le bundle et n'installe pas les formulaires, workflows, secrets ou permissions.
+.SS Configuration Git
+Le bundle est destiné au dépôt privé
+.BR newicody/projects .
+Sa copie et sa mise à jour sont décrites dans
 .B templates/github/projects-repository/INSTALLATION.md .
-Les jetons nécessaires sont configurés comme secrets ou variables d'environnement, jamais enregistrés dans le dépôt. Le jeton de publication des artefacts Git et celui de commentaire Issue ont des usages distincts. Préserver les fichiers non gérés lors de la synchronisation.
-.SH ÉTAT ET LIMITES
-La présence d'un module, d'un contrat ou d'un script ne prouve pas à elle seule que le parcours complet est raccordé ou exploitable. Les validations réelles sont distinguées du code simplement présent.
-.PP
-Pour l'étape initiale, le run Actions
+Les jetons de publication Git et de commentaire Issue sont configurés séparément comme secrets ; ils ne sont jamais versionnés. La synchronisation doit préserver les fichiers qui ne sont pas gérés par le bundle.
+.SS Limite d'exécution
+L'ouverture de l'Issue déclenche le cadrage initial, pas une recherche scientifique. La transition de la carte ProjectV2 vers
+.B En cours
+est une demande distincte qui relève du dispatch et du Scheduler. La publication d'un artefact Copilot ne vaut jamais autorisation d'exécution.
+.SS Validation
+Le run Actions
 .B 46223747294
 sur l'Issue
 .B #57
-a validé le déclenchement, la publication Git, la restauration et le rejeu idempotent de l'artefact initial, ainsi que le commentaire consultatif. Cette preuve ne valide pas la réponse scientifique du serveur, la reformulation Copilot après cette réponse, ni l'admission ou l'exécution d'une recherche par le Scheduler.
+a validé le workflow initial, la publication Git, la restauration et le rejeu idempotent sans écrasement, ainsi que le commentaire consultatif. Cette preuve ne valide pas encore la réponse scientifique du serveur, la reformulation Copilot après cette réponse, ni l'exécution d'une recherche par le Scheduler.
 .SH VOIR AUSSI
 .BR doc/ROADMAP.md ,
 .BR templates/github/projects-repository/INSTALLATION.md
