@@ -28,6 +28,12 @@ def test_v2_contains_only_the_four_requested_analysis_fields() -> None:
         '"expected_result": parsed["expected_result"]',
         '"provided_constraints": list(parsed["provided_constraints"])',
         '"success_criteria": list(parsed["success_criteria"])',
+        '"scientific_representations": list(parsed["scientific_representations"])',
+        '"data_requirements": list(parsed["data_requirements"])',
+        '"analysis_requirements": list(parsed["analysis_requirements"])',
+        '"visualization_requirements": list(parsed["visualization_requirements"])',
+        '"evidence_requirements": list(parsed["evidence_requirements"])',
+        '"report_outline": list(parsed["report_outline"])',
         "actual != expected",
         'if not normalized["success_criteria"]',
     ):
