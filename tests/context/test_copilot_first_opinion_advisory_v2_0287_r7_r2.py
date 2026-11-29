@@ -45,9 +45,15 @@ def _first_opinion() -> dict[str, object]:
             "Ne pas ajouter de Scheduler.",
         ],
         "success_criteria": [
-            "Le schéma v2 contient exactement quatre champs analytiques.",
+            "Le schéma v2 contient les champs de cadrage scientifique.",
             "Un JSON invalide ne produit aucun artefact.",
         ],
+        "scientific_representations": ["tableaux", "séries temporelles"],
+        "data_requirements": ["mesures horodatées", "métadonnées de calibration"],
+        "analysis_requirements": ["comparaison des distributions"],
+        "visualization_requirements": ["courbes temporelles"],
+        "evidence_requirements": ["provenance et digest des sources"],
+        "report_outline": ["méthode", "résultats", "limites"],
     }
 
 
@@ -113,9 +119,9 @@ def test_main_wires_issue_content_and_writes_v2_artifact(
     assert "research" in prompt
     assert "autodoc_dispatch" in prompt
     assert "github-projects" in prompt
-    assert "exactly these four fields" in prompt
+    assert "exactly these ten fields" in prompt
     assert "suggested_route" not in prompt
-    assert "confidence" in prompt
+    assert "scientific_representations" in prompt
     assert "Do not add" in prompt
 
     payload = json.loads(output_path.read_text(encoding="utf-8"))
@@ -125,6 +131,12 @@ def test_main_wires_issue_content_and_writes_v2_artifact(
         "expected_result",
         "provided_constraints",
         "success_criteria",
+        "scientific_representations",
+        "data_requirements",
+        "analysis_requirements",
+        "visualization_requirements",
+        "evidence_requirements",
+        "report_outline",
     }
     assert analytical_keys <= payload.keys()
     for old_key in (
