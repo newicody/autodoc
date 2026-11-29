@@ -43,9 +43,11 @@ et l'admission du Scheduler restent les portes d'entrée du travail.
 
 ## Installation future
 
-Le bundle est développé et vérifié dans Autodoc. Son installation dans le
-dépôt cible sera effectuée ultérieurement par un script dédié, idempotent et
-protecteur des fichiers non gérés. Ce script n'est pas encore livré.
+Le bundle est développé et vérifié dans Autodoc. Deux scripts
+indépendants pilotent son déploiement explicite : `tools/install_github_projects_bundle.py`
+copie les fichiers gérés, tandis que `tools/install_github_projectv2.py`
+réconcilie les champs et vues déclarés. Leurs entrées sont interactives et
+leurs périmètres ne se chevauchent pas. Voir [INSTALLATION.md](INSTALLATION.md).
 
 Le réconciliateur `scripts/reconcile_projectv2_configuration.py` configure
 les champs et vues ProjectV2 ; il ne copie pas le bundle. Le diagnostic
