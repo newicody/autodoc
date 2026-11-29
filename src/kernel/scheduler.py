@@ -5,6 +5,7 @@ import time
 from contextlib import suppress
 
 from context.engine import ContextEngine
+from context.handlers import ContextRequestHandler
 from contracts.event import Event, EventType
 from contracts.policy import Decision
 from contracts.scheduler import SchedulerContract
@@ -46,6 +47,11 @@ class Scheduler(SchedulerContract):
         self.context_interval = context_interval
         self.policy_engine = policy_engine or PolicyEngine()
         self.telemetry: TelemetryRecorder = telemetry or NullTelemetry()
+        if EventType.CONTEXT_REQUEST not in self.dispatcher.handlers:
+            self.dispatcher.register(
+                EventType.CONTEXT_REQUEST,
+                ContextRequestHandler(registry),
+            )
         self.context_engine = ContextEngine(registry, self, event_bus)
         self._running = False
         self._clock_task: asyncio.Task[None] | None = None
