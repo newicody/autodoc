@@ -41,7 +41,7 @@ synchronisation ou déploiement distant n'est demandé.
 
 Le guide
 [`templates/github/projects-repository/INSTALLATION.md`](../templates/github/projects-repository/INSTALLATION.md)
-décrit les responsabilités des scripts et le contrat de l'installation future.
+décrit les deux installateurs, leurs entrées interactives et le contrat de déploiement.
 Deux scripts interactifs indépendants sont présents :
 `tools/install_github_projects_bundle.py` installe les fichiers gérés du bundle ;
 `tools/install_github_projectv2.py` applique les champs et vues ProjectV2.
