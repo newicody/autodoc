@@ -32,7 +32,8 @@ Composants :
 - Réponse de cohérence du serveur
 - Artefact reformulé par Copilot
 - Réconciliateur de configuration ProjectV2
-- Futur installateur complet du mode Projects
+- Installateur des fichiers du bundle
+- Installateur de la configuration ProjectV2
 
 Le cadrage initial suit exactement cette séquence, sans boucle :
 
@@ -50,7 +51,7 @@ Copilot identifie en particulier les représentations scientifiques nécessaires
 
 Cette séquence de cadrage n'est pas le lancement de l'exécution. Le lancement d'un cycle reste la transition ProjectV2 vers `En cours`, issue d'une intention opérateur (`Recherche`, `Développement` ou `Production`) et traitée par le dispatch idempotent existant. L'ouverture de l'Issue et la transition `En cours` ont donc des rôles différents : cadrer, puis demander l'exécution.
 
-Le mode Projects doit conserver les cartes durables, les vues, les champs, les thèmes et l'historique append-only des cycles déjà définis. Un installateur idempotent, simple et complet devra installer ou réconcilier formulaires, workflows, champs, options et vues, vérifier les permissions et secrets attendus sans jamais versionner les secrets, et produire un compte rendu vérifiable. Le réconciliateur de configuration existant ne doit pas être présenté comme cet installateur complet.
+Le mode Projects doit conserver les cartes durables, les vues, les champs, les thèmes et l'historique append-only des cycles déjà définis. L'installation est répartie en deux scripts indépendants : l'un copie les seuls fichiers gérés du bundle depuis le manifeste, l'autre réconcilie les champs et vues ProjectV2. Ils ne configurent ni secrets ni permissions Actions. Les conflits de fichiers exigent une confirmation explicite ; les fichiers non gérés sont préservés.
 
 En parallèle, le serveur prépare et publie périodiquement dans le dépôt Git un rapport de fonctionnement et d'utilisation. Ce flux est indépendant du cadrage Copilot et du livrable scientifique.
 
