@@ -1,23 +1,47 @@
 # Autodoc / MissiPy — documentation de référence
 
-Autodoc/MissiPy évolue vers un **automate cellulaire de recherche** : cellules logiques, états, relations, observations et évolution des recherches. Cette documentation est organisée par unités architecturales, pas par numéro de patch.
+Cette documentation décrit le fonctionnement réellement présent dans le code et
+les raccordements vérifiés. Elle suit le parcours d'une requête GitHub jusqu'à
+son traitement et son retour dans Git ; elle ne constitue ni un catalogue de
+patches ni un journal de développement.
 
-## Documents de référence
+## Parcours et documents de référence
+
+- [Roadmap du parcours GitHub → Git](ROADMAP.md) — étapes, objectifs et état de réalisation.
+- [Installation générale](INSTALLATION.md) — environnement et limites d'installation.
+- [Bundle GitHub Projects](../templates/github/projects-repository/README.md) — contenu du bundle et périmètre externe.
+- [Installation du bundle Projects](../templates/github/projects-repository/INSTALLATION.md) — copie actuelle, authentification et configuration.
+- [Manuel technique unique](../man/man7/missipy.7) — résumé du code actuellement décrit.
+
+## Architecture impliquée dans le parcours
+
 - [Automate cellulaire](architecture/CELLULAR_AUTOMATON.md)
 - [Noyau et Scheduler](architecture/KERNEL_AND_SCHEDULER.md)
+- [Communication locale et espaces mémoire](architecture/LOCAL_COMMUNICATION_AND_SHARED_MEMORY.md)
+- [État des composants](architecture/SERVER_COMPONENT_STATE.md)
 - [Cadrage scientifique Copilot–serveur](architecture/COPILOT_SCIENTIFIC_FRAMING.md)
-- [Transport Git des artefacts Copilot–serveur](architecture/GIT_ARTIFACT_EXCHANGE.md)
-- [État des composants et cadrage serveur](architecture/SERVER_COMPONENT_STATE.md)
-- [Communication locale et espaces mémoire partagés](architecture/LOCAL_COMMUNICATION_AND_SHARED_MEMORY.md)
+- [Échange des artefacts par Git](architecture/GIT_ARTIFACT_EXCHANGE.md)
 - [Recherche et contexte](architecture/RESEARCH_AND_CONTEXT.md)
 - [Données, inférence et observation](architecture/DATA_INFERENCE_OBSERVABILITY.md)
-- [Dépendances](DEPENDENCIES.md) · [Licences](LICENSES.md) · [Installation](INSTALLATION.md) · [Roadmap](ROADMAP.md)
 
-Graphes fonctionnels Graphviz : [architecture/current](architecture/current/).
+Les références transversales sont [Dépendances](DEPENDENCIES.md) et
+[Licences](LICENSES.md). Les graphes Graphviz courants sont dans
+[architecture/current](architecture/current/).
 
-## Règles documentaires
-Le code de la branche courante est la référence de l'état implémenté. Un contrat ne prouve pas qu'un producteur existe. Les projections d'observation ne commandent pas. PostgreSQL est l'autorité durable ; Qdrant est une projection reconstruisible. Le Scheduler est l'autorité unique d'admission et d'orchestration. Les labs/spécialistes n'ont pas d'orchestrateur parallèle. Les objectifs de roadmap ne sont pas des fonctionnalités livrées.
+## Autorité et statut des informations
 
-Les patches, rapports, manifests, roadmaps périmées et anciennes architectures sont conservés dans `history/` à titre informatif. Ils ne sont pas normatifs.
+Le code de la branche consultée établit ce qui est implémenté. Les tests
+établissent ce qui est vérifié dans leur périmètre ; une interface, un contrat,
+un script ou un workflow présent ne prouve pas à lui seul un parcours complet
+en exploitation.
 
-Référence de consolidation : branche `docs/unification-027x`, HEAD audité `adc6343abcb7efd23e8c3cf3658c86c1d337bcbf`. Cette consolidation documentaire ne certifie pas l'installation ou l'exploitation de production.
+Le Scheduler reste l'autorité unique d'admission et d'orchestration.
+PostgreSQL conserve l'état métier durable ; Qdrant est une projection
+reconstructible. EventBus, PassiveSupervisor et les vues VisPy sont passifs.
+Les laboratoires et spécialistes n'ont pas d'orchestrateur parallèle.
+
+Les objectifs non raccordés sont décrits comme tels dans la roadmap. Les
+anciens audits, rapports de patches, essais et procédures remplacées sont
+conservés sous `doc/history/` à titre d'archives ; ils ne sont pas des
+instructions d'exploitation actuelles. La page UNIX reste unique :
+`man/man7/missipy.7`.
