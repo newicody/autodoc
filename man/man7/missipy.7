@@ -66,6 +66,12 @@ et
 .B GITHUB_TOKEN
 ne sont que des noms d'environnement de réception. En local, les outils ProjectV2 utilisent l'authentification GitHub CLI ; le diagnostic de readiness et le réconciliateur attendent par défaut
 .BR AUTODOC_PROJECT_TOKEN .
+.SS Installation du bundle et configuration ProjectV2
+Le script
+.B tools/install_github_projects_bundle.py
+installe les fichiers gérés depuis le manifeste, après présentation du plan et confirmation. Le script
+.B tools/install_github_projectv2.py
+réconcilie séparément les champs et vues ProjectV2, avec saisie masquée du jeton et confirmation du digest. Aucun des deux ne configure les secrets Actions.
 .SS Configuration ProjectV2 et bundle
 La déclaration des champs et vues est
 .BR templates/github/projects-repository/projectv2_views.json .
