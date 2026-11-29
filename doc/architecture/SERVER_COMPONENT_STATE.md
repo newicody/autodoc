@@ -1,63 +1,59 @@
 # État des composants et cadrage scientifique serveur
 
-## Responsabilité des composants
+## Responsabilité
 
-Chaque composant reste propriétaire de son état et expose, par son interface
-existante, un instantané à la demande. Le Scheduler et le serveur ne déduisent
-pas un état absent à partir d'une liste de composants configurés.
+Chaque composant reste propriétaire de son état. Les informations sont
+obtenues par ses interfaces ; une liste de composants configurés ne prouve pas
+qu'ils sont disponibles ou interrogeables.
 
-Le contrat `missipy.server.component_state_snapshot.v1` porte notamment :
+Le contrat `missipy.server.component_state_snapshot.v1` représente notamment :
 
 - disponibilité et état de collecte ;
 - fraîcheur et date d'observation ;
 - état de communication ;
-- capacités déclarées et vérifiées par le composant ;
+- capacités déclarées et vérifiées ;
 - réservations et interfaces ;
 - statistiques d'utilisation propres au composant ;
 - données disponibles et manquantes ;
-- représentations scientifiques prises en charge ou non ;
+- représentations scientifiques supportées ou non ;
 - contraintes, erreurs et provenance.
 
 Les valeurs inconnues, indisponibles, partielles ou périmées restent explicites.
-Une information absente n'est jamais transformée en zéro ni présentée comme
-une capacité vérifiée.
+Une information absente n'est jamais transformée en zéro.
 
-## Agrégation pour Copilot
+## Agrégation
 
 `build_server_scientific_framing_assessment` agrège uniquement les
-instantanés qui lui sont fournis. Il ne consulte aucun backend et n'invente
-aucune observation. Il conserve les références de source et les dates,
-sépare les statistiques d'utilisation, et dégrade la cohérence globale si un
-état est partiel, inconnu, périmé, indisponible ou en erreur.
+instantanés qui lui sont fournis. Il ne consulte pas lui-même les backends et
+n'invente aucune observation. Il conserve les références de source et les
+dates, sépare les statistiques d'utilisation, et dégrade la cohérence globale
+si un état est partiel, inconnu, périmé, indisponible ou en erreur.
 
 L'agrégateur ne déduit jamais la capacité d'admission du Scheduler depuis les
-mesures CPU/GPU/RAM. La capacité logique relève du Scheduler et ses propres
-données ; la télémétrie matérielle demeure une observation distincte.
+mesures CPU/GPU/RAM. La capacité logique relève des données du Scheduler ;
+la télémétrie matérielle reste une observation distincte.
 
-## Raccordement au runtime
+## Raccordement runtime et Git
 
-La composition OpenRC existante accepte un fournisseur d'instantanés injecté
-dans le bundle des composants installés. Le runtime expose une opération
-d'évaluation qui appelle ce fournisseur puis agrège les résultats. Aucun
-nouveau registre, manager, poller, EventBus ou Scheduler n'est créé.
+La composition runtime accepte un fournisseur d'instantanés injecté et expose
+une opération d'évaluation. Le contrat et l'agrégateur ne prouvent cependant
+pas que toutes les interfaces concrètes des composants sont implémentées ni
+que le fournisseur est effectivement raccordé à toutes les compositions
+installées.
 
-Le fournisseur concret appartient à la fabrique de composants installée.
-Il doit interroger les interfaces des composants déjà composés et retourner
-leurs observations typées. Le contrat ne remplace pas ces interfaces et ne
-déclare pas qu'elles sont déjà implémentées.
+`tools/publish_git_exchange_server_response.py` accepte une évaluation
+structurée ou un fichier d'instantanés fourni. Il récupère l'avis initial,
+valide la corrélation et publie la réponse serveur dans Git. Il ne déclenche
+pas lui-même la collecte des états. Le traitement vivant qui détecte l'arrivée
+de l'avis initial, interroge les composants, construit l'évaluation et appelle
+le publisher reste à raccorder et à valider.
 
-L'adaptateur `publish_git_exchange_server_response.py` accepte soit une
-évaluation structurée, soit un fichier d'instantanés de composants. Il valide
-la réponse, la corrèle à l'artefact initial Copilot et la publie dans Git.
-Le traitement vivant qui détecte l'arrivée de l'artefact initial, appelle
-l'évaluation du runtime et lance cet adaptateur reste à raccorder.
-
-## Limites d'autorité
+## Autorité
 
 - L'avis Copilot et sa reformulation restent non autoritatifs.
-- La réponse serveur décrit cohérence, données, capacités, contraintes et
-  provenance ; elle n'autorise jamais l'exécution.
-- La transition ProjectV2 vers `En cours` et les contrôles d'admissibilité
-  existants restent les portes d'entrée vers le Scheduler.
+- La réponse serveur décrit cohérence, données, capacités, contraintes,
+  provenance et fraîcheur ; elle n'autorise jamais l'exécution.
+- La transition ProjectV2 vers `En cours`, les contrôles d'admissibilité et
+  le Scheduler conservent l'autorité d'exécution.
 - EventBus et les projections d'observation ne deviennent pas des canaux de
   commande.
