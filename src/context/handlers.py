@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 
 from contracts.event import Event
@@ -7,20 +8,63 @@ from kernel.registry import Registry
 
 
 class ContextRequestHandler:
-    """Handler kernel d'une requête de contexte.
+    """Diffuse une demande de contexte aux proxies actifs ou à une cible précise.
 
-    C'est le seul endroit du chemin événementiel qui touche explicitement le
-    ComponentProxy pour lire le contexte du composant réel.
+    Le Registry est ici l'index mémoire des ComponentProxy actifs du noyau.
+    Il n'est ni un bus, ni une autorité de découverte externe, ni un service
+    de cycle de vie.
     """
 
-    def __init__(self, registry: Registry) -> None:
+    def __init__(self, registry: Registry, timeout: float = 5.0) -> None:
         self.registry = registry
+        self.timeout = timeout
 
     async def handle(self, event: Event) -> dict[str, Any]:
-        proxy = self.registry.get(event.dest)
-        context = await proxy.context()
+        payload = event.payload if isinstance(event.payload, dict) else {}
+        target = payload.get("target_component")
+        active = self.registry.all()
+
+        if target is not None:
+            if not isinstance(target, str) or not target:
+                return {"ok": False, "error": "invalid_context_target"}
+            if target not in active:
+                return {
+                    "ok": False,
+                    "error": "component_not_registered",
+                    "component": target,
+                    "correlation_id": event.correlation_id,
+                }
+            selected = {target: active[target]}
+        else:
+            selected = dict(active)
+
+        timeout = (
+            event.request.timeout
+            if event.request is not None
+            else self.timeout
+        )
+
+        async def read_component(name: str, proxy: Any) -> tuple[str, dict[str, Any]]:
+            try:
+                context = await asyncio.wait_for(proxy.context(), timeout=timeout)
+            except TimeoutError:
+                return name, {"ok": False, "error": "context_request_timeout"}
+            except Exception as exc:
+                return name, {
+                    "ok": False,
+                    "error": "component_context_failed",
+                    "error_type": type(exc).__name__,
+                }
+
+            if not isinstance(context, dict):
+                return name, {"ok": False, "error": "component_context_invalid"}
+            return name, {"ok": True, "context": context}
+
+        replies = await asyncio.gather(
+            *(read_component(name, proxy) for name, proxy in selected.items())
+        )
         return {
             "ok": True,
-            "component": event.dest,
-            "context": context,
+            "correlation_id": event.correlation_id,
+            "components": dict(replies),
         }
