@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import uuid
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -10,70 +11,91 @@ from kernel.registry import Registry
 
 
 class EventEmitter(Protocol):
-    """Surface minimale attendue par le collector.
-
-    Le collector ne connaît pas le Scheduler concret : il connaît seulement un
-    objet capable d'injecter un Event dans la file d'exécution.
-    """
+    """Surface minimale attendue par le collector."""
 
     async def emit(self, event: Event) -> None: ...
 
 
 @dataclass(slots=True)
 class ContextCollector:
-    """Collecte le contexte via le chemin événementiel du kernel."""
+    """Collecte les états par une demande Scheduler unique, broadcast ou ciblée."""
 
     registry: Registry
     emitter: EventEmitter
     event_bus: EventBus
     timeout: float = 5.0
 
-    async def collect(self) -> dict[str, dict[str, object]]:
-        contexts: dict[str, dict[str, object]] = {}
-
-        for component_name in self.registry.all():
-            context = await self._collect_component(component_name)
-            contexts[component_name] = context
-
-        return contexts
-
-    async def _collect_component(self, component_name: str) -> dict[str, object]:
+    async def collect(
+        self,
+        target_component: str | None = None,
+    ) -> dict[str, dict[str, object]]:
         loop = asyncio.get_running_loop()
         future: asyncio.Future[object] = loop.create_future()
-
+        correlation_id = uuid.uuid4().hex
+        payload = (
+            {"target_component": target_component}
+            if target_component is not None
+            else {}
+        )
         await self.emitter.emit(
             Event(
                 EventType.CONTEXT_REQUEST,
                 source="context.collector",
-                dest=component_name,
+                dest="context.collector",
+                payload=payload,
+                correlation_id=correlation_id,
                 request=Request(reply=future, timeout=self.timeout),
             )
         )
 
-        result = await asyncio.wait_for(future, timeout=self.timeout)
-        context = self._extract_context(component_name, result)
+        try:
+            result = await asyncio.wait_for(future, timeout=self.timeout + 1.0)
+        except TimeoutError:
+            return {
+                target_component or "context.collector": {
+                    "error": "context_collection_timeout",
+                    "correlation_id": correlation_id,
+                }
+            }
 
-        await self.event_bus.publish(
-            Event(
-                EventType.CONTEXT_REPLY,
-                source=component_name,
-                dest="context.collector",
-                payload=context,
+        if not isinstance(result, dict) or result.get("ok") is not True:
+            return {
+                target_component or "context.collector": {
+                    "error": "context_request_failed",
+                    "result": result,
+                    "correlation_id": correlation_id,
+                }
+            }
+
+        raw_components = result.get("components")
+        if not isinstance(raw_components, dict):
+            return {
+                target_component or "context.collector": {
+                    "error": "invalid_context_response",
+                    "correlation_id": correlation_id,
+                }
+            }
+
+        contexts: dict[str, dict[str, object]] = {}
+        for component_name, reply in raw_components.items():
+            if not isinstance(component_name, str) or not isinstance(reply, dict):
+                continue
+            if reply.get("ok") is True and isinstance(reply.get("context"), dict):
+                context = reply["context"]
+            else:
+                context = {
+                    "error": str(reply.get("error", "invalid_component_context")),
+                    "error_type": reply.get("error_type"),
+                }
+            contexts[component_name] = context
+            await self.event_bus.publish(
+                Event(
+                    EventType.CONTEXT_REPLY,
+                    source=component_name,
+                    dest="context.collector",
+                    payload=context,
+                    correlation_id=correlation_id,
+                )
             )
-        )
 
-        return context
-
-    @staticmethod
-    def _extract_context(component_name: str, result: object) -> dict[str, object]:
-        if not isinstance(result, dict):
-            return {"error": "invalid_context_result", "component": component_name}
-
-        if result.get("ok") is not True:
-            return {"error": "context_request_failed", "component": component_name, "result": result}
-
-        context = result.get("context")
-        if not isinstance(context, dict):
-            return {"error": "missing_context", "component": component_name, "result": result}
-
-        return context
+        return contexts
