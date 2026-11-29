@@ -1,185 +1,103 @@
-# Installation du bundle `newicody/projects`
+# Installation future du bundle GitHub Projects
 
-Ce guide décrit l'installation actuelle du bundle externe. Le dépôt Autodoc
-reste la source ; `newicody/projects` reçoit les formulaires, workflows,
-scripts et fichiers ProjectV2.
+## Périmètre actuel
 
-## 1. Préparer les dépôts
+Le bundle est maintenu dans Autodoc, sous
+`templates/github/projects-repository/`. Le dépôt GitHub cible est
+volontairement ignoré pendant cette phase : ce guide ne demande ni clone,
+ni copie, ni audit distant, ni modification de dépôt.
 
-- Source : `/home/eric/projet/git/autodoc`
-- Destination : `/home/eric/projet/git/projects`
-- Dépôt cible : `newicody/projects`
-- Source du bundle : `templates/github/projects-repository/`
+L'installation sera réalisée ultérieurement par un script autonome
+développé et vérifié dans Autodoc. Ce script devra être idempotent, fonctionner
+en prévisualisation par défaut, vérifier le manifeste, installer et mettre à
+jour les seuls fichiers gérés, détecter les modifications locales inattendues,
+préserver les fichiers non gérés et produire un compte rendu. Il ne devra
+jamais copier de secrets ni modifier les permissions distantes.
 
-Mettre à jour les deux clones avec une avance rapide, puis vérifier leur état
-avant toute copie. Ne pas écraser des modifications locales non commitées.
+Le script n'est pas encore présent. Les commandes de copie manuelle ne sont
+donc volontairement pas proposées comme procédure d'exploitation.
 
-## 2. Installer ou mettre à jour les fichiers
+## Sources du bundle
 
-Le script autonome d'installation idempotente n'est pas encore présent.
-Jusqu'à sa livraison, utiliser l'audit de dérive puis une copie contrôlée.
+- `.github/ISSUE_TEMPLATE/` : formulaires GitHub ;
+- `.github/workflows/` : workflows du cadrage initial et de reformulation ;
+- `scripts/` : outils de construction, publication, diagnostic et
+  réconciliation ProjectV2 ;
+- `projectv2_views.json` : déclaration des champs et vues ;
+- `projects_bundle_manifest.json` : inventaire des chemins gérés et retirés.
 
-Depuis le dépôt Autodoc, définir les chemins :
+Le manifeste est la référence pour les fichiers gérés. Les fichiers hors
+manifeste ne doivent pas être considérés comme installables automatiquement
+sans décision explicite.
 
-```bash
-AUTODOC=/home/eric/projet/git/autodoc
-PROJECTS=/home/eric/projet/git/projects
-SRC="$AUTODOC/templates/github/projects-repository"
-DST="$PROJECTS"
-```
+## Authentification prévue au déploiement
 
-Auditer d'abord les fichiers gérés :
+Les noms ci-dessous sont les noms exacts attendus par les workflows source.
+Ils devront être configurés uniquement dans le dépôt cible, au moment de son
+installation, sous **Settings → Secrets and variables → Actions → Repository
+secrets**.
 
-```bash
-python "$SRC/scripts/audit_projects_bundle_drift.py" \
-  --source "$SRC" \
-  --destination "$DST" \
-  --manifest "$SRC/projects_bundle_manifest.json" \
-  --format json
-```
-
-Examiner `copy_candidates`, `safe_delete_candidates`,
-`unknown_extra_files` et les chemins modifiés. Ne supprimer que les chemins
-explicitement retirés dans le manifeste, après revue. Ne jamais utiliser
-`rsync --delete`.
-
-Prévisualiser puis copier les fichiers gérés :
-
-```bash
-rsync -aivn --exclude README.md "$SRC"/ "$DST"/
-```
-
-Après revue du preview :
-
-```bash
-rsync -aiv --exclude README.md "$SRC"/ "$DST"/
-cp "$SRC/README.md" "$DST/AUTODOC_PROJECTS_BUNDLE.md"
-```
-
-Contrôler le diff, puis committer et pousser uniquement les fichiers vérifiés.
-Les fichiers non gérés du dépôt destination doivent être conservés.
-
-## 3. Secrets Actions du dépôt cible
-
-Configurer les secrets dans :
-
-```text
-newicody/projects
-→ Settings
-→ Secrets and variables
-→ Actions
-→ Repository secrets
-```
-
-| Nom exact | Type | Droits du PAT | Usage |
+| Nom exact | Type | Droits attendus | Utilisation |
 |---|---|---|---|
-| `AUTODOC_EXCHANGE_GIT_TOKEN` | Repository secret | Fine-grained PAT limité à `newicody/projects`, Contents: read and write | Restaurer et publier les artefacts d'échange Git. |
-| `AUTODOC_ISSUE_COMMENT_TOKEN` | Repository secret | Fine-grained PAT limité à `newicody/projects`, Issues: read and write | Publier le commentaire consultatif sur l'Issue. |
+| `AUTODOC_EXCHANGE_GIT_TOKEN` | Repository secret | Fine-grained PAT limité au dépôt cible, Contents: read and write | Lecture/restauration et publication des artefacts d'échange Git. |
+| `AUTODOC_ISSUE_COMMENT_TOKEN` | Repository secret | Fine-grained PAT limité au dépôt cible, Issues: read and write | Publication du commentaire consultatif. |
 
-Les secrets sont distincts et ne doivent jamais être copiés dans le dépôt,
-les artefacts ou les journaux.
+Le jeton automatique `github.token` est fourni par GitHub Actions et limité
+par le bloc `permissions` de chaque workflow. Les variables d'environnement
+`GH_TOKEN` et `GITHUB_TOKEN` sont des noms de réception utilisés par les
+scripts et outils ; elles ne sont pas des secrets à créer.
 
-Le jeton automatique `github.token` est fourni par GitHub Actions. Ses droits
-sont déterminés par le bloc `permissions` du workflow. Les variables
-d'environnement `GH_TOKEN` et `GITHUB_TOKEN` ne sont que des noms sous
-lesquels un jeton est transmis à GitHub CLI ou Copilot ; elles ne demandent
-pas la création de secrets supplémentaires.
+Ne pas créer `AUTODOC_COPILOT_TOKEN` : le diagnostic de readiness le signale
+comme ancien nom de secret. Le workflow initial utilise explicitement
+`AUTODOC_EXCHANGE_GIT_TOKEN` et `AUTODOC_ISSUE_COMMENT_TOKEN`.
 
-Ne pas créer `AUTODOC_COPILOT_TOKEN` : ancien nom non utilisé par les
-workflows actuels. `AUTODOC_COPILOT_ADVISORY_ENABLED` n'est pas un interrupteur
-du workflow initial déclenché par `issues.opened`.
+## Authentification locale ProjectV2
 
-## 4. Authentification locale ProjectV2
+Les outils locaux suivants attendent par défaut la variable
+`AUTODOC_PROJECT_TOKEN` :
 
-Les scripts locaux de réconciliation et de diagnostic utilisent le compte
-authentifié par GitHub CLI. Le réconciliateur et le diagnostic de readiness
-attendent par défaut `AUTODOC_PROJECT_TOKEN`, puis transmettent cette valeur
-à GitHub CLI sous `GH_TOKEN`.
+- `scripts/reconcile_projectv2_configuration.py` ;
+- `scripts/check_projects_bundle_readiness.py` (paramètre
+  `--token-env`, valeur par défaut `AUTODOC_PROJECT_TOKEN`).
 
-Exemple de transmission dans le shell, sans afficher le jeton :
+Le réconciliateur transmet cette valeur à GitHub CLI sous `GH_TOKEN`.
+Cette authentification ne sera nécessaire qu'au moment du contrôle ou du
+déploiement ProjectV2. Aucun jeton ne doit être écrit dans le dépôt ou les
+journaux.
 
-```bash
-export AUTODOC_PROJECT_TOKEN="$(gh auth token -h github.com)"
-export GH_TOKEN="$AUTODOC_PROJECT_TOKEN"
-test -n "$AUTODOC_PROJECT_TOKEN"
-```
+## Responsabilités des scripts existants
 
-Cette authentification locale est distincte des secrets Actions. Elle doit
-disposer des droits ProjectV2 nécessaires sur le projet utilisateur. Ne pas
-versionner la valeur et la supprimer du shell après usage.
+- `scripts/audit_projects_bundle_drift.py` : compare les fichiers source et
+  destination à partir du manifeste ; il n'installe rien.
+- `scripts/check_projects_bundle_readiness.py` : vérifie la préparation
+  ProjectV2 et les prérequis Actions en lecture seule ; il ne crée pas
+  d'Issue et ne déclenche pas de workflow.
+- `scripts/reconcile_projectv2_configuration.py` : prépare un plan puis,
+  après autorisation explicite et confirmation du digest, crée/réconcilie les
+  ressources ProjectV2 déclarées ; il ne copie pas les formulaires ou workflows.
 
-## 5. Réconcilier ProjectV2
+Le futur installateur du bundle devra rester distinct du réconciliateur
+ProjectV2. Il ne devra pas devenir un gestionnaire de secrets ou de permissions.
 
-La configuration déclarative est `projectv2_views.json`. Le script
-`scripts/reconcile_projectv2_configuration.py` prépare un plan en lecture
-seule par défaut. Il peut créer les champs et vues manquants après contrôle du
-plan, autorisations explicites et confirmation de son digest.
+## Validation prévue
 
-Ce réconciliateur ne copie pas les formulaires ou workflows et ne configure
-pas les secrets ni les permissions Actions. Les réglages de présentation qui
-ne sont pas exposés par l'API peuvent nécessiter une intervention manuelle.
+Deux validations distinctes sont à prévoir :
 
-## 6. Vérifier la préparation du bundle
+1. **Installation du bundle** : vérifier le manifeste, le plan à blanc,
+   l'idempotence, les mises à jour des fichiers gérés, la détection des
+   collisions et la préservation des fichiers non gérés.
+2. **Acceptation fonctionnelle** : après installation explicite, lancer un
+   test contrôlé qui vérifie le déclenchement initial, l'artefact Git, sa
+   restauration/reprise et le commentaire. Le parcours complet A1 → A2 → A3
+   nécessitera en plus le raccordement vivant du fournisseur d'état serveur
+   et la reformulation Copilot.
 
-`scripts/check_projects_bundle_readiness.py` vérifie la configuration
-ProjectV2, le workflow et les permissions Actions en lecture seule. Il ne
-crée pas d'Issue, ne lance pas de workflow et ne publie rien.
+Les scripts d'acceptation restent à développer. Aucun identifiant d'Issue ou
+de run de démonstration ne constitue une procédure reproductible.
 
-Le script d'acceptation fonctionnelle reste à créer. Après sa livraison, il
-devra être explicitement lancé par l'opérateur et vérifier une Issue de test,
-le run associé, l'artefact Git, sa restauration/reprise et le commentaire.
-Les résultats de chaque exécution (Issue et run) seront rapportés à l'écran
-et ne seront pas figés dans ce guide.
+## Autorité fonctionnelle
 
-## 7. Périmètre fonctionnel
-
-Le sous-parcours initial validé est :
-
-```text
-Issue de recherche ouverte
-→ demande autoritative
-→ premier avis Copilot v2
-→ artefact initial publié dans Git
-→ commentaire consultatif
-```
-
-Le publisher serveur et le workflow de reformulation après push de
-`server-response.json` sont présents dans le code source. Le fournisseur
-d'instantanés réels, l'appel vivant du publisher et la validation complète
-A1 → A2 → A3 restent à raccorder. La transition ProjectV2 vers `En cours`
-reste distincte et passe par les contrôles d'admission du Scheduler.
-
-## 8. État de synchronisation observé
-
-Le dernier contrôle du dépôt cible `newicody/projects` a confirmé que le
-workflow initial `autodoc-controlled-research.yml`, les cinq formulaires,
-les scripts de préparation/readiness/réconciliation et la configuration
-`projectv2_views.json` correspondaient aux sources.
-
-Le workflow `autodoc-copilot-refinement.yml` était absent du dépôt cible.
-Le manifeste, le guide d'installation, le README de bundle, le modèle de board
-et les deux documents Copilot présentaient également des différences. Le
-workflow de reformulation n'est donc pas installé dans le dépôt cible au
-moment de ce contrôle.
-
-Ce relevé est un constat ponctuel, pas une garantie permanente. Après chaque
-synchronisation, exécuter l'audit du bundle et vérifier les chemins gérés,
-puis mettre à jour ce paragraphe si le résultat change.
-
-
-
-Les fichiers attendus sont :
-
-```text
-.github/workflows/autodoc-controlled-research.yml
-.github/workflows/autodoc-copilot-refinement.yml
-```
-
-Comparer leur contenu avec les fichiers source du bundle. Les Actions
-référencées doivent être autorisées par la politique Actions du dépôt. Le
-workflow initial utilise les secrets bornés documentés ci-dessus ; le workflow
-de reformulation utilise le jeton automatique pour lire et Copilot, et le
-secret Git dédié pour publier l'artefact reformulé.
-
-Ne pas considérer la présence des fichiers source dans Autodoc comme une
-preuve qu'ils sont installés dans le dépôt Projects.
+L'ouverture d'une Issue déclenche le cadrage initial. La transition
+ProjectV2 vers `En cours` est une demande distincte d'exécution qui doit
+passer par les contrôles de politique et l'admission du Scheduler. La
+publication d'un artefact Copilot ne déclenche jamais une tâche.
