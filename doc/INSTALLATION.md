@@ -34,30 +34,23 @@ un second orchestrateur.
 
 ## Bundle GitHub Projects
 
-La source du bundle destiné au dépôt privé `newicody/projects` se trouve dans
-`templates/github/projects-repository/`. Le guide correspondant est
-[`templates/github/projects-repository/INSTALLATION.md`](../templates/github/projects-repository/INSTALLATION.md).
+La source canonique du bundle est
+`templates/github/projects-repository/`. Le dépôt GitHub cible est
+volontairement hors périmètre de la phase actuelle : aucun clone, audit,
+synchronisation ou déploiement distant n'est demandé.
+
+Le guide
+[`templates/github/projects-repository/INSTALLATION.md`](../templates/github/projects-repository/INSTALLATION.md)
+décrit les responsabilités des scripts et le contrat de l'installation future.
+Le script autonome d'installation idempotente est prévu mais n'est pas encore
+présent.
 
 Le réconciliateur
 `scripts/reconcile_projectv2_configuration.py` configure les champs et vues
-ProjectV2. Il ne copie pas le bundle et n'installe pas les formulaires,
-workflows, permissions ou secrets. Le script autonome d'installation
-idempotente du bundle est prévu mais n'est pas encore présent dans le dépôt.
-Jusqu'à sa réalisation, suivre le guide de copie, comparer les fichiers gérés
-et préserver les fichiers locaux non gérés.
-
-Les secrets Actions utilisés par le bundle sont configurés dans le dépôt
-`newicody/projects`, jamais dans Autodoc :
-- `AUTODOC_EXCHANGE_GIT_TOKEN` : publication des artefacts Git, permission
-  Contents en lecture/écriture sur le seul dépôt cible ;
-- `AUTODOC_ISSUE_COMMENT_TOKEN` : commentaire consultatif, permission Issues
-  en lecture/écriture sur le seul dépôt cible.
-
-Les scripts locaux ProjectV2 utilisent l'authentification GitHub CLI et la
-variable locale `AUTODOC_PROJECT_TOKEN`. Les variables `GH_TOKEN` et
-`GITHUB_TOKEN` sont des noms d'environnement de réception, pas des secrets
-supplémentaires à créer. Le jeton automatique `github.token` des workflows
-est borné par le bloc `permissions` de chaque workflow.
+ProjectV2 ; il ne copie pas le bundle. Le diagnostic
+`scripts/check_projects_bundle_readiness.py` est en lecture seule. Les
+secrets Actions et le jeton ProjectV2 ne seront configurés qu'au moment du
+déploiement distant.
 
 ## Validation
 
