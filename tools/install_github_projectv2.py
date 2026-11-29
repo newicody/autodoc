@@ -30,9 +30,10 @@ def _run_reconciler(
     execute: bool,
     digest: str = "",
     gh_command: str = "gh",
+    token_env: str = _TOKEN_ENV,
 ) -> subprocess.CompletedProcess[str]:
     env = dict(os.environ)
-    env[_TOKEN_ENV] = token
+    env[token_env] = token
     env["AUTODOC_REMOTE_MUTATION_ALLOWED"] = "true" if execute else "false"
     env["AUTODOC_PROJECT_CONFIGURATION_ALLOWED"] = "true" if execute else "false"
     arguments = [
@@ -114,6 +115,7 @@ def main(argv: list[str] | None = None) -> int:
                 token=token,
                 execute=False,
                 gh_command=args.gh_command,
+                token_env=args.token_env,
             )
         )
         _summary(preview)
@@ -138,6 +140,7 @@ def main(argv: list[str] | None = None) -> int:
             execute=True,
             digest=digest,
             gh_command=args.gh_command,
+            token_env=args.token_env,
         )
         applied = _read_plan(applied_result)
         _summary(applied)
