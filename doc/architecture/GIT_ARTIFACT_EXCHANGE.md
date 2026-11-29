@@ -1,95 +1,112 @@
-# Transport Git du cadrage scientifique Copilot–serveur
+# Transport Git des artefacts Copilot–serveur
 
-## Décision
+## Principe
 
-Les échanges de cadrage sont réalisés exclusivement par des artefacts versionnés
-dans le dépôt Git de gestion des recherches. Chaque producteur écrit un nouveau
-fichier, crée un commit et pousse ce commit. L'autre côté observe/récupère le
-nouvel artefact depuis Git. Il n'existe aucun appel RPC ou canal direct de
-messages Copilot–serveur.
+Les échanges de cadrage sont asynchrones et passent par des artefacts versionnés
+dans le dépôt de gestion `newicody/projects`. Aucun RPC ni canal direct de
+messages Copilot–serveur n'est prévu. Chaque producteur publie un nouvel
+artefact par commit/push ; le consommateur le récupère depuis Git.
 
-Les artefacts Git constituent le canal asynchrone et la trace append-only du
-cadrage. PostgreSQL reste l'autorité durable de l'état métier. Les artefacts
-GitHub Actions restent un transport temporaire du workflow existant et ne
-remplacent pas le transport Git du cadrage.
+Git assure le transport et la traçabilité des artefacts. PostgreSQL reste
+l'autorité durable de l'état métier. Les artefacts GitHub Actions sont des
+supports temporaires du workflow et ne remplacent pas le dépôt Git.
 
 ## Chemins canoniques
 
-Pour une Issue et un cycle donnés :
+Pour une Issue et un cycle :
 
 - `autodoc/exchanges/issues/<issue>/cycles/<cycle>/copilot-initial.json`
 - `autodoc/exchanges/issues/<issue>/cycles/<cycle>/server-response.json`
 - `autodoc/exchanges/issues/<issue>/cycles/<cycle>/copilot-refined.json`
 
-Ils résident dans le dépôt de gestion Projects (actuellement
-`newicody/projects`). Le cycle est déterminé par la filiation durable de la
-recherche, jamais par un timestamp ou un numéro de run Actions.
+## État présent et limites
 
-## Séquence et raccordements présents
+### Premier avis — validé
 
-1. `issues.opened` déclenche le workflow initial existant. Après génération
-   de l'avis Copilot v2, il le publie dans Git avec
-   `AUTODOC_EXCHANGE_GIT_TOKEN`. Le commentaire Issue existant reste une
-   projection lisible, pas le canal de transport.
-2. Le serveur récupère l'artefact initial et construit une évaluation structurée
-   à partir de ses propres observations vérifiées. L'adaptateur
-   `tools/publish_git_exchange_server_response.py` valide cette évaluation,
-   la lie à l'avis initial et pousse `server-response.json`.
-3. Le workflow `autodoc-copilot-refinement.yml` ne réagit qu'au push de
-   `server-response.json`. Il récupère les deux artefacts, demande une seule
-   reformulation à Copilot, puis pousse `copilot-refined.json`. Le push de
-   l'artefact reformulé ne déclenche pas ce workflow.
-4. Le serveur peut récupérer les trois enveloppes. L'assembleur
-   `tools/assemble_fetched_github_research_admissibility_0287.py` accepte
-   `--git-exchange-branch` et
-   `--require-scientific-framing-exchange`. Il vérifie la chaîne, vérifie que
-   l'avis initial Git correspond à l'avis du run Actions et transmet la
-   reformulation au work package existant comme indication non autoritative.
+Le workflow source
+`templates/github/projects-repository/.github/workflows/autodoc-controlled-research.yml`
+réagit à `issues.opened` dans `newicody/projects`. Pour une Issue de recherche,
+il construit la demande autoritative, demande le premier avis Copilot v2,
+publie l'artefact initial dans Git avec `AUTODOC_EXCHANGE_GIT_TOKEN`, puis
+publie un commentaire consultatif avec `AUTODOC_ISSUE_COMMENT_TOKEN`.
 
-Le lancement d'exécution reste distinct : la transition ProjectV2 vers
-`En cours` et l'admission du Scheduler gardent leur rôle. La présence d'un
-artefact ne déclenche jamais une tâche.
+Le périmètre validé comprend le déclenchement initial, la publication Git,
+la validation/restauration de l'enveloppe, le rejeu identique sans écrasement
+et le commentaire. La validation est conservée comme statut fonctionnel, pas
+comme numéro de run ou Issue de démonstration.
 
-## Contrats, intégrité et sécurité
+### Réponse serveur — adaptateur présent, raccordement vivant non démontré
+
+`tools/publish_git_exchange_server_response.py` récupère l'avis initial,
+valide sa corrélation et publie `server-response.json` à partir d'une
+évaluation structurée ou d'instantanés fournis. Il ne collecte pas lui-même
+les capacités des composants. Le fournisseur concret d'instantanés et l'appel
+de cet adaptateur dans le traitement serveur vivant restent à raccorder.
+
+### Reformulation Copilot — workflow source présent, chaîne non validée
+
+Le workflow source
+`autodoc-copilot-refinement.yml` réagit uniquement au push de
+`server-response.json`, récupère l'avis initial et la réponse serveur, demande
+une seule reformulation puis publie `copilot-refined.json`. Le push de cet
+artefact ne déclenche pas une nouvelle reformulation.
+
+La présence du workflow dans le bundle source ne prouve pas qu'il est installé
+et activé dans le dépôt cible ni que la chaîne serveur → Copilot a été validée
+en exploitation.
+
+### Consommation par l'admission
+
+`tools/assemble_fetched_github_research_admissibility_0287.py` sait exiger
+la chaîne Git via `--git-exchange-branch` et
+`--require-scientific-framing-exchange`. Cette option n'est pas déclarée
+comme automatiquement active dans le parcours vivant déclenché par la
+transition ProjectV2 vers `En cours`.
+
+La présence ou la publication d'un artefact ne déclenche jamais une tâche.
+L'exécution reste soumise à l'intention opérateur, aux contrôles de politique
+et à l'admission du Scheduler.
+
+## Intégrité et sécurité
 
 Le contrat `missipy.github.git_artifact_exchange_envelope.v1` lie le dépôt,
 l'Issue, le cycle, le rôle, le producteur, l'horodatage, le payload, son digest
 SHA-256, le chemin canonique et les références/digests de l'artefact précédent.
-Le commit Git donne l'identité immuable de la révision ; son SHA ne doit pas
-être inscrit dans le contenu du fichier qu'il contient.
 
-Un chemin existant avec le même digest est un replay idempotent. Un chemin
-existant avec un contenu différent est une collision : il est interdit de
-l'écraser. Une correction nécessite une nouvelle révision/cycle et une filiation
-explicite.
+- Même chemin et même digest : rejeu idempotent.
+- Même chemin et contenu différent : collision, écrasement interdit.
+- Correction : nouveau cycle/révision avec filiation explicite.
 
-Les artefacts Copilot restent non fiables et non autoritatifs. La demande
-GitHub d'origine reste la demande autoritative ; la reformulation est ajoutée
-au work package comme indication. La réponse serveur distingue capacités
-vérifiées, limites, données manquantes, provenance et fraîcheur. Aucun artefact
-ne donne le droit d'exécuter une tâche.
+Les artefacts Copilot restent non fiables et non autoritatifs. L'avis initial
+exprime les besoins de représentation scientifique ; il ne certifie pas la
+présence des données ou capacités. La réponse serveur doit rendre explicites
+les capacités vérifiées, les limites, les données manquantes, la provenance et
+la fraîcheur. Aucun artefact n'autorise l'exécution.
 
-Le workflow utilise un secret `AUTODOC_EXCHANGE_GIT_TOKEN` limité au dépôt
-Projects et à `Contents: read/write`. Le token automatique du workflow reste
-en lecture pour les contenus. Le secret historique
-`AUTODOC_ISSUE_COMMENT_TOKEN` conserve son usage distinct. Aucun secret n'est
-écrit dans Git.
+## Authentification
 
-## Limites d'intégration restantes
+Dans le dépôt cible `newicody/projects`, sous
+**Settings → Secrets and variables → Actions → Repository secrets** :
 
-Les adaptateurs et workflows sont présents dans la branche de développement,
-mais le parcours complet n'est pas encore démontré en exploitation :
+- `AUTODOC_EXCHANGE_GIT_TOKEN` : PAT limité à ce dépôt, Contents read/write,
+  utilisé uniquement pour restaurer ou publier les artefacts Git ;
+- `AUTODOC_ISSUE_COMMENT_TOKEN` : PAT limité à ce dépôt, Issues read/write,
+  utilisé uniquement pour publier le commentaire consultatif.
 
-- le serveur doit encore alimenter l'évaluation à partir des interfaces d'état
-  réelles des composants ; l'adaptateur de réponse reçoit actuellement un
-  JSON d'évaluation et ne collecte pas lui-même les capacités ;
-- l'appel de cet adaptateur doit être raccordé au traitement serveur vivant,
-  sans créer de worker ou d'orchestrateur parallèle ;
-- l'assembleur d'admissibilité sait exiger la chaîne Git, mais son option doit
-  être activée dans le parcours réel déclenché par `En cours` ;
-- les permissions, le secret et les workflows doivent être installés dans
-  `newicody/projects`, puis le flux doit être vérifié de bout en bout.
+Le jeton automatique `github.token` est fourni par Actions et borné par le
+bloc `permissions` du workflow. `GH_TOKEN` et `GITHUB_TOKEN` sont des noms
+d'environnement de réception, pas des secrets supplémentaires. Aucun jeton
+n'est versionné.
 
-Les tests ajoutés ne sont pas déclarés exécutés. Aucun producteur serveur
-autonome, collecteur de capacités ou dispatch Scheduler supplémentaire n'est
-revendiqué par ce patch.
+## Validation à fournir
+
+Un script d'acceptation fonctionnelle reste à créer. Il devra, après demande
+explicite de l'opérateur, créer une Issue de test identifiée comme telle,
+attendre le workflow, puis relire et valider l'enveloppe Git, son digest,
+le comportement de rejeu et le commentaire. Il devra distinguer ce test
+initial du test complet de la chaîne A1 → A2 → A3, qui attend le raccordement
+vivant du serveur et du workflow de reformulation.
+
+Le script de préparation
+`templates/github/projects-repository/scripts/check_projects_bundle_readiness.py`
+est un diagnostic en lecture seule ; il ne remplace pas ce test fonctionnel.
