@@ -26,6 +26,12 @@ def _advisory():
         "expected_result": "Un rapport complet avec représentations adaptées.",
         "provided_constraints": ["Ne pas inventer de données."],
         "success_criteria": ["Résultats sourcés et reproductibles."],
+        "scientific_representations": ["tableaux", "courbes"],
+        "data_requirements": ["mesures horodatées"],
+        "analysis_requirements": ["comparaison"],
+        "visualization_requirements": ["courbes temporelles"],
+        "evidence_requirements": ["provenance"],
+        "report_outline": ["Méthode", "Résultats", "Limites"],
         "trusted": False,
         "usable_as_authority": False,
     }
