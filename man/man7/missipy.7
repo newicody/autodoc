@@ -1,0 +1,26 @@
+.TH MISSIPY 7 "29 novembre 2026" "Autodoc / MissiPy" "Manuel du parcours"
+.SH NOM
+missipy - manuel du parcours fonctionnel Autodoc / MissiPy
+.SH DESCRIPTION
+Ce manuel décrit le parcours d'une requête, de son entrée dans GitHub jusqu'à son retour dans Git. Il est organisé en chapitres correspondant aux étapes de la
+.BR doc/ROADMAP.md .
+.PP
+Le manuel ne certifie que les étapes explicitement clôturées dans la roadmap. La présence d'un composant ou d'un contrat ne prouve pas à elle seule qu'il est raccordé ou exploitable.
+.SH CHAPITRES
+.TP
+.BR missipy-01-github-copilot (7)
+Entrée d'une requête GitHub, cadrage initial Copilot et publication du premier artefact. Chapitre validé sur un run réel.
+.SH INVARIANTS
+.IP (bu 2
+Le Scheduler est l'unique autorité d'admission et d'orchestration.
+.IP (bu 2
+PostgreSQL est l'autorité durable de l'état métier ; Qdrant est une projection reconstructible.
+.IP (bu 2
+Git et ProjectV2 sont des surfaces d'échange et de consultation, pas des autorités d'exécution.
+.IP (bu 2
+Les mécanismes d'observation ne prennent pas de décision d'orchestration.
+.SH ÉTAT DU MANUEL
+Le chapitre 01 est disponible. Les chapitres suivants seront ajoutés uniquement après validation effective de leur étape respective.
+.SH VOIR AUSSI
+.BR missipy-01-github-copilot (7),
+.BR ROADMAP.md (5)
