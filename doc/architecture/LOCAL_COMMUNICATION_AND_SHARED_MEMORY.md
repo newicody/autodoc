@@ -11,6 +11,7 @@ Les échanges internes au Scheduler et au noyau doivent réutiliser les interfac
 Le Scheduler dispose de points d'entrée et de sortie pour les données échangées avec les composants. Les messages de contrôle suivent les contrats et mécanismes de communication déjà définis. Les gros volumes sont séparés du contrôle et placés dans des espaces mémoire partagés.
 
 - **Contrôle interne au noyau :** réutiliser le chemin de requête/réponse existant, notamment les demandes corrélées et leurs délais. EventBus reste une surface d'observation lorsqu'il est utilisé comme tel ; il ne devient pas un bus de commandes générique.
+- **État des composants :** `ContextCollector` émet `CONTEXT_REQUEST` par `Scheduler.emit()`. Le Scheduler enregistre un handler de repli dans le Dispatcher ; celui-ci résout la destination dans le Registry, appelle `ComponentProxy.context()` et retourne `{ok, context}` par le `Future` corrélé. Un handler explicite déjà installé est conservé. Seuls les proxies réellement enregistrés sont interrogeables.
 - **Échanges de travail par routes :** réutiliser les contrats de commandes, références et trames de routes sous `/dev/shm`, ainsi que les mécanismes existants de notification et de drainage.
 - **Données volumineuses :** la cible retenue est l'utilisation de buffers `memfd`. Leur création, leur partage, leur synchronisation et leur cycle de vie doivent être raccordés aux modules de routes et de contrôle d'accès déjà présents.
 
@@ -26,6 +27,8 @@ Les espaces mémoire partagés sont des tampons d'échange et des points d'entr�
 2. le Scheduler peut lire ce volume, le référencer dans le traitement et décider de son acheminement ;
 3. le Scheduler peut mettre à disposition un volume que le composant destinataire pourra lire ;
 4. les métadonnées et références nécessaires au suivi circulent sur le canal de contrôle, tandis que le contenu volumineux reste dans l'espace mémoire.
+
+Le collecteur de contexte ne crée pas de proxy et ne découvre pas les composants : la composition runtime doit enregistrer les `ComponentProxy` actifs dans le Registry avant qu'ils puissent répondre. La fondation OpenRC actuellement examinée construit encore un Registry vide ; le raccordement des proxies de composants à cette composition reste donc à réaliser.
 
 Ces espaces ne sont ni un bus, ni une file de tâches, ni un registre, ni un ordonnanceur secondaire. Ils ne prennent aucune décision d'admission ou de distribution. Le Scheduler reste l'autorité d'orchestration et chaque composant reste responsable de l'état et de la validité des données qu'il produit.
 
