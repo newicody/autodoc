@@ -18,6 +18,41 @@ from .queue import PriorityQueue
 from .registry import Registry
 
 
+class _ComponentContextRequestHandler:
+    """Dispatcher adapter for one request to a registered ComponentProxy."""
+
+    def __init__(self, registry: Registry) -> None:
+        self.registry = registry
+
+    async def handle(self, event: Event) -> dict[str, object]:
+        try:
+            component = self.registry.get(event.dest)
+        except KeyError:
+            return {
+                "ok": False,
+                "error": "component_not_registered",
+                "component": event.dest,
+            }
+
+        try:
+            context = await component.context()
+        except Exception as exc:
+            return {
+                "ok": False,
+                "error": "component_context_failed",
+                "component": event.dest,
+                "error_type": type(exc).__name__,
+            }
+
+        if not isinstance(context, dict):
+            return {
+                "ok": False,
+                "error": "component_context_invalid",
+                "component": event.dest,
+            }
+        return {"ok": True, "context": context}
+
+
 class Scheduler(SchedulerContract):
     """Interpréteur central du micro-kernel coopératif.
 
@@ -53,7 +88,7 @@ class Scheduler(SchedulerContract):
         if EventType.CONTEXT_REQUEST not in self.dispatcher.handlers:
             self.dispatcher.register(
                 EventType.CONTEXT_REQUEST,
-                self._handle_component_context_request,
+                _ComponentContextRequestHandler(registry),
             )
         self._running = False
         self._clock_task: asyncio.Task[None] | None = None
@@ -70,40 +105,6 @@ class Scheduler(SchedulerContract):
             return
 
         await self._deny_event(event, decision)
-
-    async def _handle_component_context_request(self, event: Event) -> dict[str, object]:
-        """Return one registered component's own context over the correlated request.
-
-        The Scheduler routes the request but does not synthesize component state.
-        ComponentProxy remains the only component-facing boundary; EventBus
-        continues to receive observations through Dispatcher.
-        """
-        try:
-            component = self.registry.get(event.dest)
-        except KeyError:
-            return {
-                "ok": False,
-                "error": "component_not_registered",
-                "component": event.dest,
-            }
-
-        try:
-            context = await component.context()
-        except Exception as exc:
-            return {
-                "ok": False,
-                "error": "component_context_failed",
-                "component": event.dest,
-                "error_type": type(exc).__name__,
-            }
-
-        if not isinstance(context, dict):
-            return {
-                "ok": False,
-                "error": "component_context_invalid",
-                "component": event.dest,
-            }
-        return {"ok": True, "context": context}
 
     async def run(self) -> None:
         self._running = True
