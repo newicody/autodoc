@@ -10,7 +10,7 @@ patches ni un journal de développement.
 - [Roadmap du parcours GitHub → Git](ROADMAP.md) — étapes, objectifs et état de réalisation.
 - [Installation générale](INSTALLATION.md) — environnement et limites d'installation.
 - [Bundle GitHub Projects](../templates/github/projects-repository/README.md) — contenu du bundle et périmètre externe.
-- [Installation du bundle Projects](../templates/github/projects-repository/INSTALLATION.md) — copie actuelle, authentification et configuration.
+- [Installation du bundle Projects](../templates/github/projects-repository/INSTALLATION.md) — contrat de déploiement futur et authentification.
 - [Manuel technique unique](../man/man7/missipy.7) — résumé du code actuellement décrit.
 
 ## Architecture impliquée dans le parcours
