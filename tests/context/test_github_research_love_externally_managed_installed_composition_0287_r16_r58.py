@@ -128,6 +128,7 @@ def _components(state_provider=None) -> GitHubResearchLoveExternallyManagedInsta
         downstream_input_provider=provider,
         publication_input_provider=provider,
         observation_store=observation,
+        component_state_provider=state_provider,
         close_callbacks=(lambda: None,),
         evidence_refs=("evidence:externally-managed-components",),
     )
