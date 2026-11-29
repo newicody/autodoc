@@ -149,7 +149,24 @@ d'instantanés réels, l'appel vivant du publisher et la validation complète
 A1 → A2 → A3 restent à raccorder. La transition ProjectV2 vers `En cours`
 reste distincte et passe par les contrôles d'admission du Scheduler.
 
-## 8. Vérifier les workflows installés
+## 8. État de synchronisation observé
+
+Le dernier contrôle du dépôt cible `newicody/projects` a confirmé que le
+workflow initial `autodoc-controlled-research.yml`, les cinq formulaires,
+les scripts de préparation/readiness/réconciliation et la configuration
+`projectv2_views.json` correspondaient aux sources.
+
+Le workflow `autodoc-copilot-refinement.yml` était absent du dépôt cible.
+Le manifeste, le guide d'installation, le README de bundle, le modèle de board
+et les deux documents Copilot présentaient également des différences. Le
+workflow de reformulation n'est donc pas installé dans le dépôt cible au
+moment de ce contrôle.
+
+Ce relevé est un constat ponctuel, pas une garantie permanente. Après chaque
+synchronisation, exécuter l'audit du bundle et vérifier les chemins gérés,
+puis mettre à jour ce paragraphe si le résultat change.
+
+
 
 Les fichiers attendus sont :
 
