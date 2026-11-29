@@ -1,429 +1,168 @@
-# Installation cumulative de `newicody/projects`
+# Installation du bundle `newicody/projects`
 
-Version du guide : `0287-r5-r1`.
+Ce guide décrit l'installation actuelle du bundle externe. Le dépôt Autodoc
+reste la source ; `newicody/projects` reçoit les formulaires, workflows,
+scripts et fichiers ProjectV2.
 
-Extension de contrat Copilot : `0287-r7-r2`.
+## 1. Préparer les dépôts
 
-Diagnostic exact vues/Actions : `0287-r7-r15-r2-r2`.
+- Source : `/home/eric/projet/git/autodoc`
+- Destination : `/home/eric/projet/git/projects`
+- Dépôt cible : `newicody/projects`
+- Source du bundle : `templates/github/projects-repository/`
 
-Correctif de compatibilité du guide : `0287-r7-r15-r2-r2-r1`.
+Mettre à jour les deux clones avec une avance rapide, puis vérifier leur état
+avant toute copie. Ne pas écraser des modifications locales non commitées.
 
-Ce document est le mode opératoire cumulatif simplifié pour installer et mettre
-à jour l’interface GitHub du projet. Il couvre les formulaires d’Issues, le
-workflow Actions, les scripts et la configuration ProjectV2. Le moteur Autodoc,
-SQL, Qdrant, OpenVINO et le Scheduler restent dans `newicody/autodoc`.
+## 2. Installer ou mettre à jour les fichiers
 
-## 1. Copier le bundle
+Le script autonome d'installation idempotente n'est pas encore présent.
+Jusqu'à sa livraison, utiliser l'audit de dérive puis une copie contrôlée.
+
+Depuis le dépôt Autodoc, définir les chemins :
 
 ```bash
 AUTODOC=/home/eric/projet/git/autodoc
 PROJECTS=/home/eric/projet/git/projects
-
-test -d "$AUTODOC/.git"
-
-if test -d "$PROJECTS/.git"; then
-  git -C "$PROJECTS" pull --ff-only
-else
-  git clone git@github.com:newicody/projects.git "$PROJECTS"
-fi
-
 SRC="$AUTODOC/templates/github/projects-repository"
 DST="$PROJECTS"
+```
 
+Auditer d'abord les fichiers gérés :
+
+```bash
+python "$SRC/scripts/audit_projects_bundle_drift.py" \
+  --source "$SRC" \
+  --destination "$DST" \
+  --manifest "$SRC/projects_bundle_manifest.json" \
+  --format json
+```
+
+Examiner `copy_candidates`, `safe_delete_candidates`,
+`unknown_extra_files` et les chemins modifiés. Ne supprimer que les chemins
+explicitement retirés dans le manifeste, après revue. Ne jamais utiliser
+`rsync --delete`.
+
+Prévisualiser puis copier les fichiers gérés :
+
+```bash
 rsync -aivn --exclude README.md "$SRC"/ "$DST"/
 ```
 
-Contrôler le preview, puis copier sans `n` :
+Après revue du preview :
 
 ```bash
 rsync -aiv --exclude README.md "$SRC"/ "$DST"/
 cp "$SRC/README.md" "$DST/AUTODOC_PROJECTS_BUNDLE.md"
 ```
 
-**Ne pas utiliser `--delete`** : voir `PROJECTS_BUNDLE_DRIFT_AUDIT.md` (`projects_bundle_manifest.json`, `audit_projects_bundle_drift.py`, `safe_delete_candidates`).
+Contrôler le diff, puis committer et pousser uniquement les fichiers vérifiés.
+Les fichiers non gérés du dépôt destination doivent être conservés.
 
-Contrôler et publier :
+## 3. Secrets Actions du dépôt cible
 
-```bash
-git -C "$DST" status --short
-git -C "$DST" diff -- \
-  .github scripts projectv2_views.json INSTALLATION.md \
-  PROJECT_BOARD_TEMPLATE.md AUTODOC_PROJECTS_BUNDLE.md
-
-git -C "$DST" add .
-git -C "$DST" commit -m "Install/update Autodoc Projects bundle"
-git -C "$DST" push
-```
-
-## 2. Régler GitHub Actions avec le défaut sûr
-
-Le workflow utilise les Actions GitHub officielles suivantes :
+Configurer les secrets dans :
 
 ```text
-actions/checkout@v6
-actions/setup-python@v6
-actions/cache@v4
-actions/upload-artifact@v7
+newicody/projects
+→ Settings
+→ Secrets and variables
+→ Actions
+→ Repository secrets
 ```
 
-Lorsque `allowed_actions=selected`, vérifier que
-`github_owned_allowed=true`. Si `sha_pinning_required=true`, remplacer les
-versions majeures par les SHA complets autorisés.
+| Nom exact | Type | Droits du PAT | Usage |
+|---|---|---|---|
+| `AUTODOC_EXCHANGE_GIT_TOKEN` | Repository secret | Fine-grained PAT limité à `newicody/projects`, Contents: read and write | Restaurer et publier les artefacts d'échange Git. |
+| `AUTODOC_ISSUE_COMMENT_TOKEN` | Repository secret | Fine-grained PAT limité à `newicody/projects`, Issues: read and write | Publier le commentaire consultatif sur l'Issue. |
+
+Les secrets sont distincts et ne doivent jamais être copiés dans le dépôt,
+les artefacts ou les journaux.
+
+Le jeton automatique `github.token` est fourni par GitHub Actions. Ses droits
+sont déterminés par le bloc `permissions` du workflow. Les variables
+d'environnement `GH_TOKEN` et `GITHUB_TOKEN` ne sont que des noms sous
+lesquels un jeton est transmis à GitHub CLI ou Copilot ; elles ne demandent
+pas la création de secrets supplémentaires.
+
+Ne pas créer `AUTODOC_COPILOT_TOKEN` : ancien nom non utilisé par les
+workflows actuels. `AUTODOC_COPILOT_ADVISORY_ENABLED` n'est pas un interrupteur
+du workflow initial déclenché par `issues.opened`.
+
+## 4. Authentification locale ProjectV2
+
+Les scripts locaux de réconciliation et de diagnostic utilisent le compte
+authentifié par GitHub CLI. Le réconciliateur et le diagnostic de readiness
+attendent par défaut `AUTODOC_PROJECT_TOKEN`, puis transmettent cette valeur
+à GitHub CLI sous `GH_TOKEN`.
+
+Exemple de transmission dans le shell, sans afficher le jeton :
 
 ```bash
-gh api repos/newicody/projects/actions/permissions | jq .
-gh api repos/newicody/projects/actions/permissions/selected-actions | jq .
+export AUTODOC_PROJECT_TOKEN="$(gh auth token -h github.com)"
+export GH_TOKEN="$AUTODOC_PROJECT_TOKEN"
+test -n "$AUTODOC_PROJECT_TOKEN"
 ```
 
-Installer d’abord Copilot désactivé :
+Cette authentification locale est distincte des secrets Actions. Elle doit
+disposer des droits ProjectV2 nécessaires sur le projet utilisateur. Ne pas
+versionner la valeur et la supprimer du shell après usage.
 
-```bash
-gh variable set AUTODOC_COPILOT_ADVISORY_ENABLED \
-  --body false \
-  --repo newicody/projects
-```
+## 5. Réconcilier ProjectV2
+
+La configuration déclarative est `projectv2_views.json`. Le script
+`scripts/reconcile_projectv2_configuration.py` prépare un plan en lecture
+seule par défaut. Il peut créer les champs et vues manquants après contrôle du
+plan, autorisations explicites et confirmation de son digest.
+
+Ce réconciliateur ne copie pas les formulaires ou workflows et ne configure
+pas les secrets ni les permissions Actions. Les réglages de présentation qui
+ne sont pas exposés par l'API peuvent nécessiter une intervention manuelle.
+
+## 6. Vérifier la préparation du bundle
+
+`scripts/check_projects_bundle_readiness.py` vérifie la configuration
+ProjectV2, le workflow et les permissions Actions en lecture seule. Il ne
+crée pas d'Issue, ne lance pas de workflow et ne publie rien.
+
+Le script d'acceptation fonctionnelle reste à créer. Après sa livraison, il
+devra être explicitement lancé par l'opérateur et vérifier une Issue de test,
+le run associé, l'artefact Git, sa restauration/reprise et le commentaire.
+Les résultats de chaque exécution (Issue et run) seront rapportés à l'écran
+et ne seront pas figés dans ce guide.
+
+## 7. Périmètre fonctionnel
+
+Le sous-parcours initial validé est :
 
 ```text
-AUTODOC_COPILOT_ADVISORY_ENABLED=false
+Issue de recherche ouverte
+→ demande autoritative
+→ premier avis Copilot v2
+→ artefact initial publié dans Git
+→ commentaire consultatif
 ```
 
-Cette valeur est le défaut d'installation. Ne pas créer de secret `AUTODOC_COPILOT_TOKEN` : le workflow actuel utilise le token éphémère GitHub.
+Le publisher serveur et le workflow de reformulation après push de
+`server-response.json` sont présents dans le code source. Le fournisseur
+d'instantanés réels, l'appel vivant du publisher et la validation complète
+A1 → A2 → A3 restent à raccorder. La transition ProjectV2 vers `En cours`
+reste distincte et passe par les contrôles d'admission du Scheduler.
 
-Le transport append-only du cadrage utilise un secret distinct :
-`AUTODOC_EXCHANGE_GIT_TOKEN`. Créer un fine-grained PAT limité au seul dépôt
-`newicody/projects`, avec **Contents: read and write**. Le secret sert
-uniquement aux étapes bornées qui publient les artefacts Copilot dans Git ;
-les lectures ordinaires utilisent le token de lecture du workflow. Ne jamais
-placer sa valeur dans le dépôt, les fichiers de configuration ou les artefacts.
+## 8. Vérifier les workflows installés
 
-Le commentaire historique sur l'Issue conserve son secret séparé
-`AUTODOC_ISSUE_COMMENT_TOKEN`. Ces deux secrets ont des droits et des usages
-distincts.
-
-## 3. Authentification locale
-
-| Nom | Usage |
-|---|---|
-| `GITHUB_TOKEN` du workflow | créé automatiquement pour chaque job |
-| `GITHUB_TOKEN` local | authentification des outils locaux |
-| `AUTODOC_PROJECT_TOKEN` | alias local du même token pour ProjectV2 |
-| `AUTODOC_COPILOT_TOKEN` | ancien nom, non utilisé par le workflow actuel |
-
-Méthode recommandée :
-
-```bash
-gh auth status
-gh auth refresh -h github.com -s project
-
-export GITHUB_TOKEN="$(gh auth token -h github.com)"
-export AUTODOC_PROJECT_TOKEN="$GITHUB_TOKEN"
-
-test -n "$GITHUB_TOKEN"
-```
-
-Ne pas afficher le token, ne pas le versionner, puis nettoyer le shell :
-
-```bash
-unset AUTODOC_PROJECT_TOKEN GITHUB_TOKEN
-```
-
-Pour l’installation complète, le compte actif doit avoir accès au dépôt et au
-ProjectV2 utilisateur. Un PAT classique avec `project` et `repo` peut être
-utilisé uniquement lorsque `gh auth` n’est pas disponible.
-
-## 4. Installer les champs et vues ProjectV2
-
-Depuis le dépôt Projects, enregistrer le preview exact :
-
-```bash
-cd "$PROJECTS"
-
-python scripts/reconcile_projectv2_configuration.py \
-  --config projectv2_views.json \
-  --format json | \
-tee /tmp/projectv2-configuration-preview.json
-```
-
-Contrôler au minimum :
-
-```text
-missing_fields
-missing_views
-field_option_drift
-manual_layout_steps
-plan_digest
-```
-
-Extraire le digest réellement calculé :
-
-```bash
-PLAN_DIGEST="$(
-  jq -r '.plan_digest // empty' \
-    /tmp/projectv2-configuration-preview.json
-)"
-
-test -n "$PLAN_DIGEST" || {
-  echo "plan_digest absent du preview" >&2
-  exit 1
-}
-```
-
-Appliquer exactement ce plan :
-
-```bash
-export AUTODOC_REMOTE_MUTATION_ALLOWED=true
-export AUTODOC_PROJECT_CONFIGURATION_ALLOWED=true
-
-python scripts/reconcile_projectv2_configuration.py \
-  --config projectv2_views.json \
-  --execute \
-  --confirm-plan-digest "$PLAN_DIGEST" \
-  --format json | \
-tee /tmp/projectv2-configuration-execute.json
-```
-
-Le réconciliateur crée uniquement ce qui manque et ne supprime rien. Les
-dérives de vues ou d’options restent soumises au readback et, lorsque l’API ne
-permet pas leur correction, à une intervention dans l’interface GitHub.
-
-Vérifier notamment :
-
-```text
-vues : Recherches, Résultats, Copilot, Historique,
-       Révisions spécialistes
-
-champs : Spécialiste, Révision spécialiste, Capacité proposée,
-         Action capacité, Décision capacité, Statut révision,
-         Référence SQL, Digest décision, Laboratoire
-```
-
-### Compatibilité des anciens exemples — ne pas exécuter
-
-Les anciens repères suivants restent visibles pour les règles cumulatives, mais
-ce ne sont pas des valeurs exécutables :
-
-```text
---confirm-plan-digest '<PLAN_DIGEST>'
---confirm-plan-digest ''
-```
-
-Toujours utiliser `--confirm-plan-digest "$PLAN_DIGEST"` après le preview.
-
-## 5. Audit exact des vues et de la readiness Actions
-
-Le réconciliateur crée les ressources absentes. Le diagnostic read-only vérifie
-aussi les vues existantes : layout, filtre, champs visibles et leur ordre,
-colonnes et regroupement vertical.
-
-```bash
-python scripts/check_projects_bundle_readiness.py \
-  --config projectv2_views.json \
-  --workflow .github/workflows/autodoc-controlled-research.yml \
-  --repository newicody/projects \
-  --format json | \
-tee /tmp/projects-bundle-readiness.json
-```
-
-Résumé :
-
-```bash
-jq '{
-  projectv2_exact,
-  authoritative_ready,
-  copilot_ready,
-  full_ready,
-  workflow: {
-    manual_dispatch_only: .workflow_readiness.workflow.manual_dispatch_only,
-    blocked_actions: .workflow_readiness.blocked_actions,
-    actions_policy: .workflow_readiness.actions_policy,
-    copilot: .workflow_readiness.copilot
-  },
-  issues,
-  warnings
-}' /tmp/projects-bundle-readiness.json
-```
-
-Interprétation :
-
-- `projectv2_exact` exige des champs, options et vues réellement conformes ;
-- `authoritative_ready` couvre la requête et les artefacts obligatoires ;
-- `copilot_ready` couvre la branche consultative optionnelle ;
-- `full_ready` exige les deux chemins ;
-- `manual_dispatch_only` documente le déclenchement actuel ;
-- `github_owned_allowed` autorise les quatre Actions `actions/...` lorsque le
-  pinning SHA complet n’est pas imposé.
-
-Ce diagnostic ne crée aucun champ, aucune vue et aucun run. Il est query-only :
-`remote_mutation_allowed=false` et `mutation_performed=false`.
-
-## 6. Vérifier le workflow
-
-Fichiers principaux :
+Les fichiers attendus sont :
 
 ```text
 .github/workflows/autodoc-controlled-research.yml
 .github/workflows/autodoc-copilot-refinement.yml
-.github/ISSUE_TEMPLATE/specialist-capability-growth.yml
-projectv2_views.json
 ```
 
-Le workflow utilise `${{ github.token }}` comme `GITHUB_TOKEN` et ne nécessite
-pas `AUTODOC_COPILOT_TOKEN`.
+Comparer leur contenu avec les fichiers source du bundle. Les Actions
+référencées doivent être autorisées par la politique Actions du dépôt. Le
+workflow initial utilise les secrets bornés documentés ci-dessus ; le workflow
+de reformulation utilise le jeton automatique pour lire et Copilot, et le
+secret Git dédié pour publier l'artefact reformulé.
 
-Le workflow publie l'avis initial dans Git et conserve les artefacts Actions pour l'intake local. Le commentaire sur l'Issue reste une projection lisible distincte. La publication du commentaire demeure soumise au preview, au digest et aux contrôles de mutation.
-
-```bash
-gh variable get AUTODOC_COPILOT_ADVISORY_ENABLED \
-  --repo newicody/projects
-gh secret list --repo newicody/projects
-gh workflow view autodoc-controlled-research.yml \
-  --repo newicody/projects
-```
-
-La liste des secrets peut rester vide.
-
-## 7. Connecteurs locaux Autodoc
-
-```bash
-cd "$AUTODOC"
-mkdir -p .var/config
-
-for name in \
-  github_project_v2_query_only \
-  github_projects_workflow_dispatch \
-  love_actions_closed_loop
-do
-  test -f ".var/config/$name.ini" || \
-    cp "config/$name.example.ini" ".var/config/$name.ini"
-done
-```
-
-Cette vérification query-only ne déclenche aucun dispatch et ne réalise aucune
-mutation distante :
-
-```bash
-PYTHONPATH=src:. python \
-  tools/run_github_project_system_deployment_readiness_0272.py \
-  --config .var/config/github_project_v2_query_only.ini \
-  --format summary
-
-PYTHONPATH=src:. python \
-  tools/dispatch_github_project_v2_en_cours_transitions_0275_r8.py \
-  --config .var/config/github_projects_workflow_dispatch.ini \
-  --format json
-```
-
-### Preview final sans identifiants ProjectV2 manuels
-
-`love_actions_closed_loop.example.ini` documente la factory runtime installée.
-Le CLI résout automatiquement l’Issue, `PROJECT_ITEM_ID`, le champ et le projet.
-
-```bash
-python tools/run_love_actions_closed_loop_0287.py \
-  --run-id "$RUN_ID" \
-  --repository newicody/projects \
-  --candidate-decision promote \
-  --format text
-```
-
-Le preview ne réalise aucune mutation distante. Les options d’identifiants et
-`--runtime-factory` restent des overrides avancés.
-
-## 8. Copilot optionnel
-
-Après un premier dispatch validé sans Copilot, activer la branche consultative :
-
-```bash
-gh variable set AUTODOC_COPILOT_ADVISORY_ENABLED \
-  --body true \
-  --repo newicody/projects
-```
-
-```text
-AUTODOC_COPILOT_ADVISORY_ENABLED=true
-```
-
-Le workflow utilise alors son token automatique avec `copilot-requests: write`.
-Copilot reste consultatif et ne remplace jamais la requête autoritative.
-
-## 9. Mise à jour et dépannage
-
-Pour une mise à jour, refaire le preview puis la copie `rsync`, contrôler le
-diff, commit et push. Ne pas utiliser `--delete`.
-
-| Erreur | Correction |
-|---|---|
-| `401 Bad credentials` | `gh auth status`, puis `gh auth login` |
-| accès ProjectV2 refusé | `gh auth refresh -s project` |
-| Action interdite | lire `blocked_actions` et la politique selected-Actions |
-| Copilot absent | contrôler `copilot_ready`; `false` est valide si désactivé |
-| vue en dérive | lire `field_checks` et `view_checks`, corriger puis relire |
-
-## 10. Repères historiques et runbooks
-
-Repères cumulatifs conservés :
-
-- Version du guide : `0286-r4`.
-- Version du guide : `0286-r3`.
-- Version du guide : `0284-r9`.
-- Version du guide : `0284-r1-r5`.
-## Compatibilité cumulative 0287-r5-r2-r2
-
-```text
-Version actuelle du guide : `0287-r5`.
-```
-
-| Phase | Évolution |
-|---|---|
-| `0284` | lecture query-only, dispatch et publication contrôlée |
-| `0284-r9` | preuve corrélée spécialistes/laboratoires sans mutation distante |
-| `0286-r3` | formulaire d’évolution de capacité |
-| `0286-r4` | champs et vue `Révisions spécialistes` |
-| `0287-r5` | guide simplifié et tokens clarifiés |
-| `0287-r7-r6` | publication Copilot v2 contrôlée |
-
-Le mode opératoire de publication est dans
-`COPILOT_ADVISORY_PUBLICATION.md`. Le contrat du premier avis est dans
-`COPILOT_ADVISORY_V2.md`.
-
-- `publish_github_advisory_issue_comment_0281.py` reste le repère de publication historique.
-- `verify_specialists_laboratories_live_path_evidence_0284.py` reste le repère de preuve du chemin vivant.
-Mise à jour `0287-r16-r4-r3-r4` : chaque nouvelle Issue `[Recherche]` de `newicody/projects` crée son triplet propre ; voir `README.md` et vérifier avec `gh run list --repo newicody/projects --workflow autodoc-controlled-research.yml --event issues`, avec le secret borné `AUTODOC_ISSUE_COMMENT_TOKEN`.
-
-
-## 10. Échange scientifique asynchrone par Git
-
-Le workflow `autodoc-controlled-research.yml` publie l'avis initial dans
-`autodoc/exchanges/issues/<issue>/cycles/1/copilot-initial.json`. Il faut
-configurer `AUTODOC_EXCHANGE_GIT_TOKEN` avant de créer une Issue de recherche.
-
-Le serveur doit récupérer cet artefact, construire un fichier d'évaluation
-structuré à partir de données qu'il a réellement vérifiées, puis appeler
-`tools/publish_git_exchange_server_response.py`. Le fichier d'évaluation
-contient exactement les champs `coherence_status`, `assessment`,
-`supported_representations`, `unsupported_representations`, `available_data`,
-`missing_data`, `verified_capabilities`, `constraints`, `report_outline`
-et `provenance`. Ce script ne collecte pas lui-même l'état des composants : il
-valide l'évaluation fournie, lie la réponse à l'avis initial et la pousse.
-
-Le push de `server-response.json` déclenche
-`autodoc-copilot-refinement.yml`. Ce workflow récupère les deux artefacts,
-demande une seule reformulation à Copilot et pousse `copilot-refined.json`.
-Son filtre ne surveille que `server-response.json`, donc le push final ne
-relance pas la reformulation.
-
-L'assembleur local accepte ensuite `--git-exchange-branch` et
-`--require-scientific-framing-exchange`. Lorsqu'ils sont utilisés, il vérifie
-la chaîne complète et intègre la demande reformulée comme indication
-non autoritative au work package existant. Ce chemin n'est pas encore activé
-automatiquement par la transition ProjectV2 vers `En cours`.
-
-## 11. Cadrage Copilot initial et lancement d'un cycle
-
-L'ouverture d'une Issue `[Recherche]` déclenche le cadrage initial Copilot et la publication de son premier artefact. Celui-ci doit dégrossir la demande en identifiant notamment la forme de représentation scientifique nécessaire au rapport attendu.
-
-Le serveur examine une seule fois cette proposition au regard des données, outils, capacités et contraintes effectivement disponibles, puis renvoie une réponse structurée. Copilot reformule alors la demande précise en tenant compte de cette réponse. Ce cadrage ne constitue pas une boucle de clarification et ne vaut pas admission d'une tâche.
-
-Le lancement d'un cycle d'exécution reste distinct : il est déclenché par la transition ProjectV2 vers `En cours`, issue d'une intention opérateur et traitée par le dispatch idempotent. Après consultation des résultats publiés dans Git, Copilot peut proposer une amélioration ; celle-ci devient un nouveau cycle lié à la recherche existante et repasse par les contrôles normaux du Scheduler.
-
-Le réconciliateur `reconcile_projectv2_configuration.py` configure les champs et vues, mais ne remplace pas l'installateur complet et idempotent du mode Projects prévu par la roadmap. Jusqu'à sa réalisation, appliquer les étapes de ce guide et vérifier séparément formulaires, workflow, permissions, secrets, champs et vues. Ne jamais versionner les secrets.
+Ne pas considérer la présence des fichiers source dans Autodoc comme une
+preuve qu'ils sont installés dans le dépôt Projects.
