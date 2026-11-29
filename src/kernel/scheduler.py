@@ -18,41 +18,6 @@ from .queue import PriorityQueue
 from .registry import Registry
 
 
-class _ComponentContextRequestHandler:
-    """Dispatcher adapter for one request to a registered ComponentProxy."""
-
-    def __init__(self, registry: Registry) -> None:
-        self.registry = registry
-
-    async def handle(self, event: Event) -> dict[str, object]:
-        try:
-            component = self.registry.get(event.dest)
-        except KeyError:
-            return {
-                "ok": False,
-                "error": "component_not_registered",
-                "component": event.dest,
-            }
-
-        try:
-            context = await component.context()
-        except Exception as exc:
-            return {
-                "ok": False,
-                "error": "component_context_failed",
-                "component": event.dest,
-                "error_type": type(exc).__name__,
-            }
-
-        if not isinstance(context, dict):
-            return {
-                "ok": False,
-                "error": "component_context_invalid",
-                "component": event.dest,
-            }
-        return {"ok": True, "context": context}
-
-
 class Scheduler(SchedulerContract):
     """Interpréteur central du micro-kernel coopératif.
 
@@ -82,14 +47,6 @@ class Scheduler(SchedulerContract):
         self.policy_engine = policy_engine or PolicyEngine()
         self.telemetry: TelemetryRecorder = telemetry or NullTelemetry()
         self.context_engine = ContextEngine(registry, self, event_bus)
-        # ContextCollector already sends correlated CONTEXT_REQUEST events
-        # through Scheduler.emit(). Route those requests to the registered
-        # ComponentProxy unless the installation supplied an explicit handler.
-        if EventType.CONTEXT_REQUEST not in self.dispatcher.handlers:
-            self.dispatcher.register(
-                EventType.CONTEXT_REQUEST,
-                _ComponentContextRequestHandler(registry),
-            )
         self._running = False
         self._clock_task: asyncio.Task[None] | None = None
 
