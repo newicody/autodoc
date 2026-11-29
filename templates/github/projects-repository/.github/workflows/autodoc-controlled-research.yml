@@ -123,7 +123,30 @@ jobs:
           test -x             "$AUTODOC_COPILOT_CLI_PREFIX/node_modules/.bin/copilot"
           "$AUTODOC_COPILOT_CLI_PREFIX/node_modules/.bin/copilot"             --version
 
+      - name: Restore existing initial Git exchange artifact
+        id: restore-initial-exchange
+        env:
+          GH_TOKEN: ${{ secrets.AUTODOC_EXCHANGE_GIT_TOKEN }}
+          PYTHONPATH: autodoc-runtime/src
+        shell: bash
+        run: |
+          set -euo pipefail
+          python autodoc-runtime/tools/restore_git_exchange_artifact.py \\
+            --repository "$GITHUB_REPOSITORY" \\
+            --branch "${{ github.event.repository.default_branch }}" \\
+            --issue-number "$AUTODOC_ISSUE_NUMBER" \\
+            --cycle-ordinal 1 \\
+            --payload-output out/copilot_advisory.json \\
+            --envelope-output out/copilot_initial_git_envelope.json \\
+            > out/restore_initial_exchange.json
+          if jq -e '.reused == true' out/restore_initial_exchange.json >/dev/null; then
+            echo "reused=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "reused=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Build optional Copilot advisory
+        if: ${{ steps.restore-initial-exchange.outputs.reused != 'true' }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
           COPILOT_AUTO_UPDATE: "false"
