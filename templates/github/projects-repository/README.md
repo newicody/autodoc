@@ -1,7 +1,7 @@
 # Bundle GitHub Projects — source Autodoc
 
-Ce répertoire est la source canonique du bundle destiné à une future
-installation dans le dépôt GitHub Projects. Le dépôt cible est volontairement
+Ce répertoire est la source canonique du bundle destiné à une installation
+explicite dans le dépôt GitHub Projects. Le dépôt cible est volontairement
 hors périmètre des opérations actuelles : aucune synchronisation distante
 n'est effectuée pendant le développement du bundle.
 
@@ -41,7 +41,7 @@ présentée comme déjà opérationnelle.
 Aucun artefact n'autorise l'exécution : l'intention opérateur, les politiques
 et l'admission du Scheduler restent les portes d'entrée du travail.
 
-## Installation future
+## Installation et portée
 
 Le bundle est développé et vérifié dans Autodoc. Deux scripts
 indépendants pilotent son déploiement explicite : `tools/install_github_projects_bundle.py`
@@ -54,7 +54,6 @@ les champs et vues ProjectV2 ; il ne copie pas le bundle. Le diagnostic
 `scripts/check_projects_bundle_readiness.py` est en lecture seule et ne
 déclenche pas de workflow.
 
-Le guide [INSTALLATION.md](INSTALLATION.md) décrit le contrat d'installation
-à réaliser, les fichiers du bundle et les prérequis d'authentification
-nécessaires au moment du déploiement. Il ne demande aucune action sur le
-dépôt cible pendant le développement actuel.
+Le guide [INSTALLATION.md](INSTALLATION.md) décrit les deux scripts, leurs
+entrées interactives, les jetons requis et les confirmations. Aucun déploiement
+n'est lancé automatiquement pendant le développement.
