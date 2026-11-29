@@ -2,7 +2,7 @@
 
 Cette roadmap est l'axe de développement de MissiPy. Elle décrit un seul parcours fonctionnel, depuis une nouvelle entrée sur un board GitHub jusqu'à la livraison finale dans Git. Les rapports opérationnels périodiques constituent un second flux Git permanent, distinct du livrable de la requête.
 
-Les étapes peuvent nécessiter plusieurs patches intermédiaires. Une étape n'est déclarée terminée qu'après raccordement et validation du parcours concerné. Le manuel sera construit progressivement : un chapitre par étape effectivement terminée.
+Les étapes peuvent nécessiter plusieurs patches intermédiaires. Une étape n'est déclarée terminée qu'après raccordement et validation du parcours concerné. Le manuel UNIX reste une seule page, mise à jour pour décrire le code réellement présent ; il ne raconte pas l'historique des patches.
 
 ## Invariants d'architecture
 
@@ -56,25 +56,47 @@ En parallèle, le serveur prépare et publie périodiquement dans le dépôt Git
 
 **Résultat attendu :** une recherche durable configurée dans Projects, un cadrage initial effectué en un seul échange serveur/Copilot et un artefact précis publié, sans admission implicite d'une tâche.
 
-**Avancement 0293 :** le contrat typé du cadrage scientifique initial est ajouté (`missipy.github.copilot_advisory.v2` → `missipy.github.server_scientific_framing_response.v1` → `missipy.github.copilot_refined_research_request.v1`). Les validations de corrélation, de digest, de provenance et de non-autorité sont définies. Ce patch ne fournit pas encore le producteur de la réponse serveur, le second appel Copilot, la persistance append-only ni leur raccordement au workflow ; l'étape 01 reste donc ouverte.
+**État vérifié :** le déclenchement `issues.opened` du workflow initial,
+la production du premier avis Copilot v2, sa publication append-only dans Git,
+la restauration d'un artefact déjà publié sans réécriture et le commentaire
+consultatif ont été validés sur le dépôt Projects. Cette validation porte
+uniquement sur ce premier sous-parcours ; aucun identifiant d'Issue ou de run
+ponctuel n'est conservé ici comme procédure.
 
-**Avancement 0294 :** le canal de transport est maintenant formalisé séparément du contenu scientifique : trois artefacts append-only dans `newicody/projects`, publiés par commits/push Git et reliés par références et digests (`copilot-initial` → `server-response` → `copilot-refined`). Le contrat interdit l'écrasement d'un chemin, distingue rejeu identique et collision, et fixe l'absence de RPC, de boucle de clarification et d'autorisation d'exécution. Il ne réalise pas encore les producteurs/publishers Git, le workflow `push` de reformulation ni la récupération serveur ; l'étape 01 reste ouverte. Le séparateur d'identité du contrat 0293 a également été corrigé.
+Le contrat du premier avis exige les éléments de cadrage scientifique :
+`concrete_objective`, `expected_result`, `provided_constraints`,
+`success_criteria`, `scientific_representations`, `data_requirements`,
+`analysis_requirements`, `visualization_requirements`,
+`evidence_requirements` et `report_outline`. Ces champs expriment les
+besoins proposés par Copilot, pas des données ou capacités réputées présentes.
 
-**Avancement 0295 :** le workflow initial publie maintenant l'avis Copilot v2 dans Git avec un secret d'écriture limité ; un workflow séparé réagit uniquement au push de `server-response.json` et publie la reformulation Copilot une seule fois. Les adaptateurs de récupération/publication Git sont ajoutés. Le serveur dispose d'un adaptateur pour publier sa réponse à partir d'une évaluation JSON vérifiée, et l'assembleur d'admissibilité peut exiger la chaîne complète puis intégrer la reformulation comme indication non autoritative au work package existant. Ce raccordement est disponible en option CLI, pas encore activé dans le parcours vivant `En cours`. L'adaptateur serveur ne collecte pas lui-même l'état des composants : son alimentation par les interfaces réelles et son appel dans le traitement serveur restent à raccorder. Les workflows et le secret doivent encore être installés dans `newicody/projects` et le parcours de bout en bout validé. L'étape 01 reste ouverte.
+**Limites actuelles :** le publisher serveur
+`tools/publish_git_exchange_server_response.py` et le workflow source de
+reformulation `autodoc-copilot-refinement.yml` existent. Le fournisseur
+d'instantanés des composants, l'appel vivant du publisher serveur et
+l'activation de la chaîne complète dans le parcours réel ne sont pas encore
+démontrés. La reformulation Copilot après réponse serveur n'est donc pas
+déclarée validée.
 
-**Avancement 0297 :** le premier avis Copilot v2 est étendu aux exigences de représentation scientifique : `scientific_representations`, `data_requirements`, `analysis_requirements`, `visualization_requirements`, `evidence_requirements` et `report_outline`. Le validateur initial les exige et vérifie que les représentations et le plan de rapport ne sont pas vides. Le workflow source 0295 pousse déjà l'enveloppe `copilot_initial` dans Git, mais la copie installée dans `newicody/projects` était en retard et ne réalisait pas ce push. La synchronisation de cette copie et la confirmation du secret `AUTODOC_EXCHANGE_GIT_TOKEN`, puis un run réel avec readback du commit et du fichier publié, restent nécessaires pour clôturer l'étape 01. Le serveur et la reformulation ne sont pas inclus dans cette première validation.
+L'installation du bundle reste effectuée selon le guide
+`templates/github/projects-repository/INSTALLATION.md`. Le script dédié
+d'installation idempotente du bundle n'est pas encore présent. Un script
+d'acceptation fonctionnelle devra également être ajouté pour déclencher un
+test contrôlé et vérifier automatiquement le workflow, l'artefact Git, sa
+reprise et le commentaire. Ces scripts sont des travaux à réaliser, pas des
+commandes déjà disponibles.
 
-**Avancement 0298 :** le workflow initial a été synchronisé dans `newicody/projects` depuis la source versionnée : les deux fichiers sont identiques et le checkout du runtime est explicitement épinglé sur `docs/unification-027x`. Le guide d'installation et le README de bundle ont également été synchronisés. L'audit du publisher a révélé que le champ `content` envoyé à l'API GitHub Contents devait être encodé en Base64 ; le publisher a été corrigé et un test ciblé a été ajouté pour empêcher une régression. L'étape 01 reste ouverte tant que le secret d'écriture n'est pas confirmé et qu'un vrai run `issues.opened` n'a pas produit puis relu `autodoc/exchanges/issues/<issue>/cycles/1/copilot-initial.json`.
+**Périmètre accepté :** entrée GitHub, premier artefact Copilot, publication
+Git, restauration/rejeu idempotent et commentaire consultatif. Ce sous-parcours
+est validé ; le cadrage complet A1 → A2 → A3 et son raccordement au parcours
+serveur restent ouverts.
 
-**Avancement 0296 :** un contrat d'instantané d'état propre à chaque composant (`missipy.server.component_state_snapshot.v1`) et un agrégateur d'évaluation scientifique sont ajoutés. Ils conservent disponibilité, fraîcheur, état de communication, capacités, réservations, interfaces, statistiques d'utilisation, données et provenance. Les états inconnus, partiels et périmés ne sont pas transformés en zéros ; les statistiques d'utilisation restent distinctes de la capacité logique du Scheduler et des mesures matérielles. Le runtime installé peut recevoir un fournisseur d'instantanés injecté et produire l'évaluation utilisée par l'adaptateur de réponse Git. Le fournisseur concret doit encore être implémenté par la fabrique de composants installée, puis appelé par le traitement Git serveur lorsqu'un artefact initial arrive. Aucun poller, registre, manager ou orchestrateur parallèle n'est ajouté. L'étape 01 reste ouverte.
-
-**Clôture de l'étape 01 — validation réelle :** le parcours de première requête Git → Copilot est validé sur l'Issue [#57](https://github.com/newicody/projects/issues/57) et le [run Actions 46223747294](https://github.com/newicody/projects/actions/runs/46223747294) (run 25, tentative 2, conclusion `success`). Le workflow a restauré l'artefact initial existant, vérifié son enveloppe et son identité, puis effectué un rejeu idempotent (`replay-noop`, `valid=true`, `overwrite_performed=false`) sans réécrire le fichier Git. Le manifeste et les artefacts Actions ont été publiés ; le commentaire consultatif Copilot a été publié puis relu sur [l'Issue #57](https://github.com/newicody/projects/issues/57#issuecomment-7250582266). L'artefact initial versionné est [copilot-initial.json](https://github.com/newicody/projects/blob/master/autodoc/exchanges/issues/57/cycles/1/copilot-initial.json), avec `execution_authorized=false`. Cette validation prouve le déclenchement initial, la publication Git, la restauration/reprise idempotente et le retour lisible dans l'Issue. Elle ne prouve ni la réponse scientifique du serveur, ni la reformulation Copilot après cette réponse, ni l'admission ou l'exécution Scheduler : aucune tâche métier n'a été lancée. L'étape 01 est donc terminée pour son périmètre validé — entrée Git, premier artefact Copilot et reprise — tandis que les échanges serveur/Copilot ultérieurs restent à raccorder dans les étapes prévues par la roadmap.
-
-**Manuel UNIX :** la documentation technique simplifiée est regroupée dans une seule page, [`man/man7/missipy.7`](../man/man7/missipy.7).
+**Manuel UNIX :** une seule page, [`man/man7/missipy.7`](../man/man7/missipy.7),
+décrit les composants actuellement présents et leurs limites.
 
 ## 02. Communication à la demande et état propre des composants
 
-**Avancement 0296 :** le contrat d'instantané et l'agrégateur scientifique établissent la forme des informations fournies par les composants. Le raccordement au runtime passe par un fournisseur injecté par la composition installée ; chaque composant reste responsable de ses propres observations. Le registre déclaratif 0242 et le plan de registre Scheduler 0257 ne sont pas transformés en sources d'état dynamique ni en autorités omniscientes.
+Des contrats d'instantané et un agrégateur d'évaluation scientifique sont présents. Ils ne prouvent pas que chaque composant expose déjà une interface d'état interrogeable ni que le fournisseur concret est raccordé à toutes les compositions runtime. La collecte réelle et son intégration au traitement serveur restent à démontrer.
 
 **Objectif :** permettre au Scheduler d'interroger les composants sans leur imposer un registre central omniscient.
 
