@@ -1,103 +1,127 @@
-# Installation future du bundle GitHub Projects
+# Installation du bundle GitHub Projects
 
-## Périmètre actuel
+## Deux installations indépendantes
 
-Le bundle est maintenu dans Autodoc, sous
-`templates/github/projects-repository/`. Le dépôt GitHub cible est
-volontairement ignoré pendant cette phase : ce guide ne demande ni clone,
-ni copie, ni audit distant, ni modification de dépôt.
+L'installation est séparée en deux opérations et deux scripts. Le dépôt cible
+reste volontairement hors périmètre tant que l'opérateur ne lance pas
+explicitement le script correspondant.
 
-L'installation sera réalisée ultérieurement par un script autonome
-développé et vérifié dans Autodoc. Ce script devra être idempotent, fonctionner
-en prévisualisation par défaut, vérifier le manifeste, installer et mettre à
-jour les seuls fichiers gérés, détecter les modifications locales inattendues,
-préserver les fichiers non gérés et produire un compte rendu. Il ne devra
-jamais copier de secrets ni modifier les permissions distantes.
+| Script | Responsabilité | Cible |
+|---|---|---|
+| `tools/install_github_projects_bundle.py` | Copie les fichiers gérés du bundle depuis Autodoc | Dépôt GitHub `newicody/projects` |
+| `tools/install_github_projectv2.py` | Crée les champs et vues déclarés dans `projectv2_views.json` | ProjectV2 utilisateur `newicody`, projet n° 3 |
 
-Le script n'est pas encore présent. Les commandes de copie manuelle ne sont
-donc volontairement pas proposées comme procédure d'exploitation.
+Le premier ne modifie pas ProjectV2. Le second ne copie aucun fichier et ne
+modifie ni workflows, ni secrets, ni permissions Actions. Aucun des deux ne
+configure les secrets GitHub Actions : ceux-ci restent une opération
+distincte de configuration sécurisée.
 
-## Sources du bundle
+## 1. Installer les fichiers du bundle
 
-- `.github/ISSUE_TEMPLATE/` : formulaires GitHub ;
-- `.github/workflows/` : workflows du cadrage initial et de reformulation ;
-- `scripts/` : outils de construction, publication, diagnostic et
-  réconciliation ProjectV2 ;
-- `projectv2_views.json` : déclaration des champs et vues ;
-- `projects_bundle_manifest.json` : inventaire des chemins gérés et retirés.
+Depuis la racine du dépôt Autodoc, lancer :
 
-Le manifeste est la référence pour les fichiers gérés. Les fichiers hors
-manifeste ne doivent pas être considérés comme installables automatiquement
-sans décision explicite.
+```bash
+python tools/install_github_projects_bundle.py
+```
 
-## Authentification prévue au déploiement
+Le script demande le dépôt cible (par défaut celui du manifeste), puis le
+jeton GitHub si la variable `AUTODOC_BUNDLE_INSTALL_TOKEN` n'est pas déjà
+définie. Le jeton doit être un fine-grained PAT limité au dépôt cible avec
+**Contents: read and write**. La saisie interactive du jeton est masquée.
 
-Les noms ci-dessous sont les noms exacts attendus par les workflows source.
-Ils devront être configurés uniquement dans le dépôt cible, au moment de son
-installation, sous **Settings → Secrets and variables → Actions → Repository
-secrets**.
+Le script lit `projects_bundle_manifest.json`, vérifie tous les fichiers
+source, récupère les fichiers distants et affiche un plan :
+
+- fichier absent : création ;
+- fichier identique : aucune action ;
+- fichier différent : conflit, aucun écrasement par défaut.
+
+Il ne supprime jamais les chemins retirés du manifeste et ne touche jamais
+aux fichiers inconnus/non gérés. Les fichiers différents nécessitent une
+relance avec `--replace-different`, puis une confirmation interactive
+explicite. Chaque fichier modifié est publié par l'API Contents et produit
+son commit Git.
+
+Pour examiner uniquement le plan sans écrire :
+
+```bash
+python tools/install_github_projects_bundle.py --dry-run
+```
+
+La commande ne réalise aucun changement distant. Le jeton peut aussi être
+fourni dans l'environnement sous le nom `AUTODOC_BUNDLE_INSTALL_TOKEN` ;
+ne jamais le placer dans une ligne de commande, un fichier versionné ou un
+journal.
+
+## 2. Installer les champs et vues ProjectV2
+
+Cette opération est séparée de la copie du bundle. Depuis la racine
+d'Autodoc, lancer :
+
+```bash
+python tools/install_github_projectv2.py
+```
+
+Le script demande le jeton si `AUTODOC_PROJECT_TOKEN` n'est pas défini.
+Ce fine-grained PAT doit disposer des droits nécessaires pour lire le
+ProjectV2 utilisateur et créer les champs et vues du projet déclaré dans
+`projectv2_views.json` (propriétaire `newicody`, projet n° 3). La saisie
+interactive est masquée.
+
+Le script appelle d'abord le réconciliateur existant en lecture seule,
+affiche les champs/vues manquants et le digest du plan. Aucune mutation n'est
+possible à cette étape. Pour appliquer, l'opérateur doit saisir exactement
+`INSTALLER <digest>`. Le réconciliateur recalcule le plan et n'applique que
+si le digest confirmé correspond encore. Les autorisations de mutation sont
+activées uniquement par le wrapper pendant cette exécution confirmée.
+
+Les vues dont certains réglages de présentation ne sont pas exposés par
+l'API peuvent encore demander une finition manuelle dans GitHub.
+
+## 3. Secrets des workflows (opération distincte)
+
+Après installation du bundle, les secrets attendus par les workflows source
+seront configurés dans le dépôt cible sous **Settings → Secrets and variables
+→ Actions → Repository secrets** :
 
 | Nom exact | Type | Droits attendus | Utilisation |
 |---|---|---|---|
 | `AUTODOC_EXCHANGE_GIT_TOKEN` | Repository secret | Fine-grained PAT limité au dépôt cible, Contents: read and write | Lecture/restauration et publication des artefacts d'échange Git. |
 | `AUTODOC_ISSUE_COMMENT_TOKEN` | Repository secret | Fine-grained PAT limité au dépôt cible, Issues: read and write | Publication du commentaire consultatif. |
 
-Le jeton automatique `github.token` est fourni par GitHub Actions et limité
-par le bloc `permissions` de chaque workflow. Les variables d'environnement
-`GH_TOKEN` et `GITHUB_TOKEN` sont des noms de réception utilisés par les
-scripts et outils ; elles ne sont pas des secrets à créer.
+Ces secrets ne sont pas demandés par les deux installateurs et ne sont jamais
+copiés depuis l'environnement local. Le jeton automatique `github.token` est
+fourni par Actions et borné par les permissions de chaque workflow.
+`GH_TOKEN` et `GITHUB_TOKEN` sont des noms d'environnement de réception,
+pas des secrets supplémentaires.
 
-Ne pas créer `AUTODOC_COPILOT_TOKEN` : le diagnostic de readiness le signale
-comme ancien nom de secret. Le workflow initial utilise explicitement
-`AUTODOC_EXCHANGE_GIT_TOKEN` et `AUTODOC_ISSUE_COMMENT_TOKEN`.
+Ne pas créer `AUTODOC_COPILOT_TOKEN` : c'est un ancien nom non utilisé.
 
-## Authentification locale ProjectV2
+## 4. Autres scripts du bundle
 
-Les outils locaux suivants attendent par défaut la variable
-`AUTODOC_PROJECT_TOKEN` :
+- `scripts/audit_projects_bundle_drift.py` compare le bundle et un clone local ;
+  il est en lecture seule.
+- `scripts/check_projects_bundle_readiness.py` contrôle les prérequis
+  ProjectV2 et Actions en lecture seule ; il ne crée pas d'Issue et ne lance
+  aucun workflow.
+- `scripts/reconcile_projectv2_configuration.py` reste le moteur de plan et
+  de mutation utilisé par l'installateur ProjectV2. Il ne copie pas le bundle.
 
-- `scripts/reconcile_projectv2_configuration.py` ;
-- `scripts/check_projects_bundle_readiness.py` (paramètre
-  `--token-env`, valeur par défaut `AUTODOC_PROJECT_TOKEN`).
+## 5. Validation
 
-Le réconciliateur transmet cette valeur à GitHub CLI sous `GH_TOKEN`.
-Cette authentification ne sera nécessaire qu'au moment du contrôle ou du
-déploiement ProjectV2. Aucun jeton ne doit être écrit dans le dépôt ou les
-journaux.
+Les tests unitaires des deux installateurs couvrent le plan, les conflits,
+l'idempotence et les barrières de mutation. Ils ne remplacent pas une
+validation contre un dépôt et un ProjectV2 réels.
 
-## Responsabilités des scripts existants
-
-- `scripts/audit_projects_bundle_drift.py` : compare les fichiers source et
-  destination à partir du manifeste ; il n'installe rien.
-- `scripts/check_projects_bundle_readiness.py` : vérifie la préparation
-  ProjectV2 et les prérequis Actions en lecture seule ; il ne crée pas
-  d'Issue et ne déclenche pas de workflow.
-- `scripts/reconcile_projectv2_configuration.py` : prépare un plan puis,
-  après autorisation explicite et confirmation du digest, crée/réconcilie les
-  ressources ProjectV2 déclarées ; il ne copie pas les formulaires ou workflows.
-
-Le futur installateur du bundle devra rester distinct du réconciliateur
-ProjectV2. Il ne devra pas devenir un gestionnaire de secrets ou de permissions.
-
-## Validation prévue
-
-Deux validations distinctes sont à prévoir :
-
-1. **Installation du bundle** : vérifier le manifeste, le plan à blanc,
-   l'idempotence, les mises à jour des fichiers gérés, la détection des
-   collisions et la préservation des fichiers non gérés.
-2. **Acceptation fonctionnelle** : après installation explicite, lancer un
-   test contrôlé qui vérifie le déclenchement initial, l'artefact Git, sa
-   restauration/reprise et le commentaire. Le parcours complet A1 → A2 → A3
-   nécessitera en plus le raccordement vivant du fournisseur d'état serveur
-   et la reformulation Copilot.
-
-Les scripts d'acceptation restent à développer. Aucun identifiant d'Issue ou
-de run de démonstration ne constitue une procédure reproductible.
+L'acceptation fonctionnelle du workflow reste un test distinct : après
+installation et configuration des secrets, un script dédié devra créer une
+Issue de test à la demande de l'opérateur, puis vérifier le workflow,
+l'artefact Git, sa restauration/reprise et le commentaire. Ce script
+d'acceptation n'est pas encore livré.
 
 ## Autorité fonctionnelle
 
 L'ouverture d'une Issue déclenche le cadrage initial. La transition
-ProjectV2 vers `En cours` est une demande distincte d'exécution qui doit
-passer par les contrôles de politique et l'admission du Scheduler. La
-publication d'un artefact Copilot ne déclenche jamais une tâche.
+ProjectV2 vers `En cours` est une demande distincte d'exécution qui passe
+par les politiques et l'admission du Scheduler. L'installation du bundle ou
+des vues ne déclenche aucune tâche de recherche.
