@@ -6,7 +6,6 @@ from typing import Any, AsyncGenerator
 import pytest
 
 from context.engine import ContextEngine
-from context.handlers import ContextRequestHandler
 from contracts.component import Component
 from contracts.event import Event, EventType
 from kernel.dispatcher import Dispatcher
@@ -33,7 +32,6 @@ async def test_context_engine_uses_event_path_for_snapshot() -> None:
     bus = EventBus()
     dispatcher = Dispatcher(bus)
     scheduler = Scheduler(PriorityQueue(), dispatcher, bus, registry, context_interval=60.0)
-    dispatcher.register(EventType.CONTEXT_REQUEST, ContextRequestHandler(registry))
 
     proxy = ComponentProxy(ContextComponent(), scheduler)
     registry.register(proxy.name, proxy)
@@ -52,6 +50,64 @@ async def test_context_engine_uses_event_path_for_snapshot() -> None:
         assert reply_event.source == "Ctx"
         assert engine.last_inference_context is not None
         assert engine.last_inference_context.features["component_count"] == 1
+    finally:
+        await scheduler.shutdown()
+        await scheduler_task
+
+
+class SecondContextComponent(Component):
+    name = "Ctx2"
+
+    async def tick(self) -> AsyncGenerator[Event, Any]:
+        yield Event(EventType.TICK, source=self.name)
+
+    async def context(self) -> dict[str, Any]:
+        return {"status": "ready", "load": 2}
+
+
+@pytest.mark.asyncio
+async def test_context_collector_broadcasts_once_and_correlates_each_reply() -> None:
+    registry = Registry()
+    bus = EventBus()
+    dispatcher = Dispatcher(bus)
+    scheduler = Scheduler(PriorityQueue(), dispatcher, bus, registry, context_interval=60.0)
+    first = ComponentProxy(ContextComponent(), scheduler)
+    second = ComponentProxy(SecondContextComponent(), scheduler)
+    registry.register(first.name, first)
+    registry.register(second.name, second)
+    observed = bus.subscribe(EventType.CONTEXT_REPLY)
+
+    scheduler_task = asyncio.create_task(scheduler.run())
+    try:
+        contexts = await scheduler.context_engine.collector.collect()
+        replies = [await asyncio.wait_for(observed.get(), timeout=1.0) for _ in range(2)]
+
+        assert set(contexts) == {"Ctx", "Ctx2"}
+        assert contexts["Ctx"]["component"]["status"] == "ok"
+        assert contexts["Ctx2"]["component"]["status"] == "ready"
+        assert len({reply.correlation_id for reply in replies}) == 1
+        assert {reply.source for reply in replies} == {"Ctx", "Ctx2"}
+    finally:
+        await scheduler.shutdown()
+        await scheduler_task
+
+
+@pytest.mark.asyncio
+async def test_context_collector_can_address_one_component() -> None:
+    registry = Registry()
+    bus = EventBus()
+    dispatcher = Dispatcher(bus)
+    scheduler = Scheduler(PriorityQueue(), dispatcher, bus, registry, context_interval=60.0)
+    first = ComponentProxy(ContextComponent(), scheduler)
+    second = ComponentProxy(SecondContextComponent(), scheduler)
+    registry.register(first.name, first)
+    registry.register(second.name, second)
+
+    scheduler_task = asyncio.create_task(scheduler.run())
+    try:
+        contexts = await scheduler.context_engine.collector.collect("Ctx2")
+        assert set(contexts) == {"Ctx2"}
+        assert contexts["Ctx2"]["component"]["status"] == "ready"
     finally:
         await scheduler.shutdown()
         await scheduler_task
