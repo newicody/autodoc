@@ -178,3 +178,164 @@ async def test_scheduler_preserves_cell_request_until_component_reply() -> None:
     finally:
         await scheduler.shutdown()
         await running
+
+
+@pytest.mark.asyncio
+async def test_scheduler_cell_requests_keep_concurrent_correlations() -> None:
+    from kernel.registry import Registry
+    from kernel.scheduler import Scheduler
+    from policy.engine import PolicyConfig, PolicyEngine
+
+    bus = EventBus()
+    inbox_b = bus.subscribe_component("component:b")
+    scheduler = Scheduler(
+        PriorityQueue(),
+        Dispatcher(bus),
+        bus,
+        Registry(),
+        policy_engine=PolicyEngine(
+            PolicyConfig(
+                allowed_destinations=frozenset({"scheduler", "component:b"})
+            )
+        ),
+        context_interval=60.0,
+        operational_interval=60.0,
+    )
+    running = asyncio.create_task(scheduler.run())
+
+    try:
+        loop = asyncio.get_running_loop()
+        replies = [loop.create_future(), loop.create_future()]
+        requests = [
+            Event(
+                EventType.CELL_MESSAGE,
+                source="component:a",
+                dest="component:b",
+                payload={"sequence": index},
+                correlation_id=f"scheduler-concurrent-{index}",
+                request=Request(reply=replies[index], timeout=2.0),
+            )
+            for index in range(2)
+        ]
+
+        for request in requests:
+            await scheduler.emit(request)
+
+        received = [
+            await asyncio.wait_for(inbox_b.get(), timeout=2.0)
+            for _ in range(2)
+        ]
+        assert {event.correlation_id for event in received} == {
+            event.correlation_id for event in requests
+        }
+        assert all(not future.done() for future in replies)
+
+        # Reply in reverse order to prove that correlation, not arrival order,
+        # selects the waiting caller.
+        responses = {}
+        for request in reversed(received):
+            responses[request.correlation_id] = await bus.reply(
+                request,
+                source="component:b",
+                payload={"reply_to": request.payload["sequence"]},
+            )
+
+        for index, request in enumerate(requests):
+            result = await asyncio.wait_for(replies[index], timeout=2.0)
+            assert result == responses[request.correlation_id]
+            assert result.correlation_id == request.correlation_id
+            assert result.payload == {"reply_to": index}
+    finally:
+        await scheduler.shutdown()
+        await running
+
+
+@pytest.mark.asyncio
+async def test_scheduler_cell_broadcast_reaches_all_other_components() -> None:
+    from kernel.registry import Registry
+    from kernel.scheduler import Scheduler
+    from policy.engine import PolicyConfig, PolicyEngine
+
+    bus = EventBus()
+    source_inbox = bus.subscribe_component("component:a")
+    receiver_b = bus.subscribe_component("component:b")
+    receiver_c = bus.subscribe_component("component:c")
+    scheduler = Scheduler(
+        PriorityQueue(),
+        Dispatcher(bus),
+        bus,
+        Registry(),
+        policy_engine=PolicyEngine(
+            PolicyConfig(
+                allowed_destinations=frozenset({"scheduler", "broadcast"})
+            )
+        ),
+        context_interval=60.0,
+        operational_interval=60.0,
+    )
+    running = asyncio.create_task(scheduler.run())
+
+    try:
+        event = Event(
+            EventType.CELL_MESSAGE,
+            source="component:a",
+            dest="broadcast",
+            payload={"activity": "load-report"},
+        )
+        await scheduler.emit(event)
+
+        assert source_inbox.empty()
+        assert await asyncio.wait_for(receiver_b.get(), timeout=2.0) == event
+        assert await asyncio.wait_for(receiver_c.get(), timeout=2.0) == event
+    finally:
+        await scheduler.shutdown()
+        await running
+
+
+@pytest.mark.asyncio
+async def test_scheduler_cell_request_remains_pending_until_caller_timeout() -> None:
+    from kernel.registry import Registry
+    from kernel.scheduler import Scheduler
+    from policy.engine import PolicyConfig, PolicyEngine
+
+    bus = EventBus()
+    inbox_b = bus.subscribe_component("component:b")
+    scheduler = Scheduler(
+        PriorityQueue(),
+        Dispatcher(bus),
+        bus,
+        Registry(),
+        policy_engine=PolicyEngine(
+            PolicyConfig(
+                allowed_destinations=frozenset({"scheduler", "component:b"})
+            )
+        ),
+        context_interval=60.0,
+        operational_interval=60.0,
+    )
+    running = asyncio.create_task(scheduler.run())
+
+    try:
+        loop = asyncio.get_running_loop()
+        reply = loop.create_future()
+        request = Event(
+            EventType.CELL_MESSAGE,
+            source="component:a",
+            dest="component:b",
+            payload={"question": "no-response"},
+            correlation_id="scheduler-timeout-test",
+            request=Request(reply=reply, timeout=0.05),
+        )
+        await scheduler.emit(request)
+
+        received = await asyncio.wait_for(inbox_b.get(), timeout=2.0)
+        assert received.id == request.id
+        assert not reply.done()
+
+        with pytest.raises(asyncio.TimeoutError):
+            await asyncio.wait_for(reply, timeout=request.request.timeout)
+
+        assert reply.cancelled()
+    finally:
+        await scheduler.shutdown()
+        await running
