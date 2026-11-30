@@ -43,6 +43,7 @@ class Scheduler(SchedulerContract):
         telemetry: TelemetryRecorder | None = None,
         operational_interval: float = 30.0,
         hardware_collector: object | None = None,
+        operational_publisher: object | None = None,
     ) -> None:
         self.queue = queue
         self.dispatcher = dispatcher
@@ -53,6 +54,7 @@ class Scheduler(SchedulerContract):
         self.context_interval = context_interval
         self.operational_interval = operational_interval
         self.hardware_collector = hardware_collector
+        self.operational_publisher = operational_publisher
         self.policy_engine = policy_engine or PolicyEngine()
         self.telemetry: TelemetryRecorder = telemetry or NullTelemetry()
         if EventType.CONTEXT_REQUEST not in self.dispatcher.handlers:
@@ -168,6 +170,18 @@ class Scheduler(SchedulerContract):
             except Exception as exc:
                 hardware = {"status": "error", "metrics": [], "errors": [{"source": "hardware_collector", "error_type": type(exc).__name__, "message": str(exc)}]}
             report = build_operational_report(components=components, telemetry=self.telemetry.snapshot(self.queue.qsize()), hardware=hardware)
+            publication = {"status": "not_configured"}
+            if self.operational_publisher is not None:
+                try:
+                    publish = getattr(self.operational_publisher, "publish")
+                    publication = await asyncio.to_thread(publish, report)
+                except Exception as exc:
+                    publication = {
+                        "status": "error",
+                        "error_type": type(exc).__name__,
+                        "message": str(exc),
+                    }
+            report["git_publication"] = publication
             await self.event_bus.publish(Event(EventType.OPERATIONAL_REPORT, source="scheduler", dest="observers", payload=report))
 
     async def _finalize(self) -> None:
