@@ -69,6 +69,9 @@ def test_live_bridge_observes_real_event_bus_and_appends_journal(tmp_path: Path)
         )
         await bridge.flush()
         await bridge.stop()
+        await event_bus.publish(
+            Event(EventType.ERROR, source="after-stop")
+        )
         return bridge
 
     bridge = asyncio.run(scenario())
