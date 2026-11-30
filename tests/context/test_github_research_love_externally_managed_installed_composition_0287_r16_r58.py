@@ -13,10 +13,13 @@ from context.love_installed_runtime_factory_0287 import (
     INSTALLED_RUNTIME_FACTORY_SCHEMA,
     InstalledRuntimeFactorySettings,
 )
+from kernel.event_bus import EventBus
 
 
 class Scheduler:
-    running = False
+    def __init__(self) -> None:
+        self.running = False
+        self.event_bus = EventBus()
     operational_interval = 30.0
     hardware_collector = None
     operational_publisher = None
@@ -147,9 +150,16 @@ def test_composition_builds_one_service_with_ten_handlers() -> None:
             scheduler_ref="scheduler:main"
         ),
         clock=lambda: "2026-07-20T08:00:00Z",
+        environment={"AUTODOC_ROOT": "/tmp/autodoc-cell-lens-test"},
     )
 
     assert bundle.service.scheduler is components.scheduler
+    assert len(bundle.service.observers) == 1
+    assert bundle.service.observers[0].journal_path == (
+        __import__("pathlib").Path("/tmp/autodoc-cell-lens-test")
+        / ".var" / "state" / "cell-lens" / "cells.jsonl"
+    )
+    assert bundle.service.observers[0]._event_bus is components.scheduler.event_bus
     assert bundle.service.runtime.scheduler is components.scheduler
     assert len(bundle.service.runtime.bootstrap.handler_refs) == 10
     assert len(bundle.service.runtime.bootstrap.capability_refs) == 10
