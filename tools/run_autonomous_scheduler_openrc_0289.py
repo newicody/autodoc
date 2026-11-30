@@ -23,7 +23,9 @@ from context.autonomous_scheduler_openrc_service_0289 import (  # noqa: E402
 )
 from context.git_exchange_artifact_watcher import GitExchangeArtifactWatcher  # noqa: E402
 from context.git_exchange_server_processor import GitExchangeServerProcessor  # noqa: E402
-from context.git_exchange_refined_research_processor import GitExchangeRefinedResearchProcessor  # noqa: E402
+from context.git_exchange_refined_artifact_receiver import (  # noqa: E402
+    GitExchangeRefinedArtifactReceiver,
+)
 
 _LOG = logging.getLogger("missipy.git_exchange")
 
@@ -58,43 +60,62 @@ def _emit(payload: Mapping[str, object], output_format: str) -> None:
 
 async def _run(args: argparse.Namespace) -> int:
     scheduler = build_autonomous_scheduler()
+    stop_event = asyncio.Event()
+    _install_signal_handlers(stop_event)
+
     repository = os.environ.get("AUTODOC_EXCHANGE_GIT_REPOSITORY", "").strip()
     branch = os.environ.get("AUTODOC_EXCHANGE_GIT_BRANCH", "").strip()
     watcher = None
+    receiver = None
     if repository and branch:
-        processor = GitExchangeServerProcessor(scheduler=scheduler, repository=repository, branch=branch)
-        refined_processor = None
-        project_config = os.environ.get("AUTODOC_EXCHANGE_PROJECT_CONFIG", "").strip()
-        fetch_config = os.environ.get("AUTODOC_EXCHANGE_FETCH_CONFIG", "").strip()
-        runtime_config = os.environ.get("AUTODOC_LOVE_INSTALLED_RUNTIME_CONFIG", "").strip()
-        if project_config and fetch_config and runtime_config:
-            refined_processor = GitExchangeRefinedResearchProcessor(
-                repository=repository, branch=branch,
-                project_config=Path(project_config),
-                fetch_config=Path(fetch_config),
-                runtime_config=Path(runtime_config),
-                max_scheduler_steps=int(os.environ.get("AUTODOC_EXCHANGE_MAX_SCHEDULER_STEPS", "64")),
-                max_specialist_visits=int(os.environ.get("AUTODOC_EXCHANGE_MAX_SPECIALIST_VISITS", "10")),
-                max_wall_time_s=float(os.environ.get("AUTODOC_EXCHANGE_MAX_WALL_TIME_SECONDS", "3600")),
-                priority=int(os.environ.get("AUTODOC_EXCHANGE_SCHEDULER_PRIORITY", "60")),
-            )
-        else:
-            _LOG.warning(
-                "copilot_refined intake disabled: configure AUTODOC_EXCHANGE_PROJECT_CONFIG, "
-                "AUTODOC_EXCHANGE_FETCH_CONFIG and AUTODOC_LOVE_INSTALLED_RUNTIME_CONFIG"
-            )
+        processor = GitExchangeServerProcessor(
+            scheduler=scheduler, repository=repository, branch=branch
+        )
+        receiver = GitExchangeRefinedArtifactReceiver(repository=repository)
         watcher = GitExchangeArtifactWatcher(
-            repository=repository, branch=branch, on_initial_artifact=processor,
-            on_refined_artifact=refined_processor,
-            interval_seconds=float(os.environ.get("AUTODOC_EXCHANGE_SCAN_INTERVAL_SECONDS", "30")),
+            repository=repository,
+            branch=branch,
+            on_initial_artifact=processor,
+            on_refined_artifact=receiver,
+            interval_seconds=float(
+                os.environ.get("AUTODOC_EXCHANGE_SCAN_INTERVAL_SECONDS", "30")
+            ),
             on_error=lambda exc: _LOG.error("%s: %s", type(exc).__name__, exc),
         )
-    service = AutonomousSchedulerOpenRcService(scheduler, artifact_watcher=watcher)
-    stop_event = asyncio.Event()
-    _install_signal_handlers(stop_event)
-    receipt = await service.run(stop_event)
-    _emit(receipt.to_mapping(), args.format)
-    return 0
+
+    # OpenRC lifecycle controls only the Scheduler process. Artifact intake is
+    # a sibling application task composed here, not inside the lifecycle class.
+    service_task = asyncio.create_task(
+        AutonomousSchedulerOpenRcService(scheduler).run(stop_event),
+        name="missipy-openrc-scheduler-lifecycle",
+    )
+    watcher_task = (
+        asyncio.create_task(watcher.run(stop_event), name="missipy-git-artifact-intake")
+        if watcher is not None else None
+    )
+    try:
+        wait_tasks = [service_task]
+        if watcher_task is not None:
+            wait_tasks.append(watcher_task)
+        done, _pending = await asyncio.wait(
+            wait_tasks, return_when=asyncio.FIRST_COMPLETED
+        )
+        if watcher_task is not None and watcher_task in done and not stop_event.is_set():
+            await watcher_task
+            raise RuntimeError("Git artifact watcher stopped unexpectedly")
+        receipt = await service_task
+        _emit(receipt.to_mapping(), args.format)
+        return 0
+    finally:
+        stop_event.set()
+        if watcher_task is not None and not watcher_task.done():
+            watcher_task.cancel()
+            try:
+                await watcher_task
+            except asyncio.CancelledError:
+                pass
+        if not service_task.done():
+            await service_task
 
 
 def main() -> int:
