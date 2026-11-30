@@ -134,7 +134,11 @@ async def test_dispatches_refined_artifact_only_after_initial_and_server_respons
         repository="newicody/projects", branch="master",
         on_initial_artifact=lambda item: _append(received, ("initial", item)),
         on_refined_artifact=lambda item: _append(received, ("refined", item)),
-        run_process=_runner(paths, {refined["artifact_path"]: refined}),
+        run_process=_runner(paths, {
+            initial["artifact_path"]: initial,
+            response["artifact_path"]: response,
+            refined["artifact_path"]: refined,
+        }),
     )
     assert await watcher.scan_once() == 1
     assert received == [("refined", refined)]
@@ -158,7 +162,10 @@ async def test_refined_artifact_is_not_dispatched_without_server_response():
         on_refined_artifact=lambda item: _append(received, item),
         run_process=_runner(
             [initial["artifact_path"], refined["artifact_path"]],
-            {refined["artifact_path"]: refined},
+            {
+                initial["artifact_path"]: initial,
+                refined["artifact_path"]: refined,
+            },
         ),
     )
     assert await watcher.scan_once() == 0
