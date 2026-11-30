@@ -1,12 +1,15 @@
-"""Linux hardware sampling through procfs; no privileged or optional dependency."""
+"""Linux hardware sampling through procfs and autonomous cellular publication."""
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime, timezone
 from pathlib import Path
 import re
 import socket
 import uuid
 
+from contracts.cell import CellState
+from contracts.event import Event, EventType
 from contracts.hardware import (
     HardwareAvailability, HardwareCell, HardwareCollectionError,
     HardwareCollectionStatus, HardwareFreshness, HardwareMetric,
@@ -16,13 +19,17 @@ from contracts.hardware import (
 
 
 class LinuxHardwareCollector:
-    """Collect host CPU and memory observations without inferring Scheduler capacity."""
+    """Producteur CPU/mémoire Linux ; ne déduit jamais la capacité Scheduler."""
 
     SOURCE_REF = "hardware-source:linux-procfs-v1"
+    COMPONENT_ID = "linux-hardware-collector"
 
     def __init__(self, proc_root: Path = Path("/proc")) -> None:
         self.proc_root = Path(proc_root)
         self._previous_cpu: tuple[int, int] | None = None
+        self._last_result: dict[str, object] | None = None
+        self._publisher_task: asyncio.Task[None] | None = None
+        self._publication_errors: list[str] = []
         hostname = socket.gethostname() or "unknown-host"
         slug = re.sub(r"[^a-zA-Z0-9_.-]+", "-", hostname).strip("-.").lower() or "unknown"
         self.host_ref = f"host:{slug}"
@@ -75,12 +82,9 @@ class LinuxHardwareCollector:
             else:
                 used = max(0, total - available)
                 metrics.extend((
-                    HardwareMetric("memory.total", memory_resource, total,
-                                   HardwareMetricUnit.BYTES, self.SOURCE_REF),
-                    HardwareMetric("memory.available", memory_resource, available,
-                                   HardwareMetricUnit.BYTES, self.SOURCE_REF),
-                    HardwareMetric("memory.used", memory_resource, used,
-                                   HardwareMetricUnit.BYTES, self.SOURCE_REF),
+                    HardwareMetric("memory.total", memory_resource, total, HardwareMetricUnit.BYTES, self.SOURCE_REF),
+                    HardwareMetric("memory.available", memory_resource, available, HardwareMetricUnit.BYTES, self.SOURCE_REF),
+                    HardwareMetric("memory.used", memory_resource, used, HardwareMetricUnit.BYTES, self.SOURCE_REF),
                     HardwareMetric("memory.utilization", memory_resource,
                                    round(used * 100.0 / total, 3) if total else 0.0,
                                    HardwareMetricUnit.PERCENT, self.SOURCE_REF),
@@ -128,7 +132,104 @@ class LinuxHardwareCollector:
                 scheduler=HardwareSchedulerSnapshot(availability=HardwareAvailability.UNKNOWN),
                 source_refs=(self.SOURCE_REF,),
             ).to_dict())
-        return {"sample": sample.to_dict(), "cells": cells}
+        self._last_result = {"sample": sample.to_dict(), "cells": cells}
+        return self.snapshot()
+
+    def snapshot(self) -> dict[str, object]:
+        if self._last_result is None:
+            return {
+                "status": "unavailable",
+                "metrics": [],
+                "cells": [],
+                "errors": [{"source": self.SOURCE_REF, "error": "sample_not_yet_collected"}],
+            }
+        return {
+            "sample": dict(self._last_result["sample"]),
+            "cells": [dict(cell) for cell in self._last_result["cells"]],
+        }
+
+    def to_cell_states(self) -> tuple[CellState, ...]:
+        result = self.snapshot()
+        sample = result.get("sample")
+        if not isinstance(sample, dict):
+            return ()
+        observed_at = str(sample["observed_at"])
+        states: list[CellState] = []
+        for cell in result.get("cells", []):
+            physical = cell["physical"]
+            scheduler = cell["scheduler"]
+            metrics = physical["metrics"]
+            resource_kind = str(cell["resource_kind"])
+            states.append(CellState(
+                cell_id=str(cell["cell_id"]),
+                component_id=self.COMPONENT_ID,
+                activity_type=f"hardware.{resource_kind}",
+                observed_at=observed_at,
+                activity={
+                    "collection_status": sample["status"],
+                    "metrics": metrics,
+                    "collection_errors": sample["errors"],
+                },
+                load={metric["metric"]: {"value": metric["value"], "unit": metric["unit"]}
+                      for metric in metrics},
+                capabilities=("hardware.cpu_observation", "hardware.memory_observation"),
+                freshness={"state": cell["freshness"], "observed_at": observed_at},
+                provenance={
+                    "source_ref": self.SOURCE_REF,
+                    "host_ref": self.host_ref,
+                    "sample_id": sample["sample_id"],
+                    "scheduler_capacity_inferred": False,
+                    "scheduler_snapshot": scheduler,
+                },
+                source_class="hardware",
+            ))
+        return tuple(states)
+
+    async def publish_cell_states(self, event_bus: object) -> None:
+        for state in self.to_cell_states():
+            await event_bus.publish(Event(
+                type=EventType.CELL_MESSAGE,
+                source=self.COMPONENT_ID,
+                dest="*",
+                payload=state,
+            ))
+
+    async def start(self, event_bus: object, *, interval_seconds: float = 30.0) -> None:
+        if interval_seconds <= 0:
+            raise ValueError("interval_seconds must be positive")
+        if self._publisher_task is not None and not self._publisher_task.done():
+            return
+        self._publication_errors = []
+        self._publisher_task = asyncio.create_task(
+            self._publish_loop(event_bus, interval_seconds),
+            name="missipy-linux-hardware-cell-publisher",
+        )
+
+    async def stop(self) -> None:
+        task = self._publisher_task
+        if task is None:
+            return
+        task.cancel()
+        try:
+            await task
+        except asyncio.CancelledError:
+            pass
+        self._publisher_task = None
+
+    async def _publish_loop(self, event_bus: object, interval_seconds: float) -> None:
+        while True:
+            try:
+                await asyncio.to_thread(self.collect)
+                await self.publish_cell_states(event_bus)
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                self._publication_errors.append(f"{type(exc).__name__}: {exc}")
+            await asyncio.sleep(interval_seconds)
+
+    @property
+    def publication_errors(self) -> tuple[str, ...]:
+        return tuple(self._publication_errors)
 
     def _read_cpu_counters(self) -> tuple[int, int]:
         line = (self.proc_root / "stat").read_text(encoding="ascii").splitlines()[0]
