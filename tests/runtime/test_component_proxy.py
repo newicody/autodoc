@@ -91,6 +91,11 @@ async def test_component_proxy_tick_roundtrip() -> None:
     assert component.result["handled"] == "TICK"
     assert proxy.state is ComponentState.STOPPED
     assert lifecycle.state_of("OneShot") is ComponentState.STOPPED
+    usage = (await proxy.context())["usage_statistics"]
+    assert usage["dispatches_started"] == 1
+    assert usage["dispatches_succeeded"] == 1
+    assert usage["dispatches_failed"] == 0
+    assert usage["dispatches_in_flight"] == 0
 
 
 @pytest.mark.asyncio
