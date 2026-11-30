@@ -12,7 +12,11 @@ from kernel.scheduler import Scheduler
 
 
 class Hardware:
+    def __init__(self):
+        self.collect_count = 0
+
     def collect(self):
+        self.collect_count += 1
         return {"status": "partial", "metrics": [], "errors": []}
 
 
@@ -26,30 +30,26 @@ class Publisher:
 
 
 @pytest.mark.asyncio
-async def test_scheduler_emits_and_publishes_periodic_operational_report():
+async def test_scheduler_stays_silent_without_an_explicit_operational_request():
     bus = EventBus()
-    registry = Registry()
+    hardware = Hardware()
     publisher = Publisher()
     scheduler = Scheduler(
         PriorityQueue(),
         Dispatcher(bus),
         bus,
-        registry,
+        Registry(),
         context_interval=60.0,
         telemetry=NullTelemetry(),
-        operational_interval=0.01,
-        hardware_collector=Hardware(),
-        operational_publisher=publisher,
+        hardware_collector=hardware,
     )
     reports = bus.subscribe(EventType.OPERATIONAL_REPORT)
     running = asyncio.create_task(scheduler.run())
 
-    report_event = await asyncio.wait_for(reports.get(), timeout=1.0)
+    await asyncio.sleep(0.05)
+    assert reports.empty()
+    assert hardware.collect_count == 0
+    assert publisher.reports == []
+
     await scheduler.shutdown()
     await running
-
-    assert report_event.source == "scheduler"
-    assert report_event.payload["schema"] == "missipy.server.operational_report.v1"
-    assert report_event.payload["hardware"]["status"] == "partial"
-    assert report_event.payload["git_publication"]["status"] == "published"
-    assert len(publisher.reports) == 1
