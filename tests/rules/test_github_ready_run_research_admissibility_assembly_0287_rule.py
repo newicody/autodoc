@@ -266,9 +266,9 @@ def test_scientific_framing_refs_are_context_not_actions_evidence(
         )
     )
     assert result.valid is True
-    assert "git-artifact:initial-ref" in captured["context_refs"]
-    assert "git-artifact:response-ref" in captured["context_refs"]
-    assert "git-artifact:refined-ref" in captured["context_refs"]
+    assert "initial-ref" in captured["context_refs"]
+    assert "response-ref" in captured["context_refs"]
+    assert "refined-ref" in captured["context_refs"]
     assert all(
         item.startswith("github-actions-artifact:")
         for item in captured["evidence_refs"]
