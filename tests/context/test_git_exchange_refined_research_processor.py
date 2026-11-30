@@ -2,59 +2,56 @@ from __future__ import annotations
 
 import pytest
 
-from context.git_exchange_refined_research_processor import (
-    GitExchangeRefinedResearchProcessor,
+from contracts.git_artifact_exchange import build_git_exchange_artifact
+from context.git_exchange_refined_artifact_receiver import (
+    GitExchangeRefinedArtifactReceiver,
 )
 
 
-@pytest.mark.asyncio
-async def test_refined_artifact_timestamp_is_forwarded_as_stable_intake_time(
-    tmp_path,
-) -> None:
-    processor = GitExchangeRefinedResearchProcessor(
-        repository="newicody/projects",
-        branch="master",
-        project_config=tmp_path / "project.ini",
-        fetch_config=tmp_path / "fetch.ini",
-        runtime_config=tmp_path / "runtime.ini",
+def _exchange():
+    initial = build_git_exchange_artifact(
+        repository="newicody/projects", issue_number=17, cycle_ordinal=2,
+        role="copilot_initial", payload={"request": "initial"},
+        created_at="2026-11-30T12:00:00Z",
     )
-    calls = []
-
-    def capture(issue, cycle, artifact_ref, digest, requested_at):
-        calls.append((issue, cycle, artifact_ref, digest, requested_at))
-
-    processor._process = capture
-    await processor({
-        "repository": "newicody/projects",
-        "role": "copilot_refined",
-        "issue_number": 17,
-        "cycle_ordinal": 2,
-        "artifact_ref": "git-artifact:newicody/projects:refined",
-        "payload_digest": "a" * 64,
-        "created_at": "2026-11-30T12:05:00Z",
-    })
-    assert calls == [(
-        17, 2, "git-artifact:newicody/projects:refined",
-        "a" * 64, "2026-11-30T12:05:00Z",
-    )]
+    response = build_git_exchange_artifact(
+        repository="newicody/projects", issue_number=17, cycle_ordinal=2,
+        role="server_response", payload={"state": "ready"},
+        created_at="2026-11-30T12:01:00Z",
+        predecessor_ref=initial.artifact_ref,
+        predecessor_digest=initial.payload_digest,
+    )
+    refined = build_git_exchange_artifact(
+        repository="newicody/projects", issue_number=17, cycle_ordinal=2,
+        role="copilot_refined", payload={"request": "refined"},
+        created_at="2026-11-30T12:05:00Z",
+        predecessor_ref=response.artifact_ref,
+        predecessor_digest=response.payload_digest,
+    )
+    return initial, response, refined
 
 
 @pytest.mark.asyncio
-async def test_refined_artifact_without_utc_timestamp_fails_closed(tmp_path) -> None:
-    processor = GitExchangeRefinedResearchProcessor(
-        repository="newicody/projects",
-        branch="master",
-        project_config=tmp_path / "project.ini",
-        fetch_config=tmp_path / "fetch.ini",
-        runtime_config=tmp_path / "runtime.ini",
-    )
-    with pytest.raises(ValueError, match="UTC created_at"):
-        await processor({
-            "repository": "newicody/projects",
-            "role": "copilot_refined",
-            "issue_number": 17,
-            "cycle_ordinal": 2,
-            "artifact_ref": "git-artifact:newicody/projects:refined",
-            "payload_digest": "a" * 64,
-            "created_at": "2026-11-30T12:05:00+01:00",
-        })
+async def test_receiver_keeps_verified_refined_envelope_in_memory_only():
+    _initial, _response, refined = _exchange()
+    receiver = GitExchangeRefinedArtifactReceiver(repository="newicody/projects")
+    await receiver(refined.to_mapping())
+    assert receiver.received[refined.artifact_ref]["payload"] == {"request": "refined"}
+
+
+@pytest.mark.asyncio
+async def test_receiver_rejects_non_refined_artifact():
+    initial, _response, _refined = _exchange()
+    receiver = GitExchangeRefinedArtifactReceiver(repository="newicody/projects")
+    with pytest.raises(ValueError, match="role"):
+        await receiver(initial.to_mapping())
+
+
+@pytest.mark.asyncio
+async def test_receiver_rejects_non_utc_timestamp():
+    _initial, _response, refined = _exchange()
+    envelope = refined.to_mapping()
+    envelope["created_at"] = "2026-11-30T12:05:00+01:00"
+    receiver = GitExchangeRefinedArtifactReceiver(repository="newicody/projects")
+    with pytest.raises(ValueError):
+        await receiver(envelope)
