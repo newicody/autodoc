@@ -10,7 +10,8 @@ from context.handlers import ContextRequestHandler
 from contracts.event import Event, EventType
 from contracts.policy import Decision
 from contracts.scheduler import SchedulerContract
-from contracts.telemetry import NullTelemetry, TelemetryRecorder
+from contracts.telemetry import TelemetryRecorder
+from observability.telemetry import KernelTelemetry
 from observability.operational_report import build_operational_report
 #from observability.telemetry import KernelTelemetry
 from policy.engine import PolicyEngine
@@ -56,7 +57,7 @@ class Scheduler(SchedulerContract):
         self.hardware_collector = hardware_collector
         self.operational_publisher = operational_publisher
         self.policy_engine = policy_engine or PolicyEngine()
-        self.telemetry: TelemetryRecorder = telemetry or NullTelemetry()
+        self.telemetry: TelemetryRecorder = telemetry if telemetry is not None else KernelTelemetry()
         if EventType.CONTEXT_REQUEST not in self.dispatcher.handlers:
             self.dispatcher.register(
                 EventType.CONTEXT_REQUEST,
@@ -162,9 +163,13 @@ class Scheduler(SchedulerContract):
                 hardware = None
                 if self.hardware_collector is not None:
                     collect = getattr(self.hardware_collector, "collect", self.hardware_collector)
-                    hardware = collect()
-                    if inspect.isawaitable(hardware):
-                        hardware = await hardware
+                    snapshot = getattr(self.hardware_collector, "snapshot", None)
+                    if callable(snapshot):
+                        hardware = snapshot()
+                    else:
+                        hardware = collect()
+                        if inspect.isawaitable(hardware):
+                            hardware = await hardware
                     if hasattr(hardware, "to_dict") and callable(hardware.to_dict):
                         hardware = hardware.to_dict()
             except Exception as exc:
@@ -184,6 +189,14 @@ class Scheduler(SchedulerContract):
             report["git_publication"] = publication
             await self.event_bus.publish(Event(EventType.OPERATIONAL_REPORT, source="scheduler", dest="observers", payload=report))
 
+    async def _start_cell_producers(self) -> None:
+        for producer in (self.telemetry, self.hardware_collector):
+            start = getattr(producer, "start", None)
+            if callable(start):
+                result = start(self.event_bus, interval_seconds=self.operational_interval)
+                if inspect.isawaitable(result):
+                    await result
+
     async def _finalize(self) -> None:
         self._running = False
         for task in (self._clock_task, self._operational_task):
@@ -191,6 +204,12 @@ class Scheduler(SchedulerContract):
                 task.cancel()
                 with suppress(asyncio.CancelledError):
                     await task
+        for producer in (self.hardware_collector, self.telemetry):
+            stop = getattr(producer, "stop", None)
+            if callable(stop):
+                result = stop()
+                if inspect.isawaitable(result):
+                    await result
 
     async def _deny_event(self, event: Event, decision: Decision) -> None:
         self.telemetry.record_policy_denied(event, decision, self.queue.qsize())
