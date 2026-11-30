@@ -23,6 +23,7 @@ from context.autonomous_scheduler_openrc_service_0289 import (  # noqa: E402
 )
 from context.git_exchange_artifact_watcher import GitExchangeArtifactWatcher  # noqa: E402
 from context.git_exchange_server_processor import GitExchangeServerProcessor  # noqa: E402
+from context.git_exchange_refined_research_processor import GitExchangeRefinedResearchProcessor  # noqa: E402
 
 _LOG = logging.getLogger("missipy.git_exchange")
 
@@ -62,8 +63,29 @@ async def _run(args: argparse.Namespace) -> int:
     watcher = None
     if repository and branch:
         processor = GitExchangeServerProcessor(scheduler=scheduler, repository=repository, branch=branch)
+        refined_processor = None
+        project_config = os.environ.get("AUTODOC_EXCHANGE_PROJECT_CONFIG", "").strip()
+        fetch_config = os.environ.get("AUTODOC_EXCHANGE_FETCH_CONFIG", "").strip()
+        runtime_config = os.environ.get("AUTODOC_LOVE_INSTALLED_RUNTIME_CONFIG", "").strip()
+        if project_config and fetch_config and runtime_config:
+            refined_processor = GitExchangeRefinedResearchProcessor(
+                repository=repository, branch=branch,
+                project_config=Path(project_config),
+                fetch_config=Path(fetch_config),
+                runtime_config=Path(runtime_config),
+                max_scheduler_steps=int(os.environ.get("AUTODOC_EXCHANGE_MAX_SCHEDULER_STEPS", "64")),
+                max_specialist_visits=int(os.environ.get("AUTODOC_EXCHANGE_MAX_SPECIALIST_VISITS", "10")),
+                max_wall_time_s=float(os.environ.get("AUTODOC_EXCHANGE_MAX_WALL_TIME_SECONDS", "3600")),
+                priority=int(os.environ.get("AUTODOC_EXCHANGE_SCHEDULER_PRIORITY", "60")),
+            )
+        else:
+            _LOG.warning(
+                "copilot_refined intake disabled: configure AUTODOC_EXCHANGE_PROJECT_CONFIG, "
+                "AUTODOC_EXCHANGE_FETCH_CONFIG and AUTODOC_LOVE_INSTALLED_RUNTIME_CONFIG"
+            )
         watcher = GitExchangeArtifactWatcher(
             repository=repository, branch=branch, on_initial_artifact=processor,
+            on_refined_artifact=refined_processor,
             interval_seconds=float(os.environ.get("AUTODOC_EXCHANGE_SCAN_INTERVAL_SECONDS", "30")),
             on_error=lambda exc: _LOG.error("%s: %s", type(exc).__name__, exc),
         )

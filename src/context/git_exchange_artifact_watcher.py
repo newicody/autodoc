@@ -22,6 +22,9 @@ from contracts.git_artifact_exchange import (
 _INITIAL_PATH = re.compile(
     r"^autodoc/exchanges/issues/(\d+)/cycles/(\d+)/copilot-initial\.json$"
 )
+_REFINED_PATH = re.compile(
+    r"^autodoc/exchanges/issues/(\d+)/cycles/(\d+)/copilot-refined\.json$"
+)
 
 
 class GitExchangeArtifactWatcherError(RuntimeError):
@@ -37,6 +40,7 @@ class GitExchangeArtifactWatcher:
         repository: str,
         branch: str,
         on_initial_artifact: Callable[[Mapping[str, Any]], Awaitable[None]],
+        on_refined_artifact: Callable[[Mapping[str, Any]], Awaitable[None]] | None = None,
         interval_seconds: float = 30.0,
         gh_command: str = "gh",
         run_process: Callable[..., Any] = subprocess.run,
@@ -51,6 +55,7 @@ class GitExchangeArtifactWatcher:
         self.repository = repository
         self.branch = branch
         self.on_initial_artifact = on_initial_artifact
+        self.on_refined_artifact = on_refined_artifact
         self.interval_seconds = interval_seconds
         self.gh_command = gh_command
         self._run_process = run_process
@@ -139,23 +144,37 @@ class GitExchangeArtifactWatcher:
     async def scan_once(self) -> int:
         """Dispatch every currently pending initial artifact exactly once per run."""
         paths = self._tree_paths()
-        candidates: list[tuple[int, int, str]] = []
+        candidates: list[tuple[int, int, str, str]] = []
         for path in paths:
-            match = _INITIAL_PATH.fullmatch(path)
-            if match is None:
+            initial_match = _INITIAL_PATH.fullmatch(path)
+            if initial_match is not None:
+                issue_number, cycle_ordinal = map(int, initial_match.groups())
+                response_path = artifact_path(issue_number, cycle_ordinal, "server_response")
+                if response_path not in paths and path not in self._processed:
+                    candidates.append((issue_number, cycle_ordinal, "initial", path))
                 continue
-            issue_number, cycle_ordinal = map(int, match.groups())
-            response_path = artifact_path(
-                issue_number, cycle_ordinal, "server_response"
-            )
-            if response_path in paths or path in self._processed:
+            refined_match = _REFINED_PATH.fullmatch(path)
+            if refined_match is None or self.on_refined_artifact is None:
                 continue
-            candidates.append((issue_number, cycle_ordinal, path))
+            issue_number, cycle_ordinal = map(int, refined_match.groups())
+            initial_path = artifact_path(issue_number, cycle_ordinal, "copilot_initial")
+            response_path = artifact_path(issue_number, cycle_ordinal, "server_response")
+            if (
+                initial_path in paths
+                and response_path in paths
+                and path not in self._processed
+            ):
+                candidates.append((issue_number, cycle_ordinal, "refined", path))
 
         dispatched = 0
-        for _issue, _cycle, path in sorted(candidates):
+        for _issue, _cycle, role, path in sorted(candidates):
             artifact = self._read_artifact(path)
-            await self.on_initial_artifact(artifact)
+            if role == "initial":
+                await self.on_initial_artifact(artifact)
+            else:
+                if artifact.get("role") != "copilot_refined":
+                    raise GitExchangeArtifactWatcherError("refined artifact role mismatch")
+                await self.on_refined_artifact(artifact)  # type: ignore[misc]
             self._processed.add(path)
             dispatched += 1
         return dispatched
