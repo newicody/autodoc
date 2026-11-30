@@ -110,11 +110,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--initial-envelope", type=Path, required=True)
     parser.add_argument("--server-response-envelope", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument(
-        "--operational-report", type=Path,
-        default=_REPO_ROOT / "autodoc/operational/server-report.json",
-        help="latest passive Scheduler report; defaults to the report in this worktree",
-    )
     args = parser.parse_args(argv)
     initial = _load(args.initial_envelope)
     response_envelope = _load(args.server_response_envelope)
@@ -133,19 +128,8 @@ def main(argv: list[str] | None = None) -> int:
     request = {"artifact_ref": advisory.get("request_artifact_ref")}
     handshake = validate_initial_advisory(request, advisory)
     response = response_envelope["payload"]
-    # Revalidate the server response against the exact first opinion.
     from contracts.copilot_scientific_framing import validate_server_response
     validate_server_response(handshake, response)
-
-    operational_report: dict[str, Any] | None = None
-    if args.operational_report.is_file():
-        operational_report = _load(args.operational_report)
-        if operational_report.get("schema") != "missipy.server.operational_report.v1":
-            raise ValueError("unexpected operational report schema")
-        if not isinstance(operational_report.get("observed_at"), str):
-            raise ValueError("operational report must expose observed_at")
-        if not isinstance(operational_report.get("components"), Mapping):
-            raise ValueError("operational report components must be an object")
 
     prompt = (
         "Return exactly one JSON object with exactly these fields: "
@@ -155,16 +139,11 @@ def main(argv: list[str] | None = None) -> int:
         "Reformulate the request once using the server assessment below. "
         "Keep unsupported representations and missing data explicit; do not "
         "invent capabilities or data. Do not call tools, modify files, publish, "
-        "or authorize execution.\n"
+        "or authorize execution.
+"
         + json.dumps({
             "initial_copilot_advisory": advisory,
             "server_response": response,
-            "latest_operational_report": operational_report,
-            "operational_report_role": (
-                "passive, timestamped observation only; never infer admission, "
-                "authority, component capability, or task execution from absence "
-                "of a report field"
-            ),
         }, ensure_ascii=False, sort_keys=True)
     )
     command = os.environ.get("AUTODOC_COPILOT_COMMAND", "copilot")

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import asyncio
-import inspect
 import time
 from contextlib import suppress
 
@@ -12,7 +11,6 @@ from contracts.policy import Decision
 from contracts.scheduler import SchedulerContract
 from contracts.telemetry import TelemetryRecorder
 from observability.telemetry import KernelTelemetry
-from observability.operational_report import build_operational_report
 from policy.engine import PolicyEngine
 
 from .dispatcher import Dispatcher
@@ -24,10 +22,9 @@ from .registry import Registry
 class Scheduler(SchedulerContract):
     """Interpréteur central du micro-kernel coopératif.
 
-    Le Scheduler ne contient aucune logique métier. Il orchestre la queue,
-    délègue les décisions d'autorisation au PolicyEngine, déclenche le contexte
-    global, délègue au Dispatcher, alimente la télémétrie kernel et arrête
-    proprement les tâches internes.
+    Le Scheduler orchestre la queue, les autorisations, le contexte et le
+    dispatch. Les états opérationnels sont produits à la demande ; aucun
+    rapport ni producteur cellulaire périodique n'est lancé au démarrage.
     """
 
     SHUTDOWN_PRIORITY = 1_000_000
@@ -41,28 +38,14 @@ class Scheduler(SchedulerContract):
         context_interval: float = 1.0,
         policy_engine: PolicyEngine | None = None,
         telemetry: TelemetryRecorder | None = None,
-        operational_interval: float = 30.0,
-        cell_producer_interval: float | None = None,
         hardware_collector: object | None = None,
-        operational_publisher: object | None = None,
     ) -> None:
         self.queue = queue
         self.dispatcher = dispatcher
         self.event_bus = event_bus
         self.registry = registry
-        if operational_interval <= 0:
-            raise ValueError('operational_interval must be positive')
-        effective_cell_interval = (
-            operational_interval if cell_producer_interval is None
-            else cell_producer_interval
-        )
-        if effective_cell_interval <= 0:
-            raise ValueError('cell_producer_interval must be positive')
         self.context_interval = context_interval
-        self.operational_interval = operational_interval
-        self.cell_producer_interval = effective_cell_interval
         self.hardware_collector = hardware_collector
-        self.operational_publisher = operational_publisher
         self.policy_engine = policy_engine or PolicyEngine()
         self.telemetry: TelemetryRecorder = telemetry if telemetry is not None else KernelTelemetry()
         if EventType.CONTEXT_REQUEST not in self.dispatcher.handlers:
@@ -73,7 +56,6 @@ class Scheduler(SchedulerContract):
         self.context_engine = ContextEngine(registry, self, event_bus)
         self._running = False
         self._clock_task: asyncio.Task[None] | None = None
-        self._operational_task: asyncio.Task[None] | None = None
 
     @property
     def running(self) -> bool:
@@ -91,14 +73,9 @@ class Scheduler(SchedulerContract):
     async def run(self) -> None:
         self._running = True
         try:
-            await self._start_cell_producers()
             self._clock_task = asyncio.create_task(
                 self._clock(),
                 name="missipy-context-clock",
-            )
-            self._operational_task = asyncio.create_task(
-                self._operational_clock(),
-                name="missipy-operational-report-clock",
             )
             while self._running:
                 _priority, event = await self.queue.get()
@@ -148,66 +125,12 @@ class Scheduler(SchedulerContract):
                 await self.context_engine.execute_tick()
                 self.telemetry.record_context_tick(self.queue.qsize())
 
-    async def _operational_clock(self) -> None:
-        while self._running:
-            await asyncio.sleep(self.operational_interval)
-            if not self._running:
-                break
-            try:
-                components = await self.context_engine.collector.collect()
-            except Exception as exc:
-                components = {"context.collector": {"error": "component_collection_failed", "error_type": type(exc).__name__}}
-            try:
-                hardware = None
-                if self.hardware_collector is not None:
-                    collect = getattr(self.hardware_collector, "collect", self.hardware_collector)
-                    snapshot = getattr(self.hardware_collector, "snapshot", None)
-                    if callable(snapshot):
-                        hardware = snapshot()
-                    else:
-                        hardware = collect()
-                        if inspect.isawaitable(hardware):
-                            hardware = await hardware
-                    if hasattr(hardware, "to_dict") and callable(hardware.to_dict):
-                        hardware = hardware.to_dict()
-            except Exception as exc:
-                hardware = {"status": "error", "metrics": [], "errors": [{"source": "hardware_collector", "error_type": type(exc).__name__, "message": str(exc)}]}
-            report = build_operational_report(components=components, telemetry=self.telemetry.snapshot(self.queue.qsize()), hardware=hardware)
-            publication = {"status": "not_configured"}
-            if self.operational_publisher is not None:
-                try:
-                    publish = getattr(self.operational_publisher, "publish")
-                    publication = await asyncio.to_thread(publish, report)
-                except Exception as exc:
-                    publication = {
-                        "status": "error",
-                        "error_type": type(exc).__name__,
-                        "message": str(exc),
-                    }
-            report["git_publication"] = publication
-            await self.event_bus.publish(Event(EventType.OPERATIONAL_REPORT, source="scheduler", dest="observers", payload=report))
-
-    async def _start_cell_producers(self) -> None:
-        for producer in (self.telemetry, self.hardware_collector):
-            start = getattr(producer, "start", None)
-            if callable(start):
-                result = start(self.event_bus, interval_seconds=self.cell_producer_interval)
-                if inspect.isawaitable(result):
-                    await result
-
     async def _finalize(self) -> None:
         self._running = False
-        for task in (self._clock_task, self._operational_task):
-            if task is not None:
-                task.cancel()
-                with suppress(asyncio.CancelledError):
-                    await task
-        for producer in (self.hardware_collector, self.telemetry):
-            stop = getattr(producer, "stop", None)
-            if callable(stop):
-                result = stop()
-                if inspect.isawaitable(result):
-                    await result
+        if self._clock_task is not None:
+            self._clock_task.cancel()
+            with suppress(asyncio.CancelledError):
+                await self._clock_task
 
     async def _deny_event(self, event: Event, decision: Decision) -> None:
         self.telemetry.record_policy_denied(event, decision, self.queue.qsize())
