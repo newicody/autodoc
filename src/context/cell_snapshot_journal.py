@@ -5,6 +5,9 @@ from pathlib import Path
 from typing import Iterable
 
 from context.cell_snapshot import CellSnapshot
+from contracts.cell import CellState
+
+CellRecord = CellSnapshot | CellState
 
 
 CELL_SNAPSHOT_JOURNAL_SCHEMA = "missipy.cell_snapshot_journal.v1"
@@ -48,10 +51,10 @@ class CellSnapshotJournalWriter:
     path: Path
     strict: bool = False
 
-    def append(self, snapshot: CellSnapshot) -> CellSnapshotJournalWriteResult:
+    def append(self, snapshot: CellRecord) -> CellSnapshotJournalWriteResult:
         return self.append_many((snapshot,))
 
-    def append_many(self, snapshots: Iterable[CellSnapshot]) -> CellSnapshotJournalWriteResult:
+    def append_many(self, snapshots: Iterable[CellRecord]) -> CellSnapshotJournalWriteResult:
         materialized = tuple(snapshots)
         attempted = len(materialized)
 
@@ -61,7 +64,7 @@ class CellSnapshotJournalWriter:
                 written = 0
                 errors: list[str] = []
                 for index, snapshot in enumerate(materialized):
-                    if not isinstance(snapshot, CellSnapshot):
+                    if not isinstance(snapshot, (CellSnapshot, CellState)):
                         message = f"item {index} is not a CellSnapshot"
                         if self.strict:
                             raise TypeError(message)
@@ -91,7 +94,7 @@ class CellSnapshotJournalWriter:
 
 def write_cell_snapshots_jsonl(
     path: Path,
-    snapshots: Iterable[CellSnapshot],
+    snapshots: Iterable[CellRecord],
     *,
     strict: bool = False,
 ) -> CellSnapshotJournalWriteResult:
