@@ -57,6 +57,28 @@ class ComponentProxy:
         self.state = ComponentState.LOADED
         await self.scheduler.emit(Event(EventType.LOAD, source=self.name))
 
+        try:
+            await self._real.initialize()
+        except Exception as exc:
+            # Dependency checks belong to the component. A failed component
+            # stays queryable through its cellular inbox, but cannot execute;
+            # its failure must not abort the canonical Scheduler or siblings.
+            self.last_error = exc
+            self.state = ComponentState.ERROR
+            await self.scheduler.emit(
+                Event(
+                    EventType.ERROR,
+                    source=self.name,
+                    payload={
+                        "phase": "initialize",
+                        "error": repr(exc),
+                        "class": type(exc).__name__,
+                    },
+                    priority=-100,
+                )
+            )
+            return
+
         self._tick_task = asyncio.create_task(
             self._tick_loop(),
             name=f"component:{self.name}",
