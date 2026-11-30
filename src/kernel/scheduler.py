@@ -56,6 +56,12 @@ class Scheduler(SchedulerContract):
         self.context_engine = ContextEngine(registry, self, event_bus)
         self._running = False
         self._clock_task: asyncio.Task[None] | None = None
+        self.received_route_requests: dict[str, Event] = {}
+        if EventType.SCHEDULER_ROUTE_REQUEST not in self.dispatcher.handlers:
+            self.dispatcher.register(
+                EventType.SCHEDULER_ROUTE_REQUEST,
+                _SchedulerRouteRequestHandler(self),
+            )
 
     @property
     def running(self) -> bool:
@@ -150,3 +156,15 @@ class Scheduler(SchedulerContract):
     def _resolve_request(event: Event, result: object) -> None:
         if event.request and event.request.reply and not event.request.reply.done():
             event.request.reply.set_result(result)
+
+
+class _SchedulerRouteRequestHandler:
+    """Retain routed input Events for Scheduler-owned follow-up decisions."""
+
+    def __init__(self, scheduler: Scheduler) -> None:
+        self.scheduler = scheduler
+
+    async def handle(self, event: Event) -> dict[str, object]:
+        key = event.correlation_id or event.id
+        self.scheduler.received_route_requests[key] = event
+        return {"ok": True, "received": True, "event_id": event.id}
