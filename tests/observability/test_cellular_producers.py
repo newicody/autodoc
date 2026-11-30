@@ -90,3 +90,75 @@ async def test_scheduler_starts_and_stops_both_cellular_producers(tmp_path: Path
     await running
     assert telemetry._publisher_task is None
     assert hardware._publisher_task is None
+
+
+@pytest.mark.asyncio
+async def test_scheduler_cellular_producers_reach_cell_lens_journal(tmp_path: Path) -> None:
+    import json
+
+    from context.event_bus_cell_lens_live_bridge_0284 import EventBusCellLensLiveBridge
+
+    proc_root = tmp_path / "proc"
+    proc_root.mkdir()
+    (proc_root / "stat").write_text(
+        "cpu 100 0 50 850 0 0 0 0 0 0\\n",
+        encoding="ascii",
+    )
+    (proc_root / "meminfo").write_text(
+        "MemTotal: 1000 kB\\nMemAvailable: 250 kB\\n",
+        encoding="ascii",
+    )
+
+    journal_path = tmp_path / "cell-lens" / "cells.jsonl"
+    bus = EventBus()
+    bridge = EventBusCellLensLiveBridge(bus, journal_path)
+    await bridge.start()
+
+    telemetry = KernelTelemetry()
+    hardware = LinuxHardwareCollector(proc_root=proc_root)
+    scheduler = Scheduler(
+        PriorityQueue(),
+        Dispatcher(bus),
+        bus,
+        Registry(),
+        context_interval=60.0,
+        operational_interval=60.0,
+        telemetry=telemetry,
+        hardware_collector=hardware,
+    )
+    running = asyncio.create_task(scheduler.run())
+
+    try:
+        # KernelTelemetry emits one state and the hardware collector emits CPU
+        # and memory states. All three must traverse the same EventBus bridge.
+        observed = []
+        for _ in range(3):
+            observed.append(
+                await asyncio.wait_for(
+                    bus.subscribe(EventType.CELL_MESSAGE).get(),
+                    timeout=0.01,
+                )
+            )
+    finally:
+        await bridge.flush()
+        await bridge.stop()
+        await scheduler.shutdown()
+        await running
+
+    records = [
+        json.loads(line)
+        for line in journal_path.read_text(encoding="utf-8").splitlines()
+    ]
+    assert len(records) == 3
+    assert {record["component_id"] for record in records} == {
+        KernelTelemetry.COMPONENT_ID,
+        hardware.COMPONENT_ID,
+    }
+    assert {record["activity_type"] for record in records} == {
+        "kernel.event_processing",
+        "hardware.cpu",
+        "hardware.memory",
+    }
+    assert all(record["schema"] == "missipy.cell_state.v1" for record in records)
+    assert bridge.stats.written_count == 3
+    assert bridge.stats.dropped_count == 0
