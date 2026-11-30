@@ -9,8 +9,10 @@ import socket
 import uuid
 
 from contracts.hardware import (
-    HardwareCollectionError, HardwareCollectionStatus, HardwareMetric,
-    HardwareMetricUnit, HardwareSample,
+    HardwareAvailability, HardwareCell, HardwareCollectionError,
+    HardwareCollectionStatus, HardwareFreshness, HardwareMetric,
+    HardwareMetricUnit, HardwarePhysicalSnapshot, HardwareResourceKind,
+    HardwareSample, HardwareSchedulerSnapshot,
 )
 
 
@@ -107,7 +109,27 @@ class LinuxHardwareCollector:
             status=status,
             errors=tuple(errors),
         )
-        return sample.to_dict()
+        metric_groups = {
+            cpu_resource: (HardwareResourceKind.CPU, tuple(item for item in metrics if item.resource_ref == cpu_resource)),
+            memory_resource: (HardwareResourceKind.MEMORY, tuple(item for item in metrics if item.resource_ref == memory_resource)),
+        }
+        cells = []
+        for resource_ref, (kind, resource_metrics) in metric_groups.items():
+            cells.append(HardwareCell(
+                cell_id=f"hardware-cell:{uuid.uuid4().hex}",
+                host_ref=self.host_ref,
+                resource_ref=resource_ref,
+                resource_kind=kind,
+                observed_at=observed_at,
+                freshness=HardwareFreshness.FRESH,
+                physical=HardwarePhysicalSnapshot(
+                    availability=HardwareAvailability.AVAILABLE if resource_metrics else HardwareAvailability.UNKNOWN,
+                    metrics=resource_metrics,
+                ),
+                scheduler=HardwareSchedulerSnapshot(availability=HardwareAvailability.UNKNOWN),
+                source_refs=(self.SOURCE_REF,),
+            ).to_dict())
+        return {"sample": sample.to_dict(), "cells": cells}
 
     def _read_cpu_counters(self) -> tuple[int, int]:
         line = (self.proc_root / "stat").read_text(encoding="ascii").splitlines()[0]
