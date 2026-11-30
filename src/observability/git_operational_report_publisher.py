@@ -1,0 +1,67 @@
+"""Publish operational snapshots to an already configured Git worktree."""
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import subprocess
+from typing import Any
+
+
+class GitOperationalReportPublisher:
+    """Append each changed operational snapshot as a commit and push it.
+
+    The worktree, remote, branch and credentials are configured by deployment.
+    This adapter never creates credentials or changes Git configuration.
+    """
+
+    def __init__(
+        self,
+        repository: Path,
+        *,
+        branch: str,
+        relative_path: str = "autodoc/operational/server-report.json",
+        remote: str = "origin",
+    ) -> None:
+        self.repository = Path(repository).resolve()
+        self.branch = branch
+        self.relative_path = Path(relative_path)
+        self.remote = remote
+        if not branch or branch.startswith("-") or any(ch.isspace() for ch in branch):
+            raise ValueError("invalid Git branch")
+        if self.relative_path.is_absolute() or ".." in self.relative_path.parts:
+            raise ValueError("report path must remain inside the Git worktree")
+        if not remote or remote.startswith("-"):
+            raise ValueError("invalid Git remote")
+
+    def publish(self, report: dict[str, Any]) -> dict[str, str]:
+        target = self.repository / self.relative_path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        payload = json.dumps(report, ensure_ascii=False, sort_keys=True, indent=2) + "\n"
+        temporary = target.with_name(target.name + ".tmp")
+        temporary.write_text(payload, encoding="utf-8")
+        os.replace(temporary, target)
+
+        relative = self.relative_path.as_posix()
+        self._git("add", "--", relative)
+        changed = self._git("diff", "--cached", "--quiet", check=False)
+        if changed.returncode == 0:
+            return {"status": "unchanged", "path": relative}
+        if changed.returncode != 1:
+            raise RuntimeError(f"git diff failed: {changed.stderr.strip()}")
+
+        self._git("commit", "-m", "chore: update operational server report")
+        self._git("push", self.remote, f"HEAD:refs/heads/{self.branch}")
+        return {"status": "published", "path": relative}
+
+    def _git(self, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
+        result = subprocess.run(
+            ["git", "-C", str(self.repository), *args],
+            text=True,
+            capture_output=True,
+            check=False,
+            env=dict(os.environ),
+        )
+        if check and result.returncode:
+            raise RuntimeError(f"git {' '.join(args)} failed: {result.stderr.strip()}")
+        return result
