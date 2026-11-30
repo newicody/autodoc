@@ -18,8 +18,8 @@ class ComponentProxy:
     """Isolation minimale autour d'un Component réel.
 
     Le proxy est la seule surface visible par le kernel : il démarre le
-    composant, intercepte les Events, ajoute un canal de réponse et fournit le
-    contexte.
+    composant, intercepte les Events, ajoute un canal de réponse, fournit le
+    contexte et répond aux demandes cellulaires ciblées avec ce contexte.
     """
 
     def __init__(self, real: Component, scheduler: Scheduler) -> None:
@@ -27,6 +27,8 @@ class ComponentProxy:
         self.name = getattr(real, "name", real.__class__.__name__)
         self.scheduler = scheduler
         self._tick_task: asyncio.Task[None] | None = None
+        self._cell_message_task: asyncio.Task[None] | None = None
+        self._cell_message_queue: asyncio.Queue[Event] | None = None
         self._started = False
         self._stopped = False
         self.state = ComponentState.CREATED
@@ -44,11 +46,21 @@ class ComponentProxy:
         if self._started:
             return
 
+        self._cell_message_queue = self.scheduler.event_bus.subscribe_component(
+            self.name
+        )
+        self._cell_message_task = asyncio.create_task(
+            self._cell_message_loop(),
+            name=f"component-cell-inbox:{self.name}",
+        )
         self._started = True
         self.state = ComponentState.LOADED
         await self.scheduler.emit(Event(EventType.LOAD, source=self.name))
 
-        self._tick_task = asyncio.create_task(self._tick_loop(), name=f"component:{self.name}")
+        self._tick_task = asyncio.create_task(
+            self._tick_loop(),
+            name=f"component:{self.name}",
+        )
 
         self.state = ComponentState.STARTED
         await self.scheduler.emit(Event(EventType.START, source=self.name))
@@ -123,13 +135,66 @@ class ComponentProxy:
             self._dispatches_in_flight = max(0, self._dispatches_in_flight - 1)
             self._total_dispatch_duration_ns += duration_ns
             self._last_dispatch_duration_ns = duration_ns
-            self._max_dispatch_duration_ns = max(self._max_dispatch_duration_ns, duration_ns)
+            self._max_dispatch_duration_ns = max(
+                self._max_dispatch_duration_ns,
+                duration_ns,
+            )
+
+    async def _cell_message_loop(self) -> None:
+        queue = self._cell_message_queue
+        if queue is None:
+            return
+        while True:
+            event = await queue.get()
+            try:
+                # A correlated, addressed CELL_MESSAGE is a peer request for
+                # this component's existing context surface. Broadcast messages
+                # and unsolicited messages remain available to their consumers.
+                if (
+                    event.type is not EventType.CELL_MESSAGE
+                    or event.dest != self.name
+                    or event.request is None
+                    or event.request.reply is None
+                ):
+                    continue
+                try:
+                    context = await self.context()
+                    payload: dict[str, Any] = {"ok": True, "context": context}
+                except Exception as exc:
+                    payload = {
+                        "ok": False,
+                        "error": "component_context_failed",
+                        "error_type": type(exc).__name__,
+                    }
+                try:
+                    await self.scheduler.event_bus.reply(
+                        event,
+                        source=self.name,
+                        payload=payload,
+                    )
+                except (RuntimeError, ValueError):
+                    # The requester may have timed out or cancelled its Future.
+                    pass
+            finally:
+                queue.task_done()
+
+    async def _stop_cell_inbox(self) -> None:
+        task = self._cell_message_task
+        self._cell_message_task = None
+        if task is not None and not task.done():
+            task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
+        if self._cell_message_queue is not None:
+            self.scheduler.event_bus.unsubscribe_component(self.name)
+            self._cell_message_queue = None
 
     async def _emit_stop_once(self) -> None:
         if not self._stopped:
             self._stopped = True
             if self.state != ComponentState.ERROR:
                 self.state = ComponentState.STOPPED
+            await self._stop_cell_inbox()
             await self.scheduler.emit(Event(EventType.STOP, source=self.name))
 
     async def context(self) -> dict[str, Any]:
@@ -147,5 +212,9 @@ class ComponentProxy:
                 "last_dispatch_duration_ns": self._last_dispatch_duration_ns,
                 "max_dispatch_duration_ns": self._max_dispatch_duration_ns,
             },
-            "last_error": ({"type": type(self.last_error).__name__, "message": str(self.last_error)} if self.last_error is not None else None),
+            "last_error": (
+                {"type": type(self.last_error).__name__, "message": str(self.last_error)}
+                if self.last_error is not None
+                else None
+            ),
         }
