@@ -169,34 +169,56 @@ class ComponentProxy:
         while True:
             event = await queue.get()
             try:
-                # A correlated, addressed CELL_MESSAGE is a peer request for
-                # this component's existing context surface. Broadcast messages
-                # and unsolicited messages remain available to their consumers.
-                if (
-                    event.type is not EventType.CELL_MESSAGE
-                    or event.dest != self.name
-                    or event.request is None
-                    or event.request.reply is None
-                ):
+                if event.type is not EventType.CELL_MESSAGE:
                     continue
-                try:
-                    context = await self.context()
-                    payload: dict[str, Any] = {"ok": True, "context": context}
-                except Exception as exc:
-                    payload = {
-                        "ok": False,
-                        "error": "component_context_failed",
-                        "error_type": type(exc).__name__,
-                    }
-                try:
-                    await self.scheduler.event_bus.reply(
-                        event,
-                        source=self.name,
-                        payload=payload,
-                    )
-                except (RuntimeError, ValueError):
-                    # The requester may have timed out or cancelled its Future.
-                    pass
+
+                # Context queries reuse the component's established context()
+                # surface. Other addressed or broadcast messages are offered to
+                # the component itself; no second bus or message schema is added.
+                payload: Any
+                if (
+                    event.dest == self.name
+                    and event.request is not None
+                    and event.request.reply is not None
+                    and isinstance(event.payload, dict)
+                    and event.payload.get("kind") == "component.context.request"
+                ):
+                    try:
+                        payload = {"ok": True, "context": await self.context()}
+                    except Exception as exc:
+                        payload = {
+                            "ok": False,
+                            "error": "component_context_failed",
+                            "error_type": type(exc).__name__,
+                        }
+                else:
+                    handler = getattr(self._real, "on_cell_message", None)
+                    if not callable(handler):
+                        if event.request is None or event.request.reply is None:
+                            continue
+                        payload = {"ok": True, "handled": False}
+                    else:
+                        try:
+                            payload = handler(event)
+                            if asyncio.iscoroutine(payload):
+                                payload = await payload
+                        except Exception as exc:
+                            payload = {
+                                "ok": False,
+                                "error": "component_cell_message_failed",
+                                "error_type": type(exc).__name__,
+                            }
+
+                if event.request is not None and event.request.reply is not None:
+                    try:
+                        await self.scheduler.event_bus.reply(
+                            event,
+                            source=self.name,
+                            payload=payload,
+                        )
+                    except (RuntimeError, ValueError):
+                        # The requester may have timed out or cancelled its Future.
+                        pass
             finally:
                 queue.task_done()
 
