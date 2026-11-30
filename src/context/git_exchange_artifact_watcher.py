@@ -1,0 +1,172 @@
+"""Event-triggered watcher for pending Copilot initial Git artifacts.
+
+Only the Git artifact index is polled. Component state is never polled here:
+the injected callback runs once for each initial artifact lacking its paired
+server response and owns the event-triggered component request/publication.
+"""
+from __future__ import annotations
+
+import asyncio
+import base64
+import json
+import re
+import subprocess
+from collections.abc import Awaitable, Callable, Mapping
+from typing import Any
+
+from contracts.git_artifact_exchange import (
+    artifact_path,
+    validate_git_exchange_artifact,
+)
+
+_INITIAL_PATH = re.compile(
+    r"^autodoc/exchanges/issues/(\d+)/cycles/(\d+)/copilot-initial\.json$"
+)
+
+
+class GitExchangeArtifactWatcherError(RuntimeError):
+    """The Git exchange artifact index or content could not be read."""
+
+
+class GitExchangeArtifactWatcher:
+    """Poll the append-only Git artifact tree and dispatch pending initial items."""
+
+    def __init__(
+        self,
+        *,
+        repository: str,
+        branch: str,
+        on_initial_artifact: Callable[[Mapping[str, Any]], Awaitable[None]],
+        interval_seconds: float = 30.0,
+        gh_command: str = "gh",
+        run_process: Callable[..., Any] = subprocess.run,
+        on_error: Callable[[Exception], None] | None = None,
+    ) -> None:
+        if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
+            raise ValueError("repository must be owner/name")
+        if not branch.strip():
+            raise ValueError("branch must be non-empty")
+        if interval_seconds <= 0:
+            raise ValueError("interval_seconds must be positive")
+        self.repository = repository
+        self.branch = branch
+        self.on_initial_artifact = on_initial_artifact
+        self.interval_seconds = interval_seconds
+        self.gh_command = gh_command
+        self._run_process = run_process
+        self._on_error = on_error
+        self._processed: set[str] = set()
+
+    def _gh_json(self, endpoint: str) -> Mapping[str, Any]:
+        process = self._run_process(
+            [self.gh_command, "api", endpoint],
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        if process.returncode:
+            raise GitExchangeArtifactWatcherError(
+                f"GitHub API request failed: {process.stderr.strip()}"
+            )
+        try:
+            value = json.loads(process.stdout)
+        except json.JSONDecodeError as exc:
+            raise GitExchangeArtifactWatcherError(
+                "GitHub API returned invalid JSON"
+            ) from exc
+        if not isinstance(value, Mapping):
+            raise GitExchangeArtifactWatcherError(
+                "GitHub API response must be an object"
+            )
+        return value
+
+    def _tree_paths(self) -> set[str]:
+        endpoint = (
+            f"repos/{self.repository}/git/trees/{self.branch}?recursive=1"
+        )
+        tree = self._gh_json(endpoint).get("tree")
+        if not isinstance(tree, list):
+            raise GitExchangeArtifactWatcherError(
+                "GitHub Git tree response has no tree array"
+            )
+        return {
+            item["path"]
+            for item in tree
+            if isinstance(item, Mapping)
+            and item.get("type") == "blob"
+            and isinstance(item.get("path"), str)
+        }
+
+    def _read_artifact(self, path: str) -> dict[str, Any]:
+        endpoint = (
+            f"repos/{self.repository}/contents/{path}?ref={self.branch}"
+        )
+        content = self._gh_json(endpoint)
+        if content.get("encoding") != "base64" or not isinstance(
+            content.get("content"), str
+        ):
+            raise GitExchangeArtifactWatcherError(
+                "GitHub Contents response is not base64 content"
+            )
+        try:
+            value = json.loads(base64.b64decode(content["content"]).decode("utf-8"))
+        except (ValueError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise GitExchangeArtifactWatcherError(
+                f"artifact {path} is not valid UTF-8 JSON"
+            ) from exc
+        if not isinstance(value, Mapping):
+            raise GitExchangeArtifactWatcherError(
+                f"artifact {path} must contain an object"
+            )
+        artifact = dict(value)
+        validate_git_exchange_artifact(artifact)
+        if artifact.get("role") != "copilot_initial":
+            raise GitExchangeArtifactWatcherError(
+                f"artifact {path} has an unexpected role"
+            )
+        if artifact.get("repository") != self.repository:
+            raise GitExchangeArtifactWatcherError(
+                f"artifact {path} repository mismatch"
+            )
+        return artifact
+
+    async def scan_once(self) -> int:
+        """Dispatch every currently pending initial artifact exactly once per run."""
+        paths = self._tree_paths()
+        candidates: list[tuple[int, int, str]] = []
+        for path in paths:
+            match = _INITIAL_PATH.fullmatch(path)
+            if match is None:
+                continue
+            issue_number, cycle_ordinal = map(int, match.groups())
+            response_path = artifact_path(
+                issue_number, cycle_ordinal, "server_response"
+            )
+            if response_path in paths or path in self._processed:
+                continue
+            candidates.append((issue_number, cycle_ordinal, path))
+
+        dispatched = 0
+        for _issue, _cycle, path in sorted(candidates):
+            artifact = self._read_artifact(path)
+            await self.on_initial_artifact(artifact)
+            self._processed.add(path)
+            dispatched += 1
+        return dispatched
+
+    async def run(self, stop_event: asyncio.Event) -> None:
+        """Stay idle between artifact-index scans; never sample component state."""
+        if not isinstance(stop_event, asyncio.Event):
+            raise TypeError("stop_event must be asyncio.Event")
+        while not stop_event.is_set():
+            try:
+                await self.scan_once()
+            except Exception as exc:
+                if self._on_error is not None:
+                    self._on_error(exc)
+            try:
+                await asyncio.wait_for(
+                    stop_event.wait(), timeout=self.interval_seconds
+                )
+            except asyncio.TimeoutError:
+                continue
