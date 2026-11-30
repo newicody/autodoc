@@ -17,6 +17,10 @@ from context.love_installed_runtime_factory_0287 import (
 
 class Scheduler:
     running = False
+    operational_interval = 30.0
+    hardware_collector = None
+    operational_publisher = None
+    telemetry = object()
 
     async def run(self) -> None:
         self.running = True
