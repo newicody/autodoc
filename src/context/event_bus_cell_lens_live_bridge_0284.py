@@ -197,7 +197,10 @@ class EventBusCellLensLiveBridge:
                 record = None
                 if event.type is EventType.CELL_MESSAGE:
                     payload = event.payload
-                    if isinstance(payload, Mapping) and payload.get("schema") == "missipy.cell_state.v1":
+                    if isinstance(payload, CellState) or (
+                        isinstance(payload, Mapping)
+                        and payload.get("schema") == "missipy.cell_state.v1"
+                    ):
                         state = CellState.from_payload(payload)
                         if state.component_id != event.source:
                             raise ValueError(
