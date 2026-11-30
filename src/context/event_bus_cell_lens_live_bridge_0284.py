@@ -22,6 +22,12 @@ Clock = Callable[[], str]
 class EventBusSubscriber(Protocol):
     def subscribe(self, event_type: EventType | None = None) -> asyncio.Queue[Event]: ...
 
+    def unsubscribe(
+        self,
+        queue: asyncio.Queue[Event],
+        event_type: EventType | None = None,
+    ) -> None: ...
+
 
 @dataclass(frozen=True, slots=True)
 class EventBusCellLensLiveBridgeStats:
@@ -181,11 +187,14 @@ class EventBusCellLensLiveBridge:
         task = self._task
         if task is None:
             return
+        if self._queue is not None:
+            self._event_bus.unsubscribe(self._queue, None)
         await self.flush()
         task.cancel()
         with suppress(asyncio.CancelledError):
             await task
         self._task = None
+        self._queue = None
 
     async def _consume(self) -> None:
         if self._queue is None:
