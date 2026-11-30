@@ -1,6 +1,6 @@
 # Automate cellulaire
 
-L'automate cellulaire est le modèle global d'Autodoc/MissiPy. Les cellules sont des unités logiques portant état, relations, provenance et observations ; elles ne sont pas nécessairement des processus, threads, machines ou modules Python.
+L'automate cellulaire est le modèle global d'Autodoc/MissiPy. Les cellules sont des unités logiques portant état, relations, provenance et observations ; elles ne sont pas nécessairement des processus, threads, machines ou modules Python. Les composants peuvent s'interroger directement par les messages cellulaires ciblés et les réponses corrélées déjà fournis par EventBus ; aucune couche de protocole supplémentaire n'est requise.
 
 ## Fondations présentes
 - Contrats et événements de cycle de vie `missipy.cell.v1`.
@@ -9,7 +9,7 @@ L'automate cellulaire est le modèle global d'Autodoc/MissiPy. Les cellules sont
 - Projections et read-model visuel passif.
 - Contrats matériels versionnés `missipy.hardware_sample.v1` et `missipy.hardware_cell.v1`.
 
-Ces briques assurent une base de représentation/observation, pas encore un moteur adaptatif qui pilote les recherches selon les statistiques cellulaires.
+Ces briques assurent une base de représentation, de communication et d'observation. `ComponentProxy` s'abonne désormais à sa boîte de réception cellulaire et répond aux demandes corrélées ciblées avec le contexte réel du composant ; les erreurs de contexte sont renvoyées explicitement et les demandes expirées ne bloquent pas son cycle de vie. Le moteur adaptatif qui combine états cellulaires, dépendances et pression matérielle pour ordonner les lancements reste à raccorder.
 
 | Terme | Sens |
 |---|---|
@@ -20,4 +20,4 @@ Ces briques assurent une base de représentation/observation, pas encore un mote
 | Projection | Vue dérivée, reconstruisible et non autoritaire |
 | Ressource physique | CPU, mémoire, stockage, GPU, réseau… |
 
-Le Scheduler décide des transitions de tâches ; PostgreSQL conserve l'état durable ; EventBus diffuse les observations ; les modèles visuels ne décident pas. Le futur graphe de recherche permettra de réévaluer les pistes, mesurer la couverture et abandonner une branche peu intéressante sans interrompre les tâches indépendantes.
+Le Scheduler décide des transitions et priorités de tâches à partir des états cellulaires, des dépendances déclarées et des observations matérielles fraîches. L'utilisation CPU/mémoire décrit la pression physique, jamais la capacité logique réservée par le Scheduler. PostgreSQL conserve l'état métier durable et les décisions qui doivent survivre au processus ; EventBus transporte les messages cellulaires et les observations ; les modèles visuels ne décident pas. Le futur graphe de recherche permettra de réévaluer les pistes, mesurer la couverture et abandonner une branche peu intéressante sans interrompre les tâches indépendantes.
