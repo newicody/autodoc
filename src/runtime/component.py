@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import inspect
 import time
 from contextlib import suppress
 from dataclasses import replace
@@ -200,7 +201,7 @@ class ComponentProxy:
                     else:
                         try:
                             payload = handler(event)
-                            if asyncio.iscoroutine(payload):
+                            if inspect.isawaitable(payload):
                                 payload = await payload
                         except Exception as exc:
                             payload = {
