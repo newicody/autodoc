@@ -10,14 +10,15 @@ Les échanges internes au Scheduler et au noyau doivent réutiliser les interfac
 
 Le Scheduler dispose de points d'entrée et de sortie pour les données échangées avec les composants. Les messages de contrôle suivent les contrats et mécanismes de communication déjà définis. Les gros volumes sont séparés du contrôle et placés dans des espaces mémoire partagés.
 
-- **Contrôle interne au noyau :** réutiliser le chemin de requête/réponse existant, notamment les demandes corrélées et leurs délais. EventBus reste une surface d'observation lorsqu'il est utilisé comme tel ; il ne devient pas un bus de commandes générique.
-- **État des composants :** le Scheduler reçoit une seule demande de contexte sur son chemin d'événements. `ContextRequestHandler` la diffuse en parallèle aux `ComponentProxy` actifs ou la cible sur un composant ; il rassemble les réponses avec une corrélation commune. Le `ContextCollector` transforme le résultat en snapshot et publie des copies `CONTEXT_REPLY` pour l'observation. EventBus ne transporte pas la commande et ne décide pas des destinataires.
+- **Messages cellulaires locaux :** EventBus transporte désormais les messages `CELL_MESSAGE` en adressage composant ou en diffusion. Chaque composant garde la propriété de ses informations cellulaires (activité, charge, besoins, capacités, interactions et fraîcheur) et choisit ses destinataires : un composant précis, KernelTelemetry ou les abonnés de diffusion. Les demandes/réponses peuvent être corrélées sans passage obligatoire par le Scheduler. EventBus ne décide ni de l'admission ni de l'exécution et n'applique pas lui-même les politiques d'autorisation.
+- **Observation :** les abonnements `subscribe()` existants continuent de recevoir les événements publiés, y compris les messages cellulaires. Les observateurs, Cell Lens, PassiveSupervisor et VisPy ne prennent aucune décision. KernelTelemetry est un consommateur ordinaire, pas un collecteur exclusif ni un passage obligatoire.
+- **État à la demande :** le Scheduler conserve le chemin de requête/réponse corrélée existant. `ContextRequestHandler` peut interroger les `ComponentProxy` actifs ou un composant ciblé ; `ContextCollector` rassemble les réponses et publie des copies `CONTEXT_REPLY`. Cette interrogation reste un mécanisme à la demande et ne remplace pas les publications autonomes entre composants.
 - **Échanges de travail par routes :** réutiliser les contrats de commandes, références et trames de routes sous `/dev/shm`, ainsi que les mécanismes existants de notification et de drainage.
 - **Données volumineuses :** la cible retenue est l'utilisation de buffers `memfd`. Leur création, leur partage, leur synchronisation et leur cycle de vie doivent être raccordés aux modules de routes et de contrôle d'accès déjà présents.
 
 `AF_UNIX / SOCK_SEQPACKET` n'est pas une exigence générale des échanges internes du Scheduler et n'est pas démontré comme transport déjà retenu et raccordé. Il ne pourra être introduit que pour un besoin interprocessus identifié, par exemple si le transfert d'un descripteur `memfd` entre processus nécessite explicitement `SCM_RIGHTS`. Ce choix devra alors être justifié par la composition réelle et ne devra pas remplacer les interfaces internes existantes.
 
-Aucun canal gRPC général ni bus de communication parallèle n'est introduit par ce document.
+EventBus est actuellement un transport local au processus fondé sur des queues asyncio ; cette évolution ne démontre pas un transport interprocessus ou réseau. Aucun canal gRPC général ni bus de communication parallèle n'est introduit par ce document.
 
 ## Rôle des espaces mémoire
 
