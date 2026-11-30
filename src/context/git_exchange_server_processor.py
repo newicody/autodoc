@@ -154,11 +154,12 @@ class GitExchangeServerProcessor:
 
         for name in sorted(self.scheduler.registry.all()):
             proxy = self.scheduler.registry.get(name)
-            component_ref = "component:" + _slug(name)
-            source_ref = "component-state-source:" + _slug(name) + "-context"
+            component_name = str(getattr(proxy, "name", name))
+            component_ref = "component:" + _slug(component_name)
+            source_ref = "component-state-source:" + _slug(component_name) + "-context"
             try:
                 response = await self.scheduler.event_bus.request(
-                    source="server-operational-assessment", dest=name,
+                    source="server-operational-assessment", dest=component_name,
                     payload={"kind": "component.context.request"},
                     timeout=self.request_timeout,
                 )

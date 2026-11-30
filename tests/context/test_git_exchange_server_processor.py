@@ -1,0 +1,140 @@
+from __future__ import annotations
+
+import asyncio
+import json
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from context.git_exchange_server_processor import GitExchangeServerProcessor
+
+
+class _Queue:
+    def qsize(self):
+        return 2
+
+
+class _Telemetry:
+    def snapshot(self, _size):
+        return SimpleNamespace(
+            events_enqueued=3, events_dequeued=2, events_dispatched=2,
+            events_failed=0, events_denied=0, context_ticks=1,
+            max_queue_size=2, current_queue_size=2,
+            total_queue_latency_ns=10, total_dispatch_latency_ns=20,
+        )
+
+
+class _Hardware:
+    def collect(self):
+        return {
+            "sample": {
+                "status": "complete",
+                "observed_at": "2026-11-30T12:00:00Z",
+                "metrics": [{"metric": "memory.used", "value": 1024}],
+                "errors": [],
+            }
+        }
+
+
+class _Registry:
+    def __init__(self, values=None):
+        self.values = values or {}
+
+    def all(self):
+        return self.values.copy()
+
+    def get(self, name):
+        return self.values[name]
+
+
+class _Bus:
+    def __init__(self, payload):
+        self.payload = payload
+        self.requests = []
+
+    async def request(self, **kwargs):
+        self.requests.append(kwargs)
+        return SimpleNamespace(payload=self.payload)
+
+
+def _scheduler(registry=None, bus=None):
+    return SimpleNamespace(
+        running=True,
+        telemetry=_Telemetry(),
+        queue=_Queue(),
+        hardware_collector=_Hardware(),
+        registry=_Registry(registry),
+        event_bus=bus or _Bus({"ok": True, "context": {}}),
+    )
+
+
+def _initial():
+    return {
+        "repository": "newicody/projects",
+        "role": "copilot_initial",
+        "issue_number": 12,
+        "cycle_ordinal": 2,
+    }
+
+
+@pytest.mark.asyncio
+async def test_collects_scheduler_and_hardware_only_when_processor_is_called():
+    processor = GitExchangeServerProcessor(
+        scheduler=_scheduler(), repository="newicody/projects", branch="main"
+    )
+    snapshots = await processor._collect_component_snapshots()
+    assert [item.component_ref for item in snapshots] == [
+        "component:scheduler", "component:linux-hardware"
+    ]
+    assert snapshots[0].usage_statistics["events_dispatched"] == 2
+    assert snapshots[1].usage_statistics["memory.used"] == 1024
+
+
+@pytest.mark.asyncio
+async def test_queries_registered_component_through_existing_cell_request():
+    proxy = SimpleNamespace(name="openvino-runtime")
+    bus = _Bus({
+        "ok": True,
+        "context": {
+            "proxy_state": "RUNNING",
+            "component": {"capabilities": ["embedding.e5.384"]},
+            "usage_statistics": {"requests": 4},
+        },
+    })
+    processor = GitExchangeServerProcessor(
+        scheduler=_scheduler({"openvino-runtime": proxy}, bus),
+        repository="newicody/projects", branch="main",
+    )
+    snapshots = await processor._collect_component_snapshots()
+    component = snapshots[-1]
+    assert component.component_ref == "component:openvino-runtime"
+    assert component.capabilities == ("embedding.e5.384",)
+    assert component.usage_statistics["requests"] == 4
+    assert component.freshness == "unknown"
+    assert bus.requests[0]["payload"] == {"kind": "component.context.request"}
+    assert bus.requests[0]["dest"] == "openvino-runtime"
+
+
+@pytest.mark.asyncio
+async def test_publishes_response_only_after_processor_is_invoked(tmp_path: Path):
+    calls = []
+
+    def run_process(command, **kwargs):
+        calls.append((command, kwargs))
+        return SimpleNamespace(returncode=0, stdout="published", stderr="")
+
+    processor = GitExchangeServerProcessor(
+        scheduler=_scheduler(), repository="newicody/projects", branch="main",
+        work_dir=tmp_path, run_process=run_process,
+    )
+    assert calls == []
+    await processor(_initial())
+    assert len(calls) == 1
+    command = calls[0][0]
+    assert "--component-snapshots" in command
+    snapshot_path = Path(command[command.index("--component-snapshots") + 1])
+    payload = json.loads(snapshot_path.read_text(encoding="utf-8"))
+    assert payload[0]["component_ref"] == "component:scheduler"
+    assert command[command.index("--issue-number") + 1] == "12"
+    assert command[command.index("--cycle-ordinal") + 1] == "2"
