@@ -35,6 +35,15 @@ class GitOperationalReportPublisher:
             raise ValueError("invalid Git remote")
 
     def publish(self, report: dict[str, Any]) -> dict[str, str]:
+        top = self._git("rev-parse", "--show-toplevel").stdout.strip()
+        if Path(top).resolve() != self.repository:
+            raise RuntimeError("configured path is not the Git worktree root")
+        current_branch = self._git("branch", "--show-current").stdout.strip()
+        if current_branch != self.branch:
+            raise RuntimeError(f"worktree branch mismatch: expected {self.branch!r}, got {current_branch!r}")
+        staged_before = self._git("diff", "--cached", "--name-only").stdout.splitlines()
+        if staged_before:
+            raise RuntimeError("refusing to include pre-staged changes in operational commit")
         target = self.repository / self.relative_path
         target.parent.mkdir(parents=True, exist_ok=True)
         payload = json.dumps(report, ensure_ascii=False, sort_keys=True, indent=2) + "\n"
@@ -44,6 +53,9 @@ class GitOperationalReportPublisher:
 
         relative = self.relative_path.as_posix()
         self._git("add", "--", relative)
+        staged_after = self._git("diff", "--cached", "--name-only").stdout.splitlines()
+        if staged_after != [relative]:
+            raise RuntimeError("operational commit contains unexpected staged paths")
         changed = self._git("diff", "--cached", "--quiet", check=False)
         if changed.returncode == 0:
             return {"status": "unchanged", "path": relative}
