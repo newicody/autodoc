@@ -333,7 +333,7 @@ Les contrats HardwareSample et HardwareCell existent, mais ils ne constituent pa
 
 - Le Scheduler possède une tâche périodique distincte de son horloge ContextEngine, avec une cadence par défaut de 30 secondes.
 - Cette tâche sollicite la collecte de contexte des composants via la requête Scheduler corrélée existante, relève la télémétrie du noyau et publie un événement d'observation `OPERATIONAL_REPORT`.
-- `ComponentProxy` expose maintenant les compteurs de dispatch, les opérations en cours et les durées cumulées/minimales observées par composant.
+- `ComponentProxy` expose maintenant les compteurs de dispatch, les opérations en cours et les durées cumulées et maximales observées par composant.
 - Le collecteur Linux lit `/proc/stat` et `/proc/meminfo`, puis produit des `HardwareSample` et `HardwareCell`. Les métriques CPU et mémoire physiques sont séparées de la capacité Scheduler, laissée explicitement inconnue. Le premier échantillon CPU reste partiel tant qu'une base de comparaison n'existe pas.
 - Le rapport est assemblé sous le schéma `missipy.server.operational_report.v1`. Le publisher Git écrit un instantané JSON dans un worktree configuré, crée un commit limité à ce fichier et pousse la branche configurée. Il refuse un worktree sur une autre branche ou contenant déjà des changements indexés.
 
