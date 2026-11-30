@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any, Mapping
 
@@ -43,8 +43,8 @@ class CellState:
     capabilities: tuple[str, ...] = ()
     needs: tuple[str, ...] = ()
     interactions: tuple[Mapping[str, Any], ...] = ()
-    freshness: Mapping[str, Any] = MappingProxyType({})
-    provenance: Mapping[str, Any] = MappingProxyType({})
+    freshness: Mapping[str, Any] = field(default_factory=dict)
+    provenance: Mapping[str, Any] = field(default_factory=dict)
     task_id: str = ""
     source_class: str = ""
     version: int = 1
