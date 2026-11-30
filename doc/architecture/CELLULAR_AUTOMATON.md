@@ -9,7 +9,7 @@ L'automate cellulaire est le modèle global d'Autodoc/MissiPy. Les cellules sont
 - Projections et read-model visuel passif.
 - Contrats matériels versionnés `missipy.hardware_sample.v1` et `missipy.hardware_cell.v1`.
 
-Ces briques assurent une base de représentation, de communication et d'observation. `ComponentProxy` s'abonne désormais à sa boîte de réception cellulaire et répond aux demandes corrélées ciblées avec le contexte réel du composant ; les erreurs de contexte sont renvoyées explicitement et les demandes expirées ne bloquent pas son cycle de vie. Le moteur adaptatif qui combine états cellulaires, dépendances et pression matérielle pour ordonner les lancements reste à raccorder.
+Ces briques assurent une base de représentation, de communication et d'observation. `ComponentProxy` s'abonne désormais à sa boîte de réception cellulaire et répond aux demandes corrélées ciblées avec le contexte réel du composant ; les erreurs de contexte sont renvoyées explicitement et les demandes expirées ne bloquent pas son cycle de vie. Les messages cellulaires ciblés ou diffusés non réservés au contexte sont remis au composant via son éventuel `on_cell_message(event)` ; le composant reste propriétaire de leur interprétation et de ses réponses. Le moteur adaptatif qui combine états cellulaires, dépendances et pression matérielle pour ordonner les lancements reste à raccorder.
 
 | Terme | Sens |
 |---|---|
