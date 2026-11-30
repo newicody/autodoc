@@ -217,6 +217,8 @@ class GitHubResearchLoveOpenRcSchedulerService:
     runtime: ExternallyManagedResearchRuntime
     settings: OpenRcSchedulerServiceSettings
     clock: Callable[[], str] = field(default=lambda: _utc_now())
+    observers: tuple[PassiveLifecycleObserver, ...] = field(default=(), repr=False)
+    observer_errors: list[str] = field(default_factory=list, init=False, repr=False)
 
     def __post_init__(self) -> None:
         if not isinstance(self.scheduler, CanonicalSchedulerProcess):
@@ -239,6 +241,17 @@ class GitHubResearchLoveOpenRcSchedulerService:
             )
 
         started_at = self.clock()
+        started_observers: list[PassiveLifecycleObserver] = []
+        self.observer_errors.clear()
+        for observer in self.observers:
+            try:
+                await observer.start()
+                started_observers.append(observer)
+            except Exception as exc:  # an observer must never own Scheduler availability
+                self.observer_errors.append(
+                    f"start:{type(exc).__name__}: {exc}"
+                )
+
         scheduler_task = asyncio.create_task(
             self.scheduler.run(),
             name="autodoc-canonical-scheduler",
@@ -298,6 +311,13 @@ class GitHubResearchLoveOpenRcSchedulerService:
                 scheduler_shutdown = True
             await scheduler_task
             scheduler_joined = True
+            for observer in reversed(started_observers):
+                try:
+                    await observer.stop()
+                except Exception as exc:  # best-effort passive observer shutdown
+                    self.observer_errors.append(
+                        f"stop:{type(exc).__name__}: {exc}"
+                    )
 
         finished_at = self.clock()
         return OpenRcSchedulerServiceReceipt(
@@ -329,6 +349,14 @@ class GitHubResearchLoveOpenRcSchedulerService:
                 }
             ),
         )
+
+
+class PassiveLifecycleObserver(Protocol):
+    """Observer passif démarré avant Scheduler et arrêté après sa terminaison."""
+
+    async def start(self) -> None: ...
+
+    async def stop(self) -> None: ...
 
 
 CloseCallback = Callable[[], object | Awaitable[object]]
@@ -434,4 +462,5 @@ __all__ = (
     "GitHubResearchLoveOpenRcServiceBundle",
     "OpenRcSchedulerServiceReceipt",
     "OpenRcSchedulerServiceSettings",
+    "PassiveLifecycleObserver",
 )
