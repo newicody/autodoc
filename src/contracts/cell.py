@@ -91,7 +91,7 @@ class CellState:
         }
 
     def to_json_line(self) -> str:
-        return json.dumps(self.to_json_dict(), ensure_ascii=False, sort_keys=True) + "\\n"
+        return json.dumps(self.to_json_dict(), ensure_ascii=False, sort_keys=True) + "\n"
 
     @classmethod
     def from_mapping(cls, value: Mapping[str, Any]) -> "CellState":
