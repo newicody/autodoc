@@ -151,6 +151,10 @@ async def test_scheduler_cellular_producers_reach_cell_lens_journal(tmp_path: Pa
         for line in journal_path.read_text(encoding="utf-8").splitlines()
     ]
     assert len(records) == 3
+    assert {event.source for event in observed} == {
+        KernelTelemetry.COMPONENT_ID,
+        hardware.COMPONENT_ID,
+    }
     assert {record["component_id"] for record in records} == {
         KernelTelemetry.COMPONENT_ID,
         hardware.COMPONENT_ID,
