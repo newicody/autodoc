@@ -62,9 +62,15 @@ réponse serveur, demande une reformulation puis publie
 Le watcher ne transmet l'artefact raffiné au récepteur que lorsque les
 artefacts initial et réponse serveur du même cycle sont présents. Le
 `GitExchangeRefinedArtifactReceiver` valide l'enveloppe, le dépôt, le rôle,
-l'horodatage UTC et le payload, puis conserve l'enveloppe reçue en mémoire
-dans le processus. Le rejeu d'un artefact déjà traité est ignoré par le
-watcher pendant la durée de vie du processus.
+l'horodatage UTC et le payload, puis émet un `EventType.SCHEDULER_ROUTE_REQUEST`
+avec `Scheduler.emit()`. L'enveloppe complète est conservée comme payload,
+avec l'identifiant d'artefact comme corrélation et l'Issue/le cycle en
+métadonnées.
+
+Le Scheduler applique sa politique normale, place l'événement dans sa file,
+puis son handler de routage le conserve en mémoire dans
+`Scheduler.received_route_requests`. Le rejeu d'un artefact déjà traité est
+ignoré par le watcher pendant la durée de vie du processus.
 
 Cette étape s'arrête volontairement à la réception. Elle ne relance pas le
 fetch GitHub Actions, n'assemble pas de `ready_run`, n'évalue pas
@@ -79,12 +85,11 @@ du point d'entrée lance séparément le watcher Git en parallèle du service
 Scheduler ; le service de cycle de vie OpenRC ne connaît pas le watcher et ne
 l'orchestre pas. La veille reste silencieuse entre deux scans Git.
 
-Le Scheduler demeure l'unique autorité future pour exploiter la requête
-raffinée, notamment son traitement avec OpenVINO, l'évaluation selon les
-cellules et le dispatch vers les laboratoires. L'intake est limité à la réception en mémoire via le type d'événement de
-routage déjà défini. L'évaluation, l'inférence OpenVINO et le dispatch restent
-à réaliser ultérieurement par le Scheduler ; aucun handler métier de recherche
-n'est appelé à cette étape.
+Le Scheduler demeure l'unique autorité pour exploiter ultérieurement la
+requête raffinée, notamment son traitement avec OpenVINO, l'évaluation selon
+les cellules et le dispatch vers les laboratoires. À cette étape, le handler
+de routage ne fait que conserver l'événement reçu en mémoire : aucun handler
+métier de recherche n'est appelé.
 
 ## Intégrité et sécurité
 
