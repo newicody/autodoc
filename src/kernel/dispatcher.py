@@ -19,9 +19,10 @@ class Handler(Protocol):
 class Dispatcher:
     """Route un Event vers son handler et publie une copie observable.
 
-    Le Dispatcher résout toujours les Request. Un événement sans handler ne
-    bloque donc jamais un composant : il reçoit une réponse explicite
-    ``handled=False``.
+    Un événement sans handler reçoit normalement une réponse explicite
+    ``handled=False``. Exception : une CELL_MESSAGE portant un canal Request
+    est seulement transportée par l'EventBus ; le composant destinataire doit
+    terminer la requête avec EventBus.reply(), ou le délai d'attente doit expirer.
     """
 
     def __init__(self, event_bus: EventBus) -> None:
@@ -50,7 +51,17 @@ class Dispatcher:
             else:
                 result = await handler.handle(event)
 
-            self._resolve_request(event, result)
+            # Une requête cellulaire sans handler métier est transportée :
+            # seul le composant destinataire peut produire sa réponse corrélée.
+            awaiting_component_reply = (
+                handler is None
+                and event.type is EventType.CELL_MESSAGE
+                and event.request is not None
+                and event.request.reply is not None
+            )
+            if not awaiting_component_reply:
+                self._resolve_request(event, result)
+
             return result
         except BaseException as exc:
             self._reject_request(event, exc)
