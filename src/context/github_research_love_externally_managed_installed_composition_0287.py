@@ -55,6 +55,7 @@ from context.love_installed_runtime_factory_0287 import (
     InstalledRuntimeFactorySettings,
     load_installed_runtime_factory_settings,
 )
+from kernel.scheduler import Scheduler
 from kernel.scheduler_canonical_continuation import (
     SchedulerCanonicalBoundedCycle,
     SchedulerDurableContinuationStore,
@@ -288,6 +289,8 @@ def compose_github_research_love_externally_managed_service(
 
 def _configure_operational_reporting(scheduler: CanonicalSchedulerProcess, environment: Mapping[str, str]) -> None:
     """Attach reporting to the already-owned Scheduler, never create another one."""
+    if not isinstance(scheduler, Scheduler):
+        return
     required = ("operational_interval", "hardware_collector", "operational_publisher", "telemetry")
     missing = [name for name in required if not hasattr(scheduler, name)]
     if missing:
