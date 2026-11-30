@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import inspect
 import time
 from contextlib import suppress
 
@@ -10,6 +11,7 @@ from contracts.event import Event, EventType
 from contracts.policy import Decision
 from contracts.scheduler import SchedulerContract
 from contracts.telemetry import NullTelemetry, TelemetryRecorder
+from observability.operational_report import build_operational_report
 #from observability.telemetry import KernelTelemetry
 from policy.engine import PolicyEngine
 
@@ -39,12 +41,18 @@ class Scheduler(SchedulerContract):
         context_interval: float = 1.0,
         policy_engine: PolicyEngine | None = None,
         telemetry: TelemetryRecorder | None = None,
+        operational_interval: float = 30.0,
+        hardware_collector: object | None = None,
     ) -> None:
         self.queue = queue
         self.dispatcher = dispatcher
         self.event_bus = event_bus
         self.registry = registry
+        if operational_interval <= 0:
+            raise ValueError('operational_interval must be positive')
         self.context_interval = context_interval
+        self.operational_interval = operational_interval
+        self.hardware_collector = hardware_collector
         self.policy_engine = policy_engine or PolicyEngine()
         self.telemetry: TelemetryRecorder = telemetry or NullTelemetry()
         if EventType.CONTEXT_REQUEST not in self.dispatcher.handlers:
@@ -55,6 +63,7 @@ class Scheduler(SchedulerContract):
         self.context_engine = ContextEngine(registry, self, event_bus)
         self._running = False
         self._clock_task: asyncio.Task[None] | None = None
+        self._operational_task: asyncio.Task[None] | None = None
 
     @property
     def running(self) -> bool:
@@ -74,6 +83,10 @@ class Scheduler(SchedulerContract):
         self._clock_task = asyncio.create_task(
             self._clock(),
             name="missipy-context-clock",
+        )
+        self._operational_task = asyncio.create_task(
+            self._operational_clock(),
+            name="missipy-operational-report-clock",
         )
         try:
             while self._running:
@@ -134,12 +147,36 @@ class Scheduler(SchedulerContract):
                 await self.context_engine.execute_tick()
                 self.telemetry.record_context_tick(self.queue.qsize())
 
+    async def _operational_clock(self) -> None:
+        while self._running:
+            await asyncio.sleep(self.operational_interval)
+            if not self._running:
+                break
+            try:
+                components = await self.context_engine.collector.collect()
+            except Exception as exc:
+                components = {"context.collector": {"error": "component_collection_failed", "error_type": type(exc).__name__}}
+            try:
+                hardware = None
+                if self.hardware_collector is not None:
+                    collect = getattr(self.hardware_collector, "collect", self.hardware_collector)
+                    hardware = collect()
+                    if inspect.isawaitable(hardware):
+                        hardware = await hardware
+                    if hasattr(hardware, "to_dict") and callable(hardware.to_dict):
+                        hardware = hardware.to_dict()
+            except Exception as exc:
+                hardware = {"status": "error", "metrics": [], "errors": [{"source": "hardware_collector", "error_type": type(exc).__name__, "message": str(exc)}]}
+            report = build_operational_report(components=components, telemetry=self.telemetry.snapshot(self.queue.qsize()), hardware=hardware)
+            await self.event_bus.publish(Event(EventType.OPERATIONAL_REPORT, source="scheduler", dest="observers", payload=report))
+
     async def _finalize(self) -> None:
         self._running = False
-        if self._clock_task is not None:
-            self._clock_task.cancel()
-            with suppress(asyncio.CancelledError):
-                await self._clock_task
+        for task in (self._clock_task, self._operational_task):
+            if task is not None:
+                task.cancel()
+                with suppress(asyncio.CancelledError):
+                    await task
 
     async def _deny_event(self, event: Event, decision: Decision) -> None:
         self.telemetry.record_policy_denied(event, decision, self.queue.qsize())
