@@ -325,7 +325,7 @@ Le rapport opérationnel doit notamment présenter :
 
 **Cadence cible :** le serveur pousse dans le dépôt Git un nouvel état de rapport toutes les 30 secondes. Ce flux périodique est indépendant des branches, commits et pull requests utilisés pour livrer le résultat d'une requête.
 
-Les contrats HardwareSample et HardwareCell existent, mais ils ne constituent pas à eux seuls un collecteur matériel. Le collecteur et son raccordement restent à réaliser et à valider.
+Les contrats HardwareSample et HardwareCell sont maintenant alimentés par le collecteur Linux procfs, raccordé à la composition du Scheduler canonique. Le déploiement, le push Git réel et la validation complète restent à effectuer.
 
 **Résultat attendu :** un historique Git périodique du fonctionnement et de l'utilisation du serveur, sans transformer les outils d'observation en contrôleurs.
 
