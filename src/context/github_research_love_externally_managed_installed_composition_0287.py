@@ -298,14 +298,13 @@ def compose_github_research_love_externally_managed_service(
 
 
 def _configure_operational_reporting(scheduler: CanonicalSchedulerProcess, environment: Mapping[str, str]) -> None:
-    """Attach reporting to the already-owned Scheduler, never create another one."""
-    if not isinstance(scheduler, Scheduler):
-        return
+    """Attach reporting to the already-owned Scheduler through its explicit runtime surface."""
     required = ("operational_interval", "hardware_collector", "operational_publisher", "telemetry")
     missing = [name for name in required if not hasattr(scheduler, name)]
     if missing:
         raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
-            "le Scheduler canonique ne supporte pas le rapport opérationnel: " + ", ".join(missing)
+            "le Scheduler canonique ne fournit pas le port de rapport opérationnel requis: "
+            + ", ".join(missing)
         )
     scheduler.operational_interval = 30.0
     scheduler.hardware_collector = LinuxHardwareCollector()
