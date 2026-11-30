@@ -1,4 +1,4 @@
-.TH MISSIPY 7 "29 novembre 2026" "Autodoc / MissiPy" "Manuel technique"
+.TH MISSIPY 7 "30 novembre 2026" "Autodoc / MissiPy" "Manuel technique"
 .SH NOM
 missipy \- composants et fonctionnement d'Autodoc / MissiPy
 .SH DESCRIPTION
@@ -93,6 +93,51 @@ reste une demande distincte traitée par le dispatch et le Scheduler. La publica
 .SS Validation
 .B templates/github/projects-repository/scripts/check_projects_bundle_readiness.py
 effectue un diagnostic de préparation en lecture seule. Il ne déclenche pas de workflow. Un script d'acceptation fonctionnelle doit encore être créé pour tester le parcours de manière reproductible ; les numéros ponctuels d'Issue et de run ne sont pas une procédure.
+.SH OBSERVATION OPÉRATIONNELLE
+.SS Scheduler et rapport périodique
+Le Scheduler lance une horloge opérationnelle distincte de l'horloge du
+.B ContextEngine
+. Sa cadence par défaut est de 30 secondes. Chaque cycle sollicite la collecte de contexte par la requête Scheduler corrélée, relève
+.B TelemetryRecorder
+et assemble un rapport
+.B missipy.server.operational_report.v1
+. L'événement
+.B OPERATIONAL_REPORT
+est publié sur l'EventBus pour les observateurs.
+.PP
+.B ComponentProxy
+expose les dispatchs commencés, réussis, échoués, en cours et leurs durées. Ces valeurs mesurent l'activité traversant le proxy ; elles ne constituent pas une mesure de charge CPU.
+.SS Matériel Linux
+.B LinuxHardwareCollector
+lit
+.BR /proc/stat
+et
+.BR /proc/meminfo .
+Il produit un
+.B HardwareSample
+et des
+.BR HardwareCell .
+Les mesures physiques CPU et mémoire sont séparées des réservations et capacités Scheduler, qui restent inconnues tant qu'elles ne sont pas explicitement fournies. Le premier relevé CPU est partiel car le calcul d'utilisation nécessite deux échantillons.
+.PP
+Les capteurs GPU, hwmon, stockage et réseau ne sont pas encore raccordés.
+.SS Publication Git
+.B GitOperationalReportPublisher
+écrit
+.B autodoc/operational/server-report.json
+dans un worktree Git préconfiguré, crée un commit limité à ce fichier et pousse la branche configurée. Le worktree doit déjà être initialisé, propre côté index et positionné sur la branche cible ; l'adaptateur ne configure ni identifiants ni remote.
+.PP
+La composition installée active le collecteur matériel et la télémétrie kernel. La publication nécessite les variables
+.B AUTODOC_OPERATIONAL_GIT_WORKTREE
+et
+.BR AUTODOC_OPERATIONAL_GIT_BRANCH .
+Les variables facultatives
+.B AUTODOC_OPERATIONAL_GIT_REMOTE
+et
+.B AUTODOC_OPERATIONAL_GIT_PATH
+permettent de préciser le remote et le chemin du rapport. Sans les deux variables obligatoires, le rapport est seulement observé localement et le statut de publication est
+.BR not_configured .
+.PP
+Le code et les tests de cette première tranche sont présents ; le raccordement réel dans une installation, la configuration du worktree et la vérification d'un push périodique restent à effectuer. Les rapports ne constituent pas encore une validation de l'étape 09.
 .SH VOIR AUSSI
 .BR doc/README.md ,
 .BR doc/ROADMAP.md ,
