@@ -40,6 +40,14 @@ class CellSnapshot:
     cost: float
     source_task_id: str = ""
     source_component_id: str = ""
+    activity_type: str = ""
+    activity: Mapping[str, Any] = None  # type: ignore[assignment]
+    load: Mapping[str, Any] = None  # type: ignore[assignment]
+    capabilities: tuple[str, ...] = ()
+    needs: tuple[str, ...] = ()
+    interactions: tuple[Mapping[str, Any], ...] = ()
+    freshness: Mapping[str, Any] = None  # type: ignore[assignment]
+    provenance: Mapping[str, Any] = None  # type: ignore[assignment]
     schema: str = CELL_SNAPSHOT_SCHEMA
 
     def __post_init__(self) -> None:
@@ -59,6 +67,12 @@ class CellSnapshot:
         _require_finite_number("age", self.age)
         _require_finite_number("cost", self.cost)
 
+        for name in ("activity", "load", "freshness", "provenance"):
+            value = getattr(self, name)
+            if value is None:
+                object.__setattr__(self, name, {})
+            elif not isinstance(value, Mapping):
+                raise TypeError(f"{name} must be a mapping")
         if self.age < 0:
             raise ValueError("age must be >= 0")
         if self.cost < 0:
@@ -66,6 +80,14 @@ class CellSnapshot:
 
     def to_json_dict(self) -> dict[str, Any]:
         return {
+            "activity": dict(self.activity),
+            "activity_type": self.activity_type,
+            "capabilities": list(self.capabilities),
+            "freshness": dict(self.freshness),
+            "interactions": [dict(item) for item in self.interactions],
+            "load": dict(self.load),
+            "needs": list(self.needs),
+            "provenance": dict(self.provenance),
             "age": self.age,
             "cell_id": self.cell_id,
             "cost": self.cost,
@@ -97,6 +119,14 @@ class CellSnapshot:
             cost=float(mapping["cost"]),
             source_task_id=str(mapping.get("source_task_id", "")),
             source_component_id=str(mapping.get("source_component_id", "")),
+            activity_type=str(mapping.get("activity_type", "")),
+            activity=mapping.get("activity", {}),
+            load=mapping.get("load", {}),
+            capabilities=tuple(mapping.get("capabilities", ())),
+            needs=tuple(mapping.get("needs", ())),
+            interactions=tuple(mapping.get("interactions", ())),
+            freshness=mapping.get("freshness", {}),
+            provenance=mapping.get("provenance", {}),
             schema=schema,
         )
 
