@@ -250,13 +250,18 @@ def test_scientific_framing_refs_are_context_not_actions_evidence(
 
     envelopes = {
         "copilot_initial": {
-            "artifact_ref": "initial-ref", "payload": advisory,
+            "repository": "newicody/projects", "issue_number": 15,
+            "cycle_ordinal": 1, "artifact_ref": "initial-ref", "payload": advisory,
         },
         "server_response": {
-            "artifact_ref": "response-ref", "payload": {"response": True},
+            "repository": "newicody/projects", "issue_number": 15,
+            "cycle_ordinal": 1, "artifact_ref": "response-ref",
+            "payload": {"response": True},
         },
         "copilot_refined": {
-            "artifact_ref": "refined-ref", "payload": {"refined": True},
+            "repository": "newicody/projects", "issue_number": 15,
+            "cycle_ordinal": 1, "artifact_ref": "refined-ref",
+            "payload": {"refined": True},
         },
     }
     result = assemble_ready_run_and_evaluate_research_admissibility(
