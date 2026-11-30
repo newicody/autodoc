@@ -55,6 +55,10 @@ from context.love_installed_runtime_factory_0287 import (
     InstalledRuntimeFactorySettings,
     load_installed_runtime_factory_settings,
 )
+from contracts.telemetry import NullTelemetry
+from observability.telemetry import KernelTelemetry
+from observability.linux_hardware_collector import LinuxHardwareCollector
+from observability.git_operational_report_publisher import GitOperationalReportPublisher
 from kernel.scheduler import Scheduler
 from kernel.scheduler_canonical_continuation import (
     SchedulerCanonicalBoundedCycle,
@@ -77,6 +81,10 @@ CAUSE_REF_ENV = "AUTODOC_GITHUB_RESEARCH_SERVICE_CAUSE_REF"
 POLL_INTERVAL_ENV = "AUTODOC_GITHUB_RESEARCH_POLL_INTERVAL_SECONDS"
 MAX_TASK_STEPS_ENV = "AUTODOC_GITHUB_RESEARCH_MAX_TASK_STEPS"
 STARTUP_YIELD_LIMIT_ENV = "AUTODOC_GITHUB_RESEARCH_STARTUP_YIELD_LIMIT"
+OPERATIONAL_GIT_WORKTREE_ENV = "AUTODOC_OPERATIONAL_GIT_WORKTREE"
+OPERATIONAL_GIT_BRANCH_ENV = "AUTODOC_OPERATIONAL_GIT_BRANCH"
+OPERATIONAL_GIT_REMOTE_ENV = "AUTODOC_OPERATIONAL_GIT_REMOTE"
+OPERATIONAL_GIT_PATH_ENV = "AUTODOC_OPERATIONAL_GIT_PATH"
 
 
 class GitHubResearchLoveExternallyManagedInstalledCompositionError(RuntimeError):
@@ -206,6 +214,7 @@ def compose_github_research_love_externally_managed_service(
     components: GitHubResearchLoveExternallyManagedInstalledComponents,
     service_settings: OpenRcSchedulerServiceSettings,
     clock: Callable[[], str] | None = None,
+    environment: Mapping[str, str] | None = None,
 ) -> GitHubResearchLoveOpenRcServiceBundle:
     """Compose one durable service from one already-built component set."""
 
@@ -231,6 +240,7 @@ def compose_github_research_love_externally_managed_service(
             "scheduler_ref du service diverge de la configuration installée"
         )
 
+    _configure_operational_reporting(components.scheduler, environment or os.environ)
     runtime_clock = clock or _utc_now
     bootstrap = build_github_research_love_full_grouped_scheduler_bootstrap(
         components.first_visit_input_provider,
@@ -357,6 +367,7 @@ def build_github_research_love_openrc_service_bundle(
         settings=settings,
         components=provided,
         service_settings=_service_settings(settings, env),
+        environment=env,
     )
 
 
