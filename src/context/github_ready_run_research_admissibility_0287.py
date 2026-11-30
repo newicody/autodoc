@@ -384,7 +384,6 @@ def assemble_ready_run_and_evaluate_research_admissibility(
         dict.fromkeys(
             (
                 *command.evidence_refs,
-                *(f"git-scientific-framing:{ref}" for ref in framing_refs),
                 *(
                     f"github-actions-artifact:{repository_slug}:{run_id}:"
                     f"{_text(_mapping(artifacts[role]).get('artifact_id'))}"

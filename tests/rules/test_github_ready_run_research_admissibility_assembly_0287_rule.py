@@ -205,3 +205,71 @@ def test_cli_is_local_read_only_and_does_not_import_scheduler() -> None:
     assert "evaluate_github_research_work_package_admissibility" in text
     assert "from kernel.scheduler" not in text
     assert "Scheduler(" not in text
+
+
+def test_scientific_framing_refs_are_context_not_actions_evidence(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    captured = {}
+    advisory = {"artifact_ref": "advisory-ref"}
+    assembly_mapping = {
+        "schema": "missipy.github.dual_artifact_run_assembly.v1",
+        "valid": True,
+        "intake": {
+            "request": {"issue_number": 15, "artifact_ref": "request-ref"},
+            "advisory": advisory,
+        },
+    }
+
+    monkeypatch.setattr(module, "run_github_dual_artifact_run_assembly",
+        lambda *args, **kwargs: SimpleNamespace(
+            valid=True, issues=(), to_mapping=lambda: assembly_mapping))
+    monkeypatch.setattr(module, "validate_git_exchange_chain", lambda *_: None)
+    monkeypatch.setattr(module, "validate_git_exchange_artifact", lambda *_: None)
+    monkeypatch.setattr(module, "canonical_payload_digest", lambda *_: "same-digest")
+    monkeypatch.setattr(module, "validate_initial_advisory", lambda *_: object())
+    monkeypatch.setattr(module, "validate_server_response", lambda *_: None)
+    monkeypatch.setattr(module, "validate_refined_request", lambda *_: None)
+
+    def capture_package(command):
+        captured["context_refs"] = command.context_refs
+        captured["evidence_refs"] = command.evidence_refs
+        return SimpleNamespace(
+            valid=True, issues=(),
+            to_mapping=lambda: {"valid": True, "work_package": {
+                "schema": "missipy.research.correlated_work_package.v1",
+            }},
+        )
+
+    monkeypatch.setattr(module, "build_correlated_research_work_package", capture_package)
+    monkeypatch.setattr(module, "evaluate_github_research_work_package_admissibility",
+        lambda *_: SimpleNamespace(
+            admissible=True, issues=(),
+            to_mapping=lambda: {"valid": True, "admissible": True,
+                                "route_candidate": {"route_candidate_ref": "candidate"}}))
+
+    envelopes = {
+        "copilot_initial": {
+            "artifact_ref": "initial-ref", "payload": advisory,
+        },
+        "server_response": {
+            "artifact_ref": "response-ref", "payload": {"response": True},
+        },
+        "copilot_refined": {
+            "artifact_ref": "refined-ref", "payload": {"refined": True},
+        },
+    }
+    result = assemble_ready_run_and_evaluate_research_admissibility(
+        GitHubReadyRunResearchAdmissibilityCommand(
+            ready_run=_ready_run(), artifact_contents=_contents(),
+            framing_exchange=envelopes,
+        )
+    )
+    assert result.valid is True
+    assert "git-artifact:initial-ref" in captured["context_refs"]
+    assert "git-artifact:response-ref" in captured["context_refs"]
+    assert "git-artifact:refined-ref" in captured["context_refs"]
+    assert all(
+        item.startswith("github-actions-artifact:")
+        for item in captured["evidence_refs"]
+    )
