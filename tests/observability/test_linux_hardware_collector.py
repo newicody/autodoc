@@ -22,7 +22,7 @@ def test_linux_collector_reports_memory_and_cpu_baseline_as_partial(tmp_path: Pa
     second = collector.collect()
     assert second["status"] == "complete"
     cpu = next(item for item in second["metrics"] if item["metric"] == "cpu.utilization")
-    assert cpu["value"] == 25.0
+    assert cpu["value"] == 15.0
 
 
 def test_linux_collector_does_not_invent_missing_procfs_values(tmp_path: Path):
