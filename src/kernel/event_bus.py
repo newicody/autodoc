@@ -32,6 +32,23 @@ class EventBus:
         self._observers[event_type].append(queue)
         return queue
 
+    def unsubscribe(
+        self,
+        queue: asyncio.Queue[Event],
+        event_type: EventType | None = None,
+    ) -> None:
+        """Retire un abonnement d'observation sans toucher aux cellules."""
+
+        subscribers = self._observers.get(event_type)
+        if subscribers is None:
+            return
+        try:
+            subscribers.remove(queue)
+        except ValueError:
+            return
+        if not subscribers:
+            self._observers.pop(event_type, None)
+
     def subscribe_component(self, component_ref: str) -> asyncio.Queue[Event]:
         """Enregistre la boîte de réception d'une cellule/composant."""
 
