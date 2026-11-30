@@ -1,8 +1,7 @@
-"""Autonomous OpenRC lifecycle for the MissiPy Scheduler core.
+"""Lifecycle boundary for the canonical MissiPy Scheduler process.
 
-The Scheduler starts without constructing or waiting for managed services.
-This core-only mode is intended for process/lifecycle validation; managed
-services are not fabricated and no task execution runtime is implied.
+OpenRC starts and stops this process. Git artifact intake is application
+composition and is deliberately kept outside this lifecycle service.
 """
 from __future__ import annotations
 
@@ -19,8 +18,6 @@ from kernel.scheduler import Scheduler
 from observability.linux_hardware_collector import LinuxHardwareCollector
 
 SCHEDULER_CORE_SERVICE_REF = "service:missipy-scheduler-core"
-SCHEDULER_CORE_ACTOR_REF = "actor:openrc-scheduler-core"
-SCHEDULER_CORE_CAUSE_REF = "cause:openrc-scheduler-core-lifecycle"
 
 
 class AutonomousSchedulerServiceError(RuntimeError):
@@ -69,11 +66,10 @@ def build_autonomous_scheduler() -> Scheduler:
 @dataclass(slots=True)
 class AutonomousSchedulerOpenRcService:
     scheduler: Scheduler
-    artifact_watcher: object | None = None
 
     async def run(self, stop_event: asyncio.Event) -> AutonomousSchedulerReceipt:
         if not isinstance(self.scheduler, Scheduler):
-            raise TypeError("scheduler doit être le Scheduler canonique")
+            raise TypeError("le Scheduler canonique est requis")
         if not isinstance(stop_event, asyncio.Event):
             raise TypeError("stop_event doit être asyncio.Event")
         if self.scheduler.running:
@@ -82,10 +78,7 @@ class AutonomousSchedulerOpenRcService:
         scheduler_task = asyncio.create_task(
             self.scheduler.run(), name="missipy-autonomous-scheduler"
         )
-        started = False
-        stopped = False
-        joined = False
-        watcher_task: asyncio.Task[None] | None = None
+        started = stopped = joined = False
         try:
             for _ in range(256):
                 if self.scheduler.running:
@@ -99,21 +92,10 @@ class AutonomousSchedulerOpenRcService:
                     "le Scheduler canonique ne devient pas actif"
                 )
 
-            if self.artifact_watcher is not None:
-                run_watcher = getattr(self.artifact_watcher, "run", None)
-                if not callable(run_watcher):
-                    raise TypeError("artifact_watcher must expose async run(stop_event)")
-                watcher_task = asyncio.create_task(
-                    run_watcher(stop_event), name="missipy-git-exchange-artifact-watcher"
-                )
             stop_task = asyncio.create_task(stop_event.wait())
-            wait_tasks = [scheduler_task, stop_task]
-            if watcher_task is not None:
-                wait_tasks.append(watcher_task)
-            done, _pending = await asyncio.wait(wait_tasks, return_when=asyncio.FIRST_COMPLETED)
-            if watcher_task is not None and watcher_task in done and not stop_event.is_set():
-                await watcher_task
-                raise AutonomousSchedulerServiceError("Git exchange artifact watcher stopped unexpectedly")
+            done, _pending = await asyncio.wait(
+                (scheduler_task, stop_task), return_when=asyncio.FIRST_COMPLETED
+            )
             if scheduler_task in done and not stop_event.is_set():
                 await scheduler_task
                 raise AutonomousSchedulerServiceError(
@@ -125,12 +107,6 @@ class AutonomousSchedulerOpenRcService:
             except asyncio.CancelledError:
                 pass
         finally:
-            if watcher_task is not None and not watcher_task.done():
-                watcher_task.cancel()
-                try:
-                    await watcher_task
-                except asyncio.CancelledError:
-                    pass
             if self.scheduler.running:
                 await self.scheduler.shutdown()
                 stopped = True
@@ -161,6 +137,6 @@ class AutonomousSchedulerOpenRcService:
                 "qdrant_or_openvino_required_for_core_start": False,
                 "background_operational_polling": False,
                 "background_cell_polling": False,
-                "git_exchange_artifact_watcher_enabled": self.artifact_watcher is not None,
+                "git_exchange_artifact_watcher_owned": False,
             }),
         )
