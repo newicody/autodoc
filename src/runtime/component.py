@@ -34,6 +34,7 @@ class ComponentProxy:
         self._dispatches_started = 0
         self._dispatches_succeeded = 0
         self._dispatches_failed = 0
+        self._dispatches_cancelled = 0
         self._dispatches_in_flight = 0
         self._total_dispatch_duration_ns = 0
         self._last_dispatch_duration_ns = 0
@@ -111,6 +112,9 @@ class ComponentProxy:
             result = await asyncio.wait_for(future, timeout=timeout)
             self._dispatches_succeeded += 1
             return result
+        except asyncio.CancelledError:
+            self._dispatches_cancelled += 1
+            raise
         except BaseException:
             self._dispatches_failed += 1
             raise
@@ -137,6 +141,7 @@ class ComponentProxy:
                 "dispatches_started": self._dispatches_started,
                 "dispatches_succeeded": self._dispatches_succeeded,
                 "dispatches_failed": self._dispatches_failed,
+                "dispatches_cancelled": self._dispatches_cancelled,
                 "dispatches_in_flight": self._dispatches_in_flight,
                 "total_dispatch_duration_ns": self._total_dispatch_duration_ns,
                 "last_dispatch_duration_ns": self._last_dispatch_duration_ns,
