@@ -164,10 +164,17 @@ async def test_scheduler_preserves_cell_request_until_component_reply() -> None:
         assert result.correlation_id == request.correlation_id
         assert result.payload == {"accepted": True}
 
-        observed_request = await observer.get()
-        observed_response = await observer.get()
-        assert observed_request.id == request.id
-        assert observed_response.id == response.id
+        observed_request = False
+        observed_response = False
+        while not observed_response:
+            observed = await asyncio.wait_for(observer.get(), timeout=2.0)
+            if observed.id == request.id:
+                observed_request = True
+            elif observed.id == response.id:
+                observed_response = True
+
+        assert observed_request is True
+        assert observed_response is True
     finally:
         await scheduler.shutdown()
         await running
