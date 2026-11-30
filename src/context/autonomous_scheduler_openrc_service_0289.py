@@ -7,8 +7,10 @@ services are not fabricated and no task execution runtime is implied.
 from __future__ import annotations
 
 import asyncio
+import os
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from pathlib import Path
 from types import MappingProxyType
 from typing import Mapping
 
@@ -17,6 +19,7 @@ from kernel.event_bus import EventBus
 from kernel.queue import PriorityQueue
 from kernel.registry import Registry
 from kernel.scheduler import Scheduler
+from observability.git_operational_report_publisher import GitOperationalReportPublisher
 from observability.linux_hardware_collector import LinuxHardwareCollector
 
 SCHEDULER_CORE_SERVICE_REF = "service:missipy-scheduler-core"
@@ -54,8 +57,31 @@ class AutonomousSchedulerReceipt:
         })
 
 
-def build_autonomous_scheduler() -> Scheduler:
-    """Build exactly one empty canonical kernel stack, with no managed services."""
+def build_autonomous_scheduler(
+    *, environment: Mapping[str, str] | None = None,
+) -> Scheduler:
+    """Build the canonical core and optionally wire its existing Git publisher.
+
+    Git publication is opt-in and uses the deployment's existing worktree,
+    remote, branch and credentials. It does not create another Git checkout.
+    """
+    env = os.environ if environment is None else environment
+    enabled = str(env.get("AUTODOC_OPERATIONAL_REPORT_GIT_ENABLED", "false")).strip().lower()
+    publisher = None
+    if enabled in {"1", "true", "yes", "on"}:
+        repository = Path(
+            env.get("AUTODOC_OPERATIONAL_REPORT_GIT_REPOSITORY", str(Path.cwd()))
+        )
+        publisher = GitOperationalReportPublisher(
+            repository,
+            branch=env.get("AUTODOC_OPERATIONAL_REPORT_GIT_BRANCH", "docs/unification-027x"),
+            remote=env.get("AUTODOC_OPERATIONAL_REPORT_GIT_REMOTE", "origin"),
+            relative_path=env.get(
+                "AUTODOC_OPERATIONAL_REPORT_GIT_PATH",
+                "autodoc/operational/server-report.json",
+            ),
+        )
+    interval = float(env.get("AUTODOC_OPERATIONAL_INTERVAL_SECONDS", "300"))
     event_bus = EventBus()
     dispatcher = Dispatcher(event_bus)
     return Scheduler(
@@ -63,7 +89,9 @@ def build_autonomous_scheduler() -> Scheduler:
         dispatcher=dispatcher,
         event_bus=event_bus,
         registry=Registry(),
+        operational_interval=interval,
         hardware_collector=LinuxHardwareCollector(),
+        operational_publisher=publisher,
     )
 
 
@@ -142,5 +170,6 @@ class AutonomousSchedulerOpenRcService:
                 "event_bus_is_scheduler_owned": True,
                 "postgresql_authority_replaced": False,
                 "qdrant_or_openvino_required_for_core_start": False,
+                "operational_report_git_publication_optional": True,
             }),
         )
