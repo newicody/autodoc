@@ -105,3 +105,69 @@ async def test_cell_request_reply_is_correlated_without_scheduler() -> None:
     assert response.source == "component:b"
     assert response.dest == "component:a"
     assert response.payload == {"accepted": True}
+
+
+@pytest.mark.asyncio
+async def test_scheduler_preserves_cell_request_until_component_reply() -> None:
+    from kernel.registry import Registry
+    from kernel.scheduler import Scheduler
+    from policy.engine import PolicyConfig, PolicyEngine
+
+    bus = EventBus()
+    inbox_b = bus.subscribe_component("component:b")
+    observer = bus.subscribe(EventType.CELL_MESSAGE)
+
+    scheduler = Scheduler(
+        PriorityQueue(),
+        Dispatcher(bus),
+        bus,
+        Registry(),
+        policy_engine=PolicyEngine(
+            PolicyConfig(
+                allowed_destinations=frozenset({"scheduler", "component:b"})
+            )
+        ),
+        context_interval=60.0,
+        operational_interval=60.0,
+    )
+    running = asyncio.create_task(scheduler.run())
+
+    try:
+        loop = asyncio.get_running_loop()
+        reply = loop.create_future()
+        request = Event(
+            type=EventType.CELL_MESSAGE,
+            source="component:a",
+            dest="component:b",
+            payload={"question": "status"},
+            correlation_id="scheduler-cell-test-001",
+            request=Request(reply=reply, timeout=2.0),
+        )
+
+        await scheduler.emit(request)
+        received = await asyncio.wait_for(inbox_b.get(), timeout=2.0)
+
+        assert received.id == request.id
+        assert received.correlation_id == request.correlation_id
+        assert not reply.done()
+
+        response = await bus.reply(
+            received,
+            source="component:b",
+            payload={"accepted": True},
+        )
+        result = await asyncio.wait_for(reply, timeout=2.0)
+
+        assert result == response
+        assert result.source == "component:b"
+        assert result.dest == "component:a"
+        assert result.correlation_id == request.correlation_id
+        assert result.payload == {"accepted": True}
+
+        observed_request = await observer.get()
+        observed_response = await observer.get()
+        assert observed_request.id == request.id
+        assert observed_response.id == response.id
+    finally:
+        await scheduler.shutdown()
+        await running
