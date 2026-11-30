@@ -82,6 +82,7 @@ def build_autonomous_scheduler(
             ),
         )
     interval = float(env.get("AUTODOC_OPERATIONAL_INTERVAL_SECONDS", "300"))
+    cell_interval = float(env.get("AUTODOC_CELL_PRODUCER_INTERVAL_SECONDS", "5"))
     event_bus = EventBus()
     dispatcher = Dispatcher(event_bus)
     return Scheduler(
@@ -90,6 +91,7 @@ def build_autonomous_scheduler(
         event_bus=event_bus,
         registry=Registry(),
         operational_interval=interval,
+        cell_producer_interval=cell_interval,
         hardware_collector=LinuxHardwareCollector(),
         operational_publisher=publisher,
     )

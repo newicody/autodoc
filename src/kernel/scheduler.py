@@ -42,6 +42,7 @@ class Scheduler(SchedulerContract):
         policy_engine: PolicyEngine | None = None,
         telemetry: TelemetryRecorder | None = None,
         operational_interval: float = 30.0,
+        cell_producer_interval: float | None = None,
         hardware_collector: object | None = None,
         operational_publisher: object | None = None,
     ) -> None:
@@ -51,8 +52,15 @@ class Scheduler(SchedulerContract):
         self.registry = registry
         if operational_interval <= 0:
             raise ValueError('operational_interval must be positive')
+        effective_cell_interval = (
+            operational_interval if cell_producer_interval is None
+            else cell_producer_interval
+        )
+        if effective_cell_interval <= 0:
+            raise ValueError('cell_producer_interval must be positive')
         self.context_interval = context_interval
         self.operational_interval = operational_interval
+        self.cell_producer_interval = effective_cell_interval
         self.hardware_collector = hardware_collector
         self.operational_publisher = operational_publisher
         self.policy_engine = policy_engine or PolicyEngine()
@@ -183,7 +191,7 @@ class Scheduler(SchedulerContract):
         for producer in (self.telemetry, self.hardware_collector):
             start = getattr(producer, "start", None)
             if callable(start):
-                result = start(self.event_bus, interval_seconds=self.operational_interval)
+                result = start(self.event_bus, interval_seconds=self.cell_producer_interval)
                 if inspect.isawaitable(result):
                     await result
 

@@ -53,7 +53,9 @@ def test_autonomous_scheduler_can_wire_existing_git_report_publisher(tmp_path) -
         "AUTODOC_OPERATIONAL_REPORT_GIT_REMOTE": "origin",
         "AUTODOC_OPERATIONAL_REPORT_GIT_PATH": "autodoc/operational/server-report.json",
         "AUTODOC_OPERATIONAL_INTERVAL_SECONDS": "300",
+        "AUTODOC_CELL_PRODUCER_INTERVAL_SECONDS": "5",
     })
 
     assert isinstance(scheduler.operational_publisher, GitOperationalReportPublisher)
     assert scheduler.operational_interval == 300
+    assert scheduler.cell_producer_interval == 5
