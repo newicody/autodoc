@@ -11,17 +11,19 @@ def test_linux_collector_reports_memory_and_cpu_baseline_as_partial(tmp_path: Pa
     collector = LinuxHardwareCollector(proc_root=tmp_path)
 
     first = collector.collect()
-    assert first["schema"] == "missipy.hardware_sample.v1"
-    assert first["status"] == "partial"
-    assert {item["metric"] for item in first["metrics"]} == {
+    assert first["sample"]["schema"] == "missipy.hardware_sample.v1"
+    assert first["sample"]["status"] == "partial"
+    assert {item["metric"] for item in first["sample"]["metrics"]} == {
         "memory.total", "memory.available", "memory.used", "memory.utilization"
     }
-    assert first["errors"][0]["error_type"] == "cpu_baseline_pending"
+    assert first["sample"]["errors"][0]["error_type"] == "cpu_baseline_pending"
+    assert len(first["cells"]) == 2
+    assert all(cell["scheduler"]["availability"] == "unknown" for cell in first["cells"])
 
     (tmp_path / "stat").write_text("cpu 150 0 75 1275 0 0 0 0 0 0\n", encoding="ascii")
     second = collector.collect()
-    assert second["status"] == "complete"
-    cpu = next(item for item in second["metrics"] if item["metric"] == "cpu.utilization")
+    assert second["sample"]["status"] == "complete"
+    cpu = next(item for item in second["sample"]["metrics"] if item["metric"] == "cpu.utilization")
     assert cpu["value"] == 15.0
 
 
@@ -29,6 +31,6 @@ def test_linux_collector_does_not_invent_missing_procfs_values(tmp_path: Path):
     collector = LinuxHardwareCollector(proc_root=tmp_path)
     sample = collector.collect()
 
-    assert sample["status"] == "error"
-    assert sample["metrics"] == []
-    assert sample["errors"]
+    assert sample["sample"]["status"] == "error"
+    assert sample["sample"]["metrics"] == []
+    assert sample["sample"]["errors"]
