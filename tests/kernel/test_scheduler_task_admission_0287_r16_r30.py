@@ -4,6 +4,8 @@ from dataclasses import replace
 
 import pytest
 
+from contracts.cell import CellState
+
 from kernel.scheduler_task_admission import (
     SchedulerAdmissionReason,
     SchedulerAdmissionStatus,
@@ -246,3 +248,68 @@ def test_no_scheduler_or_handler_execution_surface_is_exposed() -> None:
     assert source is not None
     for forbidden in ("Dispatcher", "EventBus", "asyncio.create_task", ".execute("):
         assert forbidden not in open(source, encoding="utf-8").read()
+
+
+def _hardware_cell(*, cpu: float, observed_at: str = NOW, freshness: str = "fresh") -> CellState:
+    return CellState(
+        cell_id="hardware-cell:cpu-test",
+        component_id="linux-hardware-collector",
+        activity_type="hardware.cpu",
+        observed_at=observed_at,
+        activity={"collection_status": "complete"},
+        load={"cpu.utilization": {"value": cpu, "unit": "percent"}},
+        capabilities=("hardware.cpu_observation",),
+        freshness={"state": freshness, "observed_at": observed_at},
+        provenance={"source_ref": "hardware-source:linux-procfs-v1"},
+        source_class="hardware",
+    )
+
+
+def test_fresh_hardware_cell_pressure_adjusts_priority_without_changing_capacity() -> None:
+    cpu_task = _ready_task(task_ref="scheduler-task:cpu-heavy", priority=70)
+    neutral_task = _ready_task(task_ref="scheduler-task:neutral", priority=60)
+    cpu_profile = SchedulerResourceProfile(
+        profile_ref="resource-profile:cpu-heavy",
+        requirements=(SchedulerResourceRequirement("resource:cpu-slot", 1),),
+    )
+    neutral_profile = SchedulerResourceProfile(
+        profile_ref="resource-profile:non-cpu",
+        requirements=(SchedulerResourceRequirement("resource:postgres-connection", 1),),
+    )
+    plan = SchedulerTaskAdmissionPlanner().plan(
+        candidates=(
+            _candidate(cpu_task, profile=cpu_profile),
+            _candidate(neutral_task, profile=neutral_profile),
+        ),
+        inventory=(
+            SchedulerResourceInventoryItem("resource:cpu-slot", 2, 0),
+            SchedulerResourceInventoryItem("resource:postgres-connection", 2, 0),
+        ),
+        now=NOW,
+        max_admissions=2,
+        cell_states=(_hardware_cell(cpu=100.0),),
+    )
+    decisions = {item.task_ref: item for item in plan.decisions}
+
+    assert decisions[neutral_task.task_ref].effective_priority == 60
+    assert decisions[cpu_task.task_ref].effective_priority == 50
+    assert decisions[neutral_task.task_ref].status is SchedulerAdmissionStatus.ADMITTED
+    assert decisions[cpu_task.task_ref].status is SchedulerAdmissionStatus.ADMITTED
+
+
+def test_stale_hardware_cells_do_not_change_priority() -> None:
+    task = _ready_task(task_ref="scheduler-task:stale-hardware", priority=70)
+    decision = SchedulerTaskAdmissionPlanner().plan(
+        candidates=(_candidate(task),),
+        inventory=_inventory(),
+        now=NOW,
+        max_admissions=1,
+        cell_states=(
+            _hardware_cell(
+                cpu=100.0,
+                observed_at="2026-07-19T11:00:00Z",
+                freshness="stale",
+            ),
+        ),
+    ).decisions[0]
+    assert decision.effective_priority == 70
