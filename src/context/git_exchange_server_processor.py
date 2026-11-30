@@ -110,6 +110,9 @@ class GitExchangeServerProcessor:
         if collector is not None and callable(getattr(collector, "collect", None)):
             try:
                 hardware = await asyncio.to_thread(collector.collect)
+                publish_cells = getattr(collector, "publish_cell_states", None)
+                if callable(publish_cells):
+                    await publish_cells(self.scheduler.event_bus)
                 sample = hardware.get("sample", {}) if isinstance(hardware, Mapping) else {}
                 metrics = sample.get("metrics", []) if isinstance(sample, Mapping) else []
                 raw_errors = sample.get("errors", []) if isinstance(sample, Mapping) else []

@@ -26,6 +26,12 @@ class _Telemetry:
 
 
 class _Hardware:
+    def __init__(self):
+        self.published = 0
+
+    async def publish_cell_states(self, _event_bus):
+        self.published += 1
+
     def collect(self):
         return {
             "sample": {

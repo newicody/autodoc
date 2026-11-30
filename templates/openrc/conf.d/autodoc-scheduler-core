@@ -6,7 +6,7 @@ GH_CONFIG_DIR="/home/eric/.config/gh"
 
 # Seule la recherche d'artefacts est périodique ; la collecte ne l'est pas.
 AUTODOC_EXCHANGE_GIT_REPOSITORY="newicody/projects"
-AUTODOC_EXCHANGE_GIT_BRANCH="main"
+AUTODOC_EXCHANGE_GIT_BRANCH="master"
 AUTODOC_EXCHANGE_SCAN_INTERVAL_SECONDS="30"
 
 export AUTODOC_ROOT AUTODOC_PYTHON AUTODOC_SERVICE_USER GH_CONFIG_DIR
