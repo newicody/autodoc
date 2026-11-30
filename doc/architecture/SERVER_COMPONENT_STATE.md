@@ -65,18 +65,34 @@ L'agrégateur ne déduit jamais la capacité d'admission du Scheduler depuis les
 mesures CPU/GPU/RAM. La capacité logique relève des données du Scheduler ;
 la télémétrie matérielle reste une observation distincte.
 
-## Publication et limites
+## Publication et suite du cycle
 
 Le processeur appelle le publisher Git existant après la collecte et publie
 une seule réponse corrélée à l'artefact initial. Le push de
 `server-response.json` déclenche le workflow Copilot de reformulation si ce
 workflow est installé et activé dans le dépôt cible.
 
-Le push de `copilot-refined.json` n'est pas encore raccordé au pipeline
-d'analyse approfondie. Les briques d'admissibilité et d'intake Scheduler
-existent, mais leur déclenchement automatique par cet artefact reste à
-intégrer sans contourner le Scheduler, la politique, PostgreSQL ni les
-contrôles d'exécution.
+Le watcher détecte ensuite `copilot-refined.json` lorsque les deux artefacts
+précédents du même cycle sont présents. Le processeur de reformulation :
+
+- relit les artefacts GitHub Actions et sélectionne le `ready_run` de la même
+  Issue ;
+- récupère et vérifie la chaîne Git initiale/réponse/reformulation, en
+  comparant le digest détecté au digest relu ;
+- réutilise l'assemblage, l'admissibilité, la politique et l'intake Scheduler ;
+- construit une commande de recherche typée avec budget explicite ;
+- persiste cette commande dans l'autorité relationnelle PostgreSQL.
+
+Ce traitement ne lance pas lui-même l'analyse approfondie. Il ne crée pas de
+tâche dans le graphe Scheduler, ne dispatch pas de handler et ne démarre pas de
+laboratoire. L'exécution nécessite la composition effective du runtime de
+recherche et de ses handlers dans le service canonique. Le Scheduler core-only
+reste indépendant et ne consomme pas implicitement cette commande.
+
+Le traitement raffiné est désactivé tant que les chemins de configuration
+`AUTODOC_EXCHANGE_PROJECT_CONFIG`, `AUTODOC_EXCHANGE_FETCH_CONFIG` et
+`AUTODOC_LOVE_INSTALLED_RUNTIME_CONFIG` ne sont pas fournis. Les exemples
+versionnés ne sont pas utilisés par défaut car ils ciblent d'autres projets.
 
 ## Autorité
 

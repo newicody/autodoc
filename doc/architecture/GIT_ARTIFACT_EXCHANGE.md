@@ -83,28 +83,51 @@ La présence du workflow dans le bundle source ne prouve pas qu'il est installé
 et activé dans le dépôt cible ni que la chaîne serveur → Copilot est validée
 en exploitation.
 
-## Déclenchement de l'analyse approfondie — raccordement restant
+## Déclenchement de l'analyse approfondie — admission raccordée
 
-Le watcher actuel traite `copilot_initial` pour produire la réponse serveur.
-Il ne déclenche pas encore le traitement de `copilot_refined`.
+Le watcher traite également `copilot_refined`, mais uniquement si les
+artefacts initiaux et réponse serveur du même cycle existent. La même veille
+Git de 30 secondes détecte les deux types d'artefacts ; elle ne sonde jamais
+les composants en arrière-plan.
 
-Les briques existantes pour la suite sont :
+À la détection d'un artefact raffiné, `GitExchangeRefinedResearchProcessor` :
 
-- `tools/assemble_fetched_github_research_admissibility_0287.py`, qui sait
-  valider les trois artefacts Git de cadrage avec les artefacts Actions du
-  `ready_run` ;
-- `github_ready_run_research_admissibility_0287`, qui valide la demande
-  raffinée et construit le work package ;
-- `github_research_scheduler_intake_0287`, qui applique la politique
-  explicite et construit la requête de route Scheduler ;
-- le service de recherche `run_github_research_love_openrc_scheduler_0287.py`
-  et son runtime externe injecté.
+1. relance une lecture bornée des artefacts GitHub Actions ;
+2. sélectionne exactement le `ready_run` dont la demande autoritative porte
+   le même numéro d'Issue ;
+3. récupère les trois artefacts Git du cycle ;
+4. vérifie que l'artefact raffiné relu possède le même `artifact_ref` et le
+   même digest que celui qui a déclenché le traitement ;
+5. réutilise `assemble_ready_run_and_evaluate_research_admissibility`, qui
+   valide la filiation initiale → réponse serveur → reformulation, puis
+   construit et évalue le work package ;
+6. réutilise la politique automatique explicite et l'adaptateur d'intake
+   Scheduler existant ;
+7. construit une commande GitHub Research typée avec un budget borné et la
+   persiste dans les tables relationnelles PostgreSQL existantes.
 
-L'enchaînement automatique entre le push `copilot-refined.json` et ces
-briques n'est pas encore raccordé. Il doit réutiliser l'admission et le
-Scheduler canoniques : un artefact Copilot reste une proposition non fiable,
-jamais une autorisation d'exécution. Aucun dispatch ou laboratoire ne doit
-être lancé directement par le watcher.
+La commande persistée est idempotente : un rejeu du même artefact reconstruit
+la même identité/digest et PostgreSQL retourne l'état durable existant. Les
+artefacts Copilot restent non fiables ; seul le résultat de validation et la
+politique d'admission peuvent produire une commande autorisée.
+
+**Limite d'exécution à ne pas masquer :** cette intégration s'arrête à la
+persistance de la commande typée. Elle ne crée pas elle-même une tâche dans le
+graphe durable, ne fait aucun dispatch et ne lance aucun laboratoire. Le
+Scheduler autonome `autodoc-scheduler-core` reste volontairement core-only,
+avec un registre vide et sans runtime de recherche. La consommation de cette
+commande par le graphe durable et son exécution nécessitent la composition
+effective du runtime de recherche PostgreSQL et de ses handlers dans le
+service canonique `run_github_research_love_openrc_scheduler_0287.py`.
+Aucune commande n'est considérée comme exécutée avant que ce service ne
+confirme son admission et son état durable.
+
+Les configurations d'accès Actions (`AUTODOC_EXCHANGE_PROJECT_CONFIG`,
+`AUTODOC_EXCHANGE_FETCH_CONFIG`) et la configuration PostgreSQL
+(`AUTODOC_LOVE_INSTALLED_RUNTIME_CONFIG`) sont des prérequis explicites.
+Sans elles, le traitement de `copilot_refined` reste désactivé ; les
+exemples de configuration du dépôt ne sont pas utilisés automatiquement car
+ils ciblent d'autres projets/workflows.
 
 ## Intégrité et sécurité
 
