@@ -81,8 +81,10 @@ l'orchestre pas. La veille reste silencieuse entre deux scans Git.
 
 Le Scheduler demeure l'unique autorité future pour exploiter la requête
 raffinée, notamment son traitement avec OpenVINO, l'évaluation selon les
-cellules et le dispatch vers les laboratoires. Cette intégration n'est pas
-encore réalisée : aucune interface d'intake ad hoc n'est ajoutée ici.
+cellules et le dispatch vers les laboratoires. L'intake est limité à la réception en mémoire via le type d'événement de
+routage déjà défini. L'évaluation, l'inférence OpenVINO et le dispatch restent
+à réaliser ultérieurement par le Scheduler ; aucun handler métier de recherche
+n'est appelé à cette étape.
 
 ## Intégrité et sécurité
 
