@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from context.cell_observation_event import CellObservationEvent
+from contracts.cell import CellState
 from context.cell_snapshot import CELL_LIFECYCLE_STATES
 from context.cell_snapshot_journal import CellSnapshotJournalWriter
 from contracts.event import Event, EventType
@@ -193,14 +194,20 @@ class EventBusCellLensLiveBridge:
             event = await self._queue.get()
             self._observed_count += 1
             try:
-                observation = event_to_cell_observation_event(
-                    event,
-                    observed_at=self._clock(),
-                )
-                result = await asyncio.to_thread(
-                    self._writer.append,
-                    observation.to_cell_snapshot(),
-                )
+                if event.type is EventType.CELL_MESSAGE:
+                    state = CellState.from_payload(event.payload)
+                    if state.component_id != event.source:
+                        raise ValueError(
+                            "cell state component_id must match the Event source"
+                        )
+                    record = state
+                else:
+                    observation = event_to_cell_observation_event(
+                        event,
+                        observed_at=self._clock(),
+                    )
+                    record = observation.to_cell_snapshot()
+                result = await asyncio.to_thread(self._writer.append, record)
                 self._written_count += result.written_count
                 self._dropped_count += result.dropped_count
                 self._errors.extend(result.errors)
