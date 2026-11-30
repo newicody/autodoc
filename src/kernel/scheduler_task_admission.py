@@ -664,7 +664,10 @@ def _hardware_pressure_from_cells(
     for cell in cell_states:
         if cell.source_class != "hardware":
             continue
-        observed = _parse_utc("cell.observed_at", cell.observed_at)
+        try:
+            observed = _parse_utc("cell.observed_at", cell.observed_at)
+        except SchedulerTaskAdmissionError:
+            continue
         age = (current - observed).total_seconds()
         if age < 0 or age > maximum_age_seconds:
             continue
