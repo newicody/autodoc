@@ -102,9 +102,8 @@ class EventBus:
                 future.cancel()
             raise
 
-    @staticmethod
-    def reply(request: Event, *, source: str, payload: object) -> Event:
-        """Répond à une demande sans passer par le Scheduler."""
+    async def reply(self, request: Event, *, source: str, payload: object) -> Event:
+        """Publie la réponse aux observateurs et au destinataire, puis résout la demande."""
 
         if request.request is None or request.request.reply is None:
             raise ValueError("event has no reply channel")
@@ -119,5 +118,7 @@ class EventBus:
             correlation_id=request.correlation_id,
             metadata={"in_reply_to": request.id},
         )
-        future.set_result(response)
+        await self.publish(response)
+        if not future.done():
+            future.set_result(response)
         return response
