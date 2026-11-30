@@ -23,6 +23,9 @@ from contracts.git_artifact_exchange import (
 _INITIAL_PATH = re.compile(
     r"^autodoc/exchanges/issues/(\d+)/cycles/(\d+)/copilot-initial\.json$"
 )
+_RESPONSE_PATH = re.compile(
+    r"^autodoc/exchanges/issues/(\d+)/cycles/(\d+)/server-response\.json$"
+)
 _REFINED_PATH = re.compile(
     r"^autodoc/exchanges/issues/(\d+)/cycles/(\d+)/copilot-refined\.json$"
 )
@@ -133,10 +136,15 @@ class GitExchangeArtifactWatcher:
         artifact = dict(value)
         validate_git_exchange_artifact(artifact)
         initial_match = _INITIAL_PATH.fullmatch(path)
+        response_match = _RESPONSE_PATH.fullmatch(path)
         refined_match = _REFINED_PATH.fullmatch(path)
-        expected_role = ("copilot_initial" if initial_match is not None
-                         else "copilot_refined" if refined_match is not None else "")
-        identity_match = initial_match or refined_match
+        expected_role = (
+            "copilot_initial" if initial_match is not None
+            else "server_response" if response_match is not None
+            else "copilot_refined" if refined_match is not None
+            else ""
+        )
+        identity_match = initial_match or response_match or refined_match
         expected_identity = tuple(map(int, identity_match.groups())) if identity_match else None
         if not expected_role or artifact.get("role") != expected_role:
             raise GitExchangeArtifactWatcherError(f"artifact {path} has an unexpected role")
@@ -155,7 +163,15 @@ class GitExchangeArtifactWatcher:
             if initial_match is not None:
                 issue_number, cycle_ordinal = map(int, initial_match.groups())
                 response_path = artifact_path(issue_number, cycle_ordinal, "server_response")
-                if response_path not in paths and path not in self._processed:
+                refined_path = artifact_path(issue_number, cycle_ordinal, "copilot_refined")
+                # A refined artifact means the initial-response phase has already
+                # advanced. Wait for the complete chain instead of replaying the
+                # initial callback while its response artifact is temporarily absent.
+                if (
+                    response_path not in paths
+                    and refined_path not in paths
+                    and path not in self._processed
+                ):
                     candidates.append((issue_number, cycle_ordinal, "initial", path))
                 continue
             refined_match = _REFINED_PATH.fullmatch(path)
