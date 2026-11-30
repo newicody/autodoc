@@ -7,14 +7,14 @@ Les étapes peuvent nécessiter plusieurs patches intermédiaires. Une étape n'
 ## Invariants d'architecture
 
 - Le Scheduler est l'unique autorité d'admission, de sélection, de priorité et d'orchestration des tâches.
-- Le Scheduler ne possède pas une connaissance omnisciente ou automatiquement actualisée de tous les systèmes. Chaque composant est responsable de son état et peut transmettre, à la demande, les informations utiles au Scheduler.
+- Le Scheduler ne possède pas une connaissance omnisciente ou automatiquement actualisée de tous les systèmes. Chaque composant est responsable de ses informations cellulaires (charge, nature de l'activité, état, capacités, besoins, interactions et fraîcheur) et peut les transmettre à la demande à un composant, à KernelTelemetry ou à tous les destinataires.
 - Les informations communicables comprennent la disponibilité, les capacités, les réservations, les compétences, les interfaces, l'état des communications et les statistiques d'utilisation.
 - Les statistiques décrivent séparément l'utilisation des composants et l'évolution des recherches/cellules.
 - Les mécanismes de sécurité et de politique prévus doivent encadrer les demandes, les communications, l'admission et les mutations. Ils sont réutilisés ; aucun système de sécurité parallèle n'est créé.
 - PostgreSQL est l'autorité durable. Qdrant est une projection de recherche/rappel reconstructible ; il ne remplace pas PostgreSQL.
 - Les laboratoires et spécialistes sont des capacités appelées par les handlers sous l'autorité du Scheduler. Ils ne possèdent pas de Scheduler, queue, bus, registre ou orchestrateur parallèle.
 - Les laboratoires peuvent collaborer en échangeant des résultats et en lisant les données persistées dans PostgreSQL. Ces données peuvent être moins fraîches que l'état courant d'un autre laboratoire ; leur date, version et provenance doivent rester explicites.
-- EventBus, Cell Lens, PassiveSupervisor et VisPy sont des mécanismes d'observation, pas des autorités de décision.
+- EventBus transporte les messages cellulaires adressés ou diffusés ainsi que les événements destinés à l'observation. Il ne décide ni de l'admission ni de l'exécution. Cell Lens, PassiveSupervisor et VisPy restent des mécanismes d'observation/représentation, sans autorité de décision. KernelTelemetry est un composant consommateur parmi les autres, jamais un passage obligatoire.
 - La charge physique et la capacité logique du Scheduler restent distinctes. Une mesure CPU/GPU/RAM ne permet pas de déduire une capacité d'admission.
 - La présence d'un module, d'un contrat ou d'un adaptateur ne prouve pas que le flux complet est raccordé ou exploitable.
 - Les échanges internes réutilisent les interfaces déjà définies : requêtes/réponses corrélées du noyau, contrats de commandes et de routes, notifications et journalisation. Les échanges volumineux utilisent des espaces mémoire partagés ; `memfd` est la cible à raccorder aux routes existantes.
@@ -101,7 +101,7 @@ décrit les composants actuellement présents et leurs limites.
 
 ## 02. Communication à la demande et état propre des composants
 
-Des contrats d'instantané et un agrégateur d'évaluation scientifique sont présents. Ils ne prouvent pas que chaque composant expose déjà une interface d'état interrogeable ni que le fournisseur concret est raccordé à toutes les compositions runtime. La collecte réelle et son intégration au traitement serveur restent à démontrer.
+Des contrats d'instantané et un agrégateur d'évaluation scientifique sont présents. Le modèle cible combine les réponses à la demande et les publications autonomes des composants. Chaque composant reste propriétaire de ses informations et peut les transmettre à un destinataire précis, à KernelTelemetry ou en diffusion générale. La collecte réelle et son intégration au traitement serveur restent à démontrer.
 
 **Objectif :** permettre au Scheduler d'interroger les composants sans leur imposer un registre central omniscient.
 
@@ -112,7 +112,7 @@ Composants :
 - ControlProxy, lorsque le transport l'exige
 - Message Journal, lorsque la traçabilité du transport l'exige
 
-À la demande du Scheduler, chaque composant peut transmettre les informations qu'il détient sur son propre fonctionnement :
+Chaque composant peut publier de sa propre initiative ou répondre à une demande les informations qu'il détient sur son fonctionnement. Les destinataires possibles sont un composant précis, KernelTelemetry ou l'ensemble des abonnés concernés :
 
 - disponibilité et état de préparation ;
 - capacités et limites ;
@@ -312,7 +312,7 @@ Composants :
 - Operational Report
 - Git Publisher
 
-Les événements, états et statistiques peuvent alimenter l'observation et le rapport. EventBus, Cell Lens, PassiveSupervisor et VisPy restent passifs : ils ne commandent ni le Scheduler ni les composants.
+Les composants publient leurs informations cellulaires selon leur activité et leur charge. Ils peuvent s'adresser directement à un composant, diffuser à tous ou transmettre à KernelTelemetry ; aucun destinataire n'est obligatoire. EventBus transporte ces messages et les événements observables sur une même infrastructure. Il ne commande ni le Scheduler ni les composants. Cell Lens, PassiveSupervisor et VisPy observent et représentent les informations sans décider.
 
 Le rapport opérationnel doit notamment présenter :
 - les composants actifs, prêts, occupés, indisponibles ou inconnus ;
@@ -332,12 +332,13 @@ Les contrats HardwareSample et HardwareCell sont maintenant alimentés par le co
 **État du code — première tranche raccordée, étape non clôturée :**
 
 - Le Scheduler possède une tâche périodique distincte de son horloge ContextEngine, avec une cadence par défaut de 30 secondes.
-- Cette tâche sollicite la collecte de contexte des composants via la requête Scheduler corrélée existante, relève la télémétrie du noyau et publie un événement d'observation `OPERATIONAL_REPORT`.
+- La collecte à la demande existante reste disponible pour obtenir un état ponctuel. Elle ne constitue pas le canal général de communication cellulaire : les composants peuvent aussi publier leurs propres informations via EventBus.
+- La tâche périodique assemble les sources qui lui sont explicitement raccordées, relève les mesures matérielles disponibles et publie un événement d'observation `OPERATIONAL_REPORT`.
 - `ComponentProxy` expose maintenant les compteurs de dispatch, les opérations en cours et les durées cumulées et maximales observées par composant.
 - Le collecteur Linux lit `/proc/stat` et `/proc/meminfo`, puis produit des `HardwareSample` et `HardwareCell`. Les métriques CPU et mémoire physiques sont séparées de la capacité Scheduler, laissée explicitement inconnue. Le premier échantillon CPU reste partiel tant qu'une base de comparaison n'existe pas.
 - Le rapport est assemblé sous le schéma `missipy.server.operational_report.v1`. Le publisher Git écrit un instantané JSON dans un worktree configuré, crée un commit limité à ce fichier et pousse la branche configurée. Il refuse un worktree sur une autre branche ou contenant déjà des changements indexés.
 
-La composition installée raccorde ces briques au Scheduler canonique. La publication Git reste inactive tant que `AUTODOC_OPERATIONAL_GIT_WORKTREE` et `AUTODOC_OPERATIONAL_GIT_BRANCH` ne sont pas tous deux configurés ; `AUTODOC_OPERATIONAL_GIT_REMOTE` et `AUTODOC_OPERATIONAL_GIT_PATH` sont facultatifs. Le chemin par défaut est `autodoc/operational/server-report.json`.
+La composition installée tente de raccorder ces briques au Scheduler canonique ; ce raccordement doit échouer explicitement si le port de rapport n'est pas exposé, plutôt que d'être ignoré silencieusement. La publication Git reste inactive tant que `AUTODOC_OPERATIONAL_GIT_WORKTREE` et `AUTODOC_OPERATIONAL_GIT_BRANCH` ne sont pas tous deux configurés ; `AUTODOC_OPERATIONAL_GIT_REMOTE` et `AUTODOC_OPERATIONAL_GIT_PATH` sont facultatifs. Le chemin par défaut est `autodoc/operational/server-report.json`.
 
 **Limites restantes :** les contextes retournés ne sont pas encore normalisés systématiquement en `ServerComponentStateSnapshot` ; les capacités, réservations, états de communication et statistiques métier par composant dépendent toujours de ce que chaque composant expose. Le collecteur matériel couvre actuellement CPU et mémoire procfs, pas encore GPU, hwmon, stockage ou réseau. La chaîne n'a pas encore été exécutée dans la composition installée ni vérifiée par un push Git réel. Les tests ajoutés restent à exécuter. Cette tranche ne valide donc pas l'étape 09.
 
