@@ -7,7 +7,7 @@ Les étapes peuvent nécessiter plusieurs patches intermédiaires. Une étape n'
 ## Invariants d'architecture
 
 - Le Scheduler est l'unique autorité d'admission, de sélection, de priorité et d'orchestration des tâches.
-- Le Scheduler ne possède pas une connaissance omnisciente ou automatiquement actualisée de tous les systèmes. Chaque composant est responsable de ses informations cellulaires (charge, nature de l'activité, état, capacités, besoins, interactions et fraîcheur) et peut les transmettre à la demande à un composant, à KernelTelemetry ou à tous les destinataires.
+- Le Scheduler ne possède pas une connaissance omnisciente ou automatiquement actualisée de tous les systèmes. Chaque composant est responsable de ses informations cellulaires (charge, nature de l'activité, état, capacités, besoins, interactions et fraîcheur) et peut les transmettre à la demande à un composant, à KernelTelemetry ou à tous les destinataires. Le contrat versionné `missipy.cell_state.v1` porte ces informations dans des champs descriptifs propres au producteur ; les valeurs inconnues restent absentes et ne sont pas assimilées à zéro.
 - Les informations communicables comprennent la disponibilité, les capacités, les réservations, les compétences, les interfaces, l'état des communications et les statistiques d'utilisation.
 - Les statistiques décrivent séparément l'utilisation des composants et l'évolution des recherches/cellules.
 - Les mécanismes de sécurité et de politique prévus doivent encadrer les demandes, les communications, l'admission et les mutations. Ils sont réutilisés ; aucun système de sécurité parallèle n'est créé.
@@ -101,7 +101,7 @@ décrit les composants actuellement présents et leurs limites.
 
 ## 02. Communication à la demande et état propre des composants
 
-Des contrats d'instantané et un agrégateur d'évaluation scientifique sont présents. Le modèle cible combine les réponses à la demande et les publications autonomes des composants. Chaque composant reste propriétaire de ses informations et peut les transmettre à un destinataire précis, à KernelTelemetry ou en diffusion générale. La collecte réelle et son intégration au traitement serveur restent à démontrer.
+Des contrats d'instantané et un agrégateur d'évaluation scientifique sont présents. Le contrat `missipy.cell_state.v1` et le pont EventBus → Cell Lens acceptent maintenant les publications cellulaires riches en plus des observations historiques `missipy.cell.v1`. Les messages ordinaires `CELL_MESSAGE` ne sont pas interprétés comme des états cellulaires. Cette première intégration ne prouve pas encore que les composants métiers publient effectivement leur état. Le modèle cible combine les réponses à la demande et les publications autonomes des composants. Chaque composant reste propriétaire de ses informations et peut les transmettre à un destinataire précis, à KernelTelemetry ou en diffusion générale. La collecte réelle et son intégration au traitement serveur restent à démontrer.
 
 **Objectif :** permettre au Scheduler d'interroger les composants sans leur imposer un registre central omniscient.
 
