@@ -54,6 +54,8 @@ class GitOperationalReportPublisher:
         relative = self.relative_path.as_posix()
         self._git("add", "--", relative)
         staged_after = self._git("diff", "--cached", "--name-only").stdout.splitlines()
+        if not staged_after:
+            return {"status": "unchanged", "path": relative}
         if staged_after != [relative]:
             raise RuntimeError("operational commit contains unexpected staged paths")
         changed = self._git("diff", "--cached", "--quiet", check=False)
