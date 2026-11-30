@@ -306,18 +306,22 @@ class GitHubResearchLoveOpenRcSchedulerService:
                     executed_count += 1
                     await asyncio.sleep(0)
         finally:
-            if self.scheduler.running:
-                await self.scheduler.shutdown()
-                scheduler_shutdown = True
-            await scheduler_task
-            scheduler_joined = True
-            for observer in reversed(started_observers):
-                try:
-                    await observer.stop()
-                except Exception as exc:  # best-effort passive observer shutdown
-                    self.observer_errors.append(
-                        f"stop:{type(exc).__name__}: {exc}"
-                    )
+            try:
+                if self.scheduler.running:
+                    await self.scheduler.shutdown()
+                    scheduler_shutdown = True
+                await scheduler_task
+                scheduler_joined = True
+            finally:
+                # Observers remain subscribed until Scheduler.run() has ended,
+                # including exceptional shutdown paths.
+                for observer in reversed(started_observers):
+                    try:
+                        await observer.stop()
+                    except Exception as exc:  # best-effort passive observer shutdown
+                        self.observer_errors.append(
+                            f"stop:{type(exc).__name__}: {exc}"
+                        )
 
         finished_at = self.clock()
         return OpenRcSchedulerServiceReceipt(
