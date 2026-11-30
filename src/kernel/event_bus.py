@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import uuid
 from collections import defaultdict
 from typing import DefaultDict
 
@@ -89,7 +90,7 @@ class EventBus:
             source=source,
             dest=dest,
             payload=payload,
-            correlation_id=__import__("uuid").uuid4().hex,
+            correlation_id=uuid.uuid4().hex,
             request=Request(reply=future, timeout=timeout),
             metadata=metadata or {},
         )
