@@ -55,11 +55,8 @@ from context.love_installed_runtime_factory_0287 import (
     InstalledRuntimeFactorySettings,
     load_installed_runtime_factory_settings,
 )
-from contracts.telemetry import NullTelemetry
-from observability.telemetry import KernelTelemetry
 from observability.linux_hardware_collector import LinuxHardwareCollector
 from observability.git_operational_report_publisher import GitOperationalReportPublisher
-from kernel.scheduler import Scheduler
 from kernel.scheduler_canonical_continuation import (
     SchedulerCanonicalBoundedCycle,
     SchedulerDurableContinuationStore,
@@ -308,8 +305,6 @@ def _configure_operational_reporting(scheduler: CanonicalSchedulerProcess, envir
         )
     scheduler.operational_interval = 30.0
     scheduler.hardware_collector = LinuxHardwareCollector()
-    if isinstance(scheduler.telemetry, NullTelemetry):
-        scheduler.telemetry = KernelTelemetry()
     worktree = str(environment.get(OPERATIONAL_GIT_WORKTREE_ENV, "")).strip()
     branch = str(environment.get(OPERATIONAL_GIT_BRANCH_ENV, "")).strip()
     if bool(worktree) != bool(branch):
