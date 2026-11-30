@@ -37,6 +37,13 @@ async def test_autonomous_scheduler_starts_without_managed_services_and_stops_cl
 
 
 @pytest.mark.asyncio
+async def test_autonomous_scheduler_service_rejects_noncanonical_scheduler() -> None:
+    service = AutonomousSchedulerOpenRcService(scheduler=object())  # type: ignore[arg-type]
+    with pytest.raises(TypeError, match="Scheduler canonique"):
+        await service.run(asyncio.Event())
+
+
+@pytest.mark.asyncio
 async def test_autonomous_scheduler_does_not_start_background_reporting_or_cell_polling() -> None:
     scheduler = build_autonomous_scheduler()
     service = AutonomousSchedulerOpenRcService(scheduler)

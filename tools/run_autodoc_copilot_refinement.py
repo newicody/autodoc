@@ -139,7 +139,7 @@ def main(argv: list[str] | None = None) -> int:
         "Reformulate the request once using the server assessment below. "
         "Keep unsupported representations and missing data explicit; do not "
         "invent capabilities or data. Do not call tools, modify files, publish, "
-        "or authorize execution.\\n"
+        "or authorize execution.\n"
         + json.dumps({
             "initial_copilot_advisory": advisory,
             "server_response": response,
