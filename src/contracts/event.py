@@ -20,6 +20,9 @@ class EventType(Enum):
     STOP = auto()
     ERROR = auto()
 
+    # Communication cellulaire
+    CELL_MESSAGE = auto()
+
     # Contexte global
     CONTEXT_REQUEST = auto()
     CONTEXT_REPLY = auto()
@@ -60,12 +63,7 @@ class EventType(Enum):
 
 @dataclass(frozen=True, slots=True)
 class Request:
-    """Canal de réponse optionnel pour un Event.
-
-    Le Future reste explicitement séparé du payload. Le payload conserve le sens
-    métier de l'événement, tandis que Request décrit uniquement la mécanique de
-    réponse coopérative.
-    """
+    """Canal de réponse optionnel pour un Event."""
 
     reply: asyncio.Future[Any] | None = field(
         default=None,
@@ -77,7 +75,7 @@ class Request:
 
 @dataclass(frozen=True, slots=True)
 class Event:
-    """Message immuable circulant dans le kernel."""
+    """Message immuable circulant dans le kernel ou entre cellules."""
 
     type: EventType
     source: str
