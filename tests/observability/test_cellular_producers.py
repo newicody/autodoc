@@ -101,11 +101,11 @@ async def test_scheduler_cellular_producers_reach_cell_lens_journal(tmp_path: Pa
     proc_root = tmp_path / "proc"
     proc_root.mkdir()
     (proc_root / "stat").write_text(
-        "cpu 100 0 50 850 0 0 0 0 0 0\\n",
+        "cpu 100 0 50 850 0 0 0 0 0 0\n",
         encoding="ascii",
     )
     (proc_root / "meminfo").write_text(
-        "MemTotal: 1000 kB\\nMemAvailable: 250 kB\\n",
+        "MemTotal: 1000 kB\nMemAvailable: 250 kB\n",
         encoding="ascii",
     )
 
