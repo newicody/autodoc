@@ -136,3 +136,45 @@ async def test_failing_component_emits_error_and_does_not_block_kernel() -> None
     assert "boom" in error_event.payload["error"]
     assert proxy.state is ComponentState.ERROR
     assert lifecycle.errors["Failing"]["class"] == "RuntimeError"
+
+
+class ContextTargetComponent(Component):
+    name = "ContextTarget"
+
+    async def tick(self) -> AsyncGenerator[Event, Any]:
+        while True:
+            await asyncio.sleep(60)
+            yield Event(EventType.TICK, source=self.name)
+
+    async def context(self) -> dict[str, Any]:
+        return {"availability": "available", "needs": ["service:postgresql"]}
+
+
+@pytest.mark.asyncio
+async def test_component_proxy_answers_correlated_cellular_context_request() -> None:
+    scheduler, registry, _lifecycle, bus = build_kernel()
+    component = ContextTargetComponent()
+    proxy = ComponentProxy(component, scheduler)
+    registry.register(proxy.name, proxy)
+    scheduler_task = asyncio.create_task(scheduler.run())
+
+    await proxy.start()
+    response = await bus.request(
+        source="ContextRequester",
+        dest=proxy.name,
+        payload={"kind": "component.context.request"},
+        timeout=1.0,
+    )
+
+    assert response.source == proxy.name
+    assert response.dest == "ContextRequester"
+    assert response.payload["ok"] is True
+    assert response.payload["context"]["component"] == {
+        "availability": "available",
+        "needs": ["service:postgresql"],
+    }
+
+    await proxy.stop()
+    await scheduler.shutdown()
+    await scheduler_task
+    assert proxy.name not in scheduler.event_bus._cells
