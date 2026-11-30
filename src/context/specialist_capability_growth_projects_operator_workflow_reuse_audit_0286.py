@@ -181,7 +181,7 @@ REQUIRED_REUSE_SURFACES: tuple[SourceRequirement, ...] = (
     SourceRequirement(
         "templates/github/projects-repository/INSTALLATION.md",
         "cumulative newicody/projects installation guide",
-        ("0284-r9", "AUTODOC_COPILOT_ADVISORY_ENABLED=false", "--delete"),
+        ("AUTODOC_EXCHANGE_GIT_TOKEN", "AUTODOC_ISSUE_COMMENT_TOKEN", "ne supprime jamais", "--dry-run"),
     ),
 )
 
@@ -369,9 +369,10 @@ def audit_specialist_capability_growth_projects_operator_workflow_reuse(
         installation_reviewed=all(
             marker in installation
             for marker in (
-                "0284-r9",
-                "AUTODOC_COPILOT_ADVISORY_ENABLED=false",
-                "--delete",
+                "AUTODOC_EXCHANGE_GIT_TOKEN",
+                "AUTODOC_ISSUE_COMMENT_TOKEN",
+                "ne supprime jamais",
+                "--dry-run",
             )
         ),
         installation_update_required=False,
