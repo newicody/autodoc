@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Mapping
 
 
@@ -41,13 +41,13 @@ class CellSnapshot:
     source_task_id: str = ""
     source_component_id: str = ""
     activity_type: str = ""
-    activity: Mapping[str, Any] = None  # type: ignore[assignment]
-    load: Mapping[str, Any] = None  # type: ignore[assignment]
+    activity: Mapping[str, Any] = field(default_factory=dict)
+    load: Mapping[str, Any] = field(default_factory=dict)
     capabilities: tuple[str, ...] = ()
     needs: tuple[str, ...] = ()
     interactions: tuple[Mapping[str, Any], ...] = ()
-    freshness: Mapping[str, Any] = None  # type: ignore[assignment]
-    provenance: Mapping[str, Any] = None  # type: ignore[assignment]
+    freshness: Mapping[str, Any] = field(default_factory=dict)
+    provenance: Mapping[str, Any] = field(default_factory=dict)
     schema: str = CELL_SNAPSHOT_SCHEMA
 
     def __post_init__(self) -> None:
