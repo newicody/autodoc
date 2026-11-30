@@ -1,0 +1,32 @@
+#!/sbin/openrc-run
+
+name="Autodoc MissiPy Scheduler core"
+description="Cycle de vie autonome du Scheduler canonique MissiPy"
+
+: "${AUTODOC_ROOT:=/home/eric/projet/git/autodoc}"
+: "${AUTODOC_PYTHON:=/home/eric/python/bin/python}"
+: "${AUTODOC_SERVICE_USER:=eric}"
+
+command="${AUTODOC_PYTHON}"
+command_args="${AUTODOC_ROOT}/tools/run_autonomous_scheduler_openrc_0289.py --format summary"
+command_user="${AUTODOC_SERVICE_USER}"
+directory="${AUTODOC_ROOT}"
+command_background="yes"
+pidfile="/run/autodoc/scheduler-core.pid"
+start_stop_daemon_args="--make-pidfile"
+
+start_pre() {
+    if [ ! -x "${AUTODOC_PYTHON}" ]; then
+        eerror "Python Autodoc introuvable: ${AUTODOC_PYTHON}"
+        return 1
+    fi
+    if [ ! -f "${AUTODOC_ROOT}/tools/run_autonomous_scheduler_openrc_0289.py" ]; then
+        eerror "Runner autonome du Scheduler introuvable"
+        return 1
+    fi
+    checkpath --directory --mode 0750 --owner "${AUTODOC_SERVICE_USER}" /run/autodoc
+}
+
+depend() {
+    need localmount
+}
