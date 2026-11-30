@@ -13,7 +13,6 @@ from contracts.scheduler import SchedulerContract
 from contracts.telemetry import TelemetryRecorder
 from observability.telemetry import KernelTelemetry
 from observability.operational_report import build_operational_report
-#from observability.telemetry import KernelTelemetry
 from policy.engine import PolicyEngine
 
 from .dispatcher import Dispatcher
@@ -83,15 +82,16 @@ class Scheduler(SchedulerContract):
 
     async def run(self) -> None:
         self._running = True
-        self._clock_task = asyncio.create_task(
-            self._clock(),
-            name="missipy-context-clock",
-        )
-        self._operational_task = asyncio.create_task(
-            self._operational_clock(),
-            name="missipy-operational-report-clock",
-        )
         try:
+            await self._start_cell_producers()
+            self._clock_task = asyncio.create_task(
+                self._clock(),
+                name="missipy-context-clock",
+            )
+            self._operational_task = asyncio.create_task(
+                self._operational_clock(),
+                name="missipy-operational-report-clock",
+            )
             while self._running:
                 _priority, event = await self.queue.get()
                 queue_latency_ns = time.monotonic_ns() - event.timestamp_ns
@@ -104,28 +104,18 @@ class Scheduler(SchedulerContract):
                         self._resolve_request(event, {"ok": True, "shutdown": True})
                         dispatch_latency_ns = time.monotonic_ns() - dispatch_started_ns
                         self.telemetry.record_dispatch_success(
-                            event,
-                            queue_latency_ns,
-                            dispatch_latency_ns,
-                            self.queue.qsize(),
+                            event, queue_latency_ns, dispatch_latency_ns, self.queue.qsize(),
                         )
                         break
-
                     await self.dispatcher.dispatch(event)
                     dispatch_latency_ns = time.monotonic_ns() - dispatch_started_ns
                     self.telemetry.record_dispatch_success(
-                        event,
-                        queue_latency_ns,
-                        dispatch_latency_ns,
-                        self.queue.qsize(),
+                        event, queue_latency_ns, dispatch_latency_ns, self.queue.qsize(),
                     )
                 except BaseException:
                     dispatch_latency_ns = time.monotonic_ns() - dispatch_started_ns
                     self.telemetry.record_dispatch_error(
-                        event,
-                        queue_latency_ns,
-                        dispatch_latency_ns,
-                        self.queue.qsize(),
+                        event, queue_latency_ns, dispatch_latency_ns, self.queue.qsize(),
                     )
                     raise
                 finally:
