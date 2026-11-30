@@ -71,7 +71,7 @@ async def _run(args: argparse.Namespace) -> int:
         processor = GitExchangeServerProcessor(
             scheduler=scheduler, repository=repository, branch=branch
         )
-        receiver = GitExchangeRefinedArtifactReceiver(repository=repository)
+        receiver = GitExchangeRefinedArtifactReceiver(repository=repository, scheduler=scheduler)
         watcher = GitExchangeArtifactWatcher(
             repository=repository,
             branch=branch,
