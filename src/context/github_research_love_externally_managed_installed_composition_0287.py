@@ -38,6 +38,9 @@ from context.github_research_love_grouped_recall_synthesis_deliverable_0287 impo
 from context.github_research_love_grouped_specialist_pipeline_0287 import (
     GitHubResearchLoveGroupedInputProvider,
 )
+from context.event_bus_cell_lens_live_bridge_0284 import (
+    EventBusCellLensLiveBridge,
+)
 from context.github_research_love_openrc_scheduler_service_0287 import (
     OPENRC_SCHEDULER_SERVICE_BUNDLE_SCHEMA,
     CanonicalSchedulerProcess,
@@ -82,6 +85,8 @@ OPERATIONAL_GIT_WORKTREE_ENV = "AUTODOC_OPERATIONAL_GIT_WORKTREE"
 OPERATIONAL_GIT_BRANCH_ENV = "AUTODOC_OPERATIONAL_GIT_BRANCH"
 OPERATIONAL_GIT_REMOTE_ENV = "AUTODOC_OPERATIONAL_GIT_REMOTE"
 OPERATIONAL_GIT_PATH_ENV = "AUTODOC_OPERATIONAL_GIT_PATH"
+CELL_LENS_JOURNAL_PATH_ENV = "AUTODOC_CELL_LENS_JOURNAL_PATH"
+AUTODOC_ROOT_ENV = "AUTODOC_ROOT"
 
 
 class GitHubResearchLoveExternallyManagedInstalledCompositionError(RuntimeError):
@@ -279,11 +284,28 @@ def compose_github_research_love_externally_managed_service(
         clock=runtime_clock,
         component_state_provider=components.component_state_provider,
     )
+    observers: tuple[EventBusCellLensLiveBridge, ...] = ()
+    journal_value = str(env.get(CELL_LENS_JOURNAL_PATH_ENV, "")).strip()
+    root_value = str(env.get(AUTODOC_ROOT_ENV, "")).strip()
+    if journal_value or root_value:
+        event_bus = getattr(components.scheduler, "event_bus", None)
+        if event_bus is None or not callable(getattr(event_bus, "subscribe", None)):
+            raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
+                "le Scheduler doit exposer son EventBus existant pour Cell Lens"
+            )
+        journal_path = (
+            Path(journal_value)
+            if journal_value
+            else Path(root_value) / ".var" / "state" / "cell-lens" / "cells.jsonl"
+        )
+        observers = (EventBusCellLensLiveBridge(event_bus, journal_path),)
+
     service = GitHubResearchLoveOpenRcSchedulerService(
         scheduler=components.scheduler,
         runtime=runtime,
         settings=service_settings,
         clock=runtime_clock,
+        observers=observers,
     )
     evidence_refs = _unique_refs(settings.evidence_refs + components.evidence_refs)
     return GitHubResearchLoveOpenRcServiceBundle(
@@ -519,6 +541,8 @@ def _utc_now() -> str:
 
 __all__ = (
     "ACTOR_REF_ENV",
+    "AUTODOC_ROOT_ENV",
+    "CELL_LENS_JOURNAL_PATH_ENV",
     "CAUSE_REF_ENV",
     "COMPONENT_FACTORY_ENV",
     "EXTERNALLY_MANAGED_COMPONENTS_SCHEMA",
