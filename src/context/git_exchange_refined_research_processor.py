@@ -74,9 +74,14 @@ class GitExchangeRefinedResearchProcessor:
             raise ValueError("refined artifact identity mismatch")
         issue = _positive_int(refined.get("issue_number"), "issue_number")
         cycle = _positive_int(refined.get("cycle_ordinal"), "cycle_ordinal")
-        await asyncio.to_thread(self._process, issue, cycle)
+        artifact_ref = str(refined.get("artifact_ref", "")).strip()
+        payload_digest = str(refined.get("payload_digest", "")).strip()
+        if not artifact_ref or not payload_digest:
+            raise ValueError("refined artifact must carry artifact_ref and payload_digest")
+        await asyncio.to_thread(self._process, issue, cycle, artifact_ref, payload_digest)
 
-    def _process(self, issue: int, cycle: int) -> None:
+    def _process(self, issue: int, cycle: int, refined_artifact_ref: str,
+                 refined_payload_digest: str) -> None:
         run_root = self.work_root / f"issue-{issue}" / f"cycle-{cycle}"
         run_root.mkdir(parents=True, exist_ok=True)
         fetch_report = run_root / "fetch-cycle.json"
@@ -137,6 +142,14 @@ class GitExchangeRefinedResearchProcessor:
             cycle_ordinal=cycle,
             work_dir=self.work_root / "framing" / f"issue-{issue}-cycle-{cycle}",
         )
+        fetched_refined = framing.get("copilot_refined")
+        if not isinstance(fetched_refined, Mapping):
+            raise RuntimeError("refined Git exchange artifact is missing")
+        if (
+            fetched_refined.get("artifact_ref") != refined_artifact_ref
+            or fetched_refined.get("payload_digest") != refined_payload_digest
+        ):
+            raise RuntimeError("refined artifact changed between detection and validation")
         assessment = assemble_ready_run_and_evaluate_research_admissibility(
             GitHubReadyRunResearchAdmissibilityCommand(
                 ready_run=ready_run, artifact_contents=tuple(loaded),

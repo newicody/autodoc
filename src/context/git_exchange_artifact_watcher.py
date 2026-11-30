@@ -131,14 +131,18 @@ class GitExchangeArtifactWatcher:
             )
         artifact = dict(value)
         validate_git_exchange_artifact(artifact)
-        if artifact.get("role") != "copilot_initial":
-            raise GitExchangeArtifactWatcherError(
-                f"artifact {path} has an unexpected role"
-            )
+        initial_match = _INITIAL_PATH.fullmatch(path)
+        refined_match = _REFINED_PATH.fullmatch(path)
+        expected_role = ("copilot_initial" if initial_match is not None
+                         else "copilot_refined" if refined_match is not None else "")
+        identity_match = initial_match or refined_match
+        expected_identity = tuple(map(int, identity_match.groups())) if identity_match else None
+        if not expected_role or artifact.get("role") != expected_role:
+            raise GitExchangeArtifactWatcherError(f"artifact {path} has an unexpected role")
         if artifact.get("repository") != self.repository:
-            raise GitExchangeArtifactWatcherError(
-                f"artifact {path} repository mismatch"
-            )
+            raise GitExchangeArtifactWatcherError(f"artifact {path} repository mismatch")
+        if expected_identity != (artifact.get("issue_number"), artifact.get("cycle_ordinal")):
+            raise GitExchangeArtifactWatcherError(f"artifact {path} issue/cycle identity mismatch")
         return artifact
 
     async def scan_once(self) -> int:

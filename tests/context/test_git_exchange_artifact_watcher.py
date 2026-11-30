@@ -22,6 +22,17 @@ def _artifact(issue=17, cycle=1):
     ).to_mapping()
 
 
+def _refined_artifact(initial, response):
+    return build_git_exchange_artifact(
+        repository="newicody/projects", issue_number=initial["issue_number"],
+        cycle_ordinal=initial["cycle_ordinal"], role="copilot_refined",
+        payload={"schema": "missipy.github.copilot_refined_research_request.v1"},
+        created_at="2026-11-30T12:05:00Z",
+        predecessor_ref=response["artifact_ref"],
+        predecessor_digest=response["payload_digest"],
+    ).to_mapping()
+
+
 def _runner(paths, artifacts):
     def run(command, **_kwargs):
         endpoint = command[-1]
@@ -105,3 +116,50 @@ async def test_does_not_mark_artifact_processed_when_callback_fails():
 
 async def _append(target, item):
     target.append(item)
+
+
+@pytest.mark.asyncio
+async def test_dispatches_refined_artifact_only_after_initial_and_server_response():
+    initial = _artifact()
+    response = build_git_exchange_artifact(
+        repository="newicody/projects", issue_number=17, cycle_ordinal=1,
+        role="server_response", payload={"schema": "missipy.server.response.v1"},
+        created_at="2026-11-30T12:03:00Z",
+        predecessor_ref=initial["artifact_ref"], predecessor_digest=initial["payload_digest"],
+    ).to_mapping()
+    refined = _refined_artifact(initial, response)
+    received = []
+    paths = [initial["artifact_path"], response["artifact_path"], refined["artifact_path"]]
+    watcher = GitExchangeArtifactWatcher(
+        repository="newicody/projects", branch="master",
+        on_initial_artifact=lambda item: _append(received, ("initial", item)),
+        on_refined_artifact=lambda item: _append(received, ("refined", item)),
+        run_process=_runner(paths, {refined["artifact_path"]: refined}),
+    )
+    assert await watcher.scan_once() == 1
+    assert received == [("refined", refined)]
+    assert await watcher.scan_once() == 0
+
+
+@pytest.mark.asyncio
+async def test_refined_artifact_is_not_dispatched_without_server_response():
+    initial = _artifact()
+    response = build_git_exchange_artifact(
+        repository="newicody/projects", issue_number=17, cycle_ordinal=1,
+        role="server_response", payload={"schema": "missipy.server.response.v1"},
+        created_at="2026-11-30T12:03:00Z",
+        predecessor_ref=initial["artifact_ref"], predecessor_digest=initial["payload_digest"],
+    ).to_mapping()
+    refined = _refined_artifact(initial, response)
+    received = []
+    watcher = GitExchangeArtifactWatcher(
+        repository="newicody/projects", branch="master",
+        on_initial_artifact=lambda item: _append(received, item),
+        on_refined_artifact=lambda item: _append(received, item),
+        run_process=_runner(
+            [initial["artifact_path"], refined["artifact_path"]],
+            {refined["artifact_path"]: refined},
+        ),
+    )
+    assert await watcher.scan_once() == 0
+    assert received == []
