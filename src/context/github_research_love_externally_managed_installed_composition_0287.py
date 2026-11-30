@@ -286,6 +286,34 @@ def compose_github_research_love_externally_managed_service(
     )
 
 
+def _configure_operational_reporting(scheduler: CanonicalSchedulerProcess, environment: Mapping[str, str]) -> None:
+    """Attach reporting to the already-owned Scheduler, never create another one."""
+    required = ("operational_interval", "hardware_collector", "operational_publisher", "telemetry")
+    missing = [name for name in required if not hasattr(scheduler, name)]
+    if missing:
+        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
+            "le Scheduler canonique ne supporte pas le rapport opérationnel: " + ", ".join(missing)
+        )
+    scheduler.operational_interval = 30.0
+    scheduler.hardware_collector = LinuxHardwareCollector()
+    if isinstance(scheduler.telemetry, NullTelemetry):
+        scheduler.telemetry = KernelTelemetry()
+    worktree = str(environment.get(OPERATIONAL_GIT_WORKTREE_ENV, "")).strip()
+    branch = str(environment.get(OPERATIONAL_GIT_BRANCH_ENV, "")).strip()
+    if bool(worktree) != bool(branch):
+        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
+            f"configurer ensemble {OPERATIONAL_GIT_WORKTREE_ENV} et {OPERATIONAL_GIT_BRANCH_ENV}"
+        )
+    if worktree and branch:
+        scheduler.operational_publisher = GitOperationalReportPublisher(
+            Path(worktree),
+            branch=branch,
+            remote=str(environment.get(OPERATIONAL_GIT_REMOTE_ENV, "origin")).strip() or "origin",
+            relative_path=str(environment.get(OPERATIONAL_GIT_PATH_ENV, "autodoc/operational/server-report.json")).strip(),
+        )
+    else:
+        scheduler.operational_publisher = None
+
 def build_github_research_love_openrc_service_bundle(
     *,
     config_path: str | os.PathLike[str] | None = None,
