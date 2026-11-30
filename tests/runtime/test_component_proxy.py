@@ -178,3 +178,51 @@ async def test_component_proxy_answers_correlated_cellular_context_request() -> 
     await scheduler.shutdown()
     await scheduler_task
     assert proxy.name not in scheduler.event_bus._cells
+
+
+class UnavailableDependencyComponent(Component):
+    name = "UnavailableDependency"
+
+    def __init__(self) -> None:
+        self.tick_started = False
+
+    async def initialize(self) -> None:
+        raise RuntimeError("required OpenRC service is stopped")
+
+    async def tick(self) -> AsyncGenerator[Event, Any]:
+        self.tick_started = True
+        yield Event(EventType.TICK, source=self.name)
+
+    async def context(self) -> dict[str, Any]:
+        return {"dependency_check": "failed"}
+
+
+@pytest.mark.asyncio
+async def test_component_initialization_failure_is_local_and_remains_queryable() -> None:
+    scheduler, registry, _lifecycle, bus = build_kernel()
+    observed_errors = bus.subscribe(EventType.ERROR)
+    component = UnavailableDependencyComponent()
+    proxy = ComponentProxy(component, scheduler)
+    registry.register(proxy.name, proxy)
+    scheduler_task = asyncio.create_task(scheduler.run())
+
+    await proxy.start()
+    error = await asyncio.wait_for(observed_errors.get(), timeout=1.0)
+    response = await bus.request(
+        source="Scheduler",
+        dest=proxy.name,
+        payload={"kind": "component.context.request"},
+        timeout=1.0,
+    )
+
+    assert error.source == proxy.name
+    assert error.payload["phase"] == "initialize"
+    assert proxy.state is ComponentState.ERROR
+    assert component.tick_started is False
+    assert response.payload["ok"] is True
+    assert response.payload["context"]["proxy_state"] == "ERROR"
+    assert response.payload["context"]["last_error"]["type"] == "RuntimeError"
+
+    await proxy.stop()
+    await scheduler.shutdown()
+    await scheduler_task
