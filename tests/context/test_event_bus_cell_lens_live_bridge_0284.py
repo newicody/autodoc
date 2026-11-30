@@ -5,6 +5,7 @@ from pathlib import Path
 from types import MappingProxyType
 
 from context.cell_snapshot import CellSnapshot
+from contracts.cell import CellState
 from context.event_bus_cell_lens_live_bridge_0284 import (
     EventBusCellLensLiveBridge,
     event_lifecycle_state,
@@ -129,3 +130,78 @@ def test_explicit_valid_lifecycle_wins_and_negative_visual_costs_are_clamped() -
     assert snapshot.lifecycle_state == "waiting"
     assert snapshot.age == 0.0
     assert snapshot.cost == 0.0
+
+def test_live_bridge_preserves_rich_component_cell_state(tmp_path: Path) -> None:
+    journal_path = tmp_path / "cell-lens" / "cells.jsonl"
+
+    async def scenario() -> EventBusCellLensLiveBridge:
+        event_bus = EventBus()
+        bridge = EventBusCellLensLiveBridge(event_bus, journal_path)
+        await bridge.start()
+        state = CellState(
+            cell_id="cell:openvino:1",
+            component_id="component:openvino",
+            activity_type="embedding",
+            observed_at="2026-11-30T12:00:00Z",
+            activity={"model": "multilingual-e5-small", "phase": "encoding"},
+            load={"active_jobs": 2, "queue_depth": 1},
+            capabilities=("embedding",),
+            needs=("memory:shared",),
+            interactions=({"kind": "request", "target": "component:postgres"},),
+            freshness={"status": "fresh", "age_seconds": 0.2},
+            provenance={"source": "openvino", "sequence": 8},
+        )
+        await event_bus.publish(
+            Event(
+                EventType.CELL_MESSAGE,
+                source="component:openvino",
+                dest="broadcast",
+                payload=state.to_json_dict(),
+            )
+        )
+        await bridge.flush()
+        await bridge.stop()
+        return bridge
+
+    bridge = asyncio.run(scenario())
+    import json
+    payload = json.loads(journal_path.read_text(encoding="utf-8").splitlines()[0])
+
+    assert payload["schema"] == "missipy.cell_state.v1"
+    assert payload["activity_type"] == "embedding"
+    assert payload["activity"]["model"] == "multilingual-e5-small"
+    assert payload["load"] == {"active_jobs": 2, "queue_depth": 1}
+    assert payload["capabilities"] == ["embedding"]
+    assert payload["needs"] == ["memory:shared"]
+    assert payload["interactions"][0]["target"] == "component:postgres"
+    assert payload["freshness"]["status"] == "fresh"
+    assert payload["provenance"]["sequence"] == 8
+    assert bridge.stats.written_count == 1
+    assert bridge.stats.dropped_count == 0
+
+
+def test_live_bridge_ignores_non_cellular_cell_messages(tmp_path: Path) -> None:
+    journal_path = tmp_path / "cells.jsonl"
+
+    async def scenario() -> EventBusCellLensLiveBridge:
+        event_bus = EventBus()
+        bridge = EventBusCellLensLiveBridge(event_bus, journal_path)
+        await bridge.start()
+        await event_bus.publish(
+            Event(
+                EventType.CELL_MESSAGE,
+                source="component:a",
+                dest="component:b",
+                payload={"kind": "status-request"},
+            )
+        )
+        await bridge.flush()
+        await bridge.stop()
+        return bridge
+
+    bridge = asyncio.run(scenario())
+
+    assert not journal_path.exists()
+    assert bridge.stats.observed_count == 1
+    assert bridge.stats.written_count == 0
+    assert bridge.stats.dropped_count == 0
