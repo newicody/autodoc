@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 from context.github_research_love_externally_managed_installed_composition_0287 import (
     EXTERNALLY_MANAGED_COMPONENTS_SCHEMA,
     GitHubResearchLoveExternallyManagedInstalledComponents,
@@ -156,7 +158,7 @@ def test_composition_builds_one_service_with_ten_handlers() -> None:
     assert bundle.service.scheduler is components.scheduler
     assert len(bundle.service.observers) == 1
     assert bundle.service.observers[0].journal_path == (
-        __import__("pathlib").Path("/tmp/autodoc-cell-lens-test")
+        Path("/tmp/autodoc-cell-lens-test")
         / ".var" / "state" / "cell-lens" / "cells.jsonl"
     )
     assert bundle.service.observers[0]._event_bus is components.scheduler.event_bus
