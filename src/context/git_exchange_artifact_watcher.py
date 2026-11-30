@@ -17,6 +17,7 @@ from typing import Any
 from contracts.git_artifact_exchange import (
     artifact_path,
     validate_git_exchange_artifact,
+    validate_git_exchange_chain,
 )
 
 _INITIAL_PATH = re.compile(
@@ -178,6 +179,11 @@ class GitExchangeArtifactWatcher:
             else:
                 if artifact.get("role") != "copilot_refined":
                     raise GitExchangeArtifactWatcherError("refined artifact role mismatch")
+                initial_path = artifact_path(_issue, _cycle, "copilot_initial")
+                response_path = artifact_path(_issue, _cycle, "server_response")
+                initial = self._read_artifact(initial_path)
+                response = self._read_artifact(response_path)
+                validate_git_exchange_chain((initial, response, artifact))
                 await self.on_refined_artifact(artifact)  # type: ignore[misc]
             self._processed.add(path)
             dispatched += 1
