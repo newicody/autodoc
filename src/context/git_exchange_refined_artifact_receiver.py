@@ -1,8 +1,7 @@
-"""Receive and retain a verified Copilot refinement envelope in memory.
+"""Validate a Copilot refinement envelope and submit it to the Scheduler.
 
-This stage intentionally performs no research assessment, Scheduler admission,
-persistence, inference, or laboratory dispatch. The Scheduler integration is a
-later architectural step.
+This intake performs no research assessment, persistence, inference, or
+laboratory dispatch. The Scheduler owns all subsequent decisions.
 """
 from __future__ import annotations
 
@@ -15,7 +14,7 @@ from contracts.git_artifact_exchange import validate_git_exchange_artifact
 
 
 class GitExchangeRefinedArtifactReceiver:
-    """Keep the latest verified refined envelopes available to the application."""
+    """Submit verified refined envelopes through the Scheduler route event."""
 
     def __init__(self, *, repository: str, scheduler: Any) -> None:
         if not isinstance(repository, str) or not repository.strip():
