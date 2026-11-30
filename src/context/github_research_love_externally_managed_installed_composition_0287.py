@@ -240,7 +240,7 @@ def compose_github_research_love_externally_managed_service(
             "scheduler_ref du service diverge de la configuration installée"
         )
 
-    _configure_operational_reporting(components.scheduler, environment or os.environ)
+    _configure_operational_reporting(components.scheduler, os.environ if environment is None else environment)
     runtime_clock = clock or _utc_now
     bootstrap = build_github_research_love_full_grouped_scheduler_bootstrap(
         components.first_visit_input_provider,
@@ -326,6 +326,7 @@ def _configure_operational_reporting(scheduler: CanonicalSchedulerProcess, envir
         )
     else:
         scheduler.operational_publisher = None
+
 
 def build_github_research_love_openrc_service_bundle(
     *,
