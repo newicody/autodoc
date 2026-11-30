@@ -325,7 +325,7 @@ Le rapport opérationnel doit notamment présenter :
 
 **Cadence cible :** le serveur pousse dans le dépôt Git un nouvel état de rapport toutes les 30 secondes. Ce flux périodique est indépendant des branches, commits et pull requests utilisés pour livrer le résultat d'une requête.
 
-Les contrats HardwareSample et HardwareCell sont maintenant alimentés par le collecteur Linux procfs, raccordé à la composition du Scheduler canonique. Le déploiement, le push Git réel et la validation complète restent à effectuer.
+Les contrats HardwareSample et HardwareCell sont alimentés par LinuxHardwareCollector. KernelTelemetry et LinuxHardwareCollector produisent désormais chacun des états `missipy.cell_state.v1` et les publient en broadcast sur EventBus, sous leur propre identité. Le Scheduler ne fabrique pas ces états : il démarre et arrête les producteurs dans le cycle de vie du processus. LinuxHardwareCollector conserve son dernier échantillon ; le rapport opérationnel lit ce snapshot pour éviter une seconde collecte matérielle au même cycle. Les cellules CPU et mémoire gardent la capacité Scheduler explicitement inconnue.
 
 **Résultat attendu :** un historique Git périodique du fonctionnement et de l'utilisation du serveur, sans transformer les outils d'observation en contrôleurs.
 
@@ -339,6 +339,8 @@ Les contrats HardwareSample et HardwareCell sont maintenant alimentés par le co
 - Le rapport est assemblé sous le schéma `missipy.server.operational_report.v1`. Le publisher Git écrit un instantané JSON dans un worktree configuré, crée un commit limité à ce fichier et pousse la branche configurée. Il refuse un worktree sur une autre branche ou contenant déjà des changements indexés.
 
 La composition installée tente de raccorder ces briques au Scheduler canonique ; ce raccordement doit échouer explicitement si le port de rapport n'est pas exposé, plutôt que d'être ignoré silencieusement. La publication Git reste inactive tant que `AUTODOC_OPERATIONAL_GIT_WORKTREE` et `AUTODOC_OPERATIONAL_GIT_BRANCH` ne sont pas tous deux configurés ; `AUTODOC_OPERATIONAL_GIT_REMOTE` et `AUTODOC_OPERATIONAL_GIT_PATH` sont facultatifs. Le chemin par défaut est `autodoc/operational/server-report.json`.
+
+**Première tranche de producteurs cellulaires :** KernelTelemetry publie les compteurs queue/dispatch et LinuxHardwareCollector publie deux cellules matérielles (CPU et mémoire) via `CELL_MESSAGE`. Le pont Cell Lens existant reconnaît le contrat riche et conserve ces états dans le journal. Des tests ciblent la publication individuelle et le démarrage/arrêt par le Scheduler, mais ils n'ont pas encore été exécutés dans cette session.
 
 **Limites restantes :** les contextes retournés ne sont pas encore normalisés systématiquement en `ServerComponentStateSnapshot` ; les capacités, réservations, états de communication et statistiques métier par composant dépendent toujours de ce que chaque composant expose. Le collecteur matériel couvre actuellement CPU et mémoire procfs, pas encore GPU, hwmon, stockage ou réseau. La chaîne n'a pas encore été exécutée dans la composition installée ni vérifiée par un push Git réel. Les tests ajoutés restent à exécuter. Cette tranche ne valide donc pas l'étape 09.
 
