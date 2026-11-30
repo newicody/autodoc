@@ -14,10 +14,25 @@ def build_operational_report(*, components: dict[str, Any], telemetry: Any,
                              cycle_id: str | None = None) -> dict[str, Any]:
     """Build a JSON-compatible report without inferring unknown values."""
     timestamp = observed_at or datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    component_errors = sum(
+        1 for value in components.values()
+        if isinstance(value, dict) and ("error" in value or value.get("ok") is False)
+    )
+    component_count = len(components)
+    component_status = (
+        "unavailable" if component_count == 0
+        else "partial" if component_errors
+        else "complete"
+    )
     return {
         "schema": OPERATIONAL_REPORT_SCHEMA,
         "cycle_id": cycle_id or f"operational-cycle:{uuid.uuid4().hex}",
         "observed_at": timestamp,
+        "component_collection": {
+            "status": component_status,
+            "components_observed": component_count,
+            "components_with_errors": component_errors,
+        },
         "components": dict(components),
         "kernel_telemetry": _mapping(telemetry),
         "hardware": _mapping(hardware) if hardware is not None else {
