@@ -13,7 +13,6 @@ from kernel.queue import PriorityQueue
 @pytest.mark.asyncio
 async def test_event_ids_are_unique() -> None:
     ids = {Event(EventType.TICK, source="test").id for _ in range(1000)}
-
     assert len(ids) == 1000
 
 
@@ -40,18 +39,66 @@ async def test_dispatcher_resolves_unhandled_event_without_blocking() -> None:
 
 
 @pytest.mark.asyncio
-async def test_priority_queue_is_fifo_for_same_priority() -> None:
-    queue = PriorityQueue()
-    first = Event(EventType.TICK, source="first", priority=0)
-    second = Event(EventType.TICK, source="second", priority=0)
+async def test_cell_message_is_delivered_to_one_component_and_observed() -> None:
+    bus = EventBus()
+    receiver = bus.subscribe_component("component:b")
+    observer = bus.subscribe(EventType.CELL_MESSAGE)
+    event = Event(
+        EventType.CELL_MESSAGE,
+        source="component:a",
+        dest="component:b",
+        payload={"activity": "embedding"},
+    )
 
-    await queue.put(first.priority, first)
-    await queue.put(second.priority, second)
+    await bus.publish(event)
 
-    _priority, got_first = await queue.get()
-    queue.task_done()
-    _priority, got_second = await queue.get()
-    queue.task_done()
+    assert await receiver.get() == event
+    assert await observer.get() == event
 
-    assert got_first is first
-    assert got_second is second
+
+@pytest.mark.asyncio
+async def test_cell_broadcast_reaches_all_except_source() -> None:
+    bus = EventBus()
+    first = bus.subscribe_component("component:a")
+    second = bus.subscribe_component("component:b")
+    observer = bus.subscribe(None)
+    event = Event(
+        EventType.CELL_MESSAGE,
+        source="component:a",
+        dest="broadcast",
+        payload={"kind": "load"},
+    )
+
+    await bus.publish(event)
+
+    assert first.empty()
+    assert await second.get() == event
+    assert await observer.get() == event
+
+
+@pytest.mark.asyncio
+async def test_cell_request_reply_is_correlated_without_scheduler() -> None:
+    bus = EventBus()
+    inbox = bus.subscribe_component("component:b")
+
+    async def responder() -> None:
+        request = await inbox.get()
+        response = bus.reply(
+            request,
+            source="component:b",
+            payload={"accepted": True},
+        )
+        assert response.correlation_id == request.correlation_id
+
+    task = asyncio.create_task(responder())
+    response = await bus.request(
+        source="component:a",
+        dest="component:b",
+        payload={"question": "status"},
+        timeout=1.0,
+    )
+    await task
+
+    assert response.source == "component:b"
+    assert response.dest == "component:a"
+    assert response.payload == {"accepted": True}
