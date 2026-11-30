@@ -11,6 +11,15 @@ class Component(ABC):
 
     name: str
 
+    async def initialize(self) -> None:
+        """Vérifie les dépendances propres au composant avant son activation.
+
+        Les composants qui dépendent de services OpenRC, de configurations ou
+        de répertoires accessibles en écriture redéfinissent ce hook et
+        conservent la responsabilité de leurs propres contrôles. Une erreur
+        rend ce composant indisponible sans empêcher le Scheduler de démarrer.
+        """
+
     @abstractmethod
     async def tick(self) -> AsyncGenerator[Event, Any]:
         """Boucle coopérative principale.
