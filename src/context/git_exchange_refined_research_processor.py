@@ -76,12 +76,15 @@ class GitExchangeRefinedResearchProcessor:
         cycle = _positive_int(refined.get("cycle_ordinal"), "cycle_ordinal")
         artifact_ref = str(refined.get("artifact_ref", "")).strip()
         payload_digest = str(refined.get("payload_digest", "")).strip()
-        if not artifact_ref or not payload_digest:
-            raise ValueError("refined artifact must carry artifact_ref and payload_digest")
-        await asyncio.to_thread(self._process, issue, cycle, artifact_ref, payload_digest)
+        created_at = str(refined.get("created_at", "")).strip()
+        if not artifact_ref or not payload_digest or not created_at.endswith("Z"):
+            raise ValueError("refined artifact must carry artifact_ref, payload_digest and UTC created_at")
+        await asyncio.to_thread(
+            self._process, issue, cycle, artifact_ref, payload_digest, created_at
+        )
 
     def _process(self, issue: int, cycle: int, refined_artifact_ref: str,
-                 refined_payload_digest: str) -> None:
+                 refined_payload_digest: str, requested_at: str) -> None:
         run_root = self.work_root / f"issue-{issue}" / f"cycle-{cycle}"
         run_root.mkdir(parents=True, exist_ok=True)
         fetch_report = run_root / "fetch-cycle.json"
@@ -166,7 +169,7 @@ class GitExchangeRefinedResearchProcessor:
         intake = build_authorized_scheduler_intake_for_admissible_research(
             GitHubResearchSchedulerIntakeCommand(
                 route_candidate=assessed["admissibility"]["route_candidate"],
-                requested_at=_utc_now(),
+                requested_at=requested_at,
                 policy=GitHubResearchAutomaticSchedulerPolicy(priority=self.priority),
             )
         )
@@ -215,6 +218,3 @@ def _read_object(path: Path | None, label: str) -> dict[str, Any]:
         raise ValueError(f"{label} not found: {path}")
     return _json_object(path.read_text(encoding="utf-8"), label)
 
-def _utc_now() -> str:
-    from datetime import datetime, timezone
-    return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
