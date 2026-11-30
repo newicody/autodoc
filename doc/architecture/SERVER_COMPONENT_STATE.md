@@ -21,6 +21,13 @@ Le contrat `missipy.server.component_state_snapshot.v1` représente notamment :
 Les valeurs inconnues, indisponibles, partielles ou périmées restent explicites.
 Une information absente n'est jamais transformée en zéro.
 
+À l'initialisation, chaque composant vérifie lui-même les applications OpenRC,
+configurations, accès et répertoires dont il dépend. Les résultats sont exposés
+dans son contexte et ses états cellulaires. Un échec local ne doit pas empêcher
+le Scheduler ni les composants indépendants de démarrer. Le hook
+`Component.initialize()` fournit le point de cycle de vie pour ces contrôles ;
+il ne définit pas un protocole de dépendances supplémentaire.
+
 ## Agrégation
 
 `build_server_scientific_framing_assessment` agrège uniquement les
