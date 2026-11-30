@@ -80,10 +80,11 @@ async def test_cell_broadcast_reaches_all_except_source() -> None:
 async def test_cell_request_reply_is_correlated_without_scheduler() -> None:
     bus = EventBus()
     inbox = bus.subscribe_component("component:b")
+    observer = bus.subscribe(EventType.CELL_MESSAGE)
 
     async def responder() -> None:
         request = await inbox.get()
-        response = bus.reply(
+        response = await bus.reply(
             request,
             source="component:b",
             payload={"accepted": True},
@@ -99,6 +100,8 @@ async def test_cell_request_reply_is_correlated_without_scheduler() -> None:
     )
     await task
 
+    assert (await observer.get()).payload == {"question": "status"}
+    assert (await observer.get()).payload == {"accepted": True}
     assert response.source == "component:b"
     assert response.dest == "component:a"
     assert response.payload == {"accepted": True}
