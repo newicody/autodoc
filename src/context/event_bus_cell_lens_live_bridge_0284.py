@@ -194,23 +194,27 @@ class EventBusCellLensLiveBridge:
             event = await self._queue.get()
             self._observed_count += 1
             try:
+                record = None
                 if event.type is EventType.CELL_MESSAGE:
-                    state = CellState.from_payload(event.payload)
-                    if state.component_id != event.source:
-                        raise ValueError(
-                            "cell state component_id must match the Event source"
-                        )
-                    record = state
+                    payload = event.payload
+                    if isinstance(payload, Mapping) and payload.get("schema") == "missipy.cell_state.v1":
+                        state = CellState.from_payload(payload)
+                        if state.component_id != event.source:
+                            raise ValueError(
+                                "cell state component_id must match the Event source"
+                            )
+                        record = state
                 else:
                     observation = event_to_cell_observation_event(
                         event,
                         observed_at=self._clock(),
                     )
                     record = observation.to_cell_snapshot()
-                result = await asyncio.to_thread(self._writer.append, record)
-                self._written_count += result.written_count
-                self._dropped_count += result.dropped_count
-                self._errors.extend(result.errors)
+                if record is not None:
+                    result = await asyncio.to_thread(self._writer.append, record)
+                    self._written_count += result.written_count
+                    self._dropped_count += result.dropped_count
+                    self._errors.extend(result.errors)
             except Exception as exc:  # passive observer must not affect the producer
                 self._dropped_count += 1
                 self._errors.append(f"{type(exc).__name__}: {exc}")
