@@ -226,3 +226,47 @@ async def test_component_initialization_failure_is_local_and_remains_queryable()
     await proxy.stop()
     await scheduler.shutdown()
     await scheduler_task
+
+
+class CellMessageTargetComponent(Component):
+    name = "CellMessageTarget"
+
+    def __init__(self) -> None:
+        self.received: asyncio.Queue[Event] = asyncio.Queue()
+
+    async def tick(self) -> AsyncGenerator[Event, Any]:
+        await asyncio.Event().wait()
+        yield Event(EventType.TICK, source=self.name)
+
+    async def on_cell_message(self, event: Event) -> dict[str, Any]:
+        await self.received.put(event)
+        return {"accepted": True, "source": self.name}
+
+    async def context(self) -> dict[str, Any]:
+        return {"status": "ready"}
+
+
+@pytest.mark.asyncio
+async def test_component_proxy_delivers_broadcast_cell_messages_to_component() -> None:
+    scheduler, registry, _lifecycle, bus = build_kernel()
+    component = CellMessageTargetComponent()
+    proxy = ComponentProxy(component, scheduler)
+    registry.register(proxy.name, proxy)
+    scheduler_task = asyncio.create_task(scheduler.run())
+
+    await proxy.start()
+    message = Event(
+        EventType.CELL_MESSAGE,
+        source="PeerComponent",
+        dest="*",
+        payload={"kind": "dependency.state", "status": "available"},
+    )
+    await bus.publish(message)
+    received = await asyncio.wait_for(component.received.get(), timeout=1.0)
+
+    assert received.id == message.id
+    assert received.payload == {"kind": "dependency.state", "status": "available"}
+
+    await proxy.stop()
+    await scheduler.shutdown()
+    await scheduler_task
