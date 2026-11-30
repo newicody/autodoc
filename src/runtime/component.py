@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import time
 from contextlib import suppress
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any
@@ -30,6 +31,13 @@ class ComponentProxy:
         self._stopped = False
         self.state = ComponentState.CREATED
         self.last_error: BaseException | None = None
+        self._dispatches_started = 0
+        self._dispatches_succeeded = 0
+        self._dispatches_failed = 0
+        self._dispatches_in_flight = 0
+        self._total_dispatch_duration_ns = 0
+        self._last_dispatch_duration_ns = 0
+        self._max_dispatch_duration_ns = 0
 
     async def start(self) -> None:
         if self._started:
@@ -95,8 +103,23 @@ class ComponentProxy:
         timeout = event.request.timeout if event.request else 5.0
         request = Request(reply=future, timeout=timeout)
         outbound = replace(event, source=event.source or self.name, request=request)
-        await self.scheduler.emit(outbound)
-        return await asyncio.wait_for(future, timeout=timeout)
+        started_ns = time.monotonic_ns()
+        self._dispatches_started += 1
+        self._dispatches_in_flight += 1
+        try:
+            await self.scheduler.emit(outbound)
+            result = await asyncio.wait_for(future, timeout=timeout)
+            self._dispatches_succeeded += 1
+            return result
+        except BaseException:
+            self._dispatches_failed += 1
+            raise
+        finally:
+            duration_ns = max(0, time.monotonic_ns() - started_ns)
+            self._dispatches_in_flight = max(0, self._dispatches_in_flight - 1)
+            self._total_dispatch_duration_ns += duration_ns
+            self._last_dispatch_duration_ns = duration_ns
+            self._max_dispatch_duration_ns = max(self._max_dispatch_duration_ns, duration_ns)
 
     async def _emit_stop_once(self) -> None:
         if not self._stopped:
@@ -110,4 +133,14 @@ class ComponentProxy:
         return {
             "proxy_state": self.state.name,
             "component": context,
+            "usage_statistics": {
+                "dispatches_started": self._dispatches_started,
+                "dispatches_succeeded": self._dispatches_succeeded,
+                "dispatches_failed": self._dispatches_failed,
+                "dispatches_in_flight": self._dispatches_in_flight,
+                "total_dispatch_duration_ns": self._total_dispatch_duration_ns,
+                "last_dispatch_duration_ns": self._last_dispatch_duration_ns,
+                "max_dispatch_duration_ns": self._max_dispatch_duration_ns,
+            },
+            "last_error": ({"type": type(self.last_error).__name__, "message": str(self.last_error)} if self.last_error is not None else None),
         }
