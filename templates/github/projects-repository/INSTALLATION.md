@@ -125,3 +125,25 @@ L'ouverture d'une Issue déclenche le cadrage initial. La transition
 ProjectV2 vers `En cours` est une demande distincte d'exécution qui passe
 par les politiques et l'admission du Scheduler. L'installation du bundle ou
 des vues ne déclenche aucune tâche de recherche.
+
+
+## 6. Évolution des capacités spécialistes (0286-r3 et 0286-r4)
+
+Le bundle ajoute un formulaire dédié
+`.github/ISSUE_TEMPLATE/specialist-capability-growth.yml`. Il collecte la
+référence et la version de base du spécialiste, l'action demandée, la
+capacité, la description, les preuves et les critères de validation. Ce
+formulaire constitue une demande, jamais une approbation ni une autorisation
+d'exécution. La décision opérateur reste locale dans Autodoc.
+
+La configuration `projectv2_views.json` déclare les champs de revue :
+`Spécialiste`, `Révision spécialiste`, `Capacité proposée`,
+`Action capacité`, `Décision capacité`, `Statut révision`,
+`Référence SQL`, `Digest décision` et `Laboratoire`. Elle déclare aussi
+la vue tabulaire `Révisions spécialistes`.
+
+Ces éléments sont installés par le bundle et le réconciliateur ProjectV2
+déjà décrits ci-dessus. La vue peut nécessiter une finition manuelle si
+l'API ProjectV2 ne permet pas de configurer certains réglages de présentation.
+Les champs et vues restent une projection de revue : PostgreSQL conserve
+l'autorité durable et le Scheduler reste l'unique autorité d'orchestration.
