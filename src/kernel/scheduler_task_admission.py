@@ -8,6 +8,7 @@ import hashlib
 import math
 import re
 
+from contracts.cell import CellState
 from kernel.scheduler_task_model import SchedulerTask, SchedulerTaskState
 
 
@@ -472,6 +473,7 @@ class SchedulerTaskAdmissionPlanner:
         inventory: Iterable[SchedulerResourceInventoryItem],
         now: str,
         max_admissions: int,
+        cell_states: Iterable[CellState] = (),
     ) -> SchedulerTaskAdmissionPlan:
         _parse_utc("now", now)
         _require_positive_int("max_admissions", max_admissions)
@@ -482,6 +484,10 @@ class SchedulerTaskAdmissionPlanner:
             raise SchedulerTaskAdmissionError("candidates contient une tâche dupliquée")
         inventory_values = tuple(inventory)
         inventory_by_ref = _inventory_mapping(inventory_values)
+        hardware_pressure = _hardware_pressure_from_cells(
+            cell_states=tuple(cell_states),
+            now=now,
+        )
         available = {
             resource_ref: item.available
             for resource_ref, item in inventory_by_ref.items()
@@ -490,7 +496,11 @@ class SchedulerTaskAdmissionPlanner:
             sorted(
                 candidate_values,
                 key=lambda item: (
-                    -item.effective_priority(now=now),
+                    -_cell_adjusted_priority(
+                        item,
+                        now=now,
+                        hardware_pressure=hardware_pressure,
+                    ),
                     item.command_budget.deadline_at,
                     item.task.created_at,
                     item.task.task_ref,
@@ -500,7 +510,11 @@ class SchedulerTaskAdmissionPlanner:
         decisions: list[SchedulerTaskAdmissionDecision] = []
         admitted_count = 0
         for candidate in ordered:
-            priority = candidate.effective_priority(now=now)
+            priority = _cell_adjusted_priority(
+                candidate,
+                now=now,
+                hardware_pressure=hardware_pressure,
+            )
             decision = self._decide_before_resources(
                 candidate=candidate,
                 now=now,
@@ -631,6 +645,75 @@ def _decision(
         reservation=None,
     )
 
+
+
+
+def _hardware_pressure_from_cells(
+    *,
+    cell_states: tuple[CellState, ...],
+    now: str,
+    maximum_age_seconds: int = 120,
+) -> Mapping[str, float]:
+    """Read fresh physical pressure from existing hardware CellState records.
+
+    This is a priority signal only. It never creates or reduces Scheduler
+    resource capacity and never turns a missing/stale metric into zero.
+    """
+    current = _parse_utc("now", now)
+    pressure: dict[str, float] = {}
+    for cell in cell_states:
+        if cell.source_class != "hardware":
+            continue
+        observed = _parse_utc("cell.observed_at", cell.observed_at)
+        age = (current - observed).total_seconds()
+        if age < 0 or age > maximum_age_seconds:
+            continue
+        freshness = str(cell.freshness.get("state", "")).lower()
+        if freshness not in {"fresh", "current"}:
+            continue
+        for metric_name, raw in cell.load.items():
+            if not isinstance(raw, Mapping):
+                continue
+            unit = str(raw.get("unit", "")).lower()
+            value = raw.get("value")
+            if unit not in {"percent", "%"} or isinstance(value, bool):
+                continue
+            try:
+                numeric = float(value)
+            except (TypeError, ValueError):
+                continue
+            if not math.isfinite(numeric) or not 0.0 <= numeric <= 100.0:
+                continue
+            key = str(metric_name).lower()
+            resource = "cpu" if "cpu" in key else (
+                "memory" if "memory" in key or "ram" in key else ""
+            )
+            if resource:
+                pressure[resource] = max(pressure.get(resource, 0.0), numeric)
+    return pressure
+
+
+def _cell_adjusted_priority(
+    candidate: SchedulerTaskAdmissionCandidate,
+    *,
+    now: str,
+    hardware_pressure: Mapping[str, float],
+) -> int:
+    """Adjust fairness priority using fresh physical pressure, not capacity."""
+    base = candidate.effective_priority(now=now)
+    penalty = 0
+    for requirement in candidate.resource_profile.requirements:
+        ref = requirement.resource_ref.lower()
+        resource = "cpu" if "cpu" in ref else (
+            "memory" if "memory" in ref or "ram" in ref else ""
+        )
+        if not resource or resource not in hardware_pressure:
+            continue
+        pressure = hardware_pressure[resource]
+        # No penalty below 50%; up to 20 points at full utilization for a
+        # single-unit requirement. Higher demand is weighted proportionally.
+        penalty += min(20, int(max(0.0, pressure - 50.0) * 0.4)) * requirement.amount
+    return max(0, min(100, base - min(40, penalty)))
 
 def _inventory_mapping(
     items: Sequence[SchedulerResourceInventoryItem],
