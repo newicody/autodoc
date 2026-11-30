@@ -3,7 +3,6 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from pathlib import Path
-import os
 import re
 import socket
 import uuid
@@ -137,7 +136,7 @@ class LinuxHardwareCollector:
         if not fields or fields[0] != "cpu" or len(fields) < 5:
             raise ValueError("invalid aggregate CPU counters")
         values = [int(value) for value in fields[1:]]
-        total = sum(values)
+        total = sum(values[:8])
         idle = values[3] + (values[4] if len(values) > 4 else 0)
         return total, idle
 
