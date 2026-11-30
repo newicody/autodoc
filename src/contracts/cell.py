@@ -59,6 +59,10 @@ class CellState:
             raise ValueError(f"unsupported cell state schema: {self.schema!r}")
         if isinstance(self.version, bool) or not isinstance(self.version, int) or self.version < 1:
             raise ValueError("version must be a positive integer")
+        if not isinstance(self.capabilities, (tuple, list)):
+            raise TypeError("capabilities must be a sequence of strings")
+        if not isinstance(self.needs, (tuple, list)):
+            raise TypeError("needs must be a sequence of strings")
         if any(not isinstance(item, str) or not item.strip() for item in self.capabilities):
             raise ValueError("capabilities must contain non-empty strings")
         if any(not isinstance(item, str) or not item.strip() for item in self.needs):
@@ -98,10 +102,10 @@ class CellState:
         if not isinstance(value, Mapping):
             raise TypeError("cell state must be a mapping")
         return cls(
-            cell_id=str(value["cell_id"]),
-            component_id=str(value["component_id"]),
-            activity_type=str(value["activity_type"]),
-            observed_at=str(value["observed_at"]),
+            cell_id=value["cell_id"],
+            component_id=value["component_id"],
+            activity_type=value["activity_type"],
+            observed_at=value["observed_at"],
             activity=value.get("activity", {}),
             load=value.get("load", {}),
             capabilities=tuple(value.get("capabilities", ())),
@@ -109,10 +113,10 @@ class CellState:
             interactions=tuple(value.get("interactions", ())),
             freshness=value.get("freshness", {}),
             provenance=value.get("provenance", {}),
-            task_id=str(value.get("task_id", "")),
-            source_class=str(value.get("source_class", "")),
+            task_id=value.get("task_id", ""),
+            source_class=value.get("source_class", ""),
             version=value.get("version", 1),
-            schema=str(value.get("schema", "")),
+            schema=value.get("schema", ""),
         )
 
     @classmethod
