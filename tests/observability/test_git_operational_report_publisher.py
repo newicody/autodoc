@@ -70,7 +70,7 @@ def test_publisher_retries_report_commit_after_push_failure(tmp_path: Path):
         nonlocal failed
         if args and args[0] == "push" and not failed:
             failed = True
-            return subprocess.CompletedProcess(args, 1, "", "simulated push failure")
+            raise RuntimeError("git push failed: simulated push failure")
         return original_git(*args, check=check)
 
     publisher._git = fail_first_push
