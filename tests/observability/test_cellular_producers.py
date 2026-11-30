@@ -111,6 +111,7 @@ async def test_scheduler_cellular_producers_reach_cell_lens_journal(tmp_path: Pa
 
     journal_path = tmp_path / "cell-lens" / "cells.jsonl"
     bus = EventBus()
+    events = bus.subscribe(EventType.CELL_MESSAGE)
     bridge = EventBusCellLensLiveBridge(bus, journal_path)
     await bridge.start()
 
@@ -135,8 +136,8 @@ async def test_scheduler_cellular_producers_reach_cell_lens_journal(tmp_path: Pa
         for _ in range(3):
             observed.append(
                 await asyncio.wait_for(
-                    bus.subscribe(EventType.CELL_MESSAGE).get(),
-                    timeout=0.01,
+                    events.get(),
+                    timeout=2.0,
                 )
             )
     finally:
