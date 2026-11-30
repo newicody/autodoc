@@ -17,6 +17,7 @@ from kernel.event_bus import EventBus
 from kernel.queue import PriorityQueue
 from kernel.registry import Registry
 from kernel.scheduler import Scheduler
+from observability.linux_hardware_collector import LinuxHardwareCollector
 
 SCHEDULER_CORE_SERVICE_REF = "service:missipy-scheduler-core"
 SCHEDULER_CORE_ACTOR_REF = "actor:openrc-scheduler-core"
@@ -62,6 +63,7 @@ def build_autonomous_scheduler() -> Scheduler:
         dispatcher=dispatcher,
         event_bus=event_bus,
         registry=Registry(),
+        hardware_collector=LinuxHardwareCollector(),
     )
 
 
