@@ -33,7 +33,7 @@ def test_cell_state_schema_and_round_trip() -> None:
     assert state.to_json_line().endswith("\n")
 
 
-def test_cell_state_freezes_nested_json_payloads() -> None:
+def test_cell_state_copies_and_freezes_top_level_load_mapping() -> None:
     source = {"active_jobs": 2}
     state = CellState(
         cell_id="cell:1",
