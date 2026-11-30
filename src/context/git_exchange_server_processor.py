@@ -35,6 +35,12 @@ def _numeric_mapping(value: object) -> dict[str, int | float]:
     }
 
 
+def _string_tuple(value: object) -> tuple[str, ...]:
+    if not isinstance(value, (list, tuple)):
+        return ()
+    return tuple(item.strip() for item in value if isinstance(item, str) and item.strip())
+
+
 class GitExchangeServerProcessor:
     """Respond to one initial artifact using existing component inboxes."""
 
@@ -176,22 +182,49 @@ class GitExchangeServerProcessor:
                 if not isinstance(raw, Mapping):
                     raw = {}
                 state = str(context.get("proxy_state", getattr(proxy, "state", "unknown")))
-                availability = "available" if state in {"STARTED", "RUNNING"} else (
-                    "unavailable" if state in {"ERROR", "STOPPED"} else "unknown")
-                capabilities = raw.get("capabilities", ())
-                interfaces = raw.get("interfaces", ())
+                availability = raw.get("availability")
+                if availability not in {"available", "constrained", "unavailable", "unknown"}:
+                    availability = "available" if state in {"STARTED", "RUNNING"} else (
+                        "unavailable" if state in {"ERROR", "STOPPED"} else "unknown")
+                status = raw.get("status")
+                if status not in {"complete", "partial", "unavailable", "error"}:
+                    status = "partial"
+                freshness = raw.get("freshness")
+                if isinstance(freshness, Mapping):
+                    freshness = freshness.get("state", "unknown")
+                if freshness not in {"fresh", "stale", "unknown"}:
+                    freshness = "unknown"
+                communication = raw.get("communication_status", "connected")
+                if communication not in {"connected", "degraded", "unavailable", "unknown"}:
+                    communication = "unknown"
+                errors = _string_tuple(raw.get("errors"))
+                if status == "complete":
+                    errors = ()
+                elif status == "error" and not errors:
+                    errors = ("component reported an error without detail",)
+                coherence = raw.get("coherence_status", "partially_coherent")
+                if coherence not in {"coherent", "partially_coherent", "incoherent"}:
+                    coherence = "partially_coherent"
                 snapshots.append(ServerComponentStateSnapshot(
                     component_ref=component_ref, source_ref=source_ref,
-                    observed_at=observed_at, status="partial", availability=availability,
-                    freshness="unknown", communication_status="connected",
-                    capabilities=tuple(x for x in capabilities if isinstance(x, str) and x.strip())
-                    if isinstance(capabilities, (list, tuple)) else (),
-                    interfaces=tuple(x for x in interfaces if isinstance(x, str) and x.strip())
-                    if isinstance(interfaces, (list, tuple)) else (),
-                    usage_statistics=_numeric_mapping(context.get("usage_statistics")),
-                    missing_data=("component-declared freshness", "component-declared availability detail"),
-                    assessment="Contexte retourné par la boîte de réception cellulaire existante ; les champs non déclarés restent inconnus.",
-                    coherence_status="partially_coherent",
+                    observed_at=str(raw.get("observed_at", observed_at)),
+                    status=status, availability=availability,
+                    freshness=freshness, communication_status=communication,
+                    capabilities=_string_tuple(raw.get("capabilities")),
+                    reservations=_string_tuple(raw.get("reservations")),
+                    interfaces=_string_tuple(raw.get("interfaces")),
+                    usage_statistics=_numeric_mapping(
+                        context.get("usage_statistics", raw.get("usage_statistics"))
+                    ),
+                    supported_representations=_string_tuple(raw.get("supported_representations")),
+                    unsupported_representations=_string_tuple(raw.get("unsupported_representations")),
+                    available_data=_string_tuple(raw.get("available_data")),
+                    missing_data=_string_tuple(raw.get("missing_data")),
+                    constraints=_string_tuple(raw.get("constraints")),
+                    report_outline=_string_tuple(raw.get("report_outline")),
+                    assessment=str(raw.get("assessment", "Contexte retourné par la boîte de réception cellulaire existante ; les champs non déclarés restent inconnus.")),
+                    coherence_status=coherence,
+                    errors=errors,
                 ))
             except Exception as exc:
                 snapshots.append(ServerComponentStateSnapshot(
