@@ -6,6 +6,8 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import logging
+import os
 from pathlib import Path
 import signal
 import sys
@@ -17,9 +19,12 @@ for path in (str(ROOT / "src"), str(ROOT)):
         sys.path.insert(0, path)
 
 from context.autonomous_scheduler_openrc_service_0289 import (  # noqa: E402
-    AutonomousSchedulerOpenRcService,
-    build_autonomous_scheduler,
+    AutonomousSchedulerOpenRcService, build_autonomous_scheduler,
 )
+from context.git_exchange_artifact_watcher import GitExchangeArtifactWatcher  # noqa: E402
+from context.git_exchange_server_processor import GitExchangeServerProcessor  # noqa: E402
+
+_LOG = logging.getLogger("missipy.git_exchange")
 
 
 def parse_args() -> argparse.Namespace:
@@ -52,7 +57,17 @@ def _emit(payload: Mapping[str, object], output_format: str) -> None:
 
 async def _run(args: argparse.Namespace) -> int:
     scheduler = build_autonomous_scheduler()
-    service = AutonomousSchedulerOpenRcService(scheduler)
+    repository = os.environ.get("AUTODOC_EXCHANGE_GIT_REPOSITORY", "").strip()
+    branch = os.environ.get("AUTODOC_EXCHANGE_GIT_BRANCH", "").strip()
+    watcher = None
+    if repository and branch:
+        processor = GitExchangeServerProcessor(scheduler=scheduler, repository=repository, branch=branch)
+        watcher = GitExchangeArtifactWatcher(
+            repository=repository, branch=branch, on_initial_artifact=processor,
+            interval_seconds=float(os.environ.get("AUTODOC_EXCHANGE_SCAN_INTERVAL_SECONDS", "30")),
+            on_error=lambda exc: _LOG.error("%s: %s", type(exc).__name__, exc),
+        )
+    service = AutonomousSchedulerOpenRcService(scheduler, artifact_watcher=watcher)
     stop_event = asyncio.Event()
     _install_signal_handlers(stop_event)
     receipt = await service.run(stop_event)

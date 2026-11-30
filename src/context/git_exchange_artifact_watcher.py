@@ -81,10 +81,16 @@ class GitExchangeArtifactWatcher:
         return value
 
     def _tree_paths(self) -> set[str]:
-        endpoint = (
-            f"repos/{self.repository}/git/trees/{self.branch}?recursive=1"
+        commit = self._gh_json(f"repos/{self.repository}/commits/{self.branch}")
+        commit_sha = commit.get("sha")
+        if not isinstance(commit_sha, str) or not commit_sha:
+            raise GitExchangeArtifactWatcherError("GitHub branch lookup returned no commit SHA")
+        tree_response = self._gh_json(
+            f"repos/{self.repository}/git/trees/{commit_sha}?recursive=1"
         )
-        tree = self._gh_json(endpoint).get("tree")
+        if tree_response.get("truncated") is True:
+            raise GitExchangeArtifactWatcherError("GitHub artifact tree is truncated")
+        tree = tree_response.get("tree")
         if not isinstance(tree, list):
             raise GitExchangeArtifactWatcherError(
                 "GitHub Git tree response has no tree array"

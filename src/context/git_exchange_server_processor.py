@@ -1,0 +1,201 @@
+"""Collect component-owned state on one Copilot artifact and publish its response."""
+from __future__ import annotations
+
+import asyncio
+import json
+import re
+import subprocess
+import sys
+import tempfile
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Mapping
+
+from contracts.server_component_state import ServerComponentStateSnapshot
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def _slug(value: str) -> str:
+    result = re.sub(r"[^a-zA-Z0-9_.-]+", "-", value).strip("-.").lower()
+    return result or "unknown"
+
+
+def _numeric_mapping(value: object) -> dict[str, int | float]:
+    if not isinstance(value, Mapping):
+        return {}
+    return {
+        str(key): item for key, item in value.items()
+        if isinstance(key, str) and isinstance(item, (int, float))
+        and not isinstance(item, bool)
+    }
+
+
+class GitExchangeServerProcessor:
+    """Respond to one initial artifact using existing component inboxes."""
+
+    def __init__(self, *, scheduler: Any, repository: str, branch: str,
+                 work_dir: Path | None = None, request_timeout: float = 5.0,
+                 run_process=subprocess.run) -> None:
+        self.scheduler = scheduler
+        self.repository = repository
+        self.branch = branch
+        self.work_dir = work_dir
+        self.request_timeout = request_timeout
+        self.run_process = run_process
+
+    async def __call__(self, initial: Mapping[str, Any]) -> None:
+        if initial.get("repository") != self.repository or initial.get("role") != "copilot_initial":
+            raise ValueError("initial artifact identity mismatch")
+        snapshots = await self._collect_component_snapshots()
+        issue, cycle = int(initial["issue_number"]), int(initial["cycle_ordinal"])
+
+        def publish(directory: Path) -> None:
+            snapshot_path = directory / "component-snapshots.json"
+            snapshot_path.write_text(json.dumps(
+                [item.to_mapping() for item in snapshots], ensure_ascii=False,
+                sort_keys=True, indent=2,
+            ) + "\n", encoding="utf-8")
+            command = [
+                sys.executable, str(_REPO_ROOT / "tools" / "publish_git_exchange_server_response.py"),
+                "--repository", self.repository, "--branch", self.branch,
+                "--issue-number", str(issue), "--cycle-ordinal", str(cycle),
+                "--component-snapshots", str(snapshot_path),
+                "--work-dir", str(directory / "exchange"),
+            ]
+            result = self.run_process(command, cwd=_REPO_ROOT, text=True,
+                                      capture_output=True, check=False)
+            if result.returncode:
+                raise RuntimeError("server response publication failed: " +
+                                   (result.stderr.strip() or result.stdout.strip()))
+
+        if self.work_dir is not None:
+            run_dir = self.work_dir / f"issue-{issue}-cycle-{cycle}"
+            run_dir.mkdir(parents=True, exist_ok=True)
+            await asyncio.to_thread(publish, run_dir)
+        else:
+            with tempfile.TemporaryDirectory(prefix="missipy-exchange-") as raw:
+                await asyncio.to_thread(publish, Path(raw))
+
+    async def _collect_component_snapshots(self) -> tuple[ServerComponentStateSnapshot, ...]:
+        observed_at = _now()
+        snapshots: list[ServerComponentStateSnapshot] = []
+        telemetry = self.scheduler.telemetry.snapshot(self.scheduler.queue.qsize())
+        counters = {
+            name: getattr(telemetry, name)
+            for name in ("events_enqueued", "events_dequeued", "events_dispatched",
+                         "events_failed", "events_denied", "context_ticks",
+                         "max_queue_size", "current_queue_size",
+                         "total_queue_latency_ns", "total_dispatch_latency_ns")
+        }
+        snapshots.append(ServerComponentStateSnapshot(
+            component_ref="component:scheduler",
+            source_ref="component-state-source:scheduler-runtime",
+            observed_at=observed_at, status="complete",
+            availability="available" if self.scheduler.running else "unavailable",
+            freshness="fresh", communication_status="connected",
+            capabilities=("scheduler.event_processing.telemetry",),
+            interfaces=("kernel.scheduler.telemetry.snapshot",),
+            usage_statistics=counters,
+            available_data=("scheduler.queue_dispatch_counters",),
+            assessment="État du noyau et compteurs observés à la réception de l'artefact ; ils ne déterminent pas la capacité logique d'admission.",
+            coherence_status="coherent",
+        ))
+
+        collector = getattr(self.scheduler, "hardware_collector", None)
+        if collector is not None and callable(getattr(collector, "collect", None)):
+            try:
+                hardware = await asyncio.to_thread(collector.collect)
+                sample = hardware.get("sample", {}) if isinstance(hardware, Mapping) else {}
+                metrics = sample.get("metrics", []) if isinstance(sample, Mapping) else []
+                raw_errors = sample.get("errors", []) if isinstance(sample, Mapping) else []
+                values = {
+                    str(item["metric"]): item["value"] for item in metrics
+                    if isinstance(item, Mapping) and isinstance(item.get("metric"), str)
+                    and isinstance(item.get("value"), (int, float))
+                    and not isinstance(item.get("value"), bool)
+                }
+                sample_status = str(sample.get("status", "unavailable"))
+                status = "complete" if sample_status == "complete" else (
+                    "partial" if sample_status == "partial" else "error")
+                errors = tuple(str(item.get("message", item.get("error", "hardware error")))
+                               for item in raw_errors if isinstance(item, Mapping))
+                if status == "error" and not errors:
+                    errors = ("hardware collection failed",)
+                snapshots.append(ServerComponentStateSnapshot(
+                    component_ref="component:linux-hardware",
+                    source_ref="component-state-source:linux-procfs-v1",
+                    observed_at=str(sample.get("observed_at", observed_at)),
+                    status=status, availability="available" if values else "unknown",
+                    freshness="fresh" if values else "unknown",
+                    communication_status="connected",
+                    capabilities=("hardware.cpu_observation", "hardware.memory_observation"),
+                    interfaces=("linux.procfs.cpu", "linux.procfs.meminfo"),
+                    usage_statistics=values, available_data=tuple(values),
+                    missing_data=tuple(k for k in ("cpu.utilization", "memory.utilization") if k not in values),
+                    constraints=errors, assessment="Échantillon matériel Linux collecté à la demande.",
+                    coherence_status="coherent" if status == "complete" else "partially_coherent",
+                    errors=errors if status != "complete" else (),
+                ))
+            except Exception as exc:
+                snapshots.append(ServerComponentStateSnapshot(
+                    component_ref="component:linux-hardware",
+                    source_ref="component-state-source:linux-procfs-v1",
+                    observed_at=observed_at, status="error", availability="unavailable",
+                    freshness="unknown", communication_status="degraded",
+                    assessment="La collecte matérielle à la demande a échoué.",
+                    coherence_status="partially_coherent",
+                    errors=(f"{type(exc).__name__}: {exc}",),
+                ))
+
+        for name in sorted(self.scheduler.registry.all()):
+            proxy = self.scheduler.registry.get(name)
+            component_ref = "component:" + _slug(name)
+            source_ref = "component-state-source:" + _slug(name) + "-context"
+            try:
+                response = await self.scheduler.event_bus.request(
+                    source="server-operational-assessment", dest=name,
+                    payload={"kind": "component.context.request"},
+                    timeout=self.request_timeout,
+                )
+                payload = response.payload
+                if not isinstance(payload, Mapping) or payload.get("ok") is not True:
+                    raise RuntimeError("component returned no valid context")
+                context = payload.get("context", {})
+                if not isinstance(context, Mapping):
+                    raise RuntimeError("component context is not an object")
+                raw = context.get("component", {})
+                if not isinstance(raw, Mapping):
+                    raw = {}
+                state = str(context.get("proxy_state", getattr(proxy, "state", "unknown")))
+                availability = "available" if state in {"STARTED", "RUNNING"} else (
+                    "unavailable" if state in {"ERROR", "STOPPED"} else "unknown")
+                capabilities = raw.get("capabilities", ())
+                interfaces = raw.get("interfaces", ())
+                snapshots.append(ServerComponentStateSnapshot(
+                    component_ref=component_ref, source_ref=source_ref,
+                    observed_at=observed_at, status="partial", availability=availability,
+                    freshness="unknown", communication_status="connected",
+                    capabilities=tuple(x for x in capabilities if isinstance(x, str) and x.strip())
+                    if isinstance(capabilities, (list, tuple)) else (),
+                    interfaces=tuple(x for x in interfaces if isinstance(x, str) and x.strip())
+                    if isinstance(interfaces, (list, tuple)) else (),
+                    usage_statistics=_numeric_mapping(context.get("usage_statistics")),
+                    missing_data=("component-declared freshness", "component-declared availability detail"),
+                    assessment="Contexte retourné par la boîte de réception cellulaire existante ; les champs non déclarés restent inconnus.",
+                    coherence_status="partially_coherent",
+                ))
+            except Exception as exc:
+                snapshots.append(ServerComponentStateSnapshot(
+                    component_ref=component_ref, source_ref=source_ref,
+                    observed_at=observed_at, status="error", availability="unavailable",
+                    freshness="unknown", communication_status="unavailable",
+                    assessment="Le composant n'a pas répondu à la demande d'état.",
+                    coherence_status="partially_coherent",
+                    errors=(f"{type(exc).__name__}: {exc}",),
+                ))
+        return tuple(snapshots)

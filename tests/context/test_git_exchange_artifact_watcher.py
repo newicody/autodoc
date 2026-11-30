@@ -25,13 +25,12 @@ def _artifact(issue=17, cycle=1):
 def _runner(paths, artifacts):
     def run(command, **_kwargs):
         endpoint = command[-1]
+        if "/commits/" in endpoint:
+            return SimpleNamespace(returncode=0, stderr="", stdout=json.dumps({"sha": "a" * 40}))
         if "/git/trees/" in endpoint:
             return SimpleNamespace(
-                returncode=0,
-                stderr="",
-                stdout=json.dumps({
-                    "tree": [{"path": p, "type": "blob"} for p in paths]
-                }),
+                returncode=0, stderr="",
+                stdout=json.dumps({"truncated": False, "tree": [{"path": p, "type": "blob"} for p in paths]}),
             )
         path = endpoint.split("/contents/", 1)[1].split("?ref=", 1)[0]
         raw = json.dumps(artifacts[path]).encode()

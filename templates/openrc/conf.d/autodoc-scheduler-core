@@ -1,6 +1,14 @@
-# Configuration du Scheduler autonome (veille silencieuse au repos).
+# Scheduler autonome : démarrage indépendant des services gérés.
 AUTODOC_ROOT="/home/eric/projet/git/autodoc"
 AUTODOC_PYTHON="/home/eric/python/bin/python"
 AUTODOC_SERVICE_USER="eric"
+GH_CONFIG_DIR="/home/eric/.config/gh"
 
-export AUTODOC_ROOT AUTODOC_PYTHON AUTODOC_SERVICE_USER
+# Seule la recherche d'artefacts est périodique ; la collecte ne l'est pas.
+AUTODOC_EXCHANGE_GIT_REPOSITORY="newicody/projects"
+AUTODOC_EXCHANGE_GIT_BRANCH="main"
+AUTODOC_EXCHANGE_SCAN_INTERVAL_SECONDS="30"
+
+export AUTODOC_ROOT AUTODOC_PYTHON AUTODOC_SERVICE_USER GH_CONFIG_DIR
+export AUTODOC_EXCHANGE_GIT_REPOSITORY AUTODOC_EXCHANGE_GIT_BRANCH
+export AUTODOC_EXCHANGE_SCAN_INTERVAL_SECONDS

@@ -69,6 +69,7 @@ def build_autonomous_scheduler() -> Scheduler:
 @dataclass(slots=True)
 class AutonomousSchedulerOpenRcService:
     scheduler: Scheduler
+    artifact_watcher: object | None = None
 
     async def run(self, stop_event: asyncio.Event) -> AutonomousSchedulerReceipt:
         if not isinstance(self.scheduler, Scheduler):
@@ -84,6 +85,7 @@ class AutonomousSchedulerOpenRcService:
         started = False
         stopped = False
         joined = False
+        watcher_task: asyncio.Task[None] | None = None
         try:
             for _ in range(256):
                 if self.scheduler.running:
@@ -97,11 +99,21 @@ class AutonomousSchedulerOpenRcService:
                     "le Scheduler canonique ne devient pas actif"
                 )
 
+            if self.artifact_watcher is not None:
+                run_watcher = getattr(self.artifact_watcher, "run", None)
+                if not callable(run_watcher):
+                    raise TypeError("artifact_watcher must expose async run(stop_event)")
+                watcher_task = asyncio.create_task(
+                    run_watcher(stop_event), name="missipy-git-exchange-artifact-watcher"
+                )
             stop_task = asyncio.create_task(stop_event.wait())
-            done, _pending = await asyncio.wait(
-                (scheduler_task, stop_task),
-                return_when=asyncio.FIRST_COMPLETED,
-            )
+            wait_tasks = [scheduler_task, stop_task]
+            if watcher_task is not None:
+                wait_tasks.append(watcher_task)
+            done, _pending = await asyncio.wait(wait_tasks, return_when=asyncio.FIRST_COMPLETED)
+            if watcher_task is not None and watcher_task in done and not stop_event.is_set():
+                await watcher_task
+                raise AutonomousSchedulerServiceError("Git exchange artifact watcher stopped unexpectedly")
             if scheduler_task in done and not stop_event.is_set():
                 await scheduler_task
                 raise AutonomousSchedulerServiceError(
@@ -113,6 +125,12 @@ class AutonomousSchedulerOpenRcService:
             except asyncio.CancelledError:
                 pass
         finally:
+            if watcher_task is not None and not watcher_task.done():
+                watcher_task.cancel()
+                try:
+                    await watcher_task
+                except asyncio.CancelledError:
+                    pass
             if self.scheduler.running:
                 await self.scheduler.shutdown()
                 stopped = True
@@ -143,5 +161,6 @@ class AutonomousSchedulerOpenRcService:
                 "qdrant_or_openvino_required_for_core_start": False,
                 "background_operational_polling": False,
                 "background_cell_polling": False,
+                "git_exchange_artifact_watcher_enabled": self.artifact_watcher is not None,
             }),
         )
