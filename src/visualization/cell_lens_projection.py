@@ -168,15 +168,6 @@ def _stable_unit_position(cell_id: str, source_class: str) -> tuple[float, float
     y = math.sin(group_angle) * group_radius + math.sin(local_angle) * local_radius
     return (round(x, 6), round(y, 6))
 
-def _stable_unit_position(cell_id: str, source_class: str) -> tuple[float, float]:
-    digest = hashlib.sha256(f"{source_class}:{cell_id}".encode("utf-8")).digest()
-    angle_raw = int.from_bytes(digest[0:8], "big") / float(2**64 - 1)
-    radius_raw = int.from_bytes(digest[8:16], "big") / float(2**64 - 1)
-    angle = angle_raw * math.tau
-    radius = math.sqrt(radius_raw)
-    return (round(math.cos(angle) * radius, 6), round(math.sin(angle) * radius, 6))
-
-
 def _lifecycle_z(lifecycle_state: str) -> float:
     order = {
         "created": 0.0,
