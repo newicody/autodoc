@@ -22,9 +22,9 @@ depend() {
 start_pre() {
     # Gentoo's checkpath does not support --parents on all OpenRC versions.
     # mkdir/chown/chmod are executed here as root before dropping privileges.
-    mkdir -p "${AUTODOC_RUN_DIR}" "${AUTODOC_STATE_DIR}/cell-lens" || return 1
-    chown "${AUTODOC_USER}:${AUTODOC_GROUP}" "${AUTODOC_RUN_DIR}" "${AUTODOC_STATE_DIR}/cell-lens" || return 1
-    chmod 0750 "${AUTODOC_RUN_DIR}" "${AUTODOC_STATE_DIR}/cell-lens" || return 1
+    mkdir -p "${AUTODOC_RUN_DIR}" "${AUTODOC_STATE_DIR}/cell-lens" "${AUTODOC_STATE_DIR}/logs" || return 1
+    chown "${AUTODOC_USER}:${AUTODOC_GROUP}" "${AUTODOC_RUN_DIR}" "${AUTODOC_STATE_DIR}/cell-lens" "${AUTODOC_STATE_DIR}/logs" || return 1
+    chmod 0750 "${AUTODOC_RUN_DIR}" "${AUTODOC_STATE_DIR}/cell-lens" "${AUTODOC_STATE_DIR}/logs" || return 1
 
     if [ ! -x "${AUTODOC_PYTHON}" ]; then
         echo "autodoc: Python executable not found or not executable: ${AUTODOC_PYTHON}" >&2
@@ -45,6 +45,7 @@ start_pre() {
     export PATH="/usr/local/bin:/usr/bin:/bin"
     export AUTODOC_ROOT
     export GH_CONFIG_DIR="${AUTODOC_GH_CONFIG_DIR}"
+    export AUTODOC_LOG_PATH="${AUTODOC_STATE_DIR}/logs/autodoc.log"
     export AUTODOC_EXCHANGE_GIT_REPOSITORY="${AUTODOC_EXCHANGE_GIT_REPOSITORY:-newicody/projects}"
     export AUTODOC_EXCHANGE_GIT_BRANCH="${AUTODOC_EXCHANGE_GIT_BRANCH:-master}"
     export AUTODOC_EXCHANGE_SCAN_INTERVAL_SECONDS="${AUTODOC_EXCHANGE_SCAN_INTERVAL_SECONDS:-30}"
