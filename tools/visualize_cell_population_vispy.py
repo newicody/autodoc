@@ -821,7 +821,11 @@ def run_vispy_viewer(
 
     def animate(event: object | None = None) -> None:
         points = current_points()
-        _, paths = _transport_geometry(tuple(transport_events[-1000:]), points)
+        recent_events = tuple(transport_events[-1000:])
+        non_git_events = tuple(
+            item for item in recent_events if item.observation_kind != "git_exchange"
+        )
+        _, paths = _transport_geometry(non_git_events, points)
         now_ns = time.monotonic_ns()
         particle_positions: list[tuple[float, float]] = []
         particle_sizes: list[float] = []
@@ -835,6 +839,34 @@ def run_vispy_viewer(
             particle_positions.append((x1 + (x2 - x1) * progress, y1 + (y2 - y1) * progress))
             particle_sizes.append(7.0)
             particle_colors.append((0.25, 0.85, 1.0, max(0.15, 1.0 - progress)))
+
+        git_component_positions = _transport_component_positions(recent_events, points)
+        issue_positions, _, _, issue_states = _git_exchange_geometry(
+            tuple(item for item in recent_events if item.observation_kind == "git_exchange"),
+            git_component_positions,
+        )
+        active_issue_keys = {key for key, state in issue_states.items() if state == "running"}
+        for message in recent_events:
+            if message.observation_kind != "git_exchange" or not message.issue_number:
+                continue
+            key = f"{message.repository}#{message.issue_number}:cycle:{message.cycle_ordinal or 1}"
+            if key not in active_issue_keys:
+                continue
+            source = git_component_positions.get(message.source)
+            destination = git_component_positions.get(message.destination)
+            if source is None or destination is None or source == destination:
+                continue
+            elapsed = now_ns - int(message.timestamp_ns)
+            if elapsed < 0 or elapsed > 1_500_000_000:
+                continue
+            progress = elapsed / 1_500_000_000
+            particle_positions.append((
+                source[0] + (destination[0] - source[0]) * progress,
+                source[1] + (destination[1] - source[1]) * progress,
+            ))
+            particle_sizes.append(9.0)
+            particle_colors.append((1.0, 0.42, 0.10, max(0.25, 1.0 - progress)))
+
         pos = np.asarray(particle_positions, dtype=np.float32) if particle_positions else np.empty((0, 2), dtype=np.float32)
         cols = np.asarray(particle_colors, dtype=np.float32) if particle_colors else np.empty((0, 4), dtype=np.float32)
         sizes = np.asarray(particle_sizes, dtype=np.float32) if particle_sizes else np.empty((0,), dtype=np.float32)
