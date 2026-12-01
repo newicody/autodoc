@@ -50,17 +50,47 @@ start_pre() {
     export AUTODOC_EXCHANGE_SCAN_INTERVAL_SECONDS="${AUTODOC_EXCHANGE_SCAN_INTERVAL_SECONDS:-30}"
 }
 
+autodoc_pid_is_running() {
+    local pid="$1"
+    local script="${AUTODOC_ROOT}/tools/run_autonomous_scheduler_openrc_0289.py"
+    [ -n "$pid" ] || return 1
+    case "$pid" in *[!0-9]*) return 1 ;; esac
+    [ -r "/proc/${pid}/cmdline" ] || return 1
+    [ "$(ps -o user= -p "$pid" 2>/dev/null | tr -d ' ')" = "${AUTODOC_USER}" ] || return 1
+    [ "$(tr '\\000' '\\n' < "/proc/${pid}/cmdline" | sed -n '2p')" = "$script" ]
+}
+
 start() {
-    start-stop-daemon --start --background --make-pidfile --pidfile "${AUTODOC_RUN_DIR}/autodoc.pid" \
+    local pidfile="${AUTODOC_RUN_DIR}/autodoc.pid"
+    local pid=""
+
+    if [ -s "$pidfile" ]; then
+        pid="$(cat "$pidfile" 2>/dev/null)"
+        if autodoc_pid_is_running "$pid"; then
+            echo "autodoc: already running (PID $pid)"
+            return 0
+        fi
+        rm -f "$pidfile"
+    fi
+
+    start-stop-daemon --start --background --make-pidfile --pidfile "$pidfile" \
         --chdir "${AUTODOC_ROOT}" \
         --user "${AUTODOC_USER}:${AUTODOC_GROUP}" \
-        --startas "${AUTODOC_PYTHON}" -- \
+        --exec "${AUTODOC_PYTHON}" -- \
         "${AUTODOC_ROOT}/tools/run_autonomous_scheduler_openrc_0289.py"
 }
 
 stop() {
-    start-stop-daemon --stop --pidfile "${AUTODOC_RUN_DIR}/autodoc.pid" --retry TERM/30/KILL/5
+    local pidfile="${AUTODOC_RUN_DIR}/autodoc.pid"
+    local pid=""
+    [ -s "$pidfile" ] || return 0
+    pid="$(cat "$pidfile" 2>/dev/null)"
+    if ! autodoc_pid_is_running "$pid"; then
+        echo "autodoc: refusing to stop PID $pid: it is not the Autodoc runner" >&2
+        return 1
+    fi
+    start-stop-daemon --stop --pidfile "$pidfile" --retry TERM/30/KILL/5
     local result=$?
-    [ "$result" -eq 0 ] && rm -f "${AUTODOC_RUN_DIR}/autodoc.pid"
+    [ "$result" -eq 0 ] && rm -f "$pidfile"
     return "$result"
 }
