@@ -159,3 +159,10 @@ processing, and incidence must be established by subsequent component-owned
 CellState or other explicit lifecycle observations. VisPy remains read-only;
 it does not subscribe as a cellular recipient, consume memfd descriptors, or
 affect EventBus delivery.
+
+Cell positions are stable logical clusters grouped by observed `source_class`;
+they are not physical coordinates or inferred hardware topology. The marker
+size uses only the explicitly reported `active_jobs` and `queue_depth`
+counts as a compact visual index. It is not Scheduler capacity, a resource
+reservation, or a physical utilization estimate. Full load values remain
+available in the projected cell record.
