@@ -46,9 +46,30 @@ sous cet utilisateur. Le service transmet `HOME=/home/eric` et
 `GH_CONFIG_DIR=/home/eric/.config/gh` au processus après la réduction des
 privilèges. Il n'est pas nécessaire de configurer une seconde identité gh pour
 root ni de placer les identifiants dans `/root/.config`. Le répertoire de
-configuration doit être lisible uniquement par eric (mode 0700, fichiers
-sensibles 0600). Ne pas mettre de token dans le fichier versionné
-`/etc/conf.d/autodoc`.
+configuration doit être privé à eric (mode 0700 ; les fichiers contenant un
+token ne doivent pas être lisibles par les autres utilisateurs). Ne pas mettre
+de token dans le fichier versionné `/etc/conf.d/autodoc`.
+
+Installation des modèles, depuis la racine du dépôt :
+
+```sh
+install -o root -g root -m 0755 contrib/openrc/init.d/autodoc /etc/init.d/autodoc
+install -o root -g root -m 0644 contrib/openrc/conf.d/autodoc /etc/conf.d/autodoc
+```
+
+Configurer ensuite l'authentification avec l'identité du service :
+
+```sh
+su - eric
+gh auth login
+gh auth status
+```
+
+Le script OpenRC passe explicitement `HOME=/home/eric` et
+`GH_CONFIG_DIR=/home/eric/.config/gh`, puis utilise
+`start-stop-daemon --chuid eric:eric`. Il ne faut donc pas lancer
+`gh auth login` comme root. Après installation, adapter le fichier
+`/etc/conf.d/autodoc` si les chemins ou le groupe diffèrent.
 
 Le Scheduler ne remplace pas l'init système et ne doit pas démarrer un second
 orchestrateur.
