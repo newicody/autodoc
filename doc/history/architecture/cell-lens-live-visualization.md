@@ -14,7 +14,7 @@ Les publications `CellState` décrivent le cycle de vie de la cellule qu'elles r
 
 Une tâche en exécution est une cellule vivante, affichée en vert. Une tâche terminée ou arrêtée reste dans le journal et devient une cellule terminale atténuée ; un échec conserve une couleur distincte. La mort visuelle n'efface donc ni l'identité ni l'historique de la cellule. La dernière publication reçue pour un `cell_id` détermine son état affiché.
 
-L'animation des échanges utilise les événements `CELL_MESSAGE` réels du même EventBus que celui du Scheduler actif. Les liens de transport sont ancrés sur le centre de la zone du composant, pas sur la dernière cellule rencontrée. Les relations déclarées dans les cellules sont dessinées uniquement lorsque leurs références cibles sont connues. Aucune destination n'est inventée pour un broadcast.
+L'animation des échanges écoute le flux complet de l'EventBus canonique du Scheduler : événements opérationnels publiés par le Scheduler et messages cellulaires `CELL_MESSAGE`. Chaque enregistrement de transport conserve le type d'événement, sa source et sa destination réelles. Les liens sont ancrés sur le centre de la zone du composant ; lorsqu'un endpoint EventBus n'a pas encore publié de `CellState`, il apparaît comme participant transport identifié, sans cellule fictive. Un broadcast ne crée aucune destination artificielle.
 
 ## Publications fonctionnelles des composants réels
 
@@ -29,7 +29,7 @@ Les publications présentes dans cette évolution sont :
 | Handler d'inférence | nom de l'adapter | une zone par composant | démarrage, réussite/échec, modèle, backend, travaux actifs, durée |
 | Embedder OpenVINO E5 des requêtes | `openvino:e5-async-query` | zone OpenVINO E5 | requêtes en cours, modèle/révision, dimension, durée et erreurs |
 | Collecteur matériel Linux | ressources CPU et mémoire | une zone par ressource | métriques physiques et provenance procfs |
-| Collecteur de processus Linux | références processus stables | une zone par processus, sauf liaison explicite | CPU, RSS, mémoire virtuelle, threads et associations explicites |
+| Collecteur de processus Linux | références processus stables | une zone du collecteur contenant une cellule par processus | CPU, RSS, mémoire virtuelle, threads et associations explicites |
 | Persistance des observations PostgreSQL | `postgresql:handler-observation-store` | zone PostgreSQL | observations réellement insérées et erreurs de projection |
 | Projection Qdrant des analyses | `qdrant:live-analysis-projection` | zone Qdrant | embeddings E5, collection, points, opérations actives et résultats d’upsert |
 
@@ -39,4 +39,4 @@ Le Scheduler publie ses états au démarrage, pendant les dispatchs et à l'arr�
 
 La persistance PostgreSQL décrite ici est précisément la projection relationnelle passive des notices de cycle de vie des handlers. Elle ne prétend pas représenter toutes les opérations de l'autorité SQL métier. Qdrant publie uniquement son activité de projection ; il reste une projection vectorielle et un outil de rappel, jamais une autorité durable. Une publication d'observation manquante ou en échec ne change aucune décision ni transaction métier.
 
-Cell Lens utilise ces informations pour nommer les composants, construire une zone par composant, afficher ses cellules et colorer celles-ci selon leur cycle de vie. Le transport reste animé à partir des événements réels `CELL_MESSAGE` entre composants. Les publications CPU/mémoire et les instantanés de processus mettent à jour les cellules et leurs charges sans produire une impulsion de transport par processus Linux ; les échanges inter-composants restent ainsi lisibles.
+Cell Lens utilise ces informations pour nommer les composants, construire une zone par composant, afficher ses cellules et colorer celles-ci selon leur cycle de vie. Le transport reste animé à partir des événements réels du flux EventBus complet, en distinguant leur type et leurs endpoints ; les `CELL_MESSAGE` gardent leur sémantique de communication cellulaire. Les publications CPU/mémoire et les instantanés de processus mettent à jour les cellules et leurs charges sans produire une impulsion de transport par processus Linux ; les échanges inter-composants restent ainsi lisibles.
