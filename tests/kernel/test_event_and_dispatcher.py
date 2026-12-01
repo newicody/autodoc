@@ -5,6 +5,7 @@ import asyncio
 import pytest
 
 from contracts.event import Event, EventType, Request
+from contracts.data_handle import DATA_HANDLE_SCHEMA, DataHandle
 from kernel.dispatcher import Dispatcher
 from kernel.event_bus import EventBus
 from kernel.queue import PriorityQueue
@@ -36,6 +37,72 @@ async def test_dispatcher_resolves_unhandled_event_without_blocking() -> None:
     assert result["event"] == "INFERENCE_REQUEST"
     assert future.result() == result
     assert (await observed.get()).id == event.id
+
+
+def _data_handle() -> DataHandle:
+    return DataHandle(
+        schema=DATA_HANDLE_SCHEMA,
+        handle_id="block:shared-001",
+        storage="memfd",
+        uri="memfd://block:shared-001",
+        content_schema="missipy.test.payload.v1",
+        size_bytes=128,
+        hash="sha256:abc123",
+        producer="component:a",
+        zone="workers",
+        created_at="2026-12-01T12:00:00Z",
+    )
+
+
+@pytest.mark.asyncio
+async def test_cell_message_preserves_data_handle_references() -> None:
+    bus = EventBus()
+    receiver = bus.subscribe_component("component:b")
+    observer = bus.subscribe(EventType.CELL_MESSAGE)
+    handle = _data_handle()
+    event = Event(
+        EventType.CELL_MESSAGE,
+        source="component:a",
+        dest="component:b",
+        payload={"kind": "embedding-result"},
+        data_handles=(handle,),
+    )
+
+    await bus.publish(event)
+
+    delivered = await receiver.get()
+    observed = await observer.get()
+    assert delivered.data_handles == (handle,)
+    assert observed.data_handles == (handle,)
+    assert delivered.id == event.id
+
+
+@pytest.mark.asyncio
+async def test_cell_request_reply_can_carry_data_handle_references() -> None:
+    bus = EventBus()
+    inbox = bus.subscribe_component("component:b")
+    handle = _data_handle()
+
+    async def responder() -> None:
+        request = await inbox.get()
+        await bus.reply(
+            request,
+            source="component:b",
+            payload={"accepted": True},
+            data_handles=(handle,),
+        )
+
+    task = asyncio.create_task(responder())
+    response = await bus.request(
+        source="component:a",
+        dest="component:b",
+        payload={"question": "return-result-block"},
+        data_handles=(handle,),
+        timeout=1.0,
+    )
+    await task
+
+    assert response.data_handles == (handle,)
 
 
 @pytest.mark.asyncio

@@ -6,6 +6,7 @@ from collections import defaultdict
 from typing import DefaultDict
 
 from contracts.event import Event, EventType, Request
+from contracts.data_handle import DataHandle
 
 
 _BROADCAST_DESTINATIONS = frozenset({"*", "all", "broadcast"})
@@ -95,6 +96,7 @@ class EventBus:
         payload: object,
         timeout: float = 5.0,
         metadata: dict[str, object] | None = None,
+        data_handles: tuple[DataHandle, ...] = (),
     ) -> Event:
         """Envoie une demande cellulaire et attend sa réponse corrélée."""
 
@@ -110,6 +112,7 @@ class EventBus:
             correlation_id=uuid.uuid4().hex,
             request=Request(reply=future, timeout=timeout),
             metadata=metadata or {},
+            data_handles=data_handles,
         )
         await self.publish(event)
         try:
@@ -119,7 +122,14 @@ class EventBus:
                 future.cancel()
             raise
 
-    async def reply(self, request: Event, *, source: str, payload: object) -> Event:
+    async def reply(
+        self,
+        request: Event,
+        *,
+        source: str,
+        payload: object,
+        data_handles: tuple[DataHandle, ...] = (),
+    ) -> Event:
         """Publie la réponse aux observateurs et au destinataire, puis résout la demande."""
 
         if request.request is None or request.request.reply is None:
@@ -134,6 +144,7 @@ class EventBus:
             payload=payload,
             correlation_id=request.correlation_id,
             metadata={"in_reply_to": request.id},
+            data_handles=data_handles,
         )
         await self.publish(response)
         if not future.done():

@@ -9,6 +9,8 @@ from enum import Enum, auto
 from types import MappingProxyType
 from typing import Any
 
+from contracts.data_handle import DataHandle
+
 
 class EventType(Enum):
     """Types d'événements connus du micro-kernel."""
@@ -87,6 +89,15 @@ class Event:
     metadata: Mapping[str, Any] = field(default_factory=lambda: MappingProxyType({}))
     timestamp_ns: int = field(default_factory=time.monotonic_ns)
     id: str = field(default_factory=lambda: uuid.uuid4().hex)
+    data_handles: tuple[DataHandle, ...] = ()
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.data_handles, (tuple, list)):
+            raise TypeError("data_handles must be a sequence of DataHandle references")
+        handles = tuple(self.data_handles)
+        if any(not isinstance(handle, DataHandle) for handle in handles):
+            raise TypeError("data_handles must contain DataHandle references")
+        object.__setattr__(self, "data_handles", handles)
 
     def with_request(self, request: Request) -> Event:
         """Retourne une copie de l'événement avec un canal de réponse."""

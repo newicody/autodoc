@@ -23,10 +23,15 @@ import json
 import re
 from typing import Any, Mapping
 
+from contracts.data_handle import (
+    DATA_HANDLE_SCHEMA,
+    DataHandle as ContractDataHandle,
+    DataHandleValidationError,
+)
+
 
 EVENT_BUS_MESSAGE_SCHEMA = "missipy.shm.event_message.v1"
 CONTEXT_BUS_MESSAGE_SCHEMA = "missipy.shm.context_message.v1"
-DATA_HANDLE_SCHEMA = "missipy.shm.data_handle.v1"
 ROUTE_MESSAGE_SCHEMA = "missipy.shm.route_message.v1"
 
 _ID_RE = re.compile(r"^[a-z0-9][a-z0-9_.:-]{0,127}$")
@@ -41,68 +46,16 @@ class RuntimeSchemaValidationError(ValueError):
     """Raised when a SHM Runtime schema object is invalid."""
 
 
-@dataclass(frozen=True)
-class DataHandle:
-    """Compact reference to payload stored outside the hot bus."""
-
-    schema: str
-    handle_id: str
-    storage: str
-    uri: str
-    content_schema: str
-    size_bytes: int
-    hash: str
-    producer: str
-    zone: str
-    created_at: str
-    ttl_seconds: int | None = None
+@dataclass(frozen=True, slots=True)
+class DataHandle(ContractDataHandle):
+    """SHM runtime compatibility type for the shared DataHandle contract."""
 
     @classmethod
     def from_mapping(cls, raw: Mapping[str, Any]) -> "DataHandle":
-        required = {
-            "schema", "handle_id", "storage", "uri", "content_schema",
-            "size_bytes", "hash", "producer", "zone", "created_at",
-        }
-        missing = sorted(required.difference(raw))
-        if missing:
-            raise RuntimeSchemaValidationError(
-                "data handle missing required fields: " + ", ".join(missing)
-            )
-
-        return cls(
-            schema=_require_schema(raw, "schema", DATA_HANDLE_SCHEMA),
-            handle_id=_require_id(raw, "handle_id"),
-            storage=_require_value(raw, "storage", _STORAGE_VALUES),
-            uri=_require_uri(raw, "uri"),
-            content_schema=_require_missipy_schema(raw, "content_schema"),
-            size_bytes=_require_non_negative_int(raw, "size_bytes"),
-            hash=_require_hash(raw, "hash"),
-            producer=_require_id(raw, "producer"),
-            zone=_require_id(raw, "zone"),
-            created_at=_require_timestamp(raw, "created_at"),
-            ttl_seconds=_optional_positive_int(raw, "ttl_seconds"),
-        )
-
-    @classmethod
-    def from_json(cls, text: str) -> "DataHandle":
-        return cls.from_mapping(_json_object(text, "data handle"))
-
-    def to_mapping(self) -> dict[str, Any]:
-        payload: dict[str, Any] = {
-            "schema": self.schema,
-            "handle_id": self.handle_id,
-            "storage": self.storage,
-            "uri": self.uri,
-            "content_schema": self.content_schema,
-            "size_bytes": self.size_bytes,
-            "hash": self.hash,
-            "producer": self.producer,
-            "zone": self.zone,
-            "created_at": self.created_at,
-        }
-        if self.ttl_seconds is not None:
-            payload["ttl_seconds"] = self.ttl_seconds
-        return payload
+        try:
+            return super().from_mapping(raw)
+        except DataHandleValidationError as exc:
+            raise RuntimeSchemaValidationError(str(exc)) from exc
 
 
 @dataclass(frozen=True)
