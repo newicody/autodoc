@@ -49,6 +49,7 @@ class GitExchangeArtifactWatcher:
         gh_command: str = "gh",
         run_process: Callable[..., Any] = subprocess.run,
         on_error: Callable[[Exception], None] | None = None,
+        on_scan: Callable[[Mapping[str, Any]], None] | None = None,
     ) -> None:
         if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
             raise ValueError("repository must be owner/name")
@@ -64,6 +65,7 @@ class GitExchangeArtifactWatcher:
         self.gh_command = gh_command
         self._run_process = run_process
         self._on_error = on_error
+        self._on_scan = on_scan
         self._processed: set[str] = set()
 
     def _gh_json(self, endpoint: str) -> Mapping[str, Any]:
@@ -89,7 +91,7 @@ class GitExchangeArtifactWatcher:
             )
         return value
 
-    def _tree_paths(self) -> set[str]:
+    def _tree_snapshot(self) -> tuple[str, set[str]]:
         commit = self._gh_json(f"repos/{self.repository}/commits/{self.branch}")
         commit_sha = commit.get("sha")
         if not isinstance(commit_sha, str) or not commit_sha:
@@ -104,13 +106,18 @@ class GitExchangeArtifactWatcher:
             raise GitExchangeArtifactWatcherError(
                 "GitHub Git tree response has no tree array"
             )
-        return {
+        paths = {
             item["path"]
             for item in tree
             if isinstance(item, Mapping)
             and item.get("type") == "blob"
             and isinstance(item.get("path"), str)
         }
+        return commit_sha, paths
+
+    def _tree_paths(self) -> set[str]:
+        """Return the current branch tree paths (kept as a small test seam)."""
+        return self._tree_snapshot()[1]
 
     def _read_artifact(self, path: str) -> dict[str, Any]:
         endpoint = (
@@ -156,7 +163,7 @@ class GitExchangeArtifactWatcher:
 
     async def scan_once(self) -> int:
         """Dispatch every currently pending initial artifact exactly once per run."""
-        paths = self._tree_paths()
+        commit_sha, paths = self._tree_snapshot()
         candidates: list[tuple[int, int, str, str]] = []
         for path in paths:
             initial_match = _INITIAL_PATH.fullmatch(path)
@@ -203,6 +210,17 @@ class GitExchangeArtifactWatcher:
                 await self.on_refined_artifact(artifact)  # type: ignore[misc]
             self._processed.add(path)
             dispatched += 1
+        if self._on_scan is not None:
+            self._on_scan({
+                "repository": self.repository,
+                "branch": self.branch,
+                "commit_sha": commit_sha,
+                "tree_path_count": len(paths),
+                "candidate_count": len(candidates),
+                "dispatched_count": dispatched,
+                "pending_initial": sum(1 for item in candidates if item[2] == "initial"),
+                "pending_refined": sum(1 for item in candidates if item[2] == "refined"),
+            })
         return dispatched
 
     async def run(self, stop_event: asyncio.Event) -> None:
