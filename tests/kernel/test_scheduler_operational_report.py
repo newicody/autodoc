@@ -2,6 +2,7 @@ import asyncio
 
 import pytest
 
+from contracts.cell import CellState
 from contracts.event import EventType
 from contracts.telemetry import NullTelemetry
 from kernel.dispatcher import Dispatcher
@@ -50,6 +51,33 @@ async def test_scheduler_stays_silent_without_an_explicit_operational_request():
     assert reports.empty()
     assert hardware.collect_count == 0
     assert publisher.reports == []
+
+    await scheduler.shutdown()
+    await running
+
+
+@pytest.mark.asyncio
+async def test_scheduler_publishes_its_own_cell_state_on_canonical_event_bus():
+    bus = EventBus()
+    scheduler = Scheduler(
+        PriorityQueue(),
+        Dispatcher(bus),
+        bus,
+        Registry(),
+        context_interval=60.0,
+        telemetry=NullTelemetry(),
+    )
+    cells = bus.subscribe(EventType.CELL_MESSAGE)
+    running = asyncio.create_task(scheduler.run())
+
+    event = await asyncio.wait_for(cells.get(), timeout=1.0)
+    cells.task_done()
+    assert isinstance(event.payload, CellState)
+    assert event.source == "scheduler:main"
+    assert event.payload.activity_type == "scheduler"
+    assert event.payload.activity["status"] == "running"
+    assert event.payload.activity["cell_lens"]["zone_id"] == "orchestration"
+    assert event.payload.load["queue_depth"] == 0
 
     await scheduler.shutdown()
     await running
