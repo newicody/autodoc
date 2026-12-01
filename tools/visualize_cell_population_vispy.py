@@ -30,6 +30,8 @@ FAMILY_COLORS = {
     "openvino": (0.25, 0.88, 0.72, 1.0),
     "component": (0.95, 0.72, 0.34, 1.0),
     "scheduler": (1.0, 0.48, 0.34, 1.0),
+    "scheduler-handler": (0.95, 0.40, 0.58, 1.0),
+    "persistence": (0.68, 0.78, 0.42, 1.0),
     "inference": (0.30, 0.82, 0.78, 1.0),
 }
 
