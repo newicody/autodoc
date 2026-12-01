@@ -4,7 +4,7 @@ Une zone de représentation correspond à un composant réel. Il n'existe pas de
 
 Le nom fonctionnel publié dans `activity.cell_lens.component_name` est prioritaire pour l'affichage. À défaut, l'interface humanise la référence du composant sans inventer de fonction. Les anciens champs `zone_id` et `zone_label` ne déterminent plus le regroupement.
 
-Chaque cellule conserve son identité, son type d'activité, son état de cycle de vie, sa charge, ses capacités, ses besoins, ses relations et sa provenance. Les cellules de processus ne rejoignent une zone applicative que lorsqu'un `component_binding` explicite existe ; aucun rapprochement par nom de processus ou PID n'est supposé. Les ressources matérielles gardent leurs propres identités de ressource et leurs relations explicites vers l'hôte.
+Chaque cellule conserve son identité, son type d'activité, son état de cycle de vie, sa charge, ses capacités, ses besoins, ses relations et sa provenance. Les processus Linux sont des cellules publiées par le Collecteur de processus Linux : ils partagent sa zone, tout en conservant chacun leur `cell_id`, leur PID, leur nom et leur provenance. Un processus ne rejoint une zone applicative que lorsqu'un `component_binding` explicite existe ; aucun rapprochement par nom de processus ou PID n'est supposé. Les ressources matérielles gardent leurs propres identités de ressource et leurs relations explicites vers l'hôte.
 
 La disposition utilise une ancre déterministe par composant. L'arrivée de cellules dans un autre composant ne déplace pas les zones déjà présentes. Les limites et libellés de zone sont purement visuels et ne créent aucune relation opérationnelle.
 
