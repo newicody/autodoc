@@ -1,8 +1,8 @@
 """Process-local attachment of memfd blocks referenced by a cellular Event.
 
-The EventBus transports compact DataHandle references. This adapter resolves
-those references against block objects already made available to the receiving
-component by the in-process composition, then duplicates each descriptor so
+The EventBus transports compact DataHandle references and makes per-recipient
+process-local block duplicates available to the receiving component. This
+adapter validates those references and duplicates each descriptor again so
 the consumer owns an independent lifetime. It is not a registry, bus, or
 inter-process descriptor transport.
 """
