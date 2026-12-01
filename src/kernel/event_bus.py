@@ -7,6 +7,7 @@ from typing import DefaultDict
 
 from contracts.event import Event, EventType, Request
 from contracts.data_handle import DataHandle
+from runtime.memfd_data_block import MemfdDataBlock
 
 
 _BROADCAST_DESTINATIONS = frozenset({"*", "all", "broadcast"})
@@ -25,6 +26,9 @@ class EventBus:
             defaultdict(list)
         )
         self._cells: dict[str, asyncio.Queue[Event]] = {}
+        # Per-recipient owned duplicates keep a published block alive until
+        # that component attaches it or explicitly cancels its delivery.
+        self._memfd_deliveries: dict[str, dict[str, tuple[MemfdDataBlock, ...]]] = {}
 
     def subscribe(self, event_type: EventType | None = None) -> asyncio.Queue[Event]:
         """Abonne un observateur aux événements, sans participer au transport."""
@@ -62,12 +66,29 @@ class EventBus:
         return queue
 
     def unsubscribe_component(self, component_ref: str) -> None:
-        """Retire la boîte de réception d'un composant."""
+        """Retire la boîte de réception et ses blocs en attente."""
 
         self._cells.pop(component_ref, None)
+        for event_id, deliveries in tuple(self._memfd_deliveries.items()):
+            self._close_blocks(deliveries.pop(component_ref, ()))
+            if not deliveries:
+                self._memfd_deliveries.pop(event_id, None)
 
-    async def publish(self, event: Event) -> None:
-        """Diffuse une observation et remet les messages cellulaires ciblés."""
+    async def publish(
+        self,
+        event: Event,
+        *,
+        data_blocks: tuple[MemfdDataBlock, ...] = (),
+    ) -> None:
+        """Diffuse un événement et, si fourni, remet les blocs memfd locaux.
+
+        The Event carries only DataHandle metadata. The optional block objects
+        are duplicated per registered recipient and remain owned by this bus
+        until that recipient attaches or cancels its delivery.
+        """
+        deliveries = self._prepare_memfd_deliveries(event, data_blocks)
+        if deliveries:
+            self._memfd_deliveries[event.id] = deliveries
 
         for queue in tuple(self._observers.get(None, ())):
             await queue.put(event)
@@ -88,6 +109,96 @@ class EventBus:
         for queue in recipients:
             await queue.put(event)
 
+    def acquire_data_blocks(self, event: Event, *, consumer_id: str):
+        """Attach this component's pending local memfd delivery.
+
+        The returned consumer owns independent FD duplicates. The EventBus
+        closes its per-recipient copies after a successful attachment.
+        """
+        deliveries = self._memfd_deliveries.get(event.id)
+        if deliveries is None or consumer_id not in deliveries:
+            raise KeyError(
+                f"no pending memfd delivery for event {event.id!r} and {consumer_id!r}"
+            )
+        from runtime.cell_message_memfd import CellMessageMemfdConsumer
+
+        blocks = deliveries[consumer_id]
+        consumer = CellMessageMemfdConsumer.acquire(
+            event=event,
+            consumer_id=consumer_id,
+            blocks=blocks,
+        )
+        self._close_blocks(blocks)
+        deliveries.pop(consumer_id, None)
+        if not deliveries:
+            self._memfd_deliveries.pop(event.id, None)
+        return consumer
+
+    def cancel_data_delivery(self, event: Event, *, consumer_id: str) -> None:
+        """Discard an unclaimed delivery when a component declines the message."""
+        deliveries = self._memfd_deliveries.get(event.id)
+        if deliveries is None:
+            return
+        self._close_blocks(deliveries.pop(consumer_id, ()))
+        if not deliveries:
+            self._memfd_deliveries.pop(event.id, None)
+
+    def close(self) -> None:
+        """Close every pending bus-owned memfd reference."""
+        for deliveries in self._memfd_deliveries.values():
+            for blocks in deliveries.values():
+                self._close_blocks(blocks)
+        self._memfd_deliveries.clear()
+
+    @staticmethod
+    def _close_blocks(blocks: tuple[MemfdDataBlock, ...]) -> None:
+        for block in blocks:
+            block.close()
+
+    def _prepare_memfd_deliveries(
+        self,
+        event: Event,
+        data_blocks: tuple[MemfdDataBlock, ...],
+    ) -> dict[str, tuple[MemfdDataBlock, ...]]:
+        supplied = tuple(data_blocks)
+        if not supplied:
+            return {}
+        if event.type is not EventType.CELL_MESSAGE:
+            raise ValueError("memfd data blocks can only accompany CELL_MESSAGE events")
+        if not event.data_handles:
+            raise ValueError("memfd data blocks require Event.data_handles references")
+        if any(handle.storage != "memfd" for handle in event.data_handles):
+            raise ValueError("local memfd delivery requires memfd-only DataHandle references")
+        if len(supplied) != len(event.data_handles):
+            raise ValueError("data_blocks must match every Event.data_handles reference")
+        if any(not isinstance(block, MemfdDataBlock) for block in supplied):
+            raise TypeError("data_blocks must contain MemfdDataBlock instances")
+        expected = {handle.handle_id: handle for handle in event.data_handles}
+        actual = {block.handle.handle_id: block.handle for block in supplied}
+        if len(expected) != len(event.data_handles) or len(actual) != len(supplied):
+            raise ValueError("memfd handle ids must be unique")
+        if expected != actual:
+            raise ValueError("data_blocks do not match Event.data_handles")
+
+        if event.dest in _BROADCAST_DESTINATIONS:
+            recipients = tuple(
+                identity for identity in self._cells if identity != event.source
+            )
+        else:
+            recipients = (event.dest,) if event.dest in self._cells else ()
+        if not recipients:
+            raise ValueError("no subscribed cellular recipient for memfd data delivery")
+
+        result: dict[str, tuple[MemfdDataBlock, ...]] = {}
+        try:
+            for recipient in recipients:
+                result[recipient] = tuple(block.duplicate() for block in supplied)
+        except Exception:
+            for blocks in result.values():
+                self._close_blocks(blocks)
+            raise
+        return result
+
     async def request(
         self,
         *,
@@ -97,6 +208,7 @@ class EventBus:
         timeout: float = 5.0,
         metadata: dict[str, object] | None = None,
         data_handles: tuple[DataHandle, ...] = (),
+        data_blocks: tuple[MemfdDataBlock, ...] = (),
     ) -> Event:
         """Envoie une demande cellulaire et attend sa réponse corrélée."""
 
@@ -114,7 +226,7 @@ class EventBus:
             metadata=metadata or {},
             data_handles=data_handles,
         )
-        await self.publish(event)
+        await self.publish(event, data_blocks=data_blocks)
         try:
             return await asyncio.wait_for(future, timeout=timeout)
         except asyncio.TimeoutError:
@@ -129,6 +241,7 @@ class EventBus:
         source: str,
         payload: object,
         data_handles: tuple[DataHandle, ...] = (),
+        data_blocks: tuple[MemfdDataBlock, ...] = (),
     ) -> Event:
         """Publie la réponse aux observateurs et au destinataire, puis résout la demande."""
 
@@ -146,7 +259,7 @@ class EventBus:
             metadata={"in_reply_to": request.id},
             data_handles=data_handles,
         )
-        await self.publish(response)
+        await self.publish(response, data_blocks=data_blocks)
         if not future.done():
             future.set_result(response)
         return response
