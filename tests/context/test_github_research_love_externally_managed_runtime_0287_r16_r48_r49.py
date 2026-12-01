@@ -1,7 +1,11 @@
 from __future__ import annotations
 
+import asyncio
 import sqlite3
 
+from contracts.cell import CellState
+from contracts.event import EventType
+from kernel.event_bus import EventBus
 from context.github_research_love_externally_managed_runtime_0287 import (
     BufferedPersistentHandlerInformationSink,
     DbApiSchedulerTemporalObservationStore,
@@ -76,3 +80,43 @@ def test_observation_replay_is_idempotent() -> None:
     first = tuple(sink._pending)
     assert store.append_many(first) == 1
     assert store.append_many(first) == 0
+
+
+def test_handler_lifecycle_sink_streams_cells_on_canonical_event_bus() -> None:
+    async def scenario():
+        bus = EventBus()
+        queue = bus.subscribe(EventType.CELL_MESSAGE)
+        sink = BufferedPersistentHandlerInformationSink(
+            scheduler_ref="scheduler:autodoc-local-canonical",
+            clock=lambda: "2026-07-20T18:00:00Z",
+            event_bus=bus,
+        )
+        sink.publish(
+            HandlerLifecycleNotice(
+                handler_ref="handler:test-v1",
+                capability_ref="capability:test.v1",
+                phase=HandlerLifecyclePhase.STARTED,
+                level=HandlerNoticeLevel.INFO,
+                text="Traitement du test",
+                attributes={
+                    "handler_title": "Handler de test",
+                    "command_ref": "scheduler-command:test",
+                    "task_ref": "scheduler-task:test",
+                    "attempt": 2,
+                },
+            )
+        )
+        await sink.drain_publications()
+        event = queue.get_nowait()
+        queue.task_done()
+        return event, sink
+
+    event, sink = asyncio.run(scenario())
+    assert event.type is EventType.CELL_MESSAGE
+    assert event.source == "handler:test-v1"
+    assert isinstance(event.payload, CellState)
+    assert event.payload.activity["status"] == "started"
+    assert event.payload.activity["cell_lens"]["component_name"] == "Handler de test"
+    assert event.payload.activity["cell_lens"]["zone_id"] == "scheduler-handlers"
+    assert event.payload.load["active_attempt"] == 2
+    assert sink.publication_errors == ()
