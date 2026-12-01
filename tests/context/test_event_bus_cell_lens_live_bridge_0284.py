@@ -93,6 +93,8 @@ def test_live_bridge_write_failure_never_propagates_to_event_producer(tmp_path: 
             component_id="component-a",
             activity_type="diagnostic",
             observed_at="2026-07-14T18:00:00Z",
+            activity={},
+            load={},
         )
         await event_bus.publish(
             Event(
