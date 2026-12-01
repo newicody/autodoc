@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import math
 from datetime import datetime, timedelta
 from pathlib import Path
 import time
@@ -262,11 +263,18 @@ def run_vispy_viewer(
         steps = 48
         for cluster in clusters:
             radius = max(0.20, cluster.radius + 0.10)
-            for index in range(steps + 1):
-                angle = (index / steps) * 2.0 * 3.141592653589793
-                result.append((
-                    cluster.center_x + radius * __import__("math").cos(angle),
-                    cluster.center_y + radius * __import__("math").sin(angle),
+            for index in range(steps):
+                angle_a = (index / steps) * math.tau
+                angle_b = ((index + 1) / steps) * math.tau
+                result.extend((
+                    (
+                        cluster.center_x + radius * math.cos(angle_a),
+                        cluster.center_y + radius * math.sin(angle_a),
+                    ),
+                    (
+                        cluster.center_x + radius * math.cos(angle_b),
+                        cluster.center_y + radius * math.sin(angle_b),
+                    ),
                 ))
         return result
 
