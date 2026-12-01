@@ -298,8 +298,6 @@ class BufferedPersistentHandlerInformationSink(HandlerInformationSink):
                 "capability_ref": notice.capability_ref,
                 "cell_lens": {
                     "component_name": component_name,
-                    "zone_id": "scheduler-handlers",
-                    "zone_label": "Handlers spécialisés du Scheduler",
                 },
             },
             load={"active_attempt": int(attributes.get("attempt", 0) or 0)},
@@ -460,8 +458,6 @@ class GitHubResearchLoveExternallyManagedRuntime:
                 "error_type": error_type,
                 "cell_lens": {
                     "component_name": "Persistance PostgreSQL des observations",
-                    "zone_id": "persistence",
-                    "zone_label": "Persistance et stockage",
                 },
             },
             load={"inserted_observations": inserted},
