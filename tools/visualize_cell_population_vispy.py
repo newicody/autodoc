@@ -50,7 +50,7 @@ def render_points_to_arrays(
     positions = [(point.x, point.y) for point in points]
     sizes = [point.size for point in points]
     colors = [
-        SOURCE_CLASS_COLORS.get(
+        FAMILY_COLORS.get(
             point.source_class,
             STATUS_COLORS.get(point.status, STATUS_COLORS["unknown"]),
         )
