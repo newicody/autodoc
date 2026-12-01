@@ -1,0 +1,131 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from runtime.controlproxy_prepare import ROUTE_PREPARE_STATUS_SCHEMA, RoutePrepareDecision
+from runtime.memfd_data_block import MemfdDataBlock, MemfdDataBlockError, memfd_available
+from runtime.route_generation_lifecycle import RouteGenerationLifecycleError
+from runtime.route_generation_memfd import (
+    RouteGenerationMemfdConsumer,
+    RouteGenerationMemfdConsumerError,
+)
+from runtime.route_runtime_manager import RouteRuntimeManager
+
+
+pytestmark = pytest.mark.skipif(not memfd_available(), reason="Linux sealable memfd support is unavailable")
+
+
+def _decision() -> RoutePrepareDecision:
+    return RoutePrepareDecision(
+        schema=ROUTE_PREPARE_STATUS_SCHEMA,
+        request_id="prep:route-a:g1",
+        route_id="route-a",
+        route_handle="route-a@g1",
+        task_id="task-a",
+        zone="workers",
+        status="ready",
+        action="create_route_generation",
+        reason="memfd consumer integration",
+        required_frame_bytes=128,
+        current_generation=None,
+        next_generation=1,
+        current_slot_size=None,
+        slot_size=512,
+        slot_count=2,
+        max_frame_bytes=512,
+        max_ring_bytes=8192,
+        max_prepare_ms=25,
+        drain_timeout_ms=100,
+        lease_switch_timeout_ms=10,
+        notify="eventfd",
+        overflow_policy="reject",
+        decided_at="2026-12-01T00:00:00Z",
+    )
+
+
+def _block(handle_id: str = "block:one") -> MemfdDataBlock:
+    return MemfdDataBlock.create(
+        b"payload for consumer",
+        handle_id=handle_id,
+        content_schema="missipy.test.raw_bytes.v1",
+        producer="component:producer",
+        zone="workers",
+        created_at="2026-12-01T00:00:00Z",
+    )
+
+
+def _active_manager(tmp_path: Path) -> RouteRuntimeManager:
+    manager = RouteRuntimeManager.from_roots(
+        controlfs_root=tmp_path / "controlfs",
+        runtime_root=tmp_path / "runtime",
+    )
+    manager.materialize_generation(_decision())
+    manager.activate_generation(route_id="route-a", generation=1)
+    return manager
+
+
+def test_memfd_consumer_closes_duplicates_before_releasing_generation(tmp_path: Path) -> None:
+    manager = _active_manager(tmp_path)
+    producer = _block()
+    consumer = RouteGenerationMemfdConsumer.acquire(
+        manager=manager,
+        route_id="route-a",
+        generation=1,
+        consumer_id="component:reader-lease-1",
+        blocks=(producer,),
+    )
+    consumer_block = consumer.blocks[0]
+    assert consumer.data_handles == (producer.handle,)
+    assert consumer_block.fd != producer.fd
+    assert consumer_block.read_bytes() == b"payload for consumer"
+    assert manager.load_table("route-a").payload["generations"][0]["active_consumers"] == [
+        "component:reader-lease-1"
+    ]
+
+    manager.mark_draining(route_id="route-a", generation=1)
+    with pytest.raises(RouteGenerationLifecycleError, match="consumers still hold"):
+        manager.mark_closed(route_id="route-a", generation=1)
+
+    consumer.close()
+    assert consumer.closed is True
+    with pytest.raises(MemfdDataBlockError, match="closed"):
+        _ = consumer_block.fd
+    assert producer.read_bytes() == b"payload for consumer"
+    assert manager.mark_closed(route_id="route-a", generation=1).status == "closed"
+    producer.close()
+
+
+def test_memfd_consumer_rolls_back_generation_reference_if_duplication_fails(tmp_path: Path) -> None:
+    manager = _active_manager(tmp_path)
+    producer = _block()
+    producer.close()
+    with pytest.raises(MemfdDataBlockError, match="closed"):
+        RouteGenerationMemfdConsumer.acquire(
+            manager=manager,
+            route_id="route-a",
+            generation=1,
+            consumer_id="component:failed-lease",
+            blocks=(producer,),
+        )
+    assert manager.load_table("route-a").payload["generations"][0]["active_consumers"] == []
+
+
+def test_memfd_consumer_rejects_duplicate_handle_ids_before_acquiring(tmp_path: Path) -> None:
+    manager = _active_manager(tmp_path)
+    first = _block("block:duplicate")
+    second = _block("block:duplicate")
+    try:
+        with pytest.raises(RouteGenerationMemfdConsumerError, match="unique"):
+            RouteGenerationMemfdConsumer.acquire(
+                manager=manager,
+                route_id="route-a",
+                generation=1,
+                consumer_id="component:duplicate-lease",
+                blocks=(first, second),
+            )
+        assert manager.load_table("route-a").payload["generations"][0]["active_consumers"] == []
+    finally:
+        first.close()
+        second.close()

@@ -1,0 +1,125 @@
+"""Process-local binding between route-generation references and memfd blocks.
+
+This is a consumer-side lifetime adapter, not a manager or transport. It
+registers one generation reference, duplicates the supplied producer blocks,
+and closes those duplicates before releasing the logical generation reference.
+The DataHandle metadata can accompany an Event; the descriptors themselves
+remain explicit in-process objects.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Iterable
+
+from contracts.data_handle import DataHandle
+from runtime.memfd_data_block import MemfdDataBlock
+from runtime.route_runtime_manager import RouteRuntimeManager
+
+
+class RouteGenerationMemfdConsumerError(RuntimeError):
+    """Invalid or failed process-local route/memfd consumer binding."""
+
+
+@dataclass(slots=True)
+class RouteGenerationMemfdConsumer:
+    """One consumer's duplicated memfd references for one route generation."""
+
+    manager: RouteRuntimeManager
+    route_id: str
+    generation: int
+    consumer_id: str
+    _blocks: tuple[MemfdDataBlock, ...]
+    _released: bool = False
+
+    @classmethod
+    def acquire(
+        cls,
+        *,
+        manager: RouteRuntimeManager,
+        route_id: str,
+        generation: int,
+        consumer_id: str,
+        blocks: Iterable[MemfdDataBlock],
+    ) -> "RouteGenerationMemfdConsumer":
+        """Acquire the generation first, then duplicate every supplied block."""
+        producers = tuple(blocks)
+        if not producers:
+            raise RouteGenerationMemfdConsumerError("at least one memfd block is required")
+        handles = tuple(block.handle for block in producers)
+        if any(not isinstance(handle, DataHandle) or handle.storage != "memfd" for handle in handles):
+            raise RouteGenerationMemfdConsumerError("all blocks must expose memfd DataHandles")
+        handle_ids = tuple(handle.handle_id for handle in handles)
+        if len(handle_ids) != len(set(handle_ids)):
+            raise RouteGenerationMemfdConsumerError("memfd handle ids must be unique within one consumer lease")
+
+        manager.acquire_consumer(
+            route_id=route_id,
+            generation=generation,
+            consumer_id=consumer_id,
+        )
+        duplicated: list[MemfdDataBlock] = []
+        try:
+            for block in producers:
+                duplicated.append(block.duplicate())
+        except Exception:
+            for duplicate in duplicated:
+                duplicate.close()
+            manager.release_consumer(
+                route_id=route_id,
+                generation=generation,
+                consumer_id=consumer_id,
+            )
+            raise
+        return cls(
+            manager=manager,
+            route_id=route_id,
+            generation=generation,
+            consumer_id=consumer_id,
+            _blocks=tuple(duplicated),
+        )
+
+    @property
+    def blocks(self) -> tuple[MemfdDataBlock, ...]:
+        """Return this consumer's independently owned descriptor references."""
+        if self._released:
+            raise RouteGenerationMemfdConsumerError("consumer lease has been released")
+        return self._blocks
+
+    @property
+    def data_handles(self) -> tuple[DataHandle, ...]:
+        """Return compact metadata suitable for Event.data_handles."""
+        return tuple(block.handle for block in self.blocks)
+
+    @property
+    def closed(self) -> bool:
+        return self._released
+
+    def close(self) -> None:
+        """Close all duplicated FDs, then release the generation reference."""
+        if self._released:
+            return
+        close_errors: list[Exception] = []
+        for block in self._blocks:
+            try:
+                block.close()
+            except Exception as exc:
+                close_errors.append(exc)
+        if close_errors:
+            raise RouteGenerationMemfdConsumerError(
+                f"could not close every memfd descriptor ({len(close_errors)} failure(s)); "
+                "generation reference remains acquired"
+            ) from close_errors[0]
+        self.manager.release_consumer(
+            route_id=self.route_id,
+            generation=self.generation,
+            consumer_id=self.consumer_id,
+        )
+        self._released = True
+
+    def __enter__(self) -> "RouteGenerationMemfdConsumer":
+        if self._released:
+            raise RouteGenerationMemfdConsumerError("consumer lease has been released")
+        return self
+
+    def __exit__(self, exc_type, exc, tb) -> None:
+        self.close()
