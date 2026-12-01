@@ -87,6 +87,67 @@ def test_live_bridge_records_scheduler_events_without_projecting_them_as_cells(t
     assert event_record["source"] == "inference-adapter"
 
 
+
+def test_live_bridge_observes_correlated_request_and_reply_round_trip(tmp_path: Path) -> None:
+    journal_path = tmp_path / "cells.jsonl"
+
+    async def scenario() -> tuple[EventBusCellLensLiveBridge, object]:
+        event_bus = EventBus()
+        bridge = EventBusCellLensLiveBridge(event_bus, journal_path)
+        await bridge.start()
+        inbox = event_bus.subscribe_component("component:echo")
+
+        async def echo_once() -> None:
+            request = await asyncio.wait_for(inbox.get(), timeout=1.0)
+            try:
+                assert request.payload == {"kind": "ping", "probe": "cell-lens"}
+                await event_bus.reply(
+                    request,
+                    source="component:echo",
+                    payload={"kind": "pong", "received": "ping"},
+                )
+            finally:
+                inbox.task_done()
+
+        receiver = asyncio.create_task(echo_once())
+        response = await event_bus.request(
+            source="component:probe",
+            dest="component:echo",
+            payload={"kind": "ping", "probe": "cell-lens"},
+            timeout=1.0,
+        )
+        await receiver
+        await bridge.flush()
+        await bridge.stop()
+        event_bus.unsubscribe_component("component:echo")
+        return bridge, response
+
+    bridge, response = asyncio.run(scenario())
+
+    import json
+    transport_path = journal_path.with_name("cell-transport.jsonl")
+    records = [
+        json.loads(line)
+        for line in transport_path.read_text(encoding="utf-8").splitlines()
+    ]
+    assert response.payload == {"kind": "pong", "received": "ping"}
+    assert response.source == "component:echo"
+    assert response.dest == "component:probe"
+    assert len(records) == 2
+    request_record, reply_record = records
+    assert request_record["event_type"] == "CELL_MESSAGE"
+    assert request_record["source"] == "component:probe"
+    assert request_record["destination"] == "component:echo"
+    assert reply_record["event_type"] == "CELL_MESSAGE"
+    assert reply_record["source"] == "component:echo"
+    assert reply_record["destination"] == "component:probe"
+    assert request_record["correlation_id"]
+    assert reply_record["correlation_id"] == request_record["correlation_id"]
+    assert bridge.stats.observed_count == 2
+    assert bridge.stats.transport_written_count == 2
+    assert bridge.stats.dropped_count == 0
+    assert bridge.stats.ok
+
 def test_live_bridge_write_failure_never_propagates_to_event_producer(tmp_path: Path) -> None:
     journal_path = tmp_path / "journal-is-a-directory"
     journal_path.mkdir()
