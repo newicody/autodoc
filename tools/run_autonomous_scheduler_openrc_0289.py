@@ -96,8 +96,8 @@ async def _run(args: argparse.Namespace) -> int:
             _LOG.exception("Cell Lens passif non démarré: %s", exc)
             cell_lens = None
 
-    repository = os.environ.get("AUTODOC_EXCHANGE_GIT_REPOSITORY", "").strip()
-    branch = os.environ.get("AUTODOC_EXCHANGE_GIT_BRANCH", "").strip()
+    repository = os.environ.get("AUTODOC_EXCHANGE_GIT_REPOSITORY", "").strip() or "newicody/projects"
+    branch = os.environ.get("AUTODOC_EXCHANGE_GIT_BRANCH", "").strip() or "master"
     watcher = None
     receiver = None
     if repository and branch:
@@ -113,8 +113,27 @@ async def _run(args: argparse.Namespace) -> int:
             interval_seconds=float(
                 os.environ.get("AUTODOC_EXCHANGE_SCAN_INTERVAL_SECONDS", "30")
             ),
-            on_error=lambda exc: _LOG.error("%s: %s", type(exc).__name__, exc),
+            on_error=lambda exc: _LOG.exception(
+                "Échec de lecture/traitement GitHub (%s@%s): %s",
+                repository, branch, exc,
+            ),
+            on_scan=lambda receipt: (
+                _LOG.info(
+                    "Artefacts Git détectés: dépôt=%s branche=%s commit=%s chemins=%s candidats=%s distribués=%s",
+                    receipt["repository"], receipt["branch"], receipt["commit_sha"],
+                    receipt["tree_path_count"], receipt["candidate_count"],
+                    receipt["dispatched_count"],
+                )
+                if receipt["candidate_count"] or receipt["dispatched_count"]
+                else None
+            ),
         )
+
+    _LOG.info(
+        "Surveillance Git active: dépôt=%s branche=%s intervalle=%ss",
+        repository, branch,
+        os.environ.get("AUTODOC_EXCHANGE_SCAN_INTERVAL_SECONDS", "30"),
+    )
 
     # OpenRC lifecycle controls only the Scheduler process. Artifact intake is
     # a sibling application task composed here, not inside the lifecycle class.
@@ -156,6 +175,24 @@ async def _run(args: argparse.Namespace) -> int:
 
 
 def main() -> int:
+    log_path = Path(os.environ.get(
+        "AUTODOC_LOG_PATH",
+        str(Path(os.environ.get("AUTODOC_ROOT", str(ROOT))) / ".var" / "state" / "logs" / "autodoc.log"),
+    )).expanduser()
+    try:
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        logging.basicConfig(
+            level=logging.INFO,
+            format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+            handlers=[logging.FileHandler(log_path, encoding="utf-8"), logging.StreamHandler(sys.stderr)],
+        )
+    except OSError as exc:
+        logging.basicConfig(
+            level=logging.INFO,
+            format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+            stream=sys.stderr,
+        )
+        logging.getLogger(__name__).error("Journal de service indisponible %s: %s", log_path, exc)
     args = parse_args()
     try:
         return asyncio.run(_run(args))
