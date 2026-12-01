@@ -16,7 +16,7 @@ def test_bridge_reuses_observation_contract_and_has_no_control_path() -> None:
     source = BRIDGE.read_text(encoding="utf-8")
     for required in (
         "EventBusSubscriber",
-        "subscribe(None)",
+        "subscribe(EventType.CELL_MESSAGE)",
         "CellObservationEvent",
         "CellSnapshotJournalWriter",
         "asyncio.to_thread",
