@@ -16,6 +16,39 @@ Les laboratoires et spécialistes travaillent sous l'autorité du Scheduler.
 EventBus, PassiveSupervisor et les vues VisPy sont des mécanismes d'observation, sans autorité de commande.
 .IP \(bu 2
 GitHub Actions et ProjectV2 sont des surfaces externes de workflow et de consultation ; ils ne remplacent ni le Scheduler ni PostgreSQL.
+.SH SERVICE LINUX ET AUTHENTIFICATION GITHUB
+.SS Privilèges OpenRC
+Le script
+.B contrib/openrc/init.d/autodoc
+est lancé par OpenRC en root, mais démarre le processus Python avec
+.B start-stop-daemon --chuid eric:eric .
+Le Scheduler, les handlers, Cell Lens et le watcher Git s'exécutent donc sous
+l'identité non privilégiée
+.BR eric .
+Les paramètres locaux sont fournis dans
+.BR contrib/openrc/conf.d/autodoc ;
+ils sont à installer dans
+.BR /etc/conf.d/autodoc .
+Le script init.d est à installer dans
+.BR /etc/init.d/autodoc .
+Les chemins du checkout et du venv doivent correspondre à l'installation.
+.PP
+Le service transmet
+.B HOME=/home/eric
+et
+.B GH_CONFIG_DIR=/home/eric/.config/gh
+au processus. L'authentification est configurée une seule fois avec GitHub CLI
+sous l'identité eric ; aucun compte root ni token dans le dépôt n'est requis.
+Le répertoire gh doit rester privé à eric. Les secrets ne sont jamais placés
+dans le fichier conf.d versionné.
+.PP
+Les paramètres d'échange par défaut sont
+.B AUTODOC_EXCHANGE_GIT_REPOSITORY=newicody/projects ,
+.B AUTODOC_EXCHANGE_GIT_BRANCH=master
+et
+.BR AUTODOC_EXCHANGE_SCAN_INTERVAL_SECONDS=30 .
+Ils sont transmis au watcher Git par l'environnement du service.
+
 .SH ÉTAPE 01 : ENTRÉE GITHUB ET PREMIER ARTEFACT COPILOT
 .SS Composants
 .TP
