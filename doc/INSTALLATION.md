@@ -29,8 +29,29 @@ jamais enregistrés dans les fichiers versionnés, les graphes ou les artefacts
 de diagnostic.
 
 OpenRC ou le gestionnaire de services de l'OS contrôle la durée de vie des
-processus. Le Scheduler ne remplace pas l'init système et ne doit pas démarrer
-un second orchestrateur.
+processus. Pour l'installation OpenRC fournie, le script init.d est lancé par
+root, mais le processus applicatif est explicitement démarré avec
+`start-stop-daemon --chuid eric:eric`. Le serveur, le Scheduler, Cell Lens et
+le watcher Git ne fonctionnent donc pas avec les privilèges root.
+
+Les modèles sont fournis dans `contrib/openrc/init.d/autodoc` et
+`contrib/openrc/conf.d/autodoc`. Installer le premier sous
+`/etc/init.d/autodoc` et le second sous `/etc/conf.d/autodoc`, puis adapter
+`AUTODOC_ROOT`, `AUTODOC_PYTHON`, l'utilisateur et le groupe à l'installation.
+Le répertoire d'état et le répertoire d'exécution sont préparés avec
+l'appartenance de l'utilisateur du service.
+
+L'authentification GitHub CLI reste celle d'erc : exécuter `gh auth login`
+sous cet utilisateur. Le service transmet `HOME=/home/eric` et
+`GH_CONFIG_DIR=/home/eric/.config/gh` au processus après la réduction des
+privilèges. Il n'est pas nécessaire de configurer une seconde identité gh pour
+root ni de placer les identifiants dans `/root/.config`. Le répertoire de
+configuration doit être lisible uniquement par eric (mode 0700, fichiers
+sensibles 0600). Ne pas mettre de token dans le fichier versionné
+`/etc/conf.d/autodoc`.
+
+Le Scheduler ne remplace pas l'init système et ne doit pas démarrer un second
+orchestrateur.
 
 ## Bundle GitHub Projects
 
