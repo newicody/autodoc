@@ -177,7 +177,11 @@ def _transport_component_positions(
     participants = {
         endpoint
         for event in events
-        for endpoint in (event.source, event.destination)
+        for endpoint in (
+            event.source,
+            event.destination,
+            *event.component_refs,
+        )
         if endpoint and endpoint not in {"*", "all", "broadcast"}
     }
     for component in sorted(participants):
