@@ -184,7 +184,7 @@ class EventBusCellLensLiveBridge:
     async def start(self) -> None:
         if self._task is not None and not self._task.done():
             return
-        self._queue = self._event_bus.subscribe(None)
+        self._queue = self._event_bus.subscribe(EventType.CELL_MESSAGE)
         self._task = asyncio.create_task(
             self._consume(),
             name="missipy-eventbus-cell-lens-live-bridge",
@@ -199,7 +199,7 @@ class EventBusCellLensLiveBridge:
         if task is None:
             return
         if self._queue is not None:
-            self._event_bus.unsubscribe(self._queue, None)
+            self._event_bus.unsubscribe(self._queue, EventType.CELL_MESSAGE)
         await self.flush()
         task.cancel()
         with suppress(asyncio.CancelledError):
