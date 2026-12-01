@@ -396,7 +396,7 @@ class LoveQdrantLiveAnalysisProjection:
             observed_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
             component_id = "qdrant:live-analysis-projection"
             state = CellState(
-                cell_id="cell:qdrant:live-analysis-projection",
+                cell_id=f"cell:task:{projection_ref}",
                 component_id=component_id,
                 activity_type="persistence.vector-projection",
                 observed_at=observed_at,
