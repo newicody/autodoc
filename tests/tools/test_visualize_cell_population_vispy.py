@@ -220,3 +220,32 @@ def test_correlated_component_state_can_follow_its_own_broadcast_report() -> Non
     )
 
     assert _correlated_state_updates((report,), (point,)) == (point,)
+
+
+
+def test_virtual_process_component_links_are_separated_from_observed_relations() -> None:
+    process = CellRenderPoint(
+        cell_id="cell-process",
+        source_class="process",
+        lifecycle_state="observed",
+        x=0.1, y=0.2, z=0.0, size=9.0,
+        health_score=None, status="fresh", age=None, cost=None,
+        component_id="process:host:boot:123:9000",
+        process_ref="process:host:boot:123:9000",
+        interactions=(
+            {"kind": "virtual-process-component-binding", "target": "component:alpha"},
+        ),
+    )
+    component = CellRenderPoint(
+        cell_id="cell-alpha",
+        source_class="component",
+        lifecycle_state="observed",
+        x=0.8, y=0.9, z=0.0, size=8.0,
+        health_score=None, status="fresh", age=None, cost=None,
+        component_id="component:alpha",
+    )
+
+    assert _relationship_geometry((process, component)) == []
+    assert _relationship_geometry((process, component), virtual_only=True) == [
+        (0.1, 0.2), (0.8, 0.9),
+    ]
