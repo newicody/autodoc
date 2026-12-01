@@ -36,6 +36,11 @@ class CellRenderPoint:
     load: Mapping[str, object] = field(default_factory=dict)
     interactions: tuple[Mapping[str, object], ...] = ()
     observed_at: str = ""
+    host_ref: str = ""
+    process_ref: str = ""
+    resource_ref: str = ""
+    activity: Mapping[str, object] = field(default_factory=dict)
+    provenance: Mapping[str, object] = field(default_factory=dict)
 
     def to_json_dict(self) -> dict[str, object]:
         return {
@@ -46,6 +51,11 @@ class CellRenderPoint:
             "task_id": self.task_id,
             "cost": self.cost,
             "health_score": self.health_score,
+            "host_ref": self.host_ref,
+            "process_ref": self.process_ref,
+            "resource_ref": self.resource_ref,
+            "activity": dict(self.activity),
+            "provenance": dict(self.provenance),
             "interactions": [dict(item) for item in self.interactions],
             "lifecycle_state": self.lifecycle_state,
             "load": dict(self.load),
@@ -78,15 +88,14 @@ def project_cell_snapshot(
             snapshot.cell_id,
             snapshot.source_class or snapshot.component_id,
         )
-        known_loads = (
-            _optional_nonnegative_number(snapshot.load.get("active_jobs")),
-            _optional_nonnegative_number(snapshot.load.get("queue_depth")),
+        size = _size_from_observed_state(snapshot)
+        freshness_status = str(
+            snapshot.freshness.get("status", snapshot.freshness.get("state", "unknown"))
         )
-        visible_loads = tuple(value for value in known_loads if value is not None)
-        visible_load = sum(visible_loads) if visible_loads else None
-        size = _size_from_load(visible_load)
-        freshness_status = str(snapshot.freshness.get("status", "unknown"))
         age = _optional_nonnegative_number(snapshot.freshness.get("age_seconds"))
+        host_ref = str(snapshot.provenance.get("host_ref", ""))
+        process_ref = str(snapshot.provenance.get("process_ref", ""))
+        resource_ref = str(snapshot.provenance.get("resource_ref", ""))
         return CellRenderPoint(
             cell_id=snapshot.cell_id,
             source_class=snapshot.source_class or snapshot.component_id,
@@ -105,6 +114,11 @@ def project_cell_snapshot(
             load=dict(snapshot.load),
             interactions=tuple(dict(item) for item in snapshot.interactions),
             observed_at=snapshot.observed_at,
+            host_ref=host_ref,
+            process_ref=process_ref,
+            resource_ref=resource_ref,
+            activity=dict(snapshot.activity),
+            provenance=dict(snapshot.provenance),
         )
 
     current_health = health or estimate_cell_health(
@@ -132,6 +146,11 @@ def project_cell_snapshot(
         load=dict(snapshot.load),
         interactions=tuple(dict(item) for item in snapshot.interactions),
         observed_at=snapshot.observed_at,
+        activity=dict(snapshot.activity),
+        provenance=dict(snapshot.provenance),
+        host_ref=str(snapshot.provenance.get("host_ref", "")),
+        process_ref=str(snapshot.provenance.get("process_ref", "")),
+        resource_ref=str(snapshot.provenance.get("resource_ref", "")),
     )
 
 
