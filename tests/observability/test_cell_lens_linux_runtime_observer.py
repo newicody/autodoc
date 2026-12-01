@@ -105,6 +105,6 @@ def test_runtime_observer_publishes_initial_and_event_driven_host_cells(tmp_path
     assert observer.published_cell_count == 4
     assert hardware.collect_count == 2
     assert processes.collect_count == 2
-    assert len(records) == 4
-    assert {record["source_class"] for record in records} == {"hardware", "process"}
+    assert len(records) == 5
+    assert {record["source_class"] for record in records} == {"hardware", "process", "openvino"}
     assert observer.errors == ()
