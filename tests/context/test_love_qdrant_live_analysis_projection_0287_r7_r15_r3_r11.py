@@ -4,6 +4,10 @@ from types import SimpleNamespace
 
 import pytest
 
+from contracts.cell import CellState
+from contracts.event import EventType
+from kernel.event_bus import EventBus
+
 from context.context_revision_sql_authority_0287 import (
     CONTEXT_AUTHORITY_OBJECT_SCHEMA,
     CONTEXT_REVISION_MEMBERSHIP_SCHEMA,
@@ -211,3 +215,38 @@ def test_inactive_revision_membership_fails_before_embedding() -> None:
         _project(adapter, revision=_revision(state="invalidated"))
     assert pipeline.texts == []
     assert writer.calls == []
+
+
+def test_projection_publishes_qdrant_activity_on_injected_event_bus() -> None:
+    async def scenario():
+        bus = EventBus()
+        queue = bus.subscribe(EventType.CELL_MESSAGE)
+        adapter = LoveQdrantLiveAnalysisProjection(
+            pipeline=_Pipeline(),
+            writer=_Writer(),
+            receipt_factory=_Receipt,
+            event_bus=bus,
+        )
+        receipt = await adapter.project(
+            _object(),
+            revision=_revision(),
+            branch_ref="branch:main",
+            project_ref="project:autodoc",
+            conversation_ref="conversation:love-test",
+            specialist_ref="specialist:love-concept-affect",
+            laboratory_ref="laboratory:love-studies",
+            security_scope="security-scope:project",
+        )
+        events = (queue.get_nowait(), queue.get_nowait())
+        queue.task_done()
+        queue.task_done()
+        return receipt, events, adapter
+
+    receipt, events, adapter = asyncio.run(scenario())
+    assert receipt.qdrant_write_performed is True
+    assert [event.payload.activity["status"] for event in events] == ["running", "completed"]
+    assert all(isinstance(event.payload, CellState) for event in events)
+    assert all(event.source == "qdrant:live-analysis-projection" for event in events)
+    assert events[-1].payload.activity["cell_lens"]["zone_id"] == "vector-projection"
+    assert events[-1].payload.activity["sparse_term_count"] > 0
+    assert adapter._observation_errors == []
