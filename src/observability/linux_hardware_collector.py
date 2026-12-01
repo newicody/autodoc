@@ -173,10 +173,15 @@ class LinuxHardwareCollector:
                 load={metric["metric"]: {"value": metric["value"], "unit": metric["unit"]}
                       for metric in metrics},
                 capabilities=("hardware.cpu_observation", "hardware.memory_observation"),
+                interactions=(
+                    {"kind": "host-resource-association", "target": str(cell["host_ref"])},
+                    {"kind": "hardware-source", "target": self.SOURCE_REF},
+                ),
                 freshness={"state": cell["freshness"], "observed_at": observed_at},
                 provenance={
                     "source_ref": self.SOURCE_REF,
                     "host_ref": self.host_ref,
+                    "resource_ref": str(cell["resource_ref"]),
                     "sample_id": sample["sample_id"],
                     "scheduler_capacity_inferred": False,
                     "scheduler_snapshot": scheduler,
