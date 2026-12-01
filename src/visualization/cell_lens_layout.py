@@ -135,10 +135,14 @@ def cluster_cell_points(
     clusters: list[CellCluster] = []
     for key in sorted(buckets):
         label, family, zone_id, zone_label = metadata[key]
-        angle, radial = _unit_hash(key)
-        center_radius = 2.4 + radial * 1.6
-        center_x = math.cos(angle) * center_radius
-        center_y = math.sin(angle) * center_radius
+        zone_angle, zone_radial = _unit_hash(zone_id)
+        zone_distance = 7.0 + zone_radial * 2.0
+        zone_x = math.cos(zone_angle) * zone_distance
+        zone_y = math.sin(zone_angle) * zone_distance
+        local_angle, local_radial = _unit_hash(key)
+        local_distance = 0.8 + local_radial * 1.8
+        center_x = zone_x + math.cos(local_angle) * local_distance
+        center_y = zone_y + math.sin(local_angle) * local_distance
         members = sorted(buckets[key], key=lambda item: item.cell_id)
         radius = min(0.52, max(0.16, 0.075 * math.sqrt(len(members))))
         positioned: list[CellRenderPoint] = []
