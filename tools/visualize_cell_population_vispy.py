@@ -81,8 +81,6 @@ def _correlated_state_updates(
     points: tuple[CellRenderPoint, ...],
 ) -> tuple[CellRenderPoint, ...]:
     """Return exact task-correlation matches observed after publication."""
-    from datetime import timezone
-
     sent_by_target: dict[tuple[str, str], datetime] = {}
     for event in events:
         if not event.correlation_id:
