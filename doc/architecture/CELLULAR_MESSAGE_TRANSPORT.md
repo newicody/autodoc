@@ -92,25 +92,6 @@ after the cellular message path is established.
   of the existing EventBus.
 
 
-## Process-local memfd attachment for cellular messages
-
-`runtime.cell_message_memfd.CellMessageMemfdConsumer` is the receiving-side
-primitive for a local `CELL_MESSAGE` carrying `Event.data_handles`. The
-receiver supplies the corresponding producer-side `MemfdDataBlock` objects
-from the existing in-process composition. The adapter verifies that the
-complete set of handles matches exactly, duplicates each FD, and returns
-independently owned consumer references. Closing the consumer closes only
-those duplicates; it does not close the producer's descriptors.
-
-This is deliberately not a URI reopen mechanism or a data-block registry.
-A `DataHandle` alone cannot recover a memfd descriptor. The current EventBus
-still queues only the Event and its compact references: it does not yet carry
-the actual block objects to the receiving component. The producer-to-receiver
-handoff of those local objects, including broadcast fan-out and the point at
-which the producer may release its original FD, remains the next integration
-step. No inter-process FD transfer is implemented.
-
-
 ### EventBus handoff of process-local memfd blocks
 
 For a local data-bearing cellular publication, the producer may call
