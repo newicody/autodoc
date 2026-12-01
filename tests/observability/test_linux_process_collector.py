@@ -44,6 +44,8 @@ def test_process_collector_uses_stable_pid_starttime_identity_and_read_only_metr
     assert second.load["memory.vms_bytes"] == 8 * 1024 * 1024
     assert second.load["thread_count"] == 3
     assert second.provenance["host_ref"] == "host:bareaux"
+    assert second.interactions[0]["target"] == "resource:bareaux:cpu"
+    assert second.interactions[1]["target"] == "resource:bareaux:memory"
 
 
 def test_process_component_binding_requires_exact_process_reference(tmp_path: Path) -> None:
