@@ -159,7 +159,7 @@ class Scheduler(SchedulerContract):
                 "dispatch_error_count": self._dispatch_error_count,
                 "cell_lens": {
                     "component_name": "Scheduler canonique",
-                    },
+                },
             },
             load={
                 "queue_depth": self.queue.qsize(),
