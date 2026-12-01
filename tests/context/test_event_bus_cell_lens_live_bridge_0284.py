@@ -253,6 +253,7 @@ def test_live_bridge_preserves_rich_component_cell_state(tmp_path: Path) -> None
     assert payload["freshness"]["status"] == "fresh"
     assert payload["provenance"]["sequence"] == 8
     assert bridge.stats.written_count == 1
+    assert bridge.stats.transport_written_count == 0
     assert bridge.stats.dropped_count == 0
 
 
