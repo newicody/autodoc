@@ -239,6 +239,21 @@ class EventBusCellLensLiveBridge:
                                 timestamp_ns=int(event.timestamp_ns),
                                 correlation_id=str(event.correlation_id or ""),
                                 event_type=event.type.name,
+                                observation_kind=(
+                                    str(_metadata(event).get("source_class", ""))
+                                    if event.type is EventType.OPERATIONAL_REPORT else ""
+                                ),
+                                stage=_text(_metadata(event), "stage"),
+                                repository=_text(_metadata(event), "repository"),
+                                issue_number=(
+                                    int(_metadata(event)["issue_number"])
+                                    if str(_metadata(event).get("issue_number", "")).isdigit() else None
+                                ),
+                                cycle_ordinal=(
+                                    int(_metadata(event)["cycle_ordinal"])
+                                    if str(_metadata(event).get("cycle_ordinal", "")).isdigit() else None
+                                ),
+                                artifact_ref=_text(_metadata(event), "artifact_ref"),
                                 data_handle_ids=tuple(handle.handle_id for handle in handles),
                                 data_handle_count=len(handles),
                                 data_bytes=data_bytes,
