@@ -219,22 +219,26 @@ def run_vispy_viewer(
         anchor_y="top",
         parent=view.scene,
     )
+    # VisPy computes scene bounds from every Line visual. Empty vertex arrays
+    # make that bounds calculation fail, so keep an invisible zero-length
+    # segment whenever a layer has no geometry.
+    _empty_line = np.zeros((2, 2), dtype=np.float32)
     links = scene.visuals.Line(
-        pos=np.empty((0, 2), dtype=np.float32),
+        pos=_empty_line,
         connect="segments",
         color=(0.25, 0.65, 0.95, 0.18),
         width=1.2,
         parent=view.scene,
     )
     relations = scene.visuals.Line(
-        pos=np.empty((0, 2), dtype=np.float32),
+        pos=_empty_line,
         connect="segments",
         color=(1.0, 0.65, 0.20, 0.42),
         width=1.4,
         parent=view.scene,
     )
     cluster_rings = scene.visuals.Line(
-        pos=np.empty((0, 2), dtype=np.float32),
+        pos=_empty_line,
         connect="segments",
         color=(0.50, 0.68, 0.82, 0.24),
         width=1.0,
@@ -244,6 +248,12 @@ def run_vispy_viewer(
     particles = scene.visuals.Markers(parent=view.scene)
     incidence_markers = scene.visuals.Markers(parent=view.scene, symbol="ring")
     cluster_labels: dict[str, Any] = {}
+
+    def _set_line_geometry(visual: Any, positions: Any) -> None:
+        array = np.asarray(positions, dtype=np.float32)
+        if array.size == 0:
+            array = _empty_line
+        visual.set_data(pos=array)
 
     def current_points() -> tuple[CellRenderPoint, ...]:
         projected = project_cell_snapshots(latest.values(), latest_only=False)
@@ -338,7 +348,7 @@ def run_vispy_viewer(
 
         ring_positions = _ring_geometry(clusters)
         ring_array = np.asarray(ring_positions, dtype=np.float32) if ring_positions else np.empty((0, 2), dtype=np.float32)
-        cluster_rings.set_data(pos=ring_array)
+        _set_line_geometry(cluster_rings, ring_array)
 
         for cluster in clusters:
             color = FAMILY_COLORS.get(cluster.family, FAMILY_COLORS["component"])
@@ -364,10 +374,10 @@ def run_vispy_viewer(
 
         segments, _ = _transport_geometry(tuple(transport_events[-300:]), points)
         line_positions = np.asarray(segments, dtype=np.float32) if segments else np.empty((0, 2), dtype=np.float32)
-        links.set_data(pos=line_positions)
+        _set_line_geometry(links, line_positions)
         relation_positions = _relationship_geometry(points)
         relation_array = np.asarray(relation_positions, dtype=np.float32) if relation_positions else np.empty((0, 2), dtype=np.float32)
-        relations.set_data(pos=relation_array)
+        _set_line_geometry(relations, relation_array)
 
         detail_lines = [
             "GROUPES  /  cellules par composant ou hôte",
