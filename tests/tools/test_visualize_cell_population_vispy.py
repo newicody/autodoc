@@ -166,8 +166,8 @@ def test_relationship_geometry_uses_only_explicit_visible_references() -> None:
         status="fresh",
         age=None,
         cost=None,
-        component_id="resource:host-cpu",
-        resource_ref="resource:host-cpu",
+        component_id="resource:bareaux:cpu",
+        resource_ref="resource:bareaux:cpu",
     )
     component = CellRenderPoint(
         cell_id="cell-openvino",
