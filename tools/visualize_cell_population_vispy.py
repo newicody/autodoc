@@ -152,54 +152,43 @@ def _relationship_geometry(
     *,
     virtual_only: bool = False,
 ) -> list[tuple[float, float]]:
-    """Draw only explicit observed references between visible cells."""
+    """Draw explicit cell-to-cell or cell-to-component references."""
     positions: dict[str, tuple[float, float]] = {}
     component_positions: dict[str, list[tuple[float, float]]] = {}
     for point in points:
         position = (point.x, point.y)
         if point.component_id:
             component_positions.setdefault(point.component_id, []).append(position)
-            # Cell producers may expose either their raw registry key or its
-            # typed component reference. Both aliases identify the same cell.
-            typed_ref = (
-                point.component_id
-                if point.component_id.startswith("component:")
-                else f"component:{point.component_id}"
-            )
+            typed_ref = point.component_id if point.component_id.startswith('component:') else 'component:' + point.component_id
             positions[typed_ref] = position
             positions[point.component_id] = position
         for reference in (point.cell_id, point.process_ref, point.resource_ref):
             if reference:
                 positions[reference] = position
     for component, values in component_positions.items():
-        positions[component] = (
-            sum(position[0] for position in values) / len(values),
-            sum(position[1] for position in values) / len(values),
-        )
-
+        center = (sum(p[0] for p in values) / len(values), sum(p[1] for p in values) / len(values))
+        positions[component] = center
+        if not component.startswith('component:'):
+            positions['component:' + component] = center
     segments: list[tuple[float, float]] = []
     seen: set[tuple[str, str]] = set()
     for point in points:
-        source_ref = point.component_id or point.cell_id
-        source = positions.get(source_ref)
-        if source is None:
-            continue
+        source = (point.x, point.y)
         for interaction in point.interactions:
-            is_virtual = interaction.get("kind") == "virtual-process-component-binding"
+            is_virtual = interaction.get('kind') == 'virtual-process-component-binding'
             if virtual_only != is_virtual:
                 continue
-            target_ref = interaction.get("target")
+            target_ref = interaction.get('target')
             if not isinstance(target_ref, str) or target_ref not in positions:
                 continue
-            if target_ref == source_ref:
+            if target_ref in {point.cell_id, point.component_id}:
                 continue
-            edge = tuple(sorted((source_ref, target_ref)))
+            edge = (point.cell_id, target_ref)
             if edge in seen:
                 continue
             seen.add(edge)
             segments.extend((source, positions[target_ref]))
     return segments
-
 
 def _correlated_state_updates(
     events: tuple[CellTransportEvent, ...],
