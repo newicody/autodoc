@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import socket
 import time
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 
 from contracts.cell import CellState
 from contracts.event import Event, EventType
@@ -27,11 +27,23 @@ class LinuxProcessCollector:
         proc_root: Path = Path("/proc"),
         *,
         component_bindings: Mapping[str, str] | None = None,
+        component_refs_by_pid: Mapping[int, Sequence[str]] | None = None,
         clock=None,
         monotonic_ns=None,
     ) -> None:
         self.proc_root = Path(proc_root)
         self.component_bindings = dict(component_bindings or {})
+        self.component_refs_by_pid = {
+            int(pid): tuple(dict.fromkeys(refs))
+            for pid, refs in (component_refs_by_pid or {}).items()
+        }
+        if any(isinstance(pid, bool) or pid <= 0 for pid in self.component_refs_by_pid):
+            raise ValueError("component_refs_by_pid keys must be positive PIDs")
+        if any(
+            not isinstance(ref, str) or not (ref.startswith("component:") or ref.startswith("scheduler:"))
+            for refs in self.component_refs_by_pid.values() for ref in refs
+        ):
+            raise ValueError("component_refs_by_pid values must be typed component or scheduler refs")
         if any(
             not isinstance(process_ref, str)
             or not process_ref.startswith("process:")
@@ -80,6 +92,8 @@ class LinuxProcessCollector:
         for entry in self.proc_root.iterdir():
             if not entry.name.isdigit() or not entry.is_dir():
                 continue
+            if self.component_refs_by_pid and int(entry.name) not in self.component_refs_by_pid:
+                continue
             try:
                 parsed = self._read_process(entry)
             except (OSError, ValueError, IndexError):
@@ -113,14 +127,17 @@ class LinuxProcessCollector:
                 "thread_count": parsed["thread_count"],
             }
             binding = self.component_bindings.get(process_ref)
+            component_refs = self.component_refs_by_pid.get(pid, ())
+            if binding and binding not in component_refs:
+                component_refs = (*component_refs, binding)
             host_slug = self._host_ref.removeprefix("host:")
             interactions = [
                 {"kind": "host-resource-association", "target": f"resource:{host_slug}:cpu"},
                 {"kind": "host-resource-association", "target": f"resource:{host_slug}:memory"},
             ]
-            if binding:
+            for component_ref in component_refs:
                 interactions.append(
-                    {"kind": "explicit-component-process-binding", "target": binding}
+                    {"kind": "virtual-process-component-binding", "target": component_ref}
                 )
             states.append(
                 CellState(
@@ -147,7 +164,9 @@ class LinuxProcessCollector:
                         "boot_id": self._boot_id,
                         "process_ref": process_ref,
                         "component_binding": binding,
-                        "binding_is_explicit": bool(binding),
+                        "component_refs": list(component_refs),
+                        "binding_is_explicit": bool(binding or component_refs),
+                        "process_scope": "scheduler_runtime_allowlist" if self.component_refs_by_pid else "all_processes",
                         "cpu_ticks_per_second": self._ticks_per_second,
                     },
                     source_class="process",
