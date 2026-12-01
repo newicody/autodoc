@@ -636,7 +636,7 @@ def run_vispy_viewer(
         relation_positions = _relationship_geometry(points)
         virtual_positions = _relationship_geometry(points, virtual_only=True)
         git_events = tuple(
-            message for message in visible_transport_events
+            message for message in transport_events
             if message.observation_kind == "git_exchange" and message.stage
         )
         git_component_positions = _transport_component_positions(git_events, points)
@@ -707,6 +707,7 @@ def run_vispy_viewer(
         communication_counts = Counter(
             (message.source, message.destination, message.event_type)
             for message in visible_transport_events
+            if message.observation_kind != "git_exchange"
         )
         participant_count = len({
             endpoint
