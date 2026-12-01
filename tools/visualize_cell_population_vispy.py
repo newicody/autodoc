@@ -248,6 +248,14 @@ def run_vispy_viewer(
     particles = scene.visuals.Markers(parent=view.scene)
     incidence_markers = scene.visuals.Markers(parent=view.scene, symbol="ring")
     cluster_labels: dict[str, Any] = {}
+    zone_labels: dict[str, Any] = {}
+    zone_frames = scene.visuals.Line(
+        pos=_empty_line,
+        connect="segments",
+        color=(0.35, 0.55, 0.72, 0.38),
+        width=2.0,
+        parent=view.scene,
+    )
     _empty_marker_pos = np.zeros((1, 2), dtype=np.float32)
 
     def _set_marker_geometry(
@@ -301,6 +309,28 @@ def run_vispy_viewer(
         return FAMILY_COLORS.get(family, FAMILY_COLORS.get(
             "inference" if "inference" in point.activity_type else "component"
         ))
+
+    def _zone_geometry(
+        clusters: tuple[CellCluster, ...],
+    ) -> tuple[list[tuple[float, float]], dict[str, tuple[float, float]], dict[str, str]]:
+        grouped: dict[str, list[CellCluster]] = {}
+        labels: dict[str, str] = {}
+        for cluster in clusters:
+            grouped.setdefault(cluster.zone_id, []).append(cluster)
+            labels[cluster.zone_id] = cluster.zone_label
+        segments: list[tuple[float, float]] = []
+        anchors: dict[str, tuple[float, float]] = {}
+        for zone_id, members in grouped.items():
+            pad = 1.0
+            x_min = min(item.center_x - item.radius for item in members) - pad
+            x_max = max(item.center_x + item.radius for item in members) + pad
+            y_min = min(item.center_y - item.radius for item in members) - pad
+            y_max = max(item.center_y + item.radius for item in members) + pad
+            corners = ((x_min, y_min), (x_max, y_min), (x_max, y_max), (x_min, y_max))
+            for index in range(4):
+                segments.extend((corners[index], corners[(index + 1) % 4]))
+            anchors[zone_id] = (x_min, y_max + 0.55)
+        return segments, anchors, labels
 
     def _ring_geometry(clusters: tuple[CellCluster, ...]) -> list[tuple[float, float]]:
         result: list[tuple[float, float]] = []
@@ -381,6 +411,26 @@ def run_vispy_viewer(
         ring_array = np.asarray(ring_positions, dtype=np.float32) if ring_positions else np.empty((0, 2), dtype=np.float32)
         _set_line_geometry(cluster_rings, ring_array)
 
+        zone_segments, zone_anchors, zone_names = _zone_geometry(clusters)
+        zone_array = np.asarray(zone_segments, dtype=np.float32) if zone_segments else np.empty((0, 2), dtype=np.float32)
+        _set_line_geometry(zone_frames, zone_array)
+        for zone_id, anchor in zone_anchors.items():
+            label = f"{zone_names[zone_id]}  /  {sum(item.cell_count for item in clusters if item.zone_id == zone_id)} cellules"
+            visual = zone_labels.get(zone_id)
+            if visual is None:
+                visual = scene.visuals.Text(
+                    label, pos=anchor, color=(0.60, 0.78, 0.92, 0.95),
+                    font_size=12, bold=True, anchor_x="left", anchor_y="bottom",
+                    parent=view.scene,
+                )
+                zone_labels[zone_id] = visual
+            else:
+                visual.text = label
+                visual.pos = anchor
+        for zone_id in tuple(zone_labels):
+            if zone_id not in zone_anchors:
+                zone_labels.pop(zone_id).parent = None
+
         for cluster in clusters:
             color = FAMILY_COLORS.get(cluster.family, FAMILY_COLORS["component"])
             label = (
@@ -410,7 +460,11 @@ def run_vispy_viewer(
         relation_array = np.asarray(relation_positions, dtype=np.float32) if relation_positions else np.empty((0, 2), dtype=np.float32)
         _set_line_geometry(relations, relation_array)
 
+        zone_counts: dict[str, int] = {}
+        for cluster in clusters:
+            zone_counts[cluster.zone_label] = zone_counts.get(cluster.zone_label, 0) + cluster.cell_count
         detail_lines = [
+            "ZONES  /  " + "  |  ".join(f"{name}: {count}" for name, count in sorted(zone_counts.items())),
             "GROUPES  /  cellules par composant ou hôte",
         ]
         for cluster in sorted(clusters, key=lambda item: (-item.cell_count, item.label))[:10]:
@@ -432,6 +486,9 @@ def run_vispy_viewer(
         if points:
             xs = [point.x for point in points]
             ys = [point.y for point in points]
+            zone_points = [coord for segment in zone_segments for coord in segment]
+            xs.extend(coord[0] for coord in zone_points)
+            ys.extend(coord[1] for coord in zone_points)
             margin = 1.15
             x_min, x_max = min(xs) - margin, max(xs) + margin
             y_min, y_max = min(ys) - margin, max(ys) + margin
