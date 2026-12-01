@@ -11,7 +11,7 @@ CELL_TRANSPORT_EVENT_SCHEMA = "missipy.cell_transport_event.v1"
 
 @dataclass(frozen=True, slots=True)
 class CellTransportEvent:
-    """Metadata-only observation of one cellular message for temporal views."""
+    """Metadata-only observation of one EventBus event for temporal views."""
 
     event_id: str
     source: str
@@ -28,7 +28,7 @@ class CellTransportEvent:
     def __post_init__(self) -> None:
         if self.schema != CELL_TRANSPORT_EVENT_SCHEMA:
             raise ValueError(f"unsupported schema: {self.schema!r}")
-        for name in ("event_id", "source", "destination", "observed_at"):
+        for name in ("event_id", "source", "destination", "observed_at", "event_type"):
             value = getattr(self, name)
             if not isinstance(value, str) or not value.strip():
                 raise ValueError(f"{name} must be a non-empty string")
