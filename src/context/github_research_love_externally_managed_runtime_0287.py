@@ -364,6 +364,8 @@ class GitHubResearchLoveExternallyManagedRuntime:
         self, inserted: int, error_type: str
     ) -> None:
         """Expose the actual PostgreSQL observation-store outcome, not SQL authority decisions."""
+        if inserted <= 0 and not error_type:
+            return
         event_bus = getattr(self.scheduler, "event_bus", None)
         publish = getattr(event_bus, "publish", None)
         if not callable(publish):
