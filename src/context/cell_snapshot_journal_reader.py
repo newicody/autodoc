@@ -185,7 +185,7 @@ def tail_cell_snapshot_jsonl(
     if max_lines is not None and max_lines < 0:
         raise ValueError("max_lines must be >= 0")
 
-    snapshots: list[CellSnapshot] = []
+    snapshots: list[CellRecord] = []
     errors: list[str] = []
     attempted = 0
     dropped = 0
@@ -216,7 +216,7 @@ def tail_cell_snapshot_jsonl(
 
                 attempted += 1
                 try:
-                    snapshots.append(CellSnapshot.from_json_line(stripped))
+                    snapshots.append(_record_from_json_line(stripped))
                 except Exception as exc:
                     dropped += 1
                     message = f"offset {line_start}: {type(exc).__name__}: {exc}"
