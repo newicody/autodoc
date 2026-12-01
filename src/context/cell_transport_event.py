@@ -1,0 +1,120 @@
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+
+CELL_TRANSPORT_EVENT_SCHEMA = "missipy.cell_transport_event.v1"
+
+
+@dataclass(frozen=True, slots=True)
+class CellTransportEvent:
+    """Metadata-only observation of one cellular message for temporal views."""
+
+    event_id: str
+    source: str
+    destination: str
+    observed_at: str
+    timestamp_ns: int
+    correlation_id: str = ""
+    data_handle_ids: tuple[str, ...] = ()
+    data_handle_count: int = 0
+    data_bytes: int | None = None
+    schema: str = CELL_TRANSPORT_EVENT_SCHEMA
+
+    def __post_init__(self) -> None:
+        if self.schema != CELL_TRANSPORT_EVENT_SCHEMA:
+            raise ValueError(f"unsupported schema: {self.schema!r}")
+        for name in ("event_id", "source", "destination", "observed_at"):
+            value = getattr(self, name)
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"{name} must be a non-empty string")
+        if isinstance(self.timestamp_ns, bool) or self.timestamp_ns < 0:
+            raise ValueError("timestamp_ns must be >= 0")
+        if self.data_handle_count != len(self.data_handle_ids):
+            raise ValueError("data_handle_count must match data_handle_ids")
+        if self.data_bytes is not None and (
+            isinstance(self.data_bytes, bool) or self.data_bytes < 0
+        ):
+            raise ValueError("data_bytes must be >= 0 when present")
+
+    def to_json_dict(self) -> dict[str, Any]:
+        return {
+            "correlation_id": self.correlation_id,
+            "data_bytes": self.data_bytes,
+            "data_handle_count": self.data_handle_count,
+            "data_handle_ids": list(self.data_handle_ids),
+            "destination": self.destination,
+            "event_id": self.event_id,
+            "observed_at": self.observed_at,
+            "schema": self.schema,
+            "source": self.source,
+            "timestamp_ns": self.timestamp_ns,
+        }
+
+    def to_json_line(self) -> str:
+        return json.dumps(self.to_json_dict(), ensure_ascii=False, sort_keys=True) + "\n"
+
+    @classmethod
+    def from_mapping(cls, value: dict[str, Any]) -> "CellTransportEvent":
+        return cls(
+            event_id=str(value["event_id"]),
+            source=str(value["source"]),
+            destination=str(value["destination"]),
+            observed_at=str(value["observed_at"]),
+            timestamp_ns=int(value["timestamp_ns"]),
+            correlation_id=str(value.get("correlation_id", "")),
+            data_handle_ids=tuple(str(item) for item in value.get("data_handle_ids", ())),
+            data_handle_count=int(value.get("data_handle_count", 0)),
+            data_bytes=(
+                None if value.get("data_bytes") is None else int(value["data_bytes"])
+            ),
+            schema=str(value.get("schema", "")),
+        )
+
+    @classmethod
+    def from_json_line(cls, line: str) -> "CellTransportEvent":
+        value = json.loads(line)
+        if not isinstance(value, dict):
+            raise ValueError("transport journal line must contain an object")
+        return cls.from_mapping(value)
+
+
+@dataclass(frozen=True, slots=True)
+class CellTransportJournalRead:
+    events: tuple[CellTransportEvent, ...]
+    next_offset: int
+
+
+@dataclass(frozen=True, slots=True)
+class CellTransportJournalWriter:
+    path: Path
+
+    def append(self, event: CellTransportEvent) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with self.path.open("a", encoding="utf-8") as handle:
+            handle.write(event.to_json_line())
+
+
+def read_cell_transport_jsonl(
+    path: Path, *, offset: int = 0, max_lines: int = 2048
+) -> CellTransportJournalRead:
+    if offset < 0 or max_lines < 1:
+        raise ValueError("offset must be >= 0 and max_lines must be >= 1")
+    if not path.exists():
+        return CellTransportJournalRead((), offset)
+    events: list[CellTransportEvent] = []
+    with path.open("r", encoding="utf-8") as handle:
+        handle.seek(offset)
+        while len(events) < max_lines:
+            line = handle.readline()
+            if not line:
+                break
+            if not line.endswith("\n"):
+                handle.seek(offset + sum(len(item.encode("utf-8")) for item in []))
+                break
+            events.append(CellTransportEvent.from_json_line(line))
+        next_offset = handle.tell()
+    return CellTransportJournalRead(tuple(events), next_offset)
