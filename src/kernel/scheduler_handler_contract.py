@@ -161,6 +161,7 @@ class HandlerDescriptor:
     ) -> HandlerLifecycleNotice:
         values = dict(attributes or {})
         values.setdefault("handler_ref", self.handler_ref)
+        values.setdefault("handler_title", self.information.title)
         values.setdefault("capability_ref", self.capability_ref)
         return HandlerLifecycleNotice(
             handler_ref=self.handler_ref,
