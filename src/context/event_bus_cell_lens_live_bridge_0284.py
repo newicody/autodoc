@@ -227,7 +227,19 @@ class EventBusCellLensLiveBridge:
                 # source/destination. Subscribe to the complete EventBus stream
                 # so these dispatches are visible too, not only CELL_MESSAGE.
                 # Host/process snapshots remain cell publications, not traffic.
-                if not event.source.startswith(("process:", "resource:")):
+                payload = event.payload
+                is_cell_state_publication = (
+                    event.type is EventType.CELL_MESSAGE
+                    and (
+                        isinstance(payload, CellState)
+                        or (
+                            isinstance(payload, Mapping)
+                            and payload.get("schema") == "missipy.cell_state.v1"
+                        )
+                    )
+                )
+                # CellState is component data, not a transport edge.
+                if not is_cell_state_publication:
                     try:
                         await asyncio.to_thread(
                             self._transport_writer.append,
