@@ -57,3 +57,24 @@ def test_cell_state_records_are_available_through_live_tail(tmp_path: Path) -> N
     assert len(result.snapshots) == 1
     assert isinstance(result.snapshots[0], CellState)
     assert result.snapshots[0].component_id == "component:worker"
+
+
+
+def test_missing_load_and_freshness_remain_unknown(tmp_path: Path) -> None:
+    state = CellState(
+        cell_id="cell:unknown:1",
+        component_id="component:unknown",
+        activity_type="idle",
+        observed_at="2026-12-01T04:12:00Z",
+        activity={},
+        load={},
+        freshness={},
+    )
+    CellSnapshotJournalWriter(tmp_path / "unknown.jsonl").append(state)
+    result = read_cell_snapshot_jsonl(tmp_path / "unknown.jsonl")
+    point = project_cell_snapshots(result.snapshots)[0]
+
+    assert point.age is None
+    assert point.health_score is None
+    assert point.status == "unknown"
+    assert point.size == 6.0
