@@ -58,7 +58,7 @@ autodoc_pid_is_running() {
     case "$pid" in *[!0-9]*) return 1 ;; esac
     [ -r "/proc/${pid}/cmdline" ] || return 1
     [ "$(ps -o user= -p "$pid" 2>/dev/null | tr -d ' ')" = "${AUTODOC_USER}" ] || return 1
-    [ "$(tr '\\000' '\\n' < "/proc/${pid}/cmdline" | sed -n '2p')" = "$script" ]
+    [ "$(tr '\000' '\n' < "/proc/${pid}/cmdline" | sed -n '2p')" = "$script" ]
 }
 
 start() {
