@@ -120,3 +120,10 @@ This is process-local descriptor sharing only. It does not cross an OS process
 boundary, and it does not yet provide crash recovery for a component that
 vanishes without unsubscribing or closing its own descriptor. The composition
 must call the explicit cleanup path when retiring components.
+
+
+Both `EventBus.request()` and `EventBus.reply()` accept the same optional
+`data_blocks` argument, so request and response messages use the identical
+per-recipient attachment and cleanup rules. The requester and responder must
+have registered component inboxes if they need to attach the corresponding
+data-bearing message.
