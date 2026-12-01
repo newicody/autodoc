@@ -173,3 +173,48 @@ message destination and the cell's component identity, plus a later
 component-observed timestamp. The highlight means temporally correlated state
 change, not proof that the message alone caused that change. Without all
 matching evidence, the viewer shows transport without an incidence claim.
+
+
+## Hardware, process and inference cells
+
+The existing Linux hardware collector now publishes stable component identities
+for the host CPU and memory resources. Its cell IDs remain stable across
+samples; each state carries the host/resource references, physical metrics,
+source provenance and an explicitly unknown Scheduler snapshot unless the
+Scheduler itself supplied one. Physical utilization is never converted into
+logical Scheduler capacity.
+
+A read-only Linux process collector emits one `CellState` per observed
+process. Its identity combines host, PID and Linux process start ticks, so PID
+reuse does not merge unrelated process lifetimes. CPU utilization is unknown
+until two valid samples exist; RSS, virtual size and thread count are reported
+when procfs exposes them. The collector does not signal, stop, reprioritize or
+otherwise control a process. It is a one-shot observation/publisher; callers
+decide when an observation is requested.
+
+Process-to-component association is emitted only when an exact process
+reference is explicitly bound to a component. Process-to-host CPU/memory
+resource references are visible associations, not per-process hardware
+attribution. Aggregate host CPU and memory metrics must not be presented as
+the measured utilization of an individual process.
+
+Cell Lens projects hardware, process and logical component cells as distinct
+source classes. Marker size is a category-specific visual index derived from
+the producer's explicit metrics; sizes across categories are not a common
+physical unit and must not be summed. Process and hardware cells are linked
+only through their explicit resource/component references. Host references
+are retained for grouping and inspection, not interpreted as physical
+topology.
+
+The generic inference handler publishes its own compact component
+`CellState` after an inference result, including model/backend identity,
+dimension and workload counters. It deliberately omits prompt text, raw
+tensors and embedding vectors. An E5 model is labelled as an embedding cell
+when the request model identifies the E5 model. This covers inference
+requests routed through that handler; the separate async hybrid-retrieval
+embedder remains an injected pure adapter and is not instrumented by this
+handler.
+
+These observations use the existing EventBus and `CELL_MESSAGE` contract.
+They add no manager, process supervisor, queue, parallel bus or orchestration
+authority. VisPy remains a read-only projection.
