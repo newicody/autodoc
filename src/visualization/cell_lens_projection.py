@@ -157,6 +157,18 @@ def _nonnegative_number(value: object) -> float:
 
 
 def _stable_unit_position(cell_id: str, source_class: str) -> tuple[float, float]:
+    """Place cells in stable source-class clusters, not physical coordinates."""
+    group_digest = hashlib.sha256(source_class.encode("utf-8")).digest()
+    cell_digest = hashlib.sha256(f"{source_class}:{cell_id}".encode("utf-8")).digest()
+    group_angle = int.from_bytes(group_digest[:8], "big") / float(2**64 - 1) * math.tau
+    group_radius = 0.58 + (int.from_bytes(group_digest[8:16], "big") / float(2**64 - 1)) * 0.18
+    local_angle = int.from_bytes(cell_digest[:8], "big") / float(2**64 - 1) * math.tau
+    local_radius = math.sqrt(int.from_bytes(cell_digest[8:16], "big") / float(2**64 - 1)) * 0.12
+    x = math.cos(group_angle) * group_radius + math.cos(local_angle) * local_radius
+    y = math.sin(group_angle) * group_radius + math.sin(local_angle) * local_radius
+    return (round(x, 6), round(y, 6))
+
+def _stable_unit_position(cell_id: str, source_class: str) -> tuple[float, float]:
     digest = hashlib.sha256(f"{source_class}:{cell_id}".encode("utf-8")).digest()
     angle_raw = int.from_bytes(digest[0:8], "big") / float(2**64 - 1)
     radius_raw = int.from_bytes(digest[8:16], "big") / float(2**64 - 1)
