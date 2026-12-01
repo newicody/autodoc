@@ -141,6 +141,7 @@ class LinuxProcessCollector:
                     freshness={"status": "fresh", "observed_at": observed_at},
                     provenance={
                         "host_ref": self._host_ref,
+                        "boot_id": self._boot_id,
                         "process_ref": process_ref,
                         "component_binding": binding,
                         "binding_is_explicit": bool(binding),
