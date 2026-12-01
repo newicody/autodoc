@@ -406,7 +406,8 @@ def run_vispy_viewer(
         needs = ", ".join(point.needs[:2])
         context = " · ".join(item for item in (host, age_label, capabilities, f"besoins: {needs}" if needs else "") if item)
         return (
-            f"  {name[:22]} [{identity}] · {suffix} · {point.status}"
+            f"  {name[:22]} [{identity}] · {suffix} · "
+            f"{point.lifecycle_state if point.lifecycle_state != 'observed' else point.status}"
             + (f" · {context[:75]}" if context else "")
         )
 
