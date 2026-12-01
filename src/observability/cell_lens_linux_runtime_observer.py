@@ -2,12 +2,12 @@ from __future__ import annotations
 
 import asyncio
 from contextlib import suppress
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Protocol
 
 from contracts.cell import CellState
 from contracts.event import Event, EventType
-from kernel.event_bus import EventBus
 from observability.linux_hardware_collector import LinuxHardwareCollector
 from observability.linux_process_collector import LinuxProcessCollector
 
@@ -104,7 +104,7 @@ class CellLensLinuxRuntimeObserver:
         payload = event.payload
         if isinstance(payload, CellState):
             return payload.source_class not in {"process", "hardware"}
-        if isinstance(payload, dict):
+        if isinstance(payload, Mapping):
             return payload.get("schema") == "missipy.cell_state.v1" and payload.get("source_class") not in {"process", "hardware"}
         return False
 
@@ -122,9 +122,17 @@ class CellLensLinuxRuntimeObserver:
         return False
 
     async def _publish_snapshot(self) -> None:
-        process_states = await asyncio.to_thread(self._processes.collect)
-        await asyncio.to_thread(self._hardware.collect)
-        hardware_states = self._hardware.to_cell_states()
+        try:
+            process_states = await asyncio.to_thread(self._processes.collect)
+        except Exception as exc:
+            process_states = ()
+            self._errors.append(f"process collection {type(exc).__name__}: {exc}")
+        try:
+            await asyncio.to_thread(self._hardware.collect)
+            hardware_states = self._hardware.to_cell_states()
+        except Exception as exc:
+            hardware_states = ()
+            self._errors.append(f"hardware collection {type(exc).__name__}: {exc}")
         states = (*process_states, *hardware_states)
         for state in states:
             await self._event_bus.publish(
