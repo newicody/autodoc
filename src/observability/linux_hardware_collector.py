@@ -162,7 +162,7 @@ class LinuxHardwareCollector:
             resource_kind = str(cell["resource_kind"])
             states.append(CellState(
                 cell_id=str(cell["cell_id"]),
-                component_id=self.COMPONENT_ID,
+                component_id=str(cell["resource_ref"]),
                 activity_type=f"hardware.{resource_kind}",
                 observed_at=observed_at,
                 activity={
@@ -189,7 +189,7 @@ class LinuxHardwareCollector:
         for state in self.to_cell_states():
             await event_bus.publish(Event(
                 type=EventType.CELL_MESSAGE,
-                source=self.COMPONENT_ID,
+                source=state.component_id,
                 dest="*",
                 payload=state,
             ))
