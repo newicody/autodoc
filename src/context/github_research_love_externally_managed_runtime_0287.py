@@ -30,6 +30,8 @@ from kernel.scheduler_canonical_continuation import (
 from context.server_scientific_framing_assessment_0287 import (
     build_server_scientific_framing_assessment,
 )
+from contracts.cell import CellState
+from contracts.event import Event, EventType
 from kernel.scheduler_handler_contract import (
     HandlerInformationSink,
     HandlerLifecycleNotice,
@@ -358,6 +360,55 @@ class GitHubResearchLoveExternallyManagedRuntime:
                 "le sink d'observation appartient à un autre Scheduler"
             )
 
+    async def _publish_handler_cell_states(self) -> None:
+        """Project buffered handler lifecycle notices onto the canonical Scheduler bus."""
+        event_bus = getattr(self.scheduler, "event_bus", None)
+        publish = getattr(event_bus, "publish", None)
+        if not callable(publish):
+            self.observer_errors.append("handler state publication unavailable: canonical EventBus not exposed")
+            return
+        for observation in tuple(self.observation_sink._pending):
+            component_name = observation.handler_ref.removeprefix("handler:").replace("-", " ")
+            state = CellState(
+                cell_id=f"cell:{observation.handler_ref}",
+                component_id=observation.handler_ref,
+                activity_type="scheduler.handler",
+                observed_at=observation.occurred_at,
+                activity={
+                    "status": observation.phase,
+                    "level": observation.level,
+                    "summary": observation.text,
+                    "capability_ref": observation.capability_ref,
+                    "cell_lens": {
+                        "component_name": component_name,
+                        "zone_id": "scheduler-handlers",
+                        "zone_label": "Handlers spécialisés du Scheduler",
+                    },
+                },
+                load={"active_attempt": observation.attempt},
+                capabilities=(observation.capability_ref,),
+                interactions=({"kind": "scheduler-ownership", "target": observation.scheduler_ref},),
+                freshness={"status": "fresh", "observed_at": observation.occurred_at},
+                provenance={
+                    "observation_ref": observation.observation_ref,
+                    "command_ref": observation.command_ref,
+                    "task_ref": observation.task_ref,
+                    "result_ref": observation.result_ref,
+                    "observation_only": True,
+                },
+                task_id=observation.task_ref,
+                source_class="scheduler-handler",
+            )
+            try:
+                await publish(Event(
+                    EventType.CELL_MESSAGE,
+                    source=observation.handler_ref,
+                    dest="*",
+                    payload=state,
+                    correlation_id=observation.task_ref or observation.observation_ref,
+                ))
+            except Exception as exc:
+                self.observer_errors.append(f"handler publication:{type(exc).__name__}: {exc}")
     def build_scientific_framing_assessment(self) -> dict[str, Any]:
         """Collect component-owned snapshots through the injected installed provider."""
         provider = self.component_state_provider
@@ -415,6 +466,7 @@ class GitHubResearchLoveExternallyManagedRuntime:
             cause_ref=cause_ref,
             bound=bound,
         )
+        await self._publish_handler_cell_states()
         inserted, error_type = self.observation_sink.flush(
             self.observation_store
         )
