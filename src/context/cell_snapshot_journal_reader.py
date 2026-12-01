@@ -5,6 +5,20 @@ from pathlib import Path
 from typing import Iterator
 
 from context.cell_snapshot import CellSnapshot
+from contracts.cell import CellState
+
+CellRecord = CellSnapshot | CellState
+
+
+def _record_from_json_line(line: str) -> CellRecord:
+    import json
+
+    payload = json.loads(line)
+    if not isinstance(payload, dict):
+        raise ValueError("cell journal line must contain an object")
+    if payload.get("schema") == "missipy.cell_state.v1":
+        return CellState.from_mapping(payload)
+    return CellSnapshot.from_mapping(payload)
 
 
 CELL_SNAPSHOT_JOURNAL_READER_SCHEMA = "missipy.cell_snapshot_journal_reader.v1"
@@ -16,7 +30,7 @@ class CellSnapshotJournalReadResult:
 
     path: str
     attempted_lines: int
-    snapshots: tuple[CellSnapshot, ...]
+    snapshots: tuple[CellRecord, ...]
     dropped_count: int
     errors: tuple[str, ...] = ()
     schema: str = CELL_SNAPSHOT_JOURNAL_READER_SCHEMA
@@ -44,7 +58,7 @@ class CellSnapshotJournalTailResult:
     start_offset: int
     next_offset: int
     attempted_lines: int
-    snapshots: tuple[CellSnapshot, ...]
+    snapshots: tuple[CellRecord, ...]
     dropped_count: int
     errors: tuple[str, ...] = ()
     schema: str = CELL_SNAPSHOT_JOURNAL_READER_SCHEMA
@@ -70,7 +84,7 @@ def iter_cell_snapshot_jsonl(
     path: Path,
     *,
     strict: bool = False,
-) -> Iterator[CellSnapshot]:
+) -> Iterator[CellRecord]:
     """Replay a complete cell snapshot journal.
 
     In best-effort mode invalid lines are skipped. In strict mode the first
@@ -88,7 +102,7 @@ def iter_cell_snapshot_jsonl(
             if not stripped:
                 continue
             try:
-                yield CellSnapshot.from_json_line(stripped)
+                yield _record_from_json_line(stripped)
             except Exception:
                 if strict:
                     raise
@@ -110,7 +124,7 @@ def read_cell_snapshot_jsonl(
     if limit is not None and limit < 0:
         raise ValueError("limit must be >= 0")
 
-    snapshots: list[CellSnapshot] = []
+    snapshots: list[CellRecord] = []
     errors: list[str] = []
     attempted = 0
     dropped = 0
@@ -130,7 +144,7 @@ def read_cell_snapshot_jsonl(
 
                 attempted += 1
                 try:
-                    snapshots.append(CellSnapshot.from_json_line(stripped))
+                    snapshots.append(_record_from_json_line(stripped))
                 except Exception as exc:
                     dropped += 1
                     message = f"line {line_number}: {type(exc).__name__}: {exc}"
