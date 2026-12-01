@@ -470,6 +470,10 @@ def run_vispy_viewer(
         degraded_count = sum(
             1 for point in points if point.status in {"degraded", "stale", "late", "failed", "error"}
         )
+        git_events = tuple(
+            message for message in transport_events[-300:]
+            if message.observation_kind == "git_exchange" and message.stage
+        )
         status.text = (
             f"MISSIPY  /  CELL LENS     {len(points)} cellules   "
             f"{len(clusters)} groupes   {len(transport_events)} transports\n"
@@ -598,6 +602,13 @@ def run_vispy_viewer(
             detail_lines.append(
                 f"  {source[:22]} → {destination[:22]} · {event_type[:16]} · {count}"
             )
+        if git_events:
+            detail_lines.append("ÉCHANGES GIT  /  issue · cycle · étape")
+            for item in git_events[-12:]:
+                detail_lines.append(
+                    f"  #{item.issue_number or '?'} · cycle {item.cycle_ordinal or '?'} · "
+                    f"{item.stage} · {item.repository or 'dépôt inconnu'}"
+                )
         detail_lines.extend([
             "ZONES  /  " + "  |  ".join(f"{name}: {count}" for name, count in sorted(zone_counts.items())),
             "GROUPES  /  cellules par composant ou hôte",
