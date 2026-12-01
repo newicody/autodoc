@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import datetime
 from pathlib import Path
 import time
 from typing import Any
@@ -75,6 +76,32 @@ def _transport_geometry(
     return segments, particles
 
 
+def _correlated_state_updates(
+    events: tuple[CellTransportEvent, ...],
+    points: tuple[CellRenderPoint, ...],
+) -> tuple[CellRenderPoint, ...]:
+    """Return only exact task-correlation matches observed after publication."""
+    matched: dict[str, CellRenderPoint] = {}
+    for point in points:
+        if not point.task_id or not point.component_id or not point.observed_at:
+            continue
+        for event in events:
+            if (
+                event.correlation_id != point.task_id
+                or event.destination != point.component_id
+            ):
+                continue
+            try:
+                sent_at = datetime.fromisoformat(event.observed_at.replace("Z", "+00:00"))
+                state_at = datetime.fromisoformat(point.observed_at.replace("Z", "+00:00"))
+            except ValueError:
+                continue
+            if state_at > sent_at:
+                matched[point.cell_id] = point
+                break
+    return tuple(matched.values())
+
+
 def run_vispy_viewer(
     journal: Path,
     *,
@@ -112,6 +139,7 @@ def run_vispy_viewer(
     )
     markers = scene.visuals.Markers(parent=view.scene)
     particles = scene.visuals.Markers(parent=view.scene)
+    incidence_markers = scene.visuals.Markers(parent=view.scene, symbol="ring")
 
     def current_points() -> tuple[CellRenderPoint, ...]:
         return project_cell_snapshots(latest.values(), latest_only=False)
@@ -167,6 +195,23 @@ def run_vispy_viewer(
         cols = np.asarray(particle_colors, dtype=np.float32) if particle_colors else np.empty((0, 4), dtype=np.float32)
         sizes = np.asarray(particle_sizes, dtype=np.float32) if particle_sizes else np.empty((0,), dtype=np.float32)
         particles.set_data(pos, face_color=cols, edge_color=None, size=sizes)
+
+        correlated = _correlated_state_updates(tuple(transport_events[-1000:]), points)
+        incidence_positions = np.asarray(
+            [(point.x, point.y) for point in correlated], dtype=np.float32
+        ) if correlated else np.empty((0, 2), dtype=np.float32)
+        incidence_colors = np.asarray(
+            [(1.0, 0.65, 0.15, 0.95)] * len(correlated), dtype=np.float32
+        ) if correlated else np.empty((0, 4), dtype=np.float32)
+        incidence_sizes = np.asarray(
+            [max(12.0, point.size + 5.0) for point in correlated], dtype=np.float32
+        ) if correlated else np.empty((0,), dtype=np.float32)
+        incidence_markers.set_data(
+            incidence_positions,
+            face_color=(0.0, 0.0, 0.0, 0.0),
+            edge_color=incidence_colors,
+            size=incidence_sizes,
+        )
         canvas.update()
 
     canvas.show()
