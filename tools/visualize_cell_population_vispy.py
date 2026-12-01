@@ -137,10 +137,11 @@ def _correlated_state_updates(
             sent_at = datetime.fromisoformat(event.observed_at.replace("Z", "+00:00"))
         except ValueError:
             continue
-        key = (event.correlation_id, event.destination)
-        previous = sent_by_target.get(key)
-        if previous is None or sent_at > previous:
-            sent_by_target[key] = sent_at
+        for endpoint in (event.source, event.destination):
+            key = (event.correlation_id, endpoint)
+            previous = sent_by_target.get(key)
+            if previous is None or sent_at > previous:
+                sent_by_target[key] = sent_at
 
     matched: list[CellRenderPoint] = []
     for point in points:
