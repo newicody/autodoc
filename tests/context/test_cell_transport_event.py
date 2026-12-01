@@ -22,6 +22,7 @@ def test_transport_event_round_trip_keeps_only_handle_metadata() -> None:
         observed_at="2026-12-01T04:00:00Z",
         timestamp_ns=42,
         correlation_id="corr-1",
+        event_type="CELL_MESSAGE",
         data_handle_ids=("block-1",),
         data_handle_count=1,
         data_bytes=128,
@@ -30,6 +31,7 @@ def test_transport_event_round_trip_keeps_only_handle_metadata() -> None:
     restored = CellTransportEvent.from_json_line(event.to_json_line())
 
     assert restored == event
+    assert restored.event_type == "CELL_MESSAGE"
     assert "payload" not in restored.to_json_dict()
     assert "uri" not in restored.to_json_dict()
 
@@ -97,6 +99,7 @@ def test_live_bridge_records_cell_message_transport_separately(tmp_path: Path) -
     row = json.loads(transport_path.read_text(encoding="utf-8").splitlines()[0])
 
     assert row["source"] == "component:a"
+    assert row["event_type"] == "CELL_MESSAGE"
     assert row["destination"] == "component:b"
     assert row["correlation_id"] == "corr-1"
     assert row["data_handle_ids"] == ["block-1"]
