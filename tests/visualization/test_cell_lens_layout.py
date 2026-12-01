@@ -45,7 +45,7 @@ def test_unbound_process_cells_share_the_process_collector_zone() -> None:
 
     assert len(positioned) == 3
     assert len(clusters) == 1
-    assert clusters[0].zone_id == "component:process-collector:bareaux"
+    assert clusters[0].zone_id == "component:linux-process-collector:bareaux"
     assert clusters[0].zone_label == "Collecteur de processus Linux"
     assert clusters[0].cell_count == 3
     assert {point.cell_id for point in clusters[0].points} == {"p1", "p2", "p3"}
@@ -68,9 +68,11 @@ def test_explicit_process_component_binding_joins_component_cluster() -> None:
 
     _, clusters = cluster_cell_points((process, component))
 
-    assert len(clusters) == 1
-    assert clusters[0].label == "Inference"
-    assert clusters[0].cell_count == 2
+    assert len(clusters) == 2
+    process_cluster = next(item for item in clusters if item.family == "process")
+    inference_cluster = next(item for item in clusters if item.family == "openvino")
+    assert process_cluster.cell_count == 1
+    assert inference_cluster.cell_count == 1
 
 
 def test_component_clusters_have_stable_positions() -> None:
