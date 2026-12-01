@@ -119,7 +119,7 @@ class LinuxHardwareCollector:
         cells = []
         for resource_ref, (kind, resource_metrics) in metric_groups.items():
             cells.append(HardwareCell(
-                cell_id=f"hardware-cell:{uuid.uuid4().hex}",
+                cell_id=f"hardware-cell:{self.host_ref.removeprefix('host:')}:{kind.value}",
                 host_ref=self.host_ref,
                 resource_ref=resource_ref,
                 resource_kind=kind,
