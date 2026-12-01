@@ -144,6 +144,7 @@ def test_live_bridge_preserves_git_exchange_stage_and_issue_metadata(tmp_path: P
                 "issue_number": 60,
                 "cycle_ordinal": 1,
                 "artifact_ref": "artifact:60:1",
+                "component_refs": ["component:scheduler", "component:openvino-runtime"],
             },
             payload={"schema": "missipy.git_exchange_observation.v1"},
         ))
@@ -157,3 +158,4 @@ def test_live_bridge_preserves_git_exchange_stage_and_issue_metadata(tmp_path: P
     assert row["stage"] == "server_response_published"
     assert row["issue_number"] == 60
     assert row["cycle_ordinal"] == 1
+    assert row["component_refs"] == ["component:scheduler", "component:openvino-runtime"]
