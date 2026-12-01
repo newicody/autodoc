@@ -216,7 +216,7 @@ class LoveOpenVinoE5AsyncQueryEmbedder:
         observed_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
         component_id = "openvino:e5-async-query"
         state = CellState(
-            cell_id="cell:openvino:e5-async-query",
+            cell_id=f"cell:task:{query_ref}",
             component_id=component_id,
             activity_type="embedding",
             observed_at=observed_at,
