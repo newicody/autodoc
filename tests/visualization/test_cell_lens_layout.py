@@ -34,20 +34,22 @@ def _point(
     )
 
 
-def test_each_unbound_process_has_its_own_component_zone() -> None:
+def test_unbound_process_cells_share_the_process_collector_zone() -> None:
     points = (
-        _point("p1", component_id="process:a", activity={"name": "python"}),
-        _point("p2", component_id="process:b", activity={"name": "python"}),
-        _point("p3", component_id="process:c", activity={"name": "firefox"}),
+        _point("p1", component_id="process:a", activity={"name": "python", "pid": 101, "cell_lens": {"component_name": "Collecteur de processus Linux"}}),
+        _point("p2", component_id="process:b", activity={"name": "python", "pid": 102, "cell_lens": {"component_name": "Collecteur de processus Linux"}}),
+        _point("p3", component_id="process:c", activity={"name": "firefox", "pid": 103, "cell_lens": {"component_name": "Collecteur de processus Linux"}}),
     )
 
     positioned, clusters = cluster_cell_points(points)
 
     assert len(positioned) == 3
-    assert {cluster.cell_count for cluster in clusters} == {1}
-    assert len({cluster.zone_id for cluster in clusters}) == 3
-    assert {cluster.family for cluster in clusters} == {"process"}
-    assert all(cluster.center_x != 0.0 or cluster.center_y != 0.0 for cluster in clusters)
+    assert len(clusters) == 1
+    assert clusters[0].zone_id == "component:process-collector:bareaux"
+    assert clusters[0].zone_label == "Collecteur de processus Linux"
+    assert clusters[0].cell_count == 3
+    assert {point.cell_id for point in clusters[0].points} == {"p1", "p2", "p3"}
+    assert all(point.x != 0.0 or point.y != 0.0 for point in positioned)
 
 
 def test_explicit_process_component_binding_joins_component_cluster() -> None:
