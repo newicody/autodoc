@@ -58,6 +58,10 @@ class _Bus:
     def __init__(self, payload):
         self.payload = payload
         self.requests = []
+        self.events = []
+
+    async def publish(self, event):
+        self.events.append(event)
 
     async def request(self, **kwargs):
         self.requests.append(kwargs)
@@ -144,3 +148,60 @@ async def test_publishes_response_only_after_processor_is_invoked(tmp_path: Path
     assert payload[0]["component_ref"] == "component:scheduler"
     assert command[command.index("--issue-number") + 1] == "12"
     assert command[command.index("--cycle-ordinal") + 1] == "2"
+
+
+@pytest.mark.asyncio
+async def test_emits_correlated_exchange_lifecycle_on_canonical_event_bus(tmp_path: Path):
+    bus = _Bus({"ok": True, "context": {}})
+    calls = []
+
+    def run_process(command, **kwargs):
+        calls.append(command)
+        return SimpleNamespace(returncode=0, stdout="published", stderr="")
+
+    processor = GitExchangeServerProcessor(
+        scheduler=_scheduler(bus=bus), repository="newicody/projects", branch="main",
+        work_dir=tmp_path, run_process=run_process,
+    )
+    await processor(_initial())
+
+    assert [event.type.name for event in bus.events] == [
+        "OPERATIONAL_REPORT", "OPERATIONAL_REPORT", "OPERATIONAL_REPORT",
+        "OPERATIONAL_REPORT", "OPERATIONAL_REPORT",
+    ]
+    stages = [event.metadata["stage"] for event in bus.events]
+    assert stages == [
+        "copilot_initial_received", "context_collection_started",
+        "context_collection_completed", "server_response_publication_started",
+        "server_response_published",
+    ]
+    assert len({event.correlation_id for event in bus.events}) == 1
+    assert all(event.correlation_id for event in bus.events)
+    assert all(event.metadata["issue_number"] == 12 for event in bus.events)
+    assert all(event.metadata["cycle_ordinal"] == 2 for event in bus.events)
+    assert bus.events[1].metadata["lifecycle_state"] == "running"
+    assert bus.events[-1].metadata["lifecycle_state"] == "completed"
+    assert processor.observation_errors == []
+
+
+@pytest.mark.asyncio
+async def test_observation_failure_does_not_block_server_response_publication(tmp_path: Path):
+    class _BrokenObserverBus(_Bus):
+        async def publish(self, event):
+            raise RuntimeError("observer unavailable")
+
+    calls = []
+
+    def run_process(command, **kwargs):
+        calls.append(command)
+        return SimpleNamespace(returncode=0, stdout="published", stderr="")
+
+    processor = GitExchangeServerProcessor(
+        scheduler=_scheduler(bus=_BrokenObserverBus({"ok": True, "context": {}})),
+        repository="newicody/projects", branch="main", work_dir=tmp_path,
+        run_process=run_process,
+    )
+    await processor(_initial())
+    assert len(calls) == 1
+    assert processor.observation_errors
+    assert all("observer unavailable" in item for item in processor.observation_errors)
