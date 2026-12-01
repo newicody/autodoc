@@ -109,3 +109,28 @@ La disposition utilise une ancre déterministe par zone et par groupe. L'arrivé
 
 
 L'exploration est progressive : la carte globale montre les zones et les groupes nommés ; un clic gauche sur un groupe ouvre son identité et un échantillon de ses cellules dans le panneau de détails. La sélection est purement locale à la vue. Elle ne publie aucun message, ne déclenche aucune action applicative et ne modifie aucun état du Scheduler.
+
+
+## Publications fonctionnelles des composants réels
+
+La carte Cell Lens est alimentée par les publications `CellState` des propriétaires réels, transportées sur l'EventBus canonique du Scheduler. Aucun bus, registre, gestionnaire ou ordonnanceur d'observation supplémentaire n'est introduit.
+
+Les publications présentes dans cette évolution sont :
+
+| Producteur | Identité | Zone déclarée | Activité et charge |
+|---|---|---|---|
+| Scheduler canonique | `scheduler:main` | `orchestration` | état de dispatch, compteurs de dispatch, profondeur de queue, composants enregistrés |
+| Handlers spécialisés | leur `handler_ref` | `scheduler-handlers` | phase du cycle de vie, capacité, tâche, tentative et résultat |
+| Handler d'inférence | nom de l'adapter | `inference` | démarrage, réussite/échec, modèle, backend, travaux actifs, durée |
+| Embedder OpenVINO E5 des requêtes | `openvino:e5-async-query` | `inference` | requêtes en cours, modèle/révision, dimension, durée et erreurs |
+| Collecteur matériel Linux | ressources CPU et mémoire | `host-observation` | métriques physiques et provenance procfs |
+| Collecteur de processus Linux | références processus stables | `host-observation` | CPU, RSS, mémoire virtuelle, threads et associations explicites |
+| Persistance des observations PostgreSQL | `postgresql:handler-observation-store` | `persistence` | observations réellement insérées et erreurs de projection |
+
+Les zones et noms sont des métadonnées descriptives dans `activity.cell_lens`. Les identités techniques restent les références de composants. Les relations vers le Scheduler, les requêtes, les processus et les ressources sont émises uniquement lorsqu'elles sont connues.
+
+Le Scheduler publie ses états au démarrage, pendant les dispatchs et à l'arrêt ; il ne lance aucun rapport périodique. Les handlers et les adaptateurs publient aux transitions réelles. Le collecteur Linux reste déclenché par le démarrage et les événements de composants observés ; il ne déduit jamais la capacité logique du Scheduler depuis l'utilisation matérielle.
+
+La persistance PostgreSQL décrite ici est précisément la projection relationnelle passive des notices de cycle de vie des handlers. Elle ne prétend pas représenter toutes les opérations de l'autorité SQL métier. Une publication d'observation manquante ou en échec ne change aucune décision ni transaction métier.
+
+Cell Lens utilise ces informations pour nommer et regrouper les cellules, distinguer les zones et colorer les familles de handlers et de persistance. Le transport reste animé à partir des événements réels `CELL_MESSAGE`, et les charges restent affichées selon leurs unités et provenances déclarées.
