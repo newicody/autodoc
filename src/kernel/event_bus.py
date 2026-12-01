@@ -3,11 +3,13 @@ from __future__ import annotations
 import asyncio
 import uuid
 from collections import defaultdict
-from typing import DefaultDict
+from typing import TYPE_CHECKING, DefaultDict
+
+if TYPE_CHECKING:
+    from runtime.memfd_data_block import MemfdDataBlock
 
 from contracts.event import Event, EventType, Request
 from contracts.data_handle import DataHandle
-from runtime.memfd_data_block import MemfdDataBlock
 
 
 _BROADCAST_DESTINATIONS = frozenset({"*", "all", "broadcast"})
@@ -160,6 +162,8 @@ class EventBus:
         event: Event,
         data_blocks: tuple[MemfdDataBlock, ...],
     ) -> dict[str, tuple[MemfdDataBlock, ...]]:
+        from runtime.memfd_data_block import MemfdDataBlock
+
         supplied = tuple(data_blocks)
         if not supplied:
             return {}
