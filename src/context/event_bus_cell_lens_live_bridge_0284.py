@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from context.cell_observation_event import CellObservationEvent
+from context.cell_transport_event import CellTransportEvent, CellTransportJournalWriter
 from contracts.cell import CellState
 from context.cell_snapshot import CELL_LIFECYCLE_STATES
 from context.cell_snapshot_journal import CellSnapshotJournalWriter
@@ -36,6 +37,7 @@ class EventBusCellLensLiveBridgeStats:
     observed_count: int
     written_count: int
     dropped_count: int
+    transport_written_count: int
     errors: tuple[str, ...]
 
     @property
@@ -146,14 +148,22 @@ class EventBusCellLensLiveBridge:
         journal_path: Path,
         *,
         clock: Clock = utc_now_text,
+        transport_journal_path: Path | None = None,
     ) -> None:
         self._event_bus = event_bus
         self._writer = CellSnapshotJournalWriter(Path(journal_path))
+        transport_path = (
+            Path(transport_journal_path)
+            if transport_journal_path is not None
+            else Path(journal_path).with_name("cell-transport.jsonl")
+        )
+        self._transport_writer = CellTransportJournalWriter(transport_path)
         self._clock = clock
         self._queue: asyncio.Queue[Event] | None = None
         self._task: asyncio.Task[None] | None = None
         self._observed_count = 0
         self._written_count = 0
+        self._transport_written_count = 0
         self._dropped_count = 0
         self._errors: list[str] = []
 
@@ -167,6 +177,7 @@ class EventBusCellLensLiveBridge:
             observed_count=self._observed_count,
             written_count=self._written_count,
             dropped_count=self._dropped_count,
+            transport_written_count=self._transport_written_count,
             errors=tuple(self._errors),
         )
 
@@ -205,6 +216,31 @@ class EventBusCellLensLiveBridge:
             try:
                 record = None
                 if event.type is EventType.CELL_MESSAGE:
+                    observed_at = self._clock()
+                    handles = tuple(event.data_handles)
+                    known_sizes = [handle.size_bytes for handle in handles]
+                    data_bytes = (
+                        sum(known_sizes)
+                        if all(isinstance(size, int) and not isinstance(size, bool) for size in known_sizes)
+                        else None
+                    )
+                    transport = CellTransportEvent(
+                        event_id=str(event.id),
+                        source=str(event.source),
+                        destination=str(event.dest),
+                        observed_at=observed_at,
+                        timestamp_ns=int(event.timestamp_ns),
+                        correlation_id=str(event.correlation_id or ""),
+                        data_handle_ids=tuple(handle.handle_id for handle in handles),
+                        data_handle_count=len(handles),
+                        data_bytes=data_bytes,
+                    )
+                    try:
+                        await asyncio.to_thread(self._transport_writer.append, transport)
+                        self._transport_written_count += 1
+                    except Exception as exc:
+                        self._dropped_count += 1
+                        self._errors.append(f"transport journal {type(exc).__name__}: {exc}")
                     payload = event.payload
                     if isinstance(payload, CellState) or (
                         isinstance(payload, Mapping)
