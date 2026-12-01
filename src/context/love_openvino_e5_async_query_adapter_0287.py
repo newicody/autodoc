@@ -229,8 +229,6 @@ class LoveOpenVinoE5AsyncQueryEmbedder:
                 "error_type": error_type,
                 "cell_lens": {
                     "component_name": "OpenVINO E5 — requêtes",
-                    "zone_id": "inference",
-                    "zone_label": "Inférence et recherche",
                 },
             },
             load={
