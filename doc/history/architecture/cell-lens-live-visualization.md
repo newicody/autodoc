@@ -49,3 +49,16 @@ Le visualiseur lit les journaux sans intervenir dans le runtime. Les points repr
 ## Limites d'instrumentation
 
 L'activité E5 est visible lorsqu'elle traverse `InferenceRequestHandler`, qui publie un état cellulaire après l'inférence. L'embedder E5 injecté directement dans le moteur hybride n'est pas encore instrumenté par cette voie ; il devra publier son propre `CellState` au même format, sans exposer prompts, tenseurs ou vecteurs. Les composants qui ne publient pas encore leur état sur `CELL_MESSAGE` ne deviennent pas visibles par simple activation de Cell Lens.
+
+## Organisation spatiale et lecture
+
+Le visualiseur regroupe désormais les points autour d'ancres spatiales déterministes :
+
+- les états d'un composant sont réunis sous son identité de composant ;
+- les processus explicitement liés à un composant rejoignent ce groupe ;
+- les autres processus sont regroupés par hôte et famille d'exécutable, sans déduire une appartenance applicative à partir du seul PID ;
+- les ressources matérielles restent regroupées par hôte.
+
+Chaque groupe possède une enveloppe et une étiquette indiquant son nom, son effectif et le nombre d'états à vérifier. Les positions des cellules sont stables entre deux rafraîchissements et la caméra s'adapte à l'étendue de la population. Les couleurs distinguent les familles observées ; la taille reste une indication visuelle relative de charge connue, pas une unité commune.
+
+Le bandeau expose les effectifs, transports et états à vérifier. Le panneau textuel présente les groupes dominants et un échantillon de cellules avec nom/activité, PID lorsqu'il existe, CPU, mémoire, fraîcheur et état. Les informations inconnues restent explicitement absentes.
