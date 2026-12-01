@@ -243,6 +243,7 @@ class EventBus:
         except asyncio.TimeoutError:
             if not future.done():
                 future.cancel()
+            self.cancel_data_delivery(event, consumer_id=dest)
             raise
 
     async def reply(
