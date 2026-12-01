@@ -59,6 +59,7 @@ from context.love_installed_runtime_factory_0287 import (
     load_installed_runtime_factory_settings,
 )
 from observability.linux_hardware_collector import LinuxHardwareCollector
+from observability.cell_lens_linux_runtime_observer import CellLensLinuxRuntimeObserver
 from observability.git_operational_report_publisher import GitOperationalReportPublisher
 from kernel.scheduler_canonical_continuation import (
     SchedulerCanonicalBoundedCycle,
@@ -285,7 +286,7 @@ def compose_github_research_love_externally_managed_service(
         clock=runtime_clock,
         component_state_provider=components.component_state_provider,
     )
-    observers: tuple[EventBusCellLensLiveBridge, ...] = ()
+    observers: tuple[object, ...] = ()
     journal_value = str(env.get(CELL_LENS_JOURNAL_PATH_ENV, "")).strip()
     root_value = str(env.get(AUTODOC_ROOT_ENV, "")).strip()
     if journal_value or root_value:
@@ -299,7 +300,13 @@ def compose_github_research_love_externally_managed_service(
             if journal_value
             else Path(root_value) / ".var" / "state" / "cell-lens" / "cells.jsonl"
         )
-        observers = (EventBusCellLensLiveBridge(event_bus, journal_path),)
+        observers = (
+            EventBusCellLensLiveBridge(event_bus, journal_path),
+            CellLensLinuxRuntimeObserver(
+                event_bus,
+                hardware_collector=components.scheduler.hardware_collector,
+            ),
+        )
 
     runtime.passive_observers = observers
 
