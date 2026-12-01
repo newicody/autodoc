@@ -45,7 +45,7 @@ class DataHandle:
                 raise DataHandleValidationError(f"{field_name} contains invalid characters")
         if self.storage not in _STORAGE_VALUES:
             raise DataHandleValidationError("storage must be one of: " + ", ".join(sorted(_STORAGE_VALUES)))
-        if not isinstance(self.uri, str) or not self.uri or "\\x00" in self.uri:
+        if not isinstance(self.uri, str) or not self.uri or "\x00" in self.uri:
             raise DataHandleValidationError("uri must be a non-empty string without NUL bytes")
         if not isinstance(self.content_schema, str) or not self.content_schema.startswith("missipy."):
             raise DataHandleValidationError("content_schema must start with missipy.")
