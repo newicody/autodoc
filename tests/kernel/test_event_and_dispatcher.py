@@ -195,7 +195,6 @@ async def test_scheduler_preserves_cell_request_until_component_reply() -> None:
             )
         ),
         context_interval=60.0,
-        operational_interval=60.0,
     )
     running = asyncio.create_task(scheduler.run())
 
@@ -266,7 +265,6 @@ async def test_scheduler_cell_requests_keep_concurrent_correlations() -> None:
             )
         ),
         context_interval=60.0,
-        operational_interval=60.0,
     )
     running = asyncio.create_task(scheduler.run())
 
@@ -338,7 +336,6 @@ async def test_scheduler_cell_broadcast_reaches_all_other_components() -> None:
             )
         ),
         context_interval=60.0,
-        operational_interval=60.0,
     )
     running = asyncio.create_task(scheduler.run())
 
@@ -378,7 +375,6 @@ async def test_scheduler_cell_request_remains_pending_until_caller_timeout() -> 
             )
         ),
         context_interval=60.0,
-        operational_interval=60.0,
     )
     running = asyncio.create_task(scheduler.run())
 
