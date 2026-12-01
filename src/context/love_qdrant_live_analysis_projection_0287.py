@@ -10,9 +10,14 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from datetime import datetime, timezone
 import hashlib
 import math
+import time
 from typing import Any, Protocol, runtime_checkable
+
+from contracts.cell import CellState
+from contracts.event import Event, EventType
 
 from context.context_revision_sql_authority_0287 import (
     VECTOR_PROJECTION_METADATA_SCHEMA,
@@ -187,6 +192,7 @@ class LoveQdrantLiveAnalysisProjection:
         writer: NamedHybridProjectionWriter,
         settings: LoveQdrantLiveAnalysisProjectionSettings | None = None,
         receipt_factory: Callable[..., Any] | None = None,
+        event_bus: object | None = None,
     ) -> None:
         if not isinstance(pipeline, AsyncEmbeddingPipeline):
             raise LoveQdrantLiveAnalysisProjectionError(
@@ -200,6 +206,12 @@ class LoveQdrantLiveAnalysisProjection:
         self._writer = writer
         self._settings = settings or LoveQdrantLiveAnalysisProjectionSettings()
         self._receipt_factory = receipt_factory or _default_receipt_factory
+        self._event_bus = event_bus
+        self._in_flight = 0
+        self._projected_count = 0
+        self._failed_count = 0
+        self._last_duration_ns: int | None = None
+        self._observation_errors: list[str] = []
 
     @property
     def settings(self) -> LoveQdrantLiveAnalysisProjectionSettings:
@@ -264,92 +276,168 @@ class LoveQdrantLiveAnalysisProjection:
         passage_text = _prefixed_passage(
             plain_text, self._settings.passage_prefix
         )
-        result = await self._pipeline.embed_text(passage_text)
-        dense_values = _validated_dense_values(
-            result, expected_dimension=self._settings.dimension
-        )
-        sparse = build_sparse_lexical_query(
-            plain_text,
-            query_ref=projection_ref,
-            vector_name=self._settings.sparse_vector_name,
-        )
-        contribution_kind = str(
-            authority_object.metadata.get(
-                "contribution_kind", authority_object.object_kind
+        started_ns = time.monotonic_ns()
+        self._in_flight += 1
+        await self._publish_state("running", projection_ref=projection_ref, sql_ref=authority_object.object_ref)
+        try:
+            result = await self._pipeline.embed_text(passage_text)
+            dense_values = _validated_dense_values(
+                result, expected_dimension=self._settings.dimension
             )
-        )
-        _require_identifier("contribution_kind", contribution_kind)
-        payload: dict[str, object] = {
-            "point_id": point_id,
-            "sql_ref": authority_object.object_ref,
-            "source_ref": authority_object.object_ref,
-            "source_content_digest": authority_object.content_digest,
-            "context_revision_ref": revision.revision_ref,
-            "branch_ref": branch_ref,
-            "project_ref": project_ref,
-            "conversation_ref": conversation_ref,
-            "artifact_kind": authority_object.object_kind,
-            "contribution_kind": contribution_kind,
-            "specialist_ref": specialist_ref,
-            "laboratory_ref": laboratory_ref,
-            "security_scope": security_scope,
-            "valid": True,
-            "superseded_by": "",
-        }
-        write_result = self._writer.upsert_named_hybrid_point(
-            collection_name=self._settings.collection_name,
-            point_id=point_id,
-            dense_vector_name=self._settings.dense_vector_name,
-            dense_values=dense_values,
-            sparse_vector_name=self._settings.sparse_vector_name,
-            sparse_indices=sparse.indices,
-            sparse_values=sparse.weights,
-            payload=payload,
-            dense_dimension=self._settings.dimension,
-        )
-        if getattr(write_result, "acknowledged", False) is not True:
-            raise LoveQdrantLiveAnalysisProjectionError(
-                "Qdrant named hybrid write was not acknowledged"
+            sparse = build_sparse_lexical_query(
+                plain_text,
+                query_ref=projection_ref,
+                vector_name=self._settings.sparse_vector_name,
             )
-        if getattr(write_result, "point_id", point_id) != point_id:
-            raise LoveQdrantLiveAnalysisProjectionError(
-                "Qdrant write receipt point_id mismatch"
+            contribution_kind = str(
+                authority_object.metadata.get(
+                    "contribution_kind", authority_object.object_kind
+                )
             )
+            _require_identifier("contribution_kind", contribution_kind)
+            payload: dict[str, object] = {
+                "point_id": point_id,
+                "sql_ref": authority_object.object_ref,
+                "source_ref": authority_object.object_ref,
+                "source_content_digest": authority_object.content_digest,
+                "context_revision_ref": revision.revision_ref,
+                "branch_ref": branch_ref,
+                "project_ref": project_ref,
+                "conversation_ref": conversation_ref,
+                "artifact_kind": authority_object.object_kind,
+                "contribution_kind": contribution_kind,
+                "specialist_ref": specialist_ref,
+                "laboratory_ref": laboratory_ref,
+                "security_scope": security_scope,
+                "valid": True,
+                "superseded_by": "",
+            }
+            write_result = self._writer.upsert_named_hybrid_point(
+                collection_name=self._settings.collection_name,
+                point_id=point_id,
+                dense_vector_name=self._settings.dense_vector_name,
+                dense_values=dense_values,
+                sparse_vector_name=self._settings.sparse_vector_name,
+                sparse_indices=sparse.indices,
+                sparse_values=sparse.weights,
+                payload=payload,
+                dense_dimension=self._settings.dimension,
+            )
+            if getattr(write_result, "acknowledged", False) is not True:
+                raise LoveQdrantLiveAnalysisProjectionError(
+                    "Qdrant named hybrid write was not acknowledged"
+                )
+            if getattr(write_result, "point_id", point_id) != point_id:
+                raise LoveQdrantLiveAnalysisProjectionError(
+                    "Qdrant write receipt point_id mismatch"
+                )
+    
+            projection = VectorProjectionMetadata(
+                schema=VECTOR_PROJECTION_METADATA_SCHEMA,
+                projection_ref=projection_ref,
+                source_ref=authority_object.object_ref,
+                source_content_digest=authority_object.content_digest,
+                embedding_profile_ref=self._settings.embedding_profile_ref,
+                model_ref=self._settings.model_ref,
+                model_revision=self._settings.model_revision,
+                dimension=self._settings.dimension,
+                normalized=True,
+                vector_name=self._settings.dense_vector_name,
+                collection_name=self._settings.collection_name,
+                point_id=point_id,
+                projection_state="active",
+                projected_at=projected_at,
+                metadata={
+                    "backend_ref": self._settings.backend_ref,
+                    "sparse_vector_name": self._settings.sparse_vector_name,
+                    "sparse_term_count": len(sparse.indices),
+                    "passage_prefix_applied": True,
+                    "reference_only_payload": True,
+                    "authoritative_body_in_qdrant": False,
+                },
+            )
+            receipt = self._receipt_factory(
+                schema=LOVE_ANALYSIS_PROJECTION_RECEIPT_SCHEMA,
+                projection=projection,
+                openvino_e5_used=True,
+                qdrant_write_performed=True,
+                qdrant_returns_references_only=True,
+                sql_remains_authority=True,
+            )
+            self._projected_count += 1
+            self._last_duration_ns = max(0, time.monotonic_ns() - started_ns)
+            self._in_flight = max(0, self._in_flight - 1)
+            await self._publish_state(
+                "completed", projection_ref=projection_ref, point_id=point_id,
+                sql_ref=authority_object.object_ref, sparse_term_count=len(sparse.indices),
+            )
+            return receipt
+        except Exception as exc:
+            self._failed_count += 1
+            self._last_duration_ns = max(0, time.monotonic_ns() - started_ns)
+            self._in_flight = max(0, self._in_flight - 1)
+            await self._publish_state(
+                "failed", projection_ref=projection_ref, sql_ref=authority_object.object_ref,
+                error_type=type(exc).__name__,
+            )
+            raise
 
-        projection = VectorProjectionMetadata(
-            schema=VECTOR_PROJECTION_METADATA_SCHEMA,
-            projection_ref=projection_ref,
-            source_ref=authority_object.object_ref,
-            source_content_digest=authority_object.content_digest,
-            embedding_profile_ref=self._settings.embedding_profile_ref,
-            model_ref=self._settings.model_ref,
-            model_revision=self._settings.model_revision,
-            dimension=self._settings.dimension,
-            normalized=True,
-            vector_name=self._settings.dense_vector_name,
-            collection_name=self._settings.collection_name,
-            point_id=point_id,
-            projection_state="active",
-            projected_at=projected_at,
-            metadata={
-                "backend_ref": self._settings.backend_ref,
+
+    async def _publish_state(
+        self, status: str, *, projection_ref: str, sql_ref: str,
+        point_id: str = "", sparse_term_count: int | None = None, error_type: str = "",
+    ) -> None:
+        if self._event_bus is None:
+            return
+        publish = getattr(self._event_bus, "publish", None)
+        if not callable(publish):
+            self._observation_errors.append("canonical EventBus has no publish()")
+            return
+        observed_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+        component_id = "qdrant:live-analysis-projection"
+        state = CellState(
+            cell_id="cell:qdrant:live-analysis-projection",
+            component_id=component_id,
+            activity_type="persistence.vector-projection",
+            observed_at=observed_at,
+            activity={
+                "status": status,
+                "collection": self._settings.collection_name,
+                "dense_vector_name": self._settings.dense_vector_name,
                 "sparse_vector_name": self._settings.sparse_vector_name,
-                "sparse_term_count": len(sparse.indices),
-                "passage_prefix_applied": True,
-                "reference_only_payload": True,
-                "authoritative_body_in_qdrant": False,
+                "model_ref": self._settings.model_ref,
+                "dimension": self._settings.dimension,
+                "projection_ref": projection_ref,
+                "point_id": point_id,
+                "sparse_term_count": sparse_term_count,
+                "error_type": error_type,
+                "cell_lens": {
+                    "component_name": "Projection vectorielle Qdrant",
+                    "zone_id": "vector-projection",
+                    "zone_label": "Projection et rappel vectoriels",
+                },
             },
+            load={
+                "active_projections": self._in_flight,
+                "projected_count": self._projected_count,
+                "failed_count": self._failed_count,
+                "last_duration_ns": self._last_duration_ns,
+            },
+            capabilities=("qdrant.named-hybrid-projection", "vector.projection"),
+            freshness={"status": "fresh", "observed_at": observed_at},
+            provenance={
+                "sql_ref": sql_ref,
+                "projection_ref": projection_ref,
+                "point_id": point_id,
+                "authoritative_store": "postgresql",
+                "observation_only": True,
+            },
+            source_class="qdrant",
         )
-        return self._receipt_factory(
-            schema=LOVE_ANALYSIS_PROJECTION_RECEIPT_SCHEMA,
-            projection=projection,
-            openvino_e5_used=True,
-            qdrant_write_performed=True,
-            qdrant_returns_references_only=True,
-            sql_remains_authority=True,
-        )
-
-
+        try:
+            await publish(Event(EventType.CELL_MESSAGE, source=component_id, dest="*", payload=state, correlation_id=projection_ref))
+        except Exception as exc:
+            self._observation_errors.append(f"{type(exc).__name__}: {exc}")
 def _default_receipt_factory(**kwargs: object) -> Any:
     from context.love_memory_evidence_liaison_synthesis_0287 import (
         LoveAnalysisProjectionReceipt,
