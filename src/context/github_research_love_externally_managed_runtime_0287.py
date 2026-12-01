@@ -287,7 +287,11 @@ class BufferedPersistentHandlerInformationSink(HandlerInformationSink):
         task_ref = str(attributes.get("task_ref", ""))
         component_name = str(attributes.get("handler_title", notice.handler_ref))
         state = CellState(
-            cell_id=f"cell:{notice.handler_ref}",
+            cell_id=(
+                f"cell:task:{task_ref}"
+                if task_ref
+                else f"cell:handler:{notice.handler_ref}"
+            ),
             component_id=notice.handler_ref,
             activity_type="scheduler.handler",
             observed_at=observed_at,
@@ -295,6 +299,7 @@ class BufferedPersistentHandlerInformationSink(HandlerInformationSink):
                 "status": notice.phase.value,
                 "level": notice.level.value,
                 "summary": notice.text,
+                "task_ref": task_ref,
                 "capability_ref": notice.capability_ref,
                 "cell_lens": {
                     "component_name": component_name,
