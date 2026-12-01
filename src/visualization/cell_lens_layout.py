@@ -48,28 +48,22 @@ def _identity(point: CellRenderPoint) -> tuple[str, str, str]:
     component_id = point.component_id or point.source_class or point.cell_id
     family = point.source_class or "component"
 
+    # Older journals used one process/resource reference as component_id.
+    # Preserve their data while placing those cells under their real publisher.
+    host = str(point.host_ref or point.provenance.get("host_ref") or "unknown-host")
+    host_slug = re.sub(r"[^a-z0-9]+", "-", host.lower()).strip("-") or "unknown-host"
     if point.activity_type == "process" or family == "process":
-        # A Linux process is a cell published by the process collector, not
-        # an autonomous component/zone. Keep its PID and name in the cell
-        # payload for inspection, while grouping it under its publishing
-        # component. Host scoping prevents collisions across machines.
-        host = str(point.host_ref or point.provenance.get("host_ref") or "unknown-host")
-        collector_name = str(explicit_name or "Collecteur de processus Linux").strip()
-        collector_key = re.sub(r"[^a-z0-9]+", "-", host.lower()).strip("-")
-        component_id = f"component:process-collector:{collector_key or 'unknown-host'}"
-        label = collector_name
-    elif point.activity_type.startswith("hardware."):
-        resource_kind = point.activity_type.removeprefix("hardware.")
-        label = str(explicit_name or _humanize(resource_kind))
-        if not explicit_name:
-            label = _humanize(resource_kind)
-    else:
-        label = str(explicit_name or activity.get("name") or activity.get("model") or "")
-        if not label:
-            label = _humanize(component_id)
+        if component_id.startswith("process:"):
+            component_id = f"component:linux-process-collector:{host_slug}"
+        explicit_name = explicit_name or "Collecteur de processus Linux"
+    elif point.activity_type.startswith("hardware.") or family == "hardware":
+        if component_id.startswith("resource:"):
+            component_id = f"component:linux-hardware-collector:{host_slug}"
+        explicit_name = explicit_name or "Collecteur matériel Linux"
 
-    label = label.strip() or _humanize(component_id)
-    # A component is its own zone. No architectural zone taxonomy is used.
+    label = str(explicit_name or activity.get("name") or activity.get("model") or "").strip()
+    if not label:
+        label = _humanize(component_id)
     return component_id, label, family
 
 
@@ -83,44 +77,19 @@ def _unit_hash(value: str) -> tuple[float, float]:
 def cluster_cell_points(
     points: Iterable[CellRenderPoint],
 ) -> tuple[tuple[CellRenderPoint, ...], tuple[CellCluster, ...]]:
-    """Place one zone per component and all of its cells inside that zone.
+    """Place one visual zone per publishing component and its published cells.
 
-    Explicit process-to-component bindings are the only exception: those
-    process cells join the referenced component zone. Unbound processes and
-    hardware resources retain their own component identities.
+    Explicit process-to-component bindings remain relationships between cells;
+    they never transfer ownership of a process cell into another component.
     """
     materialized = tuple(points)
-    identities: dict[str, tuple[str, str, str]] = {}
-    identity_priority: dict[str, bool] = {}
-    for point in materialized:
-        if not point.component_id:
-            continue
-        candidate = _identity(point)
-        activity = point.activity
-        lens = activity.get("cell_lens", {})
-        explicit = bool(
-            activity.get("component_name")
-            or activity.get("display_name")
-            or (lens.get("component_name") if isinstance(lens, dict) else None)
-        )
-        if point.component_id not in identities or (explicit and not identity_priority[point.component_id]):
-            identities[point.component_id] = candidate
-            identity_priority[point.component_id] = explicit
     buckets: dict[str, list[CellRenderPoint]] = {}
     metadata: dict[str, tuple[str, str]] = {}
     metadata_priority: dict[str, bool] = {}
 
     for point in materialized:
         component_id, label, family = _identity(point)
-        binding = str(point.provenance.get("component_binding", "")).strip()
-        if (
-            binding
-            and (point.activity_type == "process" or point.source_class == "process")
-            and binding in identities
-        ):
-            component_id, label, family = identities[binding]
-        key = component_id
-        buckets.setdefault(key, []).append(point)
+        buckets.setdefault(component_id, []).append(point)
         activity = point.activity
         lens = activity.get("cell_lens", {})
         explicit = bool(
@@ -128,9 +97,9 @@ def cluster_cell_points(
             or activity.get("display_name")
             or (lens.get("component_name") if isinstance(lens, dict) else None)
         )
-        if key not in metadata or (explicit and not metadata_priority[key]):
-            metadata[key] = (label, family)
-            metadata_priority[key] = explicit
+        if component_id not in metadata or (explicit and not metadata_priority[component_id]):
+            metadata[component_id] = (label, family)
+            metadata_priority[component_id] = explicit
 
     placed: list[CellRenderPoint] = []
     clusters: list[CellCluster] = []
