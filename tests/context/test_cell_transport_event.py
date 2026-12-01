@@ -29,6 +29,7 @@ def test_transport_event_round_trip_keeps_only_handle_metadata() -> None:
         issue_number=60,
         cycle_ordinal=1,
         artifact_ref="git-artifact:newicody/projects:issue:60:cycle:1",
+        component_refs=("component:scheduler", "component:openvino-runtime"),
         data_handle_ids=("block-1",),
         data_handle_count=1,
         data_bytes=128,
@@ -43,6 +44,7 @@ def test_transport_event_round_trip_keeps_only_handle_metadata() -> None:
     assert restored.issue_number == 60
     assert restored.cycle_ordinal == 1
     assert restored.repository == "newicody/projects"
+    assert restored.component_refs == ("component:scheduler", "component:openvino-runtime")
     assert "payload" not in restored.to_json_dict()
     assert "uri" not in restored.to_json_dict()
 
