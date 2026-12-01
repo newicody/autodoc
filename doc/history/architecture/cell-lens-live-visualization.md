@@ -1,64 +1,108 @@
-# Cell Lens — visualisation du runtime vivant
+from __future__ import annotations
 
-## Raccordement
+from visualization.cell_lens_layout import cluster_cell_points
+from visualization.cell_lens_projection import CellRenderPoint
 
-Le runner réellement utilisé par le service OpenRC, `tools/run_autonomous_scheduler_openrc_0289.py`, active Cell Lens par défaut. Il construit le Scheduler canonique, puis raccorde les deux observateurs à son `scheduler.event_bus` existant, avant le démarrage du cycle de vie du Scheduler. Aucun second EventBus n'est créé.
 
-Configuration :
+def _point(
+    cell_id: str,
+    *,
+    component_id: str,
+    source_class: str = "process",
+    activity_type: str = "process",
+    host_ref: str = "host:bareaux",
+    activity: dict[str, object] | None = None,
+    provenance: dict[str, object] | None = None,
+) -> CellRenderPoint:
+    return CellRenderPoint(
+        cell_id=cell_id,
+        source_class=source_class,
+        lifecycle_state="observed",
+        x=0.0,
+        y=0.0,
+        z=0.0,
+        size=6.0,
+        health_score=None,
+        status="fresh",
+        age=None,
+        cost=None,
+        component_id=component_id,
+        activity_type=activity_type,
+        host_ref=host_ref,
+        activity=activity or {},
+        provenance=provenance or {},
+    )
 
-- `AUTODOC_CELL_LENS_ENABLED=false` désactive explicitement l'observation ;
-- `AUTODOC_CELL_LENS_JOURNAL_PATH` définit le chemin du journal des états cellulaires ;
-- `AUTODOC_CELL_LENS_TRANSPORT_JOURNAL_PATH` définit le chemin du journal de transport ;
-- à défaut, les journaux sont créés sous `$AUTODOC_ROOT/.var/state/cell-lens/` (ou sous la racine du dépôt si `AUTODOC_ROOT` est absent).
 
-Le pont `EventBusCellLensLiveBridge` démarre avant l'observateur Linux afin de capter son instantané initial. À l'arrêt, le producteur est arrêté avant le drainage du pont. Les erreurs d'observation sont consignées sans empêcher le Scheduler de fonctionner. Le lanceur OpenRC ne connaît pas ces observateurs : il ne fait que démarrer et arrêter le service principal.
+def test_processes_are_grouped_by_host_and_executable_family() -> None:
+    points = (
+        _point("p1", component_id="process:a", activity={"name": "python"}),
+        _point("p2", component_id="process:b", activity={"name": "python"}),
+        _point("p3", component_id="process:c", activity={"name": "firefox"}),
+    )
 
-La composition installée 0287 conserve également son raccordement passif, mais elle n'est pas le chemin d'exécution du runner 0289.
+    positioned, clusters = cluster_cell_points(points)
 
-## Observations publiées
+    assert len(positioned) == 3
+    assert {cluster.cell_count for cluster in clusters} == {1, 2}
+    assert {cluster.family for cluster in clusters} == {"process"}
+    assert all(cluster.center_x != 0.0 or cluster.center_y != 0.0 for cluster in clusters)
 
-- Les `CellState` publiés par les composants sur `CELL_MESSAGE` sont enregistrés avec leur identité, activité, charge déclarée, interactions et provenance.
-- À l'activation, l'observateur Linux publie un instantané des cellules CPU/mémoire et des processus visibles dans `/proc`.
-- Un nouveau `CellState` de composant déclenche un nouvel instantané matériel/processus. Les messages issus de ces propres instantanés ne déclenchent pas de nouvelle collecte.
-- Aucun timer de collecte n'est démarré par cet observateur ; au repos, il ne produit pas de rapports périodiques.
-- Les mesures physiques restent distinctes de la capacité logique du Scheduler. Une valeur inconnue reste inconnue.
 
-L'observateur Linux est en lecture seule. Il ne démarre, n'arrête ni ne contrôle aucun processus.
+def test_explicit_process_component_binding_joins_component_cluster() -> None:
+    process = _point(
+        "p1",
+        component_id="process:a",
+        activity={"name": "python"},
+        provenance={"component_binding": "component:inference"},
+    )
+    component = _point(
+        "c1",
+        component_id="component:inference",
+        source_class="openvino",
+        activity_type="embedding",
+    )
 
-## Démarrer VisPy
+    _, clusters = cluster_cell_points((process, component))
 
-Avec un chemin explicite :
+    assert len(clusters) == 1
+    assert clusters[0].label == "inference"
+    assert clusters[0].cell_count == 2
 
-```bash
-PYTHONPATH=src python tools/visualize_cell_population_vispy.py \
-  --journal "$AUTODOC_CELL_LENS_JOURNAL_PATH" \
-  --tail
+
+def test_component_clusters_have_stable_positions() -> None:
+    point = _point(
+        "c1",
+        component_id="component:scheduler",
+        source_class="scheduler",
+        activity_type="scheduler",
+    )
+    first, first_clusters = cluster_cell_points((point,))
+    second, second_clusters = cluster_cell_points((point,))
+
+    assert (first[0].x, first[0].y) == (second[0].x, second[0].y)
+    assert (first_clusters[0].center_x, first_clusters[0].center_y) == (
+        second_clusters[0].center_x,
+        second_clusters[0].center_y,
+    )
+
+
+## Identité fonctionnelle et zones Cell Lens
+
+Les composants peuvent enrichir leur `CellState.activity` avec un objet descriptif facultatif `cell_lens` :
+
+```json
+{
+  "cell_lens": {
+    "component_name": "Nom fonctionnel lisible",
+    "zone_id": "core",
+    "zone_label": "Noyau d'orchestration"
+  }
+}
 ```
 
-Avec `AUTODOC_ROOT` :
+Ces champs sont des métadonnées d'observation, pas des commandes ni des règles d'affectation. Les noms explicites sont prioritaires. À défaut, l'interface affiche une identité dérivée de l'activité ou de l'identifiant technique ; elle ne prétend pas connaître un nom fonctionnel absent.
 
-```bash
-PYTHONPATH=src python tools/visualize_cell_population_vispy.py \
-  --journal "$AUTODOC_ROOT/.var/state/cell-lens/cells.jsonl" \
-  --transport-journal "$AUTODOC_ROOT/.var/state/cell-lens/cell-transport.jsonl" \
-  --tail
-```
+Les zones sont déclaratives et restent non classées si aucune zone fiable n'est publiée. Les processus Linux restent dans « Infrastructure hôte » sauf liaison explicite à un composant ; les familles d'exécutables ne sont que des regroupements d'observation. Les cellules matérielles sont distinguées des composants applicatifs.
 
-Le visualiseur lit les journaux sans intervenir dans le runtime. Les points représentent les cellules observées ; les particules animées représentent les messages dont les extrémités sont connues. Un broadcast sans destinataire individuel observé est rendu comme une impulsion à la source, pas comme une liaison inventée.
-
-## Limites d'instrumentation
-
-L'activité E5 est visible lorsqu'elle traverse `InferenceRequestHandler`, qui publie un état cellulaire après l'inférence. L'embedder E5 injecté directement dans le moteur hybride n'est pas encore instrumenté par cette voie ; il devra publier son propre `CellState` au même format, sans exposer prompts, tenseurs ou vecteurs. Les composants qui ne publient pas encore leur état sur `CELL_MESSAGE` ne deviennent pas visibles par simple activation de Cell Lens.
-
-## Organisation spatiale et lecture
-
-Le visualiseur regroupe désormais les points autour d'ancres spatiales déterministes :
-
-- les états d'un composant sont réunis sous son identité de composant ;
-- les processus explicitement liés à un composant rejoignent ce groupe ;
-- les autres processus sont regroupés par hôte et famille d'exécutable, sans déduire une appartenance applicative à partir du seul PID ;
-- les ressources matérielles restent regroupées par hôte.
-
-Chaque groupe possède une enveloppe et une étiquette indiquant son nom, son effectif et le nombre d'états à vérifier. Les positions des cellules sont stables entre deux rafraîchissements et la caméra s'adapte à l'étendue de la population. Les couleurs distinguent les familles observées ; la taille reste une indication visuelle relative de charge connue, pas une unité commune.
-
-Le bandeau expose les effectifs, transports et états à vérifier. Le panneau textuel présente les groupes dominants et un échantillon de cellules avec nom/activité, PID lorsqu'il existe, CPU, mémoire, fraîcheur et état. Les informations inconnues restent explicitement absentes.
+La disposition utilise une ancre déterministe par zone et par groupe. L'arrivée d'un groupe dans une autre zone ne déplace pas les groupes existants. La vue dessine les limites des zones, leur nom et leur population. Les frontières et libellés n'ont aucune fonction dans le Scheduler et ne créent aucune relation qui ne soit déjà observée.
