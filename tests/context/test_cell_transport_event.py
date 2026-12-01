@@ -6,7 +6,6 @@ from pathlib import Path
 
 from context.cell_transport_event import (
     CellTransportEvent,
-    CellTransportJournalWriter,
     read_cell_transport_jsonl,
 )
 from context.event_bus_cell_lens_live_bridge_0284 import EventBusCellLensLiveBridge
@@ -44,7 +43,7 @@ def test_transport_journal_tail_does_not_consume_partial_line(tmp_path: Path) ->
         observed_at="2026-12-01T04:00:00Z",
         timestamp_ns=42,
     )
-    path.write_text(event.to_json_line().rstrip("\n") , encoding="utf-8")
+    path.write_text(event.to_json_line().rstrip("\n"), encoding="utf-8")
 
     first = read_cell_transport_jsonl(path)
     assert first.events == ()
