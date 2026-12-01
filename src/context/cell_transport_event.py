@@ -23,6 +23,12 @@ class CellTransportEvent:
     data_handle_count: int = 0
     data_bytes: int | None = None
     event_type: str = "CELL_MESSAGE"
+    observation_kind: str = ""
+    stage: str = ""
+    repository: str = ""
+    issue_number: int | None = None
+    cycle_ordinal: int | None = None
+    artifact_ref: str = ""
     schema: str = CELL_TRANSPORT_EVENT_SCHEMA
 
     def __post_init__(self) -> None:
@@ -49,6 +55,10 @@ class CellTransportEvent:
             raise ValueError("data_handle_ids must contain non-empty strings")
         if len(set(self.data_handle_ids)) != len(self.data_handle_ids):
             raise ValueError("data_handle_ids must be unique")
+        if self.issue_number is not None and (isinstance(self.issue_number, bool) or self.issue_number < 1):
+            raise ValueError("issue_number must be >= 1 when present")
+        if self.cycle_ordinal is not None and (isinstance(self.cycle_ordinal, bool) or self.cycle_ordinal < 1):
+            raise ValueError("cycle_ordinal must be >= 1 when present")
         if self.data_bytes is not None and (
             isinstance(self.data_bytes, bool)
             or not isinstance(self.data_bytes, int)
@@ -66,6 +76,12 @@ class CellTransportEvent:
             "event_id": self.event_id,
             "event_type": self.event_type,
             "observed_at": self.observed_at,
+            "observation_kind": self.observation_kind,
+            "stage": self.stage,
+            "repository": self.repository,
+            "issue_number": self.issue_number,
+            "cycle_ordinal": self.cycle_ordinal,
+            "artifact_ref": self.artifact_ref,
             "schema": self.schema,
             "source": self.source,
             "timestamp_ns": self.timestamp_ns,
@@ -84,6 +100,12 @@ class CellTransportEvent:
             timestamp_ns=int(value["timestamp_ns"]),
             correlation_id=str(value.get("correlation_id", "")),
             event_type=str(value.get("event_type", "CELL_MESSAGE")),
+            observation_kind=str(value.get("observation_kind", "")),
+            stage=str(value.get("stage", "")),
+            repository=str(value.get("repository", "")),
+            issue_number=(None if value.get("issue_number") is None else int(value["issue_number"])),
+            cycle_ordinal=(None if value.get("cycle_ordinal") is None else int(value["cycle_ordinal"])),
+            artifact_ref=str(value.get("artifact_ref", "")),
             data_handle_ids=tuple(str(item) for item in value.get("data_handle_ids", ())),
             data_handle_count=int(value.get("data_handle_count", 0)),
             data_bytes=(
