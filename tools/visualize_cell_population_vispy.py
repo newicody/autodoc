@@ -159,6 +159,15 @@ def _relationship_geometry(
         position = (point.x, point.y)
         if point.component_id:
             component_positions.setdefault(point.component_id, []).append(position)
+            # Cell producers may expose either their raw registry key or its
+            # typed component reference. Both aliases identify the same cell.
+            typed_ref = (
+                point.component_id
+                if point.component_id.startswith("component:")
+                else f"component:{point.component_id}"
+            )
+            positions[typed_ref] = position
+            positions[point.component_id] = position
         for reference in (point.cell_id, point.process_ref, point.resource_ref):
             if reference:
                 positions[reference] = position
