@@ -25,10 +25,10 @@ class CellRenderPoint:
     y: float
     z: float
     size: float
-    health_score: float
+    health_score: float | None
     status: str
-    age: float
-    cost: float
+    age: float | None
+    cost: float | None
     schema: str = CELL_LENS_PROJECTION_SCHEMA
     component_id: str = ""
     activity_type: str = ""
@@ -76,12 +76,15 @@ def project_cell_snapshot(
             snapshot.cell_id,
             snapshot.source_class or snapshot.component_id,
         )
-        active_jobs = _nonnegative_number(snapshot.load.get("active_jobs"))
-        queue_depth = _nonnegative_number(snapshot.load.get("queue_depth"))
-        visible_load = active_jobs + queue_depth
+        known_loads = (
+            _optional_nonnegative_number(snapshot.load.get("active_jobs")),
+            _optional_nonnegative_number(snapshot.load.get("queue_depth")),
+        )
+        visible_loads = tuple(value for value in known_loads if value is not None)
+        visible_load = sum(visible_loads) if visible_loads else None
         size = _size_from_load(visible_load)
         freshness_status = str(snapshot.freshness.get("status", "unknown"))
-        age = _nonnegative_number(snapshot.freshness.get("age_seconds")) or 0.0
+        age = _optional_nonnegative_number(snapshot.freshness.get("age_seconds"))
         return CellRenderPoint(
             cell_id=snapshot.cell_id,
             source_class=snapshot.source_class or snapshot.component_id,
@@ -90,10 +93,10 @@ def project_cell_snapshot(
             y=y,
             z=0.2,
             size=size,
-            health_score=0.0,
+            health_score=None,
             status=freshness_status,
             age=age,
-            cost=0.0,
+            cost=None,
             component_id=snapshot.component_id,
             activity_type=snapshot.activity_type,
             load=dict(snapshot.load),
@@ -146,14 +149,14 @@ def project_cell_snapshots(
     )
 
 
-def _nonnegative_number(value: object) -> float:
-    if isinstance(value, bool):
-        return 0.0
+def _optional_nonnegative_number(value: object) -> float | None:
+    if value is None or isinstance(value, bool):
+        return None
     try:
         number = float(value)
     except (TypeError, ValueError):
-        return 0.0
-    return number if math.isfinite(number) and number >= 0 else 0.0
+        return None
+    return number if math.isfinite(number) and number >= 0 else None
 
 
 def _stable_unit_position(cell_id: str, source_class: str) -> tuple[float, float]:
@@ -186,5 +189,7 @@ def _size_from_cost(cost: float) -> float:
     return round(4.0 + min(16.0, math.sqrt(max(cost, 0.0)) * 1.6), 6)
 
 
-def _size_from_load(load: float) -> float:
+def _size_from_load(load: float | None) -> float:
+    if load is None:
+        return 6.0
     return round(4.0 + min(16.0, math.sqrt(max(load, 0.0)) * 1.6), 6)
