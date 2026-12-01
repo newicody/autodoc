@@ -257,6 +257,7 @@ def run_vispy_viewer(
     markers = scene.visuals.Markers(parent=view.scene)
     particles = scene.visuals.Markers(parent=view.scene)
     incidence_markers = scene.visuals.Markers(parent=view.scene, symbol="ring")
+    transport_pulses = scene.visuals.Markers(parent=view.scene, symbol="ring")
     cluster_labels: dict[str, Any] = {}
     zone_labels: dict[str, Any] = {}
     zone_frames = scene.visuals.Line(
@@ -304,7 +305,7 @@ def run_vispy_viewer(
         visual.set_data(pos=array)
 
     # Initialise every marker visual before the camera asks it for bounds.
-    for _visual in (markers, particles, incidence_markers):
+    for _visual in (markers, particles, incidence_markers, transport_pulses):
         _set_marker_geometry(_visual, (), face_color=(0.0, 0.0, 0.0, 0.0))
 
     def current_points() -> tuple[CellRenderPoint, ...]:
@@ -506,6 +507,15 @@ def run_vispy_viewer(
                 f"{selected_cluster.cell_count} cellules · {selected_cluster.degraded_count} états à vérifier",
                 "Cellules :",
             ]
+            capabilities = sorted({value for member in selected_cluster.points for value in member.capabilities})
+            needs = sorted({value for member in selected_cluster.points for value in member.needs})
+            if capabilities:
+                selected_lines.append("Capacités : " + ", ".join(capabilities[:8]))
+            if needs:
+                selected_lines.append("Besoins déclarés : " + ", ".join(needs[:8]))
+            load_keys = sorted({key for member in selected_cluster.points for key in member.load})
+            if load_keys:
+                selected_lines.append("Mesures publiées : " + ", ".join(load_keys[:8]))
             for member in selected_cluster.points[:18]:
                 activity_name = str(
                     member.activity.get("name")
@@ -583,6 +593,43 @@ def run_vispy_viewer(
             pos,
             face_color=cols if particle_positions else (0.0, 0.0, 0.0, 0.0),
             size=sizes if particle_positions else 1.0,
+        )
+
+        # A real CELL_MESSAGE also produces a short-lived pulse at each
+        # observed endpoint. Broadcasts only pulse their known source; no
+        # destination is fabricated when it has not published a cell.
+        component_positions = {
+            point.component_id: (point.x, point.y)
+            for point in points if point.component_id
+        }
+        pulse_positions: list[tuple[float, float]] = []
+        pulse_sizes: list[float] = []
+        pulse_colors: list[tuple[float, float, float, float]] = []
+        pulse_duration_ns = 1_400_000_000
+        for message in transport_events[-1000:]:
+            elapsed = now_ns - int(message.timestamp_ns)
+            if elapsed < 0 or elapsed > pulse_duration_ns:
+                continue
+            progress = elapsed / pulse_duration_ns
+            endpoints = [component_positions.get(message.source)]
+            if message.destination != "*":
+                endpoints.append(component_positions.get(message.destination))
+            for endpoint in endpoints:
+                if endpoint is None:
+                    continue
+                pulse_positions.append(endpoint)
+                pulse_sizes.append(10.0 + 22.0 * progress)
+                pulse_colors.append((0.30, 0.88, 1.0, max(0.08, 0.92 * (1.0 - progress))))
+        pulse_array = np.asarray(pulse_positions, dtype=np.float32) if pulse_positions else np.empty((0, 2), dtype=np.float32)
+        pulse_color_array = np.asarray(pulse_colors, dtype=np.float32) if pulse_colors else np.empty((0, 4), dtype=np.float32)
+        pulse_size_array = np.asarray(pulse_sizes, dtype=np.float32) if pulse_sizes else np.empty((0,), dtype=np.float32)
+        _set_marker_geometry(
+            transport_pulses,
+            pulse_array,
+            face_color=(0.0, 0.0, 0.0, 0.0),
+            edge_color=pulse_color_array if pulse_positions else (0.0, 0.0, 0.0, 0.0),
+            size=pulse_size_array if pulse_positions else 1.0,
+            edge_width=1.6,
         )
 
         correlated = _correlated_state_updates(tuple(transport_events[-1000:]), points)
