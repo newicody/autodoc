@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from contracts.server_component_state import ServerComponentStateSnapshot
+from contracts.event import Event, EventType
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -53,12 +54,83 @@ class GitExchangeServerProcessor:
         self.work_dir = work_dir
         self.request_timeout = request_timeout
         self.run_process = run_process
+        self.observation_errors: list[str] = []
+
+    async def _publish_observation(
+        self, *, stage: str, initial: Mapping[str, Any],
+        source: str, destination: str, detail: str = "",
+    ) -> None:
+        """Publish a passive, correlated EventBus observation for Cell Lens.
+
+        OPERATIONAL_REPORT is delivered to EventBus observers only; unlike
+        CELL_MESSAGE it is never routed to component inboxes.
+        """
+        bus = getattr(self.scheduler, "event_bus", None)
+        publish = getattr(bus, "publish", None)
+        if not callable(publish):
+            self.observation_errors.append("canonical EventBus has no publish()")
+            return
+        issue = int(initial["issue_number"])
+        cycle = int(initial["cycle_ordinal"])
+        artifact_ref = str(initial.get("artifact_ref") or
+                           f"git-artifact:{self.repository}:issue:{issue}:cycle:{cycle}:copilot_initial")
+        event = Event(
+            type=EventType.OPERATIONAL_REPORT,
+            source=source,
+            dest=destination,
+            payload={
+                "schema": "missipy.git_exchange_observation.v1",
+                "stage": stage,
+                "repository": self.repository,
+                "issue_number": issue,
+                "cycle_ordinal": cycle,
+                "artifact_ref": artifact_ref,
+                "detail": detail,
+            },
+            correlation_id=artifact_ref,
+            metadata={
+                "source_class": "git_exchange",
+                "stage": stage,
+                "repository": self.repository,
+                "issue_number": issue,
+                "cycle_ordinal": cycle,
+                "artifact_ref": artifact_ref,
+                "lifecycle_state": "running" if stage.endswith("started") else "completed",
+            },
+        )
+        try:
+            await publish(event)
+        except Exception as exc:
+            # Cell Lens is passive: an observation failure must not block
+            # collection, publication, or Scheduler operation.
+            self.observation_errors.append(f"{stage} {type(exc).__name__}: {exc}")
 
     async def __call__(self, initial: Mapping[str, Any]) -> None:
         if initial.get("repository") != self.repository or initial.get("role") != "copilot_initial":
             raise ValueError("initial artifact identity mismatch")
+        await self._publish_observation(
+            stage="copilot_initial_received",
+            initial=initial,
+            source="git-exchange.copilot",
+            destination="git-exchange.server",
+            detail="Initial artifact validated from the Git commit tree.",
+        )
+        await self._publish_observation(
+            stage="context_collection_started",
+            initial=initial,
+            source="git-exchange.server",
+            destination="scheduler:main",
+            detail="Requesting current Scheduler and registered component context.",
+        )
         snapshots = await self._collect_component_snapshots()
         issue, cycle = int(initial["issue_number"]), int(initial["cycle_ordinal"])
+        await self._publish_observation(
+            stage="context_collection_completed",
+            initial=initial,
+            source="scheduler:main",
+            destination="git-exchange.server",
+            detail=f"Collected {len(snapshots)} component state snapshots.",
+        )
 
         def publish(directory: Path) -> None:
             snapshot_path = directory / "component-snapshots.json"
@@ -79,13 +151,37 @@ class GitExchangeServerProcessor:
                 raise RuntimeError("server response publication failed: " +
                                    (result.stderr.strip() or result.stdout.strip()))
 
-        if self.work_dir is not None:
-            run_dir = self.work_dir / f"issue-{issue}-cycle-{cycle}"
-            run_dir.mkdir(parents=True, exist_ok=True)
-            await asyncio.to_thread(publish, run_dir)
-        else:
-            with tempfile.TemporaryDirectory(prefix="missipy-exchange-") as raw:
-                await asyncio.to_thread(publish, Path(raw))
+        await self._publish_observation(
+            stage="server_response_publication_started",
+            initial=initial,
+            source="git-exchange.server",
+            destination="github:newicody/projects",
+            detail="Publishing the observational server response as an append-only Git artifact.",
+        )
+        try:
+            if self.work_dir is not None:
+                run_dir = self.work_dir / f"issue-{issue}-cycle-{cycle}"
+                run_dir.mkdir(parents=True, exist_ok=True)
+                await asyncio.to_thread(publish, run_dir)
+            else:
+                with tempfile.TemporaryDirectory(prefix="missipy-exchange-") as raw:
+                    await asyncio.to_thread(publish, Path(raw))
+        except Exception as exc:
+            await self._publish_observation(
+                stage="server_response_publication_failed",
+                initial=initial,
+                source="git-exchange.server",
+                destination="github:newicody/projects",
+                detail=f"{type(exc).__name__}: {exc}",
+            )
+            raise
+        await self._publish_observation(
+            stage="server_response_published",
+            initial=initial,
+            source="git-exchange.server",
+            destination="github:newicody/projects",
+            detail="Server response publication completed successfully.",
+        )
 
     async def _collect_component_snapshots(self) -> tuple[ServerComponentStateSnapshot, ...]:
         observed_at = _now()
