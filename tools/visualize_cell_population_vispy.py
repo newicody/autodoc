@@ -622,7 +622,7 @@ def run_vispy_viewer(
         for component_id, position in endpoint_positions.items():
             if component_id in known_components:
                 continue
-            label = f"{component_id} · EventBus"
+            label = f"{component_id} · référence sans cellule"
             visual = transport_endpoint_labels.get(component_id)
             if visual is None:
                 visual = scene.visuals.Text(
