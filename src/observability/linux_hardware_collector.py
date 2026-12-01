@@ -22,7 +22,7 @@ class LinuxHardwareCollector:
     """Producteur CPU/mémoire Linux ; ne déduit jamais la capacité Scheduler."""
 
     SOURCE_REF = "hardware-source:linux-procfs-v1"
-    COMPONENT_ID = "linux-hardware-collector"
+    COMPONENT_ID = "component:linux-hardware-collector"
 
     def __init__(self, proc_root: Path = Path("/proc")) -> None:
         self.proc_root = Path(proc_root)
@@ -168,13 +168,13 @@ class LinuxHardwareCollector:
             resource_kind = str(cell["resource_kind"])
             states.append(CellState(
                 cell_id=str(cell["cell_id"]),
-                component_id=str(cell["resource_ref"]),
+                component_id=f"{self.COMPONENT_ID}:{self.host_ref.removeprefix('host:')}",
                 activity_type=f"hardware.{resource_kind}",
                 observed_at=observed_at,
                 activity={
                     "collection_status": sample["status"],
                     "cell_lens": {
-                        "component_name": f"Ressource {resource_kind} · {self.host_ref.removeprefix('host:')}",
+                        "component_name": f"Collecteur matériel Linux · {self.host_ref.removeprefix('host:')}",
                     },
                     "metrics": metrics,
                     "collection_errors": sample["errors"],
