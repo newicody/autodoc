@@ -9,7 +9,7 @@ TOOLS = ROOT / "tools"
 if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))
 
-from visualize_cell_population_vispy import render_points_to_arrays, _transport_geometry, _correlated_state_updates  # noqa: E402
+from visualize_cell_population_vispy import render_points_to_arrays, _transport_geometry, _correlated_state_updates, _relationship_geometry  # noqa: E402
 from context.cell_transport_event import CellTransportEvent  # noqa: E402
 from visualization.cell_lens_projection import CellRenderPoint  # noqa: E402
 
@@ -129,3 +129,64 @@ def test_correlated_state_update_requires_exact_task_and_destination_match() -> 
 
     assert _correlated_state_updates((wrong_correlation,), (point,)) == ()
     assert _correlated_state_updates((matching,), (point,)) == (point,)
+
+
+
+def test_relationship_geometry_uses_only_explicit_visible_references() -> None:
+    process = CellRenderPoint(
+        cell_id="cell-process",
+        source_class="process",
+        lifecycle_state="observed",
+        x=0.1,
+        y=0.2,
+        z=0.0,
+        size=9.0,
+        health_score=None,
+        status="fresh",
+        age=None,
+        cost=None,
+        component_id="process:bareaux:123:9000",
+        host_ref="host:bareaux",
+        process_ref="process:bareaux:123:9000",
+        interactions=(
+            {"kind": "host-resource-association", "target": "resource:host-cpu"},
+            {"kind": "explicit-component-process-binding", "target": "component:openvino"},
+            {"kind": "unresolved", "target": "component:not-visible"},
+        ),
+    )
+    hardware = CellRenderPoint(
+        cell_id="cell-hardware",
+        source_class="hardware",
+        lifecycle_state="observed",
+        x=0.8,
+        y=0.9,
+        z=0.0,
+        size=10.0,
+        health_score=None,
+        status="fresh",
+        age=None,
+        cost=None,
+        component_id="resource:host-cpu",
+        resource_ref="resource:host-cpu",
+    )
+    component = CellRenderPoint(
+        cell_id="cell-openvino",
+        source_class="openvino",
+        lifecycle_state="observed",
+        x=0.4,
+        y=0.6,
+        z=0.0,
+        size=8.0,
+        health_score=None,
+        status="fresh",
+        age=None,
+        cost=None,
+        component_id="component:openvino",
+    )
+
+    segments = _relationship_geometry((process, hardware, component))
+
+    assert segments == [
+        (0.1, 0.2), (0.8, 0.9),
+        (0.1, 0.2), (0.4, 0.6),
+    ]
