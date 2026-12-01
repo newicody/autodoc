@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import math
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -83,10 +84,19 @@ def load_initial_points(
     return latest, journal.stat().st_size if journal.exists() else 0
 
 
-def _transport_geometry(
+def _stable_transport_anchor(component_id: str) -> tuple[float, float]:
+    digest = hashlib.sha256(component_id.encode("utf-8")).digest()
+    angle = int.from_bytes(digest[:8], "big") / float(2**64 - 1) * math.tau
+    radius = 12.0 + (
+        int.from_bytes(digest[8:16], "big") / float(2**64 - 1)
+    ) * 2.0
+    return math.cos(angle) * radius, math.sin(angle) * radius
+
+
+def _transport_component_positions(
     events: tuple[CellTransportEvent, ...],
     points: tuple[CellRenderPoint, ...],
-) -> tuple[list[tuple[float, float]], list[tuple[float, float, float, float, float]]]:
+) -> dict[str, tuple[float, float]]:
     grouped: dict[str, list[tuple[float, float]]] = {}
     for point in points:
         if point.component_id:
@@ -98,6 +108,25 @@ def _transport_geometry(
         )
         for component, values in grouped.items()
     }
+    # An EventBus endpoint is itself evidence that a component participated.
+    # Until it publishes a CellState, show a labelled transport-only endpoint
+    # rather than silently dropping the communication or fabricating a cell.
+    participants = {
+        endpoint
+        for event in events
+        for endpoint in (event.source, event.destination)
+        if endpoint and endpoint not in {"*", "all", "broadcast"}
+    }
+    for component in sorted(participants):
+        positions.setdefault(component, _stable_transport_anchor(component))
+    return positions
+
+
+def _transport_geometry(
+    events: tuple[CellTransportEvent, ...],
+    points: tuple[CellRenderPoint, ...],
+) -> tuple[list[tuple[float, float]], list[tuple[float, float, float, float, float]]]:
+    positions = _transport_component_positions(events, points)
     segments: list[tuple[float, float]] = []
     particles: list[tuple[float, float, float, float, float]] = []
     for event in events:
@@ -106,9 +135,11 @@ def _transport_geometry(
             continue
         destination = positions.get(event.destination)
         if destination is None:
-            # Broadcasts and not-yet-observed destinations are shown as a
-            # source pulse, never as an invented recipient edge.
+            # Broadcasts have no single destination. Keep the known source
+            # visible without inventing a recipient.
             particles.append((source[0], source[1], source[0], source[1], event.timestamp_ns))
+            continue
+        if source == destination:
             continue
         segments.extend((source, destination))
         particles.append((source[0], source[1], destination[0], destination[1], event.timestamp_ns))
@@ -285,6 +316,7 @@ def run_vispy_viewer(
     transport_pulses = scene.visuals.Markers(parent=view.scene, symbol="ring")
     cluster_labels: dict[str, Any] = {}
     zone_labels: dict[str, Any] = {}
+    transport_endpoint_labels: dict[str, Any] = {}
     zone_frames = scene.visuals.Line(
         pos=_empty_line,
         connect="segments",
@@ -485,7 +517,30 @@ def run_vispy_viewer(
             if key not in {cluster.key for cluster in clusters}:
                 cluster_labels.pop(key).parent = None
 
-        segments, _ = _transport_geometry(tuple(transport_events[-300:]), points)
+        visible_transport_events = tuple(transport_events[-300:])
+        endpoint_positions = _transport_component_positions(visible_transport_events, points)
+        known_components = {point.component_id for point in points if point.component_id}
+        for component_id, position in endpoint_positions.items():
+            if component_id in known_components:
+                continue
+            label = f"{component_id} · EventBus"
+            visual = transport_endpoint_labels.get(component_id)
+            if visual is None:
+                visual = scene.visuals.Text(
+                    label, pos=(position[0], position[1] + 0.35),
+                    color=(0.45, 0.82, 1.0, 0.95), font_size=8,
+                    anchor_x="center", anchor_y="bottom", parent=view.scene,
+                )
+                transport_endpoint_labels[component_id] = visual
+            else:
+                visual.text = label
+                visual.pos = (position[0], position[1] + 0.35)
+        active_endpoint_ids = set(endpoint_positions) - known_components
+        for component_id in tuple(transport_endpoint_labels):
+            if component_id not in active_endpoint_ids:
+                transport_endpoint_labels.pop(component_id).parent = None
+
+        segments, _ = _transport_geometry(visible_transport_events, points)
         line_positions = np.asarray(segments, dtype=np.float32) if segments else np.empty((0, 2), dtype=np.float32)
         _set_line_geometry(links, line_positions)
         relation_positions = _relationship_geometry(points)
@@ -558,6 +613,8 @@ def run_vispy_viewer(
             ys = [point.y for point in points]
             xs.extend(coord[0] for coord in zone_segments)
             ys.extend(coord[1] for coord in zone_segments)
+            xs.extend(position[0] for component, position in endpoint_positions.items() if component not in known_components)
+            ys.extend(position[1] for component, position in endpoint_positions.items() if component not in known_components)
             margin = 1.15
             x_min, x_max = min(xs) - margin, max(xs) + margin
             y_min, y_max = min(ys) - margin, max(ys) + margin
@@ -619,10 +676,9 @@ def run_vispy_viewer(
         # A real CELL_MESSAGE also produces a short-lived pulse at each
         # observed endpoint. Broadcasts only pulse their known source; no
         # destination is fabricated when it has not published a cell.
-        component_positions = {
-            point.component_id: (point.x, point.y)
-            for point in points if point.component_id
-        }
+        component_positions = _transport_component_positions(
+            tuple(transport_events[-1000:]), points
+        )
         pulse_positions: list[tuple[float, float]] = []
         pulse_sizes: list[float] = []
         pulse_colors: list[tuple[float, float, float, float]] = []
