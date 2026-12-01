@@ -76,7 +76,9 @@ async def test_scheduler_publishes_its_own_cell_state_on_canonical_event_bus():
     assert event.source == "scheduler:main"
     assert event.payload.activity_type == "scheduler"
     assert event.payload.activity["status"] == "running"
-    assert event.payload.activity["cell_lens"]["zone_id"] == "orchestration"
+    assert event.payload.activity["cell_lens"]["component_name"] == "Scheduler canonique"
+    assert event.payload.component_id == "scheduler:main"
+    assert event.dest == "*"
     assert event.payload.load["queue_depth"] == 0
 
     await scheduler.shutdown()
