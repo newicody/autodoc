@@ -1,0 +1,21 @@
+# OpenRC configuration for /etc/init.d/autodoc.
+# This file is sourced by the root-owned OpenRC service script.
+# The daemon itself is dropped to AUTODOC_USER/AUTODOC_GROUP.
+
+AUTODOC_USER="eric"
+AUTODOC_GROUP="eric"
+AUTODOC_HOME="/home/eric"
+AUTODOC_ROOT="/home/eric/projet/git/autodoc"
+AUTODOC_PYTHON="/home/eric/python/bin/python"
+
+# gh CLI uses this directory when the service runs as eric.
+# Configure authentication interactively as eric with: gh auth login
+AUTODOC_GH_CONFIG_DIR="/home/eric/.config/gh"
+
+AUTODOC_EXCHANGE_GIT_REPOSITORY="newicody/projects"
+AUTODOC_EXCHANGE_GIT_BRANCH="master"
+AUTODOC_EXCHANGE_SCAN_INTERVAL_SECONDS="30"
+
+# Optional explicit Cell Lens journal paths; defaults are below AUTODOC_ROOT.
+# AUTODOC_CELL_LENS_JOURNAL_PATH="/home/eric/projet/git/autodoc/.var/state/cell-lens/cells.jsonl"
+# AUTODOC_CELL_LENS_TRANSPORT_JOURNAL_PATH="/home/eric/projet/git/autodoc/.var/state/cell-lens/cell-transport.jsonl"
