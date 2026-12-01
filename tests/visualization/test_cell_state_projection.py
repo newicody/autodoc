@@ -78,3 +78,39 @@ def test_missing_load_and_freshness_remain_unknown(tmp_path: Path) -> None:
     assert point.health_score is None
     assert point.status == "unknown"
     assert point.size == 6.0
+
+
+
+def test_process_and_hardware_cells_keep_separate_physical_load_semantics() -> None:
+    process = CellState(
+        cell_id="cell:process:bareaux:123:9000",
+        component_id="process:bareaux:123:9000",
+        activity_type="process",
+        observed_at="2026-12-01T12:00:00Z",
+        activity={"name": "worker"},
+        load={"cpu.utilization": 50.0, "memory.rss_bytes": 4 * 1024 * 1024},
+        freshness={"status": "fresh"},
+        provenance={"host_ref": "host:bareaux", "process_ref": "process:bareaux:123:9000"},
+        source_class="process",
+    )
+    hardware = CellState(
+        cell_id="hardware-cell:bareaux:cpu",
+        component_id="resource:host-cpu",
+        activity_type="hardware.cpu",
+        observed_at="2026-12-01T12:00:00Z",
+        activity={"metrics": [{"metric": "cpu.utilization", "value": 42.0, "unit": "percent"}]},
+        load={"cpu.utilization": {"value": 42.0, "unit": "percent"}},
+        freshness={"state": "fresh"},
+        provenance={"host_ref": "host:bareaux", "resource_ref": "resource:host-cpu"},
+        source_class="hardware",
+    )
+
+    process_point = project_cell_snapshots((process,))[0]
+    hardware_point = project_cell_snapshots((hardware,))[0]
+
+    assert process_point.process_ref == "process:bareaux:123:9000"
+    assert process_point.host_ref == hardware_point.host_ref == "host:bareaux"
+    assert process_point.size > 6.0
+    assert hardware_point.resource_ref == "resource:host-cpu"
+    assert hardware_point.status == "fresh"
+    assert hardware_point.size > 6.0
