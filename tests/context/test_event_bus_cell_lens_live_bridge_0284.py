@@ -48,7 +48,7 @@ def test_event_projection_reuses_existing_cell_contract() -> None:
     assert snapshot.cost == 3.0
 
 
-def test_live_bridge_ignores_non_cellular_events_for_cell_population(tmp_path: Path) -> None:
+def test_live_bridge_records_scheduler_events_without_projecting_them_as_cells(tmp_path: Path) -> None:
     journal_path = tmp_path / "cell-lens" / "cells.jsonl"
 
     async def scenario() -> EventBusCellLensLiveBridge:
@@ -74,10 +74,17 @@ def test_live_bridge_ignores_non_cellular_events_for_cell_population(tmp_path: P
     bridge = asyncio.run(scenario())
 
     assert not journal_path.exists()
-    assert bridge.stats.observed_count == 0
+    transport_path = journal_path.with_name("cell-transport.jsonl")
+    transport = transport_path.read_text(encoding="utf-8").splitlines()
+    assert bridge.stats.observed_count == 1
     assert bridge.stats.written_count == 0
+    assert bridge.stats.transport_written_count == 1
     assert bridge.stats.dropped_count == 0
     assert bridge.stats.ok is True
+    import json
+    event_record = json.loads(transport[0])
+    assert event_record["event_type"] == "INFERENCE_RESULT"
+    assert event_record["source"] == "inference-adapter"
 
 
 def test_live_bridge_write_failure_never_propagates_to_event_producer(tmp_path: Path) -> None:
@@ -188,7 +195,7 @@ def test_live_bridge_preserves_rich_component_cell_state(tmp_path: Path) -> None
     assert bridge.stats.dropped_count == 0
 
 
-def test_live_bridge_ignores_non_cellular_cell_messages(tmp_path: Path) -> None:
+def test_live_bridge_records_real_cell_message_source_and_destination(tmp_path: Path) -> None:
     journal_path = tmp_path / "cells.jsonl"
 
     async def scenario() -> EventBusCellLensLiveBridge:
@@ -212,4 +219,9 @@ def test_live_bridge_ignores_non_cellular_cell_messages(tmp_path: Path) -> None:
     assert not journal_path.exists()
     assert bridge.stats.observed_count == 1
     assert bridge.stats.written_count == 0
-    assert bridge.stats.dropped_count == 0
+    assert bridge.stats.transport_written_count == 1
+    import json
+    record = json.loads(journal_path.with_name("cell-transport.jsonl").read_text(encoding="utf-8"))
+    assert record["event_type"] == "CELL_MESSAGE"
+    assert record["source"] == "component:a"
+    assert record["destination"] == "component:b"
