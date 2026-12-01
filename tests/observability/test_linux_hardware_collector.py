@@ -52,6 +52,9 @@ def test_hardware_cell_ids_and_component_refs_are_stable_across_samples(tmp_path
 
     assert {state.cell_id for state in first} == {state.cell_id for state in second}
     assert {state.component_id for state in first} == {
+        "component:linux-hardware-collector:bareaux"
+    }
+    assert {state.provenance["resource_ref"] for state in first} == {
         "resource:bareaux:cpu", "resource:bareaux:memory"
     }
     assert all(state.provenance["host_ref"] == "host:bareaux" for state in second)
