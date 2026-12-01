@@ -22,7 +22,13 @@ def test_transport_event_round_trip_keeps_only_handle_metadata() -> None:
         observed_at="2026-12-01T04:00:00Z",
         timestamp_ns=42,
         correlation_id="corr-1",
-        event_type="CELL_MESSAGE",
+        event_type="OPERATIONAL_REPORT",
+        observation_kind="git_exchange",
+        stage="server_response_published",
+        repository="newicody/projects",
+        issue_number=60,
+        cycle_ordinal=1,
+        artifact_ref="git-artifact:newicody/projects:issue:60:cycle:1",
         data_handle_ids=("block-1",),
         data_handle_count=1,
         data_bytes=128,
@@ -31,7 +37,12 @@ def test_transport_event_round_trip_keeps_only_handle_metadata() -> None:
     restored = CellTransportEvent.from_json_line(event.to_json_line())
 
     assert restored == event
-    assert restored.event_type == "CELL_MESSAGE"
+    assert restored.event_type == "OPERATIONAL_REPORT"
+    assert restored.observation_kind == "git_exchange"
+    assert restored.stage == "server_response_published"
+    assert restored.issue_number == 60
+    assert restored.cycle_ordinal == 1
+    assert restored.repository == "newicody/projects"
     assert "payload" not in restored.to_json_dict()
     assert "uri" not in restored.to_json_dict()
 
@@ -108,3 +119,39 @@ def test_live_bridge_records_cell_message_transport_separately(tmp_path: Path) -
     assert "payload" not in row
     assert "uri" not in row
     assert bridge.stats.transport_written_count == 1
+
+
+
+def test_live_bridge_preserves_git_exchange_stage_and_issue_metadata(tmp_path: Path) -> None:
+    async def scenario() -> None:
+        bus = EventBus()
+        bridge = EventBusCellLensLiveBridge(
+            bus, tmp_path / "cells.jsonl",
+            clock=lambda: "2026-12-01T04:00:00Z",
+        )
+        await bridge.start()
+        await bus.publish(Event(
+            EventType.OPERATIONAL_REPORT,
+            source="git-exchange.server",
+            dest="github:newicody/projects",
+            correlation_id="artifact:60:1",
+            metadata={
+                "source_class": "git_exchange",
+                "stage": "server_response_published",
+                "repository": "newicody/projects",
+                "issue_number": 60,
+                "cycle_ordinal": 1,
+                "artifact_ref": "artifact:60:1",
+            },
+            payload={"schema": "missipy.git_exchange_observation.v1"},
+        ))
+        await bridge.flush()
+        await bridge.stop()
+
+    asyncio.run(scenario())
+    row = json.loads((tmp_path / "cell-transport.jsonl").read_text(encoding="utf-8").splitlines()[0])
+    assert row["event_type"] == "OPERATIONAL_REPORT"
+    assert row["observation_kind"] == "git_exchange"
+    assert row["stage"] == "server_response_published"
+    assert row["issue_number"] == 60
+    assert row["cycle_ordinal"] == 1
