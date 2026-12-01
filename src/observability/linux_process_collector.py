@@ -4,6 +4,7 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 import re
+import socket
 import time
 from collections.abc import Mapping
 
@@ -31,6 +32,14 @@ class LinuxProcessCollector:
     ) -> None:
         self.proc_root = Path(proc_root)
         self.component_bindings = dict(component_bindings or {})
+        if any(
+            not isinstance(process_ref, str)
+            or not process_ref.startswith("process:")
+            or not isinstance(component_ref, str)
+            or not component_ref.startswith("component:")
+            for process_ref, component_ref in self.component_bindings.items()
+        ):
+            raise ValueError("component_bindings must map typed process refs to component refs")
         self._clock = clock or self._utc_now
         self._monotonic_ns = monotonic_ns or time.monotonic_ns
         self._previous: dict[str, tuple[int, int]] = {}
@@ -47,7 +56,7 @@ class LinuxProcessCollector:
                 encoding="utf-8"
             ).strip()
         except OSError:
-            hostname = "unknown-host"
+            hostname = socket.gethostname() or "unknown-host"
         slug = re.sub(r"[^a-zA-Z0-9_.-]+", "-", hostname).strip("-.").lower()
         return f"host:{slug or 'unknown'}"
 
@@ -109,6 +118,7 @@ class LinuxProcessCollector:
                         "pid": pid,
                         "parent_pid": parsed["parent_pid"],
                         "start_ticks": start_ticks,
+                        "cpu_scope": "one_logical_cpu_percent",
                     },
                     load=load,
                     capabilities=("process.observation",),
