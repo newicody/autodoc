@@ -187,8 +187,8 @@ Scheduler itself supplied one. Physical utilization is never converted into
 logical Scheduler capacity.
 
 A read-only Linux process collector emits one `CellState` per observed
-process. Its identity combines host, PID and Linux process start ticks, so PID
-reuse does not merge unrelated process lifetimes. CPU utilization is unknown
+process. Its identity combines host, Linux boot ID, PID and process start ticks, so PID
+reuse and host reboot do not merge unrelated process lifetimes. CPU utilization is unknown
 until two valid samples exist; RSS, virtual size and thread count are reported
 when procfs exposes them. The collector does not signal, stop, reprioritize or
 otherwise control a process. It is a one-shot observation/publisher; callers
