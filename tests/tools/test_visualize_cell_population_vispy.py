@@ -190,3 +190,33 @@ def test_relationship_geometry_uses_only_explicit_visible_references() -> None:
         (0.1, 0.2), (0.8, 0.9),
         (0.1, 0.2), (0.4, 0.6),
     ]
+
+
+
+def test_correlated_component_state_can_follow_its_own_broadcast_report() -> None:
+    point = CellRenderPoint(
+        cell_id="cell-inference",
+        source_class="openvino",
+        lifecycle_state="observed",
+        x=0.3,
+        y=0.4,
+        z=0.0,
+        size=8.0,
+        health_score=None,
+        status="fresh",
+        age=None,
+        cost=None,
+        component_id="inference-adapter",
+        task_id="request-42",
+        observed_at="2026-12-01T04:00:02Z",
+    )
+    report = CellTransportEvent(
+        event_id="state-report",
+        source="inference-adapter",
+        destination="*",
+        observed_at="2026-12-01T04:00:01Z",
+        timestamp_ns=42,
+        correlation_id="request-42",
+    )
+
+    assert _correlated_state_updates((report,), (point,)) == (point,)
