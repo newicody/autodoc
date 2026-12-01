@@ -174,7 +174,7 @@ class LinuxHardwareCollector:
                 activity={
                     "collection_status": sample["status"],
                     "cell_lens": {
-                        "component_name": "Collecteur matériel Linux",
+                        "component_name": f"Ressource {resource_kind} · {self.host_ref.removeprefix('host:')}",
                     },
                     "metrics": metrics,
                     "collection_errors": sample["errors"],
