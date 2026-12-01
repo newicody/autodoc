@@ -173,6 +173,11 @@ class LinuxHardwareCollector:
                 observed_at=observed_at,
                 activity={
                     "collection_status": sample["status"],
+                    "cell_lens": {
+                        "component_name": "Collecteur matériel Linux",
+                        "zone_id": "host-observation",
+                        "zone_label": "Infrastructure et observation hôte",
+                    },
                     "metrics": metrics,
                     "collection_errors": sample["errors"],
                 },
