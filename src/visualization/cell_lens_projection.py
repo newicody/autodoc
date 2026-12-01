@@ -212,7 +212,39 @@ def _size_from_cost(cost: float) -> float:
     return round(4.0 + min(16.0, math.sqrt(max(cost, 0.0)) * 1.6), 6)
 
 
-def _size_from_load(load: float | None) -> float:
-    if load is None:
+def _size_from_observed_state(snapshot: CellState) -> float:
+    if snapshot.activity_type.startswith("hardware."):
+        metrics = snapshot.activity.get("metrics", ())
+        percentages = []
+        if isinstance(metrics, (tuple, list)):
+            for metric in metrics:
+                if not isinstance(metric, Mapping):
+                    continue
+                if metric.get("metric") not in {"cpu.utilization", "memory.utilization"}:
+                    continue
+                value = _optional_nonnegative_number(metric.get("value"))
+                if value is not None:
+                    percentages.append(value)
+        return _size_from_percent(max(percentages)) if percentages else 6.0
+
+    if snapshot.activity_type == "process":
+        cpu = _optional_nonnegative_number(snapshot.load.get("cpu.utilization"))
+        rss = _optional_nonnegative_number(snapshot.load.get("memory.rss_bytes"))
+        cpu_weight = math.sqrt(min(cpu, 400.0)) * 0.8 if cpu is not None else 0.0
+        memory_weight = math.log2(1.0 + rss / (1024.0 * 1024.0)) * 0.5 if rss is not None else 0.0
+        if cpu is None and rss is None:
+            return 6.0
+        return round(4.0 + min(16.0, cpu_weight + memory_weight), 6)
+
+    known_loads = (
+        _optional_nonnegative_number(snapshot.load.get("active_jobs")),
+        _optional_nonnegative_number(snapshot.load.get("queue_depth")),
+    )
+    visible_loads = tuple(value for value in known_loads if value is not None)
+    if not visible_loads:
         return 6.0
-    return round(4.0 + min(16.0, math.sqrt(max(load, 0.0)) * 1.6), 6)
+    return round(4.0 + min(16.0, math.sqrt(sum(visible_loads)) * 1.6), 6)
+
+
+def _size_from_percent(value: float) -> float:
+    return round(4.0 + min(16.0, math.sqrt(min(value, 400.0)) * 0.8), 6)
