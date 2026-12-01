@@ -160,12 +160,12 @@ def test_composition_builds_one_service_with_ten_handlers() -> None:
     )
 
     assert bundle.service.scheduler is components.scheduler
-    assert len(bundle.service.observers) == 1
-    assert bundle.service.observers[0].journal_path == (
+    assert len(bundle.service.runtime.passive_observers) == 1
+    assert bundle.service.runtime.passive_observers[0].journal_path == (
         Path("/tmp/autodoc-cell-lens-test")
         / ".var" / "state" / "cell-lens" / "cells.jsonl"
     )
-    assert bundle.service.observers[0]._event_bus is components.scheduler.event_bus
+    assert bundle.service.runtime.passive_observers[0]._event_bus is components.scheduler.event_bus
     assert bundle.service.runtime.scheduler is components.scheduler
     assert len(bundle.service.runtime.bootstrap.handler_refs) == 10
     assert len(bundle.service.runtime.bootstrap.capability_refs) == 10
@@ -188,7 +188,7 @@ def test_composition_bridge_observes_cellular_messages_on_the_scheduler_bus(tmp_
         clock=lambda: "2026-11-30T12:00:00Z",
         environment={"AUTODOC_ROOT": str(root)},
     )
-    bridge = bundle.service.observers[0]
+    bridge = bundle.service.runtime.passive_observers[0]
 
     async def scenario() -> None:
         await bridge.start()
