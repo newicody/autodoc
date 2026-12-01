@@ -9,7 +9,7 @@ TOOLS = ROOT / "tools"
 if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))
 
-from visualize_cell_population_vispy import render_points_to_arrays, _transport_geometry  # noqa: E402
+from visualize_cell_population_vispy import render_points_to_arrays, _transport_geometry, _correlated_state_updates  # noqa: E402
 from context.cell_transport_event import CellTransportEvent  # noqa: E402
 from visualization.cell_lens_projection import CellRenderPoint  # noqa: E402
 
@@ -90,3 +90,42 @@ def test_transport_geometry_only_draws_observed_component_endpoints() -> None:
     assert segments == [(0.1, 0.2), (0.8, 0.9)]
     assert len(particles) == 2
     assert particles[1][:4] == (0.1, 0.2, 0.1, 0.2)
+
+
+
+def test_correlated_state_update_requires_exact_task_and_destination_match() -> None:
+    point = CellRenderPoint(
+        cell_id="cell-b",
+        source_class="component",
+        lifecycle_state="observed",
+        x=0.8,
+        y=0.9,
+        z=0.0,
+        size=8.0,
+        health_score=None,
+        status="fresh",
+        age=0.1,
+        cost=None,
+        component_id="component:b",
+        task_id="corr-1",
+        observed_at="2026-12-01T04:00:02Z",
+    )
+    matching = CellTransportEvent(
+        event_id="message-1",
+        source="component:a",
+        destination="component:b",
+        observed_at="2026-12-01T04:00:01Z",
+        timestamp_ns=42,
+        correlation_id="corr-1",
+    )
+    wrong_correlation = CellTransportEvent(
+        event_id="message-2",
+        source="component:a",
+        destination="component:b",
+        observed_at="2026-12-01T04:00:01Z",
+        timestamp_ns=43,
+        correlation_id="other",
+    )
+
+    assert _correlated_state_updates((wrong_correlation,), (point,)) == ()
+    assert _correlated_state_updates((matching,), (point,)) == (point,)
