@@ -40,3 +40,15 @@ def test_failed_task_remains_distinct_from_normal_cell_death() -> None:
 def test_unknown_status_is_not_guessed_as_running_or_dead() -> None:
     point = project_cell_snapshot(_state("unknown-status"))
     assert point.lifecycle_state == "observed"
+
+
+def test_scheduler_handler_started_phase_is_live() -> None:
+    assert project_cell_snapshot(_state("started")).lifecycle_state == "running"
+
+
+def test_scheduler_handler_succeeded_phase_is_dead_but_retained() -> None:
+    assert project_cell_snapshot(_state("succeeded")).lifecycle_state == "completed"
+
+
+def test_scheduler_handler_closed_phase_is_dead() -> None:
+    assert project_cell_snapshot(_state("closed")).lifecycle_state == "cancelled"
