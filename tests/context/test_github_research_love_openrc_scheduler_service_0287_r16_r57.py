@@ -45,6 +45,14 @@ class Runtime:
         self.stop = stop
         self.calls = 0
         self.bounds: list[int] = []
+        self.started = False
+        self.stopped = False
+
+    async def start(self) -> None:
+        self.started = True
+
+    async def stop(self) -> None:
+        self.stopped = True
 
     async def run_tick(self, *, actor_ref, cause_ref, bound):
         assert actor_ref == "actor:openrc-autodoc-scheduler"
@@ -106,53 +114,8 @@ async def test_service_refuses_scheduler_already_owned_elsewhere() -> None:
         await service.run(stop)
 
 
-class Observer:
-    def __init__(self, scheduler: Scheduler, trace: list[str]) -> None:
-        self.scheduler = scheduler
-        self.trace = trace
-
-    async def start(self) -> None:
-        assert self.scheduler.run_calls == 0
-        self.trace.append("observer-start")
-
-    async def stop(self) -> None:
-        assert self.scheduler.running is False
-        assert self.scheduler.shutdown_calls == 1
-        self.trace.append("observer-stop")
-
-
 @pytest.mark.asyncio
-async def test_passive_observer_brackets_scheduler_lifecycle() -> None:
-    stop = asyncio.Event()
-    scheduler = Scheduler()
-    trace: list[str] = []
-    observer = Observer(scheduler, trace)
-    runtime = Runtime(stop)
-    service = GitHubResearchLoveOpenRcSchedulerService(
-        scheduler=scheduler,
-        runtime=runtime,
-        settings=OpenRcSchedulerServiceSettings(poll_interval_seconds=0.05),
-        observers=(observer,),
-    )
-
-    await service.run(stop)
-
-    assert trace == ["observer-start", "observer-stop"]
-    assert scheduler.run_calls == 1
-    assert scheduler.shutdown_calls == 1
-    assert service.observer_errors == []
-
-
-class FailingStartObserver:
-    async def start(self) -> None:
-        raise OSError("journal unavailable")
-
-    async def stop(self) -> None:
-        raise AssertionError("an observer that did not start must not be stopped")
-
-
-@pytest.mark.asyncio
-async def test_observer_start_failure_does_not_block_scheduler() -> None:
+async def test_runtime_lifecycle_is_bracketed_by_main_service() -> None:
     stop = asyncio.Event()
     scheduler = Scheduler()
     runtime = Runtime(stop)
@@ -160,11 +123,11 @@ async def test_observer_start_failure_does_not_block_scheduler() -> None:
         scheduler=scheduler,
         runtime=runtime,
         settings=OpenRcSchedulerServiceSettings(poll_interval_seconds=0.05),
-        observers=(FailingStartObserver(),),
     )
 
     await service.run(stop)
 
+    assert runtime.started is True
+    assert runtime.stopped is True
     assert scheduler.run_calls == 1
     assert scheduler.shutdown_calls == 1
-    assert service.observer_errors == ["start:OSError: journal unavailable"]
