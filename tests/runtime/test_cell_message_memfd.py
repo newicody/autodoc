@@ -146,7 +146,7 @@ def test_cell_message_consumer_rolls_back_partial_duplication() -> None:
         data_handles=(producer.handle, closed.handle),
     )
     try:
-        with pytest.raises(Exception, match="closed"):
+        with pytest.raises(MemfdDataBlockError, match="closed"):
             CellMessageMemfdConsumer.acquire(
                 event=event,
                 consumer_id="component:consumer",
