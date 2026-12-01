@@ -54,7 +54,7 @@ start() {
     start-stop-daemon --start --background --make-pidfile --pidfile "${AUTODOC_RUN_DIR}/autodoc.pid" \
         --chdir "${AUTODOC_ROOT}" \
         --user "${AUTODOC_USER}:${AUTODOC_GROUP}" \
-        --exec "${AUTODOC_PYTHON}" -- \
+        --startas "${AUTODOC_PYTHON}" -- \
         "${AUTODOC_ROOT}/tools/run_autonomous_scheduler_openrc_0289.py"
 }
 
