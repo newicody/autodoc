@@ -2,14 +2,18 @@
 
 ## Raccordement
 
-La composition installée active Cell Lens lorsque l'une des variables suivantes est définie :
+Le runner réellement utilisé par le service OpenRC, `tools/run_autonomous_scheduler_openrc_0289.py`, active Cell Lens par défaut. Il construit le Scheduler canonique, puis raccorde les deux observateurs à son `scheduler.event_bus` existant, avant le démarrage du cycle de vie du Scheduler. Aucun second EventBus n'est créé.
 
-- `AUTODOC_CELL_LENS_JOURNAL_PATH` : chemin du journal des états cellulaires ;
-- `AUTODOC_ROOT` : racine du dépôt, avec journal par défaut dans `.var/state/cell-lens/cells.jsonl`.
+Configuration :
 
-Le pont `EventBusCellLensLiveBridge` et l'observateur Linux sont démarrés par le runtime applicatif, sur l'EventBus déjà possédé par le Scheduler. Le lanceur OpenRC ne connaît pas ces observateurs : il ne fait que démarrer et arrêter le service principal.
+- `AUTODOC_CELL_LENS_ENABLED=false` désactive explicitement l'observation ;
+- `AUTODOC_CELL_LENS_JOURNAL_PATH` définit le chemin du journal des états cellulaires ;
+- `AUTODOC_CELL_LENS_TRANSPORT_JOURNAL_PATH` définit le chemin du journal de transport ;
+- à défaut, les journaux sont créés sous `$AUTODOC_ROOT/.var/state/cell-lens/` (ou sous la racine du dépôt si `AUTODOC_ROOT` est absent).
 
-Le journal de transport est créé à côté du journal des cellules sous le nom `cell-transport.jsonl`.
+Le pont `EventBusCellLensLiveBridge` démarre avant l'observateur Linux afin de capter son instantané initial. À l'arrêt, le producteur est arrêté avant le drainage du pont. Les erreurs d'observation sont consignées sans empêcher le Scheduler de fonctionner. Le lanceur OpenRC ne connaît pas ces observateurs : il ne fait que démarrer et arrêter le service principal.
+
+La composition installée 0287 conserve également son raccordement passif, mais elle n'est pas le chemin d'exécution du runner 0289.
 
 ## Observations publiées
 
