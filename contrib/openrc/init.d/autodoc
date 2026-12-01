@@ -86,8 +86,20 @@ stop() {
     local pid=""
     [ -s "$pidfile" ] || return 0
     pid="$(cat "$pidfile" 2>/dev/null)"
+    case "$pid" in
+        ''|*[!0-9]*)
+            echo "autodoc: removing invalid stale PID file: $pidfile" >&2
+            rm -f "$pidfile"
+            return 0
+            ;;
+    esac
+    if [ ! -d "/proc/$pid" ]; then
+        echo "autodoc: removing stale PID file (process $pid no longer exists)"
+        rm -f "$pidfile"
+        return 0
+    fi
     if ! autodoc_pid_is_running "$pid"; then
-        echo "autodoc: refusing to stop PID $pid: it is not the Autodoc runner" >&2
+        echo "autodoc: refusing to stop PID $pid: it is a different process" >&2
         return 1
     fi
     start-stop-daemon --stop --pidfile "$pidfile" --retry TERM/30/KILL/5
