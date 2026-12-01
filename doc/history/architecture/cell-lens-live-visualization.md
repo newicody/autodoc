@@ -106,3 +106,6 @@ Ces champs sont des métadonnées d'observation, pas des commandes ni des règle
 Les zones sont déclaratives et restent non classées si aucune zone fiable n'est publiée. Les processus Linux restent dans « Infrastructure hôte » sauf liaison explicite à un composant ; les familles d'exécutables ne sont que des regroupements d'observation. Les cellules matérielles sont distinguées des composants applicatifs.
 
 La disposition utilise une ancre déterministe par zone et par groupe. L'arrivée d'un groupe dans une autre zone ne déplace pas les groupes existants. La vue dessine les limites des zones, leur nom et leur population. Les frontières et libellés n'ont aucune fonction dans le Scheduler et ne créent aucune relation qui ne soit déjà observée.
+
+
+L'exploration est progressive : la carte globale montre les zones et les groupes nommés ; un clic gauche sur un groupe ouvre son identité et un échantillon de ses cellules dans le panneau de détails. La sélection est purement locale à la vue. Elle ne publie aucun message, ne déclenche aucune action applicative et ne modifie aucun état du Scheduler.
