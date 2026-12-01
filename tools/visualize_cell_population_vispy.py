@@ -525,9 +525,8 @@ def run_vispy_viewer(
         if points:
             xs = [point.x for point in points]
             ys = [point.y for point in points]
-            zone_points = [coord for segment in zone_segments for coord in segment]
-            xs.extend(coord[0] for coord in zone_points)
-            ys.extend(coord[1] for coord in zone_points)
+            xs.extend(coord[0] for coord in zone_segments)
+            ys.extend(coord[1] for coord in zone_segments)
             margin = 1.15
             x_min, x_max = min(xs) - margin, max(xs) + margin
             y_min, y_max = min(ys) - margin, max(ys) + margin
