@@ -8,7 +8,7 @@ patches ni un journal de développement.
 ## Parcours et documents de référence
 
 - [Roadmap du parcours GitHub → Git](ROADMAP.md) — étapes, objectifs et état de réalisation.
-- [Installation générale](INSTALLATION.md) — environnement et limites d'installation.
+- [Installation générale](INSTALLATION.md) — environnement, privilèges OpenRC et authentification du service. Les modèles init.d/conf.d sont dans [contrib/openrc](../contrib/openrc/).
 - [Bundle GitHub Projects](../templates/github/projects-repository/README.md) — contenu du bundle et périmètre externe.
 - [Installation du bundle Projects](../templates/github/projects-repository/INSTALLATION.md) — deux installateurs séparés, leurs jetons et leurs confirmations.
 - [Manuel technique unique](../man/man7/missipy.7) — résumé du code actuellement décrit.
