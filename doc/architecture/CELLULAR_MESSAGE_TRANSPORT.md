@@ -62,11 +62,12 @@ An `Event` may carry compact `DataHandle` references in `data_handles`.
 The EventBus preserves these references on targeted delivery, broadcast,
 request, and reply.
 
-A `DataHandle` is metadata describing a data block. It is not an open file
-descriptor and does not transfer, duplicate, reopen, or release a memfd.
-Large payload bytes do not belong in the message payload. Their storage and
-descriptor ownership are a separate data-lifecycle concern to be connected
-after the cellular message path is established.
+A `DataHandle` is metadata describing a data block. It is not itself an open
+file descriptor and cannot reopen a memfd. For process-local memfd delivery,
+the producer supplies the actual `MemfdDataBlock` objects separately through
+the EventBus `data_blocks` argument. The EventBus duplicates descriptors for
+each registered recipient; the message payload remains compact and contains
+no large data bytes.
 
 ## Boundaries and limitations
 
