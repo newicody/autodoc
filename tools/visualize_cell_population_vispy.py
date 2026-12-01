@@ -294,7 +294,16 @@ def run_vispy_viewer(
                 load_parts.append(f"{key} {value}")
         suffix = " · ".join(load_parts[:2]) or "charge non renseignée"
         identity = f"PID {pid}" if pid is not None else point.cell_id.split(":")[-1][:22]
-        return f"  {name[:25]} [{identity}] · {suffix} · {point.status}"
+        host = point.host_ref.removeprefix("host:") if point.host_ref else ""
+        age = point.age
+        age_label = f"{age:.1f}s" if age is not None else "âge inconnu"
+        capabilities = ", ".join(point.capabilities[:2])
+        needs = ", ".join(point.needs[:2])
+        context = " · ".join(item for item in (host, age_label, capabilities, f"besoins: {needs}" if needs else "") if item)
+        return (
+            f"  {name[:22]} [{identity}] · {suffix} · {point.status}"
+            + (f" · {context[:75]}" if context else "")
+        )
 
     def redraw() -> None:
         projected = project_cell_snapshots(latest.values(), latest_only=False)
