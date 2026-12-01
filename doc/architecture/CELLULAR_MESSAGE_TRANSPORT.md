@@ -128,3 +128,34 @@ Both `EventBus.request()` and `EventBus.reply()` accept the same optional
 per-recipient attachment and cleanup rules. The requester and responder must
 have registered component inboxes if they need to attach the corresponding
 data-bearing message.
+
+
+## Cell Lens transport observation and VisPy animation
+
+The passive Cell Lens bridge records every observed `CELL_MESSAGE` in a
+separate `missipy.cell_transport_event.v1` JSONL journal. The record contains
+the event identity, source, destination, monotonic timestamp, observation time,
+correlation id, and compact DataHandle identifiers/count/known byte total.
+It deliberately excludes payload contents, DataHandle URIs, and file
+descriptors.
+
+The cell journal reader accepts both `missipy.cell.v1` snapshots and
+component-owned `missipy.cell_state.v1` records. VisPy projects the latter
+using their reported component identity, activity, freshness, interactions,
+and load. For the currently standardized load keys `active_jobs` and
+`queue_depth`, the marker size provides a compact visual indication; the
+full producer-defined load mapping remains available for inspection. Missing
+metrics remain unknown and are not inferred as zero-valued hardware capacity.
+
+The VisPy viewer can tail both journals. Directed messages animate along an
+edge only when both endpoint components have observed positions. Broadcasts
+and messages with an unobserved destination are shown as source pulses rather
+than invented recipient links. The animation uses the Event's monotonic
+timestamp; it is a visual replay of observed transport, not a simulation.
+
+A transport event proves publication/observation by the Cell Lens tap. It does
+not prove recipient processing or a resulting state change. Reception,
+processing, and incidence must be established by subsequent component-owned
+CellState or other explicit lifecycle observations. VisPy remains read-only;
+it does not subscribe as a cellular recipient, consume memfd descriptors, or
+affect EventBus delivery.
