@@ -42,7 +42,7 @@ class TickReport:
 
 class Runtime:
     def __init__(self, stop: asyncio.Event) -> None:
-        self.stop = stop
+        self.stop_event = stop
         self.calls = 0
         self.bounds: list[int] = []
         self.started = False
@@ -60,7 +60,7 @@ class Runtime:
         self.calls += 1
         self.bounds.append(bound.max_task_steps)
         if self.calls == 2:
-            self.stop.set()
+            self.stop_event.set()
             return TickReport("cycle-executed")
         return TickReport("idle")
 
