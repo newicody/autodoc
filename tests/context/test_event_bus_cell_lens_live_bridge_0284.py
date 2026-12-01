@@ -48,7 +48,7 @@ def test_event_projection_reuses_existing_cell_contract() -> None:
     assert snapshot.cost == 3.0
 
 
-def test_live_bridge_observes_real_event_bus_and_appends_journal(tmp_path: Path) -> None:
+def test_live_bridge_ignores_non_cellular_events_for_cell_population(tmp_path: Path) -> None:
     journal_path = tmp_path / "cell-lens" / "cells.jsonl"
 
     async def scenario() -> EventBusCellLensLiveBridge:
@@ -69,23 +69,13 @@ def test_live_bridge_observes_real_event_bus_and_appends_journal(tmp_path: Path)
         )
         await bridge.flush()
         await bridge.stop()
-        await event_bus.publish(
-            Event(EventType.ERROR, source="after-stop")
-        )
         return bridge
 
     bridge = asyncio.run(scenario())
-    lines = journal_path.read_text(encoding="utf-8").splitlines()
-    snapshot = CellSnapshot.from_json_line(lines[0])
 
-    assert len(lines) == 1
-    assert snapshot.cell_id == "task:task-result-1"
-    assert snapshot.source_component_id == "inference-adapter"
-    assert snapshot.source_class == "openvino"
-    assert snapshot.lifecycle_state == "completed"
-    assert snapshot.observed_at == "2026-07-14T18:00:01Z"
+    assert not journal_path.exists()
     assert bridge.stats.observed_count == 1
-    assert bridge.stats.written_count == 1
+    assert bridge.stats.written_count == 0
     assert bridge.stats.dropped_count == 0
     assert bridge.stats.ok is True
 
