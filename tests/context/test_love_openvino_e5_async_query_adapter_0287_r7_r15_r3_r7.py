@@ -142,3 +142,37 @@ def test_receipt_exposes_boundaries_without_vector() -> None:
     assert mapping["boundaries"]["asyncio_run_used"] is False
     assert "values" not in mapping
 # r7-r1 keeps the runtime source free of forbidden implementation literals.
+
+
+def test_adapter_publishes_running_and_completed_cells_on_injected_event_bus() -> None:
+    from contracts.cell import CellState
+    from contracts.event import EventType
+    from kernel.event_bus import EventBus
+
+    async def scenario():
+        bus = EventBus()
+        queue = bus.subscribe(EventType.CELL_MESSAGE)
+        adapter = build_love_openvino_e5_async_query_embedder(
+            pipeline=_Pipeline(_Vector(_unit_vector())),
+            settings=_settings(),
+            event_bus=bus,
+        )
+        result = await adapter.embed_query(
+            "relation durable",
+            query_ref="retrieval-query:observed",
+            vector_name="dense_e5_v1",
+        )
+        events = (queue.get_nowait(), queue.get_nowait())
+        queue.task_done()
+        queue.task_done()
+        return result, events, adapter
+
+    result, events, adapter = asyncio.run(scenario())
+    assert result.dimension == 384
+    assert [event.payload.activity["status"] for event in events] == ["running", "completed"]
+    assert all(event.type is EventType.CELL_MESSAGE for event in events)
+    assert all(isinstance(event.payload, CellState) for event in events)
+    assert all(event.source == "openvino:e5-async-query" for event in events)
+    assert events[-1].payload.activity["cell_lens"]["zone_id"] == "inference"
+    assert events[-1].payload.load["completed_count"] == 1
+    assert adapter._observation_errors == ()
