@@ -85,6 +85,7 @@ async def test_cell_request_reply_can_carry_data_handle_references() -> None:
 
     async def responder() -> None:
         request = await inbox.get()
+        assert request.data_handles == (handle,)
         await bus.reply(
             request,
             source="component:b",
@@ -129,18 +130,24 @@ async def test_cell_broadcast_reaches_all_except_source() -> None:
     first = bus.subscribe_component("component:a")
     second = bus.subscribe_component("component:b")
     observer = bus.subscribe(None)
+    handle = _data_handle()
     event = Event(
         EventType.CELL_MESSAGE,
         source="component:a",
         dest="broadcast",
         payload={"kind": "load"},
+        data_handles=(handle,),
     )
 
     await bus.publish(event)
 
     assert first.empty()
-    assert await second.get() == event
-    assert await observer.get() == event
+    delivered = await second.get()
+    observed = await observer.get()
+    assert delivered == event
+    assert observed == event
+    assert delivered.data_handles == (handle,)
+    assert observed.data_handles == (handle,)
 
 
 @pytest.mark.asyncio
