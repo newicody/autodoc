@@ -219,7 +219,22 @@ def run_vispy_viewer(
         positions_array = np.asarray(positions, dtype=np.float32) if positions else np.empty((0, 2), dtype=np.float32)
         colors_array = np.asarray(colors, dtype=np.float32) if colors else np.empty((0, 4), dtype=np.float32)
         sizes_array = np.asarray(sizes, dtype=np.float32) if sizes else np.empty((0,), dtype=np.float32)
-        markers.set_data(positions_array, face_color=colors_array, edge_color=None, size=sizes_array)
+        if positions:
+            markers.set_data(
+                positions_array,
+                face_color=colors_array,
+                edge_color=None,
+                size=sizes_array,
+            )
+        else:
+            # VisPy's ColorArray cannot reduce an empty per-marker color array.
+            # A scalar color is valid for an empty initial population.
+            markers.set_data(
+                positions_array,
+                face_color=STATUS_COLORS["unknown"],
+                edge_color=None,
+                size=6.0,
+            )
 
         segments, _ = _transport_geometry(tuple(transport_events[-1000:]), points)
         line_positions = np.asarray(segments, dtype=np.float32) if segments else np.empty((0, 2), dtype=np.float32)
@@ -270,7 +285,15 @@ def run_vispy_viewer(
         pos = np.asarray(particle_positions, dtype=np.float32) if particle_positions else np.empty((0, 2), dtype=np.float32)
         cols = np.asarray(particle_colors, dtype=np.float32) if particle_colors else np.empty((0, 4), dtype=np.float32)
         sizes = np.asarray(particle_sizes, dtype=np.float32) if particle_sizes else np.empty((0,), dtype=np.float32)
-        particles.set_data(pos, face_color=cols, edge_color=None, size=sizes)
+        if particle_positions:
+            particles.set_data(pos, face_color=cols, edge_color=None, size=sizes)
+        else:
+            particles.set_data(
+                pos,
+                face_color=(0.25, 0.85, 1.0, 0.0),
+                edge_color=None,
+                size=7.0,
+            )
 
         correlated = _correlated_state_updates(tuple(transport_events[-1000:]), points)
         incidence_positions = np.asarray(
@@ -282,12 +305,20 @@ def run_vispy_viewer(
         incidence_sizes = np.asarray(
             [max(12.0, point.size + 5.0) for point in correlated], dtype=np.float32
         ) if correlated else np.empty((0,), dtype=np.float32)
-        incidence_markers.set_data(
-            incidence_positions,
-            face_color=(0.0, 0.0, 0.0, 0.0),
-            edge_color=incidence_colors,
-            size=incidence_sizes,
-        )
+        if correlated:
+            incidence_markers.set_data(
+                incidence_positions,
+                face_color=(0.0, 0.0, 0.0, 0.0),
+                edge_color=incidence_colors,
+                size=incidence_sizes,
+            )
+        else:
+            incidence_markers.set_data(
+                incidence_positions,
+                face_color=(0.0, 0.0, 0.0, 0.0),
+                edge_color=(1.0, 0.65, 0.15, 0.0),
+                size=12.0,
+            )
         canvas.update()
 
     canvas.show()
