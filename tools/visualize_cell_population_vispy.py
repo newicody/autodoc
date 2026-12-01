@@ -618,7 +618,11 @@ def run_vispy_viewer(
             if component_id not in active_endpoint_ids:
                 transport_endpoint_labels.pop(component_id).parent = None
 
-        segments, _ = _transport_geometry(visible_transport_events, points)
+        ordinary_transport_events = tuple(
+            item for item in visible_transport_events
+            if item.observation_kind != "git_exchange"
+        )
+        segments, _ = _transport_geometry(ordinary_transport_events, points)
         line_positions = np.asarray(segments, dtype=np.float32) if segments else np.empty((0, 2), dtype=np.float32)
         _set_line_geometry(links, line_positions)
         relation_positions = _relationship_geometry(points)
@@ -888,6 +892,8 @@ def run_vispy_viewer(
         pulse_colors: list[tuple[float, float, float, float]] = []
         pulse_duration_ns = 1_400_000_000
         for message in transport_events[-1000:]:
+            if message.observation_kind == "git_exchange":
+                continue
             elapsed = now_ns - int(message.timestamp_ns)
             if elapsed < 0 or elapsed > pulse_duration_ns:
                 continue
