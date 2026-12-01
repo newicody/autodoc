@@ -49,9 +49,15 @@ def _identity(point: CellRenderPoint) -> tuple[str, str, str]:
     family = point.source_class or "component"
 
     if point.activity_type == "process" or family == "process":
-        process_name = str(activity.get("name") or explicit_name or "Processus")
-        pid = activity.get("pid")
-        label = f"{process_name} · PID {pid}" if pid is not None else process_name
+        # A Linux process is a cell published by the process collector, not
+        # an autonomous component/zone. Keep its PID and name in the cell
+        # payload for inspection, while grouping it under its publishing
+        # component. Host scoping prevents collisions across machines.
+        host = str(point.host_ref or point.provenance.get("host_ref") or "unknown-host")
+        collector_name = str(explicit_name or "Collecteur de processus Linux").strip()
+        collector_key = re.sub(r"[^a-z0-9]+", "-", host.lower()).strip("-")
+        component_id = f"component:process-collector:{collector_key or 'unknown-host'}"
+        label = collector_name
     elif point.activity_type.startswith("hardware."):
         resource_kind = point.activity_type.removeprefix("hardware.")
         label = str(explicit_name or _humanize(resource_kind))
