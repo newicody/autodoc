@@ -345,6 +345,7 @@ def build_tool_bounded_installed_runtime(
                 query_prefix=manual.openvino.query_prefix,
                 dimension=384,
             ),
+            event_bus=scheduler.event_bus,
         )
         executor = build_love_qdrant_hybrid_query_adapter(qdrant_executor)
         ports = ImportedActionsRuntimePorts(
