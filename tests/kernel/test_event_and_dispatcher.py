@@ -8,6 +8,7 @@ from contracts.event import Event, EventType, Request
 from contracts.data_handle import DATA_HANDLE_SCHEMA, DataHandle
 from kernel.dispatcher import Dispatcher
 from kernel.event_bus import EventBus
+from runtime.memfd_data_block import MemfdDataBlock, memfd_available
 from kernel.queue import PriorityQueue
 
 
@@ -409,3 +410,105 @@ async def test_scheduler_cell_request_remains_pending_until_caller_timeout() -> 
     finally:
         await scheduler.shutdown()
         await running
+
+
+
+@pytest.mark.asyncio
+@pytest.mark.skipif(not memfd_available(), reason="Linux sealable memfd support is unavailable")
+async def test_event_bus_delivers_local_memfd_block_to_target_component() -> None:
+    bus = EventBus()
+    receiver = bus.subscribe_component("component:b")
+    producer = MemfdDataBlock.create(
+        b"targeted cellular payload",
+        handle_id="block:eventbus-target",
+        content_schema="missipy.test.payload.v1",
+        producer="component:a",
+        zone="workers",
+        created_at="2026-12-01T12:00:00Z",
+    )
+    event = Event(
+        EventType.CELL_MESSAGE,
+        source="component:a",
+        dest="component:b",
+        payload={"kind": "payload"},
+        data_handles=(producer.handle,),
+    )
+    try:
+        await bus.publish(event, data_blocks=(producer,))
+        received = await receiver.get()
+        assert received == event
+        with bus.acquire_data_blocks(received, consumer_id="component:b") as consumer:
+            assert consumer.blocks[0].fd != producer.fd
+            assert consumer.blocks[0].read_bytes() == b"targeted cellular payload"
+        assert producer.read_bytes() == b"targeted cellular payload"
+    finally:
+        bus.close()
+        producer.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.skipif(not memfd_available(), reason="Linux sealable memfd support is unavailable")
+async def test_event_bus_duplicates_memfd_for_each_broadcast_recipient() -> None:
+    bus = EventBus()
+    bus.subscribe_component("component:a")
+    inbox_b = bus.subscribe_component("component:b")
+    inbox_c = bus.subscribe_component("component:c")
+    producer = MemfdDataBlock.create(
+        b"broadcast cellular payload",
+        handle_id="block:eventbus-broadcast",
+        content_schema="missipy.test.payload.v1",
+        producer="component:a",
+        zone="workers",
+        created_at="2026-12-01T12:00:00Z",
+    )
+    event = Event(
+        EventType.CELL_MESSAGE,
+        source="component:a",
+        dest="broadcast",
+        payload={"kind": "shared-payload"},
+        data_handles=(producer.handle,),
+    )
+    try:
+        await bus.publish(event, data_blocks=(producer,))
+        received_b = await inbox_b.get()
+        received_c = await inbox_c.get()
+        with bus.acquire_data_blocks(received_b, consumer_id="component:b") as consumer_b:
+            with bus.acquire_data_blocks(received_c, consumer_id="component:c") as consumer_c:
+                assert consumer_b.blocks[0].fd != consumer_c.blocks[0].fd
+                assert consumer_b.blocks[0].read_bytes() == b"broadcast cellular payload"
+                assert consumer_c.blocks[0].read_bytes() == b"broadcast cellular payload"
+        assert producer.read_bytes() == b"broadcast cellular payload"
+    finally:
+        bus.close()
+        producer.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.skipif(not memfd_available(), reason="Linux sealable memfd support is unavailable")
+async def test_event_bus_cleans_unclaimed_memfd_delivery_on_unsubscribe() -> None:
+    bus = EventBus()
+    bus.subscribe_component("component:b")
+    producer = MemfdDataBlock.create(
+        b"pending payload",
+        handle_id="block:eventbus-cancel",
+        content_schema="missipy.test.payload.v1",
+        producer="component:a",
+        zone="workers",
+        created_at="2026-12-01T12:00:00Z",
+    )
+    event = Event(
+        EventType.CELL_MESSAGE,
+        source="component:a",
+        dest="component:b",
+        payload={"kind": "payload"},
+        data_handles=(producer.handle,),
+    )
+    try:
+        await bus.publish(event, data_blocks=(producer,))
+        bus.unsubscribe_component("component:b")
+        with pytest.raises(KeyError, match="no pending memfd delivery"):
+            bus.acquire_data_blocks(event, consumer_id="component:b")
+        assert producer.read_bytes() == b"pending payload"
+    finally:
+        bus.close()
+        producer.close()
