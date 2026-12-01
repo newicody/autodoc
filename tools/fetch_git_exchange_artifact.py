@@ -9,7 +9,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
-from typing import Mapping
+from typing import Mapping, Sequence
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 _SRC_ROOT = _REPO_ROOT / "src"
@@ -17,6 +17,69 @@ if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
 from contracts.git_artifact_exchange import artifact_path, validate_git_exchange_artifact
+
+
+def _gh_json(endpoint: str, *, env: Mapping[str, str]) -> Mapping[str, object]:
+    process = subprocess.run(
+        ["gh", "api", endpoint],
+        text=True,
+        capture_output=True,
+        env=dict(env),
+        check=False,
+    )
+    if process.returncode:
+        raise RuntimeError(f"Git artifact fetch failed: {process.stderr.strip()}")
+    try:
+        value = json.loads(process.stdout)
+    except json.JSONDecodeError as exc:
+        raise ValueError("GitHub Git API returned invalid JSON") from exc
+    if not isinstance(value, Mapping):
+        raise ValueError("GitHub Git API response must be an object")
+    return value
+
+
+def _read_blob(repository: str, branch: str, path: str, *, env: Mapping[str, str]) -> bytes:
+    """Resolve a path through Git's tree/blob API, avoiding Contents API lookups."""
+    commit = _gh_json(
+        f"repos/{repository}/commits/{branch}",
+        env=env,
+    )
+    commit_sha = commit.get("sha")
+    if not isinstance(commit_sha, str) or not commit_sha:
+        raise ValueError("GitHub commit response has no commit SHA")
+
+    tree = _gh_json(
+        f"repos/{repository}/git/trees/{commit_sha}?recursive=1",
+        env=env,
+    )
+    entries = tree.get("tree")
+    if not isinstance(entries, list):
+        raise ValueError("GitHub tree response has no tree entries")
+    if tree.get("truncated") is True:
+        raise ValueError("GitHub recursive tree was truncated; refusing an incomplete path lookup")
+
+    entry = next(
+        (
+            item for item in entries
+            if isinstance(item, Mapping)
+            and item.get("path") == path
+            and item.get("type") == "blob"
+        ),
+        None,
+    )
+    if not isinstance(entry, Mapping):
+        raise FileNotFoundError(f"Git artifact not found in {repository}@{branch}: {path}")
+    blob_sha = entry.get("sha")
+    if not isinstance(blob_sha, str) or not blob_sha:
+        raise ValueError("Git tree entry has no blob SHA")
+
+    blob = _gh_json(f"repos/{repository}/git/blobs/{blob_sha}", env=env)
+    if blob.get("encoding") != "base64" or not isinstance(blob.get("content"), str):
+        raise ValueError("GitHub blob response has unexpected encoding or content")
+    try:
+        return base64.b64decode(blob["content"], validate=False)
+    except (ValueError, TypeError) as exc:
+        raise ValueError("GitHub blob content is not valid base64") from exc
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -29,18 +92,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
     path = artifact_path(args.issue_number, args.cycle_ordinal, args.role)
-    env = dict(os.environ)
-    process = subprocess.run(
-        ["gh", "api", "repos/" + args.repository + "/contents/" + path, "-f", "ref=" + args.branch],
-        text=True, capture_output=True, env=env, check=False,
-    )
-    if process.returncode:
-        raise RuntimeError(f"Git artifact fetch failed: {process.stderr.strip()}")
-    content = json.loads(process.stdout)
-    if not isinstance(content, Mapping) or content.get("encoding") != "base64":
-        raise ValueError("GitHub Contents response has unexpected shape")
-    raw = base64.b64decode(content["content"])
-    envelope = json.loads(raw.decode("utf-8"))
+    raw = _read_blob(args.repository, args.branch, path, env=os.environ)
+
+    try:
+        envelope = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ValueError("Git artifact blob must contain UTF-8 JSON") from exc
     if not isinstance(envelope, Mapping):
         raise ValueError("Git artifact envelope must be a JSON object")
     validate_git_exchange_artifact(envelope)
