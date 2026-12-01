@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import socket
 import time
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 
 from contracts.cell import CellState
 from contracts.event import Event, EventType
@@ -28,11 +28,13 @@ class LinuxProcessCollector:
         *,
         component_bindings: Mapping[str, str] | None = None,
         component_refs_by_pid: Mapping[int, Sequence[str]] | None = None,
+        component_refs_provider: Callable[[], Mapping[int, Sequence[str]]] | None = None,
         clock=None,
         monotonic_ns=None,
     ) -> None:
         self.proc_root = Path(proc_root)
         self.component_bindings = dict(component_bindings or {})
+        self.component_refs_provider = component_refs_provider
         self.component_refs_by_pid = {
             int(pid): tuple(dict.fromkeys(refs))
             for pid, refs in (component_refs_by_pid or {}).items()
@@ -88,11 +90,18 @@ class LinuxProcessCollector:
         now_ns = self._monotonic_ns()
         states: list[CellState] = []
         current: dict[str, tuple[int, int]] = {}
+        bindings = self.component_refs_by_pid
+        if self.component_refs_provider is not None:
+            supplied = self.component_refs_provider()
+            bindings = {
+                int(pid): tuple(dict.fromkeys(refs))
+                for pid, refs in supplied.items()
+            }
 
         for entry in self.proc_root.iterdir():
             if not entry.name.isdigit() or not entry.is_dir():
                 continue
-            if self.component_refs_by_pid and int(entry.name) not in self.component_refs_by_pid:
+            if (self.component_refs_provider is not None or self.component_refs_by_pid) and int(entry.name) not in bindings:
                 continue
             try:
                 parsed = self._read_process(entry)
@@ -127,7 +136,7 @@ class LinuxProcessCollector:
                 "thread_count": parsed["thread_count"],
             }
             binding = self.component_bindings.get(process_ref)
-            component_refs = self.component_refs_by_pid.get(pid, ())
+            component_refs = bindings.get(pid, ())
             if binding and binding not in component_refs:
                 component_refs = (*component_refs, binding)
             host_slug = self._host_ref.removeprefix("host:")
@@ -166,7 +175,7 @@ class LinuxProcessCollector:
                         "component_binding": binding,
                         "component_refs": list(component_refs),
                         "binding_is_explicit": bool(binding or component_refs),
-                        "process_scope": "scheduler_runtime_allowlist" if self.component_refs_by_pid else "all_processes",
+                        "process_scope": "scheduler_runtime_allowlist" if (self.component_refs_provider is not None or self.component_refs_by_pid) else "all_processes",
                         "cpu_ticks_per_second": self._ticks_per_second,
                     },
                     source_class="process",
