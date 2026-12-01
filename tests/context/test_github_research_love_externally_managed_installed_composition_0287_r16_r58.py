@@ -191,7 +191,7 @@ def test_composition_bridge_observes_cellular_messages_on_the_scheduler_bus(tmp_
     bridge = bundle.service.runtime.passive_observers[0]
 
     async def scenario() -> None:
-        await bridge.start()
+        await bundle.service.runtime.start()
         state = CellState(
             cell_id="cell:openvino:installed",
             component_id="component:openvino",
@@ -210,7 +210,7 @@ def test_composition_bridge_observes_cellular_messages_on_the_scheduler_bus(tmp_
             )
         )
         await bridge.flush()
-        await bridge.stop()
+        await bundle.service.runtime.stop()
 
     asyncio.run(scenario())
 
