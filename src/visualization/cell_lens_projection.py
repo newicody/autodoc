@@ -105,7 +105,7 @@ def project_cell_snapshot(
         return CellRenderPoint(
             cell_id=snapshot.cell_id,
             source_class=snapshot.source_class or snapshot.component_id,
-            lifecycle_state="observed",
+            lifecycle_state=_observed_lifecycle(snapshot.activity),
             x=x,
             y=y,
             z=0.2,
@@ -257,3 +257,20 @@ def _size_from_observed_state(snapshot: CellState) -> float:
 
 def _size_from_percent(value: float) -> float:
     return round(4.0 + min(16.0, math.sqrt(min(value, 400.0)) * 0.8), 6)
+
+
+def _observed_lifecycle(activity: Mapping[str, object]) -> str:
+    """Normalize producer lifecycle vocabulary without guessing from age."""
+    raw = str(activity.get("lifecycle_state") or activity.get("status") or "").strip().lower()
+    aliases = {
+        "new": "created", "created": "created",
+        "queued": "queued", "pending": "queued",
+        "running": "running", "active": "running", "dispatching": "running",
+        "waiting": "waiting", "suspended": "waiting", "paused": "waiting",
+        "completed": "completed", "complete": "completed",
+        "success": "completed", "succeeded": "completed",
+        "stopped": "cancelled", "cancelled": "cancelled",
+        "canceled": "cancelled", "terminated": "cancelled",
+        "failed": "failed", "error": "failed", "dropped": "dropped",
+    }
+    return aliases.get(raw, "observed")
