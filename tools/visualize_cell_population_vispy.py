@@ -87,10 +87,16 @@ def _transport_geometry(
     events: tuple[CellTransportEvent, ...],
     points: tuple[CellRenderPoint, ...],
 ) -> tuple[list[tuple[float, float]], list[tuple[float, float, float, float, float]]]:
+    grouped: dict[str, list[tuple[float, float]]] = {}
+    for point in points:
+        if point.component_id:
+            grouped.setdefault(point.component_id, []).append((point.x, point.y))
     positions = {
-        point.component_id: (point.x, point.y)
-        for point in points
-        if point.component_id
+        component: (
+            sum(position[0] for position in values) / len(values),
+            sum(position[1] for position in values) / len(values),
+        )
+        for component, values in grouped.items()
     }
     segments: list[tuple[float, float]] = []
     particles: list[tuple[float, float, float, float, float]] = []
@@ -114,16 +120,19 @@ def _relationship_geometry(
 ) -> list[tuple[float, float]]:
     """Draw only explicit observed references between visible cells."""
     positions: dict[str, tuple[float, float]] = {}
+    component_positions: dict[str, list[tuple[float, float]]] = {}
     for point in points:
         position = (point.x, point.y)
-        for reference in (
-            point.component_id,
-            point.cell_id,
-            point.process_ref,
-            point.resource_ref,
-        ):
+        if point.component_id:
+            component_positions.setdefault(point.component_id, []).append(position)
+        for reference in (point.cell_id, point.process_ref, point.resource_ref):
             if reference:
                 positions[reference] = position
+    for component, values in component_positions.items():
+        positions[component] = (
+            sum(position[0] for position in values) / len(values),
+            sum(position[1] for position in values) / len(values),
+        )
 
     segments: list[tuple[float, float]] = []
     seen: set[tuple[str, str]] = set()
