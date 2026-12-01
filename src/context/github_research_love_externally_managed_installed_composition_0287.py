@@ -261,6 +261,7 @@ def compose_github_research_love_externally_managed_service(
     information_sink = BufferedPersistentHandlerInformationSink(
         scheduler_ref=settings.scheduler_ref,
         clock=runtime_clock,
+        event_bus=getattr(components.scheduler, "event_bus", None),
     )
     step_runner = components.step_runner_builder(
         **_supported_keywords(
