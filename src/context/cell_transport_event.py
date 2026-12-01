@@ -19,10 +19,10 @@ class CellTransportEvent:
     observed_at: str
     timestamp_ns: int
     correlation_id: str = ""
-    event_type: str = "CELL_MESSAGE"
     data_handle_ids: tuple[str, ...] = ()
     data_handle_count: int = 0
     data_bytes: int | None = None
+    event_type: str = "CELL_MESSAGE"
     schema: str = CELL_TRANSPORT_EVENT_SCHEMA
 
     def __post_init__(self) -> None:
