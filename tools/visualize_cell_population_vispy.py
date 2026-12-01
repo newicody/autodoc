@@ -95,6 +95,12 @@ def load_initial_points(
 
 
 def _git_exchange_geometry(events, component_positions):
+    # The Git exchange asks the real Scheduler for component context. Bind its
+    # established event endpoint to the Scheduler's current visual group.
+    component_positions = dict(component_positions)
+    scheduler_position = component_positions.get("component:scheduler")
+    if scheduler_position is not None:
+        component_positions["scheduler:main"] = scheduler_position
     latest = {}
     grouped = {}
     for event in events:
