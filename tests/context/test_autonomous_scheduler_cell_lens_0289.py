@@ -87,3 +87,70 @@ async def test_active_0289_cell_lens_uses_scheduler_event_bus_and_stops_cleanly(
     }
     assert len(transport_records) >= 5
     assert all(record["schema"] == "missipy.cell_transport_event.v1" for record in transport_records)
+
+
+
+@pytest.mark.asyncio
+async def test_active_0289_cell_lens_observes_scheduler_eventbus_request_reply(
+    tmp_path: Path,
+) -> None:
+    scheduler = build_autonomous_scheduler()
+    journal = tmp_path / "cells.jsonl"
+    transport = tmp_path / "transport.jsonl"
+    cell_lens = AutonomousSchedulerCellLens0289(
+        scheduler,
+        journal,
+        transport_journal_path=transport,
+        process_collector=_Processes(),  # type: ignore[arg-type]
+    )
+    await cell_lens.start()
+    inbox = scheduler.event_bus.subscribe_component("component:echo")
+
+    async def echo_once() -> None:
+        request = await asyncio.wait_for(inbox.get(), timeout=1.0)
+        try:
+            assert request.payload == {"kind": "ping", "probe": "active-0289"}
+            await scheduler.event_bus.reply(
+                request,
+                source="component:echo",
+                payload={"kind": "pong", "received": "ping"},
+            )
+        finally:
+            inbox.task_done()
+
+    receiver = asyncio.create_task(echo_once())
+    try:
+        response = await scheduler.event_bus.request(
+            source="component:probe",
+            dest="component:echo",
+            payload={"kind": "ping", "probe": "active-0289"},
+            timeout=1.0,
+        )
+        await receiver
+        await cell_lens.bridge.flush()
+    finally:
+        scheduler.event_bus.unsubscribe_component("component:echo")
+        await cell_lens.stop()
+
+    records = [
+        json.loads(line)
+        for line in transport.read_text(encoding="utf-8").splitlines()
+    ]
+    exchange = [
+        record for record in records
+        if record["source"] in {"component:probe", "component:echo"}
+    ]
+    assert response.payload == {"kind": "pong", "received": "ping"}
+    assert response.correlation_id
+    assert len(exchange) == 2
+    request_record, reply_record = exchange
+    assert (request_record["source"], request_record["destination"]) == (
+        "component:probe", "component:echo"
+    )
+    assert (reply_record["source"], reply_record["destination"]) == (
+        "component:echo", "component:probe"
+    )
+    assert request_record["event_type"] == reply_record["event_type"] == "CELL_MESSAGE"
+    assert request_record["correlation_id"] == reply_record["correlation_id"]
+    assert cell_lens.bridge.stats.transport_written_count >= 2
+    assert cell_lens.bridge.stats.dropped_count == 0
