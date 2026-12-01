@@ -179,7 +179,7 @@ async def test_emits_correlated_exchange_lifecycle_on_canonical_event_bus(tmp_pa
     assert all(event.correlation_id for event in bus.events)
     assert all(event.metadata["issue_number"] == 12 for event in bus.events)
     assert all(event.metadata["cycle_ordinal"] == 2 for event in bus.events)
-    assert bus.events[2].metadata["component_refs"] == ["component:scheduler"]
+    assert bus.events[2].metadata["component_refs"] == ["component:scheduler", "component:linux-hardware"]
     assert bus.events[1].metadata["lifecycle_state"] == "running"
     assert bus.events[-1].metadata["lifecycle_state"] == "completed"
     assert processor.observation_errors == []
