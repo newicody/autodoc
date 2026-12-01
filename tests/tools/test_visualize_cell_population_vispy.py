@@ -9,7 +9,7 @@ TOOLS = ROOT / "tools"
 if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))
 
-from visualize_cell_population_vispy import render_points_to_arrays, _transport_geometry, _correlated_state_updates, _relationship_geometry  # noqa: E402
+from visualize_cell_population_vispy import render_points_to_arrays, _transport_geometry, _correlated_state_updates, _relationship_geometry, _git_exchange_geometry, _is_process_record  # noqa: E402
 from context.cell_transport_event import CellTransportEvent  # noqa: E402
 from visualization.cell_lens_projection import CellRenderPoint  # noqa: E402
 
@@ -249,3 +249,81 @@ def test_virtual_process_component_links_are_separated_from_observed_relations()
     assert _relationship_geometry((process, component), virtual_only=True) == [
         (0.1, 0.2), (0.8, 0.9),
     ]
+
+
+
+def test_process_records_are_excluded_from_the_visual_population() -> None:
+    from types import SimpleNamespace
+
+    assert _is_process_record(SimpleNamespace(activity_type="process", source_class="process"))
+    assert not _is_process_record(SimpleNamespace(activity_type="scheduler", source_class="scheduler"))
+
+
+def test_git_issue_cycle_links_to_scheduler_group_and_retains_completed_exchange() -> None:
+    events = tuple(
+        CellTransportEvent(
+            event_id=f"git-{index}",
+            source=source,
+            destination=destination,
+            observed_at=f"2026-12-01T04:00:0{index}Z",
+            timestamp_ns=index + 1,
+            observation_kind="git_exchange",
+            stage=stage,
+            repository="newicody/projects",
+            issue_number=60,
+            cycle_ordinal=1,
+        )
+        for index, (source, destination, stage) in enumerate((
+            ("git-exchange.copilot", "git-exchange.server", "copilot_initial_received"),
+            ("git-exchange.server", "scheduler:main", "context_collection_started"),
+            ("scheduler:main", "git-exchange.server", "context_collection_completed"),
+            ("git-exchange.server", "github:newicody/projects", "server_response_publication_started"),
+            ("git-exchange.server", "github:newicody/projects", "server_response_published"),
+        ))
+    )
+    scheduler_position = (1.0, 2.0)
+    positions, completed, active, states = _git_exchange_geometry(
+        events,
+        {
+            "component:scheduler": scheduler_position,
+            "git-exchange.server": (3.0, 4.0),
+            "git-exchange.copilot": (5.0, 6.0),
+            "github:newicody/projects": (7.0, 8.0),
+        },
+    )
+
+    key = "newicody/projects#60:cycle:1"
+    assert states[key] == "completed"
+    assert positions[key] == (-3.0, -15.0)
+    assert active == []
+    assert completed
+    assert (scheduler_position, positions[key]) in [
+        (completed[index], completed[index + 1])
+        for index in range(0, len(completed), 2)
+    ]
+
+
+def test_active_git_issue_cycle_uses_separate_active_links() -> None:
+    event = CellTransportEvent(
+        event_id="git-active",
+        source="git-exchange.server",
+        destination="scheduler:main",
+        observed_at="2026-12-01T04:00:00Z",
+        timestamp_ns=42,
+        observation_kind="git_exchange",
+        stage="context_collection_started",
+        repository="newicody/projects",
+        issue_number=61,
+        cycle_ordinal=2,
+    )
+    positions, completed, active, states = _git_exchange_geometry(
+        (event,),
+        {
+            "component:scheduler": (1.0, 2.0),
+            "git-exchange.server": (3.0, 4.0),
+        },
+    )
+
+    assert states["newicody/projects#61:cycle:2"] == "running"
+    assert completed == []
+    assert active
