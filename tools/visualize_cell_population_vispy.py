@@ -47,18 +47,31 @@ STATUS_COLORS = {
 }
 
 
+def _cell_color(point: CellRenderPoint) -> tuple[float, float, float, float]:
+    lifecycle_colors = {
+        "created": (0.30, 0.62, 0.95, 1.0),
+        "queued": (0.95, 0.72, 0.22, 1.0),
+        "running": (0.18, 0.88, 0.38, 1.0),
+        "waiting": (0.25, 0.72, 0.90, 1.0),
+        "completed": (0.48, 0.58, 0.66, 0.85),
+        "failed": (0.95, 0.22, 0.20, 1.0),
+        "cancelled": (0.38, 0.42, 0.47, 0.72),
+        "dropped": (0.28, 0.30, 0.34, 0.60),
+    }
+    if point.lifecycle_state in lifecycle_colors:
+        return lifecycle_colors[point.lifecycle_state]
+    return STATUS_COLORS.get(
+        point.status,
+        FAMILY_COLORS.get(point.source_class, STATUS_COLORS["unknown"]),
+    )
+
+
 def render_points_to_arrays(
     points: tuple[CellRenderPoint, ...],
 ) -> tuple[list[tuple[float, float]], list[float], list[tuple[float, float, float, float]]]:
     positions = [(point.x, point.y) for point in points]
     sizes = [point.size for point in points]
-    colors = [
-        FAMILY_COLORS.get(
-            point.source_class,
-            STATUS_COLORS.get(point.status, STATUS_COLORS["unknown"]),
-        )
-        for point in points
-    ]
+    colors = [_cell_color(point) for point in points]
     return positions, sizes, colors
 
 
@@ -317,12 +330,7 @@ def run_vispy_viewer(
         return positioned
 
     def _family_color(point: CellRenderPoint) -> tuple[float, float, float, float]:
-        family = point.source_class or "component"
-        if family.startswith("scheduler"):
-            family = "scheduler"
-        return FAMILY_COLORS.get(family, FAMILY_COLORS.get(
-            "inference" if "inference" in point.activity_type else "component"
-        ))
+        return _cell_color(point)
 
     def _zone_geometry(
         clusters: tuple[CellCluster, ...],
