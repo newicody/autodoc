@@ -48,3 +48,15 @@ Cette unité fournit le propriétaire de boucle et les templates OpenRC. Elle ne
 doit pas être activée avant l'unité de composition installée qui retournera un
 `GitHubResearchLoveOpenRcServiceBundle` réel. Le mode `tool-bounded` reste le
 harnais de test jusqu'à ce raccordement.
+
+
+## Frontière d'observation Cell Lens
+
+Le service OpenRC ne possède aucun observateur et ne connaît pas Cell Lens.
+Il ne fait que lancer et arrêter le runtime applicatif principal avec le
+Scheduler déjà injecté. Le runtime applicatif possède ses consommateurs
+d'observation passifs : il démarre le bridge Cell Lens sur l'EventBus déjà
+exposé par le Scheduler et l'arrête après l'arrêt du Scheduler. Aucun EventBus
+supplémentaire, processus auxiliaire ou hook OpenRC n'est ajouté. Une panne
+d'initialisation d'un observateur reste isolée et ne prend jamais l'autorité
+sur la disponibilité du Scheduler.
