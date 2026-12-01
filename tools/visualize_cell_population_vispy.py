@@ -77,12 +77,51 @@ def render_points_to_arrays(
     return positions, sizes, colors
 
 
+def _is_process_record(record: Any) -> bool:
+    return (
+        getattr(record, "activity_type", "") == "process"
+        or getattr(record, "source_class", "") == "process"
+    )
+
+
 def load_initial_points(
     journal: Path, *, limit: int | None = None
 ) -> tuple[dict[str, Any], int]:
     result = read_cell_snapshot_jsonl(journal, limit=limit)
-    latest = latest_snapshot_by_cell(result.snapshots)
+    latest = latest_snapshot_by_cell(
+        record for record in result.snapshots if not _is_process_record(record)
+    )
     return latest, journal.stat().st_size if journal.exists() else 0
+
+
+def _git_exchange_geometry(events, component_positions):
+    latest = {}
+    grouped = {}
+    for event in events:
+        if event.observation_kind != "git_exchange" or not event.issue_number:
+            continue
+        key = f"{event.repository}#{event.issue_number}:cycle:{event.cycle_ordinal or 1}"
+        grouped.setdefault(key, []).append(event)
+        latest[key] = event
+    issue_positions = {}
+    completed_segments = []
+    active_segments = []
+    states = {}
+    for index, key in enumerate(sorted(grouped)):
+        target = (-3.0 + (index % 4) * 2.0, -15.0 - (index // 4) * 2.0)
+        issue_positions[key] = target
+        stage = latest[key].stage.casefold()
+        state = (
+            "failed" if "failed" in stage or "error" in stage
+            else "completed" if any(word in stage for word in ("published", "completed", "finished", "succeeded"))
+            else "running"
+        )
+        states[key] = state
+        for item in grouped[key]:
+            for endpoint in (component_positions.get(item.source), component_positions.get(item.destination)):
+                if endpoint is not None and endpoint != target:
+                    (active_segments if state == "running" else completed_segments).extend((endpoint, target))
+    return issue_positions, completed_segments, active_segments, states
 
 
 def _stable_transport_anchor(component_id: str) -> tuple[float, float]:
@@ -315,11 +354,23 @@ def run_vispy_viewer(
         parent=view.scene,
     )
     git_links = scene.visuals.Line(
-        pos=_empty_line,
-        connect="segments",
-        color=(1.0, 0.25, 0.68, 0.92),
-        width=2.6,
-        parent=view.scene,
+        pos=_empty_line, connect="segments",
+        color=(0.50, 0.68, 0.82, 0.78), width=2.0, parent=view.scene,
+    )
+    git_active_links = scene.visuals.Line(
+        pos=_empty_line, connect="segments",
+        color=(1.0, 0.48, 0.12, 0.98), width=3.2, parent=view.scene,
+    )
+    git_zone_frames = scene.visuals.Line(
+        pos=_empty_line, connect="segments",
+        color=(0.78, 0.38, 0.72, 0.68), width=2.0, parent=view.scene,
+    )
+    git_issue_markers = scene.visuals.Markers(parent=view.scene, symbol="diamond")
+    git_issue_labels: dict[str, Any] = {}
+    git_zone_label = scene.visuals.Text(
+        "ISSUES GITHUB / échanges par cycle", pos=(-4.0, -13.6),
+        color=(0.92, 0.62, 0.86, 0.98), font_size=11, bold=True,
+        anchor_x="left", anchor_y="bottom", parent=view.scene,
     )
     cluster_rings = scene.visuals.Line(
         pos=_empty_line,
@@ -464,7 +515,6 @@ def run_vispy_viewer(
     def redraw() -> None:
         projected = project_cell_snapshots(latest.values(), latest_only=False)
         points, clusters = cluster_cell_points(projected)
-        process_count = sum(1 for point in points if point.activity_type == "process")
         degraded_count = sum(
             1 for point in points if point.status in {"degraded", "stale", "late", "failed", "error"}
         )
@@ -475,7 +525,7 @@ def run_vispy_viewer(
         status.text = (
             f"MISSIPY  /  CELL LENS     {len(points)} cellules   "
             f"{len(clusters)} groupes   {len(transport_events)} transports\n"
-            f"{process_count} processus  ·  {len(git_events)} étapes Git  ·  {degraded_count} états à vérifier  ·  "
+            f"{len(git_events)} étapes Git  ·  {degraded_count} états à vérifier  ·  "
             + ("EN ATTENTE" if not points else "OBSERVATION EN DIRECT")
         )
         positions = [(point.x, point.y) for point in points]
@@ -571,9 +621,63 @@ def run_vispy_viewer(
             message for message in visible_transport_events
             if message.observation_kind == "git_exchange" and message.stage
         )
-        git_segments, _ = _transport_geometry(git_events, points)
-        git_array = np.asarray(git_segments, dtype=np.float32) if git_segments else np.empty((0, 2), dtype=np.float32)
-        _set_line_geometry(git_links, git_array)
+        git_component_positions = _transport_component_positions(git_events, points)
+        issue_positions, completed_segments, active_segments, issue_states = _git_exchange_geometry(
+            git_events, git_component_positions
+        )
+        completed_array = np.asarray(completed_segments, dtype=np.float32) if completed_segments else np.empty((0, 2), dtype=np.float32)
+        active_array = np.asarray(active_segments, dtype=np.float32) if active_segments else np.empty((0, 2), dtype=np.float32)
+        _set_line_geometry(git_links, completed_array)
+        _set_line_geometry(git_active_links, active_array)
+
+        frame_segments = []
+        if issue_positions:
+            ix = [p[0] for p in issue_positions.values()]
+            iy = [p[1] for p in issue_positions.values()]
+            corners = ((min(ix)-1, min(iy)-1), (max(ix)+1, min(iy)-1),
+                       (max(ix)+1, max(iy)+1.2), (min(ix)-1, max(iy)+1.2))
+            for i in range(4):
+                frame_segments.extend((corners[i], corners[(i+1) % 4]))
+        frame_array = np.asarray(frame_segments, dtype=np.float32) if frame_segments else np.empty((0, 2), dtype=np.float32)
+        _set_line_geometry(git_zone_frames, frame_array)
+        issue_keys = sorted(issue_positions)
+        issue_colors = [
+            (1.0, 0.42, 0.12, 1.0) if issue_states[k] == "running"
+            else (0.95, 0.28, 0.24, 1.0) if issue_states[k] == "failed"
+            else (0.46, 0.68, 0.82, 0.92) for k in issue_keys
+        ]
+        issue_coords = [issue_positions[k] for k in issue_keys]
+        _set_marker_geometry(
+            git_issue_markers,
+            np.asarray(issue_coords, dtype=np.float32) if issue_coords else (),
+            face_color=np.asarray(issue_colors, dtype=np.float32) if issue_colors else (0, 0, 0, 0),
+            edge_color=(0.08, 0.10, 0.14, 1.0), size=15.0, edge_width=1.0,
+        )
+        for key in issue_keys:
+            position = issue_positions[key]
+            event = next(item for item in reversed(git_events)
+                         if f"{item.repository}#{item.issue_number}:cycle:{item.cycle_ordinal or 1}" == key)
+            state = issue_states[key]
+            label = f"#{event.issue_number} · c{event.cycle_ordinal or 1} · {state}"
+            color = (1.0, 0.62, 0.28, 1.0) if state == "running" else (0.78, 0.84, 0.90, 0.95)
+            visual = git_issue_labels.get(key)
+            if visual is None:
+                visual = scene.visuals.Text(
+                    label, pos=(position[0], position[1]+0.42), color=color,
+                    font_size=9, bold=state == "running", anchor_x="center",
+                    anchor_y="bottom", parent=view.scene,
+                )
+                git_issue_labels[key] = visual
+            else:
+                visual.text = label
+                visual.pos = (position[0], position[1]+0.42)
+                visual.color = color
+        for key in tuple(git_issue_labels):
+            if key not in issue_positions:
+                git_issue_labels.pop(key).parent = None
+        if issue_positions:
+            git_zone_label.pos = (min(p[0] for p in issue_positions.values())-1,
+                                  max(p[1] for p in issue_positions.values())+0.85)
         virtual_array = np.asarray(virtual_positions, dtype=np.float32) if virtual_positions else np.empty((0, 2), dtype=np.float32)
         _set_line_geometry(virtual_links, virtual_array)
         relation_array = np.asarray(relation_positions, dtype=np.float32) if relation_positions else np.empty((0, 2), dtype=np.float32)
@@ -672,6 +776,10 @@ def run_vispy_viewer(
             ys.extend(coord[1] for coord in zone_segments)
             xs.extend(position[0] for component, position in endpoint_positions.items() if component not in known_components)
             ys.extend(position[1] for component, position in endpoint_positions.items() if component not in known_components)
+            xs.extend(position[0] for position in issue_positions.values())
+            ys.extend(position[1] for position in issue_positions.values())
+            xs.extend(coord[0] for coord in frame_segments)
+            ys.extend(coord[1] for coord in frame_segments)
             margin = 1.15
             x_min, x_max = min(xs) - margin, max(xs) + margin
             y_min, y_max = min(ys) - margin, max(ys) + margin
@@ -693,7 +801,8 @@ def run_vispy_viewer(
         cell_result = tail_cell_snapshot_jsonl(journal, offset=offset, max_lines=2048)
         offset = cell_result.next_offset
         for snapshot in cell_result.snapshots:
-            latest[snapshot.cell_id] = snapshot
+            if not _is_process_record(snapshot):
+                latest[snapshot.cell_id] = snapshot
 
         transport_result = read_cell_transport_jsonl(
             transport_path, offset=transport_offset, max_lines=4096
