@@ -13,7 +13,12 @@ Scheduler-owned execution path.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime, timezone
+import time
 from typing import Any, Protocol, runtime_checkable
+
+from contracts.cell import CellState
+from contracts.event import Event, EventType
 
 from context.hybrid_retrieval_sql_rehydration_0287 import (
     DENSE_QUERY_EMBEDDING_SCHEMA,
@@ -113,6 +118,7 @@ class LoveOpenVinoE5AsyncQueryEmbedder:
         *,
         pipeline: AsyncEmbeddingPipeline,
         settings: LoveOpenVinoE5AsyncQueryAdapterSettings,
+        event_bus: object | None = None,
     ) -> None:
         if not isinstance(pipeline, AsyncEmbeddingPipeline):
             raise LoveOpenVinoE5AsyncQueryAdapterError(
@@ -120,6 +126,12 @@ class LoveOpenVinoE5AsyncQueryEmbedder:
             )
         self._pipeline = pipeline
         self._settings = settings
+        self._event_bus = event_bus
+        self._in_flight = 0
+        self._completed_count = 0
+        self._failed_count = 0
+        self._last_duration_ns: int | None = None
+        self._observation_errors: list[str] = []
         self._receipt = LoveOpenVinoE5AsyncQueryAdapterReceipt(
             schema=settings.schema,
             model_ref=settings.model_ref,
@@ -143,7 +155,20 @@ class LoveOpenVinoE5AsyncQueryEmbedder:
         """Embed a query without creating or nesting an event loop."""
 
         text = _prefixed_query(query_text, self._settings.query_prefix)
-        result = await self._pipeline.embed_text(text)
+        started_ns = time.monotonic_ns()
+        self._in_flight += 1
+        await self._publish_state("running", query_ref=query_ref)
+        try:
+            result = await self._pipeline.embed_text(text)
+        except Exception as exc:
+            self._failed_count += 1
+            self._last_duration_ns = max(0, time.monotonic_ns() - started_ns)
+            self._in_flight = max(0, self._in_flight - 1)
+            await self._publish_state("failed", query_ref=query_ref, error_type=type(exc).__name__)
+            raise
+        self._completed_count += 1
+        self._last_duration_ns = max(0, time.monotonic_ns() - started_ns)
+        self._in_flight = max(0, self._in_flight - 1)
         vector = getattr(result, "vector", None)
         if vector is None:
             raise LoveOpenVinoE5AsyncQueryAdapterError(
@@ -160,6 +185,7 @@ class LoveOpenVinoE5AsyncQueryEmbedder:
             raise LoveOpenVinoE5AsyncQueryAdapterError(
                 "E5 query vector must be normalized"
             )
+        await self._publish_state("completed", query_ref=query_ref, vector_dimension=dimension)
         return DenseQueryEmbedding(
             schema=DENSE_QUERY_EMBEDDING_SCHEMA,
             query_ref=query_ref,
@@ -172,16 +198,76 @@ class LoveOpenVinoE5AsyncQueryEmbedder:
         )
 
 
+    async def _publish_state(
+        self,
+        status: str,
+        *,
+        query_ref: str,
+        error_type: str = "",
+        vector_dimension: int | None = None,
+    ) -> None:
+        """Publish E5 activity on the injected canonical EventBus, observation-only."""
+        if self._event_bus is None:
+            return
+        publish = getattr(self._event_bus, "publish", None)
+        if not callable(publish):
+            self._observation_errors.append("event bus has no publish()")
+            return
+        observed_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+        component_id = "openvino:e5-async-query"
+        state = CellState(
+            cell_id="cell:openvino:e5-async-query",
+            component_id=component_id,
+            activity_type="embedding",
+            observed_at=observed_at,
+            activity={
+                "status": status,
+                "model_ref": self._settings.model_ref,
+                "model_revision": self._settings.model_revision,
+                "backend_ref": self._settings.backend_ref,
+                "vector_dimension": vector_dimension or self._settings.dimension,
+                "error_type": error_type,
+                "cell_lens": {
+                    "component_name": "OpenVINO E5 — requêtes",
+                    "zone_id": "inference",
+                    "zone_label": "Inférence et recherche",
+                },
+            },
+            load={
+                "active_jobs": self._in_flight,
+                "completed_count": self._completed_count,
+                "failed_count": self._failed_count,
+                "last_duration_ns": self._last_duration_ns,
+            },
+            capabilities=("embedding.query", "multilingual-e5-small"),
+            interactions=({"kind": "query-source", "target": query_ref},),
+            freshness={"status": "fresh", "observed_at": observed_at},
+            provenance={
+                "query_ref": query_ref,
+                "model_ref": self._settings.model_ref,
+                "backend_ref": self._settings.backend_ref,
+                "dimension": self._settings.dimension,
+                "observation_only": True,
+            },
+            task_id=query_ref,
+            source_class="openvino",
+        )
+        try:
+            await publish(Event(EventType.CELL_MESSAGE, source=component_id, dest="*", payload=state, correlation_id=query_ref))
+        except Exception as exc:
+            self._observation_errors.append(f"{type(exc).__name__}: {exc}")
 def build_love_openvino_e5_async_query_embedder(
     *,
     pipeline: AsyncEmbeddingPipeline,
     settings: LoveOpenVinoE5AsyncQueryAdapterSettings,
+    event_bus: object | None = None,
 ) -> LoveOpenVinoE5AsyncQueryEmbedder:
     """Build the narrow adapter around an already-composed E5 pipeline."""
 
     return LoveOpenVinoE5AsyncQueryEmbedder(
         pipeline=pipeline,
         settings=settings,
+        event_bus=event_bus,
     )
 
 
