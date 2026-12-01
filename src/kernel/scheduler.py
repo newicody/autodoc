@@ -159,18 +159,17 @@ class Scheduler(SchedulerContract):
                 "dispatch_error_count": self._dispatch_error_count,
                 "cell_lens": {
                     "component_name": "Scheduler canonique",
-                    "zone_id": "orchestration",
-                    "zone_label": "Noyau d'orchestration",
-                },
+                    },
             },
             load={
                 "queue_depth": self.queue.qsize(),
                 "registered_components": len(self.registry.all()),
             },
             capabilities=("task.admission", "task.selection", "task.dispatch", "task.orchestration"),
-            interactions=(
-                ({"kind": "dispatch-source", "target": event_source},)
-                if event_source and event_source != source else ()
+            interactions=tuple(
+                {"kind": "scheduler-dispatch-participant", "target": target}
+                for target in dict.fromkeys((event_source, event_destination))
+                if target and target not in {source, "*", "all", "broadcast"}
             ),
             freshness={"status": "fresh", "observed_at": observed_at},
             provenance={
@@ -188,7 +187,11 @@ class Scheduler(SchedulerContract):
                 Event(
                     EventType.CELL_MESSAGE,
                     source=source,
-                    dest="*",
+                    dest=(
+                        event_source
+                        if event_source and event_source not in {source, "*", "all", "broadcast"}
+                        else "*"
+                    ),
                     payload=state,
                     correlation_id=str(correlation),
                 )
