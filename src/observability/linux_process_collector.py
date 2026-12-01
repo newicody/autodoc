@@ -20,7 +20,7 @@ class LinuxProcessCollector:
     to infer an application component.
     """
 
-    COMPONENT_ID = "linux-process-collector"
+    COMPONENT_ID = "component:linux-process-collector"
 
     def __init__(
         self,
@@ -151,7 +151,7 @@ class LinuxProcessCollector:
             states.append(
                 CellState(
                     cell_id=f"cell:{process_ref}",
-                    component_id=process_ref,
+                    component_id=f"{self.COMPONENT_ID}:{self._host_ref.removeprefix('host:')}",
                     activity_type="process",
                     observed_at=observed_at,
                     activity={
