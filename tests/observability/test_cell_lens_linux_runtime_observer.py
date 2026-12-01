@@ -70,6 +70,29 @@ def test_runtime_observer_publishes_initial_and_event_driven_host_cells(tmp_path
         await observer.start()
         assert observer.snapshot_count == 1
 
+        scheduler_state = CellState(
+            cell_id="cell:scheduler:main",
+            component_id="scheduler:main",
+            activity_type="scheduler",
+            observed_at="2026-12-01T00:00:00Z",
+            activity={"status": "dispatching"},
+            load={"queue_depth": 1},
+            source_class="scheduler",
+        )
+        await event_bus.publish(
+            Event(
+                EventType.CELL_MESSAGE,
+                source="scheduler:main",
+                dest="*",
+                payload=scheduler_state,
+            )
+        )
+        assert observer._queue is not None
+        await observer._queue.join()
+        assert observer.snapshot_count == 1
+        assert hardware.collect_count == 1
+        assert processes.collect_count == 1
+
         component_state = CellState(
             cell_id="cell:component:inference",
             component_id="component:inference",
@@ -105,6 +128,6 @@ def test_runtime_observer_publishes_initial_and_event_driven_host_cells(tmp_path
     assert observer.published_cell_count == 4
     assert hardware.collect_count == 2
     assert processes.collect_count == 2
-    assert len(records) == 5
-    assert {record["source_class"] for record in records} == {"hardware", "process", "openvino"}
+    assert len(records) == 6
+    assert {record["source_class"] for record in records} == {"hardware", "process", "openvino", "scheduler"}
     assert observer.errors == ()
