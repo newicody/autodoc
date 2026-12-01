@@ -45,7 +45,8 @@ class AutonomousSchedulerCellLens0289:
             process_collector = LinuxProcessCollector(
                 component_refs_provider=lambda: {
                     os.getpid(): tuple(
-                        f"component:{name}" for name in all_components().keys()
+                        name if str(name).startswith("component:") else f"component:{name}"
+                        for name in all_components().keys()
                     )
                 }
             )
