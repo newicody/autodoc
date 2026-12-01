@@ -12,6 +12,7 @@ d'observation est rapportée mais ne réécrit jamais l'issue durable des tâche
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 import hashlib
@@ -213,6 +214,9 @@ class BufferedPersistentHandlerInformationSink(HandlerInformationSink):
     scheduler_ref: str
     clock: Callable[[], str]
     downstream: HandlerInformationSink | None = None
+    event_bus: object | None = None
+    _publication_tasks: set[asyncio.Task[None]] = field(default_factory=set, init=False, repr=False)
+    _publication_errors: list[str] = field(default_factory=list, init=False, repr=False)
     _pending: list[SchedulerTemporalObservation] = field(
         default_factory=list,
         init=False,
@@ -258,6 +262,79 @@ class BufferedPersistentHandlerInformationSink(HandlerInformationSink):
                 self.downstream.publish(notice)
             except Exception:
                 pass
+        if self.event_bus is not None:
+            try:
+                loop = asyncio.get_running_loop()
+                task = loop.create_task(
+                    self._publish_cell_state(notice, occurred_at),
+                    name=f"cell-lens-handler:{notice.handler_ref}:{notice.phase.value}",
+                )
+                self._publication_tasks.add(task)
+                task.add_done_callback(self._publication_tasks.discard)
+            except RuntimeError as exc:
+                self._publication_errors.append(f"{type(exc).__name__}: {exc}")
+
+    async def _publish_cell_state(
+        self,
+        notice: HandlerLifecycleNotice,
+        observed_at: str,
+    ) -> None:
+        publish = getattr(self.event_bus, "publish", None)
+        if not callable(publish):
+            self._publication_errors.append("canonical EventBus has no publish()")
+            return
+        attributes = notice.attributes
+        task_ref = str(attributes.get("task_ref", ""))
+        component_name = str(attributes.get("handler_title", notice.handler_ref))
+        state = CellState(
+            cell_id=f"cell:{notice.handler_ref}",
+            component_id=notice.handler_ref,
+            activity_type="scheduler.handler",
+            observed_at=observed_at,
+            activity={
+                "status": notice.phase.value,
+                "level": notice.level.value,
+                "summary": notice.text,
+                "capability_ref": notice.capability_ref,
+                "cell_lens": {
+                    "component_name": component_name,
+                    "zone_id": "scheduler-handlers",
+                    "zone_label": "Handlers spécialisés du Scheduler",
+                },
+            },
+            load={"active_attempt": int(attributes.get("attempt", 0) or 0)},
+            capabilities=(notice.capability_ref,),
+            interactions=(
+                {"kind": "scheduler-ownership", "target": self.scheduler_ref},
+            ),
+            freshness={"status": "fresh", "observed_at": observed_at},
+            provenance={
+                "command_ref": str(attributes.get("command_ref", "")),
+                "task_ref": task_ref,
+                "result_ref": str(attributes.get("result_ref", "")),
+                "observation_only": True,
+            },
+            task_id=task_ref,
+            source_class="scheduler-handler",
+        )
+        try:
+            await publish(Event(
+                EventType.CELL_MESSAGE,
+                source=notice.handler_ref,
+                dest="*",
+                payload=state,
+                correlation_id=task_ref or notice.handler_ref,
+            ))
+        except Exception as exc:
+            self._publication_errors.append(f"{type(exc).__name__}: {exc}")
+
+    async def drain_publications(self) -> None:
+        while self._publication_tasks:
+            await asyncio.gather(*tuple(self._publication_tasks), return_exceptions=True)
+
+    @property
+    def publication_errors(self) -> tuple[str, ...]:
+        return tuple(self._publication_errors)
 
     @property
     def pending_count(self) -> int:
@@ -398,61 +475,6 @@ class GitHubResearchLoveExternallyManagedRuntime:
             await publish(Event(EventType.CELL_MESSAGE, source=component_id, dest="*", payload=state))
         except Exception as exc:
             self.observer_errors.append(f"persistence publication:{type(exc).__name__}: {exc}")
-    async def _publish_handler_cell_states(self) -> None:
-        """Project buffered handler lifecycle notices onto the canonical Scheduler bus."""
-        event_bus = getattr(self.scheduler, "event_bus", None)
-        publish = getattr(event_bus, "publish", None)
-        if not callable(publish):
-            self.observer_errors.append("handler state publication unavailable: canonical EventBus not exposed")
-            return
-        for observation in tuple(self.observation_sink._pending):
-            component_name = observation.handler_ref
-            try:
-                binding = self.bootstrap.catalog.by_handler_ref(observation.handler_ref)
-                component_name = binding.descriptor.information.title
-            except (AttributeError, LookupError):
-                # Keep the stable technical identity when no descriptive title exists.
-                pass
-            state = CellState(
-                cell_id=f"cell:{observation.handler_ref}",
-                component_id=observation.handler_ref,
-                activity_type="scheduler.handler",
-                observed_at=observation.occurred_at,
-                activity={
-                    "status": observation.phase,
-                    "level": observation.level,
-                    "summary": observation.text,
-                    "capability_ref": observation.capability_ref,
-                    "cell_lens": {
-                        "component_name": component_name,
-                        "zone_id": "scheduler-handlers",
-                        "zone_label": "Handlers spécialisés du Scheduler",
-                    },
-                },
-                load={"active_attempt": observation.attempt},
-                capabilities=(observation.capability_ref,),
-                interactions=({"kind": "scheduler-ownership", "target": observation.scheduler_ref},),
-                freshness={"status": "fresh", "observed_at": observation.occurred_at},
-                provenance={
-                    "observation_ref": observation.observation_ref,
-                    "command_ref": observation.command_ref,
-                    "task_ref": observation.task_ref,
-                    "result_ref": observation.result_ref,
-                    "observation_only": True,
-                },
-                task_id=observation.task_ref,
-                source_class="scheduler-handler",
-            )
-            try:
-                await publish(Event(
-                    EventType.CELL_MESSAGE,
-                    source=observation.handler_ref,
-                    dest="*",
-                    payload=state,
-                    correlation_id=observation.task_ref or observation.observation_ref,
-                ))
-            except Exception as exc:
-                self.observer_errors.append(f"handler publication:{type(exc).__name__}: {exc}")
     def build_scientific_framing_assessment(self) -> dict[str, Any]:
         """Collect component-owned snapshots through the injected installed provider."""
         provider = self.component_state_provider
@@ -511,7 +533,7 @@ class GitHubResearchLoveExternallyManagedRuntime:
             cause_ref=cause_ref,
             bound=bound,
         )
-        await self._publish_handler_cell_states()
+        await self.observation_sink.drain_publications()
         inserted, error_type = self.observation_sink.flush(
             self.observation_store
         )
