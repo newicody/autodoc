@@ -168,11 +168,13 @@ reservation, or a physical utilization estimate. Full load values remain
 available in the projected cell record.
 
 For an incidence highlight, the viewer requires an exact match between the
-message `correlation_id`, the component cell's reported `task_id`, the
-message destination and the cell's component identity, plus a later
-component-observed timestamp. The highlight means temporally correlated state
-change, not proof that the message alone caused that change. Without all
-matching evidence, the viewer shows transport without an incidence claim.
+message `correlation_id`, the component cell's reported `task_id`, and either
+the message source or destination matching the cell's component identity.
+The component timestamp may precede the passive tap timestamp by at most one
+second because a component can timestamp its own state immediately before
+publishing it. The highlight means temporally correlated state change, not
+proof that the message alone caused that change. Without all matching
+evidence, the viewer shows transport without an incidence claim.
 
 
 ## Hardware, process and inference cells
@@ -202,9 +204,8 @@ Cell Lens projects hardware, process and logical component cells as distinct
 source classes. Marker size is a category-specific visual index derived from
 the producer's explicit metrics; sizes across categories are not a common
 physical unit and must not be summed. Process and hardware cells are linked
-only through their explicit resource/component references. Host references
-are retained for grouping and inspection, not interpreted as physical
-topology.
+only through their explicit resource/component references. Host references are retained for inspection and future grouping,
+not interpreted as physical topology.
 
 The generic inference handler publishes its own compact component
 `CellState` after an inference result, including model/backend identity,
