@@ -61,14 +61,19 @@ async def test_dispatches_only_initial_artifacts_without_server_response():
     initial = _artifact()
     path = initial["artifact_path"]
     received = []
+    receipts = []
     watcher = GitExchangeArtifactWatcher(
         repository="newicody/projects",
         branch="main",
         on_initial_artifact=lambda item: _append(received, item),
         run_process=_runner([path], {path: initial}),
+        on_scan=receipts.append,
     )
     assert await watcher.scan_once() == 1
     assert received == [initial]
+    assert receipts[0]["commit_sha"] == "a" * 40
+    assert receipts[0]["candidate_count"] == 1
+    assert receipts[0]["dispatched_count"] == 1
     assert await watcher.scan_once() == 0
 
 
