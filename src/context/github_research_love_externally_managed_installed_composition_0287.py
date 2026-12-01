@@ -300,12 +300,13 @@ def compose_github_research_love_externally_managed_service(
         )
         observers = (EventBusCellLensLiveBridge(event_bus, journal_path),)
 
+    runtime.passive_observers = observers
+
     service = GitHubResearchLoveOpenRcSchedulerService(
         scheduler=components.scheduler,
         runtime=runtime,
         settings=service_settings,
         clock=runtime_clock,
-        observers=observers,
     )
     evidence_refs = _unique_refs(settings.evidence_refs + components.evidence_refs)
     return GitHubResearchLoveOpenRcServiceBundle(
