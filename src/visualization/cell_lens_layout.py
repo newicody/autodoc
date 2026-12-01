@@ -85,12 +85,24 @@ def _identity(point: CellRenderPoint) -> tuple[str, str, str, str, str]:
     return zone_id, zone_label, component_name, family, explicit_name is not None and bool(str(explicit_name).strip())
 
 
-def _group_key(point: CellRenderPoint) -> tuple[str, str, str, str, str]:
+def _group_key(
+    point: CellRenderPoint,
+    component_identities: dict[str, tuple[str, str, str, str, str]],
+) -> tuple[str, str, str, str, str]:
     zone_id, zone_label, name, family, _ = _identity(point)
     if point.source_class == "process" or point.activity_type == "process":
         binding = str(point.provenance.get("component_binding", "")).strip()
         if binding:
-            return (f"{zone_id}:component@{binding}", _humanize(binding), "component", zone_id, zone_label)
+            target_zone, target_label, target_name, target_family, _ = component_identities.get(
+                binding, (zone_id, zone_label, binding.removeprefix("component:"), "component", False)
+            )
+            return (
+                f"{target_zone}:component@{binding}",
+                target_name if binding in component_identities else binding.removeprefix("component:"),
+                target_family,
+                target_zone,
+                target_label,
+            )
         host = point.host_ref or str(point.provenance.get("host_ref", "")) or "host:unknown"
         process_name = name.lower().replace(" ", "-")[:24] or "processus"
         return (
@@ -124,10 +136,16 @@ def cluster_cell_points(
     points: Iterable[CellRenderPoint],
 ) -> tuple[tuple[CellRenderPoint, ...], tuple[CellCluster, ...]]:
     """Arrange cells around stable component anchors and retain declared zones."""
+    materialized = tuple(points)
+    component_identities = {
+        point.component_id: _identity(point)
+        for point in materialized
+        if point.component_id and point.activity_type != "process"
+    }
     buckets: dict[str, list[CellRenderPoint]] = {}
     metadata: dict[str, tuple[str, str, str, str]] = {}
-    for point in points:
-        key, label, family, zone_id, zone_label = _group_key(point)
+    for point in materialized:
+        key, label, family, zone_id, zone_label = _group_key(point, component_identities)
         buckets.setdefault(key, []).append(point)
         metadata[key] = (label, family, zone_id, zone_label)
 
