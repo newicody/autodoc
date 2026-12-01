@@ -83,13 +83,25 @@ def cluster_cell_points(
     hardware resources retain their own component identities.
     """
     materialized = tuple(points)
-    identities = {
-        point.component_id: _identity(point)
-        for point in materialized
-        if point.component_id
-    }
+    identities: dict[str, tuple[str, str, str]] = {}
+    identity_priority: dict[str, bool] = {}
+    for point in materialized:
+        if not point.component_id:
+            continue
+        candidate = _identity(point)
+        activity = point.activity
+        lens = activity.get("cell_lens", {})
+        explicit = bool(
+            activity.get("component_name")
+            or activity.get("display_name")
+            or (lens.get("component_name") if isinstance(lens, dict) else None)
+        )
+        if point.component_id not in identities or (explicit and not identity_priority[point.component_id]):
+            identities[point.component_id] = candidate
+            identity_priority[point.component_id] = explicit
     buckets: dict[str, list[CellRenderPoint]] = {}
     metadata: dict[str, tuple[str, str]] = {}
+    metadata_priority: dict[str, bool] = {}
 
     for point in materialized:
         component_id, label, family = _identity(point)
@@ -102,7 +114,16 @@ def cluster_cell_points(
             component_id, label, family = identities[binding]
         key = component_id
         buckets.setdefault(key, []).append(point)
-        metadata[key] = (label, family)
+        activity = point.activity
+        lens = activity.get("cell_lens", {})
+        explicit = bool(
+            activity.get("component_name")
+            or activity.get("display_name")
+            or (lens.get("component_name") if isinstance(lens, dict) else None)
+        )
+        if key not in metadata or (explicit and not metadata_priority[key]):
+            metadata[key] = (label, family)
+            metadata_priority[key] = explicit
 
     placed: list[CellRenderPoint] = []
     clusters: list[CellCluster] = []
