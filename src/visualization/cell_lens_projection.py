@@ -90,7 +90,7 @@ def project_cell_snapshot(
             y=y,
             z=0.2,
             size=size,
-            health_score=1.0 if freshness_status == "fresh" else 0.0,
+            health_score=0.0,
             status=freshness_status,
             age=age,
             cost=0.0,
