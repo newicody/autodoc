@@ -42,15 +42,19 @@ def test_inference_handler_publishes_e5_cell_state_without_vector_payload() -> N
         )
 
         result = await handler.handle(request_event)
+        running_state_event = queue.get_nowait()
         result_event = queue.get_nowait()
         state_event = queue.get_nowait()
         queue.task_done()
         queue.task_done()
-        return result, result_event, state_event, handler
+        queue.task_done()
+        return result, running_state_event, result_event, state_event, handler
 
-    result, result_event, state_event, handler = asyncio.run(scenario())
+    result, running_state_event, result_event, state_event, handler = asyncio.run(scenario())
 
     assert result.backend == "openvino"
+    assert running_state_event.type is EventType.CELL_MESSAGE
+    assert running_state_event.payload.activity["status"] == "running"
     assert result_event.type is EventType.INFERENCE_RESULT
     assert state_event.type is EventType.CELL_MESSAGE
     assert state_event.source == "inference-adapter"
@@ -60,6 +64,7 @@ def test_inference_handler_publishes_e5_cell_state_without_vector_payload() -> N
     assert state.activity_type == "embedding"
     assert state.source_class == "openvino"
     assert state.activity["model"] == "multilingual-e5-small"
+    assert state.activity["cell_lens"]["zone_id"] == "inference"
     assert state.activity["vector_dimension"] == 384
     assert state.load["completed_count"] == 1
     assert state.task_id == request_event_id(result_event)
