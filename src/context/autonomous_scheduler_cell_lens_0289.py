@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import os
 from typing import Protocol
 
 from observability.linux_process_collector import LinuxProcessCollector
@@ -12,6 +13,7 @@ from observability.cell_lens_linux_runtime_observer import CellLensLinuxRuntimeO
 class _SchedulerObservationPort(Protocol):
     event_bus: object
     hardware_collector: object
+    registry: object
 
 
 class AutonomousSchedulerCellLens0289:
@@ -35,6 +37,18 @@ class AutonomousSchedulerCellLens0289:
             getattr(hardware, "to_cell_states", None)
         ):
             raise TypeError("le collecteur matériel du Scheduler est incompatible")
+        if process_collector is None:
+            registry = getattr(scheduler, "registry", None)
+            all_components = getattr(registry, "all", None)
+            if not callable(all_components):
+                raise TypeError("le Scheduler doit exposer son registre canonique")
+            process_collector = LinuxProcessCollector(
+                component_refs_provider=lambda: {
+                    os.getpid(): tuple(
+                        f"component:{name}" for name in all_components().keys()
+                    )
+                }
+            )
         self.bridge = EventBusCellLensLiveBridge(
             event_bus,
             Path(journal_path),
