@@ -2,13 +2,12 @@ from __future__ import annotations
 
 import pytest
 
-from contracts.data_handle import DATA_HANDLE_SCHEMA, DataHandle
 from contracts.event import Event, EventType
 from runtime.cell_message_memfd import (
     CellMessageMemfdConsumer,
     CellMessageMemfdConsumerError,
 )
-from runtime.memfd_data_block import MemfdDataBlock, memfd_available
+from runtime.memfd_data_block import MemfdDataBlock, MemfdDataBlockError, memfd_available
 
 
 pytestmark = pytest.mark.skipif(
@@ -68,7 +67,7 @@ def test_cell_message_consumer_closes_only_its_own_descriptor() -> None:
     )
     received = consumer.blocks[0]
     consumer.close()
-    with pytest.raises(Exception, match="closed"):
+    with pytest.raises(MemfdDataBlockError, match="closed"):
         _ = received.fd
     assert producer.read_bytes() == b"cellular shared payload\x00binary"
     consumer.close()
