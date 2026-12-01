@@ -53,7 +53,7 @@ class DataHandle(ContractDataHandle):
     @classmethod
     def from_mapping(cls, raw: Mapping[str, Any]) -> "DataHandle":
         try:
-            return super().from_mapping(raw)
+            return ContractDataHandle.from_mapping.__func__(cls, raw)
         except DataHandleValidationError as exc:
             raise RuntimeSchemaValidationError(str(exc)) from exc
 
