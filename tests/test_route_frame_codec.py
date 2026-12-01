@@ -43,6 +43,28 @@ def test_route_frame_roundtrip_validates_route_message() -> None:
     assert decoded.message.payload["variant_count"] == 2
 
 
+def test_route_frame_preserves_shared_data_handle_references() -> None:
+    raw = _route_message()
+    handle = {
+        "schema": "missipy.shm.data_handle.v1",
+        "handle_id": "block:large-document-001",
+        "storage": "memfd",
+        "uri": "memfd://block:large-document-001",
+        "content_schema": "missipy.document.extracted_text.v1",
+        "size_bytes": 1024 * 1024,
+        "hash": "sha256:abc123",
+        "producer": "component:document-parser",
+        "zone": "workers",
+        "created_at": "2026-12-01T12:00:00Z",
+    }
+    raw["data_handles"] = [handle]
+
+    decoded = decode_route_message_frame(encode_route_message_frame(raw))
+
+    assert len(decoded.message.data_handles) == 1
+    assert decoded.message.data_handles[0].to_mapping() == handle
+
+
 def test_route_frame_is_deterministic_for_same_message() -> None:
     first = encode_route_message_frame(_route_message())
     second = encode_route_message_frame(_route_message())
