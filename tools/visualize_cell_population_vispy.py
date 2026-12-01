@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import argparse
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 import time
 from typing import Any
@@ -154,7 +154,13 @@ def _correlated_state_updates(
             state_at = datetime.fromisoformat(point.observed_at.replace("Z", "+00:00"))
         except ValueError:
             continue
-        if state_at.tzinfo is not None and sent_at.tzinfo is not None and state_at > sent_at:
+        # A component may timestamp its own state immediately before publishing
+        # the CELL_MESSAGE that the passive bridge timestamps on receipt.
+        if (
+            state_at.tzinfo is not None
+            and sent_at.tzinfo is not None
+            and state_at >= sent_at - timedelta(seconds=1)
+        ):
             matched.append(point)
     return tuple(matched)
 
