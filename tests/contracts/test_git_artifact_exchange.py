@@ -81,6 +81,9 @@ def test_exchange_rejects_wrong_repository_cycle_or_order():
     refined["repository"] = "attacker/other"
     with pytest.raises(GitArtifactExchangeError, match="artifact_ref mismatch|share one"):
         validate_git_exchange_chain((initial, response, refined))
+
+    # Use a clean chain for the independent order-validation assertion.
+    initial, response, refined = _chain()
     with pytest.raises(GitArtifactExchangeError, match="order"):
         validate_git_exchange_chain((response, initial, refined))
 
