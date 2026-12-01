@@ -188,10 +188,22 @@ def run_vispy_viewer(
 
     canvas = scene.SceneCanvas(
         keys="interactive", title="MissiPy Cell Lens — cellular transport",
-        size=(1200, 900), show=True,
+        size=(1200, 900), bgcolor="#101820", show=True,
     )
     view = canvas.central_widget.add_view()
     view.camera = "panzoom"
+    # Cell positions are stable normalized coordinates. Explicit framing keeps
+    # the initial empty scene and the first arriving cells in the visible area.
+    view.camera.set_range(x=(-1.25, 1.25), y=(-1.25, 1.25))
+    status = scene.visuals.Text(
+        "Cell Lens — attente des cellules…",
+        pos=(-1.18, 1.18),
+        color=(0.92, 0.96, 1.0, 1.0),
+        font_size=12,
+        anchor_x="left",
+        anchor_y="top",
+        parent=view.scene,
+    )
     links = scene.visuals.Line(
         pos=np.empty((0, 2), dtype=np.float32),
         connect="segments",
@@ -215,6 +227,12 @@ def run_vispy_viewer(
 
     def redraw() -> None:
         points = current_points()
+        status.text = (
+            f"Cellules visibles : {len(points)}  |  "
+            f"Transports mémorisés : {len(transport_events)}\n"
+            f"Journal : {journal}  |  "
+            + ("En attente de données CELL_MESSAGE…" if not points else "Suivi actif")
+        )
         positions, sizes, colors = render_points_to_arrays(points)
         positions_array = np.asarray(positions, dtype=np.float32) if positions else np.empty((0, 2), dtype=np.float32)
         colors_array = np.asarray(colors, dtype=np.float32) if colors else np.empty((0, 4), dtype=np.float32)
