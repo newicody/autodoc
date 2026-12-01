@@ -1,0 +1,158 @@
+from __future__ import annotations
+
+import pytest
+
+from contracts.data_handle import DATA_HANDLE_SCHEMA, DataHandle
+from contracts.event import Event, EventType
+from runtime.cell_message_memfd import (
+    CellMessageMemfdConsumer,
+    CellMessageMemfdConsumerError,
+)
+from runtime.memfd_data_block import MemfdDataBlock, memfd_available
+
+
+pytestmark = pytest.mark.skipif(
+    not memfd_available(),
+    reason="Linux sealable memfd support is unavailable",
+)
+
+
+def _block(handle_id: str = "block:cell-001") -> MemfdDataBlock:
+    return MemfdDataBlock.create(
+        b"cellular shared payload\x00binary",
+        handle_id=handle_id,
+        content_schema="missipy.test.payload.v1",
+        producer="component:producer",
+        zone="workers",
+        created_at="2026-12-01T12:00:00Z",
+    )
+
+
+def _event(*blocks: MemfdDataBlock) -> Event:
+    return Event(
+        type=EventType.CELL_MESSAGE,
+        source="component:producer",
+        dest="component:consumer",
+        payload={"kind": "shared-data"},
+        data_handles=tuple(block.handle for block in blocks),
+    )
+
+
+def test_cell_message_consumer_duplicates_matching_memfd_blocks() -> None:
+    producer = _block()
+    try:
+        event = _event(producer)
+        with CellMessageMemfdConsumer.acquire(
+            event=event,
+            consumer_id="component:consumer",
+            blocks=(producer,),
+        ) as consumer:
+            received = consumer.blocks[0]
+            assert consumer.event_id == event.id
+            assert consumer.data_handles == event.data_handles
+            assert received.fd != producer.fd
+            assert received.read_bytes() == b"cellular shared payload\x00binary"
+            assert producer.read_bytes() == received.read_bytes()
+        assert consumer.closed
+        assert producer.read_bytes() == b"cellular shared payload\x00binary"
+    finally:
+        producer.close()
+
+
+def test_cell_message_consumer_closes_only_its_own_descriptor() -> None:
+    producer = _block()
+    consumer = CellMessageMemfdConsumer.acquire(
+        event=_event(producer),
+        consumer_id="component:consumer",
+        blocks=(producer,),
+    )
+    received = consumer.blocks[0]
+    consumer.close()
+    with pytest.raises(Exception, match="closed"):
+        _ = received.fd
+    assert producer.read_bytes() == b"cellular shared payload\x00binary"
+    consumer.close()
+    producer.close()
+
+
+def test_cell_message_consumer_rejects_non_cellular_event() -> None:
+    producer = _block()
+    try:
+        event = Event(
+            type=EventType.TICK,
+            source="component:producer",
+            data_handles=(producer.handle,),
+        )
+        with pytest.raises(CellMessageMemfdConsumerError, match="CELL_MESSAGE"):
+            CellMessageMemfdConsumer.acquire(
+                event=event,
+                consumer_id="component:consumer",
+                blocks=(producer,),
+            )
+    finally:
+        producer.close()
+
+
+def test_cell_message_consumer_rejects_missing_or_mismatched_blocks() -> None:
+    producer = _block("block:expected")
+    other = _block("block:other")
+    try:
+        event = _event(producer)
+        with pytest.raises(CellMessageMemfdConsumerError, match="match every"):
+            CellMessageMemfdConsumer.acquire(
+                event=event,
+                consumer_id="component:consumer",
+                blocks=(),
+            )
+        with pytest.raises(CellMessageMemfdConsumerError, match="do not match"):
+            CellMessageMemfdConsumer.acquire(
+                event=event,
+                consumer_id="component:consumer",
+                blocks=(other,),
+            )
+    finally:
+        producer.close()
+        other.close()
+
+
+def test_cell_message_consumer_rejects_duplicate_handle_ids() -> None:
+    first = _block("block:duplicate")
+    second = _block("block:duplicate")
+    try:
+        event = Event(
+            type=EventType.CELL_MESSAGE,
+            source="component:producer",
+            dest="component:consumer",
+            data_handles=(first.handle, second.handle),
+        )
+        with pytest.raises(CellMessageMemfdConsumerError, match="unique"):
+            CellMessageMemfdConsumer.acquire(
+                event=event,
+                consumer_id="component:consumer",
+                blocks=(first, second),
+            )
+    finally:
+        first.close()
+        second.close()
+
+
+def test_cell_message_consumer_rolls_back_partial_duplication() -> None:
+    producer = _block("block:open")
+    closed = _block("block:closed")
+    closed.close()
+    event = Event(
+        type=EventType.CELL_MESSAGE,
+        source="component:producer",
+        dest="component:consumer",
+        data_handles=(producer.handle, closed.handle),
+    )
+    try:
+        with pytest.raises(Exception, match="closed"):
+            CellMessageMemfdConsumer.acquire(
+                event=event,
+                consumer_id="component:consumer",
+                blocks=(producer, closed),
+            )
+        assert producer.read_bytes() == b"cellular shared payload\x00binary"
+    finally:
+        producer.close()
