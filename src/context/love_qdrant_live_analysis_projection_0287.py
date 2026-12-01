@@ -389,53 +389,55 @@ class LoveQdrantLiveAnalysisProjection:
     ) -> None:
         if self._event_bus is None:
             return
-        publish = getattr(self._event_bus, "publish", None)
-        if not callable(publish):
-            self._observation_errors.append("canonical EventBus has no publish()")
-            return
-        observed_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
-        component_id = "qdrant:live-analysis-projection"
-        state = CellState(
-            cell_id="cell:qdrant:live-analysis-projection",
-            component_id=component_id,
-            activity_type="persistence.vector-projection",
-            observed_at=observed_at,
-            activity={
-                "status": status,
-                "collection": self._settings.collection_name,
-                "dense_vector_name": self._settings.dense_vector_name,
-                "sparse_vector_name": self._settings.sparse_vector_name,
-                "model_ref": self._settings.model_ref,
-                "dimension": self._settings.dimension,
-                "projection_ref": projection_ref,
-                "point_id": point_id,
-                "sparse_term_count": sparse_term_count,
-                "error_type": error_type,
-                "cell_lens": {
-                    "component_name": "Projection vectorielle Qdrant",
-                    "zone_id": "vector-projection",
-                    "zone_label": "Projection et rappel vectoriels",
-                },
-            },
-            load={
-                "active_projections": self._in_flight,
-                "projected_count": self._projected_count,
-                "failed_count": self._failed_count,
-                "last_duration_ns": self._last_duration_ns,
-            },
-            capabilities=("qdrant.named-hybrid-projection", "vector.projection"),
-            freshness={"status": "fresh", "observed_at": observed_at},
-            provenance={
-                "sql_ref": sql_ref,
-                "projection_ref": projection_ref,
-                "point_id": point_id,
-                "authoritative_store": "postgresql",
-                "observation_only": True,
-            },
-            source_class="qdrant",
-        )
         try:
-            await publish(Event(EventType.CELL_MESSAGE, source=component_id, dest="*", payload=state, correlation_id=projection_ref))
+            publish = getattr(self._event_bus, "publish", None)
+            if not callable(publish):
+                raise TypeError("canonical EventBus has no publish()")
+            observed_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+            component_id = "qdrant:live-analysis-projection"
+            state = CellState(
+                cell_id="cell:qdrant:live-analysis-projection",
+                component_id=component_id,
+                activity_type="persistence.vector-projection",
+                observed_at=observed_at,
+                activity={
+                    "status": status,
+                    "collection": self._settings.collection_name,
+                    "dense_vector_name": self._settings.dense_vector_name,
+                    "sparse_vector_name": self._settings.sparse_vector_name,
+                    "model_ref": self._settings.model_ref,
+                    "dimension": self._settings.dimension,
+                    "projection_ref": projection_ref,
+                    "point_id": point_id,
+                    "sparse_term_count": sparse_term_count,
+                    "error_type": error_type,
+                    "cell_lens": {
+                        "component_name": "Projection vectorielle Qdrant",
+                        "zone_id": "vector-projection",
+                        "zone_label": "Projection et rappel vectoriels",
+                    },
+                },
+                load={
+                    "active_projections": self._in_flight,
+                    "projected_count": self._projected_count,
+                    "failed_count": self._failed_count,
+                    "last_duration_ns": self._last_duration_ns,
+                },
+                capabilities=("qdrant.named-hybrid-projection", "vector.projection"),
+                freshness={"status": "fresh", "observed_at": observed_at},
+                provenance={
+                    "sql_ref": sql_ref,
+                    "projection_ref": projection_ref,
+                    "point_id": point_id,
+                    "authoritative_store": "postgresql",
+                    "observation_only": True,
+                },
+                source_class="qdrant",
+            )
+            await publish(Event(
+                EventType.CELL_MESSAGE, source=component_id, dest="*",
+                payload=state, correlation_id=projection_ref,
+            ))
         except Exception as exc:
             self._observation_errors.append(f"{type(exc).__name__}: {exc}")
 def _default_receipt_factory(**kwargs: object) -> Any:
