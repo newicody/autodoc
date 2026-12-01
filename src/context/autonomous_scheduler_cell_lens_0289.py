@@ -3,6 +3,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Protocol
 
+from observability.linux_process_collector import LinuxProcessCollector
+
 from context.event_bus_cell_lens_live_bridge_0284 import EventBusCellLensLiveBridge
 from observability.cell_lens_linux_runtime_observer import CellLensLinuxRuntimeObserver
 
@@ -21,6 +23,7 @@ class AutonomousSchedulerCellLens0289:
         journal_path: Path,
         *,
         transport_journal_path: Path | None = None,
+        process_collector: LinuxProcessCollector | None = None,
     ) -> None:
         event_bus = scheduler.event_bus
         if not callable(getattr(event_bus, "subscribe", None)):
@@ -40,6 +43,7 @@ class AutonomousSchedulerCellLens0289:
         self.observer = CellLensLinuxRuntimeObserver(
             event_bus,
             hardware_collector=hardware,
+            process_collector=process_collector,
         )
         self.started = False
         self.errors: list[str] = []
