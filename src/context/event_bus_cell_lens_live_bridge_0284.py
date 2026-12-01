@@ -235,12 +235,16 @@ class EventBusCellLensLiveBridge:
                         data_handle_count=len(handles),
                         data_bytes=data_bytes,
                     )
-                    try:
-                        await asyncio.to_thread(self._transport_writer.append, transport)
-                        self._transport_written_count += 1
-                    except Exception as exc:
-                        self._dropped_count += 1
-                        self._errors.append(f"transport journal {type(exc).__name__}: {exc}")
+                    # Host/process snapshots describe observed resources; they
+                    # are not inter-component traffic and would flood the
+                    # transport animation with one pulse per Linux process.
+                    if not event.source.startswith(("process:", "resource:")):
+                        try:
+                            await asyncio.to_thread(self._transport_writer.append, transport)
+                            self._transport_written_count += 1
+                        except Exception as exc:
+                            self._dropped_count += 1
+                            self._errors.append(f"transport journal {type(exc).__name__}: {exc}")
                     payload = event.payload
                     if isinstance(payload, CellState) or (
                         isinstance(payload, Mapping)
