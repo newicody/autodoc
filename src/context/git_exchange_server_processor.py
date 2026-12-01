@@ -59,6 +59,7 @@ class GitExchangeServerProcessor:
     async def _publish_observation(
         self, *, stage: str, initial: Mapping[str, Any],
         source: str, destination: str, detail: str = "",
+        component_refs: tuple[str, ...] = (),
     ) -> None:
         """Publish a passive, correlated EventBus observation for Cell Lens.
 
@@ -96,6 +97,7 @@ class GitExchangeServerProcessor:
                 "cycle_ordinal": cycle,
                 "artifact_ref": artifact_ref,
                 "lifecycle_state": "running" if stage.endswith("started") else "completed",
+                "component_refs": list(component_refs),
             },
         )
         try:
@@ -130,6 +132,7 @@ class GitExchangeServerProcessor:
             source="scheduler:main",
             destination="git-exchange.server",
             detail=f"Collected {len(snapshots)} component state snapshots.",
+            component_refs=tuple(item.component_ref for item in snapshots),
         )
 
         def publish(directory: Path) -> None:
