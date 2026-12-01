@@ -245,6 +245,11 @@ class EventBus:
                 future.cancel()
             self.cancel_data_delivery(event, consumer_id=dest)
             raise
+        except asyncio.CancelledError:
+            if not future.done():
+                future.cancel()
+            self.cancel_data_delivery(event, consumer_id=dest)
+            raise
 
     async def reply(
         self,
