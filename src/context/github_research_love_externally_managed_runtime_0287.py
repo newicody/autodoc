@@ -360,6 +360,42 @@ class GitHubResearchLoveExternallyManagedRuntime:
                 "le sink d'observation appartient à un autre Scheduler"
             )
 
+    async def _publish_persistence_cell_state(
+        self, inserted: int, error_type: str
+    ) -> None:
+        """Expose the actual PostgreSQL observation-store outcome, not SQL authority decisions."""
+        event_bus = getattr(self.scheduler, "event_bus", None)
+        publish = getattr(event_bus, "publish", None)
+        if not callable(publish):
+            return
+        observed_at = self.clock()
+        component_id = "postgresql:handler-observation-store"
+        state = CellState(
+            cell_id="cell:postgresql:handler-observation-store",
+            component_id=component_id,
+            activity_type="persistence.postgresql",
+            observed_at=observed_at,
+            activity={
+                "status": "failed" if error_type else "completed",
+                "inserted_observations": inserted,
+                "error_type": error_type,
+                "cell_lens": {
+                    "component_name": "Persistance PostgreSQL des observations",
+                    "zone_id": "persistence",
+                    "zone_label": "Persistance et stockage",
+                },
+            },
+            load={"inserted_observations": inserted},
+            capabilities=("postgresql.observation-persistence",),
+            interactions=({"kind": "persists-handler-observations", "target": self.scheduler_ref},),
+            freshness={"status": "fresh", "observed_at": observed_at},
+            provenance={"store_kind": "scheduler_handler_temporal_observations", "observation_only": True},
+            source_class="persistence",
+        )
+        try:
+            await publish(Event(EventType.CELL_MESSAGE, source=component_id, dest="*", payload=state))
+        except Exception as exc:
+            self.observer_errors.append(f"persistence publication:{type(exc).__name__}: {exc}")
     async def _publish_handler_cell_states(self) -> None:
         """Project buffered handler lifecycle notices onto the canonical Scheduler bus."""
         event_bus = getattr(self.scheduler, "event_bus", None)
@@ -448,6 +484,7 @@ class GitHubResearchLoveExternallyManagedRuntime:
             inserted, error_type = self.observation_sink.flush(
                 self.observation_store
             )
+            await self._publish_persistence_cell_state(inserted, error_type)
             return ExternallyManagedSchedulerTickReport(
                 schema=RUNTIME_TICK_SCHEMA,
                 runtime_schema=EXTERNALLY_MANAGED_RUNTIME_SCHEMA,
@@ -470,6 +507,7 @@ class GitHubResearchLoveExternallyManagedRuntime:
         inserted, error_type = self.observation_sink.flush(
             self.observation_store
         )
+        await self._publish_persistence_cell_state(inserted, error_type)
         return ExternallyManagedSchedulerTickReport(
             schema=RUNTIME_TICK_SCHEMA,
             runtime_schema=EXTERNALLY_MANAGED_RUNTIME_SCHEMA,
