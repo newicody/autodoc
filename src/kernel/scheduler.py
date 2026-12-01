@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import datetime, timezone
 import time
 from contextlib import suppress
 
 from context.engine import ContextEngine
 from context.handlers import ContextRequestHandler
+from contracts.cell import CellState
 from contracts.event import Event, EventType
 from contracts.policy import Decision
 from contracts.scheduler import SchedulerContract
@@ -56,6 +58,9 @@ class Scheduler(SchedulerContract):
         self.context_engine = ContextEngine(registry, self, event_bus)
         self._running = False
         self._clock_task: asyncio.Task[None] | None = None
+        self._dispatch_count = 0
+        self._dispatch_error_count = 0
+        self._observation_errors: list[str] = []
         self.received_route_requests: dict[str, Event] = {}
         if EventType.SCHEDULER_ROUTE_REQUEST not in self.dispatcher.handlers:
             self.dispatcher.register(
@@ -78,6 +83,7 @@ class Scheduler(SchedulerContract):
 
     async def run(self) -> None:
         self._running = True
+        await self._publish_cell_state("running")
         try:
             self._clock_task = asyncio.create_task(
                 self._clock(),
@@ -88,6 +94,7 @@ class Scheduler(SchedulerContract):
                 queue_latency_ns = time.monotonic_ns() - event.timestamp_ns
                 self.telemetry.record_dequeue(event, self.queue.qsize())
                 dispatch_started_ns = time.monotonic_ns()
+                await self._publish_cell_state("dispatching", event)
                 try:
                     if event.type is EventType.SHUTDOWN:
                         self._running = False
@@ -99,11 +106,13 @@ class Scheduler(SchedulerContract):
                         )
                         break
                     await self.dispatcher.dispatch(event)
+                    self._dispatch_count += 1
                     dispatch_latency_ns = time.monotonic_ns() - dispatch_started_ns
                     self.telemetry.record_dispatch_success(
                         event, queue_latency_ns, dispatch_latency_ns, self.queue.qsize(),
                     )
                 except BaseException:
+                    self._dispatch_error_count += 1
                     dispatch_latency_ns = time.monotonic_ns() - dispatch_started_ns
                     self.telemetry.record_dispatch_error(
                         event, queue_latency_ns, dispatch_latency_ns, self.queue.qsize(),
@@ -111,8 +120,81 @@ class Scheduler(SchedulerContract):
                     raise
                 finally:
                     self.queue.task_done()
+                    await self._publish_cell_state(
+                        "stopping" if event.type is EventType.SHUTDOWN else "running",
+                        event,
+                    )
         finally:
             await self._finalize()
+            await self._publish_cell_state("stopped")
+
+
+    async def _publish_cell_state(
+        self,
+        status: str,
+        event: Event | None = None,
+    ) -> None:
+        """Publish the Scheduler's own state on its canonical EventBus.
+
+        This is descriptive only: publication failures are isolated from
+        admission, dispatch, task ordering and shutdown decisions.
+        """
+        observed_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+        source = "scheduler:main"
+        event_type = event.type.name.lower() if event is not None else ""
+        event_source = event.source if event is not None else ""
+        event_destination = event.dest if event is not None else ""
+        correlation = event.correlation_id or event.id if event is not None else ""
+        state = CellState(
+            cell_id="cell:scheduler:main",
+            component_id=source,
+            activity_type="scheduler",
+            observed_at=observed_at,
+            activity={
+                "status": status,
+                "last_event_type": event_type,
+                "last_event_source": event_source,
+                "last_event_destination": event_destination,
+                "dispatch_count": self._dispatch_count,
+                "dispatch_error_count": self._dispatch_error_count,
+                "cell_lens": {
+                    "component_name": "Scheduler canonique",
+                    "zone_id": "orchestration",
+                    "zone_label": "Noyau d'orchestration",
+                },
+            },
+            load={
+                "queue_depth": self.queue.qsize(),
+                "registered_components": len(self.registry.all()),
+            },
+            capabilities=("task.admission", "task.selection", "task.dispatch", "task.orchestration"),
+            interactions=(
+                ({"kind": "dispatch-source", "target": event_source},)
+                if event_source and event_source != source else ()
+            ),
+            freshness={"status": "fresh", "observed_at": observed_at},
+            provenance={
+                "scheduler_ref": source,
+                "event_id": event.id if event is not None else "",
+                "observation_only": True,
+                "logical_capacity_authority": True,
+                "physical_capacity_inferred": False,
+            },
+            task_id=str(correlation),
+            source_class="scheduler",
+        )
+        try:
+            await self.event_bus.publish(
+                Event(
+                    EventType.CELL_MESSAGE,
+                    source=source,
+                    dest="*",
+                    payload=state,
+                    correlation_id=str(correlation),
+                )
+            )
+        except Exception as exc:
+            self._observation_errors.append(f"{type(exc).__name__}: {exc}")
 
     async def shutdown(self) -> None:
         await self.emit(
