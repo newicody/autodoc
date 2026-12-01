@@ -272,6 +272,7 @@ def test_git_issue_cycle_links_to_scheduler_group_and_retains_completed_exchange
             repository="newicody/projects",
             issue_number=60,
             cycle_ordinal=1,
+            component_refs=("component:scheduler", "component:openvino"),
         )
         for index, (source, destination, stage) in enumerate((
             ("git-exchange.copilot", "git-exchange.server", "copilot_initial_received"),
@@ -286,6 +287,7 @@ def test_git_issue_cycle_links_to_scheduler_group_and_retains_completed_exchange
         events,
         {
             "component:scheduler": scheduler_position,
+            "component:openvino": (2.0, 3.0),
             "git-exchange.server": (3.0, 4.0),
             "git-exchange.copilot": (5.0, 6.0),
             "github:newicody/projects": (7.0, 8.0),
