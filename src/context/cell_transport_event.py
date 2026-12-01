@@ -19,6 +19,7 @@ class CellTransportEvent:
     observed_at: str
     timestamp_ns: int
     correlation_id: str = ""
+    event_type: str = "CELL_MESSAGE"
     data_handle_ids: tuple[str, ...] = ()
     data_handle_count: int = 0
     data_bytes: int | None = None
@@ -63,6 +64,7 @@ class CellTransportEvent:
             "data_handle_ids": list(self.data_handle_ids),
             "destination": self.destination,
             "event_id": self.event_id,
+            "event_type": self.event_type,
             "observed_at": self.observed_at,
             "schema": self.schema,
             "source": self.source,
@@ -81,6 +83,7 @@ class CellTransportEvent:
             observed_at=str(value["observed_at"]),
             timestamp_ns=int(value["timestamp_ns"]),
             correlation_id=str(value.get("correlation_id", "")),
+            event_type=str(value.get("event_type", "CELL_MESSAGE")),
             data_handle_ids=tuple(str(item) for item in value.get("data_handle_ids", ())),
             data_handle_count=int(value.get("data_handle_count", 0)),
             data_bytes=(
