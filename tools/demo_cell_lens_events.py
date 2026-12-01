@@ -48,6 +48,16 @@ def make_state(
     )
 
 
+def drain_inboxes(*queues: asyncio.Queue[Event]) -> int:
+    received = 0
+    for queue in queues:
+        while not queue.empty():
+            queue.get_nowait()
+            queue.task_done()
+            received += 1
+    return received
+
+
 async def publish_state(bus: EventBus, state: CellState) -> None:
     await bus.publish(
         Event(
@@ -72,6 +82,9 @@ async def run_demo(journal: Path, transport_journal: Path, pause: float) -> None
     component_b = "demo:cell-b"
     cell_a = "demo-cell-a"
     cell_b = "demo-cell-b"
+    inbox_a = bus.subscribe_component(component_a)
+    inbox_b = bus.subscribe_component(component_b)
+    received_count = 0
 
     await bridge.start()
     try:
@@ -95,6 +108,7 @@ async def run_demo(journal: Path, transport_journal: Path, pause: float) -> None
                 active_jobs=0,
             ),
         )
+        received_count += drain_inboxes(inbox_a, inbox_b)
         await bridge.flush()
         await asyncio.sleep(pause)
 
@@ -110,6 +124,7 @@ async def run_demo(journal: Path, transport_journal: Path, pause: float) -> None
                 metadata={"source_class": "demo", "lifecycle_state": "running"},
             )
         )
+        received_count += drain_inboxes(inbox_a, inbox_b)
         await bridge.flush()
         await asyncio.sleep(pause)
 
@@ -124,6 +139,7 @@ async def run_demo(journal: Path, transport_journal: Path, pause: float) -> None
                 task_id=correlation_id,
             ),
         )
+        received_count += drain_inboxes(inbox_a, inbox_b)
         await bridge.flush()
         await asyncio.sleep(pause)
 
@@ -138,16 +154,20 @@ async def run_demo(journal: Path, transport_journal: Path, pause: float) -> None
                 metadata={"source_class": "demo", "lifecycle_state": "completed"},
             )
         )
+        received_count += drain_inboxes(inbox_a, inbox_b)
         await bridge.flush()
         print(
             "Démonstration terminée — "
             f"{bridge.stats.written_count} états, "
             f"{bridge.stats.transport_written_count} messages observés, "
+            f"{received_count} messages reçus par les cellules, "
             f"{len(bridge.stats.errors)} erreur(s).",
             flush=True,
         )
     finally:
         await bridge.stop()
+        bus.unsubscribe_component(component_a)
+        bus.unsubscribe_component(component_b)
         bus.close()
 
 
