@@ -25,8 +25,17 @@ class CellCluster:
 
 def _group_key(point: CellRenderPoint) -> tuple[str, str, str]:
     if point.source_class == "process" or point.activity_type == "process":
+        binding = str(point.provenance.get("component_binding", "")).strip()
+        if binding:
+            return (f"component@{binding}", binding.removeprefix("component:"), "component")
         host = point.host_ref or str(point.provenance.get("host_ref", "")) or "host:unknown"
-        return (f"processes@{host}", f"Processus · {host.removeprefix('host:')}", "process")
+        process_name = str(point.activity.get("name", "processus")).strip().lower()
+        family = process_name.split()[0][:24] or "processus"
+        return (
+            f"process-family@{host}:{family}",
+            f"{family} · {host.removeprefix('host:')}",
+            "process",
+        )
     if point.source_class == "hardware" or point.activity_type.startswith("hardware."):
         host = point.host_ref or str(point.provenance.get("host_ref", "")) or point.component_id
         return (f"hardware@{host}", f"Ressources · {host.removeprefix('host:')}", "hardware")
