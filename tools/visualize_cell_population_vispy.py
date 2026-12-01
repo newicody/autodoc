@@ -787,7 +787,7 @@ def run_vispy_viewer(
                 selected_lines.append(f"  … {len(selected_cluster.points) - 18} autres cellules")
             selected_detail.text = "\n".join(selected_lines)
 
-        if points:
+        if points or endpoint_positions or issue_positions:
             xs = [point.x for point in points]
             ys = [point.y for point in points]
             xs.extend(coord[0] for coord in zone_segments)
