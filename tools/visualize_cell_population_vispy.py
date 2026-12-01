@@ -219,6 +219,16 @@ def run_vispy_viewer(
         anchor_y="top",
         parent=view.scene,
     )
+    selected_detail = scene.visuals.Text(
+        "CLIQUEZ SUR UN GROUPE POUR L'EXPLORER",
+        pos=(1.0, -1.0),
+        color=(0.95, 0.82, 0.55, 0.98),
+        font_size=10,
+        anchor_x="right",
+        anchor_y="bottom",
+        parent=view.scene,
+    )
+    selection: dict[str, str | None] = {"cluster_key": None}
     # VisPy computes scene bounds from every Line visual. Empty vertex arrays
     # make that bounds calculation fail, so keep an invisible zero-length
     # segment whenever a layer has no geometry.
@@ -483,6 +493,35 @@ def run_vispy_viewer(
             detail_lines.append(_cell_description(point))
         detail.text = "\n".join(detail_lines)
 
+        selected_cluster = next(
+            (item for item in clusters if item.key == selection["cluster_key"]),
+            None,
+        )
+        if selected_cluster is None:
+            selected_detail.text = "CLIQUEZ SUR UN GROUPE POUR L'EXPLORER"
+        else:
+            selected_lines = [
+                f"COMPOSANT  /  {selected_cluster.label}",
+                f"Zone : {selected_cluster.zone_label}",
+                f"{selected_cluster.cell_count} cellules · {selected_cluster.degraded_count} états à vérifier",
+                "Cellules :",
+            ]
+            for member in selected_cluster.points[:18]:
+                activity_name = str(
+                    member.activity.get("name")
+                    or member.activity.get("model")
+                    or member.activity_type
+                    or "activité inconnue"
+                )
+                pid = member.activity.get("pid")
+                suffix = f" · PID {pid}" if pid is not None else ""
+                selected_lines.append(
+                    f"  {activity_name[:28]}{suffix} · {member.status} · {member.cell_id[-22:]}"
+                )
+            if len(selected_cluster.points) > 18:
+                selected_lines.append(f"  … {len(selected_cluster.points) - 18} autres cellules")
+            selected_detail.text = "\n".join(selected_lines)
+
         if points:
             xs = [point.x for point in points]
             ys = [point.y for point in points]
@@ -500,6 +539,7 @@ def run_vispy_viewer(
         # even when the spatial layout expands as new component groups appear.
         status.pos = (x_min + 0.18, y_max - 0.16)
         detail.pos = (x_min + 0.18, y_max - 0.48)
+        selected_detail.pos = (x_max - 0.18, y_min + 0.18)
         canvas.update()
 
     def poll_tail(event: object | None = None) -> None:
@@ -565,6 +605,31 @@ def run_vispy_viewer(
         )
         canvas.update()
 
+    def on_mouse_press(event: Any) -> None:
+        if getattr(event, "button", None) != 1:
+            return
+        try:
+            scene_position = view.scene.transform.imap(event.pos)
+            click_x, click_y = float(scene_position[0]), float(scene_position[1])
+        except Exception:
+            return
+        points = current_points()
+        _, clusters = cluster_cell_points(points)
+        nearest = min(
+            clusters,
+            key=lambda item: (item.center_x - click_x) ** 2 + (item.center_y - click_y) ** 2,
+            default=None,
+        )
+        if nearest is None:
+            selection["cluster_key"] = None
+        else:
+            distance = math.hypot(nearest.center_x - click_x, nearest.center_y - click_y)
+            selection["cluster_key"] = (
+                nearest.key if distance <= nearest.radius + 0.85 else None
+            )
+        redraw()
+
+    canvas.events.mouse_press.connect(on_mouse_press)
     canvas.show()
     redraw()
 
