@@ -149,7 +149,7 @@ def test_relationship_geometry_uses_only_explicit_visible_references() -> None:
         host_ref="host:bareaux",
         process_ref="process:bareaux:123:9000",
         interactions=(
-            {"kind": "host-resource-association", "target": "resource:host-cpu"},
+            {"kind": "host-resource-association", "target": "resource:bareaux:cpu"},
             {"kind": "explicit-component-process-binding", "target": "component:openvino"},
             {"kind": "unresolved", "target": "component:not-visible"},
         ),
