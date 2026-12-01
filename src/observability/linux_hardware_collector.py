@@ -43,8 +43,9 @@ class LinuxHardwareCollector:
         observed_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
         metrics: list[HardwareMetric] = []
         errors: list[HardwareCollectionError] = []
-        cpu_resource = "resource:host-cpu"
-        memory_resource = "resource:host-memory"
+        host_slug = self.host_ref.removeprefix("host:")
+        cpu_resource = f"resource:{host_slug}:cpu"
+        memory_resource = f"resource:{host_slug}:memory"
 
         try:
             counters = self._read_cpu_counters()
