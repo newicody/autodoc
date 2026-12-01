@@ -34,7 +34,7 @@ def _point(
     )
 
 
-def test_processes_are_grouped_by_host_and_executable_family() -> None:
+def test_each_unbound_process_has_its_own_component_zone() -> None:
     points = (
         _point("p1", component_id="process:a", activity={"name": "python"}),
         _point("p2", component_id="process:b", activity={"name": "python"}),
@@ -44,7 +44,8 @@ def test_processes_are_grouped_by_host_and_executable_family() -> None:
     positioned, clusters = cluster_cell_points(points)
 
     assert len(positioned) == 3
-    assert {cluster.cell_count for cluster in clusters} == {1, 2}
+    assert {cluster.cell_count for cluster in clusters} == {1}
+    assert len({cluster.zone_id for cluster in clusters}) == 3
     assert {cluster.family for cluster in clusters} == {"process"}
     assert all(cluster.center_x != 0.0 or cluster.center_y != 0.0 for cluster in clusters)
 
@@ -88,7 +89,7 @@ def test_component_clusters_have_stable_positions() -> None:
 
 
 
-def test_declared_zone_and_component_name_are_preserved() -> None:
+def test_component_identity_defines_zone_not_architectural_metadata() -> None:
     point = _point(
         "c1",
         component_id="component:vector-index",
@@ -107,11 +108,11 @@ def test_declared_zone_and_component_name_are_preserved() -> None:
 
     assert len(clusters) == 1
     assert clusters[0].label == "Index vectoriel"
-    assert clusters[0].zone_id == "research"
-    assert clusters[0].zone_label == "Recherche"
+    assert clusters[0].zone_id == "component:vector-index"
+    assert clusters[0].zone_label == "Index vectoriel"
 
 
-def test_unclassified_components_are_not_guessed_into_architecture_zones() -> None:
+def test_component_without_display_name_still_has_its_own_zone() -> None:
     point = _point(
         "c1",
         component_id="component:unknown-service",
@@ -121,30 +122,30 @@ def test_unclassified_components_are_not_guessed_into_architecture_zones() -> No
 
     _, clusters = cluster_cell_points((point,))
 
-    assert clusters[0].zone_id == "unclassified"
-    assert clusters[0].zone_label == "Composants non classés"
+    assert clusters[0].zone_id == "component:unknown-service"
+    assert clusters[0].zone_label == "Unknown service"
 
 
-def test_zone_and_component_positions_are_stable_when_other_zones_arrive() -> None:
+def test_component_zone_and_cell_positions_are_stable_when_other_components_arrive() -> None:
     original = _point(
         "c1",
         component_id="component:scheduler",
         source_class="scheduler",
         activity_type="scheduler",
-        activity={"cell_lens": {"zone_id": "core", "zone_label": "Noyau"}},
+        activity={"cell_lens": {"component_name": "Scheduler", "zone_id": "core", "zone_label": "Noyau"}},
     )
     other = _point(
         "c2",
         component_id="component:lab",
         source_class="lab",
         activity_type="lab",
-        activity={"cell_lens": {"zone_id": "labs", "zone_label": "Laboratoires"}},
+        activity={"cell_lens": {"component_name": "Laboratoire", "zone_id": "labs", "zone_label": "Laboratoires"}},
     )
 
     first_points, first_clusters = cluster_cell_points((original,))
     second_points, second_clusters = cluster_cell_points((original, other))
-    first = next(item for item in first_clusters if item.zone_id == "core")
-    second = next(item for item in second_clusters if item.zone_id == "core")
+    first = next(item for item in first_clusters if item.zone_id == "component:scheduler")
+    second = next(item for item in second_clusters if item.zone_id == "component:scheduler")
 
     assert (first.center_x, first.center_y) == (second.center_x, second.center_y)
     assert (first_points[0].x, first_points[0].y) == (
