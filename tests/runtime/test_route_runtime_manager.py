@@ -132,3 +132,17 @@ def test_route_runtime_manager_load_table_returns_stable_projection(tmp_path: Pa
     loaded = manager.load_table("route-a")
     assert loaded.payload["next_generation"] == 2
     assert loaded.payload["generations"][0]["route_handle"] == "route-a@g1"
+
+
+def test_route_runtime_manager_exposes_generation_consumer_acquire_release(tmp_path: Path) -> None:
+    manager = RouteRuntimeManager.from_roots(controlfs_root=tmp_path / "controlfs", runtime_root=tmp_path / "runtime")
+    manager.materialize_generation(_decision(generation=1))
+    manager.activate_generation(route_id="route-a", generation=1)
+    acquired = manager.acquire_consumer(route_id="route-a", generation=1, consumer_id="component:reader-1")
+    assert acquired.action == "acquire_consumer"
+    assert acquired.payload["record"]["active_consumers"] == ["component:reader-1"]
+    manager.mark_draining(route_id="route-a", generation=1)
+    released = manager.release_consumer(route_id="route-a", generation=1, consumer_id="component:reader-1")
+    assert released.action == "release_consumer"
+    assert released.payload["record"]["active_consumers"] == []
+    assert manager.mark_closed(route_id="route-a", generation=1).status == "closed"

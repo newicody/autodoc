@@ -37,9 +37,11 @@ from runtime.route_generation_lifecycle import (
     ClosedRouteGenerationCleanupResult,
     RouteGenerationLifecycleResult,
     activate_route_generation,
+    acquire_route_generation_consumer,
     cleanup_closed_route_generation,
     mark_route_generation_closed,
     mark_route_generation_draining,
+    release_route_generation_consumer,
 )
 from runtime.route_generation_locked_materializer import (
     materialize_route_generation_candidate_with_lock,
@@ -61,6 +63,8 @@ RouteRuntimeManagerAction = Literal[
     "mark_closed",
     "cleanup_closed",
     "load_table",
+    "acquire_consumer",
+    "release_consumer",
 ]
 
 
@@ -238,6 +242,20 @@ class RouteRuntimeManager:
         )
         return _result_from_cleanup(result)
 
+    def acquire_consumer(self, *, route_id: str, generation: int, consumer_id: str) -> RouteRuntimeManagerResult:
+        result = acquire_route_generation_consumer(
+            controlfs_root=self.controlfs_root, route_id=route_id,
+            generation=generation, consumer_id=consumer_id,
+        )
+        return _result_from_lifecycle("acquire_consumer", result)
+
+    def release_consumer(self, *, route_id: str, generation: int, consumer_id: str) -> RouteRuntimeManagerResult:
+        result = release_route_generation_consumer(
+            controlfs_root=self.controlfs_root, route_id=route_id,
+            generation=generation, consumer_id=consumer_id,
+        )
+        return _result_from_lifecycle("release_consumer", result)
+
     def load_table(self, route_id: str) -> RouteRuntimeManagerResult:
         """Return the current persisted route generation table."""
 
@@ -284,7 +302,7 @@ def _result_from_candidate(result: RouteGenerationCandidateResult) -> RouteRunti
 
 
 def _result_from_lifecycle(
-    action: Literal["activate_generation", "mark_draining", "mark_closed"],
+    action: Literal["activate_generation", "mark_draining", "mark_closed", "acquire_consumer", "release_consumer"],
     result: RouteGenerationLifecycleResult,
 ) -> RouteRuntimeManagerResult:
     return RouteRuntimeManagerResult(

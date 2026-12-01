@@ -73,6 +73,7 @@ class RouteGenerationRecord:
     controlfs_generation_status_path: str
     source_request_id: str
     created_at: str
+    active_consumers: tuple[str, ...] = ()
 
     @classmethod
     def from_mapping(cls, raw: Mapping[str, Any]) -> "RouteGenerationRecord":
@@ -82,6 +83,12 @@ class RouteGenerationRecord:
         state = _require_str(raw, "state")
         if state not in _GENERATION_STATES:
             raise RouteGenerationTableError("unsupported route generation state")
+        consumers_raw = raw.get("active_consumers", [])
+        if not isinstance(consumers_raw, list):
+            raise RouteGenerationTableError("active_consumers must be a list")
+        consumers = tuple(_require_consumer_id(value) for value in consumers_raw)
+        if len(consumers) != len(set(consumers)):
+            raise RouteGenerationTableError("active_consumers must not contain duplicates")
         return cls(
             schema=schema,
             route_id=normalize_route_id(_require_str(raw, "route_id")),
@@ -102,6 +109,7 @@ class RouteGenerationRecord:
             ),
             source_request_id=_require_str(raw, "source_request_id"),
             created_at=_require_str(raw, "created_at"),
+            active_consumers=consumers,
         )
 
     def to_mapping(self) -> dict[str, Any]:
@@ -122,6 +130,7 @@ class RouteGenerationRecord:
             "controlfs_generation_status_path": self.controlfs_generation_status_path,
             "source_request_id": self.source_request_id,
             "created_at": self.created_at,
+            "active_consumers": list(self.active_consumers),
         }
 
 
@@ -371,6 +380,14 @@ def _optional_positive_int(raw: Mapping[str, Any], field: str) -> int | None:
     if value is None:
         return None
     return _validate_generation(value, field=field)
+
+
+def _require_consumer_id(value: Any) -> str:
+    if not isinstance(value, str) or not value or len(value) > 128:
+        raise RouteGenerationTableError("consumer id must be a non-empty string of at most 128 characters")
+    if any(char not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.:-" for char in value):
+        raise RouteGenerationTableError("consumer id contains invalid characters")
+    return value
 
 
 def _require_route_handle(raw: Mapping[str, Any], field: str) -> str:

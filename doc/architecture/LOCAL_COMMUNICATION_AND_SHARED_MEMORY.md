@@ -133,7 +133,7 @@ Les états `leased`, `active`, `draining` et `closed` sont des états logiques p
 - la fermeture effective de chaque mapping détenu par les processus ;
 - l'absence de course entre drainage, fermeture et nettoyage.
 
-Le cycle futur des « vannes » doit donc contrôler l'accès réel : acquisition, activation, interdiction de nouvelles acquisitions pendant le drainage, attente/constat de fin d'utilisation, fermeture des accès, puis nettoyage. Les baux et états existants sont des éléments de ce protocole, pas sa preuve complète.
+Le cycle des générations porte désormais des références explicites de consommateurs : l'acquisition n'est permise que sur une génération active ; le drainage interdit les nouvelles acquisitions mais autorise les libérations ; la fermeture est refusée tant qu'une référence de consommateur subsiste ; le nettoyage reste après fermeture. Ces références sont des baux logiques de génération, pas des descripteurs memfd et pas une preuve de révocation noyau. Le consommateur doit fermer ses propres duplicatas memfd avant de libérer sa référence de génération. Les baux et états existants sont des éléments de ce protocole, pas sa preuve complète.
 
 Le terme montage/démontage ne doit pas être interprété comme un appel Linux `mount(2)` / `umount(2)` : le code examiné prépare un répertoire sous un `/dev/shm` déjà monté en tmpfs et crée/supprime des fichiers ou générations. Aucun montage de namespace ou de système de fichiers n'est démontré.
 

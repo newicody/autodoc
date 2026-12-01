@@ -10,9 +10,11 @@ from runtime.route_generation_lifecycle import (
     ROUTE_GENERATION_CLEANUP_SCHEMA,
     RouteGenerationLifecycleError,
     activate_route_generation,
+    acquire_route_generation_consumer,
     cleanup_closed_route_generation,
     mark_route_generation_closed,
     mark_route_generation_draining,
+    release_route_generation_consumer,
     route_generation_cleanup_path,
 )
 from runtime.route_generation_table import (
@@ -170,3 +172,43 @@ def test_route_generation_lifecycle_requires_active_generation_to_drain_before_n
 
     with pytest.raises(RouteGenerationLifecycleError, match="another active generation must be drained first"):
         activate_route_generation(controlfs_root=controlfs_root, route_id="route-a", generation=2)
+
+
+def test_generation_consumer_references_block_close_until_released(tmp_path: Path) -> None:
+    controlfs_root = tmp_path / "controlfs"
+    runtime_root = tmp_path / "runtime"
+    materialize_route_generation_candidate(controlfs_root=controlfs_root, runtime_root=runtime_root, decision=_decision())
+    activate_route_generation(controlfs_root=controlfs_root, route_id="route-a", generation=1)
+    acquired = acquire_route_generation_consumer(
+        controlfs_root=controlfs_root, route_id="route-a", generation=1, consumer_id="component:reader-1"
+    )
+    assert acquired.record.active_consumers == ("component:reader-1",)
+    draining = mark_route_generation_draining(controlfs_root=controlfs_root, route_id="route-a", generation=1)
+    assert draining.record.state == "draining"
+    with pytest.raises(RouteGenerationLifecycleError, match="consumers still hold references"):
+        mark_route_generation_closed(controlfs_root=controlfs_root, route_id="route-a", generation=1)
+    with pytest.raises(RouteGenerationLifecycleError, match="active generation"):
+        acquire_route_generation_consumer(
+            controlfs_root=controlfs_root, route_id="route-a", generation=1, consumer_id="component:reader-2"
+        )
+    released = release_route_generation_consumer(
+        controlfs_root=controlfs_root, route_id="route-a", generation=1, consumer_id="component:reader-1"
+    )
+    assert released.record.active_consumers == ()
+    closed = mark_route_generation_closed(controlfs_root=controlfs_root, route_id="route-a", generation=1)
+    assert closed.record.state == "closed"
+    cleanup = cleanup_closed_route_generation(
+        controlfs_root=controlfs_root, runtime_root=runtime_root, route_id="route-a", generation=1
+    )
+    assert cleanup.removed_runtime_route_dir is True
+
+
+def test_generation_consumer_release_rejects_unknown_reference(tmp_path: Path) -> None:
+    controlfs_root = tmp_path / "controlfs"
+    runtime_root = tmp_path / "runtime"
+    materialize_route_generation_candidate(controlfs_root=controlfs_root, runtime_root=runtime_root, decision=_decision())
+    activate_route_generation(controlfs_root=controlfs_root, route_id="route-a", generation=1)
+    with pytest.raises(RouteGenerationLifecycleError, match="does not hold"):
+        release_route_generation_consumer(
+            controlfs_root=controlfs_root, route_id="route-a", generation=1, consumer_id="component:unknown"
+        )

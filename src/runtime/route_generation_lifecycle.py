@@ -35,6 +35,7 @@ from typing import Any, Literal
 
 from runtime.controlfs_manifest import normalize_route_id
 from runtime.mmap_fixed_slot_route import route_dir_for_handle
+from runtime.route_generation_lock import acquire_route_generation_lock
 from runtime.route_generation_table import (
     GenerationState,
     RouteGenerationRecord,
@@ -47,7 +48,7 @@ from runtime.route_generation_table import (
 
 ROUTE_GENERATION_CLEANUP_SCHEMA = "missipy.controlproxy.route_generation_cleanup.v1"
 
-LifecycleAction = Literal["activate", "draining", "closed", "cleanup_closed"]
+LifecycleAction = Literal["activate", "draining", "closed", "cleanup_closed", "consumer_acquired", "consumer_released"]
 
 
 class RouteGenerationLifecycleError(RouteGenerationTableError):
@@ -125,21 +126,22 @@ def activate_route_generation(
     does not drain an existing active generation implicitly.
     """
 
-    table = load_route_generation_table(controlfs_root, route_id)
-    record = _record_for_generation(table, generation)
-    if record.state != "candidate":
-        raise RouteGenerationLifecycleError("only candidate generations can become active")
-    active = _active_record(table)
-    if active is not None and active.generation != record.generation:
-        raise RouteGenerationLifecycleError("another active generation must be drained first")
-    return _transition_generation(
-        controlfs_root=controlfs_root,
-        table=table,
-        record=record,
-        next_state="active",
-        active_generation=record.generation,
-        action="activate",
-    )
+    with acquire_route_generation_lock(controlfs_root=controlfs_root, route_id=route_id):
+        table = load_route_generation_table(controlfs_root, route_id)
+        record = _record_for_generation(table, generation)
+        if record.state != "candidate":
+            raise RouteGenerationLifecycleError("only candidate generations can become active")
+        active = _active_record(table)
+        if active is not None and active.generation != record.generation:
+            raise RouteGenerationLifecycleError("another active generation must be drained first")
+        return _transition_generation(
+            controlfs_root=controlfs_root,
+            table=table,
+            record=record,
+            next_state="active",
+            active_generation=record.generation,
+            action="activate",
+        )
 
 
 def mark_route_generation_draining(
@@ -150,18 +152,19 @@ def mark_route_generation_draining(
 ) -> RouteGenerationLifecycleResult:
     """Mark an active generation as draining."""
 
-    table = load_route_generation_table(controlfs_root, route_id)
-    record = _record_for_generation(table, generation)
-    if record.state != "active":
-        raise RouteGenerationLifecycleError("only active generations can become draining")
-    return _transition_generation(
-        controlfs_root=controlfs_root,
-        table=table,
-        record=record,
-        next_state="draining",
-        active_generation=None if table.active_generation == record.generation else table.active_generation,
-        action="draining",
-    )
+    with acquire_route_generation_lock(controlfs_root=controlfs_root, route_id=route_id):
+        table = load_route_generation_table(controlfs_root, route_id)
+        record = _record_for_generation(table, generation)
+        if record.state != "active":
+            raise RouteGenerationLifecycleError("only active generations can become draining")
+        return _transition_generation(
+            controlfs_root=controlfs_root,
+            table=table,
+            record=record,
+            next_state="draining",
+            active_generation=None if table.active_generation == record.generation else table.active_generation,
+            action="draining",
+        )
 
 
 def mark_route_generation_closed(
@@ -172,18 +175,79 @@ def mark_route_generation_closed(
 ) -> RouteGenerationLifecycleResult:
     """Mark a draining generation as closed."""
 
-    table = load_route_generation_table(controlfs_root, route_id)
-    record = _record_for_generation(table, generation)
-    if record.state != "draining":
-        raise RouteGenerationLifecycleError("only draining generations can become closed")
-    return _transition_generation(
-        controlfs_root=controlfs_root,
-        table=table,
-        record=record,
-        next_state="closed",
-        active_generation=None if table.active_generation == record.generation else table.active_generation,
-        action="closed",
-    )
+    with acquire_route_generation_lock(controlfs_root=controlfs_root, route_id=route_id):
+        table = load_route_generation_table(controlfs_root, route_id)
+        record = _record_for_generation(table, generation)
+        if record.state != "draining":
+            raise RouteGenerationLifecycleError("only draining generations can become closed")
+        if record.active_consumers:
+            raise RouteGenerationLifecycleError(
+                "generation cannot close while consumers still hold references"
+            )
+        return _transition_generation(
+            controlfs_root=controlfs_root,
+            table=table,
+            record=record,
+            next_state="closed",
+            active_generation=None if table.active_generation == record.generation else table.active_generation,
+            action="closed",
+        )
+
+
+
+
+def acquire_route_generation_consumer(
+    *,
+    controlfs_root: Path | str,
+    route_id: str,
+    generation: int,
+    consumer_id: str,
+) -> RouteGenerationLifecycleResult:
+    """Register one consumer while a generation is active; draining blocks new use."""
+    with acquire_route_generation_lock(controlfs_root=controlfs_root, route_id=route_id):
+        table = load_route_generation_table(controlfs_root, route_id)
+        record = _record_for_generation(table, generation)
+        if record.state != "active":
+            raise RouteGenerationLifecycleError("consumer acquisition requires an active generation")
+        _validate_consumer_id(consumer_id)
+        if consumer_id in record.active_consumers:
+            raise RouteGenerationLifecycleError("consumer already holds a generation reference")
+        updated = replace(record, active_consumers=tuple(sorted((*record.active_consumers, consumer_id))))
+        next_table = _replace_record(table, updated, active_generation=table.active_generation)
+        _write_generation_record(controlfs_root, updated)
+        write_route_generation_table(controlfs_root, next_table)
+        return RouteGenerationLifecycleResult("consumer_acquired", next_table, updated, record.state)
+
+
+def release_route_generation_consumer(
+    *,
+    controlfs_root: Path | str,
+    route_id: str,
+    generation: int,
+    consumer_id: str,
+) -> RouteGenerationLifecycleResult:
+    """Release one consumer reference; permitted during draining, never after close."""
+    with acquire_route_generation_lock(controlfs_root=controlfs_root, route_id=route_id):
+        table = load_route_generation_table(controlfs_root, route_id)
+        record = _record_for_generation(table, generation)
+        if record.state not in {"active", "draining"}:
+            raise RouteGenerationLifecycleError("consumer release requires an active or draining generation")
+        _validate_consumer_id(consumer_id)
+        if consumer_id not in record.active_consumers:
+            raise RouteGenerationLifecycleError("consumer does not hold a generation reference")
+        remaining = tuple(item for item in record.active_consumers if item != consumer_id)
+        updated = replace(record, active_consumers=remaining)
+        next_table = _replace_record(table, updated, active_generation=table.active_generation)
+        _write_generation_record(controlfs_root, updated)
+        write_route_generation_table(controlfs_root, next_table)
+        return RouteGenerationLifecycleResult("consumer_released", next_table, updated, record.state)
+
+
+def _validate_consumer_id(value: str) -> None:
+    if not isinstance(value, str) or not value or len(value) > 128:
+        raise RouteGenerationLifecycleError("consumer_id must be a non-empty identifier of at most 128 characters")
+    if any(char not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.:-" for char in value):
+        raise RouteGenerationLifecycleError("consumer_id contains invalid characters")
 
 
 def cleanup_closed_route_generation(
@@ -201,27 +265,30 @@ def cleanup_closed_route_generation(
     runtime_root/routes/<route_handle> directory before deletion.
     """
 
-    table = load_route_generation_table(controlfs_root, route_id)
-    record = _record_for_generation(table, generation)
-    if record.state != "closed":
-        raise RouteGenerationLifecycleError("cleanup is allowed for closed generations only")
-    runtime_route_dir = _validated_runtime_route_dir(runtime_root, record)
-    removed = False
-    if runtime_route_dir.exists():
-        shutil.rmtree(runtime_route_dir)
-        removed = True
-    result = ClosedRouteGenerationCleanupResult(
-        schema=ROUTE_GENERATION_CLEANUP_SCHEMA,
-        route_id=record.route_id,
-        generation=record.generation,
-        route_handle=record.route_handle,
-        runtime_route_dir=str(runtime_route_dir),
-        cleanup_status_path=str(route_generation_cleanup_path(controlfs_root, record.route_id, record.generation)),
-        removed_runtime_route_dir=removed,
-        cleaned_at=_validate_timestamp(cleaned_at),
-    )
-    _write_cleanup_result(result)
-    return result
+    with acquire_route_generation_lock(controlfs_root=controlfs_root, route_id=route_id):
+        table = load_route_generation_table(controlfs_root, route_id)
+        record = _record_for_generation(table, generation)
+        if record.state != "closed":
+            raise RouteGenerationLifecycleError("cleanup is allowed for closed generations only")
+        if record.active_consumers:
+            raise RouteGenerationLifecycleError("cleanup is blocked while consumers still hold references")
+        runtime_route_dir = _validated_runtime_route_dir(runtime_root, record)
+        removed = False
+        if runtime_route_dir.exists():
+            shutil.rmtree(runtime_route_dir)
+            removed = True
+        result = ClosedRouteGenerationCleanupResult(
+            schema=ROUTE_GENERATION_CLEANUP_SCHEMA,
+            route_id=record.route_id,
+            generation=record.generation,
+            route_handle=record.route_handle,
+            runtime_route_dir=str(runtime_route_dir),
+            cleanup_status_path=str(route_generation_cleanup_path(controlfs_root, record.route_id, record.generation)),
+            removed_runtime_route_dir=removed,
+            cleaned_at=_validate_timestamp(cleaned_at),
+        )
+        _write_cleanup_result(result)
+        return result
 
 
 def _transition_generation(
