@@ -61,7 +61,7 @@ class CellLensLinuxRuntimeObserver:
     async def start(self) -> None:
         if self._task is not None and not self._task.done():
             return
-        self._queue = self._event_bus.subscribe(None)
+        self._queue = self._event_bus.subscribe(EventType.CELL_MESSAGE)
         self._task = asyncio.create_task(
             self._consume(),
             name="missipy-cell-lens-linux-runtime-observer",
@@ -74,7 +74,7 @@ class CellLensLinuxRuntimeObserver:
             return
         queue = self._queue
         if queue is not None:
-            self._event_bus.unsubscribe(queue, None)
+            self._event_bus.unsubscribe(queue, EventType.CELL_MESSAGE)
             await queue.join()
         task.cancel()
         with suppress(asyncio.CancelledError):
@@ -89,7 +89,7 @@ class CellLensLinuxRuntimeObserver:
         while True:
             event = await queue.get()
             try:
-                if self._is_observer_output(event):
+                if self._is_observer_output(event) or not self._is_component_state(event):
                     continue
                 await self._publish_snapshot()
             except asyncio.CancelledError:
@@ -98,6 +98,15 @@ class CellLensLinuxRuntimeObserver:
                 self._errors.append(f"{type(exc).__name__}: {exc}")
             finally:
                 queue.task_done()
+
+    @staticmethod
+    def _is_component_state(event: Event) -> bool:
+        payload = event.payload
+        if isinstance(payload, CellState):
+            return payload.source_class not in {"process", "hardware"}
+        if isinstance(payload, dict):
+            return payload.get("schema") == "missipy.cell_state.v1" and payload.get("source_class") not in {"process", "hardware"}
+        return False
 
     @staticmethod
     def _is_observer_output(event: Event) -> bool:
