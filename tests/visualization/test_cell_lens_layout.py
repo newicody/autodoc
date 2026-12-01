@@ -66,7 +66,7 @@ def test_explicit_process_component_binding_joins_component_cluster() -> None:
     _, clusters = cluster_cell_points((process, component))
 
     assert len(clusters) == 1
-    assert clusters[0].label == "inference"
+    assert clusters[0].label == "Inference"
     assert clusters[0].cell_count == 2
 
 
