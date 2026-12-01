@@ -109,11 +109,12 @@ def read_cell_transport_jsonl(
     with path.open("r", encoding="utf-8") as handle:
         handle.seek(offset)
         while len(events) < max_lines:
+            line_start = handle.tell()
             line = handle.readline()
             if not line:
                 break
             if not line.endswith("\n"):
-                handle.seek(offset + sum(len(item.encode("utf-8")) for item in []))
+                handle.seek(line_start)
                 break
             events.append(CellTransportEvent.from_json_line(line))
         next_offset = handle.tell()
