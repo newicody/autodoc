@@ -103,10 +103,27 @@ class CellLensLinuxRuntimeObserver:
     def _is_component_state(event: Event) -> bool:
         payload = event.payload
         if isinstance(payload, CellState):
-            return payload.source_class not in {"process", "hardware", "scheduler", "scheduler-handler", "persistence"}
-        if isinstance(payload, Mapping):
-            return payload.get("schema") == "missipy.cell_state.v1" and payload.get("source_class") not in {"process", "hardware", "scheduler"}
-        return False
+            source_class = payload.source_class
+            activity = payload.activity
+        elif isinstance(payload, Mapping):
+            if payload.get("schema") != "missipy.cell_state.v1":
+                return False
+            source_class = str(payload.get("source_class", ""))
+            activity = payload.get("activity", {})
+            if not isinstance(activity, Mapping):
+                activity = {}
+        else:
+            return False
+
+        if source_class in {
+            "process", "hardware", "scheduler", "scheduler-handler", "persistence"
+        }:
+            return False
+        # Sample host/process usage once after an operation, not both when it
+        # starts and when it completes. The operation's own cells remain live.
+        if source_class in {"openvino", "inference", "qdrant"} and activity.get("status") == "running":
+            return False
+        return True
 
     @staticmethod
     def _is_observer_output(event: Event) -> bool:
