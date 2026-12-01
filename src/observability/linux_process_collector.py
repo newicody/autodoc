@@ -99,9 +99,10 @@ class LinuxProcessCollector:
                 "thread_count": parsed["thread_count"],
             }
             binding = self.component_bindings.get(process_ref)
+            host_slug = self._host_ref.removeprefix("host:")
             interactions = [
-                {"kind": "host-resource-association", "target": "resource:host-cpu"},
-                {"kind": "host-resource-association", "target": "resource:host-memory"},
+                {"kind": "host-resource-association", "target": f"resource:{host_slug}:cpu"},
+                {"kind": "host-resource-association", "target": f"resource:{host_slug}:memory"},
             ]
             if binding:
                 interactions.append(
