@@ -30,7 +30,12 @@ class LinuxHardwareCollector:
         self._last_result: dict[str, object] | None = None
         self._publisher_task: asyncio.Task[None] | None = None
         self._publication_errors: list[str] = []
-        hostname = socket.gethostname() or "unknown-host"
+        try:
+            hostname = (self.proc_root / "sys/kernel/hostname").read_text(
+                encoding="utf-8"
+            ).strip()
+        except OSError:
+            hostname = socket.gethostname() or "unknown-host"
         slug = re.sub(r"[^a-zA-Z0-9_.-]+", "-", hostname).strip("-.").lower() or "unknown"
         self.host_ref = f"host:{slug}"
 
