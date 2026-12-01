@@ -75,15 +75,15 @@ def test_process_component_binding_requires_exact_process_reference(tmp_path: Pa
 
 def test_process_collector_filters_to_explicit_scheduler_pid_allowlist(tmp_path: Path) -> None:
     (tmp_path / "sys/kernel").mkdir(parents=True)
-    (tmp_path / "sys/kernel/hostname").write_text("bareaux\\n", encoding="utf-8")
+    (tmp_path / "sys/kernel/hostname").write_text("bareaux\n", encoding="utf-8")
     (tmp_path / "sys/kernel/random").mkdir()
-    (tmp_path / "sys/kernel/random/boot_id").write_text("boot-123\\n", encoding="ascii")
+    (tmp_path / "sys/kernel/random/boot_id").write_text("boot-123\n", encoding="ascii")
     _write_process(tmp_path, user_ticks=100)
     ignored = tmp_path / "456"
     ignored.mkdir()
     fields = ["S", "1", "0", "0", "0", "0", "0", "0", "0", "0", "0", "1", "1", "0", "0", "0", "0", "1", "0", "9001"]
-    (ignored / "stat").write_text(f"456 (unrelated) {' '.join(fields)}\\n", encoding="ascii")
-    (ignored / "status").write_text("Name:\\tunrelated\\nVmRSS:\\t1024 kB\\n", encoding="ascii")
+    (ignored / "stat").write_text(f"456 (unrelated) {' '.join(fields)}\n", encoding="ascii")
+    (ignored / "status").write_text("Name:\tunrelated\nVmRSS:\t1024 kB\n", encoding="ascii")
     collector = LinuxProcessCollector(
         proc_root=tmp_path,
         component_refs_provider=lambda: {123: ("component:registered-a", "component:registered-b")},
