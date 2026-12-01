@@ -20,11 +20,16 @@ from visualization.cell_lens_projection import (
     latest_snapshot_by_cell,
     project_cell_snapshots,
 )
+from visualization.cell_lens_layout import CellCluster, cluster_cell_points
 
 
-SOURCE_CLASS_COLORS = {
-    "hardware": (0.20, 0.65, 1.0, 1.0),
-    "process": (0.85, 0.55, 1.0, 1.0),
+FAMILY_COLORS = {
+    "hardware": (0.25, 0.72, 1.0, 1.0),
+    "process": (0.76, 0.55, 1.0, 1.0),
+    "openvino": (0.25, 0.88, 0.72, 1.0),
+    "component": (0.95, 0.72, 0.34, 1.0),
+    "scheduler": (1.0, 0.48, 0.34, 1.0),
+    "inference": (0.30, 0.82, 0.78, 1.0),
 }
 
 STATUS_COLORS = {
@@ -196,10 +201,19 @@ def run_vispy_viewer(
     # the initial empty scene and the first arriving cells in the visible area.
     view.camera.set_range(x=(-1.25, 1.25), y=(-1.25, 1.25))
     status = scene.visuals.Text(
-        "Cell Lens — attente des cellules…",
-        pos=(-1.18, 1.18),
-        color=(0.92, 0.96, 1.0, 1.0),
-        font_size=12,
+        "CELL LENS  /  initialisation…",
+        pos=(-1.0, 1.0),
+        color=(0.91, 0.95, 1.0, 1.0),
+        font_size=11,
+        anchor_x="left",
+        anchor_y="top",
+        parent=view.scene,
+    )
+    detail = scene.visuals.Text(
+        "",
+        pos=(-1.0, 0.92),
+        color=(0.72, 0.80, 0.88, 0.95),
+        font_size=9,
         anchor_x="left",
         anchor_y="top",
         parent=view.scene,
@@ -207,63 +221,166 @@ def run_vispy_viewer(
     links = scene.visuals.Line(
         pos=np.empty((0, 2), dtype=np.float32),
         connect="segments",
-        color=(0.25, 0.65, 0.95, 0.30),
-        width=1.5,
+        color=(0.25, 0.65, 0.95, 0.18),
+        width=1.2,
         parent=view.scene,
     )
     relations = scene.visuals.Line(
         pos=np.empty((0, 2), dtype=np.float32),
         connect="segments",
-        color=(1.0, 0.65, 0.20, 0.45),
-        width=1.2,
+        color=(1.0, 0.65, 0.20, 0.42),
+        width=1.4,
+        parent=view.scene,
+    )
+    cluster_rings = scene.visuals.Line(
+        pos=np.empty((0, 2), dtype=np.float32),
+        connect="segments",
+        color=(0.50, 0.68, 0.82, 0.24),
+        width=1.0,
         parent=view.scene,
     )
     markers = scene.visuals.Markers(parent=view.scene)
     particles = scene.visuals.Markers(parent=view.scene)
     incidence_markers = scene.visuals.Markers(parent=view.scene, symbol="ring")
+    cluster_labels: dict[str, Any] = {}
 
     def current_points() -> tuple[CellRenderPoint, ...]:
-        return project_cell_snapshots(latest.values(), latest_only=False)
+        projected = project_cell_snapshots(latest.values(), latest_only=False)
+        positioned, _ = cluster_cell_points(projected)
+        return positioned
+
+    def _family_color(point: CellRenderPoint) -> tuple[float, float, float, float]:
+        family = point.source_class or "component"
+        if family.startswith("scheduler"):
+            family = "scheduler"
+        return FAMILY_COLORS.get(family, FAMILY_COLORS.get(
+            "inference" if "inference" in point.activity_type else "component"
+        ))
+
+    def _ring_geometry(clusters: tuple[CellCluster, ...]) -> list[tuple[float, float]]:
+        result: list[tuple[float, float]] = []
+        steps = 48
+        for cluster in clusters:
+            radius = max(0.20, cluster.radius + 0.10)
+            for index in range(steps + 1):
+                angle = (index / steps) * 2.0 * 3.141592653589793
+                result.append((
+                    cluster.center_x + radius * __import__("math").cos(angle),
+                    cluster.center_y + radius * __import__("math").sin(angle),
+                ))
+        return result
+
+    def _cell_description(point: CellRenderPoint) -> str:
+        activity = dict(point.activity)
+        name = str(activity.get("name", activity.get("model", point.activity_type)))
+        pid = activity.get("pid")
+        load_parts = []
+        for key, value in point.load.items():
+            if value is None:
+                continue
+            if key == "memory.rss_bytes" and isinstance(value, (int, float)):
+                load_parts.append(f"RAM {value / (1024 * 1024):.0f} MiB")
+            elif key == "cpu.utilization" and isinstance(value, (int, float)):
+                load_parts.append(f"CPU {value:.1f}%")
+            elif key in {"active_jobs", "queue_depth", "thread_count"}:
+                load_parts.append(f"{key} {value}")
+        suffix = " · ".join(load_parts[:2]) or "charge non renseignée"
+        identity = f"PID {pid}" if pid is not None else point.cell_id.split(":")[-1][:22]
+        return f"  {name[:25]} [{identity}] · {suffix} · {point.status}"
 
     def redraw() -> None:
-        points = current_points()
-        status.text = (
-            f"Cellules visibles : {len(points)}  |  "
-            f"Transports mémorisés : {len(transport_events)}\n"
-            f"Journal : {journal}  |  "
-            + ("En attente de données CELL_MESSAGE…" if not points else "Suivi actif")
+        projected = project_cell_snapshots(latest.values(), latest_only=False)
+        points, clusters = cluster_cell_points(projected)
+        process_count = sum(1 for point in points if point.activity_type == "process")
+        degraded_count = sum(
+            1 for point in points if point.status in {"degraded", "stale", "late", "failed", "error"}
         )
-        positions, sizes, colors = render_points_to_arrays(points)
+        status.text = (
+            f"MISSIPY  /  CELL LENS     {len(points)} cellules   "
+            f"{len(clusters)} groupes   {len(transport_events)} transports\n"
+            f"{process_count} processus  ·  {degraded_count} états à vérifier  ·  "
+            + ("EN ATTENTE" if not points else "OBSERVATION EN DIRECT")
+        )
+        positions = [(point.x, point.y) for point in points]
+        sizes = [max(5.0, min(18.0, point.size)) for point in points]
+        colors = [_family_color(point) for point in points]
         positions_array = np.asarray(positions, dtype=np.float32) if positions else np.empty((0, 2), dtype=np.float32)
         colors_array = np.asarray(colors, dtype=np.float32) if colors else np.empty((0, 4), dtype=np.float32)
         sizes_array = np.asarray(sizes, dtype=np.float32) if sizes else np.empty((0,), dtype=np.float32)
         if positions:
             markers.set_data(
-                positions_array,
-                face_color=colors_array,
-                edge_color=None,
+                positions_array, face_color=colors_array,
+                edge_color=(0.035, 0.055, 0.075, 0.95), edge_width=0.8,
                 size=sizes_array,
             )
         else:
-            # VisPy's ColorArray cannot reduce an empty per-marker color array.
-            # A scalar color is valid for an empty initial population.
             markers.set_data(
-                positions_array,
-                face_color=STATUS_COLORS["unknown"],
-                edge_color=None,
-                size=6.0,
+                positions_array, face_color=(0.55, 0.60, 0.65, 1.0),
+                edge_color=None, size=6.0,
             )
 
-        segments, _ = _transport_geometry(tuple(transport_events[-1000:]), points)
+        ring_positions = _ring_geometry(clusters)
+        ring_array = np.asarray(ring_positions, dtype=np.float32) if ring_positions else np.empty((0, 2), dtype=np.float32)
+        cluster_rings.set_data(pos=ring_array)
+
+        for cluster in clusters:
+            color = FAMILY_COLORS.get(cluster.family, FAMILY_COLORS["component"])
+            label = (
+                f"{cluster.label[:30]}  ·  {cluster.cell_count}"
+                + (f"  !{cluster.degraded_count}" if cluster.degraded_count else "")
+            )
+            visual = cluster_labels.get(cluster.key)
+            if visual is None:
+                visual = scene.visuals.Text(
+                    label, pos=(cluster.center_x, cluster.center_y + cluster.radius + 0.18),
+                    color=color, font_size=9, anchor_x="center", anchor_y="bottom",
+                    parent=view.scene,
+                )
+                cluster_labels[cluster.key] = visual
+            else:
+                visual.text = label
+                visual.pos = (cluster.center_x, cluster.center_y + cluster.radius + 0.18)
+                visual.color = color
+        for key in tuple(cluster_labels):
+            if key not in {cluster.key for cluster in clusters}:
+                cluster_labels.pop(key).parent = None
+
+        segments, _ = _transport_geometry(tuple(transport_events[-300:]), points)
         line_positions = np.asarray(segments, dtype=np.float32) if segments else np.empty((0, 2), dtype=np.float32)
         links.set_data(pos=line_positions)
         relation_positions = _relationship_geometry(points)
-        relation_array = (
-            np.asarray(relation_positions, dtype=np.float32)
-            if relation_positions
-            else np.empty((0, 2), dtype=np.float32)
-        )
+        relation_array = np.asarray(relation_positions, dtype=np.float32) if relation_positions else np.empty((0, 2), dtype=np.float32)
         relations.set_data(pos=relation_array)
+
+        detail_lines = [
+            "GROUPES  /  cellules par composant ou hôte",
+        ]
+        for cluster in sorted(clusters, key=lambda item: (-item.cell_count, item.label))[:10]:
+            activity = ", ".join(cluster.activity_types[:3]) or "activité non précisée"
+            detail_lines.append(
+                f"  {cluster.label[:30]}  |  {cluster.cell_count:>4} cellules  |  {activity[:28]}"
+            )
+        detail_lines.append("CELLULES  /  échantillon des états observés")
+        for point in sorted(
+            points,
+            key=lambda item: (
+                item.status not in {"degraded", "stale", "late", "failed", "error"},
+                -item.size,
+            ),
+        )[:12]:
+            detail_lines.append(_cell_description(point))
+        detail.text = "\n".join(detail_lines)
+
+        if points:
+            xs = [point.x for point in points]
+            ys = [point.y for point in points]
+            margin = 1.0
+            view.camera.set_range(
+                x=(min(xs) - margin, max(xs) + margin),
+                y=(min(ys) - margin, max(ys) + margin),
+            )
+        else:
+            view.camera.set_range(x=(-1.25, 1.25), y=(-1.25, 1.25))
         canvas.update()
 
     def poll_tail(event: object | None = None) -> None:
