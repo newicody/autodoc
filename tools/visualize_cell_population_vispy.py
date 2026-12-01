@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import hashlib
 import math
 from datetime import datetime, timedelta
@@ -292,8 +293,8 @@ def run_vispy_viewer(
     links = scene.visuals.Line(
         pos=_empty_line,
         connect="segments",
-        color=(0.25, 0.65, 0.95, 0.18),
-        width=1.2,
+        color=(0.20, 0.72, 1.0, 0.58),
+        width=2.0,
         parent=view.scene,
     )
     relations = scene.visuals.Line(
@@ -550,10 +551,28 @@ def run_vispy_viewer(
         zone_counts: dict[str, int] = {}
         for cluster in clusters:
             zone_counts[cluster.zone_label] = zone_counts.get(cluster.zone_label, 0) + cluster.cell_count
+        communication_counts = Counter(
+            (message.source, message.destination, message.event_type)
+            for message in visible_transport_events
+        )
+        participant_count = len({
+            endpoint
+            for message in visible_transport_events
+            for endpoint in (message.source, message.destination)
+            if endpoint and endpoint not in {"*", "all", "broadcast"}
+        })
         detail_lines = [
+            f"EVENTBUS  /  {len(visible_transport_events)} événements récents · {participant_count} participants observés",
+            "COMMUNICATIONS  /  source → destination · type · occurrences",
+        ]
+        for (source, destination, event_type), count in communication_counts.most_common(7):
+            detail_lines.append(
+                f"  {source[:22]} → {destination[:22]} · {event_type[:16]} · {count}"
+            )
+        detail_lines.extend([
             "ZONES  /  " + "  |  ".join(f"{name}: {count}" for name, count in sorted(zone_counts.items())),
             "GROUPES  /  cellules par composant ou hôte",
-        ]
+        ])
         for cluster in sorted(clusters, key=lambda item: (-item.cell_count, item.label))[:10]:
             activity = ", ".join(cluster.activity_types[:3]) or "activité non précisée"
             detail_lines.append(
