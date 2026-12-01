@@ -266,6 +266,10 @@ class EventBusCellLensLiveBridge:
                                     if str(_metadata(event).get("cycle_ordinal", "")).isdigit() else None
                                 ),
                                 artifact_ref=_text(_metadata(event), "artifact_ref"),
+                                component_refs=tuple(
+                                    str(ref) for ref in _metadata(event).get("component_refs", ())
+                                    if isinstance(ref, str) and ref.startswith("component:")
+                                ),
                                 data_handle_ids=tuple(handle.handle_id for handle in handles),
                                 data_handle_count=len(handles),
                                 data_bytes=data_bytes,
