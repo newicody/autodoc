@@ -252,12 +252,6 @@ class EventBusCellLensLiveBridge:
                                 "cell state component_id must match the Event source"
                             )
                         record = state
-                else:
-                    observation = event_to_cell_observation_event(
-                        event,
-                        observed_at=self._clock(),
-                    )
-                    record = observation.to_cell_snapshot()
                 if record is not None:
                     result = await asyncio.to_thread(self._writer.append, record)
                     self._written_count += result.written_count
