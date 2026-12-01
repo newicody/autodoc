@@ -52,7 +52,7 @@ def test_unbound_process_cells_share_the_process_collector_zone() -> None:
     assert all(point.x != 0.0 or point.y != 0.0 for point in positioned)
 
 
-def test_explicit_process_component_binding_joins_component_cluster() -> None:
+def test_explicit_process_component_binding_remains_a_relation_not_ownership() -> None:
     process = _point(
         "p1",
         component_id="process:a",
