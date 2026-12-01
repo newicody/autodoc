@@ -27,6 +27,7 @@ from contracts.copilot_scientific_framing import (
 )
 from contracts.git_artifact_exchange import validate_git_exchange_artifact
 from context.server_scientific_framing_assessment_0287 import (
+    ASSESSMENT_SCHEMA,
     build_server_scientific_framing_assessment,
 )
 from contracts.server_component_state import ServerComponentStateSnapshot
@@ -104,13 +105,20 @@ def main(argv: list[str] | None = None) -> int:
         raise ValueError(
             "assessment is missing required fields: " + ", ".join(missing)
         )
+    # The assessment and the exchange response have distinct schema identities.
+    # The assessment builder's "schema" must never overwrite the response schema
+    # when its fields are merged into the publication envelope.
+    assessment_schema = assessment.pop("schema", ASSESSMENT_SCHEMA)
+    if assessment_schema != ASSESSMENT_SCHEMA:
+        raise ValueError("unexpected scientific framing assessment schema")
     response = {
-        "schema": SERVER_RESPONSE_SCHEMA,
         "handshake_ref": handshake.handshake_ref,
         "request_artifact_ref": handshake.request_artifact_ref,
         "initial_advisory_ref": handshake.initial_advisory_ref,
         "initial_advisory_digest": handshake.initial_advisory_digest,
+        "assessment_schema": assessment_schema,
         **assessment,
+        "schema": SERVER_RESPONSE_SCHEMA,
         "execution_authorized": False,
         "recursive_clarification_allowed": False,
     }
