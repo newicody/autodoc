@@ -74,7 +74,7 @@ def test_live_bridge_ignores_non_cellular_events_for_cell_population(tmp_path: P
     bridge = asyncio.run(scenario())
 
     assert not journal_path.exists()
-    assert bridge.stats.observed_count == 1
+    assert bridge.stats.observed_count == 0
     assert bridge.stats.written_count == 0
     assert bridge.stats.dropped_count == 0
     assert bridge.stats.ok is True
