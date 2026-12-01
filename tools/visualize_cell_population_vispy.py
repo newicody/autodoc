@@ -32,6 +32,7 @@ FAMILY_COLORS = {
     "scheduler": (1.0, 0.48, 0.34, 1.0),
     "scheduler-handler": (0.95, 0.40, 0.58, 1.0),
     "persistence": (0.68, 0.78, 0.42, 1.0),
+    "qdrant": (0.54, 0.64, 0.94, 1.0),
     "inference": (0.30, 0.82, 0.78, 1.0),
 }
 
