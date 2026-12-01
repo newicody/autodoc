@@ -9,7 +9,8 @@ TOOLS = ROOT / "tools"
 if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))
 
-from visualize_cell_population_vispy import render_points_to_arrays  # noqa: E402
+from visualize_cell_population_vispy import render_points_to_arrays, _transport_geometry  # noqa: E402
+from context.cell_transport_event import CellTransportEvent  # noqa: E402
 from visualization.cell_lens_projection import CellRenderPoint  # noqa: E402
 
 
@@ -35,3 +36,57 @@ def test_render_points_to_arrays_is_renderer_neutral_until_vispy_runtime() -> No
     assert positions == [(0.1, 0.2)]
     assert sizes == [8.0]
     assert colors[0][-1] == 1.0
+
+
+
+def test_transport_geometry_only_draws_observed_component_endpoints() -> None:
+    points = (
+        CellRenderPoint(
+            cell_id="cell-a",
+            source_class="component",
+            lifecycle_state="observed",
+            x=0.1,
+            y=0.2,
+            z=0.0,
+            size=6.0,
+            health_score=0.0,
+            status="fresh",
+            age=0.0,
+            cost=0.0,
+            component_id="component:a",
+        ),
+        CellRenderPoint(
+            cell_id="cell-b",
+            source_class="component",
+            lifecycle_state="observed",
+            x=0.8,
+            y=0.9,
+            z=0.0,
+            size=6.0,
+            health_score=0.0,
+            status="fresh",
+            age=0.0,
+            cost=0.0,
+            component_id="component:b",
+        ),
+    )
+    event = CellTransportEvent(
+        event_id="message-1",
+        source="component:a",
+        destination="component:b",
+        observed_at="2026-12-01T04:00:00Z",
+        timestamp_ns=42,
+    )
+    unknown_destination = CellTransportEvent(
+        event_id="message-2",
+        source="component:a",
+        destination="component:unknown",
+        observed_at="2026-12-01T04:00:01Z",
+        timestamp_ns=43,
+    )
+
+    segments, particles = _transport_geometry((event, unknown_destination), points)
+
+    assert segments == [(0.1, 0.2), (0.8, 0.9)]
+    assert len(particles) == 2
+    assert particles[1][:4] == (0.1, 0.2, 0.1, 0.2)
