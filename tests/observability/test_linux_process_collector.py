@@ -24,6 +24,8 @@ def _write_process(root: Path, *, user_ticks: int, system_ticks: int = 20) -> No
 def test_process_collector_uses_stable_pid_starttime_identity_and_read_only_metrics(tmp_path: Path) -> None:
     (tmp_path / "sys/kernel").mkdir(parents=True)
     (tmp_path / "sys/kernel/hostname").write_text("bareaux\n", encoding="utf-8")
+    (tmp_path / "sys/kernel/random").mkdir()
+    (tmp_path / "sys/kernel/random/boot_id").write_text("boot-123\n", encoding="ascii")
     _write_process(tmp_path, user_ticks=100)
     clock_values = iter((1_000_000_000, 2_000_000_000))
     collector = LinuxProcessCollector(
@@ -36,8 +38,8 @@ def test_process_collector_uses_stable_pid_starttime_identity_and_read_only_metr
     _write_process(tmp_path, user_ticks=150)
     second = collector.collect()[0]
 
-    assert first.cell_id == second.cell_id == "cell:process:bareaux:123:9000"
-    assert first.component_id == "process:bareaux:123:9000"
+    assert first.cell_id == second.cell_id == "cell:process:bareaux:boot-123:123:9000"
+    assert first.component_id == "process:bareaux:boot-123:123:9000"
     assert first.activity["name"] == "worker process"
     assert second.load["cpu.utilization"] is not None
     assert second.load["memory.rss_bytes"] == 4 * 1024 * 1024
@@ -52,7 +54,7 @@ def test_process_component_binding_requires_exact_process_reference(tmp_path: Pa
     (tmp_path / "sys/kernel").mkdir(parents=True)
     (tmp_path / "sys/kernel/hostname").write_text("bareaux\n", encoding="utf-8")
     _write_process(tmp_path, user_ticks=100)
-    process_ref = "process:bareaux:123:9000"
+    process_ref = "process:bareaux:boot-123:123:9000"
     collector = LinuxProcessCollector(
         proc_root=tmp_path,
         component_bindings={process_ref: "component:openvino"},
