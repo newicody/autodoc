@@ -406,7 +406,13 @@ class GitHubResearchLoveExternallyManagedRuntime:
             self.observer_errors.append("handler state publication unavailable: canonical EventBus not exposed")
             return
         for observation in tuple(self.observation_sink._pending):
-            component_name = observation.handler_ref.removeprefix("handler:").replace("-", " ")
+            component_name = observation.handler_ref
+            try:
+                binding = self.bootstrap.catalog.by_handler_ref(observation.handler_ref)
+                component_name = binding.descriptor.information.title
+            except (AttributeError, LookupError):
+                # Keep the stable technical identity when no descriptive title exists.
+                pass
             state = CellState(
                 cell_id=f"cell:{observation.handler_ref}",
                 component_id=observation.handler_ref,
