@@ -31,14 +31,29 @@ class CellTransportEvent:
             value = getattr(self, name)
             if not isinstance(value, str) or not value.strip():
                 raise ValueError(f"{name} must be a non-empty string")
-        if isinstance(self.timestamp_ns, bool) or self.timestamp_ns < 0:
-            raise ValueError("timestamp_ns must be >= 0")
-        if self.data_handle_count != len(self.data_handle_ids):
-            raise ValueError("data_handle_count must match data_handle_ids")
-        if self.data_bytes is not None and (
-            isinstance(self.data_bytes, bool) or self.data_bytes < 0
+        if (
+            isinstance(self.timestamp_ns, bool)
+            or not isinstance(self.timestamp_ns, int)
+            or self.timestamp_ns < 0
         ):
-            raise ValueError("data_bytes must be >= 0 when present")
+            raise ValueError("timestamp_ns must be an integer >= 0")
+        if (
+            isinstance(self.data_handle_count, bool)
+            or not isinstance(self.data_handle_count, int)
+            or self.data_handle_count < 0
+            or self.data_handle_count != len(self.data_handle_ids)
+        ):
+            raise ValueError("data_handle_count must be a non-negative integer matching data_handle_ids")
+        if any(not isinstance(item, str) or not item.strip() for item in self.data_handle_ids):
+            raise ValueError("data_handle_ids must contain non-empty strings")
+        if len(set(self.data_handle_ids)) != len(self.data_handle_ids):
+            raise ValueError("data_handle_ids must be unique")
+        if self.data_bytes is not None and (
+            isinstance(self.data_bytes, bool)
+            or not isinstance(self.data_bytes, int)
+            or self.data_bytes < 0
+        ):
+            raise ValueError("data_bytes must be an integer >= 0 when present")
 
     def to_json_dict(self) -> dict[str, Any]:
         return {
