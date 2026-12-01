@@ -41,6 +41,9 @@ class CellRenderPoint:
     resource_ref: str = ""
     activity: Mapping[str, object] = field(default_factory=dict)
     provenance: Mapping[str, object] = field(default_factory=dict)
+    capabilities: tuple[str, ...] = ()
+    needs: tuple[str, ...] = ()
+    freshness: Mapping[str, object] = field(default_factory=dict)
 
     def to_json_dict(self) -> dict[str, object]:
         return {
@@ -56,6 +59,9 @@ class CellRenderPoint:
             "resource_ref": self.resource_ref,
             "activity": dict(self.activity),
             "provenance": dict(self.provenance),
+            "capabilities": list(self.capabilities),
+            "needs": list(self.needs),
+            "freshness": dict(self.freshness),
             "interactions": [dict(item) for item in self.interactions],
             "lifecycle_state": self.lifecycle_state,
             "load": dict(self.load),
@@ -119,6 +125,9 @@ def project_cell_snapshot(
             resource_ref=resource_ref,
             activity=dict(snapshot.activity),
             provenance=dict(snapshot.provenance),
+            capabilities=tuple(snapshot.capabilities),
+            needs=tuple(snapshot.needs),
+            freshness=dict(snapshot.freshness),
         )
 
     current_health = health or estimate_cell_health(
