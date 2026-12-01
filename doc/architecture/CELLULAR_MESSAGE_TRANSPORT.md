@@ -109,3 +109,33 @@ the actual block objects to the receiving component. The producer-to-receiver
 handoff of those local objects, including broadcast fan-out and the point at
 which the producer may release its original FD, remains the next integration
 step. No inter-process FD transfer is implemented.
+
+
+### EventBus handoff of process-local memfd blocks
+
+For a local data-bearing cellular publication, the producer may call
+`EventBus.publish(event, data_blocks=(...))`. The Event must be a
+`CELL_MESSAGE`, and the supplied sealed `MemfdDataBlock` objects must match
+all of its `DataHandle` references exactly. The EventBus snapshots the current
+registered recipients and creates an independently owned FD duplicate for
+each recipient. The event queue still carries only the Event and compact
+metadata; the bytes are never copied into the message payload.
+
+After receiving the Event, a component calls
+`EventBus.acquire_data_blocks(event, consumer_id=...)`. The bus-side
+per-recipient duplicate is attached through `CellMessageMemfdConsumer`; the
+consumer receives its own duplicate and the bus closes its temporary copy.
+For broadcasts, each recipient gets an independent descriptor reference.
+The producer's original descriptor remains independently owned by the
+producer.
+
+If a recipient declines or drops a pending message, it can be removed with
+`cancel_data_delivery(event, consumer_id=...)`; unsubscribing a component
+also closes its unclaimed pending deliveries. `EventBus.close()` closes all
+remaining bus-owned pending references during composition teardown. A
+consumer must close its own attachment when finished.
+
+This is process-local descriptor sharing only. It does not cross an OS process
+boundary, and it does not yet provide crash recovery for a component that
+vanishes without unsubscribing or closing its own descriptor. The composition
+must call the explicit cleanup path when retiring components.
