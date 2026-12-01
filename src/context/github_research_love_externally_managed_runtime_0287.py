@@ -98,6 +98,14 @@ class SchedulerTemporalObservation:
             )
 
 
+class RuntimePassiveObserver(Protocol):
+    """Observation passive owned by the application runtime, not its launcher."""
+
+    async def start(self) -> None: ...
+
+    async def stop(self) -> None: ...
+
+
 class SchedulerTemporalObservationStore(Protocol):
     def initialize_schema(self) -> None: ...
 
@@ -308,6 +316,25 @@ class GitHubResearchLoveExternallyManagedRuntime:
     observation_store: SchedulerTemporalObservationStore
     clock: Callable[[], str]
     component_state_provider: object | None = None
+    passive_observers: tuple[RuntimePassiveObserver, ...] = ()
+    observer_errors: list[str] = field(default_factory=list, init=False)
+
+    async def start(self) -> None:
+        """Start optional observation consumers as part of application runtime startup."""
+        self.observer_errors.clear()
+        for observer in self.passive_observers:
+            try:
+                await observer.start()
+            except Exception as exc:
+                self.observer_errors.append(f"start:{type(exc).__name__}: {exc}")
+
+    async def stop(self) -> None:
+        """Stop runtime-owned observers after the Scheduler has stopped."""
+        for observer in reversed(self.passive_observers):
+            try:
+                await observer.stop()
+            except Exception as exc:
+                self.observer_errors.append(f"stop:{type(exc).__name__}: {exc}")
 
     def __post_init__(self) -> None:
         if not self.scheduler_ref.startswith("scheduler:"):
