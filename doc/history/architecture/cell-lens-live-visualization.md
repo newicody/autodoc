@@ -126,11 +126,12 @@ Les publications présentes dans cette évolution sont :
 | Collecteur matériel Linux | ressources CPU et mémoire | `host-observation` | métriques physiques et provenance procfs |
 | Collecteur de processus Linux | références processus stables | `host-observation` | CPU, RSS, mémoire virtuelle, threads et associations explicites |
 | Persistance des observations PostgreSQL | `postgresql:handler-observation-store` | `persistence` | observations réellement insérées et erreurs de projection |
+| Projection Qdrant des analyses | `qdrant:live-analysis-projection` | `vector-projection` | embeddings E5, collection, points, opérations actives et résultats d’upsert |
 
 Les zones et noms sont des métadonnées descriptives dans `activity.cell_lens`. Les identités techniques restent les références de composants. Les relations vers le Scheduler, les requêtes, les processus et les ressources sont émises uniquement lorsqu'elles sont connues.
 
 Le Scheduler publie ses états au démarrage, pendant les dispatchs et à l'arrêt ; il ne lance aucun rapport périodique. Les handlers et les adaptateurs publient aux transitions réelles. Le collecteur Linux reste déclenché par le démarrage et les événements de composants observés ; il ne déduit jamais la capacité logique du Scheduler depuis l'utilisation matérielle.
 
-La persistance PostgreSQL décrite ici est précisément la projection relationnelle passive des notices de cycle de vie des handlers. Elle ne prétend pas représenter toutes les opérations de l'autorité SQL métier. Une publication d'observation manquante ou en échec ne change aucune décision ni transaction métier.
+La persistance PostgreSQL décrite ici est précisément la projection relationnelle passive des notices de cycle de vie des handlers. Elle ne prétend pas représenter toutes les opérations de l'autorité SQL métier. Qdrant publie uniquement son activité de projection ; il reste une projection vectorielle et un outil de rappel, jamais une autorité durable. Une publication d'observation manquante ou en échec ne change aucune décision ni transaction métier.
 
 Cell Lens utilise ces informations pour nommer et regrouper les cellules, distinguer les zones et colorer les familles de handlers et de persistance. Le transport reste animé à partir des événements réels `CELL_MESSAGE`, et les charges restent affichées selon leurs unités et provenances déclarées.
