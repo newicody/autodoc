@@ -4,9 +4,6 @@
 
 description="Autodoc / MissiPy autonomous Scheduler"
 name="autodoc"
-command="${AUTODOC_PYTHON:-/home/eric/python/bin/python}"
-command_args=""
-pidfile="${AUTODOC_RUN_DIR:-/run/autodoc}/autodoc.pid"
 
 : "${AUTODOC_USER:=eric}"
 : "${AUTODOC_GROUP:=eric}"
@@ -23,9 +20,11 @@ depend() {
 }
 
 start_pre() {
-    checkpath --parents --directory --owner "${AUTODOC_USER}:${AUTODOC_GROUP}" --mode 0750 "${AUTODOC_RUN_DIR}"
-    checkpath --parents --directory --owner "${AUTODOC_USER}:${AUTODOC_GROUP}" --mode 0750 "${AUTODOC_STATE_DIR}"
-    checkpath --parents --directory --owner "${AUTODOC_USER}:${AUTODOC_GROUP}" --mode 0750 "${AUTODOC_STATE_DIR}/cell-lens"
+    # Gentoo's checkpath does not support --parents on all OpenRC versions.
+    # mkdir/chown/chmod are executed here as root before dropping privileges.
+    mkdir -p "${AUTODOC_RUN_DIR}" "${AUTODOC_STATE_DIR}/cell-lens" || return 1
+    chown -R "${AUTODOC_USER}:${AUTODOC_GROUP}" "${AUTODOC_RUN_DIR}" "${AUTODOC_STATE_DIR}" || return 1
+    chmod 0750 "${AUTODOC_RUN_DIR}" "${AUTODOC_STATE_DIR}" "${AUTODOC_STATE_DIR}/cell-lens" || return 1
 
     if [ ! -x "${AUTODOC_PYTHON}" ]; then
         eerror "Python executable not found or not executable: ${AUTODOC_PYTHON}"
@@ -52,19 +51,16 @@ start_pre() {
 }
 
 start() {
-    ebegin "Starting Autodoc / MissiPy as ${AUTODOC_USER}"
-    start-stop-daemon --start --background --make-pidfile --pidfile "${pidfile}" \
+    start-stop-daemon --start --background --make-pidfile --pidfile "${AUTODOC_RUN_DIR}/autodoc.pid" \
         --chdir "${AUTODOC_ROOT}" \
-        --chuid "${AUTODOC_USER}:${AUTODOC_GROUP}" \
+        --user "${AUTODOC_USER}:${AUTODOC_GROUP}" \
         --exec "${AUTODOC_PYTHON}" -- \
         "${AUTODOC_ROOT}/tools/run_autonomous_scheduler_openrc_0289.py"
-    eend $?
 }
 
 stop() {
-    ebegin "Stopping Autodoc / MissiPy"
-    start-stop-daemon --stop --pidfile "${pidfile}" --retry TERM/30/KILL/5
+    start-stop-daemon --stop --pidfile "${AUTODOC_RUN_DIR}/autodoc.pid" --retry TERM/30/KILL/5
     local result=$?
-    [ "$result" -eq 0 ] && rm -f "${pidfile}"
-    eend "$result"
+    [ "$result" -eq 0 ] && rm -f "${AUTODOC_RUN_DIR}/autodoc.pid"
+    return "$result"
 }
