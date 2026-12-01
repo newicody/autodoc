@@ -324,6 +324,7 @@ def build_tool_bounded_installed_runtime(
         projection_port = LoveQdrantLiveAnalysisProjection(
             pipeline=pipeline_bundle.pipeline,
             writer=qdrant_executor,
+            event_bus=scheduler.event_bus,
             settings=LoveQdrantLiveAnalysisProjectionSettings(
                 collection_name=manual.qdrant.physical_collection,
                 dense_vector_name=manual.qdrant.dense_vector_name,
