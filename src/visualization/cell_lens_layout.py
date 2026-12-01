@@ -12,6 +12,8 @@ from visualization.cell_lens_projection import CellRenderPoint
 
 @dataclass(frozen=True, slots=True)
 class CellCluster:
+    """One real component zone containing its currently published cells."""
+
     key: str
     label: str
     family: str
@@ -33,96 +35,35 @@ def _humanize(value: str) -> str:
     return value[:1].upper() + value[1:] if value else "Composant sans nom"
 
 
-def _identity(point: CellRenderPoint) -> tuple[str, str, str, str, str]:
+def _identity(point: CellRenderPoint) -> tuple[str, str, str]:
     activity = point.activity
-    provenance = point.provenance
-    lens = activity.get("cell_lens", {})
-    if not isinstance(lens, dict):
-        lens = {}
-    provenance_lens = provenance.get("cell_lens", {})
-    if not isinstance(provenance_lens, dict):
-        provenance_lens = {}
-
     explicit_name = (
-        lens.get("component_name")
-        or activity.get("component_name")
+        activity.get("component_name")
         or activity.get("display_name")
+        or activity.get("cell_lens", {}).get("component_name")
+        if isinstance(activity.get("cell_lens", {}), dict)
+        else activity.get("component_name") or activity.get("display_name")
     )
-    if point.activity_type == "process" or point.source_class == "process":
-        name = str(activity.get("name") or explicit_name or "Processus inconnu")
-        family = "process"
+    component_id = point.component_id or point.source_class or point.cell_id
+    family = point.source_class or "component"
+
+    if point.activity_type == "process" or family == "process":
+        process_name = str(activity.get("name") or explicit_name or "Processus")
+        pid = activity.get("pid")
+        label = f"{process_name} · PID {pid}" if pid is not None else process_name
     elif point.activity_type.startswith("hardware."):
         resource_kind = point.activity_type.removeprefix("hardware.")
-        name = str(explicit_name or f"Ressource {resource_kind}")
-        family = "hardware"
+        label = str(explicit_name or _humanize(resource_kind))
+        if not explicit_name:
+            label = _humanize(resource_kind)
     else:
-        name = str(explicit_name or activity.get("name") or activity.get("model") or "")
-        if not name:
-            name = _humanize(point.component_id or point.source_class or point.cell_id)
-        family = point.source_class or "component"
+        label = str(explicit_name or activity.get("name") or activity.get("model") or "")
+        if not label:
+            label = _humanize(component_id)
 
-    explicit_zone = (
-        lens.get("zone_id")
-        or activity.get("zone_id")
-        or provenance_lens.get("zone_id")
-    )
-    if explicit_zone:
-        zone_id = str(explicit_zone).strip().lower()
-        zone_label = str(
-            lens.get("zone_label")
-            or activity.get("zone_label")
-            or provenance_lens.get("zone_label")
-            or _humanize(zone_id)
-        )
-    elif family in {"hardware", "process"}:
-        zone_id, zone_label = "host-infrastructure", "Infrastructure hôte"
-    else:
-        zone_id, zone_label = "unclassified", "Composants non classés"
-
-    component_name = _humanize(name) if name == (point.component_id or "") else name.strip()
-    if not component_name:
-        component_name = "Composant sans nom"
-    return zone_id, zone_label, component_name, family, explicit_name is not None and bool(str(explicit_name).strip())
-
-
-def _group_key(
-    point: CellRenderPoint,
-    component_identities: dict[str, tuple[str, str, str, str, str]],
-) -> tuple[str, str, str, str, str]:
-    zone_id, zone_label, name, family, _ = _identity(point)
-    if point.source_class == "process" or point.activity_type == "process":
-        binding = str(point.provenance.get("component_binding", "")).strip()
-        if binding:
-            target_zone, target_label, target_name, target_family, _ = component_identities.get(
-                binding, (zone_id, zone_label, binding.removeprefix("component:"), "component", False)
-            )
-            return (
-                f"{target_zone}:component@{binding}",
-                target_name if binding in component_identities else binding.removeprefix("component:"),
-                target_family,
-                target_zone,
-                target_label,
-            )
-        host = point.host_ref or str(point.provenance.get("host_ref", "")) or "host:unknown"
-        process_name = name.lower().replace(" ", "-")[:24] or "processus"
-        return (
-            f"{zone_id}:process-family@{host}:{process_name}",
-            f"{name} · {host.removeprefix('host:')}",
-            "process",
-            zone_id,
-            zone_label,
-        )
-    if family == "hardware":
-        host = point.host_ref or str(point.provenance.get("host_ref", "")) or point.component_id
-        return (
-            f"{zone_id}:hardware@{host}",
-            f"{name} · {host.removeprefix('host:')}",
-            "hardware",
-            zone_id,
-            zone_label,
-        )
-    component = point.component_id or point.source_class or "component:unknown"
-    return (f"{zone_id}:component@{component}", name, family, zone_id, zone_label)
+    label = label.strip() or _humanize(component_id)
+    # A component is its own zone. No architectural zone taxonomy is used.
+    return component_id, label, family
 
 
 def _unit_hash(value: str) -> tuple[float, float]:
@@ -135,64 +76,74 @@ def _unit_hash(value: str) -> tuple[float, float]:
 def cluster_cell_points(
     points: Iterable[CellRenderPoint],
 ) -> tuple[tuple[CellRenderPoint, ...], tuple[CellCluster, ...]]:
-    """Arrange cells around stable component anchors and retain declared zones."""
+    """Place one zone per component and all of its cells inside that zone.
+
+    Explicit process-to-component bindings are the only exception: those
+    process cells join the referenced component zone. Unbound processes and
+    hardware resources retain their own component identities.
+    """
     materialized = tuple(points)
-    component_identities = {
+    identities = {
         point.component_id: _identity(point)
         for point in materialized
-        if point.component_id and point.activity_type != "process"
+        if point.component_id
     }
     buckets: dict[str, list[CellRenderPoint]] = {}
-    metadata: dict[str, tuple[str, str, str, str]] = {}
+    metadata: dict[str, tuple[str, str]] = {}
+
     for point in materialized:
-        key, label, family, zone_id, zone_label = _group_key(point, component_identities)
+        component_id, label, family = _identity(point)
+        binding = str(point.provenance.get("component_binding", "")).strip()
+        if (
+            binding
+            and (point.activity_type == "process" or point.source_class == "process")
+            and binding in identities
+        ):
+            component_id, label, family = identities[binding]
+        key = component_id
         buckets.setdefault(key, []).append(point)
-        metadata[key] = (label, family, zone_id, zone_label)
+        metadata[key] = (label, family)
 
     placed: list[CellRenderPoint] = []
     clusters: list[CellCluster] = []
-    for key in sorted(buckets):
-        label, family, zone_id, zone_label = metadata[key]
-        zone_angle, zone_radial = _unit_hash(zone_id)
-        zone_distance = 7.0 + zone_radial * 2.0
-        zone_x = math.cos(zone_angle) * zone_distance
-        zone_y = math.sin(zone_angle) * zone_distance
-        local_angle, local_radial = _unit_hash(key)
-        local_distance = 0.8 + local_radial * 1.8
-        center_x = zone_x + math.cos(local_angle) * local_distance
-        center_y = zone_y + math.sin(local_angle) * local_distance
-        members = sorted(buckets[key], key=lambda item: item.cell_id)
-        radius = min(0.52, max(0.16, 0.075 * math.sqrt(len(members))))
+    for component_id in sorted(buckets):
+        label, family = metadata[component_id]
+        angle, radial = _unit_hash(component_id)
+        distance = 7.0 + radial * 2.0
+        center_x = math.cos(angle) * distance
+        center_y = math.sin(angle) * distance
+        members = sorted(buckets[component_id], key=lambda item: item.cell_id)
+        radius = min(0.82, max(0.22, 0.12 * math.sqrt(len(members))))
         positioned: list[CellRenderPoint] = []
         for point in members:
-            local_angle, local_radius = _unit_hash(point.cell_id)
-            spread = radius * local_radius
+            cell_angle, cell_radius = _unit_hash(point.cell_id)
+            spread = radius * cell_radius
             moved = replace(
                 point,
-                x=round(center_x + math.cos(local_angle) * spread, 6),
-                y=round(center_y + math.sin(local_angle) * spread, 6),
+                x=round(center_x + math.cos(cell_angle) * spread, 6),
+                y=round(center_y + math.sin(cell_angle) * spread, 6),
             )
             positioned.append(moved)
             placed.append(moved)
-        statuses = Counter(
-            point.status for point in members
-            if point.status in {"degraded", "stale", "late", "failed", "error"}
+
+        degraded = Counter(
+            point.lifecycle_state for point in members
+            if point.lifecycle_state in {"failed", "cancelled", "dropped"}
+            or point.status in {"degraded", "stale", "late", "failed", "error"}
         )
         activities = tuple(sorted({point.activity_type for point in members if point.activity_type}))
-        clusters.append(
-            CellCluster(
-                key=key,
-                label=label,
-                family=family,
-                zone_id=zone_id,
-                zone_label=zone_label,
-                center_x=center_x,
-                center_y=center_y,
-                radius=radius,
-                cell_count=len(members),
-                degraded_count=sum(statuses.values()),
-                activity_types=activities,
-                points=tuple(positioned),
-            )
-        )
+        clusters.append(CellCluster(
+            key=component_id,
+            label=label,
+            family=family,
+            zone_id=component_id,
+            zone_label=label,
+            center_x=center_x,
+            center_y=center_y,
+            radius=radius,
+            cell_count=len(members),
+            degraded_count=sum(degraded.values()),
+            activity_types=activities,
+            points=tuple(positioned),
+        ))
     return tuple(placed), tuple(clusters)
