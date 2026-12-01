@@ -37,12 +37,13 @@ def _humanize(value: str) -> str:
 
 def _identity(point: CellRenderPoint) -> tuple[str, str, str]:
     activity = point.activity
+    lens = activity.get("cell_lens", {})
+    if not isinstance(lens, dict):
+        lens = {}
     explicit_name = (
         activity.get("component_name")
         or activity.get("display_name")
-        or activity.get("cell_lens", {}).get("component_name")
-        if isinstance(activity.get("cell_lens", {}), dict)
-        else activity.get("component_name") or activity.get("display_name")
+        or lens.get("component_name")
     )
     component_id = point.component_id or point.source_class or point.cell_id
     family = point.source_class or "component"
