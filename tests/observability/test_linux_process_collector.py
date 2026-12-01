@@ -53,6 +53,8 @@ def test_process_collector_uses_stable_pid_starttime_identity_and_read_only_metr
 def test_process_component_binding_requires_exact_process_reference(tmp_path: Path) -> None:
     (tmp_path / "sys/kernel").mkdir(parents=True)
     (tmp_path / "sys/kernel/hostname").write_text("bareaux\n", encoding="utf-8")
+    (tmp_path / "sys/kernel/random").mkdir()
+    (tmp_path / "sys/kernel/random/boot_id").write_text("boot-123\n", encoding="ascii")
     _write_process(tmp_path, user_ticks=100)
     process_ref = "process:bareaux:boot-123:123:9000"
     collector = LinuxProcessCollector(
