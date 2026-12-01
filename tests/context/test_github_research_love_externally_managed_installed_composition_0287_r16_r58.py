@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import asyncio
+import json
 from pathlib import Path
 
 from context.github_research_love_externally_managed_installed_composition_0287 import (
@@ -15,6 +17,8 @@ from context.love_installed_runtime_factory_0287 import (
     INSTALLED_RUNTIME_FACTORY_SCHEMA,
     InstalledRuntimeFactorySettings,
 )
+from contracts.cell import CellState
+from contracts.event import Event, EventType
 from kernel.event_bus import EventBus
 
 
@@ -170,6 +174,57 @@ def test_composition_builds_one_service_with_ten_handlers() -> None:
         "evidence:installed-runtime",
         "evidence:externally-managed-components",
     )
+
+
+def test_composition_bridge_observes_cellular_messages_on_the_scheduler_bus(tmp_path: Path) -> None:
+    components = _components()
+    root = tmp_path / "installed"
+    bundle = compose_github_research_love_externally_managed_service(
+        settings=_settings(),
+        components=components,
+        service_settings=OpenRcSchedulerServiceSettings(
+            scheduler_ref="scheduler:main"
+        ),
+        clock=lambda: "2026-11-30T12:00:00Z",
+        environment={"AUTODOC_ROOT": str(root)},
+    )
+    bridge = bundle.service.observers[0]
+
+    async def scenario() -> None:
+        await bridge.start()
+        state = CellState(
+            cell_id="cell:openvino:installed",
+            component_id="component:openvino",
+            activity_type="embedding",
+            observed_at="2026-11-30T12:00:00Z",
+            activity={"model": "multilingual-e5-small"},
+            load={"active_jobs": 1, "queue_depth": 0},
+            capabilities=("embedding.e5.384",),
+        )
+        await components.scheduler.event_bus.publish(
+            Event(
+                EventType.CELL_MESSAGE,
+                source="component:openvino",
+                dest="broadcast",
+                payload=state.to_json_dict(),
+            )
+        )
+        await bridge.flush()
+        await bridge.stop()
+
+    asyncio.run(scenario())
+
+    cells = root / ".var" / "state" / "cell-lens" / "cells.jsonl"
+    transport = cells.with_name("cell-transport.jsonl")
+    cell_record = json.loads(cells.read_text(encoding="utf-8").splitlines()[0])
+    transport_record = json.loads(transport.read_text(encoding="utf-8").splitlines()[0])
+    assert cell_record["schema"] == "missipy.cell_state.v1"
+    assert cell_record["component_id"] == "component:openvino"
+    assert transport_record["source"] == "component:openvino"
+    assert transport_record["destination"] == "broadcast"
+    assert bridge.stats.written_count == 1
+    assert bridge.stats.transport_written_count == 1
+    assert bridge.stats.errors == ()
 
 
 def test_tool_bounded_configuration_is_rejected() -> None:
