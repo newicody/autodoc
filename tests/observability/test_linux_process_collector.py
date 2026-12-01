@@ -39,7 +39,7 @@ def test_process_collector_uses_stable_pid_starttime_identity_and_read_only_metr
     second = collector.collect()[0]
 
     assert first.cell_id == second.cell_id == "cell:process:bareaux:boot-123:123:9000"
-    assert first.component_id == "process:bareaux:boot-123:123:9000"
+    assert first.component_id == "component:linux-process-collector:bareaux"
     assert first.activity["name"] == "worker process"
     assert second.load["cpu.utilization"] is not None
     assert second.load["memory.rss_bytes"] == 4 * 1024 * 1024
@@ -92,7 +92,7 @@ def test_process_collector_filters_to_explicit_scheduler_pid_allowlist(tmp_path:
     states = collector.collect()
 
     assert len(states) == 1
-    assert states[0].component_id == "process:bareaux:boot-123:123:9000"
+    assert states[0].component_id == "component:linux-process-collector:bareaux"
     assert {item["target"] for item in states[0].interactions if item["kind"] == "virtual-process-component-binding"} == {
         "component:registered-a", "component:registered-b"
     }
