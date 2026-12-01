@@ -101,7 +101,7 @@ class LinuxProcessCollector:
             states.append(
                 CellState(
                     cell_id=f"cell:{process_ref}",
-                    component_id=self.COMPONENT_ID,
+                    component_id=process_ref,
                     activity_type="process",
                     observed_at=observed_at,
                     activity={
@@ -134,7 +134,7 @@ class LinuxProcessCollector:
             await event_bus.publish(
                 Event(
                     type=EventType.CELL_MESSAGE,
-                    source=self.COMPONENT_ID,
+                    source=state.component_id,
                     dest="*",
                     payload=state,
                 )
