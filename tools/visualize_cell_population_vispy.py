@@ -149,6 +149,8 @@ def _transport_geometry(
 
 def _relationship_geometry(
     points: tuple[CellRenderPoint, ...],
+    *,
+    virtual_only: bool = False,
 ) -> list[tuple[float, float]]:
     """Draw only explicit observed references between visible cells."""
     positions: dict[str, tuple[float, float]] = {}
@@ -174,6 +176,9 @@ def _relationship_geometry(
         if source is None:
             continue
         for interaction in point.interactions:
+            is_virtual = interaction.get("kind") == "virtual-process-component-binding"
+            if virtual_only != is_virtual:
+                continue
             target_ref = interaction.get("target")
             if not isinstance(target_ref, str) or target_ref not in positions:
                 continue
@@ -302,6 +307,20 @@ def run_vispy_viewer(
         connect="segments",
         color=(1.0, 0.65, 0.20, 0.42),
         width=1.4,
+        parent=view.scene,
+    )
+    virtual_links = scene.visuals.Line(
+        pos=_empty_line,
+        connect="segments",
+        color=(0.78, 0.38, 1.0, 0.88),
+        width=2.2,
+        parent=view.scene,
+    )
+    git_links = scene.visuals.Line(
+        pos=_empty_line,
+        connect="segments",
+        color=(1.0, 0.25, 0.68, 0.92),
+        width=2.6,
         parent=view.scene,
     )
     cluster_rings = scene.visuals.Line(
@@ -454,7 +473,7 @@ def run_vispy_viewer(
         status.text = (
             f"MISSIPY  /  CELL LENS     {len(points)} cellules   "
             f"{len(clusters)} groupes   {len(transport_events)} transports\n"
-            f"{process_count} processus  ·  {degraded_count} états à vérifier  ·  "
+            f"{process_count} processus  ·  {len(git_events)} étapes Git  ·  {degraded_count} états à vérifier  ·  "
             + ("EN ATTENTE" if not points else "OBSERVATION EN DIRECT")
         )
         positions = [(point.x, point.y) for point in points]
@@ -545,6 +564,16 @@ def run_vispy_viewer(
         line_positions = np.asarray(segments, dtype=np.float32) if segments else np.empty((0, 2), dtype=np.float32)
         _set_line_geometry(links, line_positions)
         relation_positions = _relationship_geometry(points)
+        virtual_positions = _relationship_geometry(points, virtual_only=True)
+        git_events = tuple(
+            message for message in visible_transport_events
+            if message.observation_kind == "git_exchange" and message.stage
+        )
+        git_segments, _ = _transport_geometry(git_events, points)
+        git_array = np.asarray(git_segments, dtype=np.float32) if git_segments else np.empty((0, 2), dtype=np.float32)
+        _set_line_geometry(git_links, git_array)
+        virtual_array = np.asarray(virtual_positions, dtype=np.float32) if virtual_positions else np.empty((0, 2), dtype=np.float32)
+        _set_line_geometry(virtual_links, virtual_array)
         relation_array = np.asarray(relation_positions, dtype=np.float32) if relation_positions else np.empty((0, 2), dtype=np.float32)
         _set_line_geometry(relations, relation_array)
 
