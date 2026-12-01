@@ -45,6 +45,7 @@ class LinuxProcessCollector:
         self._previous: dict[str, tuple[int, int]] = {}
         self._ticks_per_second = int(os.sysconf("SC_CLK_TCK"))
         self._host_ref = self._host_reference()
+        self._boot_id = self._boot_identity()
 
     @staticmethod
     def _utc_now() -> str:
@@ -59,6 +60,16 @@ class LinuxProcessCollector:
             hostname = socket.gethostname() or "unknown-host"
         slug = re.sub(r"[^a-zA-Z0-9_.-]+", "-", hostname).strip("-.").lower()
         return f"host:{slug or 'unknown'}"
+
+    def _boot_identity(self) -> str:
+        try:
+            value = (self.proc_root / "sys/kernel/random/boot_id").read_text(
+                encoding="ascii"
+            ).strip()
+        except OSError:
+            value = "unknown"
+        slug = re.sub(r"[^a-zA-Z0-9_.-]+", "-", value).strip("-.")
+        return slug or "unknown"
 
     def collect(self) -> tuple[CellState, ...]:
         observed_at = self._clock()
@@ -76,7 +87,10 @@ class LinuxProcessCollector:
                 continue
             pid = parsed["pid"]
             start_ticks = parsed["start_ticks"]
-            process_ref = f"process:{self._host_ref.removeprefix('host:')}:{pid}:{start_ticks}"
+            process_ref = (
+                f"process:{self._host_ref.removeprefix('host:')}:"
+                f"{self._boot_id}:{pid}:{start_ticks}"
+            )
             cpu_ticks = parsed["cpu_ticks"]
             previous = self._previous.get(process_ref)
             cpu_percent = None
