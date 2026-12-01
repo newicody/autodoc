@@ -5,8 +5,8 @@ MODULE = ROOT / "src/context/github_research_love_openrc_scheduler_service_0287.
 TOOL = ROOT / "tools/run_github_research_love_openrc_scheduler_0287.py"
 OPENRC = ROOT / "templates/openrc/autodoc-github-research-scheduler"
 CONF = ROOT / "templates/openrc/conf.d/autodoc-github-research-scheduler"
-ARCHITECTURE = ROOT / "doc/architecture/GITHUB_RESEARCH_LOVE_OPENRC_SCHEDULER_SERVICE_0287_R16_R57.md"
-RULE = ROOT / "doc/code-rules/0287_r16_r57_openrc_scheduler_service_rule.md"
+ARCHITECTURE = ROOT / "doc/history/architecture/GITHUB_RESEARCH_LOVE_OPENRC_SCHEDULER_SERVICE_0287_R16_R57.md"
+RULE = ROOT / "doc/history/code-rules/0287_r16_r57_openrc_scheduler_service_rule.md"
 
 
 def test_r16_r57_locks_openrc_process_and_single_scheduler_boundaries() -> None:
