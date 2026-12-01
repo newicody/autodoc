@@ -318,23 +318,27 @@ class GitHubResearchLoveExternallyManagedRuntime:
     component_state_provider: object | None = None
     passive_observers: tuple[RuntimePassiveObserver, ...] = ()
     observer_errors: list[str] = field(default_factory=list, init=False)
+    _started_observers: list[RuntimePassiveObserver] = field(default_factory=list, init=False, repr=False)
 
     async def start(self) -> None:
         """Start optional observation consumers as part of application runtime startup."""
         self.observer_errors.clear()
+        self._started_observers.clear()
         for observer in self.passive_observers:
             try:
                 await observer.start()
+                self._started_observers.append(observer)
             except Exception as exc:
                 self.observer_errors.append(f"start:{type(exc).__name__}: {exc}")
 
     async def stop(self) -> None:
         """Stop runtime-owned observers after the Scheduler has stopped."""
-        for observer in reversed(self.passive_observers):
+        for observer in reversed(self._started_observers):
             try:
                 await observer.stop()
             except Exception as exc:
                 self.observer_errors.append(f"stop:{type(exc).__name__}: {exc}")
+        self._started_observers.clear()
 
     def __post_init__(self) -> None:
         if not self.scheduler_ref.startswith("scheduler:"):
