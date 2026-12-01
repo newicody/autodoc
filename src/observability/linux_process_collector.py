@@ -1,0 +1,177 @@
+from __future__ import annotations
+
+import os
+from datetime import datetime, timezone
+from pathlib import Path
+import re
+import time
+from collections.abc import Mapping
+
+from contracts.cell import CellState
+from contracts.event import Event, EventType
+
+
+class LinuxProcessCollector:
+    """One-shot, read-only /proc process observation; never controls processes.
+
+    Component bindings are optional and must be supplied explicitly by the
+    runtime using stable process references. PID/name similarity is never used
+    to infer an application component.
+    """
+
+    COMPONENT_ID = "linux-process-collector"
+
+    def __init__(
+        self,
+        proc_root: Path = Path("/proc"),
+        *,
+        component_bindings: Mapping[str, str] | None = None,
+        clock=None,
+        monotonic_ns=None,
+    ) -> None:
+        self.proc_root = Path(proc_root)
+        self.component_bindings = dict(component_bindings or {})
+        self._clock = clock or self._utc_now
+        self._monotonic_ns = monotonic_ns or time.monotonic_ns
+        self._previous: dict[str, tuple[int, int]] = {}
+        self._ticks_per_second = int(os.sysconf("SC_CLK_TCK"))
+        self._host_ref = self._host_reference()
+
+    @staticmethod
+    def _utc_now() -> str:
+        return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+
+    def _host_reference(self) -> str:
+        try:
+            hostname = (self.proc_root / "sys/kernel/hostname").read_text(
+                encoding="utf-8"
+            ).strip()
+        except OSError:
+            hostname = "unknown-host"
+        slug = re.sub(r"[^a-zA-Z0-9_.-]+", "-", hostname).strip("-.").lower()
+        return f"host:{slug or 'unknown'}"
+
+    def collect(self) -> tuple[CellState, ...]:
+        observed_at = self._clock()
+        now_ns = self._monotonic_ns()
+        states: list[CellState] = []
+        current: dict[str, tuple[int, int]] = {}
+
+        for entry in self.proc_root.iterdir():
+            if not entry.name.isdigit() or not entry.is_dir():
+                continue
+            try:
+                parsed = self._read_process(entry)
+            except (OSError, ValueError, IndexError):
+                # Processes can exit or become inaccessible while /proc is read.
+                continue
+            pid = parsed["pid"]
+            start_ticks = parsed["start_ticks"]
+            process_ref = f"process:{self._host_ref.removeprefix('host:')}:{pid}:{start_ticks}"
+            cpu_ticks = parsed["cpu_ticks"]
+            previous = self._previous.get(process_ref)
+            cpu_percent = None
+            if previous is not None:
+                previous_ticks, previous_ns = previous
+                elapsed_ns = now_ns - previous_ns
+                delta_ticks = cpu_ticks - previous_ticks
+                if elapsed_ns > 0 and delta_ticks >= 0:
+                    cpu_percent = round(
+                        delta_ticks * 100.0 * 1_000_000_000
+                        / (self._ticks_per_second * elapsed_ns),
+                        3,
+                    )
+            current[process_ref] = (cpu_ticks, now_ns)
+
+            load = {
+                "cpu.utilization": cpu_percent,
+                "memory.rss_bytes": parsed["rss_bytes"],
+                "memory.vms_bytes": parsed["vms_bytes"],
+                "thread_count": parsed["thread_count"],
+            }
+            binding = self.component_bindings.get(process_ref)
+            interactions = [
+                {"kind": "host-resource-association", "target": "resource:host-cpu"},
+                {"kind": "host-resource-association", "target": "resource:host-memory"},
+            ]
+            if binding:
+                interactions.append(
+                    {"kind": "explicit-component-process-binding", "target": binding}
+                )
+            states.append(
+                CellState(
+                    cell_id=f"cell:{process_ref}",
+                    component_id=self.COMPONENT_ID,
+                    activity_type="process",
+                    observed_at=observed_at,
+                    activity={
+                        "name": parsed["name"],
+                        "pid": pid,
+                        "parent_pid": parsed["parent_pid"],
+                        "start_ticks": start_ticks,
+                    },
+                    load=load,
+                    capabilities=("process.observation",),
+                    interactions=tuple(interactions),
+                    freshness={"status": "fresh", "observed_at": observed_at},
+                    provenance={
+                        "host_ref": self._host_ref,
+                        "process_ref": process_ref,
+                        "component_binding": binding,
+                        "binding_is_explicit": bool(binding),
+                        "cpu_ticks_per_second": self._ticks_per_second,
+                    },
+                    source_class="process",
+                )
+            )
+
+        self._previous = current
+        return tuple(states)
+
+    async def publish_cell_states(self, event_bus: object) -> int:
+        states = self.collect()
+        for state in states:
+            await event_bus.publish(
+                Event(
+                    type=EventType.CELL_MESSAGE,
+                    source=self.COMPONENT_ID,
+                    dest="*",
+                    payload=state,
+                )
+            )
+        return len(states)
+
+    def _read_process(self, entry: Path) -> dict[str, int | str]:
+        raw = (entry / "stat").read_text(encoding="utf-8")
+        closing = raw.rfind(")")
+        if closing < 0:
+            raise ValueError("malformed proc stat command field")
+        name = raw[raw.find("(") + 1 : closing]
+        fields = raw[closing + 2 :].split()
+        if len(fields) < 20:
+            raise ValueError("short proc stat record")
+        pid = int(entry.name)
+        parent_pid = int(fields[1])
+        user_ticks = int(fields[11])
+        system_ticks = int(fields[12])
+        thread_count = int(fields[17])
+        start_ticks = int(fields[19])
+        status = (entry / "status").read_text(encoding="ascii", errors="replace")
+        memory: dict[str, int] = {}
+        for line in status.splitlines():
+            key, separator, value = line.partition(":")
+            if not separator:
+                continue
+            fields_value = value.split()
+            if key in {"VmRSS", "VmSize"} and fields_value:
+                memory[key] = int(fields_value[0]) * 1024
+        return {
+            "pid": pid,
+            "name": name,
+            "parent_pid": parent_pid,
+            "cpu_ticks": user_ticks + system_ticks,
+            "start_ticks": start_ticks,
+            "thread_count": thread_count,
+            "rss_bytes": memory.get("VmRSS"),
+            "vms_bytes": memory.get("VmSize"),
+        }
