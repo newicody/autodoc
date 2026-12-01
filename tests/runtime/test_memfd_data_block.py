@@ -65,10 +65,12 @@ def test_memfd_attach_rejects_mismatched_size_and_unsealed_file() -> None:
             MemfdDataBlock.from_fd(block.fd, mismatched)
 
     fd, path = tempfile.mkstemp()
+    reference = _block()
     try:
         with pytest.raises(MemfdDataBlockError, match="sealable memfd"):
-            MemfdDataBlock.from_fd(fd, _block().handle)
+            MemfdDataBlock.from_fd(fd, reference.handle)
     finally:
+        reference.close()
         os.close(fd)
         os.unlink(path)
 
