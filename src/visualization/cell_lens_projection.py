@@ -31,6 +31,7 @@ class CellRenderPoint:
     cost: float | None
     schema: str = CELL_LENS_PROJECTION_SCHEMA
     component_id: str = ""
+    task_id: str = ""
     activity_type: str = ""
     load: Mapping[str, object] = field(default_factory=dict)
     interactions: tuple[Mapping[str, object], ...] = ()
@@ -42,6 +43,7 @@ class CellRenderPoint:
             "age": self.age,
             "cell_id": self.cell_id,
             "component_id": self.component_id,
+            "task_id": self.task_id,
             "cost": self.cost,
             "health_score": self.health_score,
             "interactions": [dict(item) for item in self.interactions],
@@ -98,6 +100,7 @@ def project_cell_snapshot(
             age=age,
             cost=None,
             component_id=snapshot.component_id,
+            task_id=snapshot.task_id,
             activity_type=snapshot.activity_type,
             load=dict(snapshot.load),
             interactions=tuple(dict(item) for item in snapshot.interactions),
@@ -124,6 +127,7 @@ def project_cell_snapshot(
         age=snapshot.age,
         cost=snapshot.cost,
         component_id=snapshot.source_component_id,
+        task_id=snapshot.source_task_id,
         activity_type=snapshot.activity_type,
         load=dict(snapshot.load),
         interactions=tuple(dict(item) for item in snapshot.interactions),
