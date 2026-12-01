@@ -1,0 +1,70 @@
+#!/sbin/openrc-run
+# Autodoc / MissiPy — OpenRC service.
+# OpenRC runs this script as root; the application is always dropped to eric.
+
+description="Autodoc / MissiPy autonomous Scheduler"
+name="autodoc"
+command="${AUTODOC_PYTHON:-/home/eric/python/bin/python}"
+command_args=""
+pidfile="${AUTODOC_RUN_DIR:-/run/autodoc}/autodoc.pid"
+
+: "${AUTODOC_USER:=eric}"
+: "${AUTODOC_GROUP:=eric}"
+: "${AUTODOC_HOME:=/home/eric}"
+: "${AUTODOC_ROOT:=/home/eric/projet/git/autodoc}"
+: "${AUTODOC_PYTHON:=/home/eric/python/bin/python}"
+: "${AUTODOC_GH_CONFIG_DIR:=/home/eric/.config/gh}"
+: "${AUTODOC_RUN_DIR:=/run/autodoc}"
+: "${AUTODOC_STATE_DIR:=${AUTODOC_ROOT}/.var/state}"
+
+depend() {
+    need net
+    use postgresql
+}
+
+start_pre() {
+    checkpath --directory --owner "${AUTODOC_USER}:${AUTODOC_GROUP}" --mode 0750 "${AUTODOC_RUN_DIR}"
+    checkpath --directory --owner "${AUTODOC_USER}:${AUTODOC_GROUP}" --mode 0750 "${AUTODOC_STATE_DIR}"
+    checkpath --directory --owner "${AUTODOC_USER}:${AUTODOC_GROUP}" --mode 0750 "${AUTODOC_STATE_DIR}/cell-lens"
+
+    if [ ! -x "${AUTODOC_PYTHON}" ]; then
+        eerror "Python executable not found or not executable: ${AUTODOC_PYTHON}"
+        return 1
+    fi
+    if [ ! -d "${AUTODOC_ROOT}" ]; then
+        eerror "Autodoc checkout not found: ${AUTODOC_ROOT}"
+        return 1
+    fi
+    if [ ! -d "${AUTODOC_GH_CONFIG_DIR}" ]; then
+        ewarn "GitHub CLI config directory not found: ${AUTODOC_GH_CONFIG_DIR}"
+        ewarn "Git exchange will remain unavailable until eric configures gh auth."
+    fi
+
+    export HOME="${AUTODOC_HOME}"
+    export USER="${AUTODOC_USER}"
+    export LOGNAME="${AUTODOC_USER}"
+    export PATH="/usr/local/bin:/usr/bin:/bin"
+    export AUTODOC_ROOT
+    export GH_CONFIG_DIR="${AUTODOC_GH_CONFIG_DIR}"
+    export AUTODOC_EXCHANGE_GIT_REPOSITORY="${AUTODOC_EXCHANGE_GIT_REPOSITORY:-newicody/projects}"
+    export AUTODOC_EXCHANGE_GIT_BRANCH="${AUTODOC_EXCHANGE_GIT_BRANCH:-master}"
+    export AUTODOC_EXCHANGE_SCAN_INTERVAL_SECONDS="${AUTODOC_EXCHANGE_SCAN_INTERVAL_SECONDS:-30}"
+}
+
+start() {
+    ebegin "Starting Autodoc / MissiPy as ${AUTODOC_USER}"
+    start-stop-daemon --start --background --make-pidfile --pidfile "${pidfile}" \
+        --chdir "${AUTODOC_ROOT}" \
+        --chuid "${AUTODOC_USER}:${AUTODOC_GROUP}" \
+        --exec "${AUTODOC_PYTHON}" -- \
+        "${AUTODOC_ROOT}/tools/run_autonomous_scheduler_openrc_0289.py"
+    eend $?
+}
+
+stop() {
+    ebegin "Stopping Autodoc / MissiPy"
+    start-stop-daemon --stop --pidfile "${pidfile}" --retry TERM/30/KILL/5
+    local result=$?
+    [ "$result" -eq 0 ] && rm -f "${pidfile}"
+    eend "$result"
+}
