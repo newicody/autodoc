@@ -130,6 +130,11 @@ class LinuxProcessCollector:
                     observed_at=observed_at,
                     activity={
                         "name": parsed["name"],
+                        "cell_lens": {
+                            "component_name": "Collecteur de processus Linux",
+                            "zone_id": "host-observation",
+                            "zone_label": "Infrastructure et observation hôte",
+                        },
                         "pid": pid,
                         "parent_pid": parsed["parent_pid"],
                         "start_ticks": start_ticks,
