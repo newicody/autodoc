@@ -80,27 +80,36 @@ def _correlated_state_updates(
     events: tuple[CellTransportEvent, ...],
     points: tuple[CellRenderPoint, ...],
 ) -> tuple[CellRenderPoint, ...]:
-    """Return only exact task-correlation matches observed after publication."""
-    matched: dict[str, CellRenderPoint] = {}
+    """Return exact task-correlation matches observed after publication."""
+    from datetime import timezone
+
+    sent_by_target: dict[tuple[str, str], datetime] = {}
+    for event in events:
+        if not event.correlation_id:
+            continue
+        try:
+            sent_at = datetime.fromisoformat(event.observed_at.replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        key = (event.correlation_id, event.destination)
+        previous = sent_by_target.get(key)
+        if previous is None or sent_at > previous:
+            sent_by_target[key] = sent_at
+
+    matched: list[CellRenderPoint] = []
     for point in points:
         if not point.task_id or not point.component_id or not point.observed_at:
             continue
-        for event in events:
-            if (
-                event.correlation_id != point.task_id
-                or event.destination != point.component_id
-            ):
-                continue
-            try:
-                sent_at = datetime.fromisoformat(event.observed_at.replace("Z", "+00:00"))
-                state_at = datetime.fromisoformat(point.observed_at.replace("Z", "+00:00"))
-            except ValueError:
-                continue
-            if state_at > sent_at:
-                matched[point.cell_id] = point
-                break
-    return tuple(matched.values())
-
+        sent_at = sent_by_target.get((point.task_id, point.component_id))
+        if sent_at is None:
+            continue
+        try:
+            state_at = datetime.fromisoformat(point.observed_at.replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        if state_at.tzinfo is not None and sent_at.tzinfo is not None and state_at > sent_at:
+            matched.append(point)
+    return tuple(matched)
 
 def run_vispy_viewer(
     journal: Path,
