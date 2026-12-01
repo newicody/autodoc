@@ -617,7 +617,7 @@ def run_vispy_viewer(
                 cluster_labels.pop(key).parent = None
 
         visible_transport_events = tuple(transport_events[-300:])
-        endpoint_positions = _transport_component_positions(visible_transport_events, points)
+        endpoint_positions = _transport_component_positions(tuple(visible_transport_events) + git_events, points)
         known_components = {point.component_id for point in points if point.component_id}
         for component_id, position in endpoint_positions.items():
             if component_id in known_components:
