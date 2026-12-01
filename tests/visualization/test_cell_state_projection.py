@@ -111,6 +111,6 @@ def test_process_and_hardware_cells_keep_separate_physical_load_semantics() -> N
     assert process_point.process_ref == "process:bareaux:boot-123:123:9000"
     assert process_point.host_ref == hardware_point.host_ref == "host:bareaux"
     assert process_point.size > 6.0
-    assert hardware_point.resource_ref == "resource:host-cpu"
+    assert hardware_point.resource_ref == "resource:bareaux:cpu"
     assert hardware_point.status == "fresh"
     assert hardware_point.size > 6.0
