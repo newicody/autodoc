@@ -29,6 +29,7 @@ class CellTransportEvent:
     issue_number: int | None = None
     cycle_ordinal: int | None = None
     artifact_ref: str = ""
+    component_refs: tuple[str, ...] = ()
     schema: str = CELL_TRANSPORT_EVENT_SCHEMA
 
     def __post_init__(self) -> None:
@@ -65,6 +66,10 @@ class CellTransportEvent:
             or self.data_bytes < 0
         ):
             raise ValueError("data_bytes must be an integer >= 0 when present")
+        if any(not isinstance(ref, str) or not ref.startswith("component:") for ref in self.component_refs):
+            raise ValueError("component_refs must contain typed component references")
+        if len(set(self.component_refs)) != len(self.component_refs):
+            raise ValueError("component_refs must be unique")
 
     def to_json_dict(self) -> dict[str, Any]:
         return {
@@ -82,6 +87,7 @@ class CellTransportEvent:
             "issue_number": self.issue_number,
             "cycle_ordinal": self.cycle_ordinal,
             "artifact_ref": self.artifact_ref,
+            "component_refs": list(self.component_refs),
             "schema": self.schema,
             "source": self.source,
             "timestamp_ns": self.timestamp_ns,
@@ -106,6 +112,7 @@ class CellTransportEvent:
             issue_number=(None if value.get("issue_number") is None else int(value["issue_number"])),
             cycle_ordinal=(None if value.get("cycle_ordinal") is None else int(value["cycle_ordinal"])),
             artifact_ref=str(value.get("artifact_ref", "")),
+            component_refs=tuple(str(item) for item in value.get("component_refs", ())),
             data_handle_ids=tuple(str(item) for item in value.get("data_handle_ids", ())),
             data_handle_count=int(value.get("data_handle_count", 0)),
             data_bytes=(
