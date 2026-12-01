@@ -196,7 +196,14 @@ class EventBus:
         result: dict[str, tuple[MemfdDataBlock, ...]] = {}
         try:
             for recipient in recipients:
-                result[recipient] = tuple(block.duplicate() for block in supplied)
+                duplicated: list[MemfdDataBlock] = []
+                try:
+                    for block in supplied:
+                        duplicated.append(block.duplicate())
+                except Exception:
+                    self._close_blocks(tuple(duplicated))
+                    raise
+                result[recipient] = tuple(duplicated)
         except Exception:
             for blocks in result.values():
                 self._close_blocks(blocks)
