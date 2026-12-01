@@ -263,9 +263,17 @@ def compose_github_research_love_externally_managed_service(
         clock=runtime_clock,
     )
     step_runner = components.step_runner_builder(
-        bootstrap=bootstrap,
-        information_sink=information_sink,
-        scheduler_ref=settings.scheduler_ref,
+        **_supported_keywords(
+            components.step_runner_builder,
+            {
+                "bootstrap": bootstrap,
+                "information_sink": information_sink,
+                "scheduler_ref": settings.scheduler_ref,
+                # The existing canonical bus is offered to providers that
+                # construct direct E5 adapters; no replacement bus is made.
+                "event_bus": getattr(components.scheduler, "event_bus", None),
+            },
+        )
     )
     _method(step_runner, "run_ready_task")
 
