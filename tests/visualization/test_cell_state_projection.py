@@ -101,7 +101,7 @@ def test_process_and_hardware_cells_keep_separate_physical_load_semantics() -> N
         activity={"metrics": [{"metric": "cpu.utilization", "value": 42.0, "unit": "percent"}]},
         load={"cpu.utilization": {"value": 42.0, "unit": "percent"}},
         freshness={"state": "fresh"},
-        provenance={"host_ref": "host:bareaux", "resource_ref": "resource:host-cpu"},
+        provenance={"host_ref": "host:bareaux", "resource_ref": "resource:bareaux:cpu"},
         source_class="hardware",
     )
 
