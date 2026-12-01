@@ -87,10 +87,15 @@ def _is_process_record(record: Any) -> bool:
 def load_initial_points(
     journal: Path, *, limit: int | None = None
 ) -> tuple[dict[str, Any], int]:
-    result = read_cell_snapshot_jsonl(journal, limit=limit)
-    latest = latest_snapshot_by_cell(
+    result = read_cell_snapshot_jsonl(journal)
+    visible_records = tuple(
         record for record in result.snapshots if not _is_process_record(record)
     )
+    if limit is not None:
+        if limit < 1:
+            raise ValueError("limit must be >= 1")
+        visible_records = visible_records[-limit:]
+    latest = latest_snapshot_by_cell(visible_records)
     return latest, journal.stat().st_size if journal.exists() else 0
 
 
