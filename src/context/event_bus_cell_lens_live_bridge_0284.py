@@ -184,7 +184,7 @@ class EventBusCellLensLiveBridge:
     async def start(self) -> None:
         if self._task is not None and not self._task.done():
             return
-        self._queue = self._event_bus.subscribe(EventType.CELL_MESSAGE)
+        self._queue = self._event_bus.subscribe(None)
         self._task = asyncio.create_task(
             self._consume(),
             name="missipy-eventbus-cell-lens-live-bridge",
@@ -199,7 +199,7 @@ class EventBusCellLensLiveBridge:
         if task is None:
             return
         if self._queue is not None:
-            self._event_bus.unsubscribe(self._queue, EventType.CELL_MESSAGE)
+            self._event_bus.unsubscribe(self._queue, None)
         await self.flush()
         task.cancel()
         with suppress(asyncio.CancelledError):
@@ -215,36 +215,41 @@ class EventBusCellLensLiveBridge:
             self._observed_count += 1
             try:
                 record = None
+                observed_at = self._clock()
+                handles = tuple(event.data_handles)
+                known_sizes = [handle.size_bytes for handle in handles]
+                data_bytes = (
+                    sum(known_sizes)
+                    if all(isinstance(size, int) and not isinstance(size, bool) for size in known_sizes)
+                    else None
+                )
+                # The Scheduler publishes operational events with their real
+                # source/destination. Subscribe to the complete EventBus stream
+                # so these dispatches are visible too, not only CELL_MESSAGE.
+                # Host/process snapshots remain cell publications, not traffic.
+                if not event.source.startswith(("process:", "resource:")):
+                    try:
+                        await asyncio.to_thread(
+                            self._transport_writer.append,
+                            CellTransportEvent(
+                                event_id=str(event.id),
+                                source=str(event.source),
+                                destination=str(event.dest),
+                                observed_at=observed_at,
+                                timestamp_ns=int(event.timestamp_ns),
+                                correlation_id=str(event.correlation_id or ""),
+                                event_type=event.type.name,
+                                data_handle_ids=tuple(handle.handle_id for handle in handles),
+                                data_handle_count=len(handles),
+                                data_bytes=data_bytes,
+                            ),
+                        )
+                        self._transport_written_count += 1
+                    except Exception as exc:
+                        self._dropped_count += 1
+                        self._errors.append(f"transport journal {type(exc).__name__}: {exc}")
+
                 if event.type is EventType.CELL_MESSAGE:
-                    observed_at = self._clock()
-                    handles = tuple(event.data_handles)
-                    known_sizes = [handle.size_bytes for handle in handles]
-                    data_bytes = (
-                        sum(known_sizes)
-                        if all(isinstance(size, int) and not isinstance(size, bool) for size in known_sizes)
-                        else None
-                    )
-                    transport = CellTransportEvent(
-                        event_id=str(event.id),
-                        source=str(event.source),
-                        destination=str(event.dest),
-                        observed_at=observed_at,
-                        timestamp_ns=int(event.timestamp_ns),
-                        correlation_id=str(event.correlation_id or ""),
-                        data_handle_ids=tuple(handle.handle_id for handle in handles),
-                        data_handle_count=len(handles),
-                        data_bytes=data_bytes,
-                    )
-                    # Host/process snapshots describe observed resources; they
-                    # are not inter-component traffic and would flood the
-                    # transport animation with one pulse per Linux process.
-                    if not event.source.startswith(("process:", "resource:")):
-                        try:
-                            await asyncio.to_thread(self._transport_writer.append, transport)
-                            self._transport_written_count += 1
-                        except Exception as exc:
-                            self._dropped_count += 1
-                            self._errors.append(f"transport journal {type(exc).__name__}: {exc}")
                     payload = event.payload
                     if isinstance(payload, CellState) or (
                         isinstance(payload, Mapping)
