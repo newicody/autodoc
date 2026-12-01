@@ -187,11 +187,7 @@ class Scheduler(SchedulerContract):
                 Event(
                     EventType.CELL_MESSAGE,
                     source=source,
-                    dest=(
-                        event_source
-                        if event_source and event_source not in {source, "*", "all", "broadcast"}
-                        else "*"
-                    ),
+                    dest="*",
                     payload=state,
                     correlation_id=str(correlation),
                 )
