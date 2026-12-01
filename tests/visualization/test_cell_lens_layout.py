@@ -85,3 +85,69 @@ def test_component_clusters_have_stable_positions() -> None:
         second_clusters[0].center_x,
         second_clusters[0].center_y,
     )
+
+
+
+def test_declared_zone_and_component_name_are_preserved() -> None:
+    point = _point(
+        "c1",
+        component_id="component:vector-index",
+        source_class="service",
+        activity_type="service",
+        activity={
+            "cell_lens": {
+                "component_name": "Index vectoriel",
+                "zone_id": "research",
+                "zone_label": "Recherche",
+            }
+        },
+    )
+
+    _, clusters = cluster_cell_points((point,))
+
+    assert len(clusters) == 1
+    assert clusters[0].label == "Index vectoriel"
+    assert clusters[0].zone_id == "research"
+    assert clusters[0].zone_label == "Recherche"
+
+
+def test_unclassified_components_are_not_guessed_into_architecture_zones() -> None:
+    point = _point(
+        "c1",
+        component_id="component:unknown-service",
+        source_class="service",
+        activity_type="service",
+    )
+
+    _, clusters = cluster_cell_points((point,))
+
+    assert clusters[0].zone_id == "unclassified"
+    assert clusters[0].zone_label == "Composants non classés"
+
+
+def test_zone_and_component_positions_are_stable_when_other_zones_arrive() -> None:
+    original = _point(
+        "c1",
+        component_id="component:scheduler",
+        source_class="scheduler",
+        activity_type="scheduler",
+        activity={"cell_lens": {"zone_id": "core", "zone_label": "Noyau"}},
+    )
+    other = _point(
+        "c2",
+        component_id="component:lab",
+        source_class="lab",
+        activity_type="lab",
+        activity={"cell_lens": {"zone_id": "labs", "zone_label": "Laboratoires"}},
+    )
+
+    first_points, first_clusters = cluster_cell_points((original,))
+    second_points, second_clusters = cluster_cell_points((original, other))
+    first = next(item for item in first_clusters if item.zone_id == "core")
+    second = next(item for item in second_clusters if item.zone_id == "core")
+
+    assert (first.center_x, first.center_y) == (second.center_x, second.center_y)
+    assert (first_points[0].x, first_points[0].y) == (
+        next(item for item in second_points if item.cell_id == "c1").x,
+        next(item for item in second_points if item.cell_id == "c1").y,
+    )
