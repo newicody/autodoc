@@ -103,7 +103,7 @@ class CellLensLinuxRuntimeObserver:
     def _is_component_state(event: Event) -> bool:
         payload = event.payload
         if isinstance(payload, CellState):
-            return payload.source_class not in {"process", "hardware", "scheduler"}
+            return payload.source_class not in {"process", "hardware", "scheduler", "scheduler-handler", "persistence"}
         if isinstance(payload, Mapping):
             return payload.get("schema") == "missipy.cell_state.v1" and payload.get("source_class") not in {"process", "hardware", "scheduler"}
         return False
