@@ -512,3 +512,56 @@ async def test_event_bus_cleans_unclaimed_memfd_delivery_on_unsubscribe() -> Non
     finally:
         bus.close()
         producer.close()
+
+
+
+@pytest.mark.asyncio
+@pytest.mark.skipif(not memfd_available(), reason="Linux sealable memfd support is unavailable")
+async def test_event_bus_request_reply_transfers_local_memfd_blocks() -> None:
+    bus = EventBus()
+    inbox_a = bus.subscribe_component("component:a")
+    inbox_b = bus.subscribe_component("component:b")
+    producer = MemfdDataBlock.create(
+        b"request and reply payload",
+        handle_id="block:eventbus-request-reply",
+        content_schema="missipy.test.payload.v1",
+        producer="component:a",
+        zone="workers",
+        created_at="2026-12-01T12:00:00Z",
+    )
+
+    async def responder() -> None:
+        request = await inbox_b.get()
+        with bus.acquire_data_blocks(request, consumer_id="component:b") as incoming:
+            assert incoming.blocks[0].read_bytes() == b"request and reply payload"
+        await bus.reply(
+            request,
+            source="component:b",
+            payload={"accepted": True},
+            data_handles=(producer.handle,),
+            data_blocks=(producer,),
+        )
+
+    task = asyncio.create_task(responder())
+    try:
+        response = await bus.request(
+            source="component:a",
+            dest="component:b",
+            payload={"question": "process-block"},
+            data_handles=(producer.handle,),
+            data_blocks=(producer,),
+            timeout=1.0,
+        )
+        received_response = await inbox_a.get()
+        assert received_response.id == response.id
+        with bus.acquire_data_blocks(response, consumer_id="component:a") as returned:
+            assert returned.blocks[0].read_bytes() == b"request and reply payload"
+        await task
+        assert producer.read_bytes() == b"request and reply payload"
+    finally:
+        if not task.done():
+            task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await task
+        bus.close()
+        producer.close()
