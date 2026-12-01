@@ -124,9 +124,17 @@ def _git_exchange_geometry(events, component_positions):
         )
         states[key] = state
         for item in grouped[key]:
-            for endpoint in (component_positions.get(item.source), component_positions.get(item.destination)):
-                if endpoint is not None and endpoint != target:
-                    (active_segments if state == "running" else completed_segments).extend((endpoint, target))
+            endpoints = [
+                component_positions.get(item.source),
+                component_positions.get(item.destination),
+                *(component_positions.get(ref) for ref in item.component_refs),
+            ]
+            seen_endpoints = set()
+            for endpoint in endpoints:
+                if endpoint is None or endpoint == target or endpoint in seen_endpoints:
+                    continue
+                seen_endpoints.add(endpoint)
+                (active_segments if state == "running" else completed_segments).extend((endpoint, target))
     return issue_positions, completed_segments, active_segments, states
 
 
