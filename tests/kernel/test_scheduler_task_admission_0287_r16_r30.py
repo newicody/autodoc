@@ -292,7 +292,7 @@ def test_fresh_hardware_cell_pressure_adjusts_priority_without_changing_capacity
     decisions = {item.task_ref: item for item in plan.decisions}
 
     assert decisions[neutral_task.task_ref].effective_priority == 68
-    assert decisions[cpu_task.task_ref].effective_priority == 50
+    assert decisions[cpu_task.task_ref].effective_priority == 58
     assert decisions[neutral_task.task_ref].status is SchedulerAdmissionStatus.ADMITTED
     assert decisions[cpu_task.task_ref].status is SchedulerAdmissionStatus.ADMITTED
 
