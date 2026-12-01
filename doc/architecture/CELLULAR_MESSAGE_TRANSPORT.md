@@ -56,6 +56,13 @@ A component may publish its own `CellState` as the payload of a
 The existing Cell Lens bridge subscribes to the EventBus and observes these
 messages; it does not route, authorize, or alter them.
 
+The bridge records transport metadata for every observed `CELL_MESSAGE`, but
+adds a cell-population record only when that message carries a valid
+`missipy.cell_state.v1` payload. Other EventBus event types and ordinary
+`CELL_MESSAGE` payloads are not promoted to synthetic task/component cells.
+Task lifecycle, when needed, must be represented by its own explicit contract
+rather than inferred from arbitrary bus traffic.
+
 ## Data boundary
 
 An `Event` may carry compact `DataHandle` references in `data_handles`.
