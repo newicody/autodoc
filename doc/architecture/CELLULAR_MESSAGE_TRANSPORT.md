@@ -166,3 +166,10 @@ size uses only the explicitly reported `active_jobs` and `queue_depth`
 counts as a compact visual index. It is not Scheduler capacity, a resource
 reservation, or a physical utilization estimate. Full load values remain
 available in the projected cell record.
+
+For an incidence highlight, the viewer requires an exact match between the
+message `correlation_id`, the component cell's reported `task_id`, the
+message destination and the cell's component identity, plus a later
+component-observed timestamp. The highlight means temporally correlated state
+change, not proof that the message alone caused that change. Without all
+matching evidence, the viewer shows transport without an incidence claim.
