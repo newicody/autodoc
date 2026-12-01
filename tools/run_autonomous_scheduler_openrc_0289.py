@@ -21,6 +21,9 @@ for path in (str(ROOT / "src"), str(ROOT)):
 from context.autonomous_scheduler_openrc_service_0289 import (  # noqa: E402
     AutonomousSchedulerOpenRcService, build_autonomous_scheduler,
 )
+from context.autonomous_scheduler_cell_lens_0289 import (  # noqa: E402
+    AutonomousSchedulerCellLens0289,
+)
 from context.git_exchange_artifact_watcher import GitExchangeArtifactWatcher  # noqa: E402
 from context.git_exchange_server_processor import GitExchangeServerProcessor  # noqa: E402
 from context.git_exchange_refined_artifact_receiver import (  # noqa: E402
@@ -62,6 +65,36 @@ async def _run(args: argparse.Namespace) -> int:
     scheduler = build_autonomous_scheduler()
     stop_event = asyncio.Event()
     _install_signal_handlers(stop_event)
+
+    cell_lens = None
+    cell_lens_enabled = os.environ.get("AUTODOC_CELL_LENS_ENABLED", "true").strip().lower()
+    if cell_lens_enabled not in {"0", "false", "no", "off"}:
+        root_value = os.environ.get("AUTODOC_ROOT", str(ROOT)).strip()
+        journal_value = os.environ.get("AUTODOC_CELL_LENS_JOURNAL_PATH", "").strip()
+        transport_value = os.environ.get(
+            "AUTODOC_CELL_LENS_TRANSPORT_JOURNAL_PATH", ""
+        ).strip()
+        journal_path = (
+            Path(journal_value)
+            if journal_value
+            else Path(root_value) / ".var" / "state" / "cell-lens" / "cells.jsonl"
+        )
+        try:
+            cell_lens = AutonomousSchedulerCellLens0289(
+                scheduler,
+                journal_path,
+                transport_journal_path=Path(transport_value) if transport_value else None,
+            )
+            await cell_lens.start()
+            if cell_lens.errors:
+                for error in cell_lens.errors:
+                    _LOG.error("Cell Lens passif indisponible: %s", error)
+            else:
+                _LOG.info("Cell Lens passif raccordé à l'EventBus canonique: %s", journal_path)
+        except Exception as exc:
+            # Observation is deliberately non-blocking for the canonical Scheduler.
+            _LOG.exception("Cell Lens passif non démarré: %s", exc)
+            cell_lens = None
 
     repository = os.environ.get("AUTODOC_EXCHANGE_GIT_REPOSITORY", "").strip()
     branch = os.environ.get("AUTODOC_EXCHANGE_GIT_BRANCH", "").strip()
@@ -108,6 +141,10 @@ async def _run(args: argparse.Namespace) -> int:
         return 0
     finally:
         stop_event.set()
+        if cell_lens is not None:
+            await cell_lens.stop()
+            for error in cell_lens.errors:
+                _LOG.error("Cell Lens passif: %s", error)
         if watcher_task is not None and not watcher_task.done():
             watcher_task.cancel()
             try:
