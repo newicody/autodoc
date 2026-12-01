@@ -40,6 +40,12 @@ class InferenceRequestHandler:
 
         started_ns = time.monotonic_ns()
         self._in_flight += 1
+        await self._publish_cell_state(
+            event,
+            status="running",
+            backend="",
+            model=event.payload.model,
+        )
         try:
             result = await self.adapter.infer(event.payload)
         except Exception as exc:
@@ -98,6 +104,11 @@ class InferenceRequestHandler:
         activity_type = "embedding" if "e5" in model_name.lower() else "inference"
         activity = {
             "status": status,
+            "cell_lens": {
+                "component_name": "Handler d’inférence",
+                "zone_id": "inference",
+                "zone_label": "Inférence et recherche",
+            },
             "model": model_name,
             "backend": backend_name,
             "runtime": _safe_text(metadata, "runtime"),
