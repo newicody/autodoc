@@ -22,6 +22,11 @@ from visualization.cell_lens_projection import (
 )
 
 
+SOURCE_CLASS_COLORS = {
+    "hardware": (0.20, 0.65, 1.0, 1.0),
+    "process": (0.85, 0.55, 1.0, 1.0),
+}
+
 STATUS_COLORS = {
     "healthy": (0.20, 0.85, 0.35, 1.0),
     "fresh": (0.20, 0.85, 0.35, 1.0),
@@ -38,7 +43,13 @@ def render_points_to_arrays(
 ) -> tuple[list[tuple[float, float]], list[float], list[tuple[float, float, float, float]]]:
     positions = [(point.x, point.y) for point in points]
     sizes = [point.size for point in points]
-    colors = [STATUS_COLORS.get(point.status, STATUS_COLORS["unknown"]) for point in points]
+    colors = [
+        SOURCE_CLASS_COLORS.get(
+            point.source_class,
+            STATUS_COLORS.get(point.status, STATUS_COLORS["unknown"]),
+        )
+        for point in points
+    ]
     return positions, sizes, colors
 
 
@@ -74,6 +85,43 @@ def _transport_geometry(
         segments.extend((source, destination))
         particles.append((source[0], source[1], destination[0], destination[1], event.timestamp_ns))
     return segments, particles
+
+
+def _relationship_geometry(
+    points: tuple[CellRenderPoint, ...],
+) -> list[tuple[float, float]]:
+    """Draw only explicit observed references between visible cells."""
+    positions: dict[str, tuple[float, float]] = {}
+    for point in points:
+        position = (point.x, point.y)
+        for reference in (
+            point.component_id,
+            point.cell_id,
+            point.process_ref,
+            point.resource_ref,
+        ):
+            if reference:
+                positions[reference] = position
+
+    segments: list[tuple[float, float]] = []
+    seen: set[tuple[str, str]] = set()
+    for point in points:
+        source_ref = point.component_id or point.cell_id
+        source = positions.get(source_ref)
+        if source is None:
+            continue
+        for interaction in point.interactions:
+            target_ref = interaction.get("target")
+            if not isinstance(target_ref, str) or target_ref not in positions:
+                continue
+            if target_ref == source_ref:
+                continue
+            edge = tuple(sorted((source_ref, target_ref)))
+            if edge in seen:
+                continue
+            seen.add(edge)
+            segments.extend((source, positions[target_ref]))
+    return segments
 
 
 def _correlated_state_updates(
@@ -144,6 +192,13 @@ def run_vispy_viewer(
         width=1.5,
         parent=view.scene,
     )
+    relations = scene.visuals.Line(
+        pos=np.empty((0, 2), dtype=np.float32),
+        connect="segments",
+        color=(1.0, 0.65, 0.20, 0.45),
+        width=1.2,
+        parent=view.scene,
+    )
     markers = scene.visuals.Markers(parent=view.scene)
     particles = scene.visuals.Markers(parent=view.scene)
     incidence_markers = scene.visuals.Markers(parent=view.scene, symbol="ring")
@@ -162,6 +217,13 @@ def run_vispy_viewer(
         segments, _ = _transport_geometry(tuple(transport_events[-1000:]), points)
         line_positions = np.asarray(segments, dtype=np.float32) if segments else np.empty((0, 2), dtype=np.float32)
         links.set_data(pos=line_positions)
+        relation_positions = _relationship_geometry(points)
+        relation_array = (
+            np.asarray(relation_positions, dtype=np.float32)
+            if relation_positions
+            else np.empty((0, 2), dtype=np.float32)
+        )
+        relations.set_data(pos=relation_array)
         canvas.update()
 
     def poll_tail(event: object | None = None) -> None:
