@@ -248,12 +248,46 @@ def run_vispy_viewer(
     particles = scene.visuals.Markers(parent=view.scene)
     incidence_markers = scene.visuals.Markers(parent=view.scene, symbol="ring")
     cluster_labels: dict[str, Any] = {}
+    _empty_marker_pos = np.zeros((1, 2), dtype=np.float32)
+
+    def _set_marker_geometry(
+        visual: Any,
+        positions: Any,
+        *,
+        face_color: Any,
+        edge_color: Any = None,
+        size: Any = 1.0,
+        edge_width: float = 0.0,
+    ) -> None:
+        array = np.asarray(positions, dtype=np.float32)
+        if array.size == 0:
+            # Markers.bounds() dereferences internal data even before the
+            # first draw. Keep one fully transparent point at the origin.
+            visual.set_data(
+                _empty_marker_pos,
+                face_color=(0.0, 0.0, 0.0, 0.0),
+                edge_color=(0.0, 0.0, 0.0, 0.0),
+                size=1.0,
+                edge_width=0.0,
+            )
+            return
+        visual.set_data(
+            array,
+            face_color=face_color,
+            edge_color=edge_color,
+            size=size,
+            edge_width=edge_width,
+        )
 
     def _set_line_geometry(visual: Any, positions: Any) -> None:
         array = np.asarray(positions, dtype=np.float32)
         if array.size == 0:
             array = _empty_line
         visual.set_data(pos=array)
+
+    # Initialise every marker visual before the camera asks it for bounds.
+    for _visual in (markers, particles, incidence_markers):
+        _set_marker_geometry(_visual, (), face_color=(0.0, 0.0, 0.0, 0.0))
 
     def current_points() -> tuple[CellRenderPoint, ...]:
         projected = project_cell_snapshots(latest.values(), latest_only=False)
@@ -334,17 +368,14 @@ def run_vispy_viewer(
         positions_array = np.asarray(positions, dtype=np.float32) if positions else np.empty((0, 2), dtype=np.float32)
         colors_array = np.asarray(colors, dtype=np.float32) if colors else np.empty((0, 4), dtype=np.float32)
         sizes_array = np.asarray(sizes, dtype=np.float32) if sizes else np.empty((0,), dtype=np.float32)
-        if positions:
-            markers.set_data(
-                positions_array, face_color=colors_array,
-                edge_color=(0.035, 0.055, 0.075, 0.95), edge_width=0.8,
-                size=sizes_array,
-            )
-        else:
-            markers.set_data(
-                positions_array, face_color=(0.55, 0.60, 0.65, 1.0),
-                edge_color=None, size=6.0,
-            )
+        _set_marker_geometry(
+            markers,
+            positions_array,
+            face_color=colors_array if positions else (0.0, 0.0, 0.0, 0.0),
+            edge_color=(0.035, 0.055, 0.075, 0.95) if positions else None,
+            edge_width=0.8 if positions else 0.0,
+            size=sizes_array if positions else 1.0,
+        )
 
         ring_positions = _ring_geometry(clusters)
         ring_array = np.asarray(ring_positions, dtype=np.float32) if ring_positions else np.empty((0, 2), dtype=np.float32)
@@ -451,15 +482,12 @@ def run_vispy_viewer(
         pos = np.asarray(particle_positions, dtype=np.float32) if particle_positions else np.empty((0, 2), dtype=np.float32)
         cols = np.asarray(particle_colors, dtype=np.float32) if particle_colors else np.empty((0, 4), dtype=np.float32)
         sizes = np.asarray(particle_sizes, dtype=np.float32) if particle_sizes else np.empty((0,), dtype=np.float32)
-        if particle_positions:
-            particles.set_data(pos, face_color=cols, edge_color=None, size=sizes)
-        else:
-            particles.set_data(
-                pos,
-                face_color=(0.25, 0.85, 1.0, 0.0),
-                edge_color=None,
-                size=7.0,
-            )
+        _set_marker_geometry(
+            particles,
+            pos,
+            face_color=cols if particle_positions else (0.0, 0.0, 0.0, 0.0),
+            size=sizes if particle_positions else 1.0,
+        )
 
         correlated = _correlated_state_updates(tuple(transport_events[-1000:]), points)
         incidence_positions = np.asarray(
@@ -471,20 +499,13 @@ def run_vispy_viewer(
         incidence_sizes = np.asarray(
             [max(12.0, point.size + 5.0) for point in correlated], dtype=np.float32
         ) if correlated else np.empty((0,), dtype=np.float32)
-        if correlated:
-            incidence_markers.set_data(
-                incidence_positions,
-                face_color=(0.0, 0.0, 0.0, 0.0),
-                edge_color=incidence_colors,
-                size=incidence_sizes,
-            )
-        else:
-            incidence_markers.set_data(
-                incidence_positions,
-                face_color=(0.0, 0.0, 0.0, 0.0),
-                edge_color=(1.0, 0.65, 0.15, 0.0),
-                size=12.0,
-            )
+        _set_marker_geometry(
+            incidence_markers,
+            incidence_positions,
+            face_color=(0.0, 0.0, 0.0, 0.0),
+            edge_color=incidence_colors if correlated else (0.0, 0.0, 0.0, 0.0),
+            size=incidence_sizes if correlated else 1.0,
+        )
         canvas.update()
 
     canvas.show()
