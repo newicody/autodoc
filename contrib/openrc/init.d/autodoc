@@ -23,20 +23,20 @@ start_pre() {
     # Gentoo's checkpath does not support --parents on all OpenRC versions.
     # mkdir/chown/chmod are executed here as root before dropping privileges.
     mkdir -p "${AUTODOC_RUN_DIR}" "${AUTODOC_STATE_DIR}/cell-lens" || return 1
-    chown -R "${AUTODOC_USER}:${AUTODOC_GROUP}" "${AUTODOC_RUN_DIR}" "${AUTODOC_STATE_DIR}" || return 1
-    chmod 0750 "${AUTODOC_RUN_DIR}" "${AUTODOC_STATE_DIR}" "${AUTODOC_STATE_DIR}/cell-lens" || return 1
+    chown "${AUTODOC_USER}:${AUTODOC_GROUP}" "${AUTODOC_RUN_DIR}" "${AUTODOC_STATE_DIR}/cell-lens" || return 1
+    chmod 0750 "${AUTODOC_RUN_DIR}" "${AUTODOC_STATE_DIR}/cell-lens" || return 1
 
     if [ ! -x "${AUTODOC_PYTHON}" ]; then
-        eerror "Python executable not found or not executable: ${AUTODOC_PYTHON}"
+        echo "autodoc: Python executable not found or not executable: ${AUTODOC_PYTHON}" >&2
         return 1
     fi
     if [ ! -d "${AUTODOC_ROOT}" ]; then
-        eerror "Autodoc checkout not found: ${AUTODOC_ROOT}"
+        echo "autodoc: checkout not found: ${AUTODOC_ROOT}" >&2
         return 1
     fi
     if [ ! -d "${AUTODOC_GH_CONFIG_DIR}" ]; then
-        ewarn "GitHub CLI config directory not found: ${AUTODOC_GH_CONFIG_DIR}"
-        ewarn "Git exchange will remain unavailable until eric configures gh auth."
+        echo "autodoc: GitHub CLI config directory not found: ${AUTODOC_GH_CONFIG_DIR}" >&2
+        echo "autodoc: Git exchange unavailable until eric configures gh auth." >&2
     fi
 
     export HOME="${AUTODOC_HOME}"
