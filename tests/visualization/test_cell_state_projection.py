@@ -95,7 +95,7 @@ def test_process_and_hardware_cells_keep_separate_physical_load_semantics() -> N
     )
     hardware = CellState(
         cell_id="hardware-cell:bareaux:cpu",
-        component_id="resource:host-cpu",
+        component_id="resource:bareaux:cpu",
         activity_type="hardware.cpu",
         observed_at="2026-12-01T12:00:00Z",
         activity={"metrics": [{"metric": "cpu.utilization", "value": 42.0, "unit": "percent"}]},
