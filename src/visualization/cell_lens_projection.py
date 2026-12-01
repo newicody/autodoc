@@ -263,14 +263,15 @@ def _observed_lifecycle(activity: Mapping[str, object]) -> str:
     """Normalize producer lifecycle vocabulary without guessing from age."""
     raw = str(activity.get("lifecycle_state") or activity.get("status") or "").strip().lower()
     aliases = {
-        "new": "created", "created": "created",
+        "new": "created", "created": "created", "declared": "created",
         "queued": "queued", "pending": "queued",
-        "running": "running", "active": "running", "dispatching": "running",
+        "running": "running", "active": "running", "started": "running",
+        "dispatching": "running", "stopping": "running",
         "waiting": "waiting", "suspended": "waiting", "paused": "waiting",
         "completed": "completed", "complete": "completed",
         "success": "completed", "succeeded": "completed",
         "stopped": "cancelled", "cancelled": "cancelled",
-        "canceled": "cancelled", "terminated": "cancelled",
+        "canceled": "cancelled", "terminated": "cancelled", "closed": "cancelled",
         "failed": "failed", "error": "failed", "dropped": "dropped",
     }
     return aliases.get(raw, "observed")
