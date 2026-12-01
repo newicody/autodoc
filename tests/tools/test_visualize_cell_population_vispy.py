@@ -317,11 +317,12 @@ def test_active_git_issue_cycle_uses_separate_active_links() -> None:
         repository="newicody/projects",
         issue_number=61,
         cycle_ordinal=2,
+        component_refs=("component:scheduler",),
     )
     positions, completed, active, states = _git_exchange_geometry(
         (event,),
         {
-            "component:scheduler": (1.0, 2.0),
+            "scheduler:main": (1.0, 2.0),
             "git-exchange.server": (3.0, 4.0),
         },
     )
