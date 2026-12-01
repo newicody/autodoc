@@ -565,3 +565,43 @@ async def test_event_bus_request_reply_transfers_local_memfd_blocks() -> None:
                 await task
         bus.close()
         producer.close()
+
+
+
+@pytest.mark.asyncio
+@pytest.mark.skipif(not memfd_available(), reason="Linux sealable memfd support is unavailable")
+async def test_event_bus_request_timeout_releases_unclaimed_memfd_delivery() -> None:
+    bus = EventBus()
+    inbox_b = bus.subscribe_component("component:b")
+    producer = MemfdDataBlock.create(
+        b"timeout payload",
+        handle_id="block:eventbus-timeout",
+        content_schema="missipy.test.payload.v1",
+        producer="component:a",
+        zone="workers",
+        created_at="2026-12-01T12:00:00Z",
+    )
+    request_task = asyncio.create_task(
+        bus.request(
+            source="component:a",
+            dest="component:b",
+            payload={"question": "timeout"},
+            data_handles=(producer.handle,),
+            data_blocks=(producer,),
+            timeout=0.02,
+        )
+    )
+    try:
+        request = await inbox_b.get()
+        with pytest.raises(asyncio.TimeoutError):
+            await request_task
+        with pytest.raises(KeyError, match="no pending memfd delivery"):
+            bus.acquire_data_blocks(request, consumer_id="component:b")
+        assert producer.read_bytes() == b"timeout payload"
+    finally:
+        if not request_task.done():
+            request_task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await request_task
+        bus.close()
+        producer.close()
