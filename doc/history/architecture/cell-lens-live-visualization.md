@@ -87,29 +87,23 @@ def test_component_clusters_have_stable_positions() -> None:
     )
 
 
-## Identité fonctionnelle et zones Cell Lens
+## Identité des composants et zones cellulaires
 
-Les composants peuvent enrichir leur `CellState.activity` avec un objet descriptif facultatif `cell_lens` :
+Une zone de représentation correspond à un composant réel. Il n'existe pas de taxonomie de zones architecturales prédéfinies. L'identité stable du composant détermine son ancre spatiale et sa zone ; les cellules publiées par ce composant constituent le contenu de cette zone.
 
-```json
-{
-  "cell_lens": {
-    "component_name": "Nom fonctionnel lisible",
-    "zone_id": "core",
-    "zone_label": "Noyau d'orchestration"
-  }
-}
-```
+Le nom fonctionnel publié dans `activity.cell_lens.component_name` est prioritaire pour l'affichage. À défaut, l'interface humanise la référence du composant sans inventer de fonction. Les anciens champs `zone_id` et `zone_label` ne déterminent plus le regroupement.
 
-Ces champs sont des métadonnées d'observation, pas des commandes ni des règles d'affectation. Les noms explicites sont prioritaires. À défaut, l'interface affiche une identité dérivée de l'activité ou de l'identifiant technique ; elle ne prétend pas connaître un nom fonctionnel absent.
+Chaque cellule conserve son identité, son type d'activité, son état de cycle de vie, sa charge, ses capacités, ses besoins, ses relations et sa provenance. Les cellules de processus ne rejoignent une zone applicative que lorsqu'un `component_binding` explicite existe ; aucun rapprochement par nom de processus ou PID n'est supposé. Les ressources matérielles gardent leurs propres identités de ressource et leurs relations explicites vers l'hôte.
 
-Les zones sont déclaratives et restent non classées si aucune zone fiable n'est publiée. Les processus Linux restent dans « Infrastructure hôte » sauf liaison explicite à un composant ; les familles d'exécutables ne sont que des regroupements d'observation. Les cellules matérielles sont distinguées des composants applicatifs.
+La disposition utilise une ancre déterministe par composant. L'arrivée de cellules dans un autre composant ne déplace pas les zones déjà présentes. Les limites et libellés de zone sont purement visuels et ne créent aucune relation opérationnelle.
 
-La disposition utilise une ancre déterministe par zone et par groupe. L'arrivée d'un groupe dans une autre zone ne déplace pas les groupes existants. La vue dessine les limites des zones, leur nom et leur population. Les frontières et libellés n'ont aucune fonction dans le Scheduler et ne créent aucune relation qui ne soit déjà observée.
+## Cycle de vie des cellules
 
+Les publications `CellState` décrivent le cycle de vie de la cellule qu'elles représentent. La projection reconnaît les états créés, en attente, en exécution, suspendus, terminés, échoués, annulés et abandonnés. Les vocabulaires producteurs courants (`active`, `dispatching`, `success`, `stopped`, etc.) sont normalisés sans transformer un état inconnu en activité ou en mort.
 
-L'exploration est progressive : la carte globale montre les zones et les groupes nommés ; un clic gauche sur un groupe ouvre son identité et un échantillon de ses cellules dans le panneau de détails. La sélection est purement locale à la vue. Elle ne publie aucun message, ne déclenche aucune action applicative et ne modifie aucun état du Scheduler.
+Une tâche en exécution est une cellule vivante, affichée en vert. Une tâche terminée ou arrêtée reste dans le journal et devient une cellule terminale atténuée ; un échec conserve une couleur distincte. La mort visuelle n'efface donc ni l'identité ni l'historique de la cellule. La dernière publication reçue pour un `cell_id` détermine son état affiché.
 
+L'animation des échanges utilise les événements `CELL_MESSAGE` réels du même EventBus que celui du Scheduler actif. Les liens de transport sont ancrés sur le centre de la zone du composant, pas sur la dernière cellule rencontrée. Les relations déclarées dans les cellules sont dessinées uniquement lorsque leurs références cibles sont connues. Aucune destination n'est inventée pour un broadcast.
 
 ## Publications fonctionnelles des composants réels
 
@@ -119,19 +113,19 @@ Les publications présentes dans cette évolution sont :
 
 | Producteur | Identité | Zone déclarée | Activité et charge |
 |---|---|---|---|
-| Scheduler canonique | `scheduler:main` | `orchestration` | état de dispatch, compteurs de dispatch, profondeur de queue, composants enregistrés |
-| Handlers spécialisés | leur `handler_ref` | `scheduler-handlers` | phase du cycle de vie, capacité, tâche, tentative et résultat |
-| Handler d'inférence | nom de l'adapter | `inference` | démarrage, réussite/échec, modèle, backend, travaux actifs, durée |
-| Embedder OpenVINO E5 des requêtes | `openvino:e5-async-query` | `inference` | requêtes en cours, modèle/révision, dimension, durée et erreurs |
-| Collecteur matériel Linux | ressources CPU et mémoire | `host-observation` | métriques physiques et provenance procfs |
-| Collecteur de processus Linux | références processus stables | `host-observation` | CPU, RSS, mémoire virtuelle, threads et associations explicites |
-| Persistance des observations PostgreSQL | `postgresql:handler-observation-store` | `persistence` | observations réellement insérées et erreurs de projection |
-| Projection Qdrant des analyses | `qdrant:live-analysis-projection` | `vector-projection` | embeddings E5, collection, points, opérations actives et résultats d’upsert |
+| Scheduler canonique | `scheduler:main` | zone Scheduler | état de dispatch, compteurs de dispatch, profondeur de queue, composants enregistrés |
+| Handlers spécialisés | leur `handler_ref` | une zone par handler | phase du cycle de vie, capacité, tâche, tentative et résultat |
+| Handler d'inférence | nom de l'adapter | une zone par composant | démarrage, réussite/échec, modèle, backend, travaux actifs, durée |
+| Embedder OpenVINO E5 des requêtes | `openvino:e5-async-query` | zone OpenVINO E5 | requêtes en cours, modèle/révision, dimension, durée et erreurs |
+| Collecteur matériel Linux | ressources CPU et mémoire | une zone par ressource | métriques physiques et provenance procfs |
+| Collecteur de processus Linux | références processus stables | une zone par processus, sauf liaison explicite | CPU, RSS, mémoire virtuelle, threads et associations explicites |
+| Persistance des observations PostgreSQL | `postgresql:handler-observation-store` | zone PostgreSQL | observations réellement insérées et erreurs de projection |
+| Projection Qdrant des analyses | `qdrant:live-analysis-projection` | zone Qdrant | embeddings E5, collection, points, opérations actives et résultats d’upsert |
 
-Les zones et noms sont des métadonnées descriptives dans `activity.cell_lens`. Les identités techniques restent les références de composants. Les relations vers le Scheduler, les requêtes, les processus et les ressources sont émises uniquement lorsqu'elles sont connues.
+Le nom fonctionnel est une métadonnée descriptive dans `activity.cell_lens.component_name`. L'identité technique du composant détermine toujours sa zone. Les identités techniques restent les références de composants. Les relations vers le Scheduler, les requêtes, les processus et les ressources sont émises uniquement lorsqu'elles sont connues.
 
 Le Scheduler publie ses états au démarrage, pendant les dispatchs et à l'arrêt ; il ne lance aucun rapport périodique. Les handlers et les adaptateurs publient aux transitions réelles. Le collecteur Linux reste déclenché par le démarrage et les événements de composants observés ; il ne déduit jamais la capacité logique du Scheduler depuis l'utilisation matérielle.
 
 La persistance PostgreSQL décrite ici est précisément la projection relationnelle passive des notices de cycle de vie des handlers. Elle ne prétend pas représenter toutes les opérations de l'autorité SQL métier. Qdrant publie uniquement son activité de projection ; il reste une projection vectorielle et un outil de rappel, jamais une autorité durable. Une publication d'observation manquante ou en échec ne change aucune décision ni transaction métier.
 
-Cell Lens utilise ces informations pour nommer et regrouper les cellules, distinguer les zones et colorer les familles de handlers et de persistance. Le transport reste animé à partir des événements réels `CELL_MESSAGE` entre composants. Les publications CPU/mémoire et les instantanés de processus mettent à jour les cellules et leurs charges sans produire une impulsion de transport par processus Linux ; les échanges inter-composants restent ainsi lisibles.
+Cell Lens utilise ces informations pour nommer les composants, construire une zone par composant, afficher ses cellules et colorer celles-ci selon leur cycle de vie. Le transport reste animé à partir des événements réels `CELL_MESSAGE` entre composants. Les publications CPU/mémoire et les instantanés de processus mettent à jour les cellules et leurs charges sans produire une impulsion de transport par processus Linux ; les échanges inter-composants restent ainsi lisibles.
