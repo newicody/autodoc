@@ -23,9 +23,9 @@ depend() {
 }
 
 start_pre() {
-    checkpath --directory --owner "${AUTODOC_USER}:${AUTODOC_GROUP}" --mode 0750 "${AUTODOC_RUN_DIR}"
-    checkpath --directory --owner "${AUTODOC_USER}:${AUTODOC_GROUP}" --mode 0750 "${AUTODOC_STATE_DIR}"
-    checkpath --directory --owner "${AUTODOC_USER}:${AUTODOC_GROUP}" --mode 0750 "${AUTODOC_STATE_DIR}/cell-lens"
+    checkpath --parents --directory --owner "${AUTODOC_USER}:${AUTODOC_GROUP}" --mode 0750 "${AUTODOC_RUN_DIR}"
+    checkpath --parents --directory --owner "${AUTODOC_USER}:${AUTODOC_GROUP}" --mode 0750 "${AUTODOC_STATE_DIR}"
+    checkpath --parents --directory --owner "${AUTODOC_USER}:${AUTODOC_GROUP}" --mode 0750 "${AUTODOC_STATE_DIR}/cell-lens"
 
     if [ ! -x "${AUTODOC_PYTHON}" ]; then
         eerror "Python executable not found or not executable: ${AUTODOC_PYTHON}"
