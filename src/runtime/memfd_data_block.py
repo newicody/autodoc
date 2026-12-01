@@ -154,7 +154,7 @@ class MemfdDataBlock:
         data = b"".join(chunks)
         digest = "sha256:" + hashlib.sha256(data).hexdigest()
         if digest != self.handle.hash:
-            raise MemfdDataBlockError("memfd content does not match DataHandle.hash")
+            raise MemfdDataBlockError("memfd content SHA-256 does not match DataHandle.hash")
         return data
 
     def close(self) -> None:
