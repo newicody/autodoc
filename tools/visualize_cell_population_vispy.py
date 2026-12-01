@@ -374,13 +374,17 @@ def run_vispy_viewer(
         if points:
             xs = [point.x for point in points]
             ys = [point.y for point in points]
-            margin = 1.0
-            view.camera.set_range(
-                x=(min(xs) - margin, max(xs) + margin),
-                y=(min(ys) - margin, max(ys) + margin),
-            )
+            margin = 1.15
+            x_min, x_max = min(xs) - margin, max(xs) + margin
+            y_min, y_max = min(ys) - margin, max(ys) + margin
+            view.camera.set_range(x=(x_min, x_max), y=(y_min, y_max))
         else:
-            view.camera.set_range(x=(-1.25, 1.25), y=(-1.25, 1.25))
+            x_min, x_max, y_min, y_max = -1.25, 1.25, -1.25, 1.25
+            view.camera.set_range(x=(x_min, x_max), y=(y_min, y_max))
+        # Keep the information layer anchored to the visible upper-left corner
+        # even when the spatial layout expands as new component groups appear.
+        status.pos = (x_min + 0.18, y_max - 0.16)
+        detail.pos = (x_min + 0.18, y_max - 0.48)
         canvas.update()
 
     def poll_tail(event: object | None = None) -> None:
