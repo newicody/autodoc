@@ -672,7 +672,7 @@ def run_vispy_viewer(
         )
         status.text = (
             f"MISSIPY  /  CELL LENS     {len(points)} cellules   "
-            f"{len(clusters)} groupes   {len(transport_events)} transports\n"
+            f"{len(clusters)} groupes   {len(_events_at_cursor())} transports\n"
             f"{len(git_events)} étapes Git  ·  {degraded_count} états à vérifier  ·  "
             + ("EN ATTENTE" if not points else "OBSERVATION EN DIRECT")
         )
@@ -783,7 +783,7 @@ def run_vispy_viewer(
             size=7.0, edge_width=1.4,
         )
         git_events = tuple(
-            message for message in transport_events
+            message for message in _events_at_cursor()
             if message.observation_kind == "git_exchange" and message.stage
         )
         git_component_positions = _transport_component_positions(git_events, points)
