@@ -5,6 +5,7 @@ import argparse
 from collections import Counter
 import hashlib
 import math
+import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import time
@@ -610,13 +611,9 @@ def run_vispy_viewer(
         camera_focus["last_tick"] = time.monotonic()
 
     def _project_world_xy(x: float, y: float, z: float = 0.0) -> tuple[float, float] | None:
-        """Project a scene-space point into the same canvas coordinates as mouse events."""
+        """Project a scene point with the transform paired with mouse inverse mapping."""
         try:
-            # Use an explicit scene-to-canvas transform. The generic node
-            # transform is not guaranteed to match event.pos in perspective
-            # mode, which can make every sphere miss the hit test.
-            transform = view.scene.node_transform(canvas)
-            projected = transform.map(
+            projected = view.scene.transform.map(
                 np.asarray((x, y, z), dtype=np.float32)
             )
             if projected is None or not np.all(np.isfinite(projected[:2])):
@@ -2476,6 +2473,9 @@ def run_vispy_viewer(
         redraw()
 
     def on_mouse_press(event: Any) -> None:
+        debug_clicks = os.environ.get("AUTODOC_VISPY_DEBUG_CLICKS") == "1"
+        if debug_clicks:
+            print(f"[cell-lens-click] received button={getattr(event, 'button', None)!r} pos={getattr(event, 'pos', None)!r}", flush=True)
         if getattr(event, "button", None) != 1:
             return
         # In perspective mode the inverse scene transform may be undefined
@@ -2545,7 +2545,10 @@ def run_vispy_viewer(
             return math.hypot(projected[0] - float(event.pos[0]), projected[1] - float(event.pos[1]))
 
         nearest_sphere = min(points, key=_screen_distance, default=None)
-        if nearest_sphere is not None and _screen_distance(nearest_sphere) <= max(18.0, nearest_sphere.size * 1.35):
+        nearest_distance = _screen_distance(nearest_sphere) if nearest_sphere is not None else float("inf")
+        if debug_clicks:
+            print(f"[cell-lens-click] candidates={len(points)} nearest={getattr(nearest_sphere, 'cell_id', None)!r} distance={nearest_distance:.1f}px", flush=True)
+        if nearest_sphere is not None and nearest_distance <= max(18.0, nearest_sphere.size * 1.35):
             selection["cell_id"] = nearest_sphere.cell_id
             selection["declaration_ref"] = None
             selection["cluster_key"] = nearest_sphere.component_id or None
