@@ -743,6 +743,11 @@ def run_vispy_viewer(
             if item["ref"] in observed_refs
             or item["ref"].removeprefix("component:") in observed_refs
         }
+        declaration_clock = (
+            timeline_state["cursor"]
+            if not timeline_state["live"] and timeline_state["cursor"] is not None
+            else ((_time_bounds() or (None, datetime.now(timezone.utc)))[1])
+        )
         active_refs = {
             item["ref"] for item in declaration_records
             if any(
@@ -753,7 +758,7 @@ def run_vispy_viewer(
             or any(
                 item["ref"] in {event.source, event.destination, *event.component_refs}
                 and (_journal_datetime(event.observed_at) is not None)
-                and (datetime.now(timezone.utc) - _journal_datetime(event.observed_at)).total_seconds() <= 3.0
+                and 0.0 <= (declaration_clock - _journal_datetime(event.observed_at)).total_seconds() <= 3.0
                 for event in _events_at_cursor()[-1000:]
             )
         }
