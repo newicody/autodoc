@@ -156,3 +156,26 @@ def test_component_zone_and_cell_positions_are_stable_when_other_components_arri
         next(item for item in second_points if item.cell_id == "c1").x,
         next(item for item in second_points if item.cell_id == "c1").y,
     )
+
+
+
+def test_component_role_and_description_are_retained() -> None:
+    point = _point(
+        "role-cell",
+        component_id="component:worker",
+        source_class="worker",
+        activity_type="worker",
+        activity={
+            "cell_lens": {
+                "component_name": "Worker",
+                "role": "specialist",
+                "description": "Executes domain tasks",
+            }
+        },
+    )
+
+    _, clusters = cluster_cell_points((point,))
+
+    assert clusters[0].label == "Worker"
+    assert clusters[0].role == "specialist"
+    assert clusters[0].description == "Executes domain tasks"
