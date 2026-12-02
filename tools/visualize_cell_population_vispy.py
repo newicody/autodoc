@@ -768,7 +768,7 @@ def run_vispy_viewer(
         )
         _set_marker_geometry(
             sphere_shells, positions_array,
-            face_color=(0.66, 0.76, 0.84, 0.96) if positions else (0, 0, 0, 0),
+            face_color=colors_array if positions else (0, 0, 0, 0),
             size=sizes_array * 1.42 if positions else 1.0,
         )
         _set_marker_geometry(
@@ -785,7 +785,7 @@ def run_vispy_viewer(
         )
         working_points = tuple(
             point for point in points
-            if point.task_id or point.lifecycle_state in {"running", "active", "busy", "executing"}
+            if point.lifecycle_state in {"running", "active", "busy", "executing"}
         )
         working_positions = np.asarray([(point.x, point.y) for point in working_points], dtype=np.float32) if working_points else ()
         _set_marker_geometry(
@@ -1420,13 +1420,13 @@ def run_vispy_viewer(
                 _seek_to_x(click_x)
                 return
             playback_y = y_min + 0.10
-            if abs(click_y - playback_y) <= 0.30:
+            if abs(click_y - playback_y) <= 0.30 and left_x <= click_x <= right_x:
                 index = min(
                     len(playback_controls) - 1,
                     max(0, int((click_x - left_x) / max(0.001, right_x - left_x) * len(playback_controls))),
                 )
-                _playback_action(playback_controls[index]["action"])
                 event.handled = True
+                _playback_action(playback_controls[index]["action"])
                 return
             filter_y = y_min + 0.34
             if abs(click_y - filter_y) <= 0.30:
