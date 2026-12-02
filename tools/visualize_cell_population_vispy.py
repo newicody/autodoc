@@ -743,10 +743,10 @@ def run_vispy_viewer(
             vertex_colors=colors,
         )
 
+    render_cache: dict[str, Any] = {"points": (), "clusters": ()}
+
     def current_points() -> tuple[CellRenderPoint, ...]:
-        projected = project_cell_snapshots(latest.values(), latest_only=False)
-        positioned, _ = cluster_cell_points(projected)
-        return positioned
+        return render_cache["points"]
 
     def _family_color(point: CellRenderPoint) -> tuple[float, float, float, float]:
         return _cell_color(point)
@@ -824,6 +824,8 @@ def run_vispy_viewer(
     def redraw() -> None:
         projected = project_cell_snapshots(latest.values(), latest_only=False)
         points, clusters = cluster_cell_points(projected)
+        render_cache["points"] = points
+        render_cache["clusters"] = clusters
         # Static declarations come from the canonical Scheduler registry and
         # the same handler-type tuple used by the real grouped bootstrap.
         # They are not inserted into CellState, the live Registry or EventBus.
@@ -1636,7 +1638,7 @@ def run_vispy_viewer(
                 event.handled = True
                 return
         points = current_points()
-        _, clusters = cluster_cell_points(points)
+        clusters = render_cache["clusters"]
         nearest = min(
             clusters,
             key=lambda item: (item.center_x - click_x) ** 2 + (item.center_y - click_y) ** 2,
