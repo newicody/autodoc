@@ -498,10 +498,12 @@ def run_vispy_viewer(
         size=(1200, 900), bgcolor="#000000", show=True,
     )
     view = canvas.central_widget.add_view()
-    view.camera = "panzoom"
-    # Cell positions are stable normalized coordinates. Explicit framing keeps
-    # the initial empty scene and the first arriving cells in the visible area.
-    view.camera.set_range(x=(-1.25, 1.25), y=(-1.25, 1.25))
+    # Start in the actual 3-D renderer: perspective, depth buffer, lit meshes,
+    # and orbit navigation are the primary scene rather than an optional mode.
+    view.camera = scene.cameras.TurntableCamera(
+        fov=42.0, azimuth=32.0, elevation=27.0,
+        distance=72.0, center=(8.0, 0.0, 0.0),
+    )
     # A restrained deep-space backdrop gives the scene depth without competing
     # with the live state colors. It is static: no CPU-side animation cost.
     _star_rng = np.random.default_rng(17028)
@@ -563,7 +565,7 @@ def run_vispy_viewer(
     )
     selection: dict[str, Any] = {"cluster_key": None, "cluster_keys": set(), "declaration_ref": None}
     camera_fitted = False
-    camera_mode = {"value": "2d", "saved_range": None}
+    camera_mode = {"value": "3d", "saved_range": None}
     # VisPy computes scene bounds from every Line visual. Empty vertex arrays
     # make that bounds calculation fail, so keep an invisible zero-length
     # segment whenever a layer has no geometry.
@@ -924,12 +926,9 @@ def run_vispy_viewer(
     for _visual in (
         markers, sphere_outer_halos, sphere_inner_halos,
         declaration_outer_halos, declaration_inner_halos,
-        instantiated_rings, working_rings, particle_halos,
-        particles, incidence_markers, transport_pulses, timeline_knob,
-        transport_3d_particle_glow, transport_3d_particles,
+        particle_halos, particles, incidence_markers, transport_pulses,
+        timeline_knob, transport_3d_particle_glow, transport_3d_particles,
         process_satellite_markers,
-        declaration_instantiated_rings, declaration_working_rings,
-        selected_rings, declaration_selected_rings,
     ):
         _set_marker_geometry(_visual, (), face_color=(0.0, 0.0, 0.0, 0.0))
 
@@ -1971,12 +1970,12 @@ def run_vispy_viewer(
         work_pulse = 0.5 + 0.5 * math.sin(
             (time.time() if timeline_state["live"] else cursor_time.timestamp()) * 4.0
         )
-        _set_marker_geometry(
-            working_rings, working_positions,
-            face_color=(0, 0, 0, 0),
-            edge_color=(1.0, 0.58 + 0.22 * work_pulse, 0.16, 0.72 + 0.28 * work_pulse)
-            if working_points else (0, 0, 0, 0),
-            size=14.0 + 2.0 * work_pulse, edge_width=2.0,
+        _set_torus_mesh(
+            working_rings,
+            [(point.x, point.y, 0.0, 0.44 + 0.018 * work_pulse, 0.022,
+              (1.0, 0.46 + 0.20 * work_pulse, 0.10, 0.82 + 0.18 * work_pulse),
+              -0.48)
+             for point in working_points],
         )
         agitation_phase = (
             time.time() if timeline_state["live"]
@@ -2100,10 +2099,7 @@ def run_vispy_viewer(
             size=particle_3d_sizes if particle_3d_sizes else 1.0,
         )
         for _visual in (transport_3d_glow, transport_3d_beams,
-                        transport_3d_particle_glow, transport_3d_particles,
-                        instantiated_rings, working_rings, selected_rings,
-                        declaration_instantiated_rings, declaration_working_rings,
-                        declaration_selected_rings):
+                        transport_3d_particle_glow, transport_3d_particles):
             _visual.visible = camera_mode["value"] == "3d"
         pos = np.asarray(particle_positions, dtype=np.float32) if particle_positions else np.empty((0, 2), dtype=np.float32)
         cols = np.asarray(particle_colors, dtype=np.float32) if particle_colors else np.empty((0, 4), dtype=np.float32)
@@ -2416,8 +2412,8 @@ def run_vispy_viewer(
     def on_key_press(event: Any) -> None:
         raw_key = getattr(event, "key", "")
         key = str(getattr(raw_key, "name", raw_key)).lower().removeprefix("key.")
-        # 2D remains the safe default for timeline/filter interaction. Press 3
-        # to enter a real perspective orbit view; press 2 to restore the map.
+        # Perspective orbit is the primary view. Press 2 for the legacy flat map;
+        # press 3 to return to the 3-D scene.
         if key in {"3", "orbit", "3d"} and camera_mode["value"] != "3d":
             rect = view.camera.rect
             saved = (rect.left, rect.right, rect.bottom, rect.top)
