@@ -139,8 +139,12 @@ def cluster_cell_points(
         label, family, role, description = metadata[component_id]
         # Functional families occupy stable sectors; components of the same
         # family stay together instead of being scattered by unrelated hashes.
+        zone_family = (
+            "scheduler" if family in {"scheduler-component", "scheduler-handler"}
+            else family
+        )
         family_angle = _FAMILY_SECTORS.get(
-            family, _unit_hash("family:" + family)[0]
+            family, _unit_hash("family:" + zone_family)[0]
         )
         local_angle, radial = _unit_hash(component_id)
         angle = family_angle + (local_angle / math.tau - 0.5) * 0.44
@@ -171,8 +175,8 @@ def cluster_cell_points(
             key=component_id,
             label=label,
             family=family,
-            zone_id=family,
-            zone_label=_FAMILY_LABELS.get(family, _humanize(family)),
+            zone_id=zone_family,
+            zone_label=_FAMILY_LABELS.get(zone_family, _humanize(zone_family)),
             center_x=center_x,
             center_y=center_y,
             radius=radius,
