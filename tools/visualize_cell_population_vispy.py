@@ -1802,6 +1802,7 @@ def run_vispy_viewer(
             x_min, x_max = min(xs) - margin, max(xs) + margin
             y_min, y_max = min(ys) - margin, max(ys) + margin
             view.camera.set_range(x=(x_min, x_max + 10.0), y=(y_min, y_max))
+            camera_mode["saved_range"] = (x_min, x_max + 10.0, y_min, y_max)
             camera_fitted = True
         else:
             rect = view.camera.rect
