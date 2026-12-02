@@ -78,6 +78,34 @@ def _unit_hash(value: str) -> tuple[float, float]:
     return angle, radius
 
 
+_FAMILY_SECTORS = {
+    "scheduler": -math.pi / 2,
+    "scheduler-component": -math.pi / 2,
+    "scheduler-handler": -math.pi / 2 + 0.30,
+    "component": -math.pi / 4,
+    "hardware": 0.0,
+    "process": math.pi / 4,
+    "openvino": math.pi / 2,
+    "inference": math.pi / 2 + 0.35,
+    "qdrant": math.pi,
+    "persistence": -math.pi,
+}
+
+
+_FAMILY_LABELS = {
+    "scheduler": "Kernel & Scheduler",
+    "scheduler-component": "Composants internes du Scheduler",
+    "scheduler-handler": "Handlers du Scheduler",
+    "component": "Composants applicatifs",
+    "hardware": "Infrastructure matérielle",
+    "process": "Processus observés",
+    "openvino": "Services OpenVINO",
+    "inference": "Inférence",
+    "qdrant": "Projection vectorielle",
+    "persistence": "Persistance",
+}
+
+
 def cluster_cell_points(
     points: Iterable[CellRenderPoint],
 ) -> tuple[tuple[CellRenderPoint, ...], tuple[CellCluster, ...]]:
@@ -109,8 +137,14 @@ def cluster_cell_points(
     clusters: list[CellCluster] = []
     for component_id in sorted(buckets):
         label, family, role, description = metadata[component_id]
-        angle, radial = _unit_hash(component_id)
-        distance = 7.0 + radial * 2.0
+        # Functional families occupy stable sectors; components of the same
+        # family stay together instead of being scattered by unrelated hashes.
+        family_angle = _FAMILY_SECTORS.get(
+            family, _unit_hash("family:" + family)[0]
+        )
+        local_angle, radial = _unit_hash(component_id)
+        angle = family_angle + (local_angle / math.tau - 0.5) * 0.44
+        distance = 8.5 + radial * 1.3
         center_x = math.cos(angle) * distance
         center_y = math.sin(angle) * distance
         members = sorted(buckets[component_id], key=lambda item: item.cell_id)
@@ -137,8 +171,8 @@ def cluster_cell_points(
             key=component_id,
             label=label,
             family=family,
-            zone_id=component_id,
-            zone_label=label,
+            zone_id=family,
+            zone_label=_FAMILY_LABELS.get(family, _humanize(family)),
             center_x=center_x,
             center_y=center_y,
             radius=radius,
