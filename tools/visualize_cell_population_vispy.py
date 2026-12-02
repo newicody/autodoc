@@ -1633,7 +1633,7 @@ def run_vispy_viewer(
             left_x, right_x = x_min + 0.55, x_max - 10.40
             if right_x <= left_x:
                 left_x, right_x = x_min, x_max
-            timeline_y = y_min + 0.52
+            timeline_y = y_min + 0.40
             _set_line_geometry(timeline_line, ((left_x, timeline_y), (right_x, timeline_y)))
             fraction = min(1.0, max(0.0, (cursor_time - first_time).total_seconds() / span))
             knob_x = left_x + (right_x - left_x) * fraction
@@ -1647,8 +1647,8 @@ def run_vispy_viewer(
                 f"TEMPS / {mode} · {cursor_time.astimezone().strftime('%Y-%m-%d %H:%M:%S')}"
             )
             timeline_label.pos = (left_x, timeline_y + 0.20)
-            playback_y = y_min + 1.30
-            filter_y = y_min + 0.86
+            playback_y = y_min + 1.45
+            filter_y = y_min + 0.95
             for index, (control, visual) in enumerate(zip(playback_controls, playback_visuals)):
                 visual.pos = (left_x + (right_x - left_x) * (index + 0.5) / len(playback_controls), playback_y)
                 if control["action"] == "toggle":
@@ -2034,14 +2034,14 @@ def run_vispy_viewer(
         y_min = view.camera.rect.bottom
         left_x, right_x = x_min + 0.55, x_max - 10.40
         if _time_bounds() is not None:
-            timeline_y = y_min + 0.52
-            if abs(click_y - timeline_y) <= 0.42:
+            timeline_y = y_min + 0.40
+            if abs(click_y - timeline_y) <= 0.18:
                 event.handled = True
                 timeline_state["dragging"] = True
                 _seek_to_x(click_x)
                 return
-            playback_y = y_min + 1.30
-            if abs(click_y - playback_y) <= 0.30 and left_x <= click_x <= right_x:
+            playback_y = y_min + 1.45
+            if abs(click_y - playback_y) <= 0.22 and left_x <= click_x <= right_x:
                 index = min(
                     len(playback_controls) - 1,
                     max(0, int((click_x - left_x) / max(0.001, right_x - left_x) * len(playback_controls))),
@@ -2049,8 +2049,8 @@ def run_vispy_viewer(
                 event.handled = True
                 _playback_action(playback_controls[index]["action"])
                 return
-            filter_y = y_min + 0.86
-            if abs(click_y - filter_y) <= 0.30:
+            filter_y = y_min + 0.95
+            if abs(click_y - filter_y) <= 0.22:
                 index = min(
                     len(filter_controls) - 1,
                     max(0, int((click_x - left_x) / max(0.001, right_x - left_x) * len(filter_controls))),
