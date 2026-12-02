@@ -811,7 +811,7 @@ def run_vispy_viewer(
         )
         status.text = (
             f"MISSIPY  /  CELL LENS     {len(points)} cellules   "
-            f"{len(clusters)} groupes   {len(_events_at_cursor())} transports\n"
+            f"{len(clusters)} groupes   {len(declaration_records)} déclarations   {len(_events_at_cursor())} transports\n"
             f"{len(git_events)} étapes Git  ·  {degraded_count} états à vérifier  ·  "
             + ("EN ATTENTE" if not points else ("OBSERVATION EN DIRECT" if timeline_state["live"] else "RELECTURE HISTORIQUE"))
         )
