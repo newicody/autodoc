@@ -9,7 +9,7 @@ TOOLS = ROOT / "tools"
 if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))
 
-from visualize_cell_population_vispy import render_points_to_arrays, _transport_geometry, _correlated_state_updates, _relationship_geometry, _git_exchange_geometry, _is_process_record, _journal_datetime, _process_satellite_geometry, _transport_component_positions  # noqa: E402
+from visualize_cell_population_vispy import render_points_to_arrays, _transport_geometry, _correlated_state_updates, _relationship_geometry, _git_exchange_geometry, _is_process_record, _journal_datetime, _process_satellite_geometry, _transport_component_positions, _architecture_relationship_geometry  # noqa: E402
 from context.cell_transport_event import CellTransportEvent  # noqa: E402
 from visualization.cell_lens_projection import CellRenderPoint  # noqa: E402
 from visualization.cell_lens_layout import cluster_cell_points  # noqa: E402
@@ -398,3 +398,31 @@ def test_handler_transport_participants_keep_typed_identity() -> None:
 
     assert "handler:github-research-love-prepare-first-visit-v1" in positions
     assert "scheduler:main" in positions
+
+
+
+def test_kernel_node_is_connected_to_its_real_scheduler_components() -> None:
+    declarations = {
+        "scheduler:main": (0.0, 0.0),
+        "component:dispatcher": (1.0, 0.0),
+        "component:eventbus": (1.0, 1.0),
+        "component:priority-queue": (1.0, 2.0),
+        "component:registry": (1.0, 3.0),
+        "component:context-engine": (1.0, 4.0),
+        "component:policy-engine": (1.0, 5.0),
+        "component:telemetry": (1.0, 6.0),
+        "component:hardware-collector": (1.0, 7.0),
+        "handler:dispatcher:context_request": (2.0, 0.0),
+        "handler:dispatcher:scheduler_route_request": (2.0, 1.0),
+    }
+
+    dependencies, handlers, _ = _architecture_relationship_geometry(declarations, ())
+
+    assert ((0.0, 0.0), (1.0, 0.0)) in [
+        (dependencies[index], dependencies[index + 1])
+        for index in range(0, len(dependencies), 2)
+    ]
+    assert ((1.0, 0.0), (2.0, 0.0)) in [
+        (handlers[index], handlers[index + 1])
+        for index in range(0, len(handlers), 2)
+    ]
