@@ -68,6 +68,7 @@ async def test_scheduler_publishes_its_own_cell_state_on_canonical_event_bus():
         telemetry=NullTelemetry(),
     )
     cells = bus.subscribe(EventType.CELL_MESSAGE)
+    component_inbox = bus.subscribe_component("component:unrelated")
     running = asyncio.create_task(scheduler.run())
 
     event = await asyncio.wait_for(cells.get(), timeout=1.0)
@@ -78,7 +79,8 @@ async def test_scheduler_publishes_its_own_cell_state_on_canonical_event_bus():
     assert event.payload.activity["status"] == "running"
     assert event.payload.activity["cell_lens"]["component_name"] == "Scheduler canonique"
     assert event.payload.component_id == "scheduler:main"
-    assert event.dest == "*"
+    assert event.dest == "observer:cell-lens"
+    assert component_inbox.empty()
     assert event.payload.load["queue_depth"] == 0
 
     await scheduler.shutdown()
