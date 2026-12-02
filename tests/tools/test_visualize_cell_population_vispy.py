@@ -9,7 +9,7 @@ TOOLS = ROOT / "tools"
 if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))
 
-from visualize_cell_population_vispy import render_points_to_arrays, _transport_geometry, _correlated_state_updates, _relationship_geometry, _git_exchange_geometry, _is_process_record  # noqa: E402
+from visualize_cell_population_vispy import render_points_to_arrays, _transport_geometry, _correlated_state_updates, _relationship_geometry, _git_exchange_geometry, _is_process_record, _journal_datetime  # noqa: E402
 from context.cell_transport_event import CellTransportEvent  # noqa: E402
 from visualization.cell_lens_projection import CellRenderPoint  # noqa: E402
 
@@ -331,3 +331,14 @@ def test_active_git_issue_cycle_uses_separate_active_links() -> None:
     assert states["newicody/projects#61:cycle:2"] == "running"
     assert completed == []
     assert active
+
+
+
+def test_journal_datetime_normalizes_utc_and_rejects_invalid_values() -> None:
+    from datetime import timezone
+
+    parsed = _journal_datetime("2026-12-01T04:00:00Z")
+
+    assert parsed is not None
+    assert parsed.tzinfo == timezone.utc
+    assert _journal_datetime("not-a-date") is None
