@@ -563,9 +563,37 @@ def run_vispy_viewer(
         "", pos=(0.0, 0.0), color=(0.96, 0.98, 1.0, 1.0),
         font_size=9, bold=True, anchor_x="left", anchor_y="bottom", parent=view.scene,
     )
-    selection: dict[str, Any] = {"cluster_key": None, "cluster_keys": set(), "declaration_ref": None}
+    # Per-sphere identity labels and a two-layer translucent inspection card.
+    sphere_title_labels: dict[str, Any] = {}
+    inspection_panel_back = scene.visuals.Mesh(
+        vertices=np.zeros((4, 3), dtype=np.float32),
+        faces=np.asarray(((0, 1, 2), (0, 2, 3)), dtype=np.uint32),
+        vertex_colors=np.zeros((4, 4), dtype=np.float32), parent=view.scene,
+    )
+    inspection_panel_front = scene.visuals.Mesh(
+        vertices=np.zeros((4, 3), dtype=np.float32),
+        faces=np.asarray(((0, 1, 2), (0, 2, 3)), dtype=np.uint32),
+        vertex_colors=np.zeros((4, 4), dtype=np.float32), parent=view.scene,
+    )
+    inspection_title = scene.visuals.Text(
+        "", pos=(0.0, 0.0), color=(0.94, 0.98, 1.0, 1.0),
+        font_size=12, bold=True, anchor_x="left", anchor_y="top", parent=view.scene,
+    )
+    inspection_details = scene.visuals.Text(
+        "", pos=(0.0, 0.0), color=(0.72, 0.84, 0.94, 0.98),
+        font_size=9, anchor_x="left", anchor_y="top", parent=view.scene,
+    )
+    selection: dict[str, Any] = {
+        "cluster_key": None, "cluster_keys": set(), "declaration_ref": None,
+        "cell_id": None,
+    }
     camera_fitted = False
     camera_mode = {"value": "3d", "saved_range": None}
+    camera_focus = {
+        "target": None, "phase": 0.0, "last_tick": time.monotonic(),
+        "global_center": (8.0, 0.0, 0.0), "global_distance": 72.0,
+        "global_azimuth": 32.0, "global_elevation": 27.0,
+    }
     # VisPy computes scene bounds from every Line visual. Empty vertex arrays
     # make that bounds calculation fail, so keep an invisible zero-length
     # segment whenever a layer has no geometry.
@@ -1470,6 +1498,74 @@ def run_vispy_viewer(
             if zone_id not in zone_anchors:
                 zone_labels.pop(zone_id).parent = None
 
+        # A compact title remains beside every observed sphere, even when it
+        # is not selected. Labels are keyed by stable cell identity.
+        live_cell_ids = set()
+        for point in points:
+            live_cell_ids.add(point.cell_id)
+            title = str(
+                dict(point.activity).get("name")
+                or dict(point.activity).get("display_name")
+                or point.component_id
+                or point.cell_id
+            )[:26]
+            label_visual = sphere_title_labels.get(point.cell_id)
+            label_pos = (point.x + 0.30, point.y + 0.25, 0.04)
+            if label_visual is None:
+                label_visual = scene.visuals.Text(
+                    title, pos=label_pos, color=(0.82, 0.90, 0.98, 0.88),
+                    font_size=7, anchor_x="left", anchor_y="bottom",
+                    parent=view.scene,
+                )
+                sphere_title_labels[point.cell_id] = label_visual
+            else:
+                label_visual.text = title
+                label_visual.pos = label_pos
+            label_visual.visible = filters["groups"] and point.cell_id != selection.get("cell_id")
+        for cell_id in tuple(sphere_title_labels):
+            if cell_id not in live_cell_ids:
+                sphere_title_labels.pop(cell_id).parent = None
+
+        selected_point = next(
+            (point for point in points if point.cell_id == selection.get("cell_id")),
+            None,
+        )
+        if selected_point is not None:
+            # The inspection card is positioned beside the selected sphere in
+            # world space. Separate back/front panes create a glass-like depth.
+            px, py = selected_point.x + 0.72, selected_point.y + 0.56
+            z = 1.35
+            panel_vertices = np.asarray((
+                (px, py, z), (px + 3.65, py, z),
+                (px + 3.65, py - 2.45, z), (px, py - 2.45, z),
+            ), dtype=np.float32)
+            inspection_panel_back.set_data(
+                vertices=panel_vertices, faces=np.asarray(((0, 1, 2), (0, 2, 3)), dtype=np.uint32),
+                vertex_colors=np.asarray(((0.025,0.07,0.12,0.66),)*4, dtype=np.float32),
+            )
+            front_vertices = panel_vertices.copy()
+            front_vertices[:, 2] += 0.012
+            inspection_panel_front.set_data(
+                vertices=front_vertices, faces=np.asarray(((0, 1, 2), (0, 2, 3)), dtype=np.uint32),
+                vertex_colors=np.asarray(((0.10,0.20,0.29,0.24),)*4, dtype=np.float32),
+            )
+            inspection_title.text = (
+                str(dict(selected_point.activity).get("name")
+                    or dict(selected_point.activity).get("display_name")
+                    or selected_point.component_id or selected_point.cell_id)
+                + "  /  " + selected_point.lifecycle_state.upper()
+            )
+            inspection_title.pos = (px + 0.18, py - 0.16, z + 0.03)
+            inspection_details.text = _cell_description(selected_point)
+            inspection_details.pos = (px + 0.18, py - 0.58, z + 0.03)
+            for visual in (inspection_panel_back, inspection_panel_front,
+                           inspection_title, inspection_details):
+                visual.visible = filters["groups"]
+        else:
+            for visual in (inspection_panel_back, inspection_panel_front,
+                           inspection_title, inspection_details):
+                visual.visible = False
+
         for cluster in clusters:
             color = FAMILY_COLORS.get(cluster.family, FAMILY_COLORS["component"])
             label = (
@@ -1984,6 +2080,44 @@ def run_vispy_viewer(
                     timeline_state["playback_stop"] = None
                 _rebuild_at_cursor()
                 redraw()
+        # Smoothly move to the selected cell, then continuously orbit it.
+        now_mono = time.monotonic()
+        dt_camera = min(0.10, max(0.0, now_mono - camera_focus["last_tick"]))
+        camera_focus["last_tick"] = now_mono
+        camera = view.camera
+        if camera_mode["value"] == "3d" and isinstance(camera, scene.cameras.TurntableCamera):
+            focus = camera_focus["target"]
+            camera_focus["phase"] = min(1.0, camera_focus["phase"] + dt_camera / 1.15)
+            blend = camera_focus["phase"] * camera_focus["phase"] * (3.0 - 2.0 * camera_focus["phase"])
+            if focus is None:
+                target_center = camera_focus["global_center"]
+                target_distance = camera_focus["global_distance"]
+                target_elevation = camera_focus["global_elevation"]
+                target_azimuth = camera_focus["global_azimuth"]
+            else:
+                target_center = (focus[0], focus[1], 0.0)
+                target_distance = 4.9
+                target_elevation = 24.0
+                target_azimuth = (now_mono * 13.0) % 360.0
+            current_center = tuple(float(v) for v in camera.center)
+            # Camera movement is eased at selection time; orbit continues after
+            # the focus has settled, revealing neighbouring cells and links.
+            if camera_focus["phase"] < 1.0:
+                camera.center = tuple(
+                    current_center[i] + (target_center[i] - current_center[i]) * min(1.0, blend)
+                    for i in range(3)
+                )
+                camera.distance = float(camera.distance) + (
+                    target_distance - float(camera.distance)
+                ) * min(1.0, blend)
+                camera.elevation = float(camera.elevation) + (
+                    target_elevation - float(camera.elevation)
+                ) * min(1.0, blend)
+            else:
+                camera.center = target_center
+                camera.distance = target_distance
+                camera.elevation = target_elevation
+            camera.azimuth = target_azimuth
         points = current_points()
         recent_events = _events_at_cursor()[-300:]
         # Agitation is derived from actual EventBus activity around each
@@ -2320,6 +2454,26 @@ def run_vispy_viewer(
                     redraw()
                 event.handled = True
                 return
+        # A direct sphere hit takes precedence over its surrounding cluster.
+        points = current_points()
+        nearest_sphere = min(
+            points,
+            key=lambda point: (point.x-click_x) ** 2 + (point.y-click_y) ** 2,
+            default=None,
+        )
+        if nearest_sphere is not None and math.hypot(
+            nearest_sphere.x-click_x, nearest_sphere.y-click_y
+        ) <= 0.62:
+            selection["cell_id"] = nearest_sphere.cell_id
+            selection["declaration_ref"] = None
+            selection["cluster_key"] = nearest_sphere.component_id or None
+            selection["cluster_keys"] = {nearest_sphere.component_id} if nearest_sphere.component_id else set()
+            camera_focus["target"] = (nearest_sphere.x, nearest_sphere.y)
+            camera_focus["phase"] = 0.0
+            camera_focus["last_tick"] = time.monotonic()
+            redraw()
+            event.handled = True
+            return
         # Architecture declarations occupy their own fixed node field.
         # Hit-test them before the dynamic cell clusters to make each node explorable.
         if filters["groups"]:
@@ -2341,6 +2495,18 @@ def run_vispy_viewer(
                     redraw()
                     event.handled = True
                     return
+        # Clicking outside the selected sphere returns to the global view.
+        if selection.get("cell_id") is not None:
+            selection["cell_id"] = None
+            camera_focus["target"] = None
+            camera_focus["phase"] = 0.0
+            camera_focus["last_tick"] = time.monotonic()
+            selection["cluster_key"] = None
+            selection["cluster_keys"].clear()
+            selection["declaration_ref"] = None
+            redraw()
+            event.handled = True
+            return
         selection["declaration_ref"] = None
         points = current_points()
         clusters = render_cache["clusters"]
