@@ -101,7 +101,8 @@ class LinuxProcessCollector:
         for entry in self.proc_root.iterdir():
             if not entry.name.isdigit() or not entry.is_dir():
                 continue
-            if (self.component_refs_provider is not None or self.component_refs_by_pid) and int(entry.name) not in bindings:
+            pid = int(entry.name)
+            if (self.component_refs_provider is not None or self.component_refs_by_pid) and pid not in bindings:
                 continue
             try:
                 parsed = self._read_process(entry)
@@ -139,6 +140,10 @@ class LinuxProcessCollector:
             component_refs = bindings.get(pid, ())
             if binding and binding not in component_refs:
                 component_refs = (*component_refs, binding)
+            # A Linux process is visible only when a component explicitly
+            # declares it through a typed PID binding or process_ref binding.
+            if not component_refs:
+                continue
             host_slug = self._host_ref.removeprefix("host:")
             interactions = [
                 {"kind": "host-resource-association", "target": f"resource:{host_slug}:cpu"},
@@ -175,7 +180,7 @@ class LinuxProcessCollector:
                         "component_binding": binding,
                         "component_refs": list(component_refs),
                         "binding_is_explicit": bool(binding or component_refs),
-                        "process_scope": "scheduler_runtime_allowlist" if (self.component_refs_provider is not None or self.component_refs_by_pid) else "all_processes",
+                        "process_scope": "component_declared_only",
                         "cpu_ticks_per_second": self._ticks_per_second,
                     },
                     source_class="process",
