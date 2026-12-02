@@ -702,8 +702,6 @@ def run_vispy_viewer(
         points, clusters = cluster_cell_points(projected)
         selected_key = selection["cluster_key"]
         selected_keys = set(selection["cluster_keys"])
-        if not selected_keys and selected_key:
-            selected_keys.add(selected_key)
         if filters["isolate"] and selected_keys:
             points = tuple(point for point in points if point.component_id in selected_keys)
             clusters = tuple(cluster for cluster in clusters if cluster.key in selected_keys)
@@ -1407,6 +1405,8 @@ def run_vispy_viewer(
                         selection["cluster_keys"].remove(nearest.key)
                     else:
                         selection["cluster_keys"].add(nearest.key)
+                    if selection["cluster_key"] not in selection["cluster_keys"]:
+                        selection["cluster_key"] = next(iter(selection["cluster_keys"]), None)
                 else:
                     selection["cluster_keys"] = {nearest.key}
             else:
