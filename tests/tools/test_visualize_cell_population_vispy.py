@@ -272,6 +272,7 @@ def test_git_issue_cycle_links_to_scheduler_group_and_retains_completed_exchange
             repository="newicody/projects",
             issue_number=60,
             cycle_ordinal=1,
+            issue_title="Scheduler and component exchanges",
             component_refs=("component:scheduler", "component:openvino"),
         )
         for index, (source, destination, stage) in enumerate((
