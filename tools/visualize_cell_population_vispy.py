@@ -585,6 +585,20 @@ def run_vispy_viewer(
         vertex_colors=np.zeros((3, 4), dtype=np.float32),
         shading="smooth", parent=view.scene,
     )
+
+    # VisPy's ShadingFilter performs Phong lighting in the OpenGL shader.
+    # Configure the same physical light rig for live cells and declarations.
+    for _metal_mesh in (sphere_mesh, declaration_sphere_mesh):
+        _lighting = _metal_mesh.shading_filter
+        _lighting.shading = "smooth"
+        _lighting.light_dir = (-0.42, 0.58, 0.70)
+        _lighting.ambient_coefficient = (0.10, 0.10, 0.12, 1.0)
+        _lighting.diffuse_coefficient = (0.42, 0.42, 0.46, 1.0)
+        _lighting.specular_coefficient = (1.0, 1.0, 1.0, 1.0)
+        _lighting.ambient_light = (0.10, 0.12, 0.16, 1.0)
+        _lighting.diffuse_light = (0.72, 0.78, 0.88, 1.0)
+        _lighting.specular_light = (1.0, 0.96, 0.88, 1.0)
+        _lighting.shininess = 180.0
     instantiated_rings = scene.visuals.Markers(parent=view.scene, symbol="ring")
     working_rings = scene.visuals.Markers(parent=view.scene, symbol="ring")
     particle_halos = scene.visuals.Markers(parent=view.scene, symbol="disc")
@@ -680,7 +694,7 @@ def run_vispy_viewer(
         _set_marker_geometry(_visual, (), face_color=(0.0, 0.0, 0.0, 0.0))
 
     def _set_sphere_mesh(visual: Any, entries: list[tuple[float, float, float, float, tuple[float, float, float, float]]]) -> None:
-        """Build high-resolution metallic spheres with directional environment reflections."""
+        """Upload sphere geometry and base metal tint; OpenGL computes lighting."""
         if not entries:
             visual.set_data(
                 vertices=np.zeros((3, 3), dtype=np.float32),
@@ -693,71 +707,32 @@ def run_vispy_viewer(
         vertices: list[tuple[float, float, float]] = []
         colors: list[tuple[float, float, float, float]] = []
         faces: list[tuple[int, int, int]] = []
-
-        # A large cool key light, a weaker warm fill and a narrow rim light.
-        # These are evaluated over the sphere normals to create reflected
-        # light bands even on systems where the 2-D camera has no scene lights.
-        key_light = np.asarray((-0.48, 0.62, 0.62), dtype=np.float32)
-        fill_light = np.asarray((0.72, 0.18, 0.67), dtype=np.float32)
-        rim_light = np.asarray((0.05, -0.82, 0.57), dtype=np.float32)
-        key_light /= np.linalg.norm(key_light)
-        fill_light /= np.linalg.norm(fill_light)
-        rim_light /= np.linalg.norm(rim_light)
-        view_direction = np.asarray((0.0, 0.0, 1.0), dtype=np.float32)
-        half_vector = key_light + view_direction
-        half_vector /= np.linalg.norm(half_vector)
-
         for cx, cy, cz, radius, base in entries:
             offset = len(vertices)
-            # Cell family remains a restrained tint in the metal, not a flat
-            # saturated paint colour that overwhelms the reflected lighting.
+            # Family identity remains a subtle tint. Diffuse/specular response
+            # is calculated per fragment by VisPy's OpenGL ShadingFilter.
             tint = np.asarray(base[:3], dtype=np.float32)
-            tint = 0.82 + 0.18 * tint
+            metal_tint = np.clip(0.58 + 0.42 * tint, 0.0, 1.0)
             for row in range(rows + 1):
                 theta = math.pi * row / rows
                 for column in range(columns + 1):
                     phi = math.tau * column / columns
-                    normal = np.asarray((
+                    normal = (
                         math.sin(theta) * math.cos(phi),
                         math.sin(theta) * math.sin(phi),
                         math.cos(theta),
-                    ), dtype=np.float32)
+                    )
                     vertices.append((
                         cx + radius * normal[0],
                         cy + radius * normal[1],
                         cz + radius * normal[2],
                     ))
-
-                    key = max(0.0, float(np.dot(normal, key_light)))
-                    fill = max(0.0, float(np.dot(normal, fill_light)))
-                    rim = max(0.0, float(np.dot(normal, rim_light)))
-                    ndotv = max(0.0, float(np.dot(normal, view_direction)))
-                    fresnel = (1.0 - ndotv) ** 2.4
-                    # Sharp rectangular softbox reflection plus a broad
-                    # secondary studio panel and a cool edge reflection.
-                    softbox = max(0.0, float(np.dot(normal, half_vector))) ** 54
-                    panel = max(0.0, float(np.dot(normal, half_vector))) ** 9
-                    reflected = (
-                        0.025
-                        + 0.12 * key
-                        + 0.055 * fill
-                        + 0.36 * panel
-                        + 1.35 * softbox
-                        + 0.24 * rim * fresnel
-                    )
-                    # Metallic surfaces have little diffuse response: most
-                    # visible brightness comes from the reflected light field.
-                    environment = np.asarray((
-                        0.16 + 0.52 * key + 0.22 * fill,
-                        0.19 + 0.58 * key + 0.18 * fill,
-                        0.24 + 0.68 * key + 0.16 * fill,
-                    ), dtype=np.float32)
-                    rgb = np.clip((environment * 0.48 + reflected) * tint, 0.0, 1.0)
-                    # Preserve a dark terminator so the silhouette reads as
-                    # a volume against the pure-black canvas.
-                    rgb *= 0.24 + 0.76 * (0.22 + 0.78 * key + 0.18 * fresnel)
-                    colors.append((float(rgb[0]), float(rgb[1]), float(rgb[2]), float(base[3])))
-
+                    colors.append((
+                        float(metal_tint[0]),
+                        float(metal_tint[1]),
+                        float(metal_tint[2]),
+                        float(base[3]),
+                    ))
             stride = columns + 1
             for row in range(rows):
                 for column in range(columns):
