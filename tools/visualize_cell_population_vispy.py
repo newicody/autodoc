@@ -718,6 +718,8 @@ def run_vispy_viewer(
         _lighting.shininess = 180.0
     instantiated_rings = scene.visuals.Markers(parent=view.scene, symbol="ring")
     working_rings = scene.visuals.Markers(parent=view.scene, symbol="ring")
+    selected_rings = scene.visuals.Markers(parent=view.scene, symbol="ring")
+    declaration_selected_rings = scene.visuals.Markers(parent=view.scene, symbol="ring")
     particle_halos = scene.visuals.Markers(parent=view.scene, symbol="disc")
     particles = scene.visuals.Markers(parent=view.scene, symbol="disc")
     incidence_markers = scene.visuals.Markers(parent=view.scene, symbol="ring")
@@ -892,6 +894,7 @@ def run_vispy_viewer(
         transport_3d_particle_glow, transport_3d_particles,
         process_satellite_markers,
         declaration_instantiated_rings, declaration_working_rings,
+        selected_rings, declaration_selected_rings,
     ):
         _set_marker_geometry(_visual, (), face_color=(0.0, 0.0, 0.0, 0.0))
 
@@ -1106,6 +1109,15 @@ def run_vispy_viewer(
         declaration_inner_halos.visible = False
         declaration_instantiated_rings.visible = filters["groups"]
         declaration_working_rings.visible = filters["groups"]
+        _set_marker_geometry(
+            declaration_selected_rings,
+            [declaration_positions[selection["declaration_ref"]]]
+            if selection.get("declaration_ref") in declaration_positions else (),
+            face_color=(0, 0, 0, 0),
+            edge_color=(0.88, 0.92, 1.0, 0.98),
+            size=38.0, edge_width=2.2,
+        )
+        declaration_selected_rings.visible = filters["groups"]
         declaration_title.visible = filters["groups"]
         for item in declaration_records:
             ref = item["ref"]
@@ -1216,8 +1228,22 @@ def run_vispy_viewer(
             working_rings, working_positions,
             face_color=(0, 0, 0, 0),
             edge_color=(1.0, 0.66, 0.20, 1.0) if working_points else (0, 0, 0, 0),
-            size=15.0, edge_width=2.0,
+            size=18.0, edge_width=2.1,
         )
+        selected_component_ids = set(selection.get("cluster_keys", ()))
+        if selection.get("cluster_key"):
+            selected_component_ids.add(selection["cluster_key"])
+        selected_points = tuple(
+            point for point in points if point.component_id in selected_component_ids
+        )
+        _set_marker_geometry(
+            selected_rings,
+            [(point.x, point.y) for point in selected_points],
+            face_color=(0, 0, 0, 0),
+            edge_color=(0.90, 0.94, 1.0, 0.98),
+            size=23.0, edge_width=2.0,
+        )
+        selected_rings.visible = filters["groups"]
 
         ring_positions = _ring_geometry(clusters)
         ring_array = np.asarray(ring_positions, dtype=np.float32) if ring_positions else np.empty((0, 2), dtype=np.float32)
