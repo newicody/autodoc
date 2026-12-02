@@ -1045,7 +1045,10 @@ def run_vispy_viewer(
                 activity_counts[observed.source] += 1
                 if observed.destination not in {"*", "all", "broadcast"}:
                     activity_counts[observed.destination] += 1
-        agitation_phase = time.monotonic()
+        agitation_phase = (
+            time.time() if timeline_state["live"]
+            else (timeline_state["cursor"].timestamp() if timeline_state["cursor"] is not None else 0.0)
+        )
         animated_sizes = []
         for point in points:
             count = activity_counts.get(point.component_id, 0)
