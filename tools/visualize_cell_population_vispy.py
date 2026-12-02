@@ -296,6 +296,14 @@ def _correlated_state_updates(
             matched.append(point)
     return tuple(matched)
 
+def _journal_datetime(value: str) -> datetime | None:
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+    return parsed if parsed.tzinfo is not None else parsed.replace(tzinfo=timezone.utc)
+
+
 def run_vispy_viewer(
     journal: Path,
     *,
@@ -312,11 +320,47 @@ def run_vispy_viewer(
             "VisPy is required for the desktop viewer. Install it in the active environment before running this tool."
         ) from exc
 
-    latest, offset = load_initial_points(journal, limit=limit)
+    cell_read = read_cell_snapshot_jsonl(journal)
+    history = [item for item in cell_read.snapshots if not _is_process_record(item)]
+    if limit is not None:
+        if limit < 1:
+            raise ValueError("limit must be >= 1")
+        history = history[-limit:]
+    latest = latest_snapshot_by_cell(history)
+    offset = journal.stat().st_size if journal.exists() else 0
     transport_path = transport_journal or journal.with_name("cell-transport.jsonl")
     transport_read = read_cell_transport_jsonl(transport_path)
     transport_events = list(transport_read.events)
     transport_offset = transport_read.next_offset
+    timeline_state: dict[str, Any] = {"live": True, "playing": False, "cursor": None}
+
+    def _time_bounds() -> tuple[datetime, datetime] | None:
+        values = [value for value in (
+            *(_journal_datetime(item.observed_at) for item in history),
+            *(_journal_datetime(item.observed_at) for item in transport_events),
+        ) if value is not None]
+        return (min(values), max(values)) if values else None
+
+    def _events_at_cursor() -> tuple[CellTransportEvent, ...]:
+        if timeline_state["live"] or timeline_state["cursor"] is None:
+            return tuple(transport_events)
+        cursor = timeline_state["cursor"]
+        return tuple(
+            item for item in transport_events
+            if (value := _journal_datetime(item.observed_at)) is not None and value <= cursor
+        )
+
+    def _rebuild_at_cursor() -> None:
+        if timeline_state["live"] or timeline_state["cursor"] is None:
+            visible = history
+        else:
+            cursor = timeline_state["cursor"]
+            visible = [
+                item for item in history
+                if (value := _journal_datetime(item.observed_at)) is not None and value <= cursor
+            ]
+        latest.clear()
+        latest.update(latest_snapshot_by_cell(visible))
 
     canvas = scene.SceneCanvas(
         keys="interactive", title="MissiPy Cell Lens — cellular transport",
@@ -399,6 +443,16 @@ def run_vispy_viewer(
         color=(0.92, 0.62, 0.86, 0.98), font_size=11, bold=True,
         anchor_x="left", anchor_y="bottom", parent=view.scene,
     )
+    timeline_line = scene.visuals.Line(
+        pos=_empty_line, connect="segments",
+        color=(0.32, 0.78, 0.96, 0.82), width=3.0, parent=view.scene,
+    )
+    timeline_knob = scene.visuals.Markers(parent=view.scene, symbol="o")
+    timeline_label = scene.visuals.Text(
+        "TEMPS / LIVE · espace lecture/pause · ← → pas à pas · L retour direct",
+        pos=(0.0, 0.0), color=(0.68, 0.86, 0.96, 0.98),
+        font_size=9, anchor_x="left", anchor_y="bottom", parent=view.scene,
+    )
     cluster_rings = scene.visuals.Line(
         pos=_empty_line,
         connect="segments",
@@ -458,7 +512,7 @@ def run_vispy_viewer(
         visual.set_data(pos=array)
 
     # Initialise every marker visual before the camera asks it for bounds.
-    for _visual in (markers, particles, incidence_markers, transport_pulses):
+    for _visual in (markers, particles, incidence_markers, transport_pulses, timeline_knob):
         _set_marker_geometry(_visual, (), face_color=(0.0, 0.0, 0.0, 0.0))
 
     def current_points() -> tuple[CellRenderPoint, ...]:
@@ -546,7 +600,7 @@ def run_vispy_viewer(
             1 for point in points if point.status in {"degraded", "stale", "late", "failed", "error"}
         )
         git_events = tuple(
-            message for message in transport_events[-300:]
+            message for message in _events_at_cursor()[-300:]
             if message.observation_kind == "git_exchange" and message.stage
         )
         status.text = (
@@ -616,7 +670,7 @@ def run_vispy_viewer(
             if key not in {cluster.key for cluster in clusters}:
                 cluster_labels.pop(key).parent = None
 
-        visible_transport_events = tuple(transport_events[-300:])
+        visible_transport_events = tuple(_events_at_cursor()[-300:])
         endpoint_positions = _transport_component_positions(tuple(visible_transport_events) + git_events, points)
         known_components = {point.component_id for point in points if point.component_id}
         for component_id, position in endpoint_positions.items():
@@ -820,6 +874,33 @@ def run_vispy_viewer(
         else:
             x_min, x_max, y_min, y_max = -1.25, 1.25, -1.25, 1.25
             view.camera.set_range(x=(x_min, x_max), y=(y_min, y_max))
+        bounds = _time_bounds()
+        if bounds is not None:
+            first_time, last_time = bounds
+            cursor_time = last_time if timeline_state["live"] else (timeline_state["cursor"] or first_time)
+            span = max(0.001, (last_time - first_time).total_seconds())
+            left_x, right_x = x_min + 0.55, x_max - 0.55
+            if right_x <= left_x:
+                left_x, right_x = x_min, x_max
+            timeline_y = y_min + 0.52
+            _set_line_geometry(timeline_line, ((left_x, timeline_y), (right_x, timeline_y)))
+            fraction = min(1.0, max(0.0, (cursor_time - first_time).total_seconds() / span))
+            knob_x = left_x + (right_x - left_x) * fraction
+            _set_marker_geometry(
+                timeline_knob, ((knob_x, timeline_y),),
+                face_color=(0.98, 0.74, 0.30, 1.0),
+                edge_color=(0.08, 0.12, 0.16, 1.0), size=13.0, edge_width=1.0,
+            )
+            mode = "LIVE" if timeline_state["live"] else ("LECTURE" if timeline_state["playing"] else "PAUSE")
+            timeline_label.text = (
+                f"TEMPS / {mode} · {cursor_time.astimezone().strftime('%Y-%m-%d %H:%M:%S')} "
+                "· espace lecture/pause · ← → pas à pas · L direct"
+            )
+            timeline_label.pos = (left_x, timeline_y + 0.20)
+        else:
+            _set_line_geometry(timeline_line, ())
+            _set_marker_geometry(timeline_knob, (), face_color=(0, 0, 0, 0))
+            timeline_label.text = "TEMPS / aucun horodatage disponible"
         # Keep the information layer anchored to the visible upper-left corner
         # even when the spatial layout expands as new component groups appear.
         status.pos = (x_min + 0.18, y_max - 0.16)
@@ -835,7 +916,9 @@ def run_vispy_viewer(
         offset = cell_result.next_offset
         for snapshot in cell_result.snapshots:
             if not _is_process_record(snapshot):
-                latest[snapshot.cell_id] = snapshot
+                history.append(snapshot)
+                if timeline_state["live"]:
+                    latest[snapshot.cell_id] = snapshot
 
         transport_result = read_cell_transport_jsonl(
             transport_path, offset=transport_offset, max_lines=4096
@@ -844,11 +927,23 @@ def run_vispy_viewer(
         transport_events.extend(transport_result.events)
         if len(transport_events) > 5000:
             del transport_events[:-5000]
+        if timeline_state["live"]:
+            _rebuild_at_cursor()
         redraw()
 
     def animate(event: object | None = None) -> None:
+        if timeline_state["playing"] and not timeline_state["live"]:
+            bounds = _time_bounds()
+            if bounds is not None:
+                cursor = timeline_state["cursor"] or bounds[0]
+                cursor = min(bounds[1], cursor + timedelta(seconds=0.5))
+                timeline_state["cursor"] = cursor
+                if cursor >= bounds[1]:
+                    timeline_state["playing"] = False
+                _rebuild_at_cursor()
+                redraw()
         points = current_points()
-        recent_events = tuple(transport_events[-1000:])
+        recent_events = _events_at_cursor()[-1000:]
         non_git_events = tuple(
             item for item in recent_events if item.observation_kind != "git_exchange"
         )
@@ -907,14 +1002,12 @@ def run_vispy_viewer(
         # A real CELL_MESSAGE also produces a short-lived pulse at each
         # observed endpoint. Broadcasts only pulse their known source; no
         # destination is fabricated when it has not published a cell.
-        component_positions = _transport_component_positions(
-            tuple(transport_events[-1000:]), points
-        )
+        component_positions = _transport_component_positions(recent_events, points)
         pulse_positions: list[tuple[float, float]] = []
         pulse_sizes: list[float] = []
         pulse_colors: list[tuple[float, float, float, float]] = []
         pulse_duration_ns = 1_400_000_000
-        for message in transport_events[-1000:]:
+        for message in recent_events:
             if message.observation_kind == "git_exchange":
                 continue
             elapsed = now_ns - int(message.timestamp_ns)
@@ -942,7 +1035,7 @@ def run_vispy_viewer(
             edge_width=1.6,
         )
 
-        correlated = _correlated_state_updates(tuple(transport_events[-1000:]), points)
+        correlated = _correlated_state_updates(recent_events, points)
         incidence_positions = np.asarray(
             [(point.x, point.y) for point in correlated], dtype=np.float32
         ) if correlated else np.empty((0, 2), dtype=np.float32)
@@ -969,6 +1062,25 @@ def run_vispy_viewer(
             click_x, click_y = float(scene_position[0]), float(scene_position[1])
         except Exception:
             return
+        bounds = _time_bounds()
+        try:
+            scene_position = view.scene.transform.imap(event.pos)
+            click_x, click_y = float(scene_position[0]), float(scene_position[1])
+        except Exception:
+            return
+        if bounds is not None:
+            x_min, x_max = view.camera.rect.left, view.camera.rect.right
+            y_min = view.camera.rect.bottom
+            timeline_y = y_min + 0.52
+            if abs(click_y - timeline_y) <= 0.38:
+                left_x, right_x = x_min + 0.55, x_max - 0.55
+                fraction = min(1.0, max(0.0, (click_x - left_x) / max(0.001, right_x - left_x)))
+                timeline_state["live"] = False
+                timeline_state["playing"] = False
+                timeline_state["cursor"] = bounds[0] + (bounds[1] - bounds[0]) * fraction
+                _rebuild_at_cursor()
+                redraw()
+                return
         points = current_points()
         _, clusters = cluster_cell_points(points)
         nearest = min(
@@ -985,7 +1097,41 @@ def run_vispy_viewer(
             )
         redraw()
 
+    def on_key_press(event: Any) -> None:
+        key = str(getattr(event, "key", "")).lower()
+        bounds = _time_bounds()
+        if key in {"l", "live"}:
+            timeline_state.update(live=True, playing=False, cursor=None)
+            _rebuild_at_cursor()
+            redraw()
+            return
+        if bounds is None:
+            return
+        if key in {"space", " "}:
+            if timeline_state["live"]:
+                timeline_state["live"] = False
+                timeline_state["cursor"] = bounds[1]
+                _rebuild_at_cursor()
+            timeline_state["playing"] = not timeline_state["playing"]
+            redraw()
+        elif key in {"left", "right", "home", "end"}:
+            if timeline_state["live"]:
+                timeline_state["live"] = False
+                timeline_state["cursor"] = bounds[1]
+            cursor = timeline_state["cursor"] or bounds[0]
+            if key == "home":
+                cursor = bounds[0]
+            elif key == "end":
+                cursor = bounds[1]
+            else:
+                cursor += timedelta(seconds=-1 if key == "left" else 1)
+            timeline_state["cursor"] = min(bounds[1], max(bounds[0], cursor))
+            timeline_state["playing"] = False
+            _rebuild_at_cursor()
+            redraw()
+
     canvas.events.mouse_press.connect(on_mouse_press)
+    canvas.events.key_press.connect(on_key_press)
     canvas.show()
     redraw()
 
