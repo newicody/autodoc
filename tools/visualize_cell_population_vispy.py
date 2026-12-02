@@ -1230,7 +1230,8 @@ def run_vispy_viewer(
         redraw()
 
     def on_key_press(event: Any) -> None:
-        key = str(getattr(event, "key", "")).lower()
+        raw_key = getattr(event, "key", "")
+        key = str(getattr(raw_key, "name", raw_key)).lower().removeprefix("key.")
         bounds = _time_bounds()
         if key in {"l", "live"}:
             timeline_state.update(live=True, playing=False, cursor=None)
