@@ -9,7 +9,7 @@ TOOLS = ROOT / "tools"
 if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))
 
-from visualize_cell_population_vispy import render_points_to_arrays, _transport_geometry, _correlated_state_updates, _relationship_geometry, _git_exchange_geometry, _is_process_record, _journal_datetime  # noqa: E402
+from visualize_cell_population_vispy import render_points_to_arrays, _transport_geometry, _correlated_state_updates, _relationship_geometry, _git_exchange_geometry, _is_process_record, _journal_datetime, _process_satellite_geometry  # noqa: E402
 from context.cell_transport_event import CellTransportEvent  # noqa: E402
 from visualization.cell_lens_projection import CellRenderPoint  # noqa: E402
 
@@ -342,3 +342,44 @@ def test_journal_datetime_normalizes_utc_and_rejects_invalid_values() -> None:
     assert parsed is not None
     assert parsed.tzinfo == timezone.utc
     assert _journal_datetime("not-a-date") is None
+
+
+
+def test_process_satellites_require_explicit_component_binding() -> None:
+    component = CellRenderPoint(
+        cell_id="cell-component",
+        source_class="component",
+        lifecycle_state="running",
+        x=0.0, y=0.0, z=0.0, size=7.0,
+        health_score=None, status="fresh", age=None, cost=None,
+        component_id="component:worker",
+    )
+    process = CellRenderPoint(
+        cell_id="process-bound",
+        source_class="process",
+        lifecycle_state="observed",
+        x=0.0, y=0.0, z=0.0, size=7.0,
+        health_score=None, status="fresh", age=None, cost=None,
+        component_id="process:host:boot:123:456",
+        activity_type="process",
+        interactions=(
+            {"kind": "virtual-process-component-binding", "target": "component:worker"},
+        ),
+    )
+    unrelated = CellRenderPoint(
+        cell_id="process-unbound",
+        source_class="process",
+        lifecycle_state="observed",
+        x=0.0, y=0.0, z=0.0, size=7.0,
+        health_score=None, status="fresh", age=None, cost=None,
+        component_id="process:host:boot:124:789",
+        activity_type="process",
+    )
+    _, clusters = __import__(
+        "visualization.cell_lens_layout", fromlist=["cluster_cell_points"]
+    ).cluster_cell_points((component,))
+
+    links, satellites = _process_satellite_geometry((process, unrelated), clusters)
+
+    assert len(links) == 2
+    assert len(satellites) == 1
