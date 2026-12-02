@@ -720,6 +720,12 @@ def run_vispy_viewer(
         markers.visible = filters["groups"]
         cluster_rings.visible = filters["groups"]
         zone_frames.visible = filters["groups"]
+        process_satellite_markers.visible = filters["groups"]
+        process_satellite_links.visible = filters["groups"]
+        for visual in cluster_labels.values():
+            visual.visible = filters["groups"]
+        for visual in zone_labels.values():
+            visual.visible = filters["groups"]
         detail.visible = filters["metrics"]
         selected_detail.visible = filters["metrics"]
         positions = [(point.x, point.y) for point in points]
@@ -1047,6 +1053,7 @@ def run_vispy_viewer(
         if bounds is not None:
             for visual in (*playback_visuals, *filter_visuals):
                 visual.visible = True
+            timeline_label.visible = True
             first_time, last_time = bounds
             cursor_time = last_time if timeline_state["live"] else (timeline_state["cursor"] or first_time)
             span = max(0.001, (last_time - first_time).total_seconds())
