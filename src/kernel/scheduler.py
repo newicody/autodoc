@@ -106,7 +106,10 @@ class Scheduler(SchedulerContract):
                             event, queue_latency_ns, dispatch_latency_ns, self.queue.qsize(),
                         )
                         break
-                    handler_ref = self._handler_component_ref(event.type)
+                    handler_ref = (
+                        self._handler_component_ref(event.type)
+                        if event.type in self.dispatcher.handlers else None
+                    )
                     await self._publish_runtime_unit_state(
                         "component:dispatcher", "Dispatcher", "scheduler_component",
                         "scheduler-component", "running",
