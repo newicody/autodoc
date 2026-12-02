@@ -84,6 +84,7 @@ class Scheduler(SchedulerContract):
     async def run(self) -> None:
         self._running = True
         await self._publish_cell_state("running")
+        await self._publish_runtime_inventory()
         try:
             self._clock_task = asyncio.create_task(
                 self._clock(),
@@ -105,7 +106,28 @@ class Scheduler(SchedulerContract):
                             event, queue_latency_ns, dispatch_latency_ns, self.queue.qsize(),
                         )
                         break
-                    await self.dispatcher.dispatch(event)
+                    handler_ref = self._handler_component_ref(event.type)
+                    await self._publish_runtime_unit_state(
+                        "component:dispatcher", "Dispatcher", "scheduler_component",
+                        "scheduler-component", "running",
+                    )
+                    if handler_ref is not None:
+                        await self._publish_runtime_unit_state(
+                            handler_ref, f"Handler {event.type.name}", "scheduler_handler",
+                            "scheduler-handler", "running",
+                        )
+                    try:
+                        await self.dispatcher.dispatch(event)
+                    finally:
+                        if handler_ref is not None:
+                            await self._publish_runtime_unit_state(
+                                handler_ref, f"Handler {event.type.name}", "scheduler_handler",
+                                "scheduler-handler", "ready",
+                            )
+                        await self._publish_runtime_unit_state(
+                            "component:dispatcher", "Dispatcher", "scheduler_component",
+                            "scheduler-component", "ready",
+                        )
                     self._dispatch_count += 1
                     dispatch_latency_ns = time.monotonic_ns() - dispatch_started_ns
                     self.telemetry.record_dispatch_success(
@@ -193,6 +215,86 @@ class Scheduler(SchedulerContract):
                     dest="observer:cell-lens",
                     payload=state,
                     correlation_id=str(correlation),
+                )
+            )
+        except Exception as exc:
+            self._observation_errors.append(f"{type(exc).__name__}: {exc}")
+
+    @staticmethod
+    def _handler_component_ref(event_type: EventType) -> str:
+        return f"handler:dispatcher:{event_type.name.lower()}"
+
+    async def _publish_runtime_inventory(self) -> None:
+        """Publish the real kernel objects and registered handlers once at startup.
+
+        This is an observation snapshot, not a second registry: every entry is
+        read directly from the canonical Scheduler composition. Optional
+        components are omitted when they are not present.
+        """
+        units = (
+            ("component:dispatcher", "Dispatcher", self.dispatcher, "scheduler_component", "scheduler-component"),
+            ("component:eventbus", "EventBus", self.event_bus, "scheduler_component", "scheduler-component"),
+            ("component:priority-queue", "PriorityQueue", self.queue, "scheduler_component", "scheduler-component"),
+            ("component:registry", "Registry", self.registry, "scheduler_component", "scheduler-component"),
+            ("component:context-engine", "ContextEngine", self.context_engine, "scheduler_component", "scheduler-component"),
+            ("component:policy-engine", "PolicyEngine", self.policy_engine, "scheduler_component", "scheduler-component"),
+            ("component:telemetry", type(self.telemetry).__name__, self.telemetry, "scheduler_component", "scheduler-component"),
+        )
+        for component_ref, name, instance, activity_type, source_class in units:
+            if instance is not None:
+                await self._publish_runtime_unit_state(
+                    component_ref, name, activity_type, source_class, "ready",
+                )
+        if self.hardware_collector is not None:
+            await self._publish_runtime_unit_state(
+                "component:hardware-collector",
+                type(self.hardware_collector).__name__,
+                "scheduler_component", "scheduler-component", "ready",
+            )
+        for event_type in sorted(self.dispatcher.handlers, key=lambda item: item.name):
+            handler = self.dispatcher.handlers[event_type]
+            await self._publish_runtime_unit_state(
+                self._handler_component_ref(event_type),
+                type(handler).__name__,
+                "scheduler_handler", "scheduler-handler", "ready",
+            )
+
+    async def _publish_runtime_unit_state(
+        self,
+        component_ref: str,
+        component_name: str,
+        activity_type: str,
+        source_class: str,
+        status: str,
+    ) -> None:
+        observed_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+        state = CellState(
+            cell_id=f"cell:{component_ref}",
+            component_id=component_ref,
+            activity_type=activity_type,
+            observed_at=observed_at,
+            activity={
+                "status": status,
+                "lifecycle_state": "running" if status == "running" else "ready",
+                "cell_lens": {"component_name": component_name},
+                "owner": "scheduler",
+            },
+            capabilities=("scheduler.runtime_component.observe",),
+            freshness={"status": "fresh", "observed_at": observed_at},
+            provenance={
+                "scheduler_ref": "scheduler:main",
+                "runtime_instance": True,
+                "observation_only": True,
+            },
+            source_class=source_class,
+        )
+        try:
+            await self.event_bus.publish(
+                Event(
+                    EventType.CELL_MESSAGE,
+                    source="scheduler:main",
+                    dest="observer:cell-lens",
+                    payload=state,
                 )
             )
         except Exception as exc:
