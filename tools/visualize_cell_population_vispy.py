@@ -1267,6 +1267,45 @@ def run_vispy_viewer(
         )
         canvas.update()
 
+    def _seek_to_x(click_x: float) -> None:
+        bounds = _time_bounds()
+        if bounds is None:
+            return
+        x_min, x_max = view.camera.rect.left, view.camera.rect.right
+        left_x, right_x = x_min + 0.55, x_max - 0.55
+        fraction = min(1.0, max(0.0, (click_x - left_x) / max(0.001, right_x - left_x)))
+        timeline_state["live"] = False
+        timeline_state["playing"] = False
+        timeline_state["cursor"] = bounds[0] + (bounds[1] - bounds[0]) * fraction
+        _rebuild_at_cursor()
+        redraw()
+
+    def _playback_action(action: str) -> None:
+        bounds = _time_bounds()
+        if bounds is None:
+            return
+        cursor = timeline_state["cursor"] or bounds[1]
+        if action == "start":
+            timeline_state.update(live=False, playing=False, cursor=bounds[0])
+        elif action == "back":
+            timeline_state.update(live=False, playing=False, cursor=max(bounds[0], cursor - timedelta(seconds=1)))
+        elif action == "toggle":
+            if timeline_state["live"]:
+                timeline_state.update(live=False, cursor=bounds[1])
+            timeline_state["playing"] = not timeline_state["playing"]
+        elif action == "forward":
+            timeline_state.update(live=False, playing=False, cursor=min(bounds[1], cursor + timedelta(seconds=1)))
+        elif action == "end":
+            timeline_state.update(live=False, playing=False, cursor=bounds[1])
+        elif action == "speed":
+            speeds = (0.25, 0.5, 1.0, 2.0, 4.0)
+            current = timeline_state["speed"]
+            timeline_state["speed"] = speeds[(speeds.index(current) + 1) % len(speeds)] if current in speeds else 1.0
+        elif action == "live":
+            timeline_state.update(live=True, playing=False, cursor=None)
+        _rebuild_at_cursor()
+        redraw()
+
     def on_mouse_press(event: Any) -> None:
         if getattr(event, "button", None) != 1:
             return
@@ -1275,24 +1314,38 @@ def run_vispy_viewer(
             click_x, click_y = float(scene_position[0]), float(scene_position[1])
         except Exception:
             return
-        bounds = _time_bounds()
-        try:
-            scene_position = view.scene.transform.imap(event.pos)
-            click_x, click_y = float(scene_position[0]), float(scene_position[1])
-        except Exception:
-            return
-        if bounds is not None:
-            x_min, x_max = view.camera.rect.left, view.camera.rect.right
-            y_min = view.camera.rect.bottom
+        x_min, x_max = view.camera.rect.left, view.camera.rect.right
+        y_min = view.camera.rect.bottom
+        left_x, right_x = x_min + 0.55, x_max - 0.55
+        if _time_bounds() is not None:
             timeline_y = y_min + 0.52
-            if abs(click_y - timeline_y) <= 0.38:
-                left_x, right_x = x_min + 0.55, x_max - 0.55
-                fraction = min(1.0, max(0.0, (click_x - left_x) / max(0.001, right_x - left_x)))
-                timeline_state["live"] = False
-                timeline_state["playing"] = False
-                timeline_state["cursor"] = bounds[0] + (bounds[1] - bounds[0]) * fraction
-                _rebuild_at_cursor()
+            if abs(click_y - timeline_y) <= 0.42:
+                timeline_state["dragging"] = True
+                _seek_to_x(click_x)
+                event.handled = True
+                return
+            playback_y = y_min + 0.10
+            if abs(click_y - playback_y) <= 0.30:
+                index = min(
+                    len(playback_controls) - 1,
+                    max(0, int((click_x - left_x) / max(0.001, right_x - left_x) * len(playback_controls))),
+                )
+                _playback_action(playback_controls[index]["action"])
+                event.handled = True
+                return
+            filter_y = y_min + 0.34
+            if abs(click_y - filter_y) <= 0.30:
+                index = min(
+                    len(filter_controls) - 1,
+                    max(0, int((click_x - left_x) / max(0.001, right_x - left_x) * len(filter_controls))),
+                )
+                action = filter_controls[index]["action"]
+                filters[action] = not filters[action]
+                if action == "groups" and not filters["groups"]:
+                    selection["cluster_key"] = None
+                    filters["isolate"] = False
                 redraw()
+                event.handled = True
                 return
         points = current_points()
         _, clusters = cluster_cell_points(points)
@@ -1305,10 +1358,24 @@ def run_vispy_viewer(
             selection["cluster_key"] = None
         else:
             distance = math.hypot(nearest.center_x - click_x, nearest.center_y - click_y)
-            selection["cluster_key"] = (
-                nearest.key if distance <= nearest.radius + 0.85 else None
-            )
+            selection["cluster_key"] = nearest.key if distance <= nearest.radius + 0.85 else None
         redraw()
+
+    def on_mouse_move(event: Any) -> None:
+        if not timeline_state["dragging"]:
+            return
+        event.handled = True
+        try:
+            scene_position = view.scene.transform.imap(event.pos)
+            click_x = float(scene_position[0])
+        except Exception:
+            return
+        _seek_to_x(click_x)
+
+    def on_mouse_release(event: Any) -> None:
+        if timeline_state["dragging"]:
+            timeline_state["dragging"] = False
+            event.handled = True
 
     def on_key_press(event: Any) -> None:
         raw_key = getattr(event, "key", "")
@@ -1371,27 +1438,7 @@ def run_vispy_viewer(
     def on_mouse_release(event: Any) -> None:
         timeline_state["dragging"] = False
 
-    original_mouse_press = on_mouse_press
-
-    def on_mouse_press_with_timeline(event: Any) -> None:
-        if getattr(event, "button", None) == 1:
-            bounds = _time_bounds()
-            if bounds is not None:
-                try:
-                    scene_position = view.scene.transform.imap(event.pos)
-                    click_x, click_y = float(scene_position[0]), float(scene_position[1])
-                    x_min, x_max = view.camera.rect.left, view.camera.rect.right
-                    y_min = view.camera.rect.bottom
-                    timeline_y = y_min + 0.52
-                    if abs(click_y - timeline_y) <= 0.55:
-                        timeline_state["dragging"] = True
-                        on_mouse_move(event)
-                        return
-                except Exception:
-                    pass
-        original_mouse_press(event)
-
-    canvas.events.mouse_press.connect(on_mouse_press_with_timeline)
+    canvas.events.mouse_press.connect(on_mouse_press)
     canvas.events.mouse_move.connect(on_mouse_move)
     canvas.events.mouse_release.connect(on_mouse_release)
     canvas.events.key_press.connect(on_key_press)
