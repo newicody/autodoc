@@ -551,7 +551,7 @@ def run_vispy_viewer(
         anchor_y="bottom",
         parent=view.scene,
     )
-    selection: dict[str, Any] = {"cluster_key": None, "cluster_keys": set()}
+    selection: dict[str, Any] = {"cluster_key": None, "cluster_keys": set(), "declaration_ref": None}
     camera_fitted = False
     camera_mode = {"value": "2d", "saved_range": None}
     # VisPy computes scene bounds from every Line visual. Empty vertex arrays
@@ -1464,12 +1464,74 @@ def run_vispy_viewer(
             detail_lines.append(_cell_description(point))
         detail.text = "\n".join(detail_lines) if filters["metrics"] else ""
 
+        selected_ref = selection.get("declaration_ref")
+        selected_declaration = next(
+            (item for item in declaration_records if item["ref"] == selected_ref),
+            None,
+        )
         selected_cluster = next(
             (item for item in clusters if item.key == selection["cluster_key"]),
             None,
         )
-        if selected_cluster is None:
-            selected_detail.text = "CLIQUEZ SUR UN GROUPE POUR L'EXPLORER"
+        if selected_declaration is not None:
+            selected_lines = [
+                f"ARCHITECTURE  /  {selected_declaration['name']}",
+                f"Référence : {selected_ref}",
+                f"Rôle : {selected_declaration['role']}",
+                f"État : {'EN TRAVAIL' if selected_ref in active_refs else 'INSTANCIÉ' if selected_ref in instantiated_refs else 'DÉCLARÉ'}",
+            ]
+            relationship_edges = (
+                ("scheduler:main", "component:dispatcher", "dépendance"),
+                ("scheduler:main", "component:eventbus", "dépendance"),
+                ("scheduler:main", "component:priority-queue", "dépendance"),
+                ("scheduler:main", "component:registry", "dépendance"),
+                ("scheduler:main", "component:context-engine", "dépendance"),
+                ("scheduler:main", "component:policy-engine", "dépendance"),
+                ("scheduler:main", "component:telemetry", "dépendance"),
+                ("scheduler:main", "component:hardware-collector", "dépendance"),
+                ("component:dispatcher", "component:eventbus", "dépendance"),
+                ("component:context-engine", "component:registry", "dépendance"),
+                ("component:context-engine", "component:eventbus", "dépendance"),
+                ("component:context-engine", "scheduler:main", "dépendance"),
+                ("component:dispatcher", "handler:dispatcher:context_request", "handler"),
+                ("component:dispatcher", "handler:dispatcher:scheduler_route_request", "handler"),
+                ("component:controlproxy-scheduler-handler", "component:controlproxy-scheduler-adapter", "extension"),
+                ("component:controlproxy-scheduler-adapter", "component:scheduler-route-adapter", "extension"),
+                ("component:controlproxy-route-runtime-handler", "component:route-runtime-manager", "extension"),
+                ("component:controlproxy-pump", "component:routeproxy-reconciler", "extension"),
+                ("component:controlproxy-pump", "component:controlproxy-active-routes", "extension"),
+            )
+            name_by_ref = {item["ref"]: item["name"] for item in declaration_records}
+            related = [
+                (target, kind) for source, target, kind in relationship_edges if source == selected_ref
+            ] + [
+                (source, kind) for source, target, kind in relationship_edges if target == selected_ref
+            ]
+            selected_lines.append("RELATIONS")
+            if related:
+                selected_lines.extend(
+                    f"  {kind} {'→' if source == selected_ref else '←'} {name_by_ref.get(ref, ref)}"
+                    for ref, kind in related[:10]
+                    for source in [selected_ref]
+                )
+            else:
+                selected_lines.append("  Aucune relation statique déclarée")
+            recent_messages = [
+                event for event in _events_at_cursor()[-1000:]
+                if event.observation_kind != "git_exchange"
+                and selected_ref in {event.source, event.destination, *event.component_refs}
+            ][-8:]
+            selected_lines.append("COMMUNICATIONS EVENTBUS RÉELLES")
+            if recent_messages:
+                selected_lines.extend(
+                    f"  {event.event_type} · {event.source} → {event.destination} · {event.observed_at}"
+                    for event in recent_messages
+                )
+            else:
+                selected_lines.append("  Aucun échange observé pour ce composant à cet instant")
+            selected_detail.text = "\n".join(selected_lines)
+        elif selected_cluster is None:
+            selected_detail.text = "CLIQUEZ SUR UN GROUPE OU UNE SPHÈRE D'ARCHITECTURE"
         else:
             selected_lines = [
                 f"COMPOSANT  /  {selected_cluster.label}",
@@ -1927,10 +1989,32 @@ def run_vispy_viewer(
                 if action == "groups" and not filters["groups"]:
                     selection["cluster_key"] = None
                     selection["cluster_keys"].clear()
+                    selection["declaration_ref"] = None
                     filters["isolate"] = False
                 redraw()
                 event.handled = True
                 return
+        # Architecture declarations occupy their own fixed node field.
+        # Hit-test them before the dynamic cell clusters to make each node explorable.
+        if filters["groups"]:
+            nearest_declaration = min(
+                declaration_records,
+                key=lambda item: (
+                    declaration_positions[item["ref"]][0] - click_x
+                ) ** 2 + (
+                    declaration_positions[item["ref"]][1] - click_y
+                ) ** 2,
+                default=None,
+            )
+            if nearest_declaration is not None:
+                node_x, node_y = declaration_positions[nearest_declaration["ref"]]
+                if math.hypot(node_x - click_x, node_y - click_y) <= 1.15:
+                    selection["declaration_ref"] = nearest_declaration["ref"]
+                    selection["cluster_key"] = None
+                    selection["cluster_keys"].clear()
+                    redraw()
+                    event.handled = True
+                    return
         points = current_points()
         clusters = render_cache["clusters"]
         nearest = min(
@@ -1938,6 +2022,7 @@ def run_vispy_viewer(
             key=lambda item: (item.center_x - click_x) ** 2 + (item.center_y - click_y) ** 2,
             default=None,
         )
+        selection["declaration_ref"] = None
         if nearest is None:
             selection["cluster_key"] = None
             if "Shift" not in tuple(getattr(event, "modifiers", ()) or ()):
