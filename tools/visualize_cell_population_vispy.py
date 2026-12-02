@@ -2471,14 +2471,18 @@ def run_vispy_viewer(
     def on_mouse_press(event: Any) -> None:
         if getattr(event, "button", None) != 1:
             return
+        # In perspective mode the inverse scene transform may be undefined
+        # at the event depth. Never abort the screen-space sphere hit test for
+        # that reason: projected sphere picking does not need world XY coords.
+        click_x = click_y = None
         try:
             scene_position = view.scene.transform.imap(event.pos)
             click_x, click_y = float(scene_position[0]), float(scene_position[1])
         except Exception:
-            return
+            pass
         x_min, x_max, y_min, _y_max = _camera_bounds()
         left_x, right_x = x_min + 0.55, x_max - 10.40
-        if _time_bounds() is not None:
+        if click_x is not None and click_y is not None and _time_bounds() is not None:
             timeline_y = y_min + 0.40
             if abs(click_y - timeline_y) <= 0.18 and left_x <= click_x <= right_x:
                 event.handled = True
@@ -2541,6 +2545,10 @@ def run_vispy_viewer(
             _begin_camera_transition((nearest_sphere.x, nearest_sphere.y))
             redraw()
             event.handled = True
+            return
+        # Remaining architecture and cluster hit tests use world XY and are
+        # intentionally skipped when a perspective inverse transform is absent.
+        if click_x is None or click_y is None:
             return
         # Architecture declarations occupy their own fixed node field.
         # Hit-test them before the dynamic cell clusters to make each node explorable.
