@@ -1040,7 +1040,6 @@ def run_vispy_viewer(
             ), dtype=np.float32)
             local = local @ rotation.T
             local += np.asarray((x, y, z), dtype=np.float32)
-            offset = len(vertices_all) * 0
             vertices_all.extend(local)
             colors_all.extend([rgba] * len(local))
             faces_all.extend(base_faces + (len(vertices_all) - len(local)))
@@ -2069,6 +2068,12 @@ def run_vispy_viewer(
         # Curved 3-D beams are a separate render layer, so the 2-D map and
         # its existing playback controls retain their exact geometry.
         for x1, y1, x2, y2, timestamp_ns in paths:
+            event_time = event_times.get(timestamp_ns)
+            if event_time is None:
+                continue
+            beam_age = (cursor_time - event_time).total_seconds()
+            if beam_age < 0.0 or beam_age > duration_seconds:
+                continue
             height = _beam_height(x1, y1, x2, y2)
             path_points = [(x1, y1, 0.0)]
             for step in range(1, 25):
