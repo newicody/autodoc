@@ -640,6 +640,10 @@ def run_vispy_viewer(
         pos=_empty_line, connect="segments",
         color=(0.32, 0.78, 0.96, 0.82), width=3.0, parent=view.scene,
     )
+    history_panel_frame = scene.visuals.Line(
+        pos=_empty_line, connect="segments",
+        color=(0.24, 0.58, 0.76, 0.62), width=1.2, parent=view.scene,
+    )
     timeline_knob = scene.visuals.Markers(parent=view.scene, symbol="o")
     timeline_label = scene.visuals.Text(
         "TEMPS / LIVE",
@@ -1705,6 +1709,14 @@ def run_vispy_viewer(
         panel_top = y_max - 0.65
         history_title.pos = (panel_left, panel_top)
         history_title.visible = True
+        panel_right = x_max - 0.15
+        panel_bottom = panel_top - 6.15
+        _set_line_geometry(history_panel_frame, (
+            (panel_left - 0.20, panel_top + 0.24), (panel_right, panel_top + 0.24),
+            (panel_right, panel_top + 0.24), (panel_right, panel_bottom),
+            (panel_right, panel_bottom), (panel_left - 0.20, panel_bottom),
+            (panel_left - 0.20, panel_bottom), (panel_left - 0.20, panel_top + 0.24),
+        ))
         recent_history = sorted(
             _events_at_cursor(),
             key=lambda item: item.timestamp_ns,
