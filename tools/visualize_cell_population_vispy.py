@@ -399,6 +399,7 @@ def run_vispy_viewer(
         parent=view.scene,
     )
     selection: dict[str, str | None] = {"cluster_key": None}
+    camera_fitted = False
     # VisPy computes scene bounds from every Line visual. Empty vertex arrays
     # make that bounds calculation fail, so keep an invisible zero-length
     # segment whenever a layer has no geometry.
@@ -856,7 +857,8 @@ def run_vispy_viewer(
                 selected_lines.append(f"  … {len(selected_cluster.points) - 18} autres cellules")
             selected_detail.text = "\n".join(selected_lines)
 
-        if points or endpoint_positions or issue_positions:
+        nonlocal camera_fitted
+        if not camera_fitted and (points or endpoint_positions or issue_positions):
             xs = [point.x for point in points]
             ys = [point.y for point in points]
             xs.extend(coord[0] for coord in zone_segments)
@@ -871,9 +873,11 @@ def run_vispy_viewer(
             x_min, x_max = min(xs) - margin, max(xs) + margin
             y_min, y_max = min(ys) - margin, max(ys) + margin
             view.camera.set_range(x=(x_min, x_max), y=(y_min, y_max))
+            camera_fitted = True
         else:
-            x_min, x_max, y_min, y_max = -1.25, 1.25, -1.25, 1.25
-            view.camera.set_range(x=(x_min, x_max), y=(y_min, y_max))
+            rect = view.camera.rect
+            x_min, x_max = rect.left, rect.right
+            y_min, y_max = rect.bottom, rect.top
         bounds = _time_bounds()
         if bounds is not None:
             first_time, last_time = bounds
