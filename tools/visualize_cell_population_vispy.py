@@ -587,6 +587,37 @@ def run_vispy_viewer(
     zone_labels: dict[str, Any] = {}
     transport_endpoint_labels: dict[str, Any] = {}
     transport_endpoint_markers = scene.visuals.Markers(parent=view.scene, symbol="diamond")
+    declaration_markers = scene.visuals.Markers(parent=view.scene, symbol="disc")
+    declaration_instantiated_rings = scene.visuals.Markers(parent=view.scene, symbol="ring")
+    declaration_working_rings = scene.visuals.Markers(parent=view.scene, symbol="ring")
+    declaration_labels: dict[str, Any] = {}
+    declaration_records: list[dict[str, str]] = []
+    for spec in CANONICAL_COMPONENT_SPECS:
+        component_id = str(spec["component_id"])
+        declaration_records.append({
+            "ref": "component:" + component_id,
+            "name": component_id.replace("_", " ").title(),
+            "role": str(spec["role"]),
+            "kind": "composant déclaré",
+        })
+    for handler_type in GITHUB_RESEARCH_LOVE_FULL_GROUPED_HANDLER_TYPES:
+        declaration_records.append({
+            "ref": str(handler_type.HANDLER_REF),
+            "name": str(handler_type.INFORMATION.title),
+            "role": "handler Scheduler",
+            "kind": "handler catalogué",
+        })
+    declaration_positions = {
+        item["ref"]: (18.0 + (index % 4) * 4.0, 12.0 - (index // 4) * 3.2)
+        for index, item in enumerate(declaration_records)
+    }
+    declaration_title = scene.visuals.Text(
+        "ARCHITECTURE  /  gris déclaré · bleu instancié · ambre en travail",
+        pos=(18.0, 14.0), color=(0.72, 0.84, 0.96, 0.98),
+        font_size=11, bold=True, anchor_x="left", anchor_y="bottom",
+        parent=view.scene,
+    )
+
     zone_frames = scene.visuals.Line(
         pos=_empty_line,
         connect="segments",
