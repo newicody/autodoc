@@ -610,10 +610,17 @@ def run_vispy_viewer(
         camera_focus["last_tick"] = time.monotonic()
 
     def _project_world_xy(x: float, y: float, z: float = 0.0) -> tuple[float, float] | None:
+        """Project a scene-space point into the same canvas coordinates as mouse events."""
         try:
-            projected = view.scene.transform.map(
+            # Use an explicit scene-to-canvas transform. The generic node
+            # transform is not guaranteed to match event.pos in perspective
+            # mode, which can make every sphere miss the hit test.
+            transform = view.scene.node_transform(canvas)
+            projected = transform.map(
                 np.asarray((x, y, z), dtype=np.float32)
             )
+            if projected is None or not np.all(np.isfinite(projected[:2])):
+                return None
             return float(projected[0]), float(projected[1])
         except Exception:
             return None
