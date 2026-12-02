@@ -98,6 +98,13 @@ class LinuxProcessCollector:
                 for pid, refs in supplied.items()
             }
 
+        # No component declaration means no /proc scan and no process cells.
+        # Stable process_ref declarations remain supported explicitly through
+        # component_bindings; PID declarations use the bounded allowlist above.
+        if not bindings and not self.component_bindings:
+            self._previous = {}
+            return ()
+
         for entry in self.proc_root.iterdir():
             if not entry.name.isdigit() or not entry.is_dir():
                 continue
