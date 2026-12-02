@@ -570,6 +570,7 @@ def run_vispy_viewer(
     cluster_labels: dict[str, Any] = {}
     zone_labels: dict[str, Any] = {}
     transport_endpoint_labels: dict[str, Any] = {}
+    transport_endpoint_markers = scene.visuals.Markers(parent=view.scene, symbol="diamond")
     zone_frames = scene.visuals.Line(
         pos=_empty_line,
         connect="segments",
@@ -792,10 +793,33 @@ def run_vispy_viewer(
         )
         endpoint_positions = _transport_component_positions(tuple(visible_transport_events) + git_events, points)
         known_components = {point.component_id for point in points if point.component_id}
+        endpoint_ids = [component_id for component_id in sorted(endpoint_positions) if component_id not in known_components]
+        endpoint_coords = [endpoint_positions[component_id] for component_id in endpoint_ids]
+        endpoint_colors = [
+            (0.95, 0.72, 0.30, 0.96) if component_id.startswith("handler:")
+            else (0.42, 0.82, 1.0, 0.96) if component_id.startswith("component:")
+            else (0.72, 0.66, 0.94, 0.96) if component_id.startswith("scheduler:")
+            else (0.62, 0.70, 0.78, 0.88)
+            for component_id in endpoint_ids
+        ]
+        _set_marker_geometry(
+            transport_endpoint_markers,
+            np.asarray(endpoint_coords, dtype=np.float32) if endpoint_coords else (),
+            face_color=np.asarray(endpoint_colors, dtype=np.float32) if endpoint_colors else (0, 0, 0, 0),
+            edge_color=(0.06, 0.09, 0.13, 1.0),
+            size=10.0, edge_width=1.0,
+        )
+        transport_endpoint_markers.visible = filters["cell_messages"] or filters["other_events"] or filters["git"]
         for component_id, position in endpoint_positions.items():
             if component_id in known_components:
                 continue
-            label = f"{component_id} · référence sans cellule"
+            endpoint_kind = (
+                "handler observé" if component_id.startswith("handler:")
+                else "composant participant" if component_id.startswith("component:")
+                else "participant Scheduler" if component_id.startswith("scheduler:")
+                else "participant externe"
+            )
+            label = f"{component_id} · {endpoint_kind}"
             visual = transport_endpoint_labels.get(component_id)
             if visual is None:
                 visual = scene.visuals.Text(
@@ -807,6 +831,7 @@ def run_vispy_viewer(
             else:
                 visual.text = label
                 visual.pos = (position[0], position[1] + 0.35)
+            visual.visible = filters["cell_messages"] or filters["other_events"] or filters["git"]
         active_endpoint_ids = set(endpoint_positions) - known_components
         for component_id in tuple(transport_endpoint_labels):
             if component_id not in active_endpoint_ids:
@@ -897,6 +922,8 @@ def run_vispy_viewer(
                 visual.text = label
                 visual.pos = (position[0], position[1]+0.42)
                 visual.color = color
+            visual.visible = filters["git"]
+        git_zone_label.visible = filters["git"]
         for key in tuple(git_issue_labels):
             if key not in issue_positions:
                 git_issue_labels.pop(key).parent = None
@@ -1018,6 +1045,8 @@ def run_vispy_viewer(
             y_min, y_max = rect.bottom, rect.top
         bounds = _time_bounds()
         if bounds is not None:
+            for visual in (*playback_visuals, *filter_visuals):
+                visual.visible = True
             first_time, last_time = bounds
             cursor_time = last_time if timeline_state["live"] else (timeline_state["cursor"] or first_time)
             span = max(0.001, (last_time - first_time).total_seconds())
