@@ -6,6 +6,7 @@ import json
 import re
 import subprocess
 import sys
+import shutil
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -55,6 +56,7 @@ class GitExchangeServerProcessor:
         self.request_timeout = request_timeout
         self.run_process = run_process
         self.observation_errors: list[str] = []
+        self._issue_titles: dict[tuple[int, int], str] = {}
 
     async def _publish_observation(
         self, *, stage: str, initial: Mapping[str, Any],
@@ -79,6 +81,26 @@ class GitExchangeServerProcessor:
             initial.get("issue_title") or initial.get("title")
             or payload.get("issue_title") or payload.get("title") or ""
         ).strip()
+        title_key = (issue, cycle)
+        if issue_title:
+            self._issue_titles[title_key] = issue_title
+        else:
+            issue_title = self._issue_titles.get(title_key, "")
+            if not issue_title and shutil.which("gh"):
+                try:
+                    result = await asyncio.to_thread(
+                        subprocess.run,
+                        ["gh", "api", f"repos/{self.repository}/issues/{issue}", "--jq", ".title"],
+                        text=True, capture_output=True, check=False, timeout=4.0,
+                    )
+                    if result.returncode == 0:
+                        issue_title = result.stdout.strip()
+                        if issue_title:
+                            self._issue_titles[title_key] = issue_title
+                except (OSError, subprocess.SubprocessError):
+                    # The title enriches a passive visualization; it must not
+                    # affect Scheduler operation or the Git exchange response.
+                    issue_title = ""
         artifact_ref = str(initial.get("artifact_ref") or
                            f"git-artifact:{self.repository}:issue:{issue}:cycle:{cycle}:copilot_initial")
         event = Event(
