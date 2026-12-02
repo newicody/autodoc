@@ -232,15 +232,8 @@ def _architecture_relationship_geometry(
     EventBus traffic is rendered independently from the transport journal.
     """
     positions = dict(declaration_positions)
-    # Alias the Scheduler's runtime endpoint to its canonical architecture node.
-    if "scheduler:main" not in positions and "component:scheduler" in positions:
-        positions["scheduler:main"] = positions["component:scheduler"]
-    scheduler_points = [
-        (point.x, point.y) for point in points
-        if point.component_id == "scheduler:main"
-    ]
-    if scheduler_points:
-        positions["scheduler:main"] = scheduler_points[-1]
+    # Structural edges stay inside the architecture declaration field.
+    # Runtime CELL_MESSAGE traffic is rendered independently from its journal.
 
     dependency_edges = (
         ("scheduler:main", "component:dispatcher"),
@@ -2234,9 +2227,6 @@ def run_vispy_viewer(
                 ("component:dispatcher", "handler:dispatcher:scheduler_route_request", "Route Dispatcher → SchedulerRouteRequestHandler"),
             )
             architecture_positions = dict(declaration_positions)
-            for point in points:
-                if point.component_id == "scheduler:main":
-                    architecture_positions["scheduler:main"] = (point.x, point.y)
             best_distance = 0.20
             for source_ref, target_ref, label in architecture_edges:
                 source = architecture_positions.get(source_ref)
