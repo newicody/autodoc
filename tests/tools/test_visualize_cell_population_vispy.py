@@ -12,6 +12,7 @@ if str(TOOLS) not in sys.path:
 from visualize_cell_population_vispy import render_points_to_arrays, _transport_geometry, _correlated_state_updates, _relationship_geometry, _git_exchange_geometry, _is_process_record, _journal_datetime, _process_satellite_geometry  # noqa: E402
 from context.cell_transport_event import CellTransportEvent  # noqa: E402
 from visualization.cell_lens_projection import CellRenderPoint  # noqa: E402
+from visualization.cell_lens_layout import cluster_cell_points  # noqa: E402
 
 
 def test_render_points_to_arrays_is_renderer_neutral_until_vispy_runtime() -> None:
@@ -375,9 +376,7 @@ def test_process_satellites_require_explicit_component_binding() -> None:
         component_id="process:host:boot:124:789",
         activity_type="process",
     )
-    _, clusters = __import__(
-        "visualization.cell_lens_layout", fromlist=["cluster_cell_points"]
-    ).cluster_cell_points((component,))
+    _, clusters = cluster_cell_points((component,))
 
     links, satellites = _process_satellite_geometry((process, unrelated), clusters)
 
