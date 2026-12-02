@@ -463,7 +463,7 @@ def run_vispy_viewer(
         anchor_y="bottom",
         parent=view.scene,
     )
-    selection: dict[str, str | None] = {"cluster_key": None}
+    selection: dict[str, Any] = {"cluster_key": None, "cluster_keys": set()}
     camera_fitted = False
     # VisPy computes scene bounds from every Line visual. Empty vertex arrays
     # make that bounds calculation fail, so keep an invisible zero-length
@@ -701,9 +701,12 @@ def run_vispy_viewer(
         projected = project_cell_snapshots(latest.values(), latest_only=False)
         points, clusters = cluster_cell_points(projected)
         selected_key = selection["cluster_key"]
-        if filters["isolate"] and selected_key:
-            points = tuple(point for point in points if point.component_id == selected_key)
-            clusters = tuple(cluster for cluster in clusters if cluster.key == selected_key)
+        selected_keys = set(selection["cluster_keys"])
+        if not selected_keys and selected_key:
+            selected_keys.add(selected_key)
+        if filters["isolate"] and selected_keys:
+            points = tuple(point for point in points if point.component_id in selected_keys)
+            clusters = tuple(cluster for cluster in clusters if cluster.key in selected_keys)
         degraded_count = sum(
             1 for point in points if point.status in {"degraded", "stale", "late", "failed", "error"}
         )
@@ -1379,6 +1382,7 @@ def run_vispy_viewer(
                 filters[action] = not filters[action]
                 if action == "groups" and not filters["groups"]:
                     selection["cluster_key"] = None
+                    selection["cluster_keys"].clear()
                     filters["isolate"] = False
                 redraw()
                 event.handled = True
@@ -1392,9 +1396,23 @@ def run_vispy_viewer(
         )
         if nearest is None:
             selection["cluster_key"] = None
+            if "Shift" not in tuple(getattr(event, "modifiers", ()) or ()):
+                selection["cluster_keys"].clear()
         else:
             distance = math.hypot(nearest.center_x - click_x, nearest.center_y - click_y)
-            selection["cluster_key"] = nearest.key if distance <= nearest.radius + 0.85 else None
+            if distance <= nearest.radius + 0.85:
+                selection["cluster_key"] = nearest.key
+                if "Shift" in tuple(getattr(event, "modifiers", ()) or ()):
+                    if nearest.key in selection["cluster_keys"]:
+                        selection["cluster_keys"].remove(nearest.key)
+                    else:
+                        selection["cluster_keys"].add(nearest.key)
+                else:
+                    selection["cluster_keys"] = {nearest.key}
+            else:
+                selection["cluster_key"] = None
+                if "Shift" not in tuple(getattr(event, "modifiers", ()) or ()):
+                    selection["cluster_keys"].clear()
         redraw()
 
     def on_mouse_move(event: Any) -> None:
