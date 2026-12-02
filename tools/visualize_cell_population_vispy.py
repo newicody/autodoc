@@ -953,15 +953,22 @@ def run_vispy_viewer(
     _sphere_faces_base = np.asarray(_sphere_faces_base, dtype=np.uint32)
     _sphere_vertex_count = len(_sphere_unit)
     _declaration_mesh_uploaded = False
+    # Keep GPU buffers intact until observed geometry actually changes.
+    _mesh_upload_cache: dict[int, object] = {}
 
     def _set_sphere_mesh(visual: Any, entries: list[tuple[float, float, float, float, tuple[float, float, float, float]]]) -> None:
-        """Batch-upload low-poly sphere instances; lighting remains in the GPU shader."""
+        """Batch-upload sphere instances only when observed geometry changes."""
+        cache_key = tuple(entries)
+        visual_key = id(visual)
+        if _mesh_upload_cache.get(visual_key) == cache_key:
+            return
         if not entries:
             visual.set_data(
                 vertices=np.zeros((3, 3), dtype=np.float32),
                 faces=np.asarray(((0, 1, 2),), dtype=np.uint32),
                 vertex_colors=np.zeros((3, 4), dtype=np.float32),
             )
+            _mesh_upload_cache[visual_key] = cache_key
             return
         centers = np.asarray([entry[:3] for entry in entries], dtype=np.float32)[:, None, :]
         radii = np.asarray([entry[3] for entry in entries], dtype=np.float32)[:, None, None]
@@ -999,6 +1006,7 @@ def run_vispy_viewer(
             faces=faces,
             vertex_colors=colors,
         )
+        _mesh_upload_cache[visual_key] = cache_key
 
     def _set_torus_mesh(
         visual: Any,
@@ -1008,14 +1016,19 @@ def run_vispy_viewer(
 
         Each entry is (x, y, z, major radius, tube radius, RGBA, tilt).
         """
+        cache_key = tuple(entries)
+        visual_key = id(visual)
+        if _mesh_upload_cache.get(visual_key) == cache_key:
+            return
         if not entries:
             visual.set_data(
                 vertices=np.zeros((3, 3), dtype=np.float32),
                 faces=np.asarray(((0, 1, 2),), dtype=np.uint32),
                 vertex_colors=np.zeros((3, 4), dtype=np.float32),
             )
+            _mesh_upload_cache[visual_key] = cache_key
             return
-        around, tube = 56, 10
+        around, tube = 40, 8
         angle = np.linspace(0.0, math.tau, around, endpoint=False, dtype=np.float32)
         cross = np.linspace(0.0, math.tau, tube, endpoint=False, dtype=np.float32)
         aa, cc = np.meshgrid(angle, cross, indexing="ij")
@@ -1048,6 +1061,7 @@ def run_vispy_viewer(
             faces=np.asarray(faces_all, dtype=np.uint32),
             vertex_colors=np.asarray(colors_all, dtype=np.float32),
         )
+        _mesh_upload_cache[visual_key] = cache_key
 
     def _set_tube_mesh(
         visual: Any,
@@ -1056,9 +1070,13 @@ def run_vispy_viewer(
         radius: float,
         color: tuple[float, float, float, float],
     ) -> None:
-        """Build smooth, round 3-D communication tubes around curved paths."""
+        """Build round 3-D communication tubes only when message paths change."""
+        cache_key = (tuple(tuple(path) for path in paths), radius, color)
+        visual_key = id(visual)
+        if _mesh_upload_cache.get(visual_key) == cache_key:
+            return
         vertices_all, colors_all, faces_all = [], [], []
-        sides = 9
+        sides = 7
         for path_points in paths:
             if len(path_points) < 2:
                 continue
@@ -1091,12 +1109,14 @@ def run_vispy_viewer(
                 faces=np.asarray(((0, 1, 2),), dtype=np.uint32),
                 vertex_colors=np.zeros((3, 4), dtype=np.float32),
             )
+            _mesh_upload_cache[visual_key] = cache_key
             return
         visual.set_data(
             vertices=np.asarray(vertices_all, dtype=np.float32),
             faces=np.asarray(faces_all, dtype=np.uint32),
             vertex_colors=np.asarray(colors_all, dtype=np.float32),
         )
+        _mesh_upload_cache[visual_key] = cache_key
 
     render_cache: dict[str, Any] = {"points": (), "clusters": ()}
 
@@ -1942,7 +1962,7 @@ def run_vispy_viewer(
                 _rebuild_at_cursor()
                 redraw()
         points = current_points()
-        recent_events = _events_at_cursor()[-1000:]
+        recent_events = _events_at_cursor()[-300:]
         # Agitation is derived from actual EventBus activity around each
         # component, not from CPU/RAM counters or an invented load metric.
         activity_counts: Counter[str] = Counter()
@@ -1967,14 +1987,12 @@ def run_vispy_viewer(
         working_positions = np.asarray(
             [(point.x, point.y) for point in working_points], dtype=np.float32
         ) if working_points else np.empty((0, 2), dtype=np.float32)
-        work_pulse = 0.5 + 0.5 * math.sin(
-            (time.time() if timeline_state["live"] else cursor_time.timestamp()) * 4.0
-        )
+        # A stable amber torus communicates activity without rebuilding
+        # vertices each frame just to pulse its radius or colour.
         _set_torus_mesh(
             working_rings,
-            [(point.x, point.y, 0.0, 0.44 + 0.018 * work_pulse, 0.022,
-              (1.0, 0.46 + 0.20 * work_pulse, 0.10, 0.82 + 0.18 * work_pulse),
-              -0.48)
+            [(point.x, point.y, 0.0, 0.44, 0.022,
+              (1.0, 0.54, 0.14, 0.94), -0.48)
              for point in working_points],
         )
         agitation_phase = (
@@ -2076,8 +2094,8 @@ def run_vispy_viewer(
                 continue
             height = _beam_height(x1, y1, x2, y2)
             path_points = [(x1, y1, 0.0)]
-            for step in range(1, 25):
-                t = step / 24.0
+            for step in range(1, 17):
+                t = step / 16.0
                 path_points.append((
                     x1 + (x2 - x1) * t,
                     y1 + (y2 - y1) * t,
