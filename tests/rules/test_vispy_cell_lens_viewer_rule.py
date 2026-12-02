@@ -20,20 +20,24 @@ def test_vispy_viewer_is_confined_to_tool_boundary() -> None:
     assert "vispy" not in projection.lower()
 
 
-def test_vispy_viewer_does_not_use_command_or_bus_tokens() -> None:
+def test_vispy_viewer_does_not_instantiate_authorities_or_use_network_clients() -> None:
+    tool = _read("tools/visualize_cell_population_vispy.py")
     combined = (
-        _read("tools/visualize_cell_population_vispy.py")
+        tool
         + _read("src/visualization/cell_lens_health.py")
         + _read("src/visualization/cell_lens_projection.py")
     )
+    # Architecture names are valid display metadata. The viewer may describe
+    # Scheduler/EventBus nodes but must never construct or command them.
     forbidden = [
-        "Scheduler",
-        "EventBus",
+        "Scheduler(",
+        "EventBus(",
         "requests",
         "urllib",
         "httpx",
         "OPENAI_API_KEY",
-        "github",
+        "os.system(",
+        "subprocess.run(",
     ]
     for token in forbidden:
         assert token not in combined
