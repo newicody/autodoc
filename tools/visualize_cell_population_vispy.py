@@ -341,7 +341,7 @@ def run_vispy_viewer(
         transport_offset = transport_read.next_offset
         if not transport_read.events:
             break
-    timeline_state: dict[str, Any] = {"live": True, "playing": False, "cursor": None}
+    timeline_state: dict[str, Any] = {"live": True, "playing": False, "cursor": None, "dragging": False}
 
     def _time_bounds() -> tuple[datetime, datetime] | None:
         values = [value for value in (
@@ -1188,7 +1188,56 @@ def run_vispy_viewer(
             _rebuild_at_cursor()
             redraw()
 
-    canvas.events.mouse_press.connect(on_mouse_press)
+    def on_mouse_move(event: Any) -> None:
+        if not timeline_state["dragging"]:
+            return
+        bounds = _time_bounds()
+        if bounds is None:
+            return
+        try:
+            scene_position = view.scene.transform.imap(event.pos)
+            click_x, click_y = float(scene_position[0]), float(scene_position[1])
+        except Exception:
+            return
+        x_min, x_max = view.camera.rect.left, view.camera.rect.right
+        y_min = view.camera.rect.bottom
+        timeline_y = y_min + 0.52
+        if abs(click_y - timeline_y) > 0.55:
+            return
+        left_x, right_x = x_min + 0.55, x_max - 0.55
+        fraction = min(1.0, max(0.0, (click_x - left_x) / max(0.001, right_x - left_x)))
+        timeline_state["live"] = False
+        timeline_state["playing"] = False
+        timeline_state["cursor"] = bounds[0] + (bounds[1] - bounds[0]) * fraction
+        _rebuild_at_cursor()
+        redraw()
+
+    def on_mouse_release(event: Any) -> None:
+        timeline_state["dragging"] = False
+
+    original_mouse_press = on_mouse_press
+
+    def on_mouse_press_with_timeline(event: Any) -> None:
+        if getattr(event, "button", None) == 1:
+            bounds = _time_bounds()
+            if bounds is not None:
+                try:
+                    scene_position = view.scene.transform.imap(event.pos)
+                    click_x, click_y = float(scene_position[0]), float(scene_position[1])
+                    x_min, x_max = view.camera.rect.left, view.camera.rect.right
+                    y_min = view.camera.rect.bottom
+                    timeline_y = y_min + 0.52
+                    if abs(click_y - timeline_y) <= 0.55:
+                        timeline_state["dragging"] = True
+                        on_mouse_move(event)
+                        return
+                except Exception:
+                    pass
+        original_mouse_press(event)
+
+    canvas.events.mouse_press.connect(on_mouse_press_with_timeline)
+    canvas.events.mouse_move.connect(on_mouse_move)
+    canvas.events.mouse_release.connect(on_mouse_release)
     canvas.events.key_press.connect(on_key_press)
     canvas.show()
     redraw()
