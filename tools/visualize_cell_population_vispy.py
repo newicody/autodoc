@@ -726,14 +726,14 @@ def run_vispy_viewer(
                 vertex_colors=np.zeros((3, 4), dtype=np.float32),
             )
             return
-        values = np.asarray(entries, dtype=np.float32)
-        centers = values[:, None, :3]
-        radii = values[:, None, 3:4]
+        centers = np.asarray([entry[:3] for entry in entries], dtype=np.float32)[:, None, :]
+        radii = np.asarray([entry[3] for entry in entries], dtype=np.float32)[:, None, None]
+        base = np.asarray([entry[4] for entry in entries], dtype=np.float32)
         vertices = (centers + radii * _sphere_unit[None, :, :]).reshape(-1, 3)
-        tint = np.clip(0.58 + 0.42 * values[:, 4:7], 0.0, 1.0)
+        tint = np.clip(0.58 + 0.42 * base[:, :3], 0.0, 1.0)
         colors = np.concatenate((
             np.broadcast_to(tint[:, None, :], (len(entries), _sphere_vertex_count, 3)),
-            np.broadcast_to(values[:, None, 7:8], (len(entries), _sphere_vertex_count, 1)),
+            np.broadcast_to(base[:, None, 3:4], (len(entries), _sphere_vertex_count, 1)),
         ), axis=2).reshape(-1, 4)
         offsets = (np.arange(len(entries), dtype=np.uint32) * _sphere_vertex_count)[:, None, None]
         faces = (_sphere_faces_base[None, :, :] + offsets).reshape(-1, 3)
@@ -829,7 +829,7 @@ def run_vispy_viewer(
         # They are not inserted into CellState, the live Registry or EventBus.
         declared_positions = [declaration_positions[item["ref"]] for item in declaration_records]
         # Upload the immutable declaration geometry once, not on every redraw.
-        global _declaration_mesh_uploaded
+        nonlocal _declaration_mesh_uploaded
         if not _declaration_mesh_uploaded:
             _set_sphere_mesh(declaration_sphere_mesh, [
                 (x, y, -0.02, 0.22, (0.42, 0.52, 0.64, 0.98))
