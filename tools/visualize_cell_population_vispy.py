@@ -594,6 +594,29 @@ def run_vispy_viewer(
         "global_center": (8.0, 0.0, 0.0), "global_distance": 72.0,
         "global_azimuth": 32.0, "global_elevation": 27.0,
     }
+
+    def _camera_bounds() -> tuple[float, float, float, float]:
+        """Return an XY viewport for both PanZoom and perspective cameras."""
+        camera = view.camera
+        rect = getattr(camera, "rect", None)
+        if rect is not None:
+            return (
+                float(rect.left), float(rect.right),
+                float(rect.bottom), float(rect.top),
+            )
+        # TurntableCamera has no rect: derive its perspective viewport from
+        # vertical FOV, camera distance and canvas aspect ratio.
+        center = tuple(float(value) for value in camera.center)
+        distance = max(0.1, float(camera.distance))
+        half_height = distance * math.tan(math.radians(float(camera.fov)) * 0.5)
+        width, height = canvas.size
+        aspect = max(0.1, float(width) / max(1.0, float(height)))
+        return (
+            center[0] - half_height * aspect,
+            center[0] + half_height * aspect,
+            center[1] - half_height,
+            center[1] + half_height,
+        )
     # VisPy computes scene bounds from every Line visual. Empty vertex arrays
     # make that bounds calculation fail, so keep an invisible zero-length
     # segment whenever a layer has no geometry.
@@ -1943,9 +1966,7 @@ def run_vispy_viewer(
             camera_mode["saved_range"] = (x_min, x_max + 10.0, y_min, y_max)
             camera_fitted = True
         else:
-            rect = view.camera.rect
-            x_min, x_max = rect.left, rect.right
-            y_min, y_max = rect.bottom, rect.top
+            x_min, x_max, y_min, y_max = _camera_bounds()
         bounds = _time_bounds()
         if bounds is not None:
             for visual in (*playback_visuals, *filter_visuals):
@@ -2360,7 +2381,7 @@ def run_vispy_viewer(
         bounds = _time_bounds()
         if bounds is None:
             return
-        x_min, x_max = view.camera.rect.left, view.camera.rect.right
+        x_min, x_max, _y_min, _y_max = _camera_bounds()
         left_x, right_x = x_min + 0.55, x_max - 10.40
         fraction = min(1.0, max(0.0, (click_x - left_x) / max(0.001, right_x - left_x)))
         timeline_state["live"] = False
@@ -2405,8 +2426,7 @@ def run_vispy_viewer(
             click_x, click_y = float(scene_position[0]), float(scene_position[1])
         except Exception:
             return
-        x_min, x_max = view.camera.rect.left, view.camera.rect.right
-        y_min = view.camera.rect.bottom
+        x_min, x_max, y_min, _y_max = _camera_bounds()
         left_x, right_x = x_min + 0.55, x_max - 10.40
         if _time_bounds() is not None:
             timeline_y = y_min + 0.40
@@ -2632,11 +2652,11 @@ def run_vispy_viewer(
         # Perspective orbit is the primary view. Press 2 for the legacy flat map;
         # press 3 to return to the 3-D scene.
         if key in {"3", "orbit", "3d"} and camera_mode["value"] != "3d":
-            rect = view.camera.rect
-            saved = (rect.left, rect.right, rect.bottom, rect.top)
-            center_x = (rect.left + rect.right) * 0.5
-            center_y = (rect.bottom + rect.top) * 0.5
-            span = max(rect.right - rect.left, rect.top - rect.bottom, 1.0)
+            x_min, x_max, y_min, y_max = _camera_bounds()
+            saved = (x_min, x_max, y_min, y_max)
+            center_x = (x_min + x_max) * 0.5
+            center_y = (y_min + y_max) * 0.5
+            span = max(x_max - x_min, y_max - y_min, 1.0)
             view.camera = scene.cameras.TurntableCamera(
                 fov=42.0,
                 azimuth=32.0,
