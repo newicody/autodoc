@@ -52,3 +52,29 @@ def test_empty_line_geometry_has_nonempty_bounds_input() -> None:
 
     assert visual.data.shape == (2, 2)
     assert np.isfinite(visual.data).all()
+
+
+def test_architecture_relationship_geometry_separates_dependencies_and_handlers() -> None:
+    from tools.visualize_cell_population_vispy import _architecture_relationship_geometry
+
+    declarations = {
+        "component:dispatcher": (1.0, 0.0),
+        "component:eventbus": (2.0, 0.0),
+        "component:priority-queue": (3.0, 0.0),
+        "component:registry": (4.0, 0.0),
+        "component:context-engine": (5.0, 0.0),
+        "component:policy-engine": (6.0, 0.0),
+        "component:telemetry": (7.0, 0.0),
+        "component:hardware-collector": (8.0, 0.0),
+        "handler:dispatcher:context_request": (9.0, 0.0),
+        "handler:dispatcher:scheduler_route_request": (10.0, 0.0),
+    }
+    scheduler = type("Point", (), {"component_id": "scheduler:main", "x": 0.0, "y": 0.0})()
+    dependencies, handlers = _architecture_relationship_geometry(declarations, (scheduler,))
+
+    assert len(dependencies) == 24  # Twelve direct composition/dependency edges.
+    assert len(handlers) == 4  # Two Dispatcher -> handler routes.
+    assert dependencies[:2] == [(0.0, 0.0), (1.0, 0.0)]
+    assert handlers == [(1.0, 0.0), (9.0, 0.0), (1.0, 0.0), (10.0, 0.0)]
+
+
