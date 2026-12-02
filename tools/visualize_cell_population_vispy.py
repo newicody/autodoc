@@ -1889,13 +1889,10 @@ def run_vispy_viewer(
             tuple(item for item in recent_events if item.observation_kind == "git_exchange"),
             git_component_positions,
         )
-        active_issue_keys = {key for key, state in issue_states.items() if state == "running"}
         for message in recent_events:
             if message.observation_kind != "git_exchange" or not message.issue_number:
                 continue
             key = f"{message.repository}#{message.issue_number}:cycle:{message.cycle_ordinal or 1}"
-            if key not in active_issue_keys:
-                continue
             source = git_component_positions.get(message.source)
             destination = git_component_positions.get(message.destination)
             if source is None or destination is None or source == destination:
@@ -1904,18 +1901,22 @@ def run_vispy_viewer(
             if message_time is None:
                 continue
             elapsed = (cursor_time - message_time).total_seconds()
-            if elapsed < 0 or elapsed > 1.5:
+            if elapsed < 0 or elapsed > 2.4:
                 continue
-            progress = elapsed / 1.5
-            gx = source[0] + (destination[0] - source[0]) * progress
-            gy = source[1] + (destination[1] - source[1]) * progress
-            particle_positions.append((gx, gy))
+            git_phase = min(1.66, max(0.0, elapsed / 2.4 * 1.66))
             git_height = _beam_height(*source, *destination) * 1.25
-            particle_3d_positions.append((gx, gy, git_height * math.sin(math.pi * progress)))
-            particle_3d_sizes.append(12.0)
-            particle_3d_colors.append((1.0, 0.48, 0.16, max(0.22, 1.0 - progress)))
-            particle_sizes.append(9.0)
-            particle_colors.append((1.0, 0.42, 0.10, max(0.25, 1.0 - progress)))
+            for packet in range(4):
+                progress = git_phase - packet * 0.22
+                if not 0.0 <= progress <= 1.0:
+                    continue
+                gx = source[0] + (destination[0] - source[0]) * progress
+                gy = source[1] + (destination[1] - source[1]) * progress
+                particle_positions.append((gx, gy))
+                particle_3d_positions.append((gx, gy, git_height * math.sin(math.pi * progress)))
+                particle_3d_sizes.append(13.0 if packet == 0 else 8.0)
+                particle_3d_colors.append((1.0, 0.56, 0.20, 1.0 if packet == 0 else 0.64))
+                particle_sizes.append(10.0 if packet == 0 else 6.0)
+                particle_colors.append((1.0, 0.50, 0.16, 1.0 if packet == 0 else 0.64))
 
         # Curved 3-D beams are a separate render layer, so the 2-D map and
         # its existing playback controls retain their exact geometry.
