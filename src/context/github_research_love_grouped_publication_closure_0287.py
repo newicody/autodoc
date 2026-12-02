@@ -99,6 +99,20 @@ CLOSE_CYCLE_HANDLER_REF = (
     "handler:github-research-love-close-cycle-v1"
 )
 
+GITHUB_RESEARCH_LOVE_FULL_GROUPED_HANDLER_TYPES = (
+    GitHubResearchLovePrepareFirstVisitHandler,
+    GitHubResearchLoveExecuteFirstSpecialistHandler,
+    GitHubResearchLoveExecuteSecondSpecialistHandler,
+    GitHubResearchLovePersistProjectPairHandler,
+    GitHubResearchLoveRecallTwoAnalysesHandler,
+    GitHubResearchLoveSynthesizeLiaisonHandler,
+    GitHubResearchLoveBuildFinalDeliverableHandler,
+    GitHubResearchLovePreparePublicationHandler,
+    GitHubResearchLovePublishRemoteAndCloseHandler,
+    GitHubResearchLoveVerifyClosedCycleHandler,
+)
+
+
 PUBLISHED_CLOSED_SCHEMA = (
     "missipy.github.research_love_scheduler_published_closed.v1"
 )
@@ -689,19 +703,7 @@ def build_github_research_love_full_grouped_scheduler_bootstrap(
             "le bootstrap amont doit fournir sept handlers"
         )
 
-    handler_types = (
-        GitHubResearchLovePrepareFirstVisitHandler,
-        GitHubResearchLoveExecuteFirstSpecialistHandler,
-        GitHubResearchLoveExecuteSecondSpecialistHandler,
-        GitHubResearchLovePersistProjectPairHandler,
-        GitHubResearchLoveRecallTwoAnalysesHandler,
-        GitHubResearchLoveSynthesizeLiaisonHandler,
-        GitHubResearchLoveBuildFinalDeliverableHandler,
-        GitHubResearchLovePreparePublicationHandler,
-        GitHubResearchLovePublishRemoteAndCloseHandler,
-        GitHubResearchLoveVerifyClosedCycleHandler,
-    )
-    catalog = SchedulerHandlerCatalog(handler_types)
+    catalog = SchedulerHandlerCatalog(GITHUB_RESEARCH_LOVE_FULL_GROUPED_HANDLER_TYPES)
     builders = {
         GITHUB_RESEARCH_LOVE_PREPARE_FIRST_VISIT_HANDLER_REF: (
             lambda _binding, _ticket: GitHubResearchLovePrepareFirstVisitHandler(
@@ -820,6 +822,7 @@ __all__ = (
     "ExplicitGitHubResearchLoveGroupedPublicationInputProvider",
     "GitHubResearchLoveCycleClosureVerification",
     "GitHubResearchLoveFullGroupedSchedulerBootstrap",
+    "GITHUB_RESEARCH_LOVE_FULL_GROUPED_HANDLER_TYPES",
     "GitHubResearchLoveGroupedPublicationError",
     "GitHubResearchLoveGroupedPublicationInputProvider",
     "GitHubResearchLovePreparePublicationHandler",
