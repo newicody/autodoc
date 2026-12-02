@@ -30,6 +30,7 @@ def test_process_collector_uses_stable_pid_starttime_identity_and_read_only_metr
     clock_values = iter((1_000_000_000, 2_000_000_000))
     collector = LinuxProcessCollector(
         proc_root=tmp_path,
+        component_refs_by_pid={123: ("component:worker",)},
         clock=lambda: "2026-12-01T12:00:00Z",
         monotonic_ns=lambda: next(clock_values),
     )
@@ -67,7 +68,7 @@ def test_process_component_binding_requires_exact_process_reference(tmp_path: Pa
     assert state.provenance["binding_is_explicit"] is True
     assert state.provenance["component_binding"] == "component:openvino"
     assert state.interactions[-1] == {
-        "kind": "explicit-component-process-binding",
+        "kind": "virtual-process-component-binding",
         "target": "component:openvino",
     }
 
@@ -96,4 +97,17 @@ def test_process_collector_filters_to_explicit_scheduler_pid_allowlist(tmp_path:
     assert {item["target"] for item in states[0].interactions if item["kind"] == "virtual-process-component-binding"} == {
         "component:registered-a", "component:registered-b"
     }
-    assert states[0].provenance["process_scope"] == "scheduler_runtime_allowlist"
+    assert states[0].provenance["process_scope"] == "component_declared_only"
+
+
+
+def test_process_collector_emits_nothing_without_component_declarations(tmp_path: Path) -> None:
+    (tmp_path / "sys/kernel").mkdir(parents=True)
+    (tmp_path / "sys/kernel/hostname").write_text("bareaux\n", encoding="utf-8")
+    (tmp_path / "sys/kernel/random").mkdir()
+    (tmp_path / "sys/kernel/random/boot_id").write_text("boot-123\n", encoding="ascii")
+    _write_process(tmp_path, user_ticks=100)
+
+    collector = LinuxProcessCollector(proc_root=tmp_path)
+
+    assert collector.collect() == ()
