@@ -134,10 +134,13 @@ class Scheduler(SchedulerContract):
         status: str,
         event: Event | None = None,
     ) -> None:
-        """Publish the Scheduler's own state on its canonical EventBus.
+        """Publish the Scheduler's state to passive EventBus observers only.
 
-        This is descriptive only: publication failures are isolated from
-        admission, dispatch, task ordering and shutdown decisions.
+        CELL_MESSAGE is retained as the existing Cell Lens state envelope, but
+        the destination is deliberately not a broadcast: component inboxes
+        must receive only messages addressed to them. EventBus observers still
+        receive the publication independently of its cellular destination.
+        Publication failures are isolated from Scheduler decisions.
         """
         observed_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
         source = "scheduler:main"
@@ -187,7 +190,7 @@ class Scheduler(SchedulerContract):
                 Event(
                     EventType.CELL_MESSAGE,
                     source=source,
-                    dest="*",
+                    dest="observer:cell-lens",
                     payload=state,
                     correlation_id=str(correlation),
                 )
