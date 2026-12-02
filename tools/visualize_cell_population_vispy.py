@@ -705,19 +705,20 @@ def run_vispy_viewer(
         shading="smooth", parent=view.scene,
     )
 
-    # VisPy's ShadingFilter performs Phong lighting in the OpenGL shader.
-    # Configure the same physical light rig for live cells and declarations.
+    # A bright studio key light plus cool fill and warm rim reflections.
+    # The GPU Phong term supplies live directional illumination; the vertex
+    # response below supplies broad studio-strip reflections for a chrome look.
     for _metal_mesh in (sphere_mesh, declaration_sphere_mesh):
         _lighting = _metal_mesh.shading_filter
         _lighting.shading = "smooth"
-        _lighting.light_dir = (-0.42, 0.58, 0.70)
-        _lighting.ambient_coefficient = (0.10, 0.10, 0.12, 1.0)
-        _lighting.diffuse_coefficient = (0.42, 0.42, 0.46, 1.0)
+        _lighting.light_dir = (-0.48, 0.62, 0.62)
+        _lighting.ambient_coefficient = (0.035, 0.040, 0.050, 1.0)
+        _lighting.diffuse_coefficient = (0.18, 0.20, 0.23, 1.0)
         _lighting.specular_coefficient = (1.0, 1.0, 1.0, 1.0)
-        _lighting.ambient_light = (0.10, 0.12, 0.16, 1.0)
-        _lighting.diffuse_light = (0.72, 0.78, 0.88, 1.0)
-        _lighting.specular_light = (1.0, 0.96, 0.88, 1.0)
-        _lighting.shininess = 180.0
+        _lighting.ambient_light = (0.22, 0.25, 0.31, 1.0)
+        _lighting.diffuse_light = (0.92, 0.96, 1.0, 1.0)
+        _lighting.specular_light = (1.0, 1.0, 1.0, 1.0)
+        _lighting.shininess = 220.0
     # Status rings are true torus meshes, not billboard marker circles.
     instantiated_rings = scene.visuals.Mesh(
         vertices=np.zeros((3, 3), dtype=np.float32),
@@ -974,27 +975,49 @@ def run_vispy_viewer(
         radii = np.asarray([entry[3] for entry in entries], dtype=np.float32)[:, None, None]
         base = np.asarray([entry[4] for entry in entries], dtype=np.float32)
         vertices = (centers + radii * _sphere_unit[None, :, :]).reshape(-1, 3)
-        # Bake a directional light response into vertex colours as well as
-        # retaining the GPU Phong filter. This keeps the sphere visibly rounded
-        # in the default orthographic map camera, where perspective alone cannot
-        # communicate depth.
-        light = np.asarray((-0.42, 0.58, 0.70), dtype=np.float32)
-        light /= max(float(np.linalg.norm(light)), 1e-8)
+        # Chrome reflects its environment rather than carrying a flat
+        # diffuse pigment. Approximate a studio environment with broad white
+        # strip lights, a cool fill card and a warm edge card. Their narrow,
+        # high-contrast reflections make each sphere read as polished metal.
         normals = _sphere_unit
-        diffuse = np.clip(normals @ light, 0.0, 1.0)
-        view_dir = np.asarray((0.0, 0.0, 1.0), dtype=np.float32)
-        half_vector = light + view_dir
-        half_vector /= max(float(np.linalg.norm(half_vector)), 1e-8)
-        specular = np.power(np.clip(normals @ half_vector, 0.0, 1.0), 34.0)
-        tint = np.clip(0.58 + 0.42 * base[:, :3], 0.0, 1.0)
-        illumination = (
-            0.22 + 0.66 * diffuse[None, :, None]
-            + 0.58 * specular[None, :, None]
+        def _unit_light(direction):
+            vector = np.asarray(direction, dtype=np.float32)
+            return vector / max(float(np.linalg.norm(vector)), 1e-8)
+        key_dir = _unit_light((-0.48, 0.62, 0.62))
+        fill_dir = _unit_light((0.78, 0.18, 0.60))
+        rim_dir = _unit_light((0.08, -0.82, 0.56))
+        key_dot = np.clip(normals @ key_dir, -1.0, 1.0)
+        fill_dot = np.clip(normals @ fill_dir, -1.0, 1.0)
+        rim_dot = np.clip(normals @ rim_dir, -1.0, 1.0)
+        key_strip = np.exp(-np.square((1.0 - key_dot) / 0.30))
+        fill_strip = np.exp(-np.square((1.0 - fill_dot) / 0.24))
+        rim_strip = np.exp(-np.square((1.0 - rim_dot) / 0.19))
+        # A dark reflective base between bright studio panels is essential
+        # to chrome; a uniformly bright sphere would look like matte plastic.
+        environment = (
+            0.055
+            + 0.82 * key_strip
+            + 0.48 * fill_strip
+            + 0.34 * rim_strip
         )
-        lit_rgb = np.clip(tint[:, None, :] * illumination, 0.0, 1.0)
-        lit_rgb += (1.0 - diffuse[None, :, None]) * np.asarray(
-            (0.012, 0.020, 0.034), dtype=np.float32
+        environment = np.clip(environment, 0.035, 1.0)
+        silver = np.stack((
+            environment * 0.91,
+            environment * 0.96,
+            environment,
+        ), axis=1)
+        # Keep the component family identifiable only as a subtle metallic tint.
+        family_tint = np.clip(base[:, :3], 0.0, 1.0)
+        lit_rgb = (
+            silver[None, :, :] * 0.88
+            + family_tint[:, None, :] * environment[None, :, None] * 0.12
+        )
+        # Small, sharp white glint on the key light reflection.
+        glint = np.power(np.clip(key_dot, 0.0, 1.0), 52.0)
+        lit_rgb += glint[None, :, None] * np.asarray(
+            (0.32, 0.34, 0.38), dtype=np.float32
         )[None, None, :]
+        lit_rgb = np.clip(lit_rgb, 0.0, 1.0)
         colors = np.concatenate((
             lit_rgb,
             np.broadcast_to(base[:, None, 3:4], (len(entries), _sphere_vertex_count, 1)),
