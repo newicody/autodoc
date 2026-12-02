@@ -5,7 +5,7 @@ from dataclasses import dataclass, replace
 import hashlib
 import math
 import re
-from typing import Iterable
+from typing import Iterable, Mapping
 
 from visualization.cell_lens_projection import CellRenderPoint
 
@@ -40,7 +40,7 @@ def _humanize(value: str) -> str:
 def _identity(point: CellRenderPoint) -> tuple[str, str, str, str, str]:
     activity = point.activity
     lens = activity.get("cell_lens", {})
-    if not isinstance(lens, dict):
+    if not isinstance(lens, Mapping):
         lens = {}
     explicit_name = (
         activity.get("component_name")
@@ -99,7 +99,7 @@ def cluster_cell_points(
         explicit = bool(
             activity.get("component_name")
             or activity.get("display_name")
-            or (lens.get("component_name") if isinstance(lens, dict) else None)
+            or (lens.get("component_name") if isinstance(lens, Mapping) else None)
         )
         if component_id not in metadata or (explicit and not metadata_priority[component_id]):
             metadata[component_id] = (label, family, role, description)
