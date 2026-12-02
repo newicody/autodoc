@@ -1886,14 +1886,9 @@ def run_vispy_viewer(
                 particle_colors.append((0.48, 0.94, 1.0, 1.0 if packet == 0 else 0.62))
 
         git_component_positions = _transport_component_positions(recent_events, points)
-        issue_positions, _, _, issue_states = _git_exchange_geometry(
-            tuple(item for item in recent_events if item.observation_kind == "git_exchange"),
-            git_component_positions,
-        )
         for message in recent_events:
             if message.observation_kind != "git_exchange" or not message.issue_number:
                 continue
-            key = f"{message.repository}#{message.issue_number}:cycle:{message.cycle_ordinal or 1}"
             source = git_component_positions.get(message.source)
             destination = git_component_positions.get(message.destination)
             if source is None or destination is None or source == destination:
