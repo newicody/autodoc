@@ -70,11 +70,23 @@ def test_architecture_relationship_geometry_separates_dependencies_and_handlers(
         "handler:dispatcher:scheduler_route_request": (10.0, 0.0),
     }
     scheduler = type("Point", (), {"component_id": "scheduler:main", "x": 0.0, "y": 0.0})()
-    dependencies, handlers = _architecture_relationship_geometry(declarations, (scheduler,))
+    declarations.update({
+        "component:controlproxy-scheduler-handler": (11.0, 0.0),
+        "component:controlproxy-scheduler-adapter": (12.0, 0.0),
+        "component:scheduler-route-adapter": (13.0, 0.0),
+        "component:controlproxy-route-runtime-handler": (14.0, 0.0),
+        "component:route-runtime-manager": (15.0, 0.0),
+        "component:controlproxy-pump": (16.0, 0.0),
+        "component:routeproxy-reconciler": (17.0, 0.0),
+        "component:controlproxy-active-routes": (18.0, 0.0),
+    })
+    dependencies, handlers, controlproxy = _architecture_relationship_geometry(declarations, (scheduler,))
 
     assert len(dependencies) == 24  # Twelve direct composition/dependency edges.
     assert len(handlers) == 4  # Two Dispatcher -> handler routes.
     assert dependencies[:2] == [(0.0, 0.0), (1.0, 0.0)]
     assert handlers == [(1.0, 0.0), (9.0, 0.0), (1.0, 0.0), (10.0, 0.0)]
+    assert len(controlproxy) == 10  # Five explicit, separate ControlProxy call paths.
+    assert controlproxy[:4] == [(11.0, 0.0), (12.0, 0.0), (12.0, 0.0), (13.0, 0.0)]
 
 
