@@ -590,10 +590,33 @@ def run_vispy_viewer(
     camera_fitted = False
     camera_mode = {"value": "3d", "saved_range": None}
     camera_focus = {
-        "target": None, "phase": 0.0, "last_tick": time.monotonic(),
+        "target": None, "phase": 1.0, "last_tick": time.monotonic(),
         "global_center": (8.0, 0.0, 0.0), "global_distance": 72.0,
         "global_azimuth": 32.0, "global_elevation": 27.0,
+        "transition_start": None,
     }
+
+    def _begin_camera_transition(target: tuple[float, float] | None) -> None:
+        camera = view.camera
+        if not isinstance(camera, scene.cameras.TurntableCamera):
+            return
+        camera_focus["transition_start"] = (
+            tuple(float(value) for value in camera.center),
+            float(camera.distance), float(camera.elevation),
+            float(camera.azimuth),
+        )
+        camera_focus["target"] = target
+        camera_focus["phase"] = 0.0
+        camera_focus["last_tick"] = time.monotonic()
+
+    def _project_world_xy(x: float, y: float, z: float = 0.0) -> tuple[float, float] | None:
+        try:
+            projected = view.scene.transform.map(
+                np.asarray((x, y, z), dtype=np.float32)
+            )
+            return float(projected[0]), float(projected[1])
+        except Exception:
+            return None
 
     def _camera_bounds() -> tuple[float, float, float, float]:
         """Return an XY viewport for both PanZoom and perspective cameras."""
@@ -1962,8 +1985,25 @@ def run_vispy_viewer(
             margin = 1.15
             x_min, x_max = min(xs) - margin, max(xs) + margin
             y_min, y_max = min(ys) - margin, max(ys) + margin
-            view.camera.set_range(x=(x_min, x_max + 10.0), y=(y_min, y_max))
-            camera_mode["saved_range"] = (x_min, x_max + 10.0, y_min, y_max)
+            fitted_x_max = x_max + 10.0
+            camera_mode["saved_range"] = (x_min, fitted_x_max, y_min, y_max)
+            if isinstance(view.camera, scene.cameras.TurntableCamera):
+                center_x = (x_min + fitted_x_max) * 0.5
+                center_y = (y_min + y_max) * 0.5
+                half_width = (fitted_x_max - x_min) * 0.5
+                half_height = (y_max - y_min) * 0.5
+                width, height = canvas.size
+                aspect = max(0.1, float(width) / max(1.0, float(height)))
+                half_vertical = max(half_height, half_width / aspect)
+                distance = half_vertical / math.tan(math.radians(float(view.camera.fov)) * 0.5) * 1.22
+                view.camera.center = (center_x, center_y, 0.0)
+                view.camera.distance = max(8.0, distance)
+                camera_focus["global_center"] = (center_x, center_y, 0.0)
+                camera_focus["global_distance"] = float(view.camera.distance)
+                camera_focus["global_azimuth"] = float(view.camera.azimuth)
+                camera_focus["global_elevation"] = float(view.camera.elevation)
+            else:
+                view.camera.set_range(x=(x_min, fitted_x_max), y=(y_min, y_max))
             camera_fitted = True
         else:
             x_min, x_max, y_min, y_max = _camera_bounds()
@@ -2120,25 +2160,35 @@ def run_vispy_viewer(
                 target_distance = 4.9
                 target_elevation = 24.0
                 target_azimuth = (now_mono * 13.0) % 360.0
-            current_center = tuple(float(v) for v in camera.center)
-            # Camera movement is eased at selection time; orbit continues after
-            # the focus has settled, revealing neighbouring cells and links.
+            # Interpolate from the camera pose captured at click time. Using
+            # the current pose as the start on every frame caused an unstable,
+            # non-deterministic ease and made the focus appear not to engage.
             if camera_focus["phase"] < 1.0:
+                start = camera_focus.get("transition_start")
+                if start is None:
+                    start = (
+                        tuple(float(value) for value in camera.center),
+                        float(camera.distance), float(camera.elevation),
+                        float(camera.azimuth),
+                    )
+                    camera_focus["transition_start"] = start
+                start_center, start_distance, start_elevation, start_azimuth = start
                 camera.center = tuple(
-                    current_center[i] + (target_center[i] - current_center[i]) * min(1.0, blend)
+                    start_center[i] + (target_center[i] - start_center[i]) * blend
                     for i in range(3)
                 )
-                camera.distance = float(camera.distance) + (
-                    target_distance - float(camera.distance)
-                ) * min(1.0, blend)
-                camera.elevation = float(camera.elevation) + (
-                    target_elevation - float(camera.elevation)
-                ) * min(1.0, blend)
+                camera.distance = start_distance + (target_distance - start_distance) * blend
+                camera.elevation = start_elevation + (target_elevation - start_elevation) * blend
+                if focus is None:
+                    delta = ((target_azimuth - start_azimuth + 180.0) % 360.0) - 180.0
+                    camera.azimuth = start_azimuth + delta * blend
+                else:
+                    camera.azimuth = target_azimuth
             else:
                 camera.center = target_center
                 camera.distance = target_distance
                 camera.elevation = target_elevation
-            camera.azimuth = target_azimuth
+                camera.azimuth = target_azimuth
         points = current_points()
         recent_events = _events_at_cursor()[-300:]
         # Agitation is derived from actual EventBus activity around each
@@ -2476,21 +2526,19 @@ def run_vispy_viewer(
                 return
         # A direct sphere hit takes precedence over its surrounding cluster.
         points = current_points()
-        nearest_sphere = min(
-            points,
-            key=lambda point: (point.x-click_x) ** 2 + (point.y-click_y) ** 2,
-            default=None,
-        )
-        if nearest_sphere is not None and math.hypot(
-            nearest_sphere.x-click_x, nearest_sphere.y-click_y
-        ) <= 0.62:
+        def _screen_distance(point: CellRenderPoint) -> float:
+            projected = _project_world_xy(point.x, point.y, 0.0)
+            if projected is None:
+                return float("inf")
+            return math.hypot(projected[0] - float(event.pos[0]), projected[1] - float(event.pos[1]))
+
+        nearest_sphere = min(points, key=_screen_distance, default=None)
+        if nearest_sphere is not None and _screen_distance(nearest_sphere) <= max(18.0, nearest_sphere.size * 1.35):
             selection["cell_id"] = nearest_sphere.cell_id
             selection["declaration_ref"] = None
             selection["cluster_key"] = nearest_sphere.component_id or None
             selection["cluster_keys"] = {nearest_sphere.component_id} if nearest_sphere.component_id else set()
-            camera_focus["target"] = (nearest_sphere.x, nearest_sphere.y)
-            camera_focus["phase"] = 0.0
-            camera_focus["last_tick"] = time.monotonic()
+            _begin_camera_transition((nearest_sphere.x, nearest_sphere.y))
             redraw()
             event.handled = True
             return
@@ -2510,9 +2558,7 @@ def run_vispy_viewer(
                 node_x, node_y = declaration_positions[nearest_declaration["ref"]]
                 if math.hypot(node_x - click_x, node_y - click_y) <= 1.15:
                     selection["cell_id"] = None
-                    camera_focus["target"] = None
-                    camera_focus["phase"] = 0.0
-                    camera_focus["last_tick"] = time.monotonic()
+                    _begin_camera_transition(None)
                     selection["declaration_ref"] = nearest_declaration["ref"]
                     selection["cluster_key"] = None
                     selection["cluster_keys"].clear()
@@ -2522,9 +2568,7 @@ def run_vispy_viewer(
         # Clicking outside the selected sphere returns to the global view.
         if selection.get("cell_id") is not None:
             selection["cell_id"] = None
-            camera_focus["target"] = None
-            camera_focus["phase"] = 0.0
-            camera_focus["last_tick"] = time.monotonic()
+            _begin_camera_transition(None)
             selection["cluster_key"] = None
             selection["cluster_keys"].clear()
             selection["declaration_ref"] = None
