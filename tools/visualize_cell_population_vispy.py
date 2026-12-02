@@ -2211,6 +2211,26 @@ def run_vispy_viewer(
             elif focus is not None:
                 # Rotation starts only after the camera has arrived at its target.
                 camera.azimuth = (float(camera.azimuth) + 13.0 / 30.0) % 360.0
+        # Keep the screen-space inspection label attached to the sphere while
+        # the camera orbits, zooms, or transitions; its text never lies on a
+        # world-space plane.
+        selected_id = selection.get("cell_id")
+        if selected_id is not None:
+            selected_point = next(
+                (item for item in render_cache.get("points", ()) if item.cell_id == selected_id),
+                None,
+            )
+            if selected_point is not None:
+                projected = _project_world_xy(
+                    selected_point.x, selected_point.y, selected_point.z
+                )
+                if projected is not None:
+                    screen_x, screen_y = projected
+                    width, height = canvas.size
+                    screen_x = min(max(18.0, screen_x + 24.0), max(18.0, float(width) - 340.0))
+                    screen_y = min(max(24.0, screen_y - 22.0), max(24.0, float(height) - 110.0))
+                    inspection_title.pos = (screen_x, screen_y)
+                    inspection_details.pos = (screen_x, screen_y + 24.0)
         points = current_points()
         recent_events = _events_at_cursor()[-300:]
         # Agitation is derived from actual EventBus activity around each
