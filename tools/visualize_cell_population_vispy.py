@@ -469,11 +469,15 @@ def run_vispy_viewer(
     # make that bounds calculation fail, so keep an invisible zero-length
     # segment whenever a layer has no geometry.
     _empty_line = np.zeros((2, 2), dtype=np.float32)
+    tube_glow = scene.visuals.Line(
+        pos=_empty_line, connect="segments",
+        color=(0.12, 0.68, 1.0, 0.16), width=9.0, parent=view.scene,
+    )
     links = scene.visuals.Line(
         pos=_empty_line,
         connect="segments",
-        color=(0.20, 0.72, 1.0, 0.58),
-        width=2.0,
+        color=(0.48, 0.82, 0.96, 0.82),
+        width=2.8,
         parent=view.scene,
     )
     relations = scene.visuals.Line(
@@ -526,9 +530,9 @@ def run_vispy_viewer(
     )
     playback_controls = [
         {"action": "start", "label": "|◀"},
-        {"action": "back", "label": "◀ 1s"},
+        {"action": "back", "label": "−5 s"},
         {"action": "toggle", "label": "▶"},
-        {"action": "forward", "label": "+1s ▶"},
+        {"action": "forward", "label": "+5 s"},
         {"action": "end", "label": "▶|"},
         {"action": "speed", "label": "x1"},
         {"action": "live", "label": "LIVE"},
@@ -563,8 +567,16 @@ def run_vispy_viewer(
         width=1.0,
         parent=view.scene,
     )
-    markers = scene.visuals.Markers(parent=view.scene)
-    particles = scene.visuals.Markers(parent=view.scene)
+    markers = scene.visuals.Markers(parent=view.scene, symbol="disc")
+    # Layered screen-space shading gives each cell a metallic, illuminated
+    # sphere appearance while preserving the existing 2-D camera and layout.
+    sphere_rims = scene.visuals.Markers(parent=view.scene, symbol="disc")
+    sphere_shells = scene.visuals.Markers(parent=view.scene, symbol="disc")
+    sphere_glints = scene.visuals.Markers(parent=view.scene, symbol="disc")
+    instantiated_rings = scene.visuals.Markers(parent=view.scene, symbol="ring")
+    working_rings = scene.visuals.Markers(parent=view.scene, symbol="ring")
+    particle_halos = scene.visuals.Markers(parent=view.scene, symbol="disc")
+    particles = scene.visuals.Markers(parent=view.scene, symbol="disc")
     incidence_markers = scene.visuals.Markers(parent=view.scene, symbol="ring")
     transport_pulses = scene.visuals.Markers(parent=view.scene, symbol="ring")
     cluster_labels: dict[str, Any] = {}
@@ -616,7 +628,12 @@ def run_vispy_viewer(
         visual.set_data(pos=array)
 
     # Initialise every marker visual before the camera asks it for bounds.
-    for _visual in (markers, particles, incidence_markers, transport_pulses, timeline_knob, process_satellite_markers):
+    for _visual in (
+        markers, sphere_rims, sphere_shells, sphere_glints,
+        instantiated_rings, working_rings, particle_halos,
+        particles, incidence_markers, transport_pulses, timeline_knob,
+        process_satellite_markers,
+    ):
         _set_marker_geometry(_visual, (), face_color=(0.0, 0.0, 0.0, 0.0))
 
     def current_points() -> tuple[CellRenderPoint, ...]:
@@ -743,6 +760,40 @@ def run_vispy_viewer(
             edge_width=0.8 if positions else 0.0,
             size=sizes_array if positions else 1.0,
         )
+        # Dark polished rim, cool metallic shell and a small specular glint.
+        _set_marker_geometry(
+            sphere_rims, positions_array,
+            face_color=(0.035, 0.055, 0.075, 0.98) if positions else (0, 0, 0, 0),
+            size=sizes_array * 1.72 if positions else 1.0,
+        )
+        _set_marker_geometry(
+            sphere_shells, positions_array,
+            face_color=(0.66, 0.76, 0.84, 0.96) if positions else (0, 0, 0, 0),
+            size=sizes_array * 1.42 if positions else 1.0,
+        )
+        _set_marker_geometry(
+            sphere_glints,
+            np.asarray([(point.x - 1.4, point.y + 1.6) for point in points], dtype=np.float32) if points else (),
+            face_color=(0.98, 1.0, 1.0, 0.92) if positions else (0, 0, 0, 0),
+            size=sizes_array * 0.34 if positions else 1.0,
+        )
+        _set_marker_geometry(
+            instantiated_rings, positions_array,
+            face_color=(0, 0, 0, 0),
+            edge_color=(0.42, 0.78, 0.96, 0.90) if positions else (0, 0, 0, 0),
+            size=sizes_array * 2.25 if positions else 1.0, edge_width=1.35,
+        )
+        working_points = tuple(
+            point for point in points
+            if point.task_id or point.lifecycle_state in {"running", "active", "busy", "executing"}
+        )
+        working_positions = np.asarray([(point.x, point.y) for point in working_points], dtype=np.float32) if working_points else ()
+        _set_marker_geometry(
+            working_rings, working_positions,
+            face_color=(0, 0, 0, 0),
+            edge_color=(1.0, 0.66, 0.20, 1.0) if working_points else (0, 0, 0, 0),
+            size=15.0, edge_width=2.0,
+        )
 
         ring_positions = _ring_geometry(clusters)
         ring_array = np.asarray(ring_positions, dtype=np.float32) if ring_positions else np.empty((0, 2), dtype=np.float32)
@@ -851,6 +902,8 @@ def run_vispy_viewer(
         segments, _ = _transport_geometry(ordinary_transport_events, points)
         links.visible = filters["cell_messages"] or filters["other_events"]
         line_positions = np.asarray(segments, dtype=np.float32) if segments else np.empty((0, 2), dtype=np.float32)
+        _set_line_geometry(tube_glow, line_positions)
+        tube_glow.visible = filters["cell_messages"] or filters["other_events"]
         _set_line_geometry(links, line_positions)
         relation_positions = _relationship_geometry(points) if filters["relations"] else []
         virtual_positions = _relationship_geometry(points, virtual_only=True) if filters["relations"] else []
@@ -1239,10 +1292,15 @@ def run_vispy_viewer(
         cols = np.asarray(particle_colors, dtype=np.float32) if particle_colors else np.empty((0, 4), dtype=np.float32)
         sizes = np.asarray(particle_sizes, dtype=np.float32) if particle_sizes else np.empty((0,), dtype=np.float32)
         _set_marker_geometry(
+            particle_halos, pos,
+            face_color=(0.16, 0.76, 1.0, 0.24) if particle_positions else (0, 0, 0, 0),
+            size=sizes * 2.6 if particle_positions else 1.0,
+        )
+        _set_marker_geometry(
             particles,
             pos,
             face_color=cols if particle_positions else (0.0, 0.0, 0.0, 0.0),
-            size=sizes if particle_positions else 1.0,
+            size=sizes * 0.82 if particle_positions else 1.0,
         )
 
         # A real CELL_MESSAGE also produces a short-lived pulse at each
@@ -1325,13 +1383,13 @@ def run_vispy_viewer(
         if action == "start":
             timeline_state.update(live=False, playing=False, cursor=bounds[0])
         elif action == "back":
-            timeline_state.update(live=False, playing=False, cursor=max(bounds[0], cursor - timedelta(seconds=1)))
+            timeline_state.update(live=False, playing=False, cursor=max(bounds[0], cursor - timedelta(seconds=5)))
         elif action == "toggle":
             if timeline_state["live"]:
                 timeline_state.update(live=False, cursor=bounds[1])
             timeline_state["playing"] = not timeline_state["playing"]
         elif action == "forward":
-            timeline_state.update(live=False, playing=False, cursor=min(bounds[1], cursor + timedelta(seconds=1)))
+            timeline_state.update(live=False, playing=False, cursor=min(bounds[1], cursor + timedelta(seconds=5)))
         elif action == "end":
             timeline_state.update(live=False, playing=False, cursor=bounds[1])
         elif action == "speed":
@@ -1357,9 +1415,9 @@ def run_vispy_viewer(
         if _time_bounds() is not None:
             timeline_y = y_min + 0.52
             if abs(click_y - timeline_y) <= 0.42:
+                event.handled = True
                 timeline_state["dragging"] = True
                 _seek_to_x(click_x)
-                event.handled = True
                 return
             playback_y = y_min + 0.10
             if abs(click_y - playback_y) <= 0.30:
