@@ -610,19 +610,14 @@ def run_vispy_viewer(
         camera_focus["phase"] = 0.0
         camera_focus["last_tick"] = time.monotonic()
 
-    def _view_scene_to_canvas_transform() -> Any:
-        """Return the transform between this ViewBox's scene and canvas pixels."""
-        return canvas.scene.node_transform(view.scene)
-
     def _project_world_xy(x: float, y: float, z: float = 0.0) -> tuple[float, float] | None:
-        """Project a ViewBox world point into logical canvas pixels."""
+        """Project a mesh-local 3-D point into logical canvas pixels."""
         try:
-            # The root-scene node transform maps canvas coordinates into the
-            # ViewBox scene (the direction used by VisPy's own mouse examples).
-            # Its inverse therefore projects 3-D scene points into event.pos space.
-            projected = _view_scene_to_canvas_transform().inverse.map(
-                np.asarray((x, y, z), dtype=np.float32)
-            )
+            # Each live sphere vertex is stored directly in sphere_mesh local
+            # coordinates. Its own TransformSystem includes the active ViewBox
+            # camera and viewport; the root scene graph transform does not.
+            transform = sphere_mesh.transforms.get_transform("visual", "canvas")
+            projected = transform.map(np.asarray((x, y, z), dtype=np.float32))
             if projected is None or not np.all(np.isfinite(projected[:2])):
                 return None
             return float(projected[0]), float(projected[1])
@@ -2490,9 +2485,9 @@ def run_vispy_viewer(
         # that reason: projected sphere picking does not need world XY coords.
         click_x = click_y = None
         try:
-            # VisPy's SceneCanvas examples use the root scene's node_transform
-            # to map logical mouse pixels into the active ViewBox scene.
-            scene_position = _view_scene_to_canvas_transform().map(event.pos)
+            # Keep HUD hit testing best-effort; 3-D sphere picking below uses
+            # the mesh's camera-aware visual-to-canvas projection.
+            scene_position = view.scene.transform.imap(event.pos)
             click_x, click_y = float(scene_position[0]), float(scene_position[1])
         except Exception:
             pass
