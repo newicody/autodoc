@@ -24,6 +24,10 @@ from visualization.cell_lens_projection import (
     project_cell_snapshots,
 )
 from visualization.cell_lens_layout import CellCluster, cluster_cell_points
+from context.scheduler_owned_runtime_registry_0257 import CANONICAL_COMPONENT_SPECS
+from context.github_research_love_grouped_publication_closure_0287 import (
+    GITHUB_RESEARCH_LOVE_FULL_GROUPED_HANDLER_TYPES,
+)
 
 
 FAMILY_COLORS = {
@@ -632,7 +636,8 @@ def run_vispy_viewer(
         markers, sphere_rims, sphere_shells, sphere_glints,
         instantiated_rings, working_rings, particle_halos,
         particles, incidence_markers, transport_pulses, timeline_knob,
-        process_satellite_markers,
+        process_satellite_markers, declaration_markers,
+        declaration_instantiated_rings, declaration_working_rings,
     ):
         _set_marker_geometry(_visual, (), face_color=(0.0, 0.0, 0.0, 0.0))
 
@@ -717,6 +722,76 @@ def run_vispy_viewer(
     def redraw() -> None:
         projected = project_cell_snapshots(latest.values(), latest_only=False)
         points, clusters = cluster_cell_points(projected)
+        # Static declarations come from the canonical Scheduler registry and
+        # the same handler-type tuple used by the real grouped bootstrap.
+        # They are not inserted into CellState, the live Registry or EventBus.
+        declared_positions = [declaration_positions[item["ref"]] for item in declaration_records]
+        _set_marker_geometry(
+            declaration_markers, declared_positions,
+            face_color=(0.22, 0.29, 0.37, 0.98),
+            edge_color=(0.62, 0.76, 0.88, 0.95),
+            size=18.0, edge_width=1.2,
+        )
+        observed_refs = {point.component_id for point in points if point.component_id}
+        observed_refs.update(
+            endpoint for event in _events_at_cursor()
+            for endpoint in (event.source, event.destination, *event.component_refs)
+            if endpoint
+        )
+        instantiated_refs = {
+            item["ref"] for item in declaration_records
+            if item["ref"] in observed_refs
+            or item["ref"].removeprefix("component:") in observed_refs
+        }
+        active_refs = {
+            item["ref"] for item in declaration_records
+            if any(
+                point.component_id in {item["ref"], item["ref"].removeprefix("component:")}
+                and point.lifecycle_state in {"running", "active", "busy", "executing"}
+                for point in points
+            )
+            or any(
+                item["ref"] in {event.source, event.destination, *event.component_refs}
+                and (_journal_datetime(event.observed_at) is not None)
+                and (datetime.now(timezone.utc) - _journal_datetime(event.observed_at)).total_seconds() <= 3.0
+                for event in _events_at_cursor()[-1000:]
+            )
+        }
+        _set_marker_geometry(
+            declaration_instantiated_rings,
+            [declaration_positions[ref] for ref in sorted(instantiated_refs)],
+            face_color=(0, 0, 0, 0), edge_color=(0.40, 0.78, 0.98, 0.98),
+            size=25.0, edge_width=2.0,
+        )
+        _set_marker_geometry(
+            declaration_working_rings,
+            [declaration_positions[ref] for ref in sorted(active_refs)],
+            face_color=(0, 0, 0, 0), edge_color=(1.0, 0.62, 0.18, 1.0),
+            size=31.0, edge_width=2.5,
+        )
+        declaration_markers.visible = filters["groups"]
+        declaration_instantiated_rings.visible = filters["groups"]
+        declaration_working_rings.visible = filters["groups"]
+        declaration_title.visible = filters["groups"]
+        for item in declaration_records:
+            ref = item["ref"]
+            x, y = declaration_positions[ref]
+            label = f'{item["name"][:34]}  ·  {item["kind"]}'
+            visual = declaration_labels.get(ref)
+            color = (0.98, 0.72, 0.32, 0.98) if ref in active_refs else (
+                (0.55, 0.84, 0.98, 0.98) if ref in instantiated_refs else (0.70, 0.77, 0.84, 0.92)
+            )
+            if visual is None:
+                visual = scene.visuals.Text(
+                    label, pos=(x, y - 0.48), color=color, font_size=8,
+                    anchor_x="center", anchor_y="top", parent=view.scene,
+                )
+                declaration_labels[ref] = visual
+            else:
+                visual.text = label
+                visual.pos = (x, y - 0.48)
+                visual.color = color
+            visual.visible = filters["groups"]
         selected_key = selection["cluster_key"]
         selected_keys = set(selection["cluster_keys"])
         if filters["isolate"] and selected_keys:
@@ -1083,7 +1158,7 @@ def run_vispy_viewer(
             selected_detail.text = "\n".join(selected_lines)
 
         nonlocal camera_fitted
-        if not camera_fitted and (points or endpoint_positions or issue_positions):
+        if not camera_fitted and (points or endpoint_positions or issue_positions or declaration_positions):
             xs = [point.x for point in points]
             ys = [point.y for point in points]
             xs.extend(coord[0] for coord in zone_segments)
@@ -1094,6 +1169,10 @@ def run_vispy_viewer(
             ys.extend(position[1] for position in issue_positions.values())
             xs.extend(coord[0] for coord in frame_segments)
             ys.extend(coord[1] for coord in frame_segments)
+            xs.extend(position[0] for position in declaration_positions.values())
+            ys.extend(position[1] for position in declaration_positions.values())
+            xs.append(18.0)
+            ys.append(14.0)
             margin = 1.15
             x_min, x_max = min(xs) - margin, max(xs) + margin
             y_min, y_max = min(ys) - margin, max(ys) + margin
