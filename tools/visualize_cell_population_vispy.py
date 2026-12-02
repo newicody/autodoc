@@ -611,9 +611,10 @@ def run_vispy_viewer(
         camera_focus["last_tick"] = time.monotonic()
 
     def _project_world_xy(x: float, y: float, z: float = 0.0) -> tuple[float, float] | None:
-        """Project a scene point with the transform paired with mouse inverse mapping."""
+        """Map scene coordinates to logical canvas pixels, matching event.pos."""
         try:
-            projected = view.scene.transform.map(
+            transform = canvas.transforms.get_transform("scene", "canvas")
+            projected = transform.map(
                 np.asarray((x, y, z), dtype=np.float32)
             )
             if projected is None or not np.all(np.isfinite(projected[:2])):
