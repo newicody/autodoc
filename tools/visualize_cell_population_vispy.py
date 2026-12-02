@@ -1503,16 +1503,19 @@ def run_vispy_viewer(
             )
             name_by_ref = {item["ref"]: item["name"] for item in declaration_records}
             related = [
-                (target, kind) for source, target, kind in relationship_edges if source == selected_ref
+                (target, kind, "→")
+                for source, target, kind in relationship_edges
+                if source == selected_ref
             ] + [
-                (source, kind) for source, target, kind in relationship_edges if target == selected_ref
+                (source, kind, "←")
+                for source, target, kind in relationship_edges
+                if target == selected_ref
             ]
             selected_lines.append("RELATIONS")
             if related:
                 selected_lines.extend(
-                    f"  {kind} {'→' if source == selected_ref else '←'} {name_by_ref.get(ref, ref)}"
-                    for ref, kind in related[:10]
-                    for source in [selected_ref]
+                    f"  {kind} {direction} {name_by_ref.get(ref, ref)}"
+                    for ref, kind, direction in related[:10]
                 )
             else:
                 selected_lines.append("  Aucune relation statique déclarée")
@@ -2015,6 +2018,7 @@ def run_vispy_viewer(
                     redraw()
                     event.handled = True
                     return
+        selection["declaration_ref"] = None
         points = current_points()
         clusters = render_cache["clusters"]
         nearest = min(
