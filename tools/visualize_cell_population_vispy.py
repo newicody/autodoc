@@ -296,6 +296,46 @@ def _correlated_state_updates(
             matched.append(point)
     return tuple(matched)
 
+def _process_satellite_geometry(
+    process_points: tuple[CellRenderPoint, ...],
+    clusters: tuple[CellCluster, ...],
+) -> tuple[list[tuple[float, float]], list[tuple[float, float]]]:
+    """Place only explicitly bound process observations as peripheral satellites."""
+    centers = {item.key: (item.center_x, item.center_y, item.radius) for item in clusters}
+    centers.update({
+        key.removeprefix("component:"): value
+        for key, value in tuple(centers.items())
+        if key.startswith("component:")
+    })
+    links: list[tuple[float, float]] = []
+    satellites: list[tuple[float, float]] = []
+    counters: Counter[str] = Counter()
+    for point in process_points:
+        if point.activity_type != "process" and point.source_class != "process":
+            continue
+        targets = {
+            str(item.get("target", ""))
+            for item in point.interactions
+            if item.get("kind") == "virtual-process-component-binding"
+        }
+        for target in sorted(targets):
+            component = target.removeprefix("component:")
+            center = centers.get(target) or centers.get(component)
+            if center is None:
+                continue
+            index = counters[target]
+            counters[target] += 1
+            angle, radial = _unit_hash(point.cell_id + ":" + target)
+            spread = center[2] + 0.30 + 0.16 * (index // 12)
+            position = (
+                center[0] + math.cos(angle) * spread,
+                center[1] + math.sin(angle) * spread,
+            )
+            satellites.append(position)
+            links.extend(((center[0], center[1]), position))
+    return links, satellites
+
+
 def _journal_datetime(value: str) -> datetime | None:
     try:
         parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
@@ -322,6 +362,8 @@ def run_vispy_viewer(
 
     cell_read = read_cell_snapshot_jsonl(journal)
     history = [item for item in cell_read.snapshots if not _is_process_record(item)]
+    process_history = [item for item in cell_read.snapshots if _is_process_record(item)]
+    process_latest = latest_snapshot_by_cell(process_history)
     if limit is not None:
         if limit < 1:
             raise ValueError("limit must be >= 1")
@@ -346,6 +388,7 @@ def run_vispy_viewer(
     def _time_bounds() -> tuple[datetime, datetime] | None:
         values = [value for value in (
             *(_journal_datetime(item.observed_at) for item in history),
+            *(_journal_datetime(item.observed_at) for item in process_history),
             *(_journal_datetime(item.observed_at) for item in transport_events),
         ) if value is not None]
         return (min(values), max(values)) if values else None
@@ -370,6 +413,15 @@ def run_vispy_viewer(
             ]
         latest.clear()
         latest.update(latest_snapshot_by_cell(visible))
+        process_visible = (
+            process_history if timeline_state["live"] or timeline_state["cursor"] is None
+            else [
+                item for item in process_history
+                if (value := _journal_datetime(item.observed_at)) is not None and value <= timeline_state["cursor"]
+            ]
+        )
+        process_latest.clear()
+        process_latest.update(latest_snapshot_by_cell(process_visible))
 
     canvas = scene.SceneCanvas(
         keys="interactive", title="MissiPy Cell Lens — cellular transport",
@@ -427,6 +479,11 @@ def run_vispy_viewer(
         width=1.4,
         parent=view.scene,
     )
+    process_satellite_links = scene.visuals.Line(
+        pos=_empty_line, connect="segments",
+        color=(0.76, 0.48, 0.94, 0.56), width=1.2, parent=view.scene,
+    )
+    process_satellite_markers = scene.visuals.Markers(parent=view.scene, symbol="ring")
     virtual_links = scene.visuals.Line(
         pos=_empty_line,
         connect="segments",
@@ -522,7 +579,7 @@ def run_vispy_viewer(
         visual.set_data(pos=array)
 
     # Initialise every marker visual before the camera asks it for bounds.
-    for _visual in (markers, particles, incidence_markers, transport_pulses, timeline_knob):
+    for _visual in (markers, particles, incidence_markers, transport_pulses, timeline_knob, process_satellite_markers):
         _set_marker_geometry(_visual, (), face_color=(0.0, 0.0, 0.0, 0.0))
 
     def current_points() -> tuple[CellRenderPoint, ...]:
@@ -712,6 +769,19 @@ def run_vispy_viewer(
         _set_line_geometry(links, line_positions)
         relation_positions = _relationship_geometry(points)
         virtual_positions = _relationship_geometry(points, virtual_only=True)
+        process_points = project_cell_snapshots(process_latest.values(), latest_only=False)
+        satellite_links, satellite_positions = _process_satellite_geometry(process_points, clusters)
+        _set_line_geometry(
+            process_satellite_links,
+            np.asarray(satellite_links, dtype=np.float32) if satellite_links else (),
+        )
+        _set_marker_geometry(
+            process_satellite_markers,
+            np.asarray(satellite_positions, dtype=np.float32) if satellite_positions else (),
+            face_color=(0.0, 0.0, 0.0, 0.0),
+            edge_color=(0.80, 0.52, 0.98, 0.92) if satellite_positions else (0.0, 0.0, 0.0, 0.0),
+            size=7.0, edge_width=1.4,
+        )
         git_events = tuple(
             message for message in transport_events
             if message.observation_kind == "git_exchange" and message.stage
@@ -928,7 +998,11 @@ def run_vispy_viewer(
         cell_result = tail_cell_snapshot_jsonl(journal, offset=offset, max_lines=2048)
         offset = cell_result.next_offset
         for snapshot in cell_result.snapshots:
-            if not _is_process_record(snapshot):
+            if _is_process_record(snapshot):
+                process_history.append(snapshot)
+                if timeline_state["live"]:
+                    process_latest[snapshot.cell_id] = snapshot
+            else:
                 history.append(snapshot)
                 if timeline_state["live"]:
                     latest[snapshot.cell_id] = snapshot
