@@ -2489,6 +2489,10 @@ def run_vispy_viewer(
             if nearest_declaration is not None:
                 node_x, node_y = declaration_positions[nearest_declaration["ref"]]
                 if math.hypot(node_x - click_x, node_y - click_y) <= 1.15:
+                    selection["cell_id"] = None
+                    camera_focus["target"] = None
+                    camera_focus["phase"] = 0.0
+                    camera_focus["last_tick"] = time.monotonic()
                     selection["declaration_ref"] = nearest_declaration["ref"]
                     selection["cluster_key"] = None
                     selection["cluster_keys"].clear()
