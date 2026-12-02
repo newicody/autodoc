@@ -9,7 +9,7 @@ from kernel.dispatcher import Dispatcher
 from kernel.event_bus import EventBus
 from kernel.queue import PriorityQueue
 from kernel.registry import Registry
-from kernel.scheduler import Scheduler
+from kernel.scheduler import SCHEDULER_RUNTIME_COMPONENT_SPECS, Scheduler
 
 
 class Hardware:
@@ -68,6 +68,11 @@ async def test_scheduler_publishes_actual_kernel_inventory_without_broadcasting(
     } <= refs
     assert all(state.provenance.get("runtime_instance") is True
                for state in observed if state.component_id != "scheduler:main")
+    assert {spec[0] for spec in SCHEDULER_RUNTIME_COMPONENT_SPECS} >= {
+        "component:dispatcher", "component:eventbus", "component:priority-queue",
+        "component:registry", "component:context-engine", "component:policy-engine",
+        "component:telemetry", "component:hardware-collector",
+    }
     assert component_inbox.empty()
 
     await scheduler.shutdown()
