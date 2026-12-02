@@ -610,11 +610,17 @@ def run_vispy_viewer(
         camera_focus["phase"] = 0.0
         camera_focus["last_tick"] = time.monotonic()
 
+    def _view_scene_to_canvas_transform() -> Any:
+        """Return the transform between this ViewBox's scene and canvas pixels."""
+        return canvas.scene.node_transform(view.scene)
+
     def _project_world_xy(x: float, y: float, z: float = 0.0) -> tuple[float, float] | None:
-        """Map scene coordinates to logical canvas pixels, matching event.pos."""
+        """Project a ViewBox world point into logical canvas pixels."""
         try:
-            transform = canvas.transforms.get_transform("scene", "canvas")
-            projected = transform.map(
+            # The root-scene node transform maps canvas coordinates into the
+            # ViewBox scene (the direction used by VisPy's own mouse examples).
+            # Its inverse therefore projects 3-D scene points into event.pos space.
+            projected = _view_scene_to_canvas_transform().inverse.map(
                 np.asarray((x, y, z), dtype=np.float32)
             )
             if projected is None or not np.all(np.isfinite(projected[:2])):
@@ -2484,7 +2490,9 @@ def run_vispy_viewer(
         # that reason: projected sphere picking does not need world XY coords.
         click_x = click_y = None
         try:
-            scene_position = view.scene.transform.imap(event.pos)
+            # VisPy's SceneCanvas examples use the root scene's node_transform
+            # to map logical mouse pixels into the active ViewBox scene.
+            scene_position = _view_scene_to_canvas_transform().map(event.pos)
             click_x, click_y = float(scene_position[0]), float(scene_position[1])
         except Exception:
             pass
