@@ -2515,7 +2515,8 @@ def run_vispy_viewer(
                 event.handled = True
                 return
         for row_y, message in history_panel_geometry.get("rows", ()):
-            if (history_panel_geometry["left"] <= click_x <= history_panel_geometry["right"]
+            if (click_x is not None and click_y is not None
+                    and history_panel_geometry["left"] <= click_x <= history_panel_geometry["right"]
                     and abs(click_y - row_y) <= 0.22):
                 bounds = _time_bounds()
                 message_time = _journal_datetime(message.observed_at)
