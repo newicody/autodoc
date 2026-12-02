@@ -814,6 +814,13 @@ def run_vispy_viewer(
             "role": "handler Scheduler",
             "kind": "handler déclaré",
         })
+    # Several canonical inventories intentionally overlap (for example the
+    # EventBus is both a canonical service and a Scheduler-owned runtime unit).
+    # Render one physical node per typed reference, with the most specific
+    # Scheduler runtime description taking precedence.
+    declaration_records = list({
+        item["ref"]: item for item in declaration_records
+    }.values())
     declaration_positions = {
         item["ref"]: (18.0 + (index % 4) * 4.0, 12.0 - (index // 4) * 3.2)
         for index, item in enumerate(declaration_records)
@@ -1670,7 +1677,7 @@ def run_vispy_viewer(
         history_title.pos = (panel_left, panel_top)
         history_title.visible = True
         recent_history = sorted(
-            (item for item in _events_at_cursor() if item.observation_kind != "git_exchange"),
+            _events_at_cursor(),
             key=lambda item: item.timestamp_ns,
             reverse=True,
         )[:14]
