@@ -930,6 +930,8 @@ def run_vispy_viewer(
             size=31.0, edge_width=2.5,
         )
         declaration_sphere_mesh.visible = filters["groups"]
+        declaration_outer_halos.visible = filters["groups"]
+        declaration_inner_halos.visible = filters["groups"]
         declaration_instantiated_rings.visible = filters["groups"]
         declaration_working_rings.visible = filters["groups"]
         declaration_title.visible = filters["groups"]
@@ -975,6 +977,8 @@ def run_vispy_viewer(
         )
         markers.visible = False
         sphere_mesh.visible = filters["groups"]
+        sphere_outer_halos.visible = filters["groups"]
+        sphere_inner_halos.visible = filters["groups"]
         cluster_rings.visible = filters["groups"]
         zone_frames.visible = filters["groups"]
         process_satellite_markers.visible = filters["groups"]
