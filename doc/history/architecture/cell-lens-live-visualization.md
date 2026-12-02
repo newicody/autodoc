@@ -64,7 +64,7 @@ Le catalogue immuable des dix handlers du cycle de recherche groupé (SchedulerH
 
 ## Rendu métallique et lecture des états
 
-Les cellules observées sont rendues par couches de marqueurs : liseré sombre, surface teintée par la famille du composant et reflet spéculaire. Ce rendu sphérique est une simulation lumineuse en espace écran qui conserve la projection 2D et la caméra existantes ; il ne prétend pas être une scène 3D physique. Un premier anneau bleu indique qu'un état de cellule a été instancié et publié. Un anneau ambre supplémentaire indique un état dont le cycle de vie est explicitement actif (running/active/busy/executing). Une simple association à une tâche ne suffit pas à déclarer le composant en travail.
+Les cellules observées sont rendues par couches de marqueurs : liseré sombre, surface teintée par la famille du composant et reflet spéculaire. Ce rendu sphérique est une simulation lumineuse en espace écran qui conserve la projection 2D et la caméra existantes ; il ne prétend pas être une scène 3D physique. Un premier anneau bleu indique qu'un état de cellule a été instancié et publié. Un anneau ambre supplémentaire indique un état dont le cycle de vie est explicitement actif (running/active/busy/executing) ou qui participe à des échanges EventBus réels récents. Une simple association à une tâche ne suffit pas à déclarer le composant en travail.
 
 Les liaisons de transport reçoivent un halo large et diffus sous leur trait central, pour donner un aspect de tube lumineux. Les particules de communication sont renforcées par un halo cyan diffus autour de leur cœur lumineux. Leur trajectoire et leur durée restent calculées depuis les horodatages des messages réels ; aucun flux n'est synthétisé.
 
