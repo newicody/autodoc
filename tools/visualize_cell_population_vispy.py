@@ -218,6 +218,55 @@ def _transport_geometry(
     return segments, particles
 
 
+def _architecture_relationship_geometry(
+    declaration_positions: dict[str, tuple[float, float]],
+    points: tuple[CellRenderPoint, ...],
+) -> tuple[list[tuple[float, float]], list[tuple[float, float]]]:
+    """Return observed-core dependency edges and Dispatcher-to-handler routes.
+
+    These are composition/call relationships, not EventBus messages. Actual
+    EventBus traffic is rendered independently from the transport journal.
+    """
+    positions = dict(declaration_positions)
+    scheduler_points = [
+        (point.x, point.y) for point in points
+        if point.component_id == "scheduler:main"
+    ]
+    if scheduler_points:
+        positions["scheduler:main"] = scheduler_points[-1]
+
+    dependency_edges = (
+        ("scheduler:main", "component:dispatcher"),
+        ("scheduler:main", "component:eventbus"),
+        ("scheduler:main", "component:priority-queue"),
+        ("scheduler:main", "component:registry"),
+        ("scheduler:main", "component:context-engine"),
+        ("scheduler:main", "component:policy-engine"),
+        ("scheduler:main", "component:telemetry"),
+        ("scheduler:main", "component:hardware-collector"),
+        ("component:dispatcher", "component:eventbus"),
+        ("component:context-engine", "component:registry"),
+        ("component:context-engine", "component:eventbus"),
+        ("component:context-engine", "scheduler:main"),
+    )
+    handler_edges = (
+        ("component:dispatcher", "handler:dispatcher:context_request"),
+        ("component:dispatcher", "handler:dispatcher:scheduler_route_request"),
+    )
+
+    def flatten(edges: tuple[tuple[str, str], ...]) -> list[tuple[float, float]]:
+        segments: list[tuple[float, float]] = []
+        for source_ref, target_ref in edges:
+            source = positions.get(source_ref)
+            target = positions.get(target_ref)
+            if source is None or target is None or source == target:
+                continue
+            segments.extend((source, target))
+        return segments
+
+    return flatten(dependency_edges), flatten(handler_edges)
+
+
 def _relationship_geometry(
     points: tuple[CellRenderPoint, ...],
     *,
@@ -514,6 +563,14 @@ def run_vispy_viewer(
         width=1.4,
         parent=view.scene,
     )
+    architecture_dependencies = scene.visuals.Line(
+        pos=_empty_line, connect="segments",
+        color=(0.22, 0.70, 0.98, 0.48), width=1.8, parent=view.scene,
+    )
+    architecture_handler_routes = scene.visuals.Line(
+        pos=_empty_line, connect="segments",
+        color=(0.96, 0.40, 0.70, 0.88), width=2.4, parent=view.scene,
+    )
     process_satellite_links = scene.visuals.Line(
         pos=_empty_line, connect="segments",
         color=(0.76, 0.48, 0.94, 0.56), width=1.2, parent=view.scene,
@@ -672,6 +729,22 @@ def run_vispy_viewer(
             "role": "composant interne Scheduler",
             "kind": "composant déclaré",
         })
+    # These two handlers are installed by every canonical Scheduler instance.
+    # Their concrete CellState publications determine the instantiated ring.
+    declaration_records.extend((
+        {
+            "ref": "handler:dispatcher:context_request",
+            "name": "ContextRequestHandler",
+            "role": "handler Dispatcher",
+            "kind": "handler déclaré",
+        },
+        {
+            "ref": "handler:dispatcher:scheduler_route_request",
+            "name": "SchedulerRouteRequestHandler",
+            "role": "handler Dispatcher",
+            "kind": "handler déclaré",
+        },
+    ))
     # The same immutable handler-type tuple consumed by the grouped bootstrap
     # supplies the ten declaration-only handler nodes. It does not instantiate.
     for handler_type in GITHUB_RESEARCH_LOVE_FULL_GROUPED_HANDLER_TYPES:
@@ -686,7 +759,7 @@ def run_vispy_viewer(
         for index, item in enumerate(declaration_records)
     }
     declaration_title = scene.visuals.Text(
-        "ARCHITECTURE  /  gris déclaré · bleu instancié · ambre en travail",
+        "ARCHITECTURE  /  gris déclaré · bleu instancié · ambre en travail · traits bleus dépendances · roses handlers",
         pos=(18.0, 14.0), color=(0.72, 0.84, 0.96, 0.98),
         font_size=11, bold=True, anchor_x="left", anchor_y="bottom",
         parent=view.scene,
@@ -1191,8 +1264,14 @@ def run_vispy_viewer(
         _set_line_geometry(links, line_positions)
         relation_positions = _relationship_geometry(points) if filters["relations"] else []
         virtual_positions = _relationship_geometry(points, virtual_only=True) if filters["relations"] else []
+        architecture_dependency_positions, architecture_handler_positions = (
+            _architecture_relationship_geometry(declaration_positions, points)
+            if filters["relations"] else ([], [])
+        )
         relations.visible = filters["relations"]
         virtual_links.visible = filters["relations"]
+        architecture_dependencies.visible = filters["relations"]
+        architecture_handler_routes.visible = filters["relations"]
         process_points = project_cell_snapshots(process_latest.values(), latest_only=False)
         satellite_links, satellite_positions = _process_satellite_geometry(process_points, clusters)
         _set_line_geometry(
@@ -1278,6 +1357,16 @@ def run_vispy_viewer(
         _set_line_geometry(virtual_links, virtual_array)
         relation_array = np.asarray(relation_positions, dtype=np.float32) if relation_positions else np.empty((0, 2), dtype=np.float32)
         _set_line_geometry(relations, relation_array)
+        dependency_array = (
+            np.asarray(architecture_dependency_positions, dtype=np.float32)
+            if architecture_dependency_positions else np.empty((0, 2), dtype=np.float32)
+        )
+        handler_array = (
+            np.asarray(architecture_handler_positions, dtype=np.float32)
+            if architecture_handler_positions else np.empty((0, 2), dtype=np.float32)
+        )
+        _set_line_geometry(architecture_dependencies, dependency_array)
+        _set_line_geometry(architecture_handler_routes, handler_array)
 
         zone_counts: dict[str, int] = {}
         for cluster in clusters:
