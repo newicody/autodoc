@@ -5,7 +5,7 @@ import argparse
 from collections import Counter
 import hashlib
 import math
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import time
 from typing import Any
@@ -948,16 +948,24 @@ def run_vispy_viewer(
             item for item in recent_events if item.observation_kind != "git_exchange"
         )
         _, paths = _transport_geometry(non_git_events, points)
-        now_ns = time.monotonic_ns()
+        bounds = _time_bounds()
+        cursor_time = (
+            timeline_state["cursor"] if not timeline_state["live"] and timeline_state["cursor"] is not None
+            else (bounds[1] if bounds is not None else datetime.now(timezone.utc))
+        )
+        event_times = {item.timestamp_ns: _journal_datetime(item.observed_at) for item in recent_events}
         particle_positions: list[tuple[float, float]] = []
         particle_sizes: list[float] = []
         particle_colors: list[tuple[float, float, float, float]] = []
-        duration_ns = 1_000_000_000
+        duration_seconds = 1.0
         for x1, y1, x2, y2, timestamp_ns in paths:
-            elapsed = now_ns - int(timestamp_ns)
-            if elapsed < 0 or elapsed > duration_ns:
+            event_time = event_times.get(timestamp_ns)
+            if event_time is None:
                 continue
-            progress = elapsed / duration_ns
+            elapsed = (cursor_time - event_time).total_seconds()
+            if elapsed < 0 or elapsed > duration_seconds:
+                continue
+            progress = elapsed / duration_seconds
             particle_positions.append((x1 + (x2 - x1) * progress, y1 + (y2 - y1) * progress))
             particle_sizes.append(7.0)
             particle_colors.append((0.25, 0.85, 1.0, max(0.15, 1.0 - progress)))
@@ -978,10 +986,13 @@ def run_vispy_viewer(
             destination = git_component_positions.get(message.destination)
             if source is None or destination is None or source == destination:
                 continue
-            elapsed = now_ns - int(message.timestamp_ns)
-            if elapsed < 0 or elapsed > 1_500_000_000:
+            message_time = _journal_datetime(message.observed_at)
+            if message_time is None:
                 continue
-            progress = elapsed / 1_500_000_000
+            elapsed = (cursor_time - message_time).total_seconds()
+            if elapsed < 0 or elapsed > 1.5:
+                continue
+            progress = elapsed / 1.5
             particle_positions.append((
                 source[0] + (destination[0] - source[0]) * progress,
                 source[1] + (destination[1] - source[1]) * progress,
@@ -1010,10 +1021,14 @@ def run_vispy_viewer(
         for message in recent_events:
             if message.observation_kind == "git_exchange":
                 continue
-            elapsed = now_ns - int(message.timestamp_ns)
-            if elapsed < 0 or elapsed > pulse_duration_ns:
+            message_time = _journal_datetime(message.observed_at)
+            if message_time is None:
                 continue
-            progress = elapsed / pulse_duration_ns
+            elapsed = (cursor_time - message_time).total_seconds()
+            pulse_duration_seconds = pulse_duration_ns / 1_000_000_000
+            if elapsed < 0 or elapsed > pulse_duration_seconds:
+                continue
+            progress = elapsed / pulse_duration_seconds
             endpoints = [component_positions.get(message.source)]
             if message.destination != "*":
                 endpoints.append(component_positions.get(message.destination))
