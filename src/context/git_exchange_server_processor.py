@@ -57,6 +57,7 @@ class GitExchangeServerProcessor:
         self.run_process = run_process
         self.observation_errors: list[str] = []
         self._issue_titles: dict[tuple[int, int], str] = {}
+        self._issue_title_attempted: set[tuple[int, int]] = set()
 
     async def _publish_observation(
         self, *, stage: str, initial: Mapping[str, Any],
@@ -84,9 +85,12 @@ class GitExchangeServerProcessor:
         title_key = (issue, cycle)
         if issue_title:
             self._issue_titles[title_key] = issue_title
-        else:
-            issue_title = self._issue_titles.get(title_key, "")
-            if not issue_title and shutil.which("gh"):
+            self._issue_title_attempted.add(title_key)
+        elif title_key in self._issue_titles:
+            issue_title = self._issue_titles[title_key]
+        elif title_key not in self._issue_title_attempted:
+            self._issue_title_attempted.add(title_key)
+            if shutil.which("gh"):
                 try:
                     result = await asyncio.to_thread(
                         subprocess.run,
@@ -95,12 +99,11 @@ class GitExchangeServerProcessor:
                     )
                     if result.returncode == 0:
                         issue_title = result.stdout.strip()
-                        if issue_title:
-                            self._issue_titles[title_key] = issue_title
                 except (OSError, subprocess.SubprocessError):
                     # The title enriches a passive visualization; it must not
                     # affect Scheduler operation or the Git exchange response.
                     issue_title = ""
+            self._issue_titles[title_key] = issue_title
         artifact_ref = str(initial.get("artifact_ref") or
                            f"git-artifact:{self.repository}:issue:{issue}:cycle:{cycle}:copilot_initial")
         event = Event(
