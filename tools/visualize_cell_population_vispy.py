@@ -1614,7 +1614,7 @@ def run_vispy_viewer(
             first_time, last_time = bounds
             cursor_time = last_time if timeline_state["live"] else (timeline_state["cursor"] or first_time)
             span = max(0.001, (last_time - first_time).total_seconds())
-            left_x, right_x = x_min + 0.55, x_max - 0.55
+            left_x, right_x = x_min + 0.55, x_max - 10.40
             if right_x <= left_x:
                 left_x, right_x = x_min, x_max
             timeline_y = y_min + 0.52
@@ -1970,7 +1970,7 @@ def run_vispy_viewer(
         if bounds is None:
             return
         x_min, x_max = view.camera.rect.left, view.camera.rect.right
-        left_x, right_x = x_min + 0.55, x_max - 0.55
+        left_x, right_x = x_min + 0.55, x_max - 10.40
         fraction = min(1.0, max(0.0, (click_x - left_x) / max(0.001, right_x - left_x)))
         timeline_state["live"] = False
         timeline_state["playing"] = False
@@ -2016,7 +2016,7 @@ def run_vispy_viewer(
             return
         x_min, x_max = view.camera.rect.left, view.camera.rect.right
         y_min = view.camera.rect.bottom
-        left_x, right_x = x_min + 0.55, x_max - 0.55
+        left_x, right_x = x_min + 0.55, x_max - 10.40
         if _time_bounds() is not None:
             timeline_y = y_min + 0.52
             if abs(click_y - timeline_y) <= 0.42:
@@ -2165,6 +2165,7 @@ def run_vispy_viewer(
         hover_tooltip.text = tooltip
         hover_tooltip.visible = bool(tooltip)
         hover_tooltip.pos = (hover_x + 0.22, hover_y + 0.30)
+        canvas.update()
 
     def on_mouse_release(event: Any) -> None:
         if timeline_state["dragging"]:
