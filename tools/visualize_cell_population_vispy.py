@@ -556,7 +556,7 @@ def run_vispy_viewer(
             + ("EN ATTENTE" if not points else "OBSERVATION EN DIRECT")
         )
         positions = [(point.x, point.y) for point in points]
-        sizes = [max(5.0, min(18.0, point.size)) for point in points]
+        sizes = [7.0 for point in points]
         colors = [_family_color(point) for point in points]
         positions_array = np.asarray(positions, dtype=np.float32) if positions else np.empty((0, 2), dtype=np.float32)
         colors_array = np.asarray(colors, dtype=np.float32) if colors else np.empty((0, 4), dtype=np.float32)
@@ -597,7 +597,7 @@ def run_vispy_viewer(
         for cluster in clusters:
             color = FAMILY_COLORS.get(cluster.family, FAMILY_COLORS["component"])
             label = (
-                f"{cluster.label[:30]}  ·  {cluster.cell_count}"
+                f"{cluster.label[:30]}  ·  {cluster.cell_count} cellules"
                 + (f"  !{cluster.degraded_count}" if cluster.degraded_count else "")
             )
             visual = cluster_labels.get(cluster.key)
@@ -689,7 +689,8 @@ def run_vispy_viewer(
             event = next(item for item in reversed(git_events)
                          if f"{item.repository}#{item.issue_number}:cycle:{item.cycle_ordinal or 1}" == key)
             state = issue_states[key]
-            label = f"#{event.issue_number} · c{event.cycle_ordinal or 1} · {state}"
+            title = event.issue_title.strip()
+            label = f"#{event.issue_number} · c{event.cycle_ordinal or 1} · {state}" + (f" · {title[:54]}" if title else "")
             color = (1.0, 0.62, 0.28, 1.0) if state == "running" else (0.78, 0.84, 0.90, 0.95)
             visual = git_issue_labels.get(key)
             if visual is None:
@@ -772,6 +773,9 @@ def run_vispy_viewer(
         else:
             selected_lines = [
                 f"COMPOSANT  /  {selected_cluster.label}",
+                f"Référence : {selected_cluster.key}",
+                f"Rôle : {selected_cluster.role or 'non publié'}",
+                f"Description : {selected_cluster.description or 'non publiée'}",
                 f"Zone : {selected_cluster.zone_label}",
                 f"{selected_cluster.cell_count} cellules · {selected_cluster.degraded_count} états à vérifier",
                 "Cellules :",
@@ -782,9 +786,6 @@ def run_vispy_viewer(
                 selected_lines.append("Capacités : " + ", ".join(capabilities[:8]))
             if needs:
                 selected_lines.append("Besoins déclarés : " + ", ".join(needs[:8]))
-            load_keys = sorted({key for member in selected_cluster.points for key in member.load})
-            if load_keys:
-                selected_lines.append("Mesures publiées : " + ", ".join(load_keys[:8]))
             for member in selected_cluster.points[:18]:
                 activity_name = str(
                     member.activity.get("name")
