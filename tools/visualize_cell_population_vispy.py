@@ -1436,7 +1436,8 @@ def run_vispy_viewer(
             animated_sizes.append(7.0 + amplitude * pulse)
         marker_positions = np.asarray([(point.x, point.y) for point in points], dtype=np.float32) if points else np.empty((0, 2), dtype=np.float32)
         marker_colors = np.asarray([_cell_color(point) for point in points], dtype=np.float32) if points else np.empty((0, 4), dtype=np.float32)
-        # Sphere geometry changes only when the observed state changes in redraw().\n        non_git_events = tuple(
+        # Sphere geometry changes only when the observed state changes in redraw().
+        non_git_events = tuple(
             item for item in recent_events if item.observation_kind != "git_exchange"
         )
         _, paths = _transport_geometry(non_git_events, points)
