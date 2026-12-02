@@ -674,7 +674,7 @@ def run_vispy_viewer(
             f"MISSIPY  /  CELL LENS     {len(points)} cellules   "
             f"{len(clusters)} groupes   {len(_events_at_cursor())} transports\n"
             f"{len(git_events)} étapes Git  ·  {degraded_count} états à vérifier  ·  "
-            + ("EN ATTENTE" if not points else "OBSERVATION EN DIRECT")
+            + ("EN ATTENTE" if not points else ("OBSERVATION EN DIRECT" if timeline_state["live"] else "RELECTURE HISTORIQUE"))
         )
         positions = [(point.x, point.y) for point in points]
         sizes = [7.0 for point in points]
