@@ -29,6 +29,7 @@ class CellTransportEvent:
     issue_number: int | None = None
     cycle_ordinal: int | None = None
     artifact_ref: str = ""
+    issue_title: str = ""
     component_refs: tuple[str, ...] = ()
     schema: str = CELL_TRANSPORT_EVENT_SCHEMA
 
@@ -87,6 +88,7 @@ class CellTransportEvent:
             "issue_number": self.issue_number,
             "cycle_ordinal": self.cycle_ordinal,
             "artifact_ref": self.artifact_ref,
+            "issue_title": self.issue_title,
             "component_refs": list(self.component_refs),
             "schema": self.schema,
             "source": self.source,
@@ -112,6 +114,7 @@ class CellTransportEvent:
             issue_number=(None if value.get("issue_number") is None else int(value["issue_number"])),
             cycle_ordinal=(None if value.get("cycle_ordinal") is None else int(value["cycle_ordinal"])),
             artifact_ref=str(value.get("artifact_ref", "")),
+            issue_title=str(value.get("issue_title", "")),
             component_refs=tuple(str(item) for item in value.get("component_refs", ())),
             data_handle_ids=tuple(str(item) for item in value.get("data_handle_ids", ())),
             data_handle_count=int(value.get("data_handle_count", 0)),
