@@ -433,7 +433,7 @@ def run_vispy_viewer(
 
     canvas = scene.SceneCanvas(
         keys="interactive", title="MissiPy Cell Lens — cellular transport",
-        size=(1200, 900), bgcolor="#101820", show=True,
+        size=(1200, 900), bgcolor="#000000", show=True,
     )
     view = canvas.central_widget.add_view()
     view.camera = "panzoom"
@@ -680,7 +680,7 @@ def run_vispy_viewer(
         _set_marker_geometry(_visual, (), face_color=(0.0, 0.0, 0.0, 0.0))
 
     def _set_sphere_mesh(visual: Any, entries: list[tuple[float, float, float, float, tuple[float, float, float, float]]]) -> None:
-        """Create lit metallic UV spheres from x, y, z, radius and base colour."""
+        """Build high-resolution metallic spheres with directional environment reflections."""
         if not entries:
             visual.set_data(
                 vertices=np.zeros((3, 3), dtype=np.float32),
@@ -688,33 +688,83 @@ def run_vispy_viewer(
                 vertex_colors=np.zeros((3, 4), dtype=np.float32),
             )
             return
-        rows, columns = 12, 20
-        vertices, normals, colors, faces = [], [], [], []
-        light = np.asarray((-0.42, 0.58, 0.70), dtype=np.float32)
-        light /= np.linalg.norm(light)
+
+        rows, columns = 32, 48
+        vertices: list[tuple[float, float, float]] = []
+        colors: list[tuple[float, float, float, float]] = []
+        faces: list[tuple[int, int, int]] = []
+
+        # A large cool key light, a weaker warm fill and a narrow rim light.
+        # These are evaluated over the sphere normals to create reflected
+        # light bands even on systems where the 2-D camera has no scene lights.
+        key_light = np.asarray((-0.48, 0.62, 0.62), dtype=np.float32)
+        fill_light = np.asarray((0.72, 0.18, 0.67), dtype=np.float32)
+        rim_light = np.asarray((0.05, -0.82, 0.57), dtype=np.float32)
+        key_light /= np.linalg.norm(key_light)
+        fill_light /= np.linalg.norm(fill_light)
+        rim_light /= np.linalg.norm(rim_light)
         view_direction = np.asarray((0.0, 0.0, 1.0), dtype=np.float32)
+        half_vector = key_light + view_direction
+        half_vector /= np.linalg.norm(half_vector)
+
         for cx, cy, cz, radius, base in entries:
             offset = len(vertices)
-            base_rgb = np.asarray(base[:3], dtype=np.float32)
+            # Cell family remains a restrained tint in the metal, not a flat
+            # saturated paint colour that overwhelms the reflected lighting.
+            tint = np.asarray(base[:3], dtype=np.float32)
+            tint = 0.82 + 0.18 * tint
             for row in range(rows + 1):
                 theta = math.pi * row / rows
                 for column in range(columns + 1):
                     phi = math.tau * column / columns
-                    normal = np.asarray((math.sin(theta)*math.cos(phi), math.sin(theta)*math.sin(phi), math.cos(theta)), dtype=np.float32)
-                    vertices.append((cx+radius*normal[0], cy+radius*normal[1], cz+radius*normal[2]))
-                    normals.append(normal)
-                    diffuse = max(0.0, float(np.dot(normal, light)))
-                    reflected = 2.0 * diffuse * normal - light
-                    specular = max(0.0, float(np.dot(reflected, view_direction))) ** 28
-                    metal = min(1.0, 0.22 + 0.42*diffuse + 0.82*specular)
-                    rgb = np.clip(base_rgb*(0.30+0.50*diffuse) + metal*0.48, 0.0, 1.0)
+                    normal = np.asarray((
+                        math.sin(theta) * math.cos(phi),
+                        math.sin(theta) * math.sin(phi),
+                        math.cos(theta),
+                    ), dtype=np.float32)
+                    vertices.append((
+                        cx + radius * normal[0],
+                        cy + radius * normal[1],
+                        cz + radius * normal[2],
+                    ))
+
+                    key = max(0.0, float(np.dot(normal, key_light)))
+                    fill = max(0.0, float(np.dot(normal, fill_light)))
+                    rim = max(0.0, float(np.dot(normal, rim_light)))
+                    ndotv = max(0.0, float(np.dot(normal, view_direction)))
+                    fresnel = (1.0 - ndotv) ** 2.4
+                    # Sharp rectangular softbox reflection plus a broad
+                    # secondary studio panel and a cool edge reflection.
+                    softbox = max(0.0, float(np.dot(normal, half_vector))) ** 54
+                    panel = max(0.0, float(np.dot(normal, half_vector))) ** 9
+                    reflected = (
+                        0.025
+                        + 0.12 * key
+                        + 0.055 * fill
+                        + 0.36 * panel
+                        + 1.35 * softbox
+                        + 0.24 * rim * fresnel
+                    )
+                    # Metallic surfaces have little diffuse response: most
+                    # visible brightness comes from the reflected light field.
+                    environment = np.asarray((
+                        0.16 + 0.52 * key + 0.22 * fill,
+                        0.19 + 0.58 * key + 0.18 * fill,
+                        0.24 + 0.68 * key + 0.16 * fill,
+                    ), dtype=np.float32)
+                    rgb = np.clip((environment * 0.48 + reflected) * tint, 0.0, 1.0)
+                    # Preserve a dark terminator so the silhouette reads as
+                    # a volume against the pure-black canvas.
+                    rgb *= 0.24 + 0.76 * (0.22 + 0.78 * key + 0.18 * fresnel)
                     colors.append((float(rgb[0]), float(rgb[1]), float(rgb[2]), float(base[3])))
+
             stride = columns + 1
             for row in range(rows):
                 for column in range(columns):
-                    a = offset + row*stride + column
+                    a = offset + row * stride + column
                     b = a + stride
-                    faces.extend(((a,b,a+1),(a+1,b,b+1)))
+                    faces.extend(((a, b, a + 1), (a + 1, b, b + 1)))
+
         visual.set_data(
             vertices=np.asarray(vertices, dtype=np.float32),
             faces=np.asarray(faces, dtype=np.uint32),
