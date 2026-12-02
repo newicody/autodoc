@@ -103,7 +103,7 @@ class GitExchangeServerProcessor:
                 "issue_number": issue,
                 "cycle_ordinal": cycle,
                 "artifact_ref": artifact_ref,
-                "issue_title": str(initial.get("issue_title") or initial.get("title") or ""),
+                "issue_title": issue_title,
                 "lifecycle_state": "running" if stage.endswith("started") else "completed",
                 "component_refs": list(component_refs),
             },
