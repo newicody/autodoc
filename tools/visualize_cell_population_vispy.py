@@ -490,6 +490,7 @@ def run_vispy_viewer(
     )
     selection: dict[str, Any] = {"cluster_key": None, "cluster_keys": set()}
     camera_fitted = False
+    camera_mode = {"value": "2d", "saved_range": None}
     # VisPy computes scene bounds from every Line visual. Empty vertex arrays
     # make that bounds calculation fail, so keep an invisible zero-length
     # segment whenever a layer has no geometry.
@@ -1762,6 +1763,38 @@ def run_vispy_viewer(
     def on_key_press(event: Any) -> None:
         raw_key = getattr(event, "key", "")
         key = str(getattr(raw_key, "name", raw_key)).lower().removeprefix("key.")
+        # 2D remains the safe default for timeline/filter interaction. Press 3
+        # to enter a real perspective orbit view; press 2 to restore the map.
+        if key in {"3", "orbit", "3d"} and camera_mode["value"] != "3d":
+            rect = view.camera.rect
+            saved = (rect.left, rect.right, rect.bottom, rect.top)
+            center_x = (rect.left + rect.right) * 0.5
+            center_y = (rect.bottom + rect.top) * 0.5
+            span = max(rect.right - rect.left, rect.top - rect.bottom, 1.0)
+            view.camera = scene.cameras.TurntableCamera(
+                fov=42.0,
+                azimuth=32.0,
+                elevation=27.0,
+                distance=span * 1.85,
+                center=(center_x, center_y, 0.0),
+            )
+            camera_mode["saved_range"] = saved
+            camera_mode["value"] = "3d"
+            canvas.title = "MissiPy Cell Lens — perspective orbit (2D: touche 2)"
+            canvas.update()
+            return
+        if key in {"2", "map", "2d"} and camera_mode["value"] == "3d":
+            saved = camera_mode["saved_range"]
+            view.camera = "panzoom"
+            if saved is not None:
+                view.camera.set_range(
+                    x=(saved[0], saved[1]),
+                    y=(saved[2], saved[3]),
+                )
+            camera_mode["value"] = "2d"
+            canvas.title = "MissiPy Cell Lens — cellular transport"
+            canvas.update()
+            return
         bounds = _time_bounds()
         if key in {"l", "live"}:
             timeline_state.update(live=True, playing=False, cursor=None)
