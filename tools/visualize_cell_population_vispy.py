@@ -716,23 +716,60 @@ def run_vispy_viewer(
         _lighting.diffuse_light = (0.72, 0.78, 0.88, 1.0)
         _lighting.specular_light = (1.0, 0.96, 0.88, 1.0)
         _lighting.shininess = 180.0
-    instantiated_rings = scene.visuals.Markers(parent=view.scene, symbol="ring")
-    working_rings = scene.visuals.Markers(parent=view.scene, symbol="ring")
-    selected_rings = scene.visuals.Markers(parent=view.scene, symbol="ring")
-    declaration_selected_rings = scene.visuals.Markers(parent=view.scene, symbol="ring")
+    # Status rings are true torus meshes, not billboard marker circles.
+    instantiated_rings = scene.visuals.Mesh(
+        vertices=np.zeros((3, 3), dtype=np.float32),
+        faces=np.asarray(((0, 1, 2),), dtype=np.uint32),
+        vertex_colors=np.zeros((3, 4), dtype=np.float32),
+        shading="smooth", parent=view.scene,
+    )
+    working_rings = scene.visuals.Mesh(
+        vertices=np.zeros((3, 3), dtype=np.float32),
+        faces=np.asarray(((0, 1, 2),), dtype=np.uint32),
+        vertex_colors=np.zeros((3, 4), dtype=np.float32),
+        shading="smooth", parent=view.scene,
+    )
+    selected_rings = scene.visuals.Mesh(
+        vertices=np.zeros((3, 3), dtype=np.float32),
+        faces=np.asarray(((0, 1, 2),), dtype=np.uint32),
+        vertex_colors=np.zeros((3, 4), dtype=np.float32),
+        shading="smooth", parent=view.scene,
+    )
+    declaration_selected_rings = scene.visuals.Mesh(
+        vertices=np.zeros((3, 3), dtype=np.float32),
+        faces=np.asarray(((0, 1, 2),), dtype=np.uint32),
+        vertex_colors=np.zeros((3, 4), dtype=np.float32),
+        shading="smooth", parent=view.scene,
+    )
+    declaration_instantiated_rings = scene.visuals.Mesh(
+        vertices=np.zeros((3, 3), dtype=np.float32),
+        faces=np.asarray(((0, 1, 2),), dtype=np.uint32),
+        vertex_colors=np.zeros((3, 4), dtype=np.float32),
+        shading="smooth", parent=view.scene,
+    )
+    declaration_working_rings = scene.visuals.Mesh(
+        vertices=np.zeros((3, 3), dtype=np.float32),
+        faces=np.asarray(((0, 1, 2),), dtype=np.uint32),
+        vertex_colors=np.zeros((3, 4), dtype=np.float32),
+        shading="smooth", parent=view.scene,
+    )
     particle_halos = scene.visuals.Markers(parent=view.scene, symbol="disc")
     particles = scene.visuals.Markers(parent=view.scene, symbol="disc")
     incidence_markers = scene.visuals.Markers(parent=view.scene, symbol="ring")
     transport_pulses = scene.visuals.Markers(parent=view.scene, symbol="ring")
     # Dedicated 3-D communication layer: curved beams and travelling light
     # particles have real Z coordinates and become visible in orbit mode.
-    transport_3d_glow = scene.visuals.Line(
-        pos=np.zeros((2, 3), dtype=np.float32), connect="segments",
-        color=(0.12, 0.72, 1.0, 0.18), width=10.0, parent=view.scene,
+    transport_3d_glow = scene.visuals.Mesh(
+        vertices=np.zeros((3, 3), dtype=np.float32),
+        faces=np.asarray(((0, 1, 2),), dtype=np.uint32),
+        vertex_colors=np.zeros((3, 4), dtype=np.float32),
+        shading="smooth", parent=view.scene,
     )
-    transport_3d_beams = scene.visuals.Line(
-        pos=np.zeros((2, 3), dtype=np.float32), connect="segments",
-        color=(0.28, 0.78, 1.0, 0.82), width=2.6, parent=view.scene,
+    transport_3d_beams = scene.visuals.Mesh(
+        vertices=np.zeros((3, 3), dtype=np.float32),
+        faces=np.asarray(((0, 1, 2),), dtype=np.uint32),
+        vertex_colors=np.zeros((3, 4), dtype=np.float32),
+        shading="smooth", parent=view.scene,
     )
     transport_3d_particle_glow = scene.visuals.Markers(parent=view.scene, symbol="disc")
     transport_3d_particles = scene.visuals.Markers(parent=view.scene, symbol="disc")
@@ -740,8 +777,6 @@ def run_vispy_viewer(
     zone_labels: dict[str, Any] = {}
     transport_endpoint_labels: dict[str, Any] = {}
     transport_endpoint_markers = scene.visuals.Markers(parent=view.scene, symbol="diamond")
-    declaration_instantiated_rings = scene.visuals.Markers(parent=view.scene, symbol="ring")
-    declaration_working_rings = scene.visuals.Markers(parent=view.scene, symbol="ring")
     declaration_labels: dict[str, Any] = {}
     declaration_records: list[dict[str, str]] = []
     for spec in CANONICAL_COMPONENT_SPECS:
@@ -966,6 +1001,105 @@ def run_vispy_viewer(
             vertex_colors=colors,
         )
 
+    def _set_torus_mesh(
+        visual: Any,
+        entries: list[tuple[float, float, float, float, float, tuple[float, float, float, float], float]],
+    ) -> None:
+        """Upload real 3-D torus rings around cell spheres.
+
+        Each entry is (x, y, z, major radius, tube radius, RGBA, tilt).
+        """
+        if not entries:
+            visual.set_data(
+                vertices=np.zeros((3, 3), dtype=np.float32),
+                faces=np.asarray(((0, 1, 2),), dtype=np.uint32),
+                vertex_colors=np.zeros((3, 4), dtype=np.float32),
+            )
+            return
+        around, tube = 56, 10
+        angle = np.linspace(0.0, math.tau, around, endpoint=False, dtype=np.float32)
+        cross = np.linspace(0.0, math.tau, tube, endpoint=False, dtype=np.float32)
+        aa, cc = np.meshgrid(angle, cross, indexing="ij")
+        ca, sa, ct, st = np.cos(aa), np.sin(aa), np.cos(cc), np.sin(cc)
+        vertices_all, colors_all, faces_all = [], [], []
+        base_faces = []
+        for i in range(around):
+            for j in range(tube):
+                a = i * tube + j
+                b = ((i + 1) % around) * tube + j
+                c = i * tube + ((j + 1) % tube)
+                d = ((i + 1) % around) * tube + ((j + 1) % tube)
+                base_faces.extend(((a, b, c), (c, b, d)))
+        base_faces = np.asarray(base_faces, dtype=np.uint32)
+        for x, y, z, major, minor, rgba, tilt in entries:
+            radial = major + minor * ct
+            local = np.stack((radial * ca, radial * sa, minor * st), axis=-1).reshape(-1, 3)
+            rotation = np.asarray((
+                (1.0, 0.0, 0.0),
+                (0.0, math.cos(tilt), -math.sin(tilt)),
+                (0.0, math.sin(tilt), math.cos(tilt)),
+            ), dtype=np.float32)
+            local = local @ rotation.T
+            local += np.asarray((x, y, z), dtype=np.float32)
+            offset = len(vertices_all) * 0
+            vertices_all.extend(local)
+            colors_all.extend([rgba] * len(local))
+            faces_all.extend(base_faces + (len(vertices_all) - len(local)))
+        visual.set_data(
+            vertices=np.asarray(vertices_all, dtype=np.float32),
+            faces=np.asarray(faces_all, dtype=np.uint32),
+            vertex_colors=np.asarray(colors_all, dtype=np.float32),
+        )
+
+    def _set_tube_mesh(
+        visual: Any,
+        paths: list[list[tuple[float, float, float]]],
+        *,
+        radius: float,
+        color: tuple[float, float, float, float],
+    ) -> None:
+        """Build smooth, round 3-D communication tubes around curved paths."""
+        vertices_all, colors_all, faces_all = [], [], []
+        sides = 9
+        for path_points in paths:
+            if len(path_points) < 2:
+                continue
+            path_array = np.asarray(path_points, dtype=np.float32)
+            start = len(vertices_all)
+            for index, point in enumerate(path_array):
+                tangent = path_array[min(index + 1, len(path_array) - 1)] - path_array[max(index - 1, 0)]
+                tangent /= max(float(np.linalg.norm(tangent)), 1e-8)
+                reference = np.asarray((0.0, 0.0, 1.0), dtype=np.float32)
+                if abs(float(np.dot(tangent, reference))) > 0.92:
+                    reference = np.asarray((0.0, 1.0, 0.0), dtype=np.float32)
+                side = np.cross(tangent, reference)
+                side /= max(float(np.linalg.norm(side)), 1e-8)
+                up = np.cross(tangent, side)
+                for side_index in range(sides):
+                    angle = math.tau * side_index / sides
+                    normal = side * math.cos(angle) + up * math.sin(angle)
+                    vertices_all.append(point + normal * radius)
+                    colors_all.append(color)
+            for segment in range(len(path_array) - 1):
+                for side_index in range(sides):
+                    a = start + segment * sides + side_index
+                    b = start + segment * sides + (side_index + 1) % sides
+                    c = a + sides
+                    d = b + sides
+                    faces_all.extend(((a, c, b), (b, c, d)))
+        if not vertices_all:
+            visual.set_data(
+                vertices=np.zeros((3, 3), dtype=np.float32),
+                faces=np.asarray(((0, 1, 2),), dtype=np.uint32),
+                vertex_colors=np.zeros((3, 4), dtype=np.float32),
+            )
+            return
+        visual.set_data(
+            vertices=np.asarray(vertices_all, dtype=np.float32),
+            faces=np.asarray(faces_all, dtype=np.uint32),
+            vertex_colors=np.asarray(colors_all, dtype=np.float32),
+        )
+
     render_cache: dict[str, Any] = {"points": (), "clusters": ()}
 
     def current_points() -> tuple[CellRenderPoint, ...]:
@@ -1120,30 +1254,29 @@ def run_vispy_viewer(
         # A component observed doing work is necessarily instantiated; keep
         # the two visual indicators while retaining the higher-level work state.
         instantiated_refs.update(active_refs)
-        _set_marker_geometry(
+        _set_torus_mesh(
             declaration_instantiated_rings,
-            [declaration_positions[ref] for ref in sorted(instantiated_refs)],
-            face_color=(0, 0, 0, 0), edge_color=(0.40, 0.78, 0.98, 0.98),
-            size=25.0, edge_width=2.0,
+            [(declaration_positions[ref][0], declaration_positions[ref][1], -0.02,
+              0.39, 0.018, (0.40, 0.78, 0.98, 0.96), 0.30)
+             for ref in sorted(instantiated_refs)],
         )
-        _set_marker_geometry(
+        _set_torus_mesh(
             declaration_working_rings,
-            [declaration_positions[ref] for ref in sorted(active_refs)],
-            face_color=(0, 0, 0, 0), edge_color=(1.0, 0.62, 0.18, 1.0),
-            size=31.0, edge_width=2.5,
+            [(declaration_positions[ref][0], declaration_positions[ref][1], -0.02,
+              0.48, 0.022, (1.0, 0.48, 0.12, 1.0), -0.48)
+             for ref in sorted(active_refs)],
         )
         declaration_sphere_mesh.visible = filters["groups"]
         declaration_outer_halos.visible = False
         declaration_inner_halos.visible = False
         declaration_instantiated_rings.visible = filters["groups"]
         declaration_working_rings.visible = filters["groups"]
-        _set_marker_geometry(
+        _set_torus_mesh(
             declaration_selected_rings,
-            [declaration_positions[selection["declaration_ref"]]]
-            if selection.get("declaration_ref") in declaration_positions else (),
-            face_color=(0, 0, 0, 0),
-            edge_color=(0.88, 0.92, 1.0, 0.98),
-            size=38.0, edge_width=2.2,
+            [(declaration_positions[selection["declaration_ref"]][0],
+              declaration_positions[selection["declaration_ref"]][1], -0.02,
+              0.56, 0.016, (0.90, 0.96, 1.0, 0.98), 0.92)]
+            if selection.get("declaration_ref") in declaration_positions else [],
         )
         declaration_selected_rings.visible = filters["groups"]
         declaration_title.visible = filters["groups"]
@@ -1241,22 +1374,22 @@ def run_vispy_viewer(
             (point.x, point.y, 0.0, 0.235, _family_color(point))
             for point in points
         ])
-        _set_marker_geometry(
-            instantiated_rings, positions_array,
-            face_color=(0, 0, 0, 0),
-            edge_color=(0.42, 0.78, 0.96, 0.90) if positions else (0, 0, 0, 0),
-            size=sizes_array * 2.25 if positions else 1.0, edge_width=1.35,
+        _set_torus_mesh(
+            instantiated_rings,
+            [(point.x, point.y, 0.0, 0.36, 0.016,
+              (0.36, 0.78, 1.0, 0.96), 0.28)
+             for point in points],
         )
         working_points = tuple(
             point for point in points
             if point.lifecycle_state in {"running", "active", "busy", "executing"}
         )
         working_positions = np.asarray([(point.x, point.y) for point in working_points], dtype=np.float32) if working_points else ()
-        _set_marker_geometry(
-            working_rings, working_positions,
-            face_color=(0, 0, 0, 0),
-            edge_color=(1.0, 0.66, 0.20, 1.0) if working_points else (0, 0, 0, 0),
-            size=18.0, edge_width=2.1,
+        _set_torus_mesh(
+            working_rings,
+            [(point.x, point.y, 0.0, 0.44, 0.022,
+              (1.0, 0.48, 0.12, 1.0), -0.48)
+             for point in working_points],
         )
         selected_component_ids = set(selection.get("cluster_keys", ()))
         if selection.get("cluster_key"):
@@ -1264,12 +1397,11 @@ def run_vispy_viewer(
         selected_points = tuple(
             point for point in points if point.component_id in selected_component_ids
         )
-        _set_marker_geometry(
+        _set_torus_mesh(
             selected_rings,
-            [(point.x, point.y) for point in selected_points],
-            face_color=(0, 0, 0, 0),
-            edge_color=(0.90, 0.94, 1.0, 0.98),
-            size=23.0, edge_width=2.0,
+            [(point.x, point.y, 0.0, 0.53, 0.014,
+              (0.90, 0.96, 1.0, 0.98), 0.92)
+             for point in selected_points],
         )
         selected_rings.visible = filters["groups"]
 
@@ -1873,7 +2005,7 @@ def run_vispy_viewer(
         particle_3d_positions: list[tuple[float, float, float]] = []
         particle_3d_sizes: list[float] = []
         particle_3d_colors: list[tuple[float, float, float, float]] = []
-        beam_3d_segments: list[tuple[float, float, float]] = []
+        beam_3d_paths: list[list[tuple[float, float, float]]] = []
         def _beam_height(x1: float, y1: float, x2: float, y2: float) -> float:
             # Stable, endpoint-derived depth separates crossings without
             # altering the authoritative 2-D cellular layout.
@@ -1938,18 +2070,23 @@ def run_vispy_viewer(
         # its existing playback controls retain their exact geometry.
         for x1, y1, x2, y2, timestamp_ns in paths:
             height = _beam_height(x1, y1, x2, y2)
-            previous = (x1, y1, 0.0)
-            for step in range(1, 17):
-                t = step / 16.0
-                current = (
+            path_points = [(x1, y1, 0.0)]
+            for step in range(1, 25):
+                t = step / 24.0
+                path_points.append((
                     x1 + (x2 - x1) * t,
                     y1 + (y2 - y1) * t,
                     height * math.sin(math.pi * t),
-                )
-                beam_3d_segments.extend((previous, current))
-                previous = current
-        _set_3d_line_geometry(transport_3d_glow, beam_3d_segments)
-        _set_3d_line_geometry(transport_3d_beams, beam_3d_segments)
+                ))
+            beam_3d_paths.append(path_points)
+        _set_tube_mesh(
+            transport_3d_glow, beam_3d_paths,
+            radius=0.105, color=(0.04, 0.58, 1.0, 0.16),
+        )
+        _set_tube_mesh(
+            transport_3d_beams, beam_3d_paths,
+            radius=0.026, color=(0.36, 0.88, 1.0, 0.96),
+        )
         _set_marker_geometry(
             transport_3d_particle_glow, particle_3d_positions,
             face_color=(0.20, 0.86, 1.0, 0.34) if particle_3d_positions else (0, 0, 0, 0),
@@ -1963,7 +2100,10 @@ def run_vispy_viewer(
             size=particle_3d_sizes if particle_3d_sizes else 1.0,
         )
         for _visual in (transport_3d_glow, transport_3d_beams,
-                        transport_3d_particle_glow, transport_3d_particles):
+                        transport_3d_particle_glow, transport_3d_particles,
+                        instantiated_rings, working_rings, selected_rings,
+                        declaration_instantiated_rings, declaration_working_rings,
+                        declaration_selected_rings):
             _visual.visible = camera_mode["value"] == "3d"
         pos = np.asarray(particle_positions, dtype=np.float32) if particle_positions else np.empty((0, 2), dtype=np.float32)
         cols = np.asarray(particle_colors, dtype=np.float32) if particle_colors else np.empty((0, 4), dtype=np.float32)
