@@ -572,11 +572,19 @@ def run_vispy_viewer(
         parent=view.scene,
     )
     markers = scene.visuals.Markers(parent=view.scene, symbol="disc")
-    # Layered screen-space shading gives each cell a metallic, illuminated
-    # sphere appearance while preserving the existing 2-D camera and layout.
-    sphere_rims = scene.visuals.Markers(parent=view.scene, symbol="disc")
-    sphere_shells = scene.visuals.Markers(parent=view.scene, symbol="disc")
-    sphere_glints = scene.visuals.Markers(parent=view.scene, symbol="disc")
+    # Genuine 3-D UV sphere meshes with per-vertex normals and smooth lighting.
+    sphere_mesh = scene.visuals.Mesh(
+        vertices=np.zeros((3, 3), dtype=np.float32),
+        faces=np.asarray(((0, 1, 2),), dtype=np.uint32),
+        vertex_colors=np.zeros((3, 4), dtype=np.float32),
+        shading="smooth", parent=view.scene,
+    )
+    declaration_sphere_mesh = scene.visuals.Mesh(
+        vertices=np.zeros((3, 3), dtype=np.float32),
+        faces=np.asarray(((0, 1, 2),), dtype=np.uint32),
+        vertex_colors=np.zeros((3, 4), dtype=np.float32),
+        shading="smooth", parent=view.scene,
+    )
     instantiated_rings = scene.visuals.Markers(parent=view.scene, symbol="ring")
     working_rings = scene.visuals.Markers(parent=view.scene, symbol="ring")
     particle_halos = scene.visuals.Markers(parent=view.scene, symbol="disc")
@@ -587,7 +595,6 @@ def run_vispy_viewer(
     zone_labels: dict[str, Any] = {}
     transport_endpoint_labels: dict[str, Any] = {}
     transport_endpoint_markers = scene.visuals.Markers(parent=view.scene, symbol="diamond")
-    declaration_markers = scene.visuals.Markers(parent=view.scene, symbol="disc")
     declaration_instantiated_rings = scene.visuals.Markers(parent=view.scene, symbol="ring")
     declaration_working_rings = scene.visuals.Markers(parent=view.scene, symbol="ring")
     declaration_labels: dict[str, Any] = {}
@@ -664,13 +671,57 @@ def run_vispy_viewer(
 
     # Initialise every marker visual before the camera asks it for bounds.
     for _visual in (
-        markers, sphere_rims, sphere_shells, sphere_glints,
+        markers,
         instantiated_rings, working_rings, particle_halos,
         particles, incidence_markers, transport_pulses, timeline_knob,
-        process_satellite_markers, declaration_markers,
+        process_satellite_markers,
         declaration_instantiated_rings, declaration_working_rings,
     ):
         _set_marker_geometry(_visual, (), face_color=(0.0, 0.0, 0.0, 0.0))
+
+    def _set_sphere_mesh(visual: Any, entries: list[tuple[float, float, float, float, tuple[float, float, float, float]]]) -> None:
+        """Create lit metallic UV spheres from x, y, z, radius and base colour."""
+        if not entries:
+            visual.set_data(
+                vertices=np.zeros((3, 3), dtype=np.float32),
+                faces=np.asarray(((0, 1, 2),), dtype=np.uint32),
+                vertex_colors=np.zeros((3, 4), dtype=np.float32),
+                vertex_normals=np.asarray(((0, 0, 1),) * 3, dtype=np.float32),
+            )
+            return
+        rows, columns = 12, 20
+        vertices, normals, colors, faces = [], [], [], []
+        light = np.asarray((-0.42, 0.58, 0.70), dtype=np.float32)
+        light /= np.linalg.norm(light)
+        view_direction = np.asarray((0.0, 0.0, 1.0), dtype=np.float32)
+        for cx, cy, cz, radius, base in entries:
+            offset = len(vertices)
+            base_rgb = np.asarray(base[:3], dtype=np.float32)
+            for row in range(rows + 1):
+                theta = math.pi * row / rows
+                for column in range(columns + 1):
+                    phi = math.tau * column / columns
+                    normal = np.asarray((math.sin(theta)*math.cos(phi), math.sin(theta)*math.sin(phi), math.cos(theta)), dtype=np.float32)
+                    vertices.append((cx+radius*normal[0], cy+radius*normal[1], cz+radius*normal[2]))
+                    normals.append(normal)
+                    diffuse = max(0.0, float(np.dot(normal, light)))
+                    reflected = 2.0 * diffuse * normal - light
+                    specular = max(0.0, float(np.dot(reflected, view_direction))) ** 28
+                    metal = min(1.0, 0.22 + 0.42*diffuse + 0.82*specular)
+                    rgb = np.clip(base_rgb*(0.30+0.50*diffuse) + metal*0.48, 0.0, 1.0)
+                    colors.append((float(rgb[0]), float(rgb[1]), float(rgb[2]), float(base[3])))
+            stride = columns + 1
+            for row in range(rows):
+                for column in range(columns):
+                    a = offset + row*stride + column
+                    b = a + stride
+                    faces.extend(((a,b,a+1),(a+1,b,b+1)))
+        visual.set_data(
+            vertices=np.asarray(vertices, dtype=np.float32),
+            faces=np.asarray(faces, dtype=np.uint32),
+            vertex_colors=np.asarray(colors, dtype=np.float32),
+            vertex_normals=np.asarray(normals, dtype=np.float32),
+        )
 
     def current_points() -> tuple[CellRenderPoint, ...]:
         projected = project_cell_snapshots(latest.values(), latest_only=False)
@@ -757,12 +808,10 @@ def run_vispy_viewer(
         # the same handler-type tuple used by the real grouped bootstrap.
         # They are not inserted into CellState, the live Registry or EventBus.
         declared_positions = [declaration_positions[item["ref"]] for item in declaration_records]
-        _set_marker_geometry(
-            declaration_markers, declared_positions,
-            face_color=(0.22, 0.29, 0.37, 0.98),
-            edge_color=(0.62, 0.76, 0.88, 0.95),
-            size=18.0, edge_width=1.2,
-        )
+        _set_sphere_mesh(declaration_sphere_mesh, [
+            (x, y, -0.02, 0.22, (0.42, 0.52, 0.64, 0.98))
+            for x, y in declared_positions
+        ])
         observed_refs = {point.component_id for point in points if point.component_id}
         observed_refs.update(
             endpoint for event in _events_at_cursor()
@@ -805,7 +854,7 @@ def run_vispy_viewer(
             face_color=(0, 0, 0, 0), edge_color=(1.0, 0.62, 0.18, 1.0),
             size=31.0, edge_width=2.5,
         )
-        declaration_markers.visible = filters["groups"]
+        declaration_sphere_mesh.visible = filters["groups"]
         declaration_instantiated_rings.visible = filters["groups"]
         declaration_working_rings.visible = filters["groups"]
         declaration_title.visible = filters["groups"]
@@ -846,7 +895,8 @@ def run_vispy_viewer(
             f"{len(git_events)} étapes Git  ·  {degraded_count} états à vérifier  ·  "
             + ("EN ATTENTE" if not points else ("OBSERVATION EN DIRECT" if timeline_state["live"] else "RELECTURE HISTORIQUE"))
         )
-        markers.visible = filters["groups"]
+        markers.visible = False
+        sphere_mesh.visible = filters["groups"]
         cluster_rings.visible = filters["groups"]
         zone_frames.visible = filters["groups"]
         process_satellite_markers.visible = filters["groups"]
@@ -871,23 +921,10 @@ def run_vispy_viewer(
             edge_width=0.8 if positions else 0.0,
             size=sizes_array if positions else 1.0,
         )
-        # Dark polished rim, cool metallic shell and a small specular glint.
-        _set_marker_geometry(
-            sphere_rims, positions_array,
-            face_color=(0.035, 0.055, 0.075, 0.98) if positions else (0, 0, 0, 0),
-            size=sizes_array * 1.72 if positions else 1.0,
-        )
-        _set_marker_geometry(
-            sphere_shells, positions_array,
-            face_color=colors_array if positions else (0, 0, 0, 0),
-            size=sizes_array * 1.42 if positions else 1.0,
-        )
-        _set_marker_geometry(
-            sphere_glints,
-            np.asarray([(point.x - 1.4, point.y + 1.6) for point in points], dtype=np.float32) if points else (),
-            face_color=(0.98, 1.0, 1.0, 0.92) if positions else (0, 0, 0, 0),
-            size=sizes_array * 0.34 if positions else 1.0,
-        )
+        _set_sphere_mesh(sphere_mesh, [
+            (point.x, point.y, 0.0, 0.18, _family_color(point))
+            for point in points
+        ])
         _set_marker_geometry(
             instantiated_rings, positions_array,
             face_color=(0, 0, 0, 0),
@@ -1360,13 +1397,14 @@ def run_vispy_viewer(
             animated_sizes.append(7.0 + amplitude * pulse)
         marker_positions = np.asarray([(point.x, point.y) for point in points], dtype=np.float32) if points else np.empty((0, 2), dtype=np.float32)
         marker_colors = np.asarray([_cell_color(point) for point in points], dtype=np.float32) if points else np.empty((0, 4), dtype=np.float32)
-        _set_marker_geometry(
-            markers, marker_positions,
-            face_color=marker_colors if points else (0.0, 0.0, 0.0, 0.0),
-            edge_color=(0.035, 0.055, 0.075, 0.95) if points else None,
-            size=np.asarray(animated_sizes, dtype=np.float32) if points else 1.0,
-            edge_width=0.8 if points else 0.0,
-        )
+        _set_sphere_mesh(sphere_mesh, [
+            (
+                point.x, point.y, 0.0,
+                0.18 + 0.012 * min(3.0, math.sqrt(activity_counts.get(point.component_id, 0))),
+                _cell_color(point),
+            )
+            for point in points
+        ])
         non_git_events = tuple(
             item for item in recent_events if item.observation_kind != "git_exchange"
         )
