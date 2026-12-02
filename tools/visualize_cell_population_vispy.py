@@ -750,6 +750,15 @@ def run_vispy_viewer(
             "role": str(spec["role"]),
             "kind": "composant déclaré",
         })
+    # The Kernel/Scheduler is the actual orchestration authority. Give it
+    # an explicit architecture node so its dependencies remain visible even
+    # before its first CellState publication.
+    declaration_records.append({
+        "ref": "scheduler:main",
+        "name": "Kernel / Scheduler",
+        "role": "autorité unique d'admission, de priorité et de dispatch",
+        "kind": "composant runtime",
+    })
     # Internal Scheduler units use the exact same inventory metadata as the
     # live publisher. They remain declaration-only until an observed CellState
     # proves that the corresponding object exists in this Scheduler instance.
