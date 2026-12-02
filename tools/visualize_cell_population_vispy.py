@@ -329,9 +329,18 @@ def run_vispy_viewer(
     latest = latest_snapshot_by_cell(history)
     offset = journal.stat().st_size if journal.exists() else 0
     transport_path = transport_journal or journal.with_name("cell-transport.jsonl")
-    transport_read = read_cell_transport_jsonl(transport_path)
-    transport_events = list(transport_read.events)
-    transport_offset = transport_read.next_offset
+    transport_events: list[CellTransportEvent] = []
+    transport_offset = 0
+    while True:
+        transport_read = read_cell_transport_jsonl(
+            transport_path, offset=transport_offset, max_lines=4096
+        )
+        transport_events.extend(transport_read.events)
+        if transport_read.next_offset <= transport_offset:
+            break
+        transport_offset = transport_read.next_offset
+        if not transport_read.events:
+            break
     timeline_state: dict[str, Any] = {"live": True, "playing": False, "cursor": None}
 
     def _time_bounds() -> tuple[datetime, datetime] | None:
