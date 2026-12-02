@@ -279,6 +279,7 @@ class Scheduler(SchedulerContract):
                 "cell_lens": {"component_name": component_name},
                 "owner": "scheduler",
             },
+            load={},
             capabilities=("scheduler.runtime_component.observe",),
             freshness={"status": "fresh", "observed_at": observed_at},
             provenance={
