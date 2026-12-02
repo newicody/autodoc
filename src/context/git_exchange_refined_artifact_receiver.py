@@ -6,7 +6,7 @@ laboratory dispatch. The Scheduler owns all subsequent decisions.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from contracts.event import Event, EventType
@@ -31,12 +31,19 @@ class GitExchangeRefinedArtifactReceiver:
         if validated.get("role") != "copilot_refined":
             raise ValueError("artifact role must be copilot_refined")
         created_at = validated.get("created_at")
-        if not isinstance(created_at, str) or not created_at.endswith("Z"):
-            raise ValueError("refined artifact created_at must be UTC")
+        if not isinstance(created_at, str):
+            raise ValueError("refined artifact created_at must be ISO-8601 UTC")
         try:
-            datetime.fromisoformat(created_at.replace("Z", "+00:00"))
+            parsed_created_at = datetime.fromisoformat(
+                created_at[:-1] + "+00:00" if created_at.endswith("Z") else created_at
+            )
         except ValueError as exc:
             raise ValueError("refined artifact created_at must be ISO-8601 UTC") from exc
+        if (
+            parsed_created_at.tzinfo is None
+            or parsed_created_at.utcoffset() != timedelta(0)
+        ):
+            raise ValueError("refined artifact created_at must be UTC")
         payload = validated.get("payload")
         if not isinstance(payload, Mapping):
             raise ValueError("refined artifact payload must be an object")
