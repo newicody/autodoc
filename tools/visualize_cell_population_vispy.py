@@ -383,7 +383,11 @@ def run_vispy_viewer(
         transport_offset = transport_read.next_offset
         if not transport_read.events:
             break
-    timeline_state: dict[str, Any] = {"live": True, "playing": False, "cursor": None, "dragging": False}
+    timeline_state: dict[str, Any] = {"live": True, "playing": False, "cursor": None, "dragging": False, "speed": 1.0}
+    filters: dict[str, bool] = {
+        "groups": True, "cell_messages": True, "other_events": True,
+        "git": True, "metrics": True, "relations": True, "isolate": False,
+    }
 
     def _time_bounds() -> tuple[datetime, datetime] | None:
         values = [value for value in (
@@ -516,10 +520,42 @@ def run_vispy_viewer(
     )
     timeline_knob = scene.visuals.Markers(parent=view.scene, symbol="o")
     timeline_label = scene.visuals.Text(
-        "TEMPS / LIVE · espace lecture/pause · ← → pas à pas · L retour direct",
+        "TEMPS / LIVE",
         pos=(0.0, 0.0), color=(0.68, 0.86, 0.96, 0.98),
         font_size=9, anchor_x="left", anchor_y="bottom", parent=view.scene,
     )
+    playback_controls = [
+        {"action": "start", "label": "|◀"},
+        {"action": "back", "label": "◀ 1s"},
+        {"action": "toggle", "label": "▶"},
+        {"action": "forward", "label": "+1s ▶"},
+        {"action": "end", "label": "▶|"},
+        {"action": "speed", "label": "x1"},
+        {"action": "live", "label": "LIVE"},
+    ]
+    filter_controls = [
+        {"action": "groups", "label": "GROUPES"},
+        {"action": "cell_messages", "label": "CELL"},
+        {"action": "other_events", "label": "ÉVÉNEMENTS"},
+        {"action": "git", "label": "GIT"},
+        {"action": "relations", "label": "LIENS"},
+        {"action": "metrics", "label": "MÉTRIQUES"},
+        {"action": "isolate", "label": "ISOLER"},
+    ]
+    playback_visuals = [
+        scene.visuals.Text(
+            item["label"], pos=(0.0, 0.0), color=(0.88, 0.93, 0.98, 1.0),
+            font_size=9, bold=True, anchor_x="center", anchor_y="center",
+            parent=view.scene,
+        ) for item in playback_controls
+    ]
+    filter_visuals = [
+        scene.visuals.Text(
+            item["label"], pos=(0.0, 0.0), color=(0.65, 0.82, 0.94, 1.0),
+            font_size=8, bold=True, anchor_x="center", anchor_y="center",
+            parent=view.scene,
+        ) for item in filter_controls
+    ]
     cluster_rings = scene.visuals.Line(
         pos=_empty_line,
         connect="segments",
@@ -663,6 +699,10 @@ def run_vispy_viewer(
     def redraw() -> None:
         projected = project_cell_snapshots(latest.values(), latest_only=False)
         points, clusters = cluster_cell_points(projected)
+        selected_key = selection["cluster_key"]
+        if filters["isolate"] and selected_key:
+            points = tuple(point for point in points if point.component_id == selected_key)
+            clusters = tuple(cluster for cluster in clusters if cluster.key == selected_key)
         degraded_count = sum(
             1 for point in points if point.status in {"degraded", "stale", "late", "failed", "error"}
         )
@@ -676,6 +716,11 @@ def run_vispy_viewer(
             f"{len(git_events)} étapes Git  ·  {degraded_count} états à vérifier  ·  "
             + ("EN ATTENTE" if not points else ("OBSERVATION EN DIRECT" if timeline_state["live"] else "RELECTURE HISTORIQUE"))
         )
+        markers.visible = filters["groups"]
+        cluster_rings.visible = filters["groups"]
+        zone_frames.visible = filters["groups"]
+        detail.visible = filters["metrics"]
+        selected_detail.visible = filters["metrics"]
         positions = [(point.x, point.y) for point in points]
         sizes = [7.0 for point in points]
         colors = [_family_color(point) for point in points]
@@ -737,7 +782,14 @@ def run_vispy_viewer(
             if key not in {cluster.key for cluster in clusters}:
                 cluster_labels.pop(key).parent = None
 
-        visible_transport_events = tuple(_events_at_cursor()[-300:])
+        visible_transport_events = tuple(
+            item for item in _events_at_cursor()[-300:]
+            if (
+                (item.event_type == "CELL_MESSAGE" and filters["cell_messages"])
+                or (item.event_type != "CELL_MESSAGE" and item.observation_kind != "git_exchange" and filters["other_events"])
+                or (item.observation_kind == "git_exchange" and filters["git"])
+            )
+        )
         endpoint_positions = _transport_component_positions(tuple(visible_transport_events) + git_events, points)
         known_components = {point.component_id for point in points if point.component_id}
         for component_id, position in endpoint_positions.items():
@@ -765,10 +817,13 @@ def run_vispy_viewer(
             if item.observation_kind != "git_exchange"
         )
         segments, _ = _transport_geometry(ordinary_transport_events, points)
+        links.visible = filters["cell_messages"] or filters["other_events"]
         line_positions = np.asarray(segments, dtype=np.float32) if segments else np.empty((0, 2), dtype=np.float32)
         _set_line_geometry(links, line_positions)
-        relation_positions = _relationship_geometry(points)
-        virtual_positions = _relationship_geometry(points, virtual_only=True)
+        relation_positions = _relationship_geometry(points) if filters["relations"] else []
+        virtual_positions = _relationship_geometry(points, virtual_only=True) if filters["relations"] else []
+        relations.visible = filters["relations"]
+        virtual_links.visible = filters["relations"]
         process_points = project_cell_snapshots(process_latest.values(), latest_only=False)
         satellite_links, satellite_positions = _process_satellite_geometry(process_points, clusters)
         _set_line_geometry(
@@ -794,6 +849,10 @@ def run_vispy_viewer(
         active_array = np.asarray(active_segments, dtype=np.float32) if active_segments else np.empty((0, 2), dtype=np.float32)
         _set_line_geometry(git_links, completed_array)
         _set_line_geometry(git_active_links, active_array)
+        git_links.visible = filters["git"]
+        git_active_links.visible = filters["git"]
+        git_zone_frames.visible = filters["git"]
+        git_issue_markers.visible = filters["git"]
 
         frame_segments = []
         if issue_positions:
@@ -896,7 +955,7 @@ def run_vispy_viewer(
             ),
         )[:12]:
             detail_lines.append(_cell_description(point))
-        detail.text = "\n".join(detail_lines)
+        detail.text = "\n".join(detail_lines) if filters["metrics"] else ""
 
         selected_cluster = next(
             (item for item in clusters if item.key == selection["cluster_key"]),
@@ -976,14 +1035,29 @@ def run_vispy_viewer(
             )
             mode = "LIVE" if timeline_state["live"] else ("LECTURE" if timeline_state["playing"] else "PAUSE")
             timeline_label.text = (
-                f"TEMPS / {mode} · {cursor_time.astimezone().strftime('%Y-%m-%d %H:%M:%S')} "
-                "· espace lecture/pause · ← → pas à pas · L direct"
+                f"TEMPS / {mode} · {cursor_time.astimezone().strftime('%Y-%m-%d %H:%M:%S')}"
             )
             timeline_label.pos = (left_x, timeline_y + 0.20)
+            playback_y = y_min + 0.10
+            filter_y = y_min + 0.34
+            for index, (control, visual) in enumerate(zip(playback_controls, playback_visuals)):
+                visual.pos = (left_x + (right_x - left_x) * (index + 0.5) / len(playback_controls), playback_y)
+                if control["action"] == "toggle":
+                    visual.text = "Ⅱ" if timeline_state["playing"] else "▶"
+                elif control["action"] == "speed":
+                    visual.text = f"x{timeline_state['speed']:g}"
+                visual.color = (0.98, 0.78, 0.34, 1.0) if control["action"] == "live" and timeline_state["live"] else (0.88, 0.93, 0.98, 1.0)
+            for index, (control, visual) in enumerate(zip(filter_controls, filter_visuals)):
+                visual.pos = (left_x + (right_x - left_x) * (index + 0.5) / len(filter_controls), filter_y)
+                enabled = filters[control["action"]]
+                visual.text = f"[x] {control['label']}" if enabled else f"[ ] {control['label']}"
+                visual.color = (0.45, 0.88, 0.68, 1.0) if enabled else (0.58, 0.64, 0.70, 0.82)
         else:
             _set_line_geometry(timeline_line, ())
             _set_marker_geometry(timeline_knob, (), face_color=(0, 0, 0, 0))
             timeline_label.text = "TEMPS / aucun horodatage disponible"
+            for visual in (*playback_visuals, *filter_visuals):
+                visual.visible = False
         # Keep the information layer anchored to the visible upper-left corner
         # even when the spatial layout expands as new component groups appear.
         status.pos = (x_min + 0.18, y_max - 0.16)
@@ -1019,11 +1093,15 @@ def run_vispy_viewer(
         redraw()
 
     def animate(event: object | None = None) -> None:
+        bounds = _time_bounds()
+        cursor_time = (
+            timeline_state["cursor"] if not timeline_state["live"] and timeline_state["cursor"] is not None
+            else (bounds[1] if bounds is not None else datetime.now(timezone.utc))
+        )
         if timeline_state["playing"] and not timeline_state["live"]:
-            bounds = _time_bounds()
             if bounds is not None:
                 cursor = timeline_state["cursor"] or bounds[0]
-                cursor = min(bounds[1], cursor + timedelta(seconds=1.0 / 30.0))
+                cursor = min(bounds[1], cursor + timedelta(seconds=1.0 / 30.0 * timeline_state["speed"]))
                 timeline_state["cursor"] = cursor
                 if cursor >= bounds[1]:
                     timeline_state["playing"] = False
