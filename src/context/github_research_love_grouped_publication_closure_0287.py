@@ -99,20 +99,6 @@ CLOSE_CYCLE_HANDLER_REF = (
     "handler:github-research-love-close-cycle-v1"
 )
 
-GITHUB_RESEARCH_LOVE_FULL_GROUPED_HANDLER_TYPES = (
-    GitHubResearchLovePrepareFirstVisitHandler,
-    GitHubResearchLoveExecuteFirstSpecialistHandler,
-    GitHubResearchLoveExecuteSecondSpecialistHandler,
-    GitHubResearchLovePersistProjectPairHandler,
-    GitHubResearchLoveRecallTwoAnalysesHandler,
-    GitHubResearchLoveSynthesizeLiaisonHandler,
-    GitHubResearchLoveBuildFinalDeliverableHandler,
-    GitHubResearchLovePreparePublicationHandler,
-    GitHubResearchLovePublishRemoteAndCloseHandler,
-    GitHubResearchLoveVerifyClosedCycleHandler,
-)
-
-
 PUBLISHED_CLOSED_SCHEMA = (
     "missipy.github.research_love_scheduler_published_closed.v1"
 )
@@ -679,6 +665,20 @@ class GitHubResearchLoveFullGroupedSchedulerBootstrap:
             raise GitHubResearchLoveGroupedPublicationError(
                 "le cycle groupé complet doit cataloguer dix handlers"
             )
+
+
+GITHUB_RESEARCH_LOVE_FULL_GROUPED_HANDLER_TYPES = (
+    GitHubResearchLovePrepareFirstVisitHandler,
+    GitHubResearchLoveExecuteFirstSpecialistHandler,
+    GitHubResearchLoveExecuteSecondSpecialistHandler,
+    GitHubResearchLovePersistProjectPairHandler,
+    GitHubResearchLoveRecallTwoAnalysesHandler,
+    GitHubResearchLoveSynthesizeLiaisonHandler,
+    GitHubResearchLoveBuildFinalDeliverableHandler,
+    GitHubResearchLovePreparePublicationHandler,
+    GitHubResearchLovePublishRemoteAndCloseHandler,
+    GitHubResearchLoveVerifyClosedCycleHandler,
+)
 
 
 def build_github_research_love_full_grouped_scheduler_bootstrap(
