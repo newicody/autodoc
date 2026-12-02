@@ -226,7 +226,7 @@ def _architecture_relationship_geometry(
     list[tuple[float, float]],
     list[tuple[float, float]],
 ]:
-    """Return observed-core dependency edges and Dispatcher-to-handler routes.
+    """Return declared architecture dependencies and Dispatcher handler routes.
 
     These are composition/call relationships, not EventBus messages. Actual
     EventBus traffic is rendered independently from the transport journal.
