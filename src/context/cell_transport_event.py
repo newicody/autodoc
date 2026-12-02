@@ -67,6 +67,8 @@ class CellTransportEvent:
             or self.data_bytes < 0
         ):
             raise ValueError("data_bytes must be an integer >= 0 when present")
+        if not isinstance(self.issue_title, str):
+            raise ValueError("issue_title must be a string")
         if any(not isinstance(ref, str) or not ref.startswith("component:") for ref in self.component_refs):
             raise ValueError("component_refs must contain typed component references")
         if len(set(self.component_refs)) != len(self.component_refs):
