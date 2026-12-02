@@ -621,12 +621,14 @@ def run_vispy_viewer(
             "role": str(spec["role"]),
             "kind": "composant déclaré",
         })
+    # The same immutable handler-type tuple consumed by the grouped bootstrap
+    # supplies the ten declaration-only handler nodes. It does not instantiate.
     for handler_type in GITHUB_RESEARCH_LOVE_FULL_GROUPED_HANDLER_TYPES:
         declaration_records.append({
             "ref": str(handler_type.HANDLER_REF),
             "name": str(handler_type.INFORMATION.title),
             "role": "handler Scheduler",
-            "kind": "handler catalogué",
+            "kind": "handler déclaré",
         })
     declaration_positions = {
         item["ref"]: (18.0 + (index % 4) * 4.0, 12.0 - (index // 4) * 3.2)
@@ -693,8 +695,30 @@ def run_vispy_viewer(
     ):
         _set_marker_geometry(_visual, (), face_color=(0.0, 0.0, 0.0, 0.0))
 
+    # One shared unit-sphere topology is reused for every mesh upload.
+    # NumPy performs the transforms in bulk; OpenGL handles per-fragment lighting.
+    _sphere_rows, _sphere_columns = 12, 20
+    _sphere_theta = np.linspace(0.0, math.pi, _sphere_rows + 1, dtype=np.float32)
+    _sphere_phi = np.linspace(0.0, math.tau, _sphere_columns + 1, dtype=np.float32)
+    _theta_grid, _phi_grid = np.meshgrid(_sphere_theta, _sphere_phi, indexing="ij")
+    _sphere_unit = np.stack((
+        np.sin(_theta_grid) * np.cos(_phi_grid),
+        np.sin(_theta_grid) * np.sin(_phi_grid),
+        np.cos(_theta_grid),
+    ), axis=-1).reshape(-1, 3).astype(np.float32)
+    _sphere_stride = _sphere_columns + 1
+    _sphere_faces_base = []
+    for _row in range(_sphere_rows):
+        for _column in range(_sphere_columns):
+            _a = _row * _sphere_stride + _column
+            _b = _a + _sphere_stride
+            _sphere_faces_base.extend(((_a, _b, _a + 1), (_a + 1, _b, _b + 1)))
+    _sphere_faces_base = np.asarray(_sphere_faces_base, dtype=np.uint32)
+    _sphere_vertex_count = len(_sphere_unit)
+    _declaration_mesh_uploaded = False
+
     def _set_sphere_mesh(visual: Any, entries: list[tuple[float, float, float, float, tuple[float, float, float, float]]]) -> None:
-        """Upload sphere geometry and base metal tint; OpenGL computes lighting."""
+        """Batch-upload low-poly sphere instances; lighting remains in the GPU shader."""
         if not entries:
             visual.set_data(
                 vertices=np.zeros((3, 3), dtype=np.float32),
@@ -702,48 +726,21 @@ def run_vispy_viewer(
                 vertex_colors=np.zeros((3, 4), dtype=np.float32),
             )
             return
-
-        rows, columns = 32, 48
-        vertices: list[tuple[float, float, float]] = []
-        colors: list[tuple[float, float, float, float]] = []
-        faces: list[tuple[int, int, int]] = []
-        for cx, cy, cz, radius, base in entries:
-            offset = len(vertices)
-            # Family identity remains a subtle tint. Diffuse/specular response
-            # is calculated per fragment by VisPy's OpenGL ShadingFilter.
-            tint = np.asarray(base[:3], dtype=np.float32)
-            metal_tint = np.clip(0.58 + 0.42 * tint, 0.0, 1.0)
-            for row in range(rows + 1):
-                theta = math.pi * row / rows
-                for column in range(columns + 1):
-                    phi = math.tau * column / columns
-                    normal = (
-                        math.sin(theta) * math.cos(phi),
-                        math.sin(theta) * math.sin(phi),
-                        math.cos(theta),
-                    )
-                    vertices.append((
-                        cx + radius * normal[0],
-                        cy + radius * normal[1],
-                        cz + radius * normal[2],
-                    ))
-                    colors.append((
-                        float(metal_tint[0]),
-                        float(metal_tint[1]),
-                        float(metal_tint[2]),
-                        float(base[3]),
-                    ))
-            stride = columns + 1
-            for row in range(rows):
-                for column in range(columns):
-                    a = offset + row * stride + column
-                    b = a + stride
-                    faces.extend(((a, b, a + 1), (a + 1, b, b + 1)))
-
+        values = np.asarray(entries, dtype=np.float32)
+        centers = values[:, None, :3]
+        radii = values[:, None, 3:4]
+        vertices = (centers + radii * _sphere_unit[None, :, :]).reshape(-1, 3)
+        tint = np.clip(0.58 + 0.42 * values[:, 4:7], 0.0, 1.0)
+        colors = np.concatenate((
+            np.broadcast_to(tint[:, None, :], (len(entries), _sphere_vertex_count, 3)),
+            np.broadcast_to(values[:, None, 7:8], (len(entries), _sphere_vertex_count, 1)),
+        ), axis=2).reshape(-1, 4)
+        offsets = (np.arange(len(entries), dtype=np.uint32) * _sphere_vertex_count)[:, None, None]
+        faces = (_sphere_faces_base[None, :, :] + offsets).reshape(-1, 3)
         visual.set_data(
-            vertices=np.asarray(vertices, dtype=np.float32),
-            faces=np.asarray(faces, dtype=np.uint32),
-            vertex_colors=np.asarray(colors, dtype=np.float32),
+            vertices=vertices,
+            faces=faces,
+            vertex_colors=colors,
         )
 
     def current_points() -> tuple[CellRenderPoint, ...]:
@@ -831,16 +828,17 @@ def run_vispy_viewer(
         # the same handler-type tuple used by the real grouped bootstrap.
         # They are not inserted into CellState, the live Registry or EventBus.
         declared_positions = [declaration_positions[item["ref"]] for item in declaration_records]
-        _set_sphere_mesh(declaration_sphere_mesh, [
-            (x, y, -0.02, 0.22, (0.42, 0.52, 0.64, 0.98))
-            for x, y in declared_positions
-        ])
+        # Upload the immutable declaration geometry once, not on every redraw.
+        global _declaration_mesh_uploaded
+        if not _declaration_mesh_uploaded:
+            _set_sphere_mesh(declaration_sphere_mesh, [
+                (x, y, -0.02, 0.22, (0.42, 0.52, 0.64, 0.98))
+                for x, y in declared_positions
+            ])
+            _declaration_mesh_uploaded = True
+        # Instantiation is evidenced by a real published CellState. A mere
+        # EventBus endpoint is participation evidence, not registry membership.
         observed_refs = {point.component_id for point in points if point.component_id}
-        observed_refs.update(
-            endpoint for event in _events_at_cursor()
-            for endpoint in (event.source, event.destination, *event.component_refs)
-            if endpoint
-        )
         instantiated_refs = {
             item["ref"] for item in declaration_records
             if item["ref"] in observed_refs
@@ -865,6 +863,9 @@ def run_vispy_viewer(
                 for event in _events_at_cursor()[-1000:]
             )
         }
+        # A component observed doing work is necessarily instantiated; keep
+        # the two visual indicators while retaining the higher-level work state.
+        instantiated_refs.update(active_refs)
         _set_marker_geometry(
             declaration_instantiated_rings,
             [declaration_positions[ref] for ref in sorted(instantiated_refs)],
@@ -884,10 +885,13 @@ def run_vispy_viewer(
         for item in declaration_records:
             ref = item["ref"]
             x, y = declaration_positions[ref]
-            label = f'{item["name"][:34]}  ·  {item["kind"]}'
+            state_label = "EN TRAVAIL" if ref in active_refs else (
+                "INSTANCIÉ" if ref in instantiated_refs else "DÉCLARÉ"
+            )
+            label = f'{item["name"][:30]}  ·  {state_label}'
             visual = declaration_labels.get(ref)
-            color = (0.98, 0.72, 0.32, 0.98) if ref in active_refs else (
-                (0.55, 0.84, 0.98, 0.98) if ref in instantiated_refs else (0.70, 0.77, 0.84, 0.92)
+            color = (1.0, 0.66, 0.20, 1.0) if ref in active_refs else (
+                (0.42, 0.80, 1.0, 1.0) if ref in instantiated_refs else (0.70, 0.77, 0.84, 0.92)
             )
             if visual is None:
                 visual = scene.visuals.Text(
@@ -1420,15 +1424,7 @@ def run_vispy_viewer(
             animated_sizes.append(7.0 + amplitude * pulse)
         marker_positions = np.asarray([(point.x, point.y) for point in points], dtype=np.float32) if points else np.empty((0, 2), dtype=np.float32)
         marker_colors = np.asarray([_cell_color(point) for point in points], dtype=np.float32) if points else np.empty((0, 4), dtype=np.float32)
-        _set_sphere_mesh(sphere_mesh, [
-            (
-                point.x, point.y, 0.0,
-                0.18 + 0.012 * min(3.0, math.sqrt(activity_counts.get(point.component_id, 0))),
-                _cell_color(point),
-            )
-            for point in points
-        ])
-        non_git_events = tuple(
+        # Sphere geometry changes only when the observed state changes in redraw().\n        non_git_events = tuple(
             item for item in recent_events if item.observation_kind != "git_exchange"
         )
         _, paths = _transport_geometry(non_git_events, points)
