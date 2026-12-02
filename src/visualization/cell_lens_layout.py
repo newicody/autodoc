@@ -26,6 +26,8 @@ class CellCluster:
     degraded_count: int
     activity_types: tuple[str, ...]
     points: tuple[CellRenderPoint, ...]
+    role: str = ""
+    description: str = ""
 
 
 def _humanize(value: str) -> str:
@@ -35,7 +37,7 @@ def _humanize(value: str) -> str:
     return value[:1].upper() + value[1:] if value else "Composant sans nom"
 
 
-def _identity(point: CellRenderPoint) -> tuple[str, str, str]:
+def _identity(point: CellRenderPoint) -> tuple[str, str, str, str, str]:
     activity = point.activity
     lens = activity.get("cell_lens", {})
     if not isinstance(lens, dict):
@@ -64,7 +66,9 @@ def _identity(point: CellRenderPoint) -> tuple[str, str, str]:
     label = str(explicit_name or activity.get("name") or activity.get("model") or "").strip()
     if not label:
         label = _humanize(component_id)
-    return component_id, label, family
+    role = str(activity.get("role") or lens.get("role") or "").strip()
+    description = str(activity.get("description") or lens.get("description") or "").strip()
+    return component_id, label, family, role, description
 
 
 def _unit_hash(value: str) -> tuple[float, float]:
@@ -84,11 +88,11 @@ def cluster_cell_points(
     """
     materialized = tuple(points)
     buckets: dict[str, list[CellRenderPoint]] = {}
-    metadata: dict[str, tuple[str, str]] = {}
+    metadata: dict[str, tuple[str, str, str, str]] = {}
     metadata_priority: dict[str, bool] = {}
 
     for point in materialized:
-        component_id, label, family = _identity(point)
+        component_id, label, family, role, description = _identity(point)
         buckets.setdefault(component_id, []).append(point)
         activity = point.activity
         lens = activity.get("cell_lens", {})
@@ -98,19 +102,19 @@ def cluster_cell_points(
             or (lens.get("component_name") if isinstance(lens, dict) else None)
         )
         if component_id not in metadata or (explicit and not metadata_priority[component_id]):
-            metadata[component_id] = (label, family)
+            metadata[component_id] = (label, family, role, description)
             metadata_priority[component_id] = explicit
 
     placed: list[CellRenderPoint] = []
     clusters: list[CellCluster] = []
     for component_id in sorted(buckets):
-        label, family = metadata[component_id]
+        label, family, role, description = metadata[component_id]
         angle, radial = _unit_hash(component_id)
         distance = 7.0 + radial * 2.0
         center_x = math.cos(angle) * distance
         center_y = math.sin(angle) * distance
         members = sorted(buckets[component_id], key=lambda item: item.cell_id)
-        radius = min(0.82, max(0.22, 0.12 * math.sqrt(len(members))))
+        radius = min(0.92, max(0.20, 0.105 * math.sqrt(len(members))))
         positioned: list[CellRenderPoint] = []
         for point in members:
             cell_angle, cell_radius = _unit_hash(point.cell_id)
@@ -142,5 +146,7 @@ def cluster_cell_points(
             degraded_count=sum(degraded.values()),
             activity_types=activities,
             points=tuple(positioned),
+            role=role,
+            description=description,
         ))
     return tuple(placed), tuple(clusters)
