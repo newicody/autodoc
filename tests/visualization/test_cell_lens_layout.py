@@ -206,9 +206,9 @@ def test_components_of_same_family_share_a_functional_zone() -> None:
 
     _, clusters = cluster_cell_points((scheduler, dispatcher, hardware))
 
-    scheduler_cluster = next(item for item in clusters if item.component_id == "component:scheduler")
-    dispatcher_cluster = next(item for item in clusters if item.component_id == "component:dispatcher")
-    hardware_cluster = next(item for item in clusters if item.component_id == "component:hardware")
+    scheduler_cluster = next(item for item in clusters if item.key == "component:scheduler")
+    dispatcher_cluster = next(item for item in clusters if item.key == "component:dispatcher")
+    hardware_cluster = next(item for item in clusters if item.key == "component:hardware")
     assert scheduler_cluster.zone_id == dispatcher_cluster.zone_id == "scheduler"
     assert scheduler_cluster.zone_label == "Kernel & Scheduler"
     assert hardware_cluster.zone_id == "hardware"
