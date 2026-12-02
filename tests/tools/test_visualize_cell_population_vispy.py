@@ -9,7 +9,7 @@ TOOLS = ROOT / "tools"
 if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))
 
-from visualize_cell_population_vispy import render_points_to_arrays, _transport_geometry, _correlated_state_updates, _relationship_geometry, _git_exchange_geometry, _is_process_record, _journal_datetime, _process_satellite_geometry  # noqa: E402
+from visualize_cell_population_vispy import render_points_to_arrays, _transport_geometry, _correlated_state_updates, _relationship_geometry, _git_exchange_geometry, _is_process_record, _journal_datetime, _process_satellite_geometry, _transport_component_positions  # noqa: E402
 from context.cell_transport_event import CellTransportEvent  # noqa: E402
 from visualization.cell_lens_projection import CellRenderPoint  # noqa: E402
 from visualization.cell_lens_layout import cluster_cell_points  # noqa: E402
@@ -382,3 +382,19 @@ def test_process_satellites_require_explicit_component_binding() -> None:
 
     assert len(links) == 2
     assert len(satellites) == 1
+
+
+
+def test_handler_transport_participants_keep_typed_identity() -> None:
+    event = CellTransportEvent(
+        event_id="handler-message",
+        source="handler:github-research-love-prepare-first-visit-v1",
+        destination="scheduler:main",
+        observed_at="2026-12-02T04:00:00Z",
+        timestamp_ns=42,
+    )
+
+    positions = _transport_component_positions((event,), ())
+
+    assert "handler:github-research-love-prepare-first-visit-v1" in positions
+    assert "scheduler:main" in positions
