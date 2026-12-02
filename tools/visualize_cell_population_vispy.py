@@ -686,7 +686,6 @@ def run_vispy_viewer(
                 vertices=np.zeros((3, 3), dtype=np.float32),
                 faces=np.asarray(((0, 1, 2),), dtype=np.uint32),
                 vertex_colors=np.zeros((3, 4), dtype=np.float32),
-                vertex_normals=np.asarray(((0, 0, 1),) * 3, dtype=np.float32),
             )
             return
         rows, columns = 12, 20
@@ -720,7 +719,6 @@ def run_vispy_viewer(
             vertices=np.asarray(vertices, dtype=np.float32),
             faces=np.asarray(faces, dtype=np.uint32),
             vertex_colors=np.asarray(colors, dtype=np.float32),
-            vertex_normals=np.asarray(normals, dtype=np.float32),
         )
 
     def current_points() -> tuple[CellRenderPoint, ...]:
