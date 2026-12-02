@@ -221,7 +221,11 @@ def _transport_geometry(
 def _architecture_relationship_geometry(
     declaration_positions: dict[str, tuple[float, float]],
     points: tuple[CellRenderPoint, ...],
-) -> tuple[list[tuple[float, float]], list[tuple[float, float]]]:
+) -> tuple[
+    list[tuple[float, float]],
+    list[tuple[float, float]],
+    list[tuple[float, float]],
+]:
     """Return observed-core dependency edges and Dispatcher-to-handler routes.
 
     These are composition/call relationships, not EventBus messages. Actual
@@ -253,6 +257,15 @@ def _architecture_relationship_geometry(
         ("component:dispatcher", "handler:dispatcher:context_request"),
         ("component:dispatcher", "handler:dispatcher:scheduler_route_request"),
     )
+    # Optional ControlProxy integrations are declarations, not active runtime
+    # claims: the canonical OpenRC builder does not inject these modules.
+    controlproxy_edges = (
+        ("component:controlproxy-scheduler-handler", "component:controlproxy-scheduler-adapter"),
+        ("component:controlproxy-scheduler-adapter", "component:scheduler-route-adapter"),
+        ("component:controlproxy-route-runtime-handler", "component:route-runtime-manager"),
+        ("component:controlproxy-pump", "component:routeproxy-reconciler"),
+        ("component:controlproxy-pump", "component:controlproxy-active-routes"),
+    )
 
     def flatten(edges: tuple[tuple[str, str], ...]) -> list[tuple[float, float]]:
         segments: list[tuple[float, float]] = []
@@ -264,7 +277,7 @@ def _architecture_relationship_geometry(
             segments.extend((source, target))
         return segments
 
-    return flatten(dependency_edges), flatten(handler_edges)
+    return flatten(dependency_edges), flatten(handler_edges), flatten(controlproxy_edges)
 
 
 def _relationship_geometry(
@@ -571,6 +584,10 @@ def run_vispy_viewer(
         pos=_empty_line, connect="segments",
         color=(0.96, 0.40, 0.70, 0.88), width=2.4, parent=view.scene,
     )
+    controlproxy_integration_routes = scene.visuals.Line(
+        pos=_empty_line, connect="segments",
+        color=(0.72, 0.52, 1.0, 0.78), width=2.0, parent=view.scene,
+    )
     process_satellite_links = scene.visuals.Line(
         pos=_empty_line, connect="segments",
         color=(0.76, 0.48, 0.94, 0.56), width=1.2, parent=view.scene,
@@ -745,6 +762,26 @@ def run_vispy_viewer(
             "kind": "handler déclaré",
         },
     ))
+    # ControlProxy/RouteProxy units are declared but are not injected by the
+    # canonical OpenRC Scheduler builder. Keep them visually distinct by label.
+    declaration_records.extend(
+        {
+            "ref": component_ref,
+            "name": name,
+            "role": role + " · extension déclarée, non injectée par OpenRC",
+            "kind": "composant déclaré",
+        }
+        for component_ref, name, role in (
+            ("component:controlproxy-scheduler-handler", "ControlProxySchedulerRouteRequestHandler", "handler ControlProxy"),
+            ("component:controlproxy-scheduler-adapter", "ControlProxySchedulerAdapter", "adaptateur ControlProxy"),
+            ("component:scheduler-route-adapter", "SchedulerRouteAdapter", "adaptateur de route Scheduler"),
+            ("component:controlproxy-route-runtime-handler", "ControlProxyRouteRuntimeHandler", "handler runtime de route"),
+            ("component:route-runtime-manager", "RouteRuntimeManager", "matérialisation des routes"),
+            ("component:controlproxy-pump", "ControlProxyPump", "tick explicite ControlProxy"),
+            ("component:routeproxy-reconciler", "RouteProxyReconciler", "réconciliation dry-run"),
+            ("component:controlproxy-active-routes", "ControlProxyActiveRoutes", "matérialisation route active"),
+        )
+    )
     # The same immutable handler-type tuple consumed by the grouped bootstrap
     # supplies the ten declaration-only handler nodes. It does not instantiate.
     for handler_type in GITHUB_RESEARCH_LOVE_FULL_GROUPED_HANDLER_TYPES:
@@ -759,7 +796,7 @@ def run_vispy_viewer(
         for index, item in enumerate(declaration_records)
     }
     declaration_title = scene.visuals.Text(
-        "ARCHITECTURE  /  gris déclaré · bleu instancié · ambre en travail · traits bleus dépendances · roses handlers",
+        "ARCHITECTURE  /  gris déclaré · bleu instancié · ambre en travail · bleu dépendances · rose handlers · violet extensions ControlProxy",
         pos=(18.0, 14.0), color=(0.72, 0.84, 0.96, 0.98),
         font_size=11, bold=True, anchor_x="left", anchor_y="bottom",
         parent=view.scene,
@@ -1264,14 +1301,19 @@ def run_vispy_viewer(
         _set_line_geometry(links, line_positions)
         relation_positions = _relationship_geometry(points) if filters["relations"] else []
         virtual_positions = _relationship_geometry(points, virtual_only=True) if filters["relations"] else []
-        architecture_dependency_positions, architecture_handler_positions = (
+        (
+            architecture_dependency_positions,
+            architecture_handler_positions,
+            controlproxy_route_positions,
+        ) = (
             _architecture_relationship_geometry(declaration_positions, points)
-            if filters["relations"] else ([], [])
+            if filters["relations"] else ([], [], [])
         )
         relations.visible = filters["relations"]
         virtual_links.visible = filters["relations"]
         architecture_dependencies.visible = filters["relations"]
         architecture_handler_routes.visible = filters["relations"]
+        controlproxy_integration_routes.visible = filters["relations"]
         process_points = project_cell_snapshots(process_latest.values(), latest_only=False)
         satellite_links, satellite_positions = _process_satellite_geometry(process_points, clusters)
         _set_line_geometry(
@@ -1367,6 +1409,11 @@ def run_vispy_viewer(
         )
         _set_line_geometry(architecture_dependencies, dependency_array)
         _set_line_geometry(architecture_handler_routes, handler_array)
+        controlproxy_array = (
+            np.asarray(controlproxy_route_positions, dtype=np.float32)
+            if controlproxy_route_positions else np.empty((0, 2), dtype=np.float32)
+        )
+        _set_line_geometry(controlproxy_integration_routes, controlproxy_array)
 
         zone_counts: dict[str, int] = {}
         for cluster in clusters:
