@@ -633,6 +633,18 @@ def run_vispy_viewer(
     particles = scene.visuals.Markers(parent=view.scene, symbol="disc")
     incidence_markers = scene.visuals.Markers(parent=view.scene, symbol="ring")
     transport_pulses = scene.visuals.Markers(parent=view.scene, symbol="ring")
+    # Dedicated 3-D communication layer: curved beams and travelling light
+    # particles have real Z coordinates and become visible in orbit mode.
+    transport_3d_glow = scene.visuals.Line(
+        pos=np.zeros((2, 3), dtype=np.float32), connect="segments",
+        color=(0.12, 0.72, 1.0, 0.18), width=10.0, parent=view.scene,
+    )
+    transport_3d_beams = scene.visuals.Line(
+        pos=np.zeros((2, 3), dtype=np.float32), connect="segments",
+        color=(0.28, 0.78, 1.0, 0.82), width=2.6, parent=view.scene,
+    )
+    transport_3d_particle_glow = scene.visuals.Markers(parent=view.scene, symbol="disc")
+    transport_3d_particles = scene.visuals.Markers(parent=view.scene, symbol="disc")
     cluster_labels: dict[str, Any] = {}
     zone_labels: dict[str, Any] = {}
     transport_endpoint_labels: dict[str, Any] = {}
@@ -719,6 +731,7 @@ def run_vispy_viewer(
         declaration_outer_halos, declaration_inner_halos,
         instantiated_rings, working_rings, particle_halos,
         particles, incidence_markers, transport_pulses, timeline_knob,
+        transport_3d_particle_glow, transport_3d_particles,
         process_satellite_markers,
         declaration_instantiated_rings, declaration_working_rings,
     ):
@@ -1514,6 +1527,16 @@ def run_vispy_viewer(
         )
         event_times = {item.timestamp_ns: _journal_datetime(item.observed_at) for item in recent_events}
         particle_positions: list[tuple[float, float]] = []
+        particle_3d_positions: list[tuple[float, float, float]] = []
+        particle_3d_sizes: list[float] = []
+        particle_3d_colors: list[tuple[float, float, float, float]] = []
+        beam_3d_segments: list[tuple[float, float, float]] = []
+        def _beam_height(x1: float, y1: float, x2: float, y2: float) -> float:
+            # Stable, endpoint-derived depth separates crossings without
+            # altering the authoritative 2-D cellular layout.
+            token = f"{x1:.3f}:{y1:.3f}:{x2:.3f}:{y2:.3f}"
+            value = sum((index + 1) * ord(char) for index, char in enumerate(token))
+            return 0.65 + (value % 125) / 100.0
         particle_sizes: list[float] = []
         particle_colors: list[tuple[float, float, float, float]] = []
         duration_seconds = 1.0
@@ -1525,7 +1548,13 @@ def run_vispy_viewer(
             if elapsed < 0 or elapsed > duration_seconds:
                 continue
             progress = elapsed / duration_seconds
-            particle_positions.append((x1 + (x2 - x1) * progress, y1 + (y2 - y1) * progress))
+            px = x1 + (x2 - x1) * progress
+            py = y1 + (y2 - y1) * progress
+            particle_positions.append((px, py))
+            height = _beam_height(x1, y1, x2, y2)
+            particle_3d_positions.append((px, py, height * math.sin(math.pi * progress)))
+            particle_3d_sizes.append(10.0)
+            particle_3d_colors.append((0.34, 0.88, 1.0, max(0.18, 1.0 - progress)))
             particle_sizes.append(7.0)
             particle_colors.append((0.25, 0.85, 1.0, max(0.15, 1.0 - progress)))
 
@@ -1552,13 +1581,49 @@ def run_vispy_viewer(
             if elapsed < 0 or elapsed > 1.5:
                 continue
             progress = elapsed / 1.5
-            particle_positions.append((
-                source[0] + (destination[0] - source[0]) * progress,
-                source[1] + (destination[1] - source[1]) * progress,
-            ))
+            gx = source[0] + (destination[0] - source[0]) * progress
+            gy = source[1] + (destination[1] - source[1]) * progress
+            particle_positions.append((gx, gy))
+            git_height = _beam_height(*source, *destination) * 1.25
+            particle_3d_positions.append((gx, gy, git_height * math.sin(math.pi * progress)))
+            particle_3d_sizes.append(12.0)
+            particle_3d_colors.append((1.0, 0.48, 0.16, max(0.22, 1.0 - progress)))
             particle_sizes.append(9.0)
             particle_colors.append((1.0, 0.42, 0.10, max(0.25, 1.0 - progress)))
 
+        # Curved 3-D beams are a separate render layer, so the 2-D map and
+        # its existing playback controls retain their exact geometry.
+        for x1, y1, x2, y2, timestamp_ns in paths:
+            height = _beam_height(x1, y1, x2, y2)
+            previous = (x1, y1, 0.0)
+            for step in range(1, 17):
+                t = step / 16.0
+                current = (
+                    x1 + (x2 - x1) * t,
+                    y1 + (y2 - y1) * t,
+                    height * math.sin(math.pi * t),
+                )
+                beam_3d_segments.extend((previous, current))
+                previous = current
+        _set_line_geometry(transport_3d_glow, beam_3d_segments)
+        _set_line_geometry(transport_3d_beams, beam_3d_segments)
+        _set_marker_geometry(
+            transport_3d_particle_glow, particle_3d_positions,
+            face_color=(0.20, 0.78, 1.0, 0.22) if particle_3d_positions else (0, 0, 0, 0),
+            edge_color=(0, 0, 0, 0),
+            size=np.asarray(particle_3d_sizes, dtype=np.float32) * 3.0 if particle_3d_sizes else 1.0,
+        )
+        _set_marker_geometry(
+            transport_3d_particles, particle_3d_positions,
+            face_color=np.asarray(particle_3d_colors, dtype=np.float32) if particle_3d_colors else (0, 0, 0, 0),
+            edge_color=(0, 0, 0, 0),
+            size=particle_3d_sizes if particle_3d_sizes else 1.0,
+        )
+        _set_line_geometry(transport_3d_glow, beam_3d_segments)
+        _set_line_geometry(transport_3d_beams, beam_3d_segments)
+        for _visual in (transport_3d_glow, transport_3d_beams,
+                        transport_3d_particle_glow, transport_3d_particles):
+            _visual.visible = camera_mode["value"] == "3d"
         pos = np.asarray(particle_positions, dtype=np.float32) if particle_positions else np.empty((0, 2), dtype=np.float32)
         cols = np.asarray(particle_colors, dtype=np.float32) if particle_colors else np.empty((0, 4), dtype=np.float32)
         sizes = np.asarray(particle_sizes, dtype=np.float32) if particle_sizes else np.empty((0,), dtype=np.float32)
