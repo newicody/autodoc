@@ -933,9 +933,29 @@ def run_vispy_viewer(
         radii = np.asarray([entry[3] for entry in entries], dtype=np.float32)[:, None, None]
         base = np.asarray([entry[4] for entry in entries], dtype=np.float32)
         vertices = (centers + radii * _sphere_unit[None, :, :]).reshape(-1, 3)
+        # Bake a directional light response into vertex colours as well as
+        # retaining the GPU Phong filter. This keeps the sphere visibly rounded
+        # in the default orthographic map camera, where perspective alone cannot
+        # communicate depth.
+        light = np.asarray((-0.42, 0.58, 0.70), dtype=np.float32)
+        light /= max(float(np.linalg.norm(light)), 1e-8)
+        normals = _sphere_unit
+        diffuse = np.clip(normals @ light, 0.0, 1.0)
+        view_dir = np.asarray((0.0, 0.0, 1.0), dtype=np.float32)
+        half_vector = light + view_dir
+        half_vector /= max(float(np.linalg.norm(half_vector)), 1e-8)
+        specular = np.power(np.clip(normals @ half_vector, 0.0, 1.0), 34.0)
         tint = np.clip(0.58 + 0.42 * base[:, :3], 0.0, 1.0)
+        illumination = (
+            0.22 + 0.66 * diffuse[None, :, None]
+            + 0.58 * specular[None, :, None]
+        )
+        lit_rgb = np.clip(tint[:, None, :] * illumination, 0.0, 1.0)
+        lit_rgb += (1.0 - diffuse[None, :, None]) * np.asarray(
+            (0.012, 0.020, 0.034), dtype=np.float32
+        )[None, None, :]
         colors = np.concatenate((
-            np.broadcast_to(tint[:, None, :], (len(entries), _sphere_vertex_count, 3)),
+            lit_rgb,
             np.broadcast_to(base[:, None, 3:4], (len(entries), _sphere_vertex_count, 1)),
         ), axis=2).reshape(-1, 4)
         offsets = (np.arange(len(entries), dtype=np.uint32) * _sphere_vertex_count)[:, None, None]
@@ -1056,7 +1076,7 @@ def run_vispy_viewer(
                 edge_color=(0, 0, 0, 0), size=27.0,
             )
             _set_sphere_mesh(declaration_sphere_mesh, [
-                (x, y, -0.02, 0.22, (0.42, 0.52, 0.64, 0.98))
+                (x, y, -0.02, 0.255, (0.42, 0.52, 0.64, 0.98))
                 for x, y in declared_positions
             ])
             _declaration_mesh_uploaded = True
@@ -1218,7 +1238,7 @@ def run_vispy_viewer(
             edge_color=(0, 0, 0, 0), size=23.0 if points else 1.0,
         )
         _set_sphere_mesh(sphere_mesh, [
-            (point.x, point.y, 0.0, 0.18, _family_color(point))
+            (point.x, point.y, 0.0, 0.235, _family_color(point))
             for point in points
         ])
         _set_marker_geometry(
