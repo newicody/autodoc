@@ -232,6 +232,9 @@ def _architecture_relationship_geometry(
     EventBus traffic is rendered independently from the transport journal.
     """
     positions = dict(declaration_positions)
+    # Alias the Scheduler's runtime endpoint to its canonical architecture node.
+    if "scheduler:main" not in positions and "component:scheduler" in positions:
+        positions["scheduler:main"] = positions["component:scheduler"]
     scheduler_points = [
         (point.x, point.y) for point in points
         if point.component_id == "scheduler:main"
@@ -450,7 +453,7 @@ def run_vispy_viewer(
         transport_offset = transport_read.next_offset
         if not transport_read.events:
             break
-    timeline_state: dict[str, Any] = {"live": True, "playing": False, "cursor": None, "dragging": False, "speed": 1.0}
+    timeline_state: dict[str, Any] = {"live": True, "playing": False, "cursor": None, "dragging": False, "speed": 1.0, "playback_stop": None}
     filters: dict[str, bool] = {
         "groups": True, "cell_messages": True, "other_events": True,
         "git": True, "metrics": True, "relations": True, "isolate": False,
@@ -550,6 +553,17 @@ def run_vispy_viewer(
         anchor_x="right",
         anchor_y="bottom",
         parent=view.scene,
+    )
+    history_title = scene.visuals.Text(
+        "HISTORIQUE DES MESSAGES  /  sélectionner pour rejouer",
+        pos=(0.0, 0.0), color=(0.52, 0.86, 1.0, 1.0),
+        font_size=9, bold=True, anchor_x="left", anchor_y="top", parent=view.scene,
+    )
+    history_row_visuals: list[Any] = []
+    history_panel_geometry: dict[str, Any] = {"left": 0.0, "right": 0.0, "rows": []}
+    hover_tooltip = scene.visuals.Text(
+        "", pos=(0.0, 0.0), color=(0.96, 0.98, 1.0, 1.0),
+        font_size=9, bold=True, anchor_x="left", anchor_y="bottom", parent=view.scene,
     )
     selection: dict[str, Any] = {"cluster_key": None, "cluster_keys": set(), "declaration_ref": None}
     camera_fitted = False
@@ -1072,8 +1086,8 @@ def run_vispy_viewer(
             size=31.0, edge_width=2.5,
         )
         declaration_sphere_mesh.visible = filters["groups"]
-        declaration_outer_halos.visible = filters["groups"]
-        declaration_inner_halos.visible = filters["groups"]
+        declaration_outer_halos.visible = False
+        declaration_inner_halos.visible = False
         declaration_instantiated_rings.visible = filters["groups"]
         declaration_working_rings.visible = filters["groups"]
         declaration_title.visible = filters["groups"]
@@ -1119,8 +1133,8 @@ def run_vispy_viewer(
         )
         markers.visible = False
         sphere_mesh.visible = filters["groups"]
-        sphere_outer_halos.visible = filters["groups"]
-        sphere_inner_halos.visible = filters["groups"]
+        sphere_outer_halos.visible = False
+        sphere_inner_halos.visible = False
         cluster_rings.visible = filters["groups"]
         zone_frames.visible = filters["groups"]
         process_satellite_markers.visible = filters["groups"]
@@ -1586,7 +1600,7 @@ def run_vispy_viewer(
             margin = 1.15
             x_min, x_max = min(xs) - margin, max(xs) + margin
             y_min, y_max = min(ys) - margin, max(ys) + margin
-            view.camera.set_range(x=(x_min, x_max), y=(y_min, y_max))
+            view.camera.set_range(x=(x_min, x_max + 10.0), y=(y_min, y_max))
             camera_fitted = True
         else:
             rect = view.camera.rect
@@ -1617,8 +1631,8 @@ def run_vispy_viewer(
                 f"TEMPS / {mode} · {cursor_time.astimezone().strftime('%Y-%m-%d %H:%M:%S')}"
             )
             timeline_label.pos = (left_x, timeline_y + 0.20)
-            playback_y = y_min + 0.10
-            filter_y = y_min + 0.34
+            playback_y = y_min + 1.30
+            filter_y = y_min + 0.86
             for index, (control, visual) in enumerate(zip(playback_controls, playback_visuals)):
                 visual.pos = (left_x + (right_x - left_x) * (index + 0.5) / len(playback_controls), playback_y)
                 if control["action"] == "toggle":
@@ -1641,7 +1655,36 @@ def run_vispy_viewer(
         # even when the spatial layout expands as new component groups appear.
         status.pos = (x_min + 0.18, y_max - 0.16)
         detail.pos = (x_min + 0.18, y_max - 0.48)
-        selected_detail.pos = (x_max - 0.18, y_min + 0.18)
+        selected_detail.pos = (x_max - 10.0, y_min + 0.18)
+        panel_left = x_max - 9.35
+        panel_top = y_max - 0.65
+        history_title.pos = (panel_left, panel_top)
+        history_title.visible = True
+        recent_history = sorted(
+            (item for item in _events_at_cursor() if item.observation_kind != "git_exchange"),
+            key=lambda item: item.timestamp_ns,
+            reverse=True,
+        )[:14]
+        while len(history_row_visuals) < len(recent_history):
+            history_row_visuals.append(scene.visuals.Text(
+                "", pos=(0.0, 0.0), color=(0.72, 0.84, 0.92, 0.95),
+                font_size=8, anchor_x="left", anchor_y="top", parent=view.scene,
+            ))
+        row_hits = []
+        for index, item in enumerate(recent_history):
+            row_y = panel_top - 0.48 - index * 0.40
+            event_clock = _journal_datetime(item.observed_at)
+            clock_label = event_clock.astimezone().strftime("%H:%M:%S") if event_clock else "--:--:--"
+            destination = "diffusion" if item.destination in {"*", "all", "broadcast"} else item.destination
+            visual = history_row_visuals[index]
+            visual.text = f"{clock_label}  {item.event_type[:13]}  {item.source[-18:]} → {destination[-18:]}"
+            visual.pos = (panel_left, row_y)
+            visual.color = (0.46, 0.90, 1.0, 1.0) if index == 0 else (0.72, 0.84, 0.92, 0.92)
+            visual.visible = True
+            row_hits.append((row_y, item))
+        for visual in history_row_visuals[len(recent_history):]:
+            visual.visible = False
+        history_panel_geometry.update(left=panel_left, right=x_max - 0.25, rows=row_hits)
         canvas.update()
 
     def poll_tail(event: object | None = None) -> None:
@@ -1680,10 +1723,13 @@ def run_vispy_viewer(
         if timeline_state["playing"] and not timeline_state["live"]:
             if bounds is not None:
                 cursor = timeline_state["cursor"] or bounds[0]
-                cursor = min(bounds[1], cursor + timedelta(seconds=1.0 / 30.0 * timeline_state["speed"]))
+                stop_at = timeline_state.get("playback_stop")
+                playback_limit = stop_at if stop_at is not None else bounds[1]
+                cursor = min(playback_limit, cursor + timedelta(seconds=1.0 / 30.0 * timeline_state["speed"]))
                 timeline_state["cursor"] = cursor
-                if cursor >= bounds[1]:
+                if cursor >= playback_limit:
                     timeline_state["playing"] = False
+                    timeline_state["playback_stop"] = None
                 _rebuild_at_cursor()
                 redraw()
         points = current_points()
@@ -1758,7 +1804,7 @@ def run_vispy_viewer(
             return 0.65 + (value % 125) / 100.0
         particle_sizes: list[float] = []
         particle_colors: list[tuple[float, float, float, float]] = []
-        duration_seconds = 1.0
+        duration_seconds = 2.4
         for x1, y1, x2, y2, timestamp_ns in paths:
             event_time = event_times.get(timestamp_ns)
             if event_time is None:
@@ -1766,16 +1812,20 @@ def run_vispy_viewer(
             elapsed = (cursor_time - event_time).total_seconds()
             if elapsed < 0 or elapsed > duration_seconds:
                 continue
-            progress = elapsed / duration_seconds
-            px = x1 + (x2 - x1) * progress
-            py = y1 + (y2 - y1) * progress
-            particle_positions.append((px, py))
+            phase = min(3.0, max(0.0, elapsed / duration_seconds * 3.0))
             height = _beam_height(x1, y1, x2, y2)
-            particle_3d_positions.append((px, py, height * math.sin(math.pi * progress)))
-            particle_3d_sizes.append(10.0)
-            particle_3d_colors.append((0.34, 0.88, 1.0, max(0.18, 1.0 - progress)))
-            particle_sizes.append(7.0)
-            particle_colors.append((0.25, 0.85, 1.0, max(0.15, 1.0 - progress)))
+            for packet in range(4):
+                progress = phase - packet * 0.22
+                if not 0.0 <= progress <= 1.0:
+                    continue
+                px = x1 + (x2 - x1) * progress
+                py = y1 + (y2 - y1) * progress
+                particle_positions.append((px, py))
+                particle_3d_positions.append((px, py, height * math.sin(math.pi * progress)))
+                particle_3d_sizes.append(12.0 if packet == 0 else 8.0)
+                particle_3d_colors.append((0.46, 0.94, 1.0, 1.0 if packet == 0 else 0.62))
+                particle_sizes.append(9.0 if packet == 0 else 6.0)
+                particle_colors.append((0.48, 0.94, 1.0, 1.0 if packet == 0 else 0.62))
 
         git_component_positions = _transport_component_positions(recent_events, points)
         issue_positions, _, _, issue_states = _git_exchange_geometry(
@@ -1828,7 +1878,7 @@ def run_vispy_viewer(
         _set_3d_line_geometry(transport_3d_beams, beam_3d_segments)
         _set_marker_geometry(
             transport_3d_particle_glow, particle_3d_positions,
-            face_color=(0.20, 0.78, 1.0, 0.22) if particle_3d_positions else (0, 0, 0, 0),
+            face_color=(0.20, 0.86, 1.0, 0.34) if particle_3d_positions else (0, 0, 0, 0),
             edge_color=(0, 0, 0, 0),
             size=np.asarray(particle_3d_sizes, dtype=np.float32) * 3.0 if particle_3d_sizes else 1.0,
         )
@@ -1924,6 +1974,7 @@ def run_vispy_viewer(
         fraction = min(1.0, max(0.0, (click_x - left_x) / max(0.001, right_x - left_x)))
         timeline_state["live"] = False
         timeline_state["playing"] = False
+        timeline_state["playback_stop"] = None
         timeline_state["cursor"] = bounds[0] + (bounds[1] - bounds[0]) * fraction
         _rebuild_at_cursor()
         redraw()
@@ -1933,6 +1984,7 @@ def run_vispy_viewer(
         if bounds is None:
             return
         cursor = timeline_state["cursor"] or bounds[1]
+        timeline_state["playback_stop"] = None
         if action == "start":
             timeline_state.update(live=False, playing=False, cursor=bounds[0])
         elif action == "back":
@@ -1972,7 +2024,7 @@ def run_vispy_viewer(
                 timeline_state["dragging"] = True
                 _seek_to_x(click_x)
                 return
-            playback_y = y_min + 0.10
+            playback_y = y_min + 1.30
             if abs(click_y - playback_y) <= 0.30 and left_x <= click_x <= right_x:
                 index = min(
                     len(playback_controls) - 1,
@@ -1981,7 +2033,7 @@ def run_vispy_viewer(
                 event.handled = True
                 _playback_action(playback_controls[index]["action"])
                 return
-            filter_y = y_min + 0.34
+            filter_y = y_min + 0.86
             if abs(click_y - filter_y) <= 0.30:
                 index = min(
                     len(filter_controls) - 1,
@@ -1995,6 +2047,20 @@ def run_vispy_viewer(
                     selection["declaration_ref"] = None
                     filters["isolate"] = False
                 redraw()
+                event.handled = True
+                return
+        for row_y, message in history_panel_geometry.get("rows", ()):
+            if (history_panel_geometry["left"] <= click_x <= history_panel_geometry["right"]
+                    and abs(click_y - row_y) <= 0.22):
+                bounds = _time_bounds()
+                message_time = _journal_datetime(message.observed_at)
+                if bounds is not None and message_time is not None:
+                    timeline_state.update(
+                        live=False, playing=True, cursor=message_time,
+                        playback_stop=message_time + timedelta(seconds=2.4),
+                    )
+                    _rebuild_at_cursor()
+                    redraw()
                 event.handled = True
                 return
         # Architecture declarations occupy their own fixed node field.
@@ -2051,15 +2117,54 @@ def run_vispy_viewer(
         redraw()
 
     def on_mouse_move(event: Any) -> None:
-        if not timeline_state["dragging"]:
+        if timeline_state["dragging"]:
+            event.handled = True
+            try:
+                scene_position = view.scene.transform.imap(event.pos)
+                click_x = float(scene_position[0])
+            except Exception:
+                return
+            _seek_to_x(click_x)
             return
-        event.handled = True
         try:
             scene_position = view.scene.transform.imap(event.pos)
-            click_x = float(scene_position[0])
+            hover_x, hover_y = float(scene_position[0]), float(scene_position[1])
         except Exception:
             return
-        _seek_to_x(click_x)
+        tooltip = ""
+        points = current_points()
+        nearest_point = min(points, key=lambda p: (p.x-hover_x)**2 + (p.y-hover_y)**2, default=None)
+        if nearest_point is not None and math.hypot(nearest_point.x-hover_x, nearest_point.y-hover_y) <= 0.34:
+            tooltip = _cell_description(nearest_point)
+        if not tooltip and filters["groups"]:
+            nearest_node = min(
+                declaration_records,
+                key=lambda item: (declaration_positions[item["ref"]][0]-hover_x)**2 + (declaration_positions[item["ref"]][1]-hover_y)**2,
+                default=None,
+            )
+            if nearest_node is not None:
+                nx, ny = declaration_positions[nearest_node["ref"]]
+                if math.hypot(nx-hover_x, ny-hover_y) <= 0.34:
+                    tooltip = f"{nearest_node['name']} · {nearest_node['role']} · {nearest_node['kind']} · {nearest_node['ref']}"
+        if not tooltip:
+            events = _events_at_cursor()[-300:]
+            positions = _transport_component_positions(tuple(events), points)
+            best_distance = 0.20
+            for message in reversed(events):
+                source = positions.get(message.source)
+                destination = positions.get(message.destination)
+                if source is None or destination is None:
+                    continue
+                dx, dy = destination[0]-source[0], destination[1]-source[1]
+                length_sq = dx*dx + dy*dy
+                t = 0.0 if length_sq <= 1e-12 else max(0.0, min(1.0, ((hover_x-source[0])*dx + (hover_y-source[1])*dy)/length_sq))
+                distance = math.hypot(hover_x-(source[0]+t*dx), hover_y-(source[1]+t*dy))
+                if distance < best_distance:
+                    best_distance = distance
+                    tooltip = f"{message.event_type} · {message.source} → {message.destination} · {message.observed_at} · corrélation {message.correlation_id or 'non renseignée'}"
+        hover_tooltip.text = tooltip
+        hover_tooltip.visible = bool(tooltip)
+        hover_tooltip.pos = (hover_x + 0.22, hover_y + 0.30)
 
     def on_mouse_release(event: Any) -> None:
         if timeline_state["dragging"]:
