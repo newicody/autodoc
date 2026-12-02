@@ -936,7 +936,7 @@ def run_vispy_viewer(
             bounds = _time_bounds()
             if bounds is not None:
                 cursor = timeline_state["cursor"] or bounds[0]
-                cursor = min(bounds[1], cursor + timedelta(seconds=0.5))
+                cursor = min(bounds[1], cursor + timedelta(seconds=1.0 / 30.0))
                 timeline_state["cursor"] = cursor
                 if cursor >= bounds[1]:
                     timeline_state["playing"] = False
