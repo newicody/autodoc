@@ -1213,6 +1213,26 @@ def run_vispy_viewer(
                 activity_counts[observed.source] += 1
                 if observed.destination not in {"*", "all", "broadcast"}:
                     activity_counts[observed.destination] += 1
+        # The amber ring follows explicit active lifecycle states and recent
+        # real EventBus participation; it is not inferred from CPU/RAM metrics.
+        working_points = tuple(
+            point for point in points
+            if point.lifecycle_state in {"running", "active", "busy", "executing"}
+            or activity_counts.get(point.component_id, 0) > 0
+        )
+        working_positions = np.asarray(
+            [(point.x, point.y) for point in working_points], dtype=np.float32
+        ) if working_points else np.empty((0, 2), dtype=np.float32)
+        work_pulse = 0.5 + 0.5 * math.sin(
+            (time.time() if timeline_state["live"] else cursor_time.timestamp()) * 4.0
+        )
+        _set_marker_geometry(
+            working_rings, working_positions,
+            face_color=(0, 0, 0, 0),
+            edge_color=(1.0, 0.58 + 0.22 * work_pulse, 0.16, 0.72 + 0.28 * work_pulse)
+            if working_points else (0, 0, 0, 0),
+            size=14.0 + 2.0 * work_pulse, edge_width=2.0,
+        )
         agitation_phase = (
             time.time() if timeline_state["live"]
             else (timeline_state["cursor"].timestamp() if timeline_state["cursor"] is not None else 0.0)
