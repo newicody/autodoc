@@ -841,6 +841,15 @@ def run_vispy_viewer(
         # Instantiation is evidenced by a real published CellState. A mere
         # EventBus endpoint is participation evidence, not registry membership.
         observed_refs = {point.component_id for point in points if point.component_id}
+        # Git-exchange context_collection_completed carries refs collected from
+        # Scheduler.registry.all(); this is explicit runtime membership evidence,
+        # unlike an arbitrary transport endpoint or a static handler declaration.
+        for event in _events_at_cursor():
+            if (
+                event.observation_kind == "git_exchange"
+                and event.stage == "context_collection_completed"
+            ):
+                observed_refs.update(event.component_refs)
         instantiated_refs = {
             item["ref"] for item in declaration_records
             if item["ref"] in observed_refs
@@ -859,7 +868,8 @@ def run_vispy_viewer(
                 for point in points
             )
             or any(
-                item["ref"] in {event.source, event.destination, *event.component_refs}
+                event.observation_kind != "git_exchange"
+                and item["ref"] in {event.source, event.destination, *event.component_refs}
                 and (_journal_datetime(event.observed_at) is not None)
                 and 0.0 <= (declaration_clock - _journal_datetime(event.observed_at)).total_seconds() <= 3.0
                 for event in _events_at_cursor()[-1000:]
