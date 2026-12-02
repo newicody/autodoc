@@ -114,7 +114,7 @@ def cluster_cell_points(
         center_x = math.cos(angle) * distance
         center_y = math.sin(angle) * distance
         members = sorted(buckets[component_id], key=lambda item: item.cell_id)
-        radius = min(0.92, max(0.20, 0.105 * math.sqrt(len(members))))
+        radius = min(0.92, max(0.20, 0.105 * len(members) ** 0.35))
         positioned: list[CellRenderPoint] = []
         for point in members:
             cell_angle, cell_radius = _unit_hash(point.cell_id)
