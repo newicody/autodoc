@@ -55,8 +55,17 @@ Les instantanés processus ne rejoignent jamais la population principale. Lorsqu
 
 Les points issus des extrémités réelles des transports sont visibles même lorsqu'aucun CellState n'a encore été publié par leur propriétaire. Ils restent identifiés comme participants observés, distincts des groupes de cellules. Les préfixes typés distinguent notamment les handlers, les composants, le Scheduler et les participants externes ; une extrémité observée n'est jamais présentée comme un composant enregistré.
 
-La barre de lecture VisPy expose le début, le recul d'une seconde, lecture/pause, avance d'une seconde, fin, vitesse (0,25× à 4×) et retour au direct. Le curseur est déplaçable à la souris ; les événements souris consommés par les contrôles sont marqués comme traités afin de ne pas déclencher le déplacement de la caméra.
+La barre de lecture VisPy expose le début, le recul de cinq secondes, lecture/pause, avance de cinq secondes, fin, vitesse (0,25× à 4×) et retour au direct. Les flèches du clavier conservent le pas d'une seconde ; Home/End et Espace restent disponibles. Le curseur est déplaçable à la souris ; les clics sur la timeline et les commandes sont consommés avant toute propagation à la caméra. Les commandes ne répondent que dans leur zone horizontale réelle, ce qui évite qu'un clic voisin déclenche le premier ou le dernier bouton.
 
 Les filtres indépendants portent sur les groupes de cellules, les messages CELL_MESSAGE, les autres événements EventBus, les échanges Git, les relations et le panneau de métriques/diagnostic. Le filtre d'isolement limite la carte au groupe sélectionné ; Maj-clic permet de sélectionner plusieurs groupes avant d'activer l'isolement. Les filtres sont purement visuels et ne modifient ni les journaux ni le Scheduler.
 
 Le catalogue immuable des dix handlers du cycle de recherche groupé (SchedulerHandlerCatalog) est une déclaration distincte du Registry des ComponentProxy et des handlers du Dispatcher. La vue ne doit pas les confondre : pour afficher les dix déclarations et leur cycle d'exécution, le catalogue et ses notices de cycle de vie doivent être raccordés explicitement à la projection Cell Lens depuis leur composition réelle. Les seuls endpoints de transport ne prouvent pas qu'un handler est actuellement instancié ou en cours d'exécution.
+
+
+## Rendu métallique et lecture des états
+
+Les cellules observées sont rendues par couches de marqueurs : liseré sombre, surface teintée par la famille du composant et reflet spéculaire. Ce rendu sphérique est une simulation lumineuse en espace écran qui conserve la projection 2D et la caméra existantes ; il ne prétend pas être une scène 3D physique. Un premier anneau bleu indique qu'un état de cellule a été instancié et publié. Un anneau ambre supplémentaire indique un état dont le cycle de vie est explicitement actif (running/active/busy/executing). Une simple association à une tâche ne suffit pas à déclarer le composant en travail.
+
+Les liaisons de transport reçoivent un halo large et diffus sous leur trait central, pour donner un aspect de tube lumineux. Les particules de communication sont renforcées par un halo cyan diffus autour de leur cœur lumineux. Leur trajectoire et leur durée restent calculées depuis les horodatages des messages réels ; aucun flux n'est synthétisé.
+
+Ce rendu ne crée pas encore les composants absents des journaux CellState. Leur affichage inactif doit provenir des déclarations et catalogues réels de l'architecture, puis être raccordé à la projection comme état « déclaré » distinct de « instancié » et « en travail ». Le catalogue des dix handlers doit notamment être fourni par son bootstrap existant, sans créer de catalogue parallèle ni les présenter comme actifs.
