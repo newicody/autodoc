@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import math
+
 from visualization.cell_lens_layout import cluster_cell_points
 from visualization.cell_lens_projection import CellRenderPoint
 
@@ -45,8 +47,8 @@ def test_unbound_process_cells_share_the_process_collector_zone() -> None:
 
     assert len(positioned) == 3
     assert len(clusters) == 1
-    assert clusters[0].zone_id == "component:linux-process-collector:bareaux"
-    assert clusters[0].zone_label == "Collecteur de processus Linux"
+    assert clusters[0].zone_id == "process"
+    assert clusters[0].zone_label == "Processus observés"
     assert clusters[0].cell_count == 3
     assert {point.cell_id for point in clusters[0].points} == {"p1", "p2", "p3"}
     assert all(point.x != 0.0 or point.y != 0.0 for point in positioned)
@@ -112,8 +114,8 @@ def test_component_identity_defines_zone_not_architectural_metadata() -> None:
 
     assert len(clusters) == 1
     assert clusters[0].label == "Index vectoriel"
-    assert clusters[0].zone_id == "component:vector-index"
-    assert clusters[0].zone_label == "Index vectoriel"
+    assert clusters[0].zone_id == "service"
+    assert clusters[0].zone_label == "Service"
 
 
 def test_component_without_display_name_still_has_its_own_zone() -> None:
@@ -126,8 +128,8 @@ def test_component_without_display_name_still_has_its_own_zone() -> None:
 
     _, clusters = cluster_cell_points((point,))
 
-    assert clusters[0].zone_id == "component:unknown-service"
-    assert clusters[0].zone_label == "Unknown service"
+    assert clusters[0].zone_id == "service"
+    assert clusters[0].zone_label == "Service"
 
 
 def test_component_zone_and_cell_positions_are_stable_when_other_components_arrive() -> None:
@@ -148,8 +150,8 @@ def test_component_zone_and_cell_positions_are_stable_when_other_components_arri
 
     first_points, first_clusters = cluster_cell_points((original,))
     second_points, second_clusters = cluster_cell_points((original, other))
-    first = next(item for item in first_clusters if item.zone_id == "component:scheduler")
-    second = next(item for item in second_clusters if item.zone_id == "component:scheduler")
+    first = next(item for item in first_clusters if item.zone_id == "scheduler")
+    second = next(item for item in second_clusters if item.zone_id == "scheduler")
 
     assert (first.center_x, first.center_y) == (second.center_x, second.center_y)
     assert (first_points[0].x, first_points[0].y) == (
@@ -179,3 +181,41 @@ def test_component_role_and_description_are_retained() -> None:
     assert clusters[0].label == "Worker"
     assert clusters[0].role == "specialist"
     assert clusters[0].description == "Executes domain tasks"
+
+
+
+def test_components_of_same_family_share_a_functional_zone() -> None:
+    scheduler = _point(
+        "scheduler-cell",
+        component_id="component:scheduler",
+        source_class="scheduler",
+        activity_type="scheduler",
+    )
+    dispatcher = _point(
+        "dispatcher-cell",
+        component_id="component:dispatcher",
+        source_class="scheduler-component",
+        activity_type="scheduler_component",
+    )
+    hardware = _point(
+        "hardware-cell",
+        component_id="component:hardware",
+        source_class="hardware",
+        activity_type="hardware.cpu",
+    )
+
+    _, clusters = cluster_cell_points((scheduler, dispatcher, hardware))
+
+    scheduler_cluster = next(item for item in clusters if item.component_id == "component:scheduler")
+    dispatcher_cluster = next(item for item in clusters if item.component_id == "component:dispatcher")
+    hardware_cluster = next(item for item in clusters if item.component_id == "component:hardware")
+    assert scheduler_cluster.zone_id == dispatcher_cluster.zone_id == "scheduler"
+    assert scheduler_cluster.zone_label == "Kernel & Scheduler"
+    assert hardware_cluster.zone_id == "hardware"
+    assert math.hypot(
+        scheduler_cluster.center_x - dispatcher_cluster.center_x,
+        scheduler_cluster.center_y - dispatcher_cluster.center_y,
+    ) < math.hypot(
+        scheduler_cluster.center_x - hardware_cluster.center_x,
+        scheduler_cluster.center_y - hardware_cluster.center_y,
+    )
