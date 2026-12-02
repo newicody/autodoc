@@ -86,9 +86,9 @@ _FAMILY_SECTORS = {
     "hardware": 0.0,
     "process": math.pi / 4,
     "openvino": math.pi / 2,
-    "inference": math.pi / 2 + 0.35,
+    "inference": 3 * math.pi / 4,
     "qdrant": math.pi,
-    "persistence": -math.pi,
+    "persistence": -3 * math.pi / 4,
 }
 
 
