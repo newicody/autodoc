@@ -1854,7 +1854,7 @@ def run_vispy_viewer(
             elapsed = (cursor_time - event_time).total_seconds()
             if elapsed < 0 or elapsed > duration_seconds:
                 continue
-            phase = min(3.0, max(0.0, elapsed / duration_seconds * 3.0))
+            phase = min(1.66, max(0.0, elapsed / duration_seconds * 1.66))
             height = _beam_height(x1, y1, x2, y2)
             for packet in range(4):
                 progress = phase - packet * 0.22
