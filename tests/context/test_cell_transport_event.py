@@ -29,6 +29,7 @@ def test_transport_event_round_trip_keeps_only_handle_metadata() -> None:
         issue_number=60,
         cycle_ordinal=1,
         artifact_ref="git-artifact:newicody/projects:issue:60:cycle:1",
+        issue_title="Improve Cell Lens GitHub issue context",
         component_refs=("component:scheduler", "component:openvino-runtime"),
         data_handle_ids=("block-1",),
         data_handle_count=1,
@@ -43,6 +44,7 @@ def test_transport_event_round_trip_keeps_only_handle_metadata() -> None:
     assert restored.stage == "server_response_published"
     assert restored.issue_number == 60
     assert restored.cycle_ordinal == 1
+    assert restored.issue_title == "Improve Cell Lens GitHub issue context"
     assert restored.repository == "newicody/projects"
     assert restored.component_refs == ("component:scheduler", "component:openvino-runtime")
     assert "payload" not in restored.to_json_dict()
@@ -144,6 +146,7 @@ def test_live_bridge_preserves_git_exchange_stage_and_issue_metadata(tmp_path: P
                 "issue_number": 60,
                 "cycle_ordinal": 1,
                 "artifact_ref": "artifact:60:1",
+                "issue_title": "Cell Lens issue title",
                 "component_refs": ["component:scheduler", "component:openvino-runtime"],
             },
             payload={"schema": "missipy.git_exchange_observation.v1"},
@@ -158,4 +161,5 @@ def test_live_bridge_preserves_git_exchange_stage_and_issue_metadata(tmp_path: P
     assert row["stage"] == "server_response_published"
     assert row["issue_number"] == 60
     assert row["cycle_ordinal"] == 1
+    assert row["issue_title"] == "Cell Lens issue title"
     assert row["component_refs"] == ["component:scheduler", "component:openvino-runtime"]
