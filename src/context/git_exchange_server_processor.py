@@ -73,6 +73,12 @@ class GitExchangeServerProcessor:
             return
         issue = int(initial["issue_number"])
         cycle = int(initial["cycle_ordinal"])
+        payload = initial.get("payload", {})
+        payload = payload if isinstance(payload, Mapping) else {}
+        issue_title = str(
+            initial.get("issue_title") or initial.get("title")
+            or payload.get("issue_title") or payload.get("title") or ""
+        ).strip()
         artifact_ref = str(initial.get("artifact_ref") or
                            f"git-artifact:{self.repository}:issue:{issue}:cycle:{cycle}:copilot_initial")
         event = Event(
@@ -86,7 +92,7 @@ class GitExchangeServerProcessor:
                 "issue_number": issue,
                 "cycle_ordinal": cycle,
                 "artifact_ref": artifact_ref,
-                "issue_title": str(initial.get("issue_title") or initial.get("title") or ""),
+                "issue_title": issue_title,
                 "detail": detail,
             },
             correlation_id=artifact_ref,
