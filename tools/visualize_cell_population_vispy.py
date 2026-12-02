@@ -724,8 +724,15 @@ def run_vispy_viewer(
         if array.size == 0:
             array = _empty_line
         visual.set_data(pos=array)
+    def _set_3d_line_geometry(visual: Any, positions: Any) -> None:
+        array = np.asarray(positions, dtype=np.float32)
+        if array.size == 0:
+            array = np.zeros((2, 3), dtype=np.float32)
+        visual.set_data(pos=array)
 
     # Initialise every marker visual before the camera asks it for bounds.
+    for _visual in (transport_3d_particle_glow, transport_3d_particles):
+        _set_marker_geometry(_visual, (), face_color=(0.0, 0.0, 0.0, 0.0))
     for _visual in (
         markers, sphere_outer_halos, sphere_inner_halos,
         declaration_outer_halos, declaration_inner_halos,
@@ -1605,8 +1612,8 @@ def run_vispy_viewer(
                 )
                 beam_3d_segments.extend((previous, current))
                 previous = current
-        _set_line_geometry(transport_3d_glow, beam_3d_segments)
-        _set_line_geometry(transport_3d_beams, beam_3d_segments)
+        _set_3d_line_geometry(transport_3d_glow, beam_3d_segments)
+        _set_3d_line_geometry(transport_3d_beams, beam_3d_segments)
         _set_marker_geometry(
             transport_3d_particle_glow, particle_3d_positions,
             face_color=(0.20, 0.78, 1.0, 0.22) if particle_3d_positions else (0, 0, 0, 0),
@@ -1619,8 +1626,6 @@ def run_vispy_viewer(
             edge_color=(0, 0, 0, 0),
             size=particle_3d_sizes if particle_3d_sizes else 1.0,
         )
-        _set_line_geometry(transport_3d_glow, beam_3d_segments)
-        _set_line_geometry(transport_3d_beams, beam_3d_segments)
         for _visual in (transport_3d_glow, transport_3d_beams,
                         transport_3d_particle_glow, transport_3d_particles):
             _visual.visible = camera_mode["value"] == "3d"
