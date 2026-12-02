@@ -2551,7 +2551,18 @@ def run_vispy_viewer(
         nearest_sphere = min(points, key=_screen_distance, default=None)
         nearest_distance = _screen_distance(nearest_sphere) if nearest_sphere is not None else float("inf")
         if debug_clicks:
-            print(f"[cell-lens-click] candidates={len(points)} nearest={getattr(nearest_sphere, 'cell_id', None)!r} distance={nearest_distance:.1f}px", flush=True)
+            nearest_projection = (
+                _project_world_xy(nearest_sphere.x, nearest_sphere.y, nearest_sphere.z)
+                if nearest_sphere is not None else None
+            )
+            print(
+                f"[cell-lens-click] candidates={len(points)} "
+                f"nearest={getattr(nearest_sphere, 'cell_id', None)!r} "
+                f"projected={nearest_projection!r} "
+                f"canvas={tuple(int(value) for value in canvas.size)!r} "
+                f"distance={nearest_distance:.1f}px",
+                flush=True,
+            )
         if nearest_sphere is not None and nearest_distance <= max(18.0, nearest_sphere.size * 1.35):
             selection["cell_id"] = nearest_sphere.cell_id
             selection["declaration_ref"] = None
