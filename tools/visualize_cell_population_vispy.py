@@ -944,6 +944,36 @@ def run_vispy_viewer(
                 redraw()
         points = current_points()
         recent_events = _events_at_cursor()[-1000:]
+        # Agitation is derived from actual EventBus activity around each
+        # component, not from CPU/RAM counters or an invented load metric.
+        activity_counts: Counter[str] = Counter()
+        for observed in recent_events:
+            if observed.observation_kind == "git_exchange":
+                continue
+            observed_at = _journal_datetime(observed.observed_at)
+            if observed_at is None:
+                continue
+            age_seconds = (cursor_time - observed_at).total_seconds()
+            if 0.0 <= age_seconds <= 3.0:
+                activity_counts[observed.source] += 1
+                if observed.destination not in {"*", "all", "broadcast"}:
+                    activity_counts[observed.destination] += 1
+        agitation_phase = time.monotonic()
+        animated_sizes = []
+        for point in points:
+            count = activity_counts.get(point.component_id, 0)
+            amplitude = min(3.0, math.sqrt(count) * 0.9)
+            pulse = 0.5 + 0.5 * math.sin(agitation_phase * (2.0 + min(count, 8) * 0.35))
+            animated_sizes.append(7.0 + amplitude * pulse)
+        marker_positions = np.asarray([(point.x, point.y) for point in points], dtype=np.float32) if points else np.empty((0, 2), dtype=np.float32)
+        marker_colors = np.asarray([_cell_color(point) for point in points], dtype=np.float32) if points else np.empty((0, 4), dtype=np.float32)
+        _set_marker_geometry(
+            markers, marker_positions,
+            face_color=marker_colors if points else (0.0, 0.0, 0.0, 0.0),
+            edge_color=(0.035, 0.055, 0.075, 0.95) if points else None,
+            size=np.asarray(animated_sizes, dtype=np.float32) if points else 1.0,
+            edge_width=0.8 if points else 0.0,
+        )
         non_git_events = tuple(
             item for item in recent_events if item.observation_kind != "git_exchange"
         )
