@@ -25,6 +25,7 @@ from visualization.cell_lens_projection import (
 )
 from visualization.cell_lens_layout import CellCluster, cluster_cell_points
 from context.scheduler_owned_runtime_registry_0257 import CANONICAL_COMPONENT_SPECS
+from kernel.scheduler import SCHEDULER_RUNTIME_COMPONENT_SPECS
 from context.github_research_love_grouped_publication_closure_0287 import (
     GITHUB_RESEARCH_LOVE_FULL_GROUPED_HANDLER_TYPES,
 )
@@ -659,6 +660,16 @@ def run_vispy_viewer(
             "ref": "component:" + component_id,
             "name": component_id.replace("_", " ").title(),
             "role": str(spec["role"]),
+            "kind": "composant déclaré",
+        })
+    # Internal Scheduler units use the exact same inventory metadata as the
+    # live publisher. They remain declaration-only until an observed CellState
+    # proves that the corresponding object exists in this Scheduler instance.
+    for component_ref, label, _attribute, _activity_type, _source_class in SCHEDULER_RUNTIME_COMPONENT_SPECS:
+        declaration_records.append({
+            "ref": component_ref,
+            "name": label,
+            "role": "composant interne Scheduler",
             "kind": "composant déclaré",
         })
     # The same immutable handler-type tuple consumed by the grouped bootstrap
