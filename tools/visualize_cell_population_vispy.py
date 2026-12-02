@@ -616,10 +616,19 @@ def run_vispy_viewer(
             # Each live sphere vertex is stored directly in sphere_mesh local
             # coordinates. Its own TransformSystem includes the active ViewBox
             # camera and viewport; the root scene graph transform does not.
-            transform = sphere_mesh.transforms.get_transform("visual", "canvas")
-            projected = transform.map(np.asarray((x, y, z), dtype=np.float32))
-            if projected is None or not np.all(np.isfinite(projected[:2])):
+            transform = sphere_mesh.get_transform("visual", "canvas")
+            homogeneous = transform.map(
+                np.asarray((x, y, z, 1.0), dtype=np.float32)
+            )
+            if homogeneous is None or not np.all(np.isfinite(homogeneous)):
                 return None
+            # Perspective transforms return clip-space homogeneous coordinates.
+            # VisPy's own instanced-mesh picking example explicitly divides by w
+            # before comparing against logical mouse coordinates.
+            w = float(homogeneous[3])
+            if abs(w) < 1e-8:
+                return None
+            projected = homogeneous[:2] / w
             return float(projected[0]), float(projected[1])
         except Exception:
             return None
