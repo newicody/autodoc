@@ -21,6 +21,21 @@ from .queue import PriorityQueue
 from .registry import Registry
 
 
+# One canonical description feeds both the live runtime publication and the
+# Cell Lens declaration layer. Presence in this tuple is declaration only;
+# instantiation is still evidenced exclusively by a real published CellState.
+SCHEDULER_RUNTIME_COMPONENT_SPECS: tuple[tuple[str, str, str, str, str], ...] = (
+    ("component:dispatcher", "Dispatcher", "dispatcher", "scheduler_component", "scheduler-component"),
+    ("component:eventbus", "EventBus", "event_bus", "scheduler_component", "scheduler-component"),
+    ("component:priority-queue", "PriorityQueue", "queue", "scheduler_component", "scheduler-component"),
+    ("component:registry", "Registry", "registry", "scheduler_component", "scheduler-component"),
+    ("component:context-engine", "ContextEngine", "context_engine", "scheduler_component", "scheduler-component"),
+    ("component:policy-engine", "PolicyEngine", "policy_engine", "scheduler_component", "scheduler-component"),
+    ("component:telemetry", "Telemetry", "telemetry", "scheduler_component", "scheduler-component"),
+    ("component:hardware-collector", "HardwareCollector", "hardware_collector", "scheduler_component", "scheduler-component"),
+)
+
+
 class Scheduler(SchedulerContract):
     """Interpréteur central du micro-kernel coopératif.
 
@@ -234,25 +249,16 @@ class Scheduler(SchedulerContract):
         read directly from the canonical Scheduler composition. Optional
         components are omitted when they are not present.
         """
-        units = (
-            ("component:dispatcher", "Dispatcher", self.dispatcher, "scheduler_component", "scheduler-component"),
-            ("component:eventbus", "EventBus", self.event_bus, "scheduler_component", "scheduler-component"),
-            ("component:priority-queue", "PriorityQueue", self.queue, "scheduler_component", "scheduler-component"),
-            ("component:registry", "Registry", self.registry, "scheduler_component", "scheduler-component"),
-            ("component:context-engine", "ContextEngine", self.context_engine, "scheduler_component", "scheduler-component"),
-            ("component:policy-engine", "PolicyEngine", self.policy_engine, "scheduler_component", "scheduler-component"),
-            ("component:telemetry", type(self.telemetry).__name__, self.telemetry, "scheduler_component", "scheduler-component"),
-        )
-        for component_ref, name, instance, activity_type, source_class in units:
-            if instance is not None:
-                await self._publish_runtime_unit_state(
-                    component_ref, name, activity_type, source_class, "ready",
-                )
-        if self.hardware_collector is not None:
+        for component_ref, label, attribute, activity_type, source_class in SCHEDULER_RUNTIME_COMPONENT_SPECS:
+            instance = getattr(self, attribute, None)
+            if instance is None:
+                continue
+            component_name = (
+                type(instance).__name__ if attribute in {"telemetry", "hardware_collector"}
+                else label
+            )
             await self._publish_runtime_unit_state(
-                "component:hardware-collector",
-                type(self.hardware_collector).__name__,
-                "scheduler_component", "scheduler-component", "ready",
+                component_ref, component_name, activity_type, source_class, "ready",
             )
         for event_type in sorted(self.dispatcher.handlers, key=lambda item: item.name):
             handler = self.dispatcher.handlers[event_type]
