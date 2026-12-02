@@ -440,6 +440,27 @@ def run_vispy_viewer(
     # Cell positions are stable normalized coordinates. Explicit framing keeps
     # the initial empty scene and the first arriving cells in the visible area.
     view.camera.set_range(x=(-1.25, 1.25), y=(-1.25, 1.25))
+    # A restrained deep-space backdrop gives the scene depth without competing
+    # with the live state colors. It is static: no CPU-side animation cost.
+    _star_rng = np.random.default_rng(17028)
+    _star_positions = np.column_stack((
+        _star_rng.uniform(-64.0, 64.0, 520),
+        _star_rng.uniform(-42.0, 42.0, 520),
+    )).astype(np.float32)
+    _star_alpha = _star_rng.uniform(0.10, 0.42, len(_star_positions)).astype(np.float32)
+    _star_colors = np.column_stack((
+        _star_rng.uniform(0.48, 0.78, len(_star_positions)),
+        _star_rng.uniform(0.62, 0.86, len(_star_positions)),
+        _star_rng.uniform(0.78, 1.0, len(_star_positions)),
+        _star_alpha,
+    )).astype(np.float32)
+    starfield = scene.visuals.Markers(parent=view.scene, symbol="disc")
+    starfield.set_data(
+        _star_positions, face_color=_star_colors,
+        edge_color=(0.0, 0.0, 0.0, 0.0),
+        size=_star_rng.uniform(1.0, 2.4, len(_star_positions)).astype(np.float32),
+        edge_width=0.0,
+    )
     status = scene.visuals.Text(
         "CELL LENS  /  initialisation…",
         pos=(-1.0, 1.0),
@@ -572,6 +593,12 @@ def run_vispy_viewer(
         parent=view.scene,
     )
     markers = scene.visuals.Markers(parent=view.scene, symbol="disc")
+    # Two translucent point-sprite layers create a restrained halo behind each
+    # OpenGL sphere; the metallic mesh remains the crisp foreground object.
+    sphere_outer_halos = scene.visuals.Markers(parent=view.scene, symbol="disc")
+    sphere_inner_halos = scene.visuals.Markers(parent=view.scene, symbol="disc")
+    declaration_outer_halos = scene.visuals.Markers(parent=view.scene, symbol="disc")
+    declaration_inner_halos = scene.visuals.Markers(parent=view.scene, symbol="disc")
     # Genuine 3-D UV sphere meshes with per-vertex normals and smooth lighting.
     sphere_mesh = scene.visuals.Mesh(
         vertices=np.zeros((3, 3), dtype=np.float32),
@@ -687,7 +714,8 @@ def run_vispy_viewer(
 
     # Initialise every marker visual before the camera asks it for bounds.
     for _visual in (
-        markers,
+        markers, sphere_outer_halos, sphere_inner_halos,
+        declaration_outer_halos, declaration_inner_halos,
         instantiated_rings, working_rings, particle_halos,
         particles, incidence_markers, transport_pulses, timeline_knob,
         process_satellite_markers,
@@ -697,7 +725,7 @@ def run_vispy_viewer(
 
     # One shared unit-sphere topology is reused for every mesh upload.
     # NumPy performs the transforms in bulk; OpenGL handles per-fragment lighting.
-    _sphere_rows, _sphere_columns = 12, 20
+    _sphere_rows, _sphere_columns = 16, 28
     _sphere_theta = np.linspace(0.0, math.pi, _sphere_rows + 1, dtype=np.float32)
     _sphere_phi = np.linspace(0.0, math.tau, _sphere_columns + 1, dtype=np.float32)
     _theta_grid, _phi_grid = np.meshgrid(_sphere_theta, _sphere_phi, indexing="ij")
@@ -833,6 +861,17 @@ def run_vispy_viewer(
         # Upload the immutable declaration geometry once, not on every redraw.
         nonlocal _declaration_mesh_uploaded
         if not _declaration_mesh_uploaded:
+            _declaration_xy = np.asarray(declared_positions, dtype=np.float32)
+            _set_marker_geometry(
+                declaration_outer_halos, _declaration_xy,
+                face_color=(0.24, 0.42, 0.68, 0.10),
+                edge_color=(0, 0, 0, 0), size=42.0,
+            )
+            _set_marker_geometry(
+                declaration_inner_halos, _declaration_xy,
+                face_color=(0.32, 0.52, 0.78, 0.16),
+                edge_color=(0, 0, 0, 0), size=27.0,
+            )
             _set_sphere_mesh(declaration_sphere_mesh, [
                 (x, y, -0.02, 0.22, (0.42, 0.52, 0.64, 0.98))
                 for x, y in declared_positions
@@ -959,6 +998,28 @@ def run_vispy_viewer(
             edge_color=(0.035, 0.055, 0.075, 0.95) if positions else None,
             edge_width=0.8 if positions else 0.0,
             size=sizes_array if positions else 1.0,
+        )
+        if points:
+            _sphere_xy = np.asarray(positions, dtype=np.float32)
+            _sphere_glow_colors = np.asarray([
+                (*_family_color(point)[:3], 0.11) for point in points
+            ], dtype=np.float32)
+            _sphere_inner_colors = np.asarray([
+                (*_family_color(point)[:3], 0.17) for point in points
+            ], dtype=np.float32)
+        else:
+            _sphere_xy = np.empty((0, 2), dtype=np.float32)
+            _sphere_glow_colors = np.empty((0, 4), dtype=np.float32)
+            _sphere_inner_colors = np.empty((0, 4), dtype=np.float32)
+        _set_marker_geometry(
+            sphere_outer_halos, _sphere_xy,
+            face_color=_sphere_glow_colors if points else (0, 0, 0, 0),
+            edge_color=(0, 0, 0, 0), size=34.0 if points else 1.0,
+        )
+        _set_marker_geometry(
+            sphere_inner_halos, _sphere_xy,
+            face_color=_sphere_inner_colors if points else (0, 0, 0, 0),
+            edge_color=(0, 0, 0, 0), size=23.0 if points else 1.0,
         )
         _set_sphere_mesh(sphere_mesh, [
             (point.x, point.y, 0.0, 0.18, _family_color(point))
