@@ -633,6 +633,42 @@ def run_vispy_viewer(
         except Exception:
             return None
 
+    def _zoom_camera(factor: float) -> None:
+        """Zoom the active camera without changing the selected focus target."""
+        camera = view.camera
+        factor = max(0.10, min(10.0, float(factor)))
+        if isinstance(camera, scene.cameras.TurntableCamera):
+            camera.distance = max(1.2, min(10000.0, float(camera.distance) * factor))
+            if camera_focus.get("target") is None:
+                camera_focus["global_distance"] = float(camera.distance)
+        else:
+            rect = getattr(camera, "rect", None)
+            if rect is None:
+                return
+            center_x = (float(rect.left) + float(rect.right)) * 0.5
+            center_y = (float(rect.bottom) + float(rect.top)) * 0.5
+            half_width = max(0.01, (float(rect.right) - float(rect.left)) * 0.5 * factor)
+            half_height = max(0.01, (float(rect.top) - float(rect.bottom)) * 0.5 * factor)
+            camera.set_range(
+                x=(center_x - half_width, center_x + half_width),
+                y=(center_y - half_height, center_y + half_height),
+                margin=0.0,
+            )
+        canvas.update()
+
+    def on_mouse_wheel(event: Any) -> None:
+        delta = getattr(event, "delta", (0.0, 0.0))
+        try:
+            vertical = float(delta[1])
+        except (TypeError, IndexError, ValueError):
+            return
+        if not math.isfinite(vertical) or abs(vertical) < 1e-9:
+            return
+        # A positive wheel delta zooms in; the same interaction works in 2-D
+        # and 3-D instead of depending on camera-specific default bindings.
+        _zoom_camera(math.exp(-vertical * 0.12))
+        event.handled = True
+
     def _camera_bounds() -> tuple[float, float, float, float]:
         """Return an XY viewport for both PanZoom and perspective cameras."""
         camera = view.camera
@@ -2736,6 +2772,12 @@ def run_vispy_viewer(
     def on_key_press(event: Any) -> None:
         raw_key = getattr(event, "key", "")
         key = str(getattr(raw_key, "name", raw_key)).lower().removeprefix("key.")
+        if key in {"plus", "equal", "kp_add", "+"}:
+            _zoom_camera(0.82)
+            return
+        if key in {"minus", "underscore", "kp_subtract", "-"}:
+            _zoom_camera(1.22)
+            return
         # Perspective orbit is the primary view. Press 2 for the legacy flat map;
         # press 3 to return to the 3-D scene.
         if key in {"3", "orbit", "3d"} and camera_mode["value"] != "3d":
@@ -2801,6 +2843,7 @@ def run_vispy_viewer(
             redraw()
 
     canvas.events.mouse_press.connect(on_mouse_press)
+    canvas.events.mouse_wheel.connect(on_mouse_wheel)
     canvas.events.mouse_move.connect(on_mouse_move)
     canvas.events.mouse_release.connect(on_mouse_release)
     canvas.events.key_press.connect(on_key_press)
