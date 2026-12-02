@@ -2290,7 +2290,7 @@ def run_vispy_viewer(
             return
         bounds = _time_bounds()
         if key in {"l", "live"}:
-            timeline_state.update(live=True, playing=False, cursor=None)
+            timeline_state.update(live=True, playing=False, cursor=None, playback_stop=None)
             _rebuild_at_cursor()
             redraw()
             return
@@ -2304,6 +2304,7 @@ def run_vispy_viewer(
             timeline_state["playing"] = not timeline_state["playing"]
             redraw()
         elif key in {"left", "right", "home", "end"}:
+            timeline_state["playback_stop"] = None
             if timeline_state["live"]:
                 timeline_state["live"] = False
                 timeline_state["cursor"] = bounds[1]
