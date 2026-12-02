@@ -465,6 +465,9 @@ def run_vispy_viewer(
             *(_journal_datetime(item.observed_at) for item in process_history),
             *(_journal_datetime(item.observed_at) for item in transport_events),
         ) if value is not None]
+        playback_stop = timeline_state.get("playback_stop")
+        if playback_stop is not None:
+            values.append(playback_stop)
         return (min(values), max(values)) if values else None
 
     def _events_at_cursor() -> tuple[CellTransportEvent, ...]:
