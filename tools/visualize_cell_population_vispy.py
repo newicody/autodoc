@@ -2073,7 +2073,7 @@ def run_vispy_viewer(
         left_x, right_x = x_min + 0.55, x_max - 10.40
         if _time_bounds() is not None:
             timeline_y = y_min + 0.40
-            if abs(click_y - timeline_y) <= 0.18:
+            if abs(click_y - timeline_y) <= 0.18 and left_x <= click_x <= right_x:
                 event.handled = True
                 timeline_state["dragging"] = True
                 _seek_to_x(click_x)
@@ -2088,7 +2088,7 @@ def run_vispy_viewer(
                 _playback_action(playback_controls[index]["action"])
                 return
             filter_y = y_min + 0.95
-            if abs(click_y - filter_y) <= 0.22:
+            if abs(click_y - filter_y) <= 0.22 and left_x <= click_x <= right_x:
                 index = min(
                     len(filter_controls) - 1,
                     max(0, int((click_x - left_x) / max(0.001, right_x - left_x) * len(filter_controls))),
