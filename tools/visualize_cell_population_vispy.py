@@ -9,6 +9,7 @@ import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import time
+import textwrap
 from typing import Any
 
 from context.cell_snapshot_journal_reader import (
@@ -566,23 +567,15 @@ def run_vispy_viewer(
     )
     # Per-sphere identity labels and a two-layer translucent inspection card.
     sphere_title_labels: dict[str, Any] = {}
-    inspection_panel_back = scene.visuals.Mesh(
-        vertices=np.zeros((4, 3), dtype=np.float32),
-        faces=np.asarray(((0, 1, 2), (0, 2, 3)), dtype=np.uint32),
-        vertex_colors=np.zeros((4, 4), dtype=np.float32), parent=view.scene,
-    )
-    inspection_panel_front = scene.visuals.Mesh(
-        vertices=np.zeros((4, 3), dtype=np.float32),
-        faces=np.asarray(((0, 1, 2), (0, 2, 3)), dtype=np.uint32),
-        vertex_colors=np.zeros((4, 4), dtype=np.float32), parent=view.scene,
-    )
+    # Inspection text lives in the canvas overlay, not on world-space quads:
+    # it stays screen-facing and follows the selected sphere's projected point.
     inspection_title = scene.visuals.Text(
-        "", pos=(0.0, 0.0), color=(0.94, 0.98, 1.0, 1.0),
-        font_size=12, bold=True, anchor_x="left", anchor_y="top", parent=view.scene,
+        "", pos=(0.0, 0.0), color=(0.96, 0.98, 1.0, 1.0),
+        font_size=12, bold=True, anchor_x="left", anchor_y="top", parent=canvas.scene,
     )
     inspection_details = scene.visuals.Text(
-        "", pos=(0.0, 0.0), color=(0.72, 0.84, 0.94, 0.98),
-        font_size=9, anchor_x="left", anchor_y="top", parent=view.scene,
+        "", pos=(0.0, 0.0), color=(0.76, 0.86, 0.96, 1.0),
+        font_size=9, anchor_x="left", anchor_y="top", parent=canvas.scene,
     )
     selection: dict[str, Any] = {
         "cluster_key": None, "cluster_keys": set(), "declaration_ref": None,
@@ -594,18 +587,31 @@ def run_vispy_viewer(
         "target": None, "phase": 1.0, "last_tick": time.monotonic(),
         "global_center": (8.0, 0.0, 0.0), "global_distance": 72.0,
         "global_azimuth": 32.0, "global_elevation": 27.0,
-        "transition_start": None,
+        "transition_start": None, "transition_end": None, "return_pose": None,
     }
+
+    def _camera_pose(camera: Any) -> tuple[tuple[float, float, float], float, float, float]:
+        return (
+            tuple(float(value) for value in camera.center),
+            float(camera.distance), float(camera.elevation), float(camera.azimuth),
+        )
 
     def _begin_camera_transition(target: tuple[float, float] | None) -> None:
         camera = view.camera
         if not isinstance(camera, scene.cameras.TurntableCamera):
             return
-        camera_focus["transition_start"] = (
-            tuple(float(value) for value in camera.center),
-            float(camera.distance), float(camera.elevation),
-            float(camera.azimuth),
-        )
+        current_pose = _camera_pose(camera)
+        previous_target = camera_focus.get("target")
+        if target is not None:
+            # Preserve the actual pre-focus camera pose across sphere-to-sphere
+            # switches, so leaving inspection returns exactly where the user was.
+            if previous_target is None:
+                camera_focus["return_pose"] = current_pose
+            end_pose = ((float(target[0]), float(target[1]), 0.0), 4.9, 24.0, current_pose[3])
+        else:
+            end_pose = camera_focus.get("return_pose") or current_pose
+        camera_focus["transition_start"] = current_pose
+        camera_focus["transition_end"] = end_pose
         camera_focus["target"] = target
         camera_focus["phase"] = 0.0
         camera_focus["last_tick"] = time.monotonic()
@@ -821,29 +827,18 @@ def run_vispy_viewer(
         vertices=np.zeros((3, 3), dtype=np.float32),
         faces=np.asarray(((0, 1, 2),), dtype=np.uint32),
         vertex_colors=np.zeros((3, 4), dtype=np.float32),
-        shading="smooth", parent=view.scene,
+        shading=None, parent=view.scene,
     )
     declaration_sphere_mesh = scene.visuals.Mesh(
         vertices=np.zeros((3, 3), dtype=np.float32),
         faces=np.asarray(((0, 1, 2),), dtype=np.uint32),
         vertex_colors=np.zeros((3, 4), dtype=np.float32),
-        shading="smooth", parent=view.scene,
+        shading=None, parent=view.scene,
     )
 
-    # A bright studio key light plus cool fill and warm rim reflections.
-    # The GPU Phong term supplies live directional illumination; the vertex
-    # response below supplies broad studio-strip reflections for a chrome look.
-    for _metal_mesh in (sphere_mesh, declaration_sphere_mesh):
-        _lighting = _metal_mesh.shading_filter
-        _lighting.shading = "smooth"
-        _lighting.light_dir = (-0.48, 0.62, 0.62)
-        _lighting.ambient_coefficient = (0.035, 0.040, 0.050, 1.0)
-        _lighting.diffuse_coefficient = (0.18, 0.20, 0.23, 1.0)
-        _lighting.specular_coefficient = (1.0, 1.0, 1.0, 1.0)
-        _lighting.ambient_light = (0.22, 0.25, 0.31, 1.0)
-        _lighting.diffuse_light = (0.92, 0.96, 1.0, 1.0)
-        _lighting.specular_light = (1.0, 1.0, 1.0, 1.0)
-        _lighting.shininess = 220.0
+    # Sphere chrome is lit in vertex colors. Disabling the optional GPU Phong
+    # filter avoids black meshes on integrated GPUs/drivers with weak shader
+    # support while retaining the baked studio reflections.
     # Status rings are true torus meshes, not billboard marker circles.
     instantiated_rings = scene.visuals.Mesh(
         vertices=np.zeros((3, 3), dtype=np.float32),
@@ -1120,12 +1115,12 @@ def run_vispy_viewer(
         # A dark reflective base between bright studio panels is essential
         # to chrome; a uniformly bright sphere would look like matte plastic.
         environment = (
-            0.055
-            + 0.82 * key_strip
-            + 0.48 * fill_strip
-            + 0.34 * rim_strip
+            0.20
+            + 0.78 * key_strip
+            + 0.56 * fill_strip
+            + 0.42 * rim_strip
         )
-        environment = np.clip(environment, 0.035, 1.0)
+        environment = np.clip(environment, 0.16, 1.0)
         silver = np.stack((
             environment * 0.91,
             environment * 0.96,
@@ -1628,40 +1623,33 @@ def run_vispy_viewer(
             None,
         )
         if selected_point is not None:
-            # The inspection card is positioned beside the selected sphere in
-            # world space. Separate back/front panes create a glass-like depth.
-            px, py = selected_point.x + 0.72, selected_point.y + 0.56
-            z = 1.35
-            panel_vertices = np.asarray((
-                (px, py, z), (px + 3.65, py, z),
-                (px + 3.65, py - 2.45, z), (px, py - 2.45, z),
-            ), dtype=np.float32)
-            inspection_panel_back.set_data(
-                vertices=panel_vertices, faces=np.asarray(((0, 1, 2), (0, 2, 3)), dtype=np.uint32),
-                vertex_colors=np.asarray(((0.025,0.07,0.12,0.66),)*4, dtype=np.float32),
-            )
-            front_vertices = panel_vertices.copy()
-            front_vertices[:, 2] += 0.012
-            inspection_panel_front.set_data(
-                vertices=front_vertices, faces=np.asarray(((0, 1, 2), (0, 2, 3)), dtype=np.uint32),
-                vertex_colors=np.asarray(((0.10,0.20,0.29,0.24),)*4, dtype=np.float32),
-            )
-            inspection_title.text = (
-                str(dict(selected_point.activity).get("name")
-                    or dict(selected_point.activity).get("display_name")
-                    or selected_point.component_id or selected_point.cell_id)
-                + "  /  " + selected_point.lifecycle_state.upper()
-            )
-            inspection_title.pos = (px + 0.18, py - 0.16, z + 0.03)
-            inspection_details.text = _cell_description(selected_point)
-            inspection_details.pos = (px + 0.18, py - 0.58, z + 0.03)
-            for visual in (inspection_panel_back, inspection_panel_front,
-                           inspection_title, inspection_details):
-                visual.visible = filters["groups"]
+            projected = _project_world_xy(selected_point.x, selected_point.y, selected_point.z)
+            if projected is not None:
+                screen_x, screen_y = projected
+                width, height = canvas.size
+                screen_x = min(max(18.0, screen_x + 24.0), max(18.0, float(width) - 340.0))
+                screen_y = min(max(24.0, screen_y - 22.0), max(24.0, float(height) - 110.0))
+                activity = dict(selected_point.activity)
+                display_name = str(
+                    activity.get("name") or activity.get("display_name")
+                    or selected_point.component_id or selected_point.cell_id
+                )
+                inspection_title.text = (
+                    f"{display_name}  ·  {selected_point.lifecycle_state.upper()}"
+                )
+                inspection_title.pos = (screen_x, screen_y)
+                inspection_details.text = "\n".join(
+                    textwrap.wrap(_cell_description(selected_point), width=58)
+                )
+                inspection_details.pos = (screen_x, screen_y + 24.0)
+                inspection_title.visible = filters["groups"]
+                inspection_details.visible = filters["groups"]
+            else:
+                inspection_title.visible = False
+                inspection_details.visible = False
         else:
-            for visual in (inspection_panel_back, inspection_panel_front,
-                           inspection_title, inspection_details):
-                visual.visible = False
+            inspection_title.visible = False
+            inspection_details.visible = False
 
         for cluster in clusters:
             color = FAMILY_COLORS.get(cluster.family, FAMILY_COLORS["component"])
@@ -2192,54 +2180,37 @@ def run_vispy_viewer(
                     timeline_state["playback_stop"] = None
                 _rebuild_at_cursor()
                 redraw()
-        # Smoothly move to the selected cell, then continuously orbit it.
+        # Camera motion is event-driven: while the user is in the global view,
+        # never overwrite manual orbit/pan/zoom with a stale remembered pose.
         now_mono = time.monotonic()
-        dt_camera = min(0.10, max(0.0, now_mono - camera_focus["last_tick"]))
-        camera_focus["last_tick"] = now_mono
         camera = view.camera
         if camera_mode["value"] == "3d" and isinstance(camera, scene.cameras.TurntableCamera):
             focus = camera_focus["target"]
-            camera_focus["phase"] = min(1.0, camera_focus["phase"] + dt_camera / 1.15)
-            blend = camera_focus["phase"] * camera_focus["phase"] * (3.0 - 2.0 * camera_focus["phase"])
-            if focus is None:
-                target_center = camera_focus["global_center"]
-                target_distance = camera_focus["global_distance"]
-                target_elevation = camera_focus["global_elevation"]
-                target_azimuth = camera_focus["global_azimuth"]
-            else:
-                target_center = (focus[0], focus[1], 0.0)
-                target_distance = 4.9
-                target_elevation = 24.0
-                target_azimuth = (now_mono * 13.0) % 360.0
-            # Interpolate from the camera pose captured at click time. Using
-            # the current pose as the start on every frame caused an unstable,
-            # non-deterministic ease and made the focus appear not to engage.
             if camera_focus["phase"] < 1.0:
-                start = camera_focus.get("transition_start")
-                if start is None:
-                    start = (
-                        tuple(float(value) for value in camera.center),
-                        float(camera.distance), float(camera.elevation),
-                        float(camera.azimuth),
-                    )
-                    camera_focus["transition_start"] = start
+                dt_camera = min(0.10, max(0.0, now_mono - camera_focus["last_tick"]))
+                camera_focus["last_tick"] = now_mono
+                camera_focus["phase"] = min(1.0, camera_focus["phase"] + dt_camera / 1.15)
+                blend = camera_focus["phase"] * camera_focus["phase"] * (3.0 - 2.0 * camera_focus["phase"])
+                start = camera_focus["transition_start"] or _camera_pose(camera)
+                end = camera_focus["transition_end"] or start
                 start_center, start_distance, start_elevation, start_azimuth = start
+                end_center, end_distance, end_elevation, end_azimuth = end
                 camera.center = tuple(
-                    start_center[i] + (target_center[i] - start_center[i]) * blend
+                    start_center[i] + (end_center[i] - start_center[i]) * blend
                     for i in range(3)
                 )
-                camera.distance = start_distance + (target_distance - start_distance) * blend
-                camera.elevation = start_elevation + (target_elevation - start_elevation) * blend
-                if focus is None:
-                    delta = ((target_azimuth - start_azimuth + 180.0) % 360.0) - 180.0
-                    camera.azimuth = start_azimuth + delta * blend
-                else:
-                    camera.azimuth = target_azimuth
-            else:
-                camera.center = target_center
-                camera.distance = target_distance
-                camera.elevation = target_elevation
-                camera.azimuth = target_azimuth
+                camera.distance = start_distance + (end_distance - start_distance) * blend
+                camera.elevation = start_elevation + (end_elevation - start_elevation) * blend
+                azimuth_delta = ((end_azimuth - start_azimuth + 180.0) % 360.0) - 180.0
+                camera.azimuth = start_azimuth + azimuth_delta * blend
+                if camera_focus["phase"] >= 1.0:
+                    camera_focus["transition_start"] = None
+                    camera_focus["transition_end"] = None
+                    if focus is None:
+                        camera_focus["return_pose"] = None
+            elif focus is not None:
+                # Rotation starts only after the camera has arrived at its target.
+                camera.azimuth = (float(camera.azimuth) + 13.0 / 30.0) % 360.0
         points = current_points()
         recent_events = _events_at_cursor()[-300:]
         # Agitation is derived from actual EventBus activity around each
@@ -2795,6 +2766,14 @@ def run_vispy_viewer(
             )
             camera_mode["saved_range"] = saved
             camera_mode["value"] = "3d"
+            camera_focus.update(
+                target=None, phase=1.0, transition_start=None,
+                transition_end=None, return_pose=None,
+                global_center=tuple(float(v) for v in view.camera.center),
+                global_distance=float(view.camera.distance),
+                global_azimuth=float(view.camera.azimuth),
+                global_elevation=float(view.camera.elevation),
+            )
             canvas.title = "MissiPy Cell Lens — perspective orbit (2D: touche 2)"
             canvas.update()
             return
@@ -2807,6 +2786,10 @@ def run_vispy_viewer(
                     y=(saved[2], saved[3]),
                 )
             camera_mode["value"] = "2d"
+            camera_focus.update(
+                target=None, phase=1.0, transition_start=None,
+                transition_end=None, return_pose=None,
+            )
             canvas.title = "MissiPy Cell Lens — cellular transport"
             canvas.update()
             return
