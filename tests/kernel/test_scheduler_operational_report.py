@@ -31,6 +31,50 @@ class Publisher:
 
 
 @pytest.mark.asyncio
+async def test_scheduler_publishes_actual_kernel_inventory_without_broadcasting():
+    bus = EventBus()
+    scheduler = Scheduler(
+        PriorityQueue(),
+        Dispatcher(bus),
+        bus,
+        Registry(),
+        context_interval=60.0,
+        telemetry=NullTelemetry(),
+    )
+    cells = bus.subscribe(EventType.CELL_MESSAGE)
+    component_inbox = bus.subscribe_component("component:unrelated")
+    running = asyncio.create_task(scheduler.run())
+
+    observed = []
+    for _ in range(10):  # Scheduler + seven kernel objects + two registered handlers.
+        event = await asyncio.wait_for(cells.get(), timeout=1.0)
+        cells.task_done()
+        assert event.dest == "observer:cell-lens"
+        assert isinstance(event.payload, CellState)
+        observed.append(event.payload)
+
+    refs = {state.component_id for state in observed}
+    assert {
+        "scheduler:main",
+        "component:dispatcher",
+        "component:eventbus",
+        "component:priority-queue",
+        "component:registry",
+        "component:context-engine",
+        "component:policy-engine",
+        "component:telemetry",
+        "handler:dispatcher:context_request",
+        "handler:dispatcher:scheduler_route_request",
+    } <= refs
+    assert all(state.provenance.get("runtime_instance") is True
+               for state in observed if state.component_id != "scheduler:main")
+    assert component_inbox.empty()
+
+    await scheduler.shutdown()
+    await running
+
+
+@pytest.mark.asyncio
 async def test_scheduler_stays_silent_without_an_explicit_operational_request():
     bus = EventBus()
     hardware = Hardware()
