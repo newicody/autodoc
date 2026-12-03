@@ -154,13 +154,37 @@ def _git_exchange_geometry(events, component_positions):
     return issue_positions, completed_segments, active_segments, states
 
 
+_SCHEDULER_TRANSPORT_ENDPOINTS = {
+    "scheduler:main",
+    "component:controlproxy-scheduler-handler",
+    "component:controlproxy-scheduler-adapter",
+    "component:scheduler-route-adapter",
+    "component:controlproxy-route-runtime-handler",
+    "component:route-runtime-manager",
+    "component:controlproxy-pump",
+    "component:routeproxy-reconciler",
+    "component:controlproxy-active-routes",
+    *(str(spec[0]) for spec in SCHEDULER_RUNTIME_COMPONENT_SPECS),
+    "handler:dispatcher:context_request",
+    "handler:dispatcher:scheduler_route_request",
+}
+
+
 def _stable_transport_anchor(component_id: str) -> tuple[float, float]:
     digest = hashlib.sha256(component_id.encode("utf-8")).digest()
     angle = int.from_bytes(digest[:8], "big") / float(2**64 - 1) * math.tau
-    radius = 12.0 + (
-        int.from_bytes(digest[8:16], "big") / float(2**64 - 1)
-    ) * 2.0
-    return math.cos(angle) * radius, math.sin(angle) * radius
+    radial = math.sqrt(int.from_bytes(digest[8:16], "big") / float(2**64 - 1))
+    if component_id.startswith(("resource:", "hardware:")):
+        center = (0.0, -32.0)
+    elif (
+        component_id.startswith(("scheduler:", "handler:"))
+        or component_id in _SCHEDULER_TRANSPORT_ENDPOINTS
+    ):
+        center = (-31.0, 11.0)
+    else:
+        center = (31.0, 11.0)
+    radius = 4.0 + radial * 14.0
+    return center[0] + math.cos(angle) * radius, center[1] + math.sin(angle) * radius
 
 
 def _transport_component_positions(
