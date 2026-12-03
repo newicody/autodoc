@@ -619,18 +619,12 @@ def run_vispy_viewer(
     def _project_world_xy(x: float, y: float, z: float = 0.0) -> tuple[float, float] | None:
         """Project a mesh-local 3-D point into logical canvas pixels."""
         try:
-            # Each live sphere vertex is stored directly in sphere_mesh local
-            # coordinates. Its own TransformSystem includes the active ViewBox
-            # camera and viewport; the root scene graph transform does not.
             transform = sphere_mesh.get_transform("visual", "canvas")
             homogeneous = transform.map(
                 np.asarray((x, y, z, 1.0), dtype=np.float32)
             )
             if homogeneous is None or not np.all(np.isfinite(homogeneous)):
                 return None
-            # Perspective transforms return clip-space homogeneous coordinates.
-            # VisPy's own instanced-mesh picking example explicitly divides by w
-            # before comparing against logical mouse coordinates.
             w = float(homogeneous[3])
             if abs(w) < 1e-8:
                 return None
@@ -638,6 +632,22 @@ def run_vispy_viewer(
             return float(projected[0]), float(projected[1])
         except Exception:
             return None
+
+    def _sphere_hit_ratio(point: CellRenderPoint, mouse_pos: Any) -> float:
+        """Return normalized screen-space hit distance for one rendered sphere."""
+        center = _project_world_xy(point.x, point.y, 0.0)
+        edge = _project_world_xy(point.x + 0.235, point.y, 0.0)
+        if center is None or edge is None:
+            return float("inf")
+        pixel_radius = math.hypot(edge[0] - center[0], edge[1] - center[1])
+        # The hit target follows the actual projected sphere size as the camera
+        # zooms. A modest minimum still makes small distant spheres selectable.
+        hit_radius = max(9.0, min(72.0, pixel_radius * 1.35))
+        distance = math.hypot(
+            center[0] - float(mouse_pos[0]),
+            center[1] - float(mouse_pos[1]),
+        )
+        return distance / hit_radius
 
     def _zoom_camera(factor: float) -> None:
         """Zoom the active camera without changing the selected focus target."""
@@ -1347,6 +1357,42 @@ def run_vispy_viewer(
             + (f" · {context[:150]}" if context else "")
         )
 
+    def _inspection_lines(point: CellRenderPoint) -> tuple[str, ...]:
+        activity = dict(point.activity)
+        lens = activity.get("cell_lens")
+        if not isinstance(lens, dict):
+            lens = {}
+        role = str(activity.get("role") or lens.get("role") or "non précisé")
+        description = str(activity.get("description") or lens.get("description") or "")
+        host = point.host_ref.removeprefix("host:") if point.host_ref else "hôte inconnu"
+        state = point.lifecycle_state if point.lifecycle_state != "observed" else point.status
+        lines = [
+            f"IDENTIFIANT  {point.cell_id[:44]}",
+            f"RÔLE  {role[:52]}",
+            f"ACTIVITÉ  {(point.activity_type or 'non précisée')[:52]}",
+            f"ÉTAT  {state}  ·  fraîcheur {point.freshness or 'inconnue'}",
+            f"HÔTE  {host[:52]}",
+        ]
+        if description:
+            lines.append("MISSION  " + description[:82])
+        if point.capabilities:
+            lines.append("CAPACITÉS  " + ", ".join(point.capabilities[:3])[:72])
+        if point.needs:
+            lines.append("BESOINS  " + ", ".join(point.needs[:3])[:72])
+        load_parts = []
+        for key, value in point.load.items():
+            if value is None:
+                continue
+            if key == "memory.rss_bytes" and isinstance(value, (int, float)):
+                load_parts.append(f"RAM {value / (1024 * 1024):.0f} MiB")
+            elif key == "cpu.utilization" and isinstance(value, (int, float)):
+                load_parts.append(f"CPU {value:.1f}%")
+            elif key in {"active_jobs", "queue_depth", "thread_count"}:
+                load_parts.append(f"{key} {value}")
+        if load_parts:
+            lines.append("CHARGE  " + "  ·  ".join(load_parts[:3]))
+        return tuple(textwrap.fill(line, width=48) for line in lines[:8])
+
     def redraw() -> None:
         projected = project_cell_snapshots(latest.values(), latest_only=False)
         points, clusters = cluster_cell_points(projected)
@@ -1468,6 +1514,10 @@ def run_vispy_viewer(
         if filters["isolate"] and selected_keys:
             points = tuple(point for point in points if point.component_id in selected_keys)
             clusters = tuple(cluster for cluster in clusters if cluster.key in selected_keys)
+        # Hit testing and inspection must use exactly the cells that are
+        # currently visible, never hidden cells behind an isolation filter.
+        render_cache["points"] = points
+        render_cache["clusters"] = clusters
         degraded_count = sum(
             1 for point in points if point.status in {"degraded", "stale", "late", "failed", "error"}
         )
@@ -1572,7 +1622,8 @@ def run_vispy_viewer(
 
         zone_segments, zone_anchors, zone_names = _zone_geometry(clusters)
         zone_array = np.asarray(zone_segments, dtype=np.float32) if zone_segments else np.empty((0, 2), dtype=np.float32)
-        _set_line_geometry(zone_frames, zone_array)
+        _set_line_geometry(zone_frames, ())
+        zone_frames.visible = False
         for zone_id, anchor in zone_anchors.items():
             label = f"{zone_names[zone_id]}  /  {sum(item.cell_count for item in clusters if item.zone_id == zone_id)} cellules"
             visual = zone_labels.get(zone_id)
@@ -1638,10 +1689,20 @@ def run_vispy_viewer(
                     f"{display_name}  ·  {selected_point.lifecycle_state.upper()}"
                 )
                 inspection_title.pos = (screen_x, screen_y)
-                inspection_details.text = "\n".join(
-                    textwrap.wrap(_cell_description(selected_point), width=58)
+                popup_width = 350.0
+                popup_x = (
+                    screen_x + 30.0
+                    if screen_x + popup_width + 18.0 <= float(width)
+                    else screen_x - popup_width - 30.0
                 )
-                inspection_details.pos = (screen_x, screen_y + 24.0)
+                popup_x = min(max(18.0, popup_x), max(18.0, float(width) - popup_width - 18.0))
+                popup_y = min(max(24.0, screen_y - 18.0), max(24.0, float(height) - 190.0))
+                inspection_title.text = (
+                    f"{display_name[:42]}  ·  {selected_point.lifecycle_state.upper()}"
+                )
+                inspection_title.pos = (popup_x, popup_y)
+                inspection_details.text = "\n".join(_inspection_lines(selected_point))
+                inspection_details.pos = (popup_x, popup_y + 24.0)
                 inspection_title.visible = filters["groups"]
                 inspection_details.visible = filters["groups"]
             else:
@@ -2102,12 +2163,10 @@ def run_vispy_viewer(
         history_title.visible = True
         panel_right = x_max - 0.15
         panel_bottom = panel_top - 6.15
-        _set_line_geometry(history_panel_frame, (
-            (panel_left - 0.20, panel_top + 0.24), (panel_right, panel_top + 0.24),
-            (panel_right, panel_top + 0.24), (panel_right, panel_bottom),
-            (panel_right, panel_bottom), (panel_left - 0.20, panel_bottom),
-            (panel_left - 0.20, panel_bottom), (panel_left - 0.20, panel_top + 0.24),
-        ))
+        # No rectangular frame behind the message history: keep the scene
+        # unobstructed and let spacing/typography define the list.
+        _set_line_geometry(history_panel_frame, ())
+        history_panel_frame.visible = False
         recent_history = sorted(
             _events_at_cursor(),
             key=lambda item: item.timestamp_ns,
@@ -2227,10 +2286,16 @@ def run_vispy_viewer(
                 if projected is not None:
                     screen_x, screen_y = projected
                     width, height = canvas.size
-                    screen_x = min(max(18.0, screen_x + 24.0), max(18.0, float(width) - 340.0))
-                    screen_y = min(max(24.0, screen_y - 22.0), max(24.0, float(height) - 110.0))
-                    inspection_title.pos = (screen_x, screen_y)
-                    inspection_details.pos = (screen_x, screen_y + 24.0)
+                    popup_width = 350.0
+                    popup_x = (
+                        screen_x + 30.0
+                        if screen_x + popup_width + 18.0 <= float(width)
+                        else screen_x - popup_width - 30.0
+                    )
+                    popup_x = min(max(18.0, popup_x), max(18.0, float(width) - popup_width - 18.0))
+                    popup_y = min(max(24.0, screen_y - 18.0), max(24.0, float(height) - 190.0))
+                    inspection_title.pos = (popup_x, popup_y)
+                    inspection_details.pos = (popup_x, popup_y + 24.0)
         points = current_points()
         recent_events = _events_at_cursor()[-300:]
         # Agitation is derived from actual EventBus activity around each
@@ -2578,28 +2643,30 @@ def run_vispy_viewer(
                 return
         # A direct sphere hit takes precedence over its surrounding cluster.
         points = current_points()
-        def _screen_distance(point: CellRenderPoint) -> float:
-            projected = _project_world_xy(point.x, point.y, 0.0)
-            if projected is None:
-                return float("inf")
-            return math.hypot(projected[0] - float(event.pos[0]), projected[1] - float(event.pos[1]))
-
-        nearest_sphere = min(points, key=_screen_distance, default=None)
-        nearest_distance = _screen_distance(nearest_sphere) if nearest_sphere is not None else float("inf")
+        visible_points = current_points() if filters["groups"] else ()
+        nearest_sphere = min(
+            visible_points,
+            key=lambda point: _sphere_hit_ratio(point, event.pos),
+            default=None,
+        )
+        nearest_hit_ratio = (
+            _sphere_hit_ratio(nearest_sphere, event.pos)
+            if nearest_sphere is not None else float("inf")
+        )
         if debug_clicks:
             nearest_projection = (
                 _project_world_xy(nearest_sphere.x, nearest_sphere.y, nearest_sphere.z)
                 if nearest_sphere is not None else None
             )
             print(
-                f"[cell-lens-click] candidates={len(points)} "
+                f"[cell-lens-click] candidates={len(visible_points)} "
                 f"nearest={getattr(nearest_sphere, 'cell_id', None)!r} "
                 f"projected={nearest_projection!r} "
                 f"canvas={tuple(int(value) for value in canvas.size)!r} "
-                f"distance={nearest_distance:.1f}px",
+                f"hit_ratio={nearest_hit_ratio:.2f}",
                 flush=True,
             )
-        if nearest_sphere is not None and nearest_distance <= max(18.0, nearest_sphere.size * 1.35):
+        if nearest_sphere is not None and nearest_hit_ratio <= 1.0:
             selection["cell_id"] = nearest_sphere.cell_id
             selection["declaration_ref"] = None
             selection["cluster_key"] = nearest_sphere.component_id or None
