@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from contracts.server_component_state import ServerComponentStateSnapshot
+from contracts.cell import CellState
 from contracts.event import Event, EventType
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -58,6 +59,65 @@ class GitExchangeServerProcessor:
         self.observation_errors: list[str] = []
         self._issue_titles: dict[tuple[int, int], str] = {}
         self._issue_title_attempted: set[tuple[int, int]] = set()
+
+    async def _publish_component_state(
+        self, status: str, initial: Mapping[str, Any], *, detail: str = "",
+    ) -> None:
+        """Publish the Git exchange processor's own state through the canonical EventBus."""
+        bus = getattr(self.scheduler, "event_bus", None)
+        publish = getattr(bus, "publish", None)
+        if not callable(publish):
+            self.observation_errors.append("canonical EventBus has no publish()")
+            return
+        component_ref = "component:git-exchange-server"
+        observed_at = _now()
+        lifecycle = "running" if status == "running" else (
+            "failed" if status == "failed" else "completed"
+        )
+        state = CellState(
+            cell_id="cell:git-exchange-server",
+            component_id=component_ref,
+            activity_type="git_exchange",
+            observed_at=observed_at,
+            activity={
+                "status": status,
+                "lifecycle_state": lifecycle,
+                "cell_lens": {
+                    "component_name": "Git Exchange Server",
+                    "role": "collecte du contexte des composants et publication de la réponse Git",
+                    "description": "Traite un artefact initial, interroge le Scheduler et publie une réponse append-only",
+                },
+                "repository": self.repository,
+                "branch": self.branch,
+                "issue_number": initial.get("issue_number"),
+                "cycle_ordinal": initial.get("cycle_ordinal"),
+                "detail": detail,
+            },
+            load={},
+            capabilities=(
+                "git.artifact.observe",
+                "git.component_context.collect",
+                "git.response.publish",
+            ),
+            freshness={"status": "fresh", "observed_at": observed_at},
+            provenance={
+                "publisher": "git_exchange_server_processor",
+                "scheduler_ref": "scheduler:main",
+                "observation_only": True,
+            },
+            source_class="component",
+        )
+        try:
+            await publish(Event(
+                EventType.CELL_MESSAGE,
+                source=component_ref,
+                dest="observer:cell-lens",
+                payload=state,
+            ))
+        except Exception as exc:
+            self.observation_errors.append(
+                f"Git component state {type(exc).__name__}: {exc}"
+            )
 
     async def _publish_observation(
         self, *, stage: str, initial: Mapping[str, Any],
@@ -130,7 +190,9 @@ class GitExchangeServerProcessor:
                 "artifact_ref": artifact_ref,
                 "issue_title": issue_title,
                 "lifecycle_state": "running" if stage.endswith("started") else "completed",
-                "component_refs": list(component_refs),
+                "component_refs": list(dict.fromkeys((
+                    "component:git-exchange-server", *component_refs,
+                ))),
             },
         )
         try:
@@ -143,6 +205,19 @@ class GitExchangeServerProcessor:
     async def __call__(self, initial: Mapping[str, Any]) -> None:
         if initial.get("repository") != self.repository or initial.get("role") != "copilot_initial":
             raise ValueError("initial artifact identity mismatch")
+        await self._publish_component_state("running", initial, detail="Traitement de l'artefact Git en cours")
+        try:
+            await self._process_initial_artifact(initial)
+        except Exception as exc:
+            await self._publish_component_state(
+                "failed", initial, detail=f"{type(exc).__name__}: {exc}",
+            )
+            raise
+        await self._publish_component_state(
+            "ready", initial, detail="Réponse Git publiée avec succès",
+        )
+
+    async def _process_initial_artifact(self, initial: Mapping[str, Any]) -> None:
         await self._publish_observation(
             stage="copilot_initial_received",
             initial=initial,
