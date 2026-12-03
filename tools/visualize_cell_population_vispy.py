@@ -220,6 +220,29 @@ def _transport_geometry(
     return segments, particles
 
 
+def _data_handle_geometry(
+    events: tuple[CellTransportEvent, ...],
+    points: tuple[CellRenderPoint, ...],
+) -> list[tuple[float, float]]:
+    """Render the observed transfer of DataHandle references as a separate lane.
+
+    The line represents metadata attached to an EventBus message, not an
+    inter-process FD transfer. A memfd descriptor remains process-local today.
+    """
+    positions = _transport_component_positions(events, points)
+    segments: list[tuple[float, float]] = []
+    for event in events:
+        if not event.data_handle_ids:
+            continue
+        source = positions.get(event.source)
+        destination = positions.get(event.destination)
+        # Broadcasts and unresolved readers have no single proven consumer.
+        if source is None or destination is None or source == destination:
+            continue
+        segments.extend((source, destination))
+    return segments
+
+
 def _architecture_relationship_geometry(
     declaration_positions: dict[str, tuple[float, float]],
     points: tuple[CellRenderPoint, ...],
@@ -468,7 +491,8 @@ def run_vispy_viewer(
 
     filters: dict[str, bool] = {
         "groups": True, "cell_messages": True, "other_events": True,
-        "git": True, "metrics": True, "relations": True, "isolate": False,
+        "data_handles": True, "git": True, "metrics": True,
+        "relations": True, "isolate": False,
     }
 
     def _time_bounds() -> tuple[datetime, datetime] | None:
@@ -865,6 +889,10 @@ def run_vispy_viewer(
         width=2.8,
         parent=view.scene,
     )
+    data_handle_links = scene.visuals.Line(
+        pos=_empty_line, connect="segments",
+        color=(0.76, 0.48, 1.0, 0.94), width=3.0, parent=view.scene,
+    )
     relations = scene.visuals.Line(
         pos=_empty_line,
         connect="segments",
@@ -942,6 +970,7 @@ def run_vispy_viewer(
         {"action": "groups", "label": "GROUPES"},
         {"action": "cell_messages", "label": "CELL"},
         {"action": "other_events", "label": "ÉVÉNEMENTS"},
+        {"action": "data_handles", "label": "DONNÉES"},
         {"action": "git", "label": "GIT"},
         {"action": "relations", "label": "LIENS"},
         {"action": "metrics", "label": "MÉTRIQUES"},
@@ -2151,6 +2180,7 @@ def run_vispy_viewer(
             if (
                 (item.event_type == "CELL_MESSAGE" and filters["cell_messages"])
                 or (item.event_type != "CELL_MESSAGE" and item.observation_kind != "git_exchange" and filters["other_events"])
+                or (item.data_handle_ids and filters["data_handles"])
                 or (item.observation_kind == "git_exchange" and filters["git"])
             )
         )
@@ -2204,8 +2234,22 @@ def run_vispy_viewer(
         ordinary_transport_events = tuple(
             item for item in visible_transport_events
             if item.observation_kind != "git_exchange"
+            and (
+                (item.event_type == "CELL_MESSAGE" and filters["cell_messages"])
+                or (item.event_type != "CELL_MESSAGE" and filters["other_events"])
+            )
         )
         segments, _ = _transport_geometry(ordinary_transport_events, points)
+        data_segments = _data_handle_geometry(
+            tuple(item for item in visible_transport_events if item.data_handle_ids),
+            points,
+        )
+        data_array = (
+            np.asarray(data_segments, dtype=np.float32)
+            if data_segments else np.empty((0, 2), dtype=np.float32)
+        )
+        _set_line_geometry(data_handle_links, data_array)
+        data_handle_links.visible = filters["data_handles"]
         links.visible = filters["cell_messages"] or filters["other_events"]
         line_positions = np.asarray(segments, dtype=np.float32) if segments else np.empty((0, 2), dtype=np.float32)
         _set_line_geometry(tube_glow, line_positions)
@@ -3476,7 +3520,19 @@ def run_vispy_viewer(
                 distance = math.hypot(hover_x-(source[0]+t*dx), hover_y-(source[1]+t*dy))
                 if distance < best_distance:
                     best_distance = distance
-                    tooltip = f"{message.event_type} · {message.source} → {message.destination} · {message.observed_at} · corrélation {message.correlation_id or 'non renseignée'}"
+                    if message.data_handle_ids:
+                        byte_label = (
+                            f" · {message.data_bytes} octets référencés"
+                            if message.data_bytes is not None else ""
+                        )
+                        tooltip = (
+                            f"{message.event_type} · {message.source} → {message.destination} · "
+                            f"{len(message.data_handle_ids)} DataHandle(s) "
+                            f"[{', '.join(message.data_handle_ids[:3])}]"
+                            f"{byte_label} · corrélation {message.correlation_id or 'non renseignée'}"
+                        )
+                    else:
+                        tooltip = f"{message.event_type} · {message.source} → {message.destination} · {message.observed_at} · corrélation {message.correlation_id or 'non renseignée'}"
         if not tooltip:
             architecture_edges = (
                 ("scheduler:main", "component:dispatcher", "Dépendance Kernel → Dispatcher"),
