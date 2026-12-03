@@ -152,11 +152,19 @@ def cluster_cell_points(
         center_x = math.cos(angle) * distance
         center_y = math.sin(angle) * distance
         members = sorted(buckets[component_id], key=lambda item: item.cell_id)
-        radius = min(0.92, max(0.20, 0.105 * len(members) ** 0.35))
+        member_count = len(members)
+        # A sphere has a 0.235 world-unit radius in Cell Lens. The previous
+        # hash-only scatter could put two centers closer than one diameter,
+        # making independent cells look like a single doubled/elliptical mesh.
+        # Use a deterministic golden-angle spiral with a minimum 0.52 spacing.
+        base_angle = _unit_hash("component-layout:" + component_id)[0]
+        golden_angle = math.pi * (3.0 - math.sqrt(5.0))
+        outer_spread = 0.52 * math.sqrt(max(0, member_count - 1))
+        radius = max(0.42, outer_spread + 0.30)
         positioned: list[CellRenderPoint] = []
-        for point in members:
-            cell_angle, cell_radius = _unit_hash(point.cell_id)
-            spread = radius * cell_radius
+        for index, point in enumerate(members):
+            spread = 0.52 * math.sqrt(index)
+            cell_angle = base_angle + index * golden_angle
             moved = replace(
                 point,
                 x=round(center_x + math.cos(cell_angle) * spread, 6),
