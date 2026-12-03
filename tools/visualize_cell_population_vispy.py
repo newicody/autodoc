@@ -1486,7 +1486,7 @@ def run_vispy_viewer(
             if selection.get("declaration_ref") in declaration_positions else [],
         )
         declaration_selected_rings.visible = filters["groups"]
-        declaration_title.visible = filters["groups"]
+        declaration_title.visible = filters["groups"] and selection.get("cell_id") is None
         for item in declaration_records:
             ref = item["ref"]
             x, y = declaration_positions[ref]
@@ -1508,7 +1508,7 @@ def run_vispy_viewer(
                 visual.text = label
                 visual.pos = (x, y - 0.48)
                 visual.color = color
-            visual.visible = filters["groups"]
+            visual.visible = filters["groups"] and selection.get("cell_id") is None
         selected_key = selection["cluster_key"]
         selected_keys = set(selection["cluster_keys"])
         if filters["isolate"] and selected_keys:
@@ -1890,8 +1890,8 @@ def run_vispy_viewer(
                 visual.text = label
                 visual.pos = (position[0], position[1]+0.42)
                 visual.color = color
-            visual.visible = filters["git"]
-        git_zone_label.visible = filters["git"]
+            visual.visible = filters["git"] and selection.get("cell_id") is None
+        git_zone_label.visible = filters["git"] and selection.get("cell_id") is None
         for key in tuple(git_issue_labels):
             if key not in issue_positions:
                 git_issue_labels.pop(key).parent = None
