@@ -646,7 +646,7 @@ def run_vispy_viewer(
     # VisPy's native camera handlers are disabled so transparent panel interiors
     # can never leak mouse gestures into the scene camera.
     camera_drag: dict[str, Any] = {
-        "active": False, "button": None, "last": None,
+        "active": False, "button": None, "last": None, "moved": False,
     }
 
     def _camera_pose(camera: Any) -> tuple[tuple[float, float, float], float, float, float]:
@@ -3087,10 +3087,14 @@ def run_vispy_viewer(
         if region is not None and button != 1:
             event.handled = True
             return
-        if region is None and button in {2, 3}:
-            camera_drag.update(active=True, button=button, last=(float(event.pos[0]), float(event.pos[1])))
-            event.handled = True
-            return
+        if region is None and button in {1, 2, 3}:
+            camera_drag.update(
+                active=True, button=button,
+                last=(float(event.pos[0]), float(event.pos[1])), moved=False,
+            )
+            if button != 1:
+                event.handled = True
+                return
         if button != 1:
             return
         # The hierarchical component navigator is a true screen-space control.
@@ -3338,9 +3342,29 @@ def run_vispy_viewer(
             previous = camera_drag["last"]
             dx, dy = current[0] - previous[0], current[1] - previous[1]
             camera_drag["last"] = current
+            if not camera_drag["moved"] and math.hypot(
+                current[0] - float(getattr(event, "press_event", event).pos[0]),
+                current[1] - float(getattr(event, "press_event", event).pos[1]),
+            ) >= 4.0:
+                camera_drag["moved"] = True
+                if camera_drag["button"] == 1:
+                    # A left-button drag is navigation, not a sphere selection.
+                    selection["cell_id"] = None
+                    selection["declaration_ref"] = None
+                    selection["cluster_key"] = None
+                    selection["cluster_keys"].clear()
+                    camera_focus.update(
+                        target=None, phase=1.0, transition_start=None,
+                        transition_end=None, return_pose=None,
+                    )
+                    inspection_panel.visible = False
+                    inspection_title.visible = False
+                    inspection_details.visible = False
+            if not camera_drag["moved"]:
+                return
             camera = view.camera
             if isinstance(camera, scene.cameras.TurntableCamera):
-                if camera_drag["button"] == 2:
+                if camera_drag["button"] in {1, 2}:
                     camera.azimuth = float(camera.azimuth) - dx * 0.5
                     camera.elevation = max(-85.0, min(85.0, float(camera.elevation) + dy * 0.5))
                 else:
@@ -3419,7 +3443,7 @@ def run_vispy_viewer(
 
     def on_mouse_release(event: Any) -> None:
         if camera_drag["active"]:
-            camera_drag.update(active=False, button=None, last=None)
+            camera_drag.update(active=False, button=None, last=None, moved=False)
             event.handled = True
             return
         if timeline_state["dragging"]:
