@@ -31,6 +31,16 @@ Cell Lens conserve une seule scène, une seule topologie de cellules et un seul 
 
 Les mêmes cellules et lignes de communication portent ces lectures. Les métadonnées DataHandle enrichissent l'échange correspondant ; elles ne génèrent pas une seconde ligne. Les interactions externes sont des faits/relations rattachés aux cellules concernées. Si le destinataire ou le lecteur n'est pas connu, l'interface ne l'invente pas. Les animations représentent uniquement les événements observés et restent immobiles en l'absence d'activité. Les contenus des blocs ne sont pas affichés par défaut.
 
+### Trois groupes dans une topologie commune
+
+La scène organise maintenant les éléments observés en trois groupes spatiaux, sans créer de sous-réseaux :
+
+1. **Processus et applications :** processus réellement collectés, logiciels, services et applications externes. Les cellules de processus sont visibles et sélectionnables dans cette zone ; leurs liens vers les composants internes restent des relations de la topologie commune.
+2. **Composants du Scheduler :** Scheduler, Dispatcher, EventBus, files, Registry, ContextEngine, PolicyEngine, télémétrie, handlers et extensions ControlProxy/RouteProxy. Les éléments seulement déclarés restent distingués des instances confirmées par un état publié.
+3. **Ressources matérielles :** ressources physiques publiées, par exemple CPU et mémoire, puis GPU et périphériques lorsqu'ils disposent de cellules observées. Le collecteur matériel est un composant logiciel interne ; les cellules qu'il publie pour les ressources physiques sont rangées dans ce troisième groupe. Les métriques physiques ne deviennent jamais une capacité logique du Scheduler.
+
+Les trois groupes partagent les mêmes cellules, identifiants, relations et événements. Un message entre deux groupes reste un seul échange du flux cellulaire ; ses références DataHandle et ses interactions externes enrichissent cet échange sans ajouter de réseau ni de ligne parallèle.
+
 ## Rôle des espaces mémoire
 
 Les espaces mémoire partagés sont des tampons d'échange et des points d'entrée/sortie de données pour le Scheduler :
