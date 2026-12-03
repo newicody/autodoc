@@ -2947,8 +2947,12 @@ def run_vispy_viewer(
                     redraw()
                     event.handled = True
                     return
-        # Clicking outside the selected sphere returns to the global view.
-        if selection.get("cell_id") is not None:
+        # Clicking outside an inspected live sphere or declared component
+        # returns to the exact global camera pose captured before inspection.
+        if (
+            selection.get("cell_id") is not None
+            or selection.get("declaration_ref") is not None
+        ):
             selection["cell_id"] = None
             _begin_camera_transition(None)
             selection["cluster_key"] = None
