@@ -610,6 +610,10 @@ def run_vispy_viewer(
         "row_height": 21.0, "visible_rows": 22, "scroll": 0,
         "rows": (), "hit_rows": (), "bottom": 0.0,
     }
+    inspection_hit_geometry: dict[str, Any] = {
+        "left": 0.0, "right": 0.0, "top": 0.0, "bottom": 0.0,
+        "active": False,
+    }
     selection: dict[str, Any] = {
         "cluster_key": None, "cluster_keys": set(), "declaration_ref": None,
         "cell_id": None,
@@ -1951,6 +1955,11 @@ def run_vispy_viewer(
             )
             inspection_panel.width = min(popup_width, max(250.0, width - 24.0))
             inspection_panel.height = popup_height
+            inspection_hit_geometry.update(
+                left=popup_left, right=popup_left + inspection_panel.width,
+                top=popup_top, bottom=popup_top + popup_height,
+                active=bool(filters["groups"] and camera_focus["phase"] >= 1.0),
+            )
             activity = dict(selected_point.activity)
             display_name = str(
                 activity.get("name") or activity.get("display_name")
@@ -1983,6 +1992,11 @@ def run_vispy_viewer(
                 )
                 inspection_panel.width = min(popup_width, max(250.0, width - 24.0))
                 inspection_panel.height = popup_height
+                inspection_hit_geometry.update(
+                    left=popup_left, right=popup_left + inspection_panel.width,
+                    top=popup_top, bottom=popup_top + popup_height,
+                    active=bool(filters["groups"] and camera_focus["phase"] >= 1.0),
+                )
                 inspection_title.text = selected_decl["name"]
                 inspection_title.pos = (popup_left + 18.0, popup_top + 18.0)
                 inspection_details.text = "\n".join((
@@ -2003,6 +2017,7 @@ def run_vispy_viewer(
             inspection_panel.visible = False
             inspection_title.visible = False
             inspection_details.visible = False
+            inspection_hit_geometry["active"] = False
 
         _update_component_menu(clusters, points)
 
@@ -2464,6 +2479,11 @@ def run_vispy_viewer(
             timeline_panel.center = ((timeline_left + timeline_right) / 2.0, panel_y)
             timeline_panel.width = max(280.0, timeline_right - timeline_left)
             timeline_panel.height = 94.0
+            overlay_control_geometry.update(
+                timeline_card_left=timeline_left, timeline_card_right=timeline_right,
+                timeline_card_top=canvas_height - 12.0 - 94.0,
+                timeline_card_bottom=canvas_height - 12.0,
+            )
             controls_heading.pos = (left_panel_x + 12.0, canvas_height - 12.0 - 10.0)
             timeline_heading.pos = (timeline_left + 12.0, canvas_height - 12.0 - 10.0)
             playback_row_y = canvas_height - 12.0 - 37.0
@@ -2976,7 +2996,7 @@ def run_vispy_viewer(
         menu_state = component_menu_state
         if (
             menu_state["left"] <= menu_x <= menu_state["left"] + menu_state["width"]
-            and menu_state["top"] + 60.0 <= menu_y <= menu_state["bottom"]
+            and menu_state["top"] <= menu_y <= menu_state["bottom"]
         ):
             for row_y, row in menu_state.get("hit_rows", ()):
                 if row_y - 3.0 <= menu_y <= row_y + menu_state["row_height"]:
@@ -3015,6 +3035,14 @@ def run_vispy_viewer(
                     return
             event.handled = True
             return
+        popup = inspection_hit_geometry
+        if (
+            popup.get("active")
+            and popup["left"] <= menu_x <= popup["right"]
+            and popup["top"] <= menu_y <= popup["bottom"]
+        ):
+            event.handled = True
+            return
         # Screen-space transport controls are hit-tested before any camera transform.
         geometry = overlay_control_geometry
         if geometry.get("active"):
@@ -3024,6 +3052,12 @@ def run_vispy_viewer(
                     event.handled = True
                     timeline_state["dragging"] = True
                     _seek_to_x(sx)
+                    return
+                if (
+                    geometry.get("timeline_card_left", 0.0) <= sx <= geometry.get("timeline_card_right", -1.0)
+                    and geometry.get("timeline_card_top", 1.0) <= sy <= geometry.get("timeline_card_bottom", 0.0)
+                ):
+                    event.handled = True
                     return
                 if geometry["left"] <= sx <= geometry["right"]:
                     if abs(sy - geometry["playback_y"]) <= 15.0:
