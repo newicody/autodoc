@@ -569,6 +569,13 @@ def run_vispy_viewer(
     sphere_title_labels: dict[str, Any] = {}
     # Inspection text lives in the canvas overlay, not on world-space quads:
     # it stays screen-facing and follows the selected sphere's projected point.
+    inspection_panel = scene.visuals.Rectangle(
+        center=(0.0, 0.0), width=390.0, height=250.0,
+        color=(0.025, 0.12, 0.24, 0.88),
+        border_color=(0.24, 0.68, 0.98, 0.98), border_width=1.6,
+        radius=8.0, parent=canvas.scene,
+    )
+    inspection_panel.visible = False
     inspection_title = scene.visuals.Text(
         "", pos=(0.0, 0.0), color=(0.96, 0.98, 1.0, 1.0),
         font_size=12, bold=True, anchor_x="left", anchor_y="top", parent=canvas.scene,
@@ -577,13 +584,6 @@ def run_vispy_viewer(
         "", pos=(0.0, 0.0), color=(0.82, 0.90, 0.99, 1.0),
         font_size=9, anchor_x="left", anchor_y="top", parent=canvas.scene,
     )
-    inspection_panel = scene.visuals.Rectangle(
-        center=(0.0, 0.0), width=390.0, height=250.0,
-        color=(0.025, 0.12, 0.24, 0.88),
-        border_color=(0.24, 0.68, 0.98, 0.98), border_width=1.6,
-        radius=8.0, parent=canvas.scene,
-    )
-    inspection_panel.visible = False
     component_menu_panel = scene.visuals.Rectangle(
         center=(150.0, 300.0), width=286.0, height=520.0,
         color=(0.015, 0.065, 0.13, 0.82),
@@ -2512,6 +2512,11 @@ def run_vispy_viewer(
                 inspection_panel.visible = visible_after_zoom
                 inspection_title.visible = visible_after_zoom
                 inspection_details.visible = visible_after_zoom
+        elif selection.get("declaration_ref"):
+            visible_after_zoom = camera_focus["phase"] >= 1.0
+            inspection_panel.visible = visible_after_zoom
+            inspection_title.visible = visible_after_zoom
+            inspection_details.visible = visible_after_zoom
         points = current_points()
         recent_events = _events_at_cursor()[-300:]
         # Agitation is derived from actual EventBus activity around each
@@ -2797,6 +2802,51 @@ def run_vispy_viewer(
             print(f"[cell-lens-click] received button={getattr(event, 'button', None)!r} pos={getattr(event, 'pos', None)!r}", flush=True)
         if getattr(event, "button", None) != 1:
             return
+        # The hierarchical component navigator is a true screen-space control.
+        # It remains usable regardless of perspective transforms or camera zoom.
+        menu_x, menu_y = float(event.pos[0]), float(event.pos[1])
+        menu_state = component_menu_state
+        if (
+            menu_state["left"] <= menu_x <= menu_state["left"] + menu_state["width"]
+            and menu_state["top"] + 60.0 <= menu_y <= menu_state["bottom"]
+        ):
+            for row_y, row in menu_state.get("hit_rows", ()):
+                if row_y - 3.0 <= menu_y <= row_y + menu_state["row_height"]:
+                    if row["kind"] in {"component", "cell"}:
+                        target_point = next(
+                            (point for point in current_points()
+                             if point.cell_id == row.get("cell_id")),
+                            None,
+                        )
+                        if target_point is None and row.get("component_id"):
+                            target_point = next(
+                                (point for point in current_points()
+                                 if point.component_id == row["component_id"]),
+                                None,
+                            )
+                        if target_point is not None:
+                            selection["cell_id"] = target_point.cell_id
+                            selection["declaration_ref"] = None
+                            selection["cluster_key"] = target_point.component_id or None
+                            selection["cluster_keys"] = (
+                                {target_point.component_id}
+                                if target_point.component_id else set()
+                            )
+                            _begin_camera_transition((target_point.x, target_point.y))
+                            redraw()
+                    elif row["kind"] == "declaration":
+                        ref = row.get("declaration_ref")
+                        if ref in declaration_positions:
+                            selection["cell_id"] = None
+                            selection["declaration_ref"] = ref
+                            selection["cluster_key"] = None
+                            selection["cluster_keys"].clear()
+                            _begin_camera_transition(declaration_positions[ref])
+                            redraw()
+                    event.handled = True
+                    return
+            event.handled = True
+            return
         # In perspective mode the inverse scene transform may be undefined
         # at the event depth. Never abort the screen-space sphere hit test for
         # that reason: projected sphere picking does not need world XY coords.
@@ -2871,7 +2921,7 @@ def run_vispy_viewer(
         )
         if debug_clicks:
             nearest_projection = (
-                _project_world_xy(nearest_sphere.x, nearest_sphere.y, nearest_sphere.z)
+                _project_world_xy(nearest_sphere.x, nearest_sphere.y, 0.0)
                 if nearest_sphere is not None else None
             )
             print(
@@ -2911,7 +2961,7 @@ def run_vispy_viewer(
                 node_x, node_y = declaration_positions[nearest_declaration["ref"]]
                 if math.hypot(node_x - click_x, node_y - click_y) <= 1.15:
                     selection["cell_id"] = None
-                    _begin_camera_transition(None)
+                    _begin_camera_transition((node_x, node_y))
                     selection["declaration_ref"] = nearest_declaration["ref"]
                     selection["cluster_key"] = None
                     selection["cluster_keys"].clear()
