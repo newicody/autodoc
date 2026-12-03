@@ -1841,52 +1841,31 @@ def run_vispy_viewer(
             None,
         )
         if selected_point is not None:
-            projected = _project_world_xy(selected_point.x, selected_point.y, selected_point.z)
-            if projected is not None:
-                screen_x, screen_y = projected
-                width, height = canvas.size
-                screen_x = min(max(18.0, screen_x + 24.0), max(18.0, float(width) - 340.0))
-                screen_y = min(max(24.0, screen_y - 22.0), max(24.0, float(height) - 110.0))
-                activity = dict(selected_point.activity)
-                display_name = str(
-                    activity.get("name") or activity.get("display_name")
-                    or selected_point.component_id or selected_point.cell_id
-                )
-                inspection_title.text = (
-                    f"{display_name}  ·  {selected_point.lifecycle_state.upper()}"
-                )
-                inspection_title.pos = (screen_x, screen_y)
-                popup_width = 350.0
-                popup_x = (
-                    screen_x + 30.0
-                    if screen_x + popup_width + 18.0 <= float(width)
-                    else screen_x - popup_width - 30.0
-                )
-                popup_x = min(max(18.0, popup_x), max(18.0, float(width) - popup_width - 18.0))
-                popup_y = min(max(24.0, screen_y - 18.0), max(24.0, float(height) - 190.0))
-                popup_width, popup_height = 390.0, min(250.0, max(180.0, float(height) - 36.0))
-                popup_left, popup_top = max(12.0, float(width) - popup_width - 16.0), 18.0
-                inspection_panel.center = (
-                    popup_left + popup_width / 2.0,
-                    popup_top + popup_height / 2.0,
-                )
-                inspection_panel.width = min(popup_width, max(250.0, float(width) - 24.0))
-                inspection_panel.height = popup_height
-                inspection_title.text = (
-                    f"{display_name[:42]}  ·  {selected_point.lifecycle_state.upper()}"
-                )
-                inspection_title.pos = (popup_left + 18.0, popup_top + 18.0)
-                inspection_details.text = "\n".join(_inspection_lines(selected_point))
-                inspection_details.pos = (popup_left + 18.0, popup_top + 48.0)
-                inspection_panel.visible = (
-                    filters["groups"] and camera_focus["phase"] >= 1.0
-                )
-                inspection_title.visible = inspection_panel.visible
-                inspection_details.visible = inspection_panel.visible
-            else:
-                inspection_panel.visible = False
-                inspection_title.visible = False
-                inspection_details.visible = False
+            width, height = (float(value) for value in canvas.size)
+            popup_width, popup_height = 390.0, min(250.0, max(180.0, height - 36.0))
+            popup_left, popup_top = max(12.0, width - popup_width - 16.0), 18.0
+            inspection_panel.center = (
+                popup_left + popup_width / 2.0,
+                popup_top + popup_height / 2.0,
+            )
+            inspection_panel.width = min(popup_width, max(250.0, width - 24.0))
+            inspection_panel.height = popup_height
+            activity = dict(selected_point.activity)
+            display_name = str(
+                activity.get("name") or activity.get("display_name")
+                or selected_point.component_id or selected_point.cell_id
+            )
+            inspection_title.text = (
+                f"{display_name[:42]}  ·  {selected_point.lifecycle_state.upper()}"
+            )
+            inspection_title.pos = (popup_left + 18.0, popup_top + 18.0)
+            inspection_details.text = "\n".join(_inspection_lines(selected_point))
+            inspection_details.pos = (popup_left + 18.0, popup_top + 48.0)
+            inspection_panel.visible = (
+                filters["groups"] and camera_focus["phase"] >= 1.0
+            )
+            inspection_title.visible = inspection_panel.visible
+            inspection_details.visible = inspection_panel.visible
         elif selection.get("declaration_ref"):
             selected_decl = next(
                 (item for item in declaration_records
