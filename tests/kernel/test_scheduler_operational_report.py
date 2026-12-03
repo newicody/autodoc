@@ -51,6 +51,7 @@ async def test_scheduler_publishes_actual_kernel_inventory_without_broadcasting(
         cells.task_done()
         assert event.dest == "observer:cell-lens"
         assert isinstance(event.payload, CellState)
+        assert event.source == event.payload.component_id
         observed.append(event.payload)
 
     refs = {state.component_id for state in observed}
