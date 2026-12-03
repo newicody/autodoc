@@ -3330,6 +3330,11 @@ def run_vispy_viewer(
         if camera_drag["active"] and camera_drag["last"] is not None:
             event.handled = True
             current = (float(event.pos[0]), float(event.pos[1]))
+            if _overlay_region_at(current) is not None:
+                # A drag that enters a panel is suspended there. Reset the
+                # anchor so leaving the panel cannot cause a camera jump.
+                camera_drag["last"] = current
+                return
             previous = camera_drag["last"]
             dx, dy = current[0] - previous[0], current[1] - previous[1]
             camera_drag["last"] = current
