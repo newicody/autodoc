@@ -164,10 +164,13 @@ _SCHEDULER_TRANSPORT_ENDPOINTS = {
     "component:controlproxy-pump",
     "component:routeproxy-reconciler",
     "component:controlproxy-active-routes",
-    *(str(spec[0]) for spec in SCHEDULER_RUNTIME_COMPONENT_SPECS),
+    "component:linux-hardware-collector",
     "handler:dispatcher:context_request",
     "handler:dispatcher:scheduler_route_request",
 }
+_SCHEDULER_TRANSPORT_ENDPOINTS.update(
+    str(spec[0]) for spec in SCHEDULER_RUNTIME_COMPONENT_SPECS
+)
 
 
 def _stable_transport_anchor(component_id: str) -> tuple[float, float]:
@@ -179,6 +182,7 @@ def _stable_transport_anchor(component_id: str) -> tuple[float, float]:
     elif (
         component_id.startswith(("scheduler:", "handler:"))
         or component_id in _SCHEDULER_TRANSPORT_ENDPOINTS
+        or component_id.startswith("component:linux-hardware-collector:")
     ):
         center = (-31.0, 11.0)
     else:
