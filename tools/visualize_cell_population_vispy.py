@@ -866,6 +866,59 @@ def run_vispy_viewer(
             parent=view.scene,
         ) for item in filter_controls
     ]
+
+    # Fixed screen-space control surfaces: playback/filter controls on the left,
+    # time navigation on the right. They never rotate with the 3-D camera.
+    controls_panel = scene.visuals.Rectangle(
+        center=(0.0, 0.0), width=460.0, height=94.0,
+        color=(0.025, 0.12, 0.24, 0.90),
+        border_color=(0.24, 0.68, 0.98, 0.96), border_width=1.4,
+        radius=8.0, parent=canvas.scene,
+    )
+    timeline_panel = scene.visuals.Rectangle(
+        center=(0.0, 0.0), width=420.0, height=94.0,
+        color=(0.025, 0.12, 0.24, 0.90),
+        border_color=(0.24, 0.68, 0.98, 0.96), border_width=1.4,
+        radius=8.0, parent=canvas.scene,
+    )
+    controls_heading = scene.visuals.Text(
+        "LECTURE  /  FILTRES", pos=(0.0, 0.0),
+        color=(0.62, 0.86, 1.0, 1.0), font_size=9, bold=True,
+        anchor_x="left", anchor_y="top", parent=canvas.scene,
+    )
+    timeline_heading = scene.visuals.Text(
+        "NAVIGATION TEMPORELLE", pos=(0.0, 0.0),
+        color=(0.62, 0.86, 1.0, 1.0), font_size=9, bold=True,
+        anchor_x="left", anchor_y="top", parent=canvas.scene,
+    )
+    overlay_playback_visuals = [
+        scene.visuals.Text(
+            item["label"], pos=(0.0, 0.0), color=(0.90, 0.96, 1.0, 1.0),
+            font_size=9, bold=True, anchor_x="center", anchor_y="center",
+            parent=canvas.scene,
+        ) for item in playback_controls
+    ]
+    overlay_filter_visuals = [
+        scene.visuals.Text(
+            item["label"], pos=(0.0, 0.0), color=(0.70, 0.86, 0.96, 1.0),
+            font_size=8, bold=True, anchor_x="center", anchor_y="center",
+            parent=canvas.scene,
+        ) for item in filter_controls
+    ]
+    overlay_timeline_line = scene.visuals.Line(
+        pos=np.zeros((0, 2), dtype=np.float32), connect="segments",
+        color=(0.32, 0.78, 0.96, 0.96), width=3.0, parent=canvas.scene,
+    )
+    overlay_timeline_knob = scene.visuals.Markers(parent=canvas.scene, symbol="o")
+    overlay_timeline_label = scene.visuals.Text(
+        "", pos=(0.0, 0.0), color=(0.82, 0.92, 1.0, 1.0),
+        font_size=8, anchor_x="left", anchor_y="bottom", parent=canvas.scene,
+    )
+    overlay_control_geometry: dict[str, Any] = {
+        "left": 0.0, "right": 0.0, "top": 0.0, "bottom": 0.0,
+        "timeline_left": 0.0, "timeline_right": 0.0, "timeline_y": 0.0,
+        "playback_y": 0.0, "filter_y": 0.0, "active": False,
+    }
     cluster_rings = scene.visuals.Line(
         pos=_empty_line,
         connect="segments",
@@ -2024,9 +2077,8 @@ def run_vispy_viewer(
             else:
                 visual.text = label
                 visual.pos = (position[0], position[1] + 0.35)
-            visual.visible = (
-                filters["cell_messages"] or filters["other_events"] or filters["git"]
-            ) and selection.get("cell_id") is None
+            # Endpoint identifiers are transport diagnostics, not scene labels.
+            visual.visible = False
         active_endpoint_ids = set(endpoint_positions) - known_components
         for component_id in tuple(transport_endpoint_labels):
             if component_id not in active_endpoint_ids:
@@ -2352,6 +2404,12 @@ def run_vispy_viewer(
         else:
             x_min, x_max, y_min, y_max = _camera_bounds()
         bounds = _time_bounds()
+        # Hide camera-space controls; all interaction now uses the fixed overlay.
+        for visual in (*playback_visuals, *filter_visuals):
+            visual.visible = False
+        timeline_label.visible = False
+        timeline_line.visible = False
+        timeline_knob.visible = False
         if bounds is not None:
             for visual in (*playback_visuals, *filter_visuals):
                 visual.visible = True
@@ -2390,17 +2448,95 @@ def run_vispy_viewer(
                 enabled = filters[control["action"]]
                 visual.text = f"[x] {control['label']}" if enabled else f"[ ] {control['label']}"
                 visual.color = (0.45, 0.88, 0.68, 1.0) if enabled else (0.58, 0.64, 0.70, 0.82)
+
+            canvas_width, canvas_height = (float(value) for value in canvas.size)
+            panel_gap = 12.0
+            panel_margin = 12.0
+            left_panel_x = min(314.0, max(12.0, canvas_width * 0.25))
+            right_panel_width = min(420.0, max(300.0, canvas_width * 0.38))
+            left_panel_width = min(460.0, max(330.0, canvas_width - left_panel_x - right_panel_width - 3 * panel_gap))
+            panel_y = canvas_height - 12.0 - 47.0
+            controls_panel.center = (left_panel_x + left_panel_width / 2.0, panel_y)
+            controls_panel.width = left_panel_width
+            controls_panel.height = 94.0
+            timeline_left = max(left_panel_x + left_panel_width + panel_gap, canvas_width - right_panel_width - panel_margin)
+            timeline_right = canvas_width - panel_margin
+            timeline_panel.center = ((timeline_left + timeline_right) / 2.0, panel_y)
+            timeline_panel.width = max(280.0, timeline_right - timeline_left)
+            timeline_panel.height = 94.0
+            controls_heading.pos = (left_panel_x + 12.0, canvas_height - 12.0 - 10.0)
+            timeline_heading.pos = (timeline_left + 12.0, canvas_height - 12.0 - 10.0)
+            playback_row_y = canvas_height - 12.0 - 37.0
+            filter_row_y = canvas_height - 12.0 - 68.0
+            for index, (control, visual) in enumerate(zip(playback_controls, overlay_playback_visuals)):
+                visual.pos = (
+                    left_panel_x + 12.0 + (left_panel_width - 24.0) * (index + 0.5) / len(playback_controls),
+                    playback_row_y,
+                )
+                if control["action"] == "toggle":
+                    visual.text = "Ⅱ" if timeline_state["playing"] else "▶"
+                elif control["action"] == "speed":
+                    visual.text = f"x{timeline_state['speed']:g}"
+                visual.color = (0.98, 0.78, 0.34, 1.0) if control["action"] == "live" and timeline_state["live"] else (0.90, 0.96, 1.0, 1.0)
+            for index, (control, visual) in enumerate(zip(filter_controls, overlay_filter_visuals)):
+                visual.pos = (
+                    left_panel_x + 12.0 + (left_panel_width - 24.0) * (index + 0.5) / len(filter_controls),
+                    filter_row_y,
+                )
+                enabled = filters[control["action"]]
+                visual.text = f"● {control['label']}" if enabled else f"○ {control['label']}"
+                visual.color = (0.45, 0.88, 0.68, 1.0) if enabled else (0.65, 0.74, 0.82, 0.92)
+            overlay_timeline_left = timeline_left + 16.0
+            overlay_timeline_right = timeline_right - 16.0
+            overlay_timeline_y = canvas_height - 12.0 - 58.0
+            overlay_timeline_label.pos = (overlay_timeline_left, canvas_height - 12.0 - 30.0)
+            overlay_timeline_label.text = (
+                f"{mode}  ·  {cursor_time.astimezone().strftime('%d/%m/%Y  %H:%M:%S')}"
+            )
+            overlay_timeline_line.set_data(
+                pos=np.asarray(((overlay_timeline_left, overlay_timeline_y),
+                                (overlay_timeline_right, overlay_timeline_y)), dtype=np.float32)
+            )
+            overlay_knob_x = overlay_timeline_left + (overlay_timeline_right - overlay_timeline_left) * fraction
+            _set_marker_geometry(
+                overlay_timeline_knob, ((overlay_knob_x, overlay_timeline_y),),
+                face_color=(0.98, 0.74, 0.30, 1.0),
+                edge_color=(0.08, 0.12, 0.16, 1.0), size=13.0, edge_width=1.0,
+            )
+            overlay_control_geometry.update(
+                left=left_panel_x, right=left_panel_x + left_panel_width,
+                top=canvas_height - 12.0 - 94.0, bottom=canvas_height - 12.0,
+                timeline_left=overlay_timeline_left, timeline_right=overlay_timeline_right,
+                timeline_y=overlay_timeline_y, playback_y=playback_row_y,
+                filter_y=filter_row_y, active=True,
+            )
+            for visual in (*overlay_playback_visuals, *overlay_filter_visuals):
+                visual.visible = True
+            controls_panel.visible = True
+            timeline_panel.visible = True
+            controls_heading.visible = True
+            timeline_heading.visible = True
+            overlay_timeline_label.visible = True
+            overlay_timeline_line.visible = True
+            overlay_timeline_knob.visible = True
         else:
             _set_line_geometry(timeline_line, ())
             _set_marker_geometry(timeline_knob, (), face_color=(0, 0, 0, 0))
             timeline_label.text = "TEMPS / aucun horodatage disponible"
-            for visual in (*playback_visuals, *filter_visuals):
+            for visual in (*playback_visuals, *filter_visuals, *overlay_playback_visuals, *overlay_filter_visuals):
                 visual.visible = False
+            for visual in (controls_panel, timeline_panel, controls_heading, timeline_heading,
+                           overlay_timeline_label, overlay_timeline_line, overlay_timeline_knob):
+                visual.visible = False
+            overlay_control_geometry["active"] = False
         # Keep the information layer anchored to the visible upper-left corner
         # even when the spatial layout expands as new component groups appear.
-        status.pos = (x_min + 0.18, y_max - 0.16)
-        detail.pos = (x_min + 0.18, y_max - 0.48)
-        selected_detail.pos = (x_max - 10.0, y_min + 0.18)
+        # Remove floating diagnostic/reference HUD text from the scene.
+        status.visible = False
+        detail.visible = False
+        selected_detail.visible = False
+        declaration_title.visible = False
+        git_zone_label.visible = False
         panel_left = x_max - 9.35
         panel_top = y_max - 0.65
         history_title.pos = (panel_left, panel_top)
@@ -2782,19 +2918,24 @@ def run_vispy_viewer(
         )
         canvas.update()
 
-    def _seek_to_x(click_x: float) -> None:
+    def _seek_to_fraction(fraction: float) -> None:
         bounds = _time_bounds()
         if bounds is None:
             return
-        x_min, x_max, _y_min, _y_max = _camera_bounds()
-        left_x, right_x = x_min + 0.55, x_max - 10.40
-        fraction = min(1.0, max(0.0, (click_x - left_x) / max(0.001, right_x - left_x)))
+        fraction = min(1.0, max(0.0, float(fraction)))
         timeline_state["live"] = False
         timeline_state["playing"] = False
         timeline_state["playback_stop"] = None
         timeline_state["cursor"] = bounds[0] + (bounds[1] - bounds[0]) * fraction
         _rebuild_at_cursor()
         redraw()
+
+    def _seek_to_x(click_x: float) -> None:
+        geometry = overlay_control_geometry
+        fraction = (click_x - geometry["timeline_left"]) / max(
+            0.001, geometry["timeline_right"] - geometry["timeline_left"],
+        )
+        _seek_to_fraction(fraction)
 
     def _playback_action(action: str) -> None:
         bounds = _time_bounds()
@@ -2874,6 +3015,38 @@ def run_vispy_viewer(
                     return
             event.handled = True
             return
+        # Screen-space transport controls are hit-tested before any camera transform.
+        geometry = overlay_control_geometry
+        if geometry.get("active"):
+            sx, sy = float(event.pos[0]), float(event.pos[1])
+            if geometry["top"] <= sy <= geometry["bottom"]:
+                if geometry["timeline_left"] <= sx <= geometry["timeline_right"] and abs(sy - geometry["timeline_y"]) <= 20.0:
+                    event.handled = True
+                    timeline_state["dragging"] = True
+                    _seek_to_x(sx)
+                    return
+                if geometry["left"] <= sx <= geometry["right"]:
+                    if abs(sy - geometry["playback_y"]) <= 15.0:
+                        index = min(len(playback_controls) - 1, max(
+                            0, int((sx - geometry["left"]) / max(1.0, geometry["right"] - geometry["left"]) * len(playback_controls)),
+                        ))
+                        _playback_action(playback_controls[index]["action"])
+                        event.handled = True
+                        return
+                    if abs(sy - geometry["filter_y"]) <= 15.0:
+                        index = min(len(filter_controls) - 1, max(
+                            0, int((sx - geometry["left"]) / max(1.0, geometry["right"] - geometry["left"]) * len(filter_controls)),
+                        ))
+                        action = filter_controls[index]["action"]
+                        filters[action] = not filters[action]
+                        if action == "groups" and not filters["groups"]:
+                            selection["cluster_key"] = None
+                            selection["cluster_keys"].clear()
+                            selection["declaration_ref"] = None
+                            filters["isolate"] = False
+                        redraw()
+                        event.handled = True
+                        return
         # In perspective mode the inverse scene transform may be undefined
         # at the event depth. Never abort the screen-space sphere hit test for
         # that reason: projected sphere picking does not need world XY coords.
@@ -3044,12 +3217,7 @@ def run_vispy_viewer(
     def on_mouse_move(event: Any) -> None:
         if timeline_state["dragging"]:
             event.handled = True
-            try:
-                scene_position = view.scene.transform.imap(event.pos)
-                click_x = float(scene_position[0])
-            except Exception:
-                return
-            _seek_to_x(click_x)
+            _seek_to_x(float(event.pos[0]))
             return
         try:
             scene_position = view.scene.transform.imap(event.pos)
