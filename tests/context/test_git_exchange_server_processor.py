@@ -166,24 +166,29 @@ async def test_emits_correlated_exchange_lifecycle_on_canonical_event_bus(tmp_pa
     )
     await processor(_initial())
 
-    assert [event.type.name for event in bus.events] == [
-        "OPERATIONAL_REPORT", "OPERATIONAL_REPORT", "OPERATIONAL_REPORT",
-        "OPERATIONAL_REPORT", "OPERATIONAL_REPORT",
-    ]
-    stages = [event.metadata["stage"] for event in bus.events]
+    cell_events = [event for event in bus.events if event.type.name == "CELL_MESSAGE"]
+    report_events = [event for event in bus.events if event.type.name == "OPERATIONAL_REPORT"]
+    assert len(cell_events) == 2
+    assert [event.payload.activity["status"] for event in cell_events] == ["running", "ready"]
+    assert all(event.source == event.payload.component_id for event in cell_events)
+    assert all(event.dest == "observer:cell-lens" for event in cell_events)
+    assert len(report_events) == 5
+    stages = [event.metadata["stage"] for event in report_events]
     assert stages == [
         "copilot_initial_received", "context_collection_started",
         "context_collection_completed", "server_response_publication_started",
         "server_response_published",
     ]
-    assert len({event.correlation_id for event in bus.events}) == 1
-    assert all(event.correlation_id for event in bus.events)
-    assert all(event.metadata["issue_number"] == 12 for event in bus.events)
-    assert all(event.metadata["cycle_ordinal"] == 2 for event in bus.events)
-    assert all(event.metadata["issue_title"] == "Cell Lens issue title" for event in bus.events)
-    assert bus.events[2].metadata["component_refs"] == ["component:scheduler", "component:linux-hardware"]
-    assert bus.events[1].metadata["lifecycle_state"] == "running"
-    assert bus.events[-1].metadata["lifecycle_state"] == "completed"
+    assert len({event.correlation_id for event in report_events}) == 1
+    assert all(event.correlation_id for event in report_events)
+    assert all(event.metadata["issue_number"] == 12 for event in report_events)
+    assert all(event.metadata["cycle_ordinal"] == 2 for event in report_events)
+    assert all(event.metadata["issue_title"] == "Cell Lens issue title" for event in report_events)
+    assert report_events[2].metadata["component_refs"] == [
+        "component:git-exchange-server", "component:scheduler", "component:linux-hardware"
+    ]
+    assert report_events[1].metadata["lifecycle_state"] == "running"
+    assert report_events[-1].metadata["lifecycle_state"] == "completed"
     assert processor.observation_errors == []
 
 
