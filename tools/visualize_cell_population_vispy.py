@@ -2689,6 +2689,11 @@ def run_vispy_viewer(
                 )
                 inspection_panel.width = min(popup_width, max(250.0, float(width) - 24.0))
                 inspection_panel.height = popup_height
+                inspection_hit_geometry.update(
+                    left=popup_left, right=popup_left + inspection_panel.width,
+                    top=popup_top, bottom=popup_top + popup_height,
+                    active=bool(filters["groups"] and camera_focus["phase"] >= 1.0),
+                )
                 inspection_title.pos = (popup_left + 18.0, popup_top + 18.0)
                 inspection_details.pos = (popup_left + 18.0, popup_top + 48.0)
                 visible_after_zoom = camera_focus["phase"] >= 1.0
@@ -2700,6 +2705,9 @@ def run_vispy_viewer(
             inspection_panel.visible = visible_after_zoom
             inspection_title.visible = visible_after_zoom
             inspection_details.visible = visible_after_zoom
+            inspection_hit_geometry["active"] = bool(filters["groups"] and visible_after_zoom)
+        else:
+            inspection_hit_geometry["active"] = False
         points = current_points()
         recent_events = _events_at_cursor()[-300:]
         # Agitation is derived from actual EventBus activity around each
