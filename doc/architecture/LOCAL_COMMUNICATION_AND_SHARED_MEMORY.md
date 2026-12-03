@@ -8,7 +8,7 @@ Les échanges internes au Scheduler et au noyau doivent réutiliser les interfac
 
 ## Principe
 
-L'architecture distingue trois flux observables dans une même représentation : le tunnel cellulaire de contrôle (EventBus), le tunnel des blocs de données (DataHandle/memfd et routes), et les interactions avec les processus, logiciels, services et matériels externes. Ils partagent les mêmes identifiants de composants et la même chronologie, mais ne doivent pas être confondus. Le Scheduler reste l'autorité d'admission et d'orchestration ; aucun de ces flux n'est un ordonnanceur ou un bus supplémentaire.
+L'architecture conserve un seul flux cellulaire et une seule topologie de cellules. À partir des mêmes événements, états et relations observés, Cell Lens extrait trois lectures sémantiques : les messages cellulaires, les références et usages de données (DataHandle/memfd), et les interactions avec les processus, logiciels, services et matériels externes. Ces lectures se recoupent : un même échange peut contribuer à plusieurs d'entre elles. Elles ne créent ni tunnels, ni réseaux, ni transports indépendants. Le Scheduler reste l'autorité d'admission et d'orchestration.
 
 - **Messages cellulaires locaux :** EventBus transporte désormais les messages `CELL_MESSAGE` en adressage composant ou en diffusion. Chaque composant garde la propriété de ses informations cellulaires (activité, charge, besoins, capacités, interactions et fraîcheur) et choisit ses destinataires : un composant précis, KernelTelemetry ou les abonnés de diffusion. Les demandes/réponses peuvent être corrélées sans passage obligatoire par le Scheduler. EventBus ne décide ni de l'admission ni de l'exécution et n'applique pas lui-même les politiques d'autorisation.
 - **Références de blocs dans les messages cellulaires :** `Event.data_handles` transporte des références typées `DataHandle` avec le message, y compris dans les demandes/réponses. Le contrat `missipy.shm.data_handle.v1` identifie le bloc, son stockage, son producteur, sa zone, son schéma de contenu, sa taille, son empreinte et sa date de création. Le message fournit en plus l'émetteur, le destinataire et la corrélation : Cell Lens peut donc relier la référence au trajet de contrôle observé sans assimiler le contenu du bloc au message EventBus.
@@ -21,15 +21,15 @@ L'architecture distingue trois flux observables dans une même représentation :
 
 EventBus est actuellement un transport local au processus fondé sur des queues asyncio ; cette évolution ne démontre pas un transport interprocessus ou réseau. Aucun canal gRPC général ni bus de communication parallèle n'est introduit par ce document.
 
-## Lecture commune des trois tunnels
+## Trois lectures extraites du flux cellulaire unique
 
-Cell Lens doit présenter ces flux dans une scène et une chronologie communes, avec une apparence distincte :
+Cell Lens conserve une seule scène, une seule topologie de cellules et un seul flux de communication. Les trois lectures suivantes sont des projections sémantiques sur les mêmes faits, pas trois tunnels graphiques ou transports séparés :
 
-1. **Tunnel cellulaire / EventBus :** événements réellement publiés, `CELL_MESSAGE` ciblés ou diffusés, demandes/réponses et observations. Les extrémités proviennent des champs source/destination et des références de composants.
-2. **Tunnel de données / DataHandle et memfd :** références de blocs attachées aux événements, puis usages locaux dont les identités sont effectivement publiées. L'identifiant, le producteur, la zone, la taille et l'empreinte viennent du `DataHandle`. Le consommateur et la génération viennent du bail/du contexte lorsqu'ils sont observés. Une référence dans un message n'est pas la preuve d'un transfert de FD interprocessus.
-3. **Tunnel des interactions externes :** liens publiés par les composants entre leurs cellules et les processus, logiciels, services ou matériels. Une dépendance déclarée reste visuellement distincte d'une interaction réellement observée.
+1. **Messages cellulaires :** événements réellement publiés, `CELL_MESSAGE` ciblés ou diffusés, demandes/réponses et observations. Les extrémités proviennent des champs source/destination et des références de composants.
+2. **Données :** références de blocs attachées aux mêmes événements, puis usages locaux dont les identités sont effectivement publiées. L'identifiant, le producteur, la zone, la taille et l'empreinte viennent du `DataHandle`. Le consommateur et la génération viennent du bail/du contexte lorsqu'ils sont observés. Une référence dans un message n'est pas la preuve d'un transfert de FD interprocessus.
+3. **Interactions externes :** liens publiés par les composants entre leurs cellules et les processus, logiciels, services ou matériels. Une dépendance déclarée reste distincte d'une interaction réellement observée, mais demeure représentée dans la même topologie.
 
-Les lignes de transport doivent être construites à partir de faits et de références corrélables, jamais à partir de dépendances supposées. Si le destinataire ou le lecteur n'est pas connu, l'interface montre une destination logique inconnue ou une extrémité non résolue ; elle n'invente pas de lecteur. Les animations représentent uniquement les événements observés et restent immobiles en l'absence d'activité. Les contenus des blocs ne sont pas affichés par défaut.
+Les mêmes cellules et lignes de communication portent ces lectures. Les métadonnées DataHandle enrichissent l'échange correspondant ; elles ne génèrent pas une seconde ligne. Les interactions externes sont des faits/relations rattachés aux cellules concernées. Si le destinataire ou le lecteur n'est pas connu, l'interface ne l'invente pas. Les animations représentent uniquement les événements observés et restent immobiles en l'absence d'activité. Les contenus des blocs ne sont pas affichés par défaut.
 
 ## Rôle des espaces mémoire
 
