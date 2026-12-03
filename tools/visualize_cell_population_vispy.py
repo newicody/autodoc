@@ -507,6 +507,7 @@ def run_vispy_viewer(
     view.camera = scene.cameras.TurntableCamera(
         fov=42.0, azimuth=32.0, elevation=27.0,
         distance=72.0, center=(8.0, 0.0, 0.0),
+        interactive=False,
     )
     # A restrained deep-space backdrop gives the scene depth without competing
     # with the live state colors. It is static: no CPU-side animation cost.
@@ -641,6 +642,12 @@ def run_vispy_viewer(
         "global_azimuth": 32.0, "global_elevation": 27.0,
         "transition_start": None, "transition_end": None, "return_pose": None,
     }
+    # Camera gestures are handled here, after screen-space overlay hit testing.
+    # VisPy's native camera handlers are disabled so transparent panel interiors
+    # can never leak mouse gestures into the scene camera.
+    camera_drag: dict[str, Any] = {
+        "active": False, "button": None, "last": None,
+    }
 
     def _camera_pose(camera: Any) -> tuple[tuple[float, float, float], float, float, float]:
         return (
@@ -724,6 +731,59 @@ def run_vispy_viewer(
             )
         canvas.update()
 
+    def _overlay_region_at(pos: Any) -> str | None:
+        x, y = float(pos[0]), float(pos[1])
+        menu = component_menu_state
+        if menu["left"] <= x <= menu["left"] + menu["width"] and menu["top"] <= y <= menu["bottom"]:
+            return "menu"
+        popup = inspection_hit_geometry
+        if popup.get("active") and popup["left"] <= x <= popup["right"] and popup["top"] <= y <= popup["bottom"]:
+            return "inspection"
+        controls = overlay_control_geometry
+        if controls.get("active"):
+            if controls["left"] <= x <= controls["right"] and controls["top"] <= y <= controls["bottom"]:
+                return "controls"
+            if (
+                controls.get("timeline_card_left", 0.0) <= x <= controls.get("timeline_card_right", -1.0)
+                and controls.get("timeline_card_top", 1.0) <= y <= controls.get("timeline_card_bottom", 0.0)
+            ):
+                return "timeline"
+        return None
+
+    def _translate_camera(dx: float, dy: float) -> None:
+        camera = view.camera
+        width, height = (max(1.0, float(value)) for value in canvas.size)
+        if isinstance(camera, scene.cameras.TurntableCamera):
+            scale = (
+                2.0 * float(camera.distance)
+                * math.tan(math.radians(float(camera.fov)) * 0.5) / height
+            )
+            azimuth = math.radians(float(camera.azimuth))
+            elevation = math.radians(float(camera.elevation))
+            right = (math.cos(azimuth), math.sin(azimuth), 0.0)
+            up = (
+                -math.sin(azimuth) * math.sin(elevation),
+                math.cos(azimuth) * math.sin(elevation),
+                math.cos(elevation),
+            )
+            center = tuple(float(value) for value in camera.center)
+            camera.center = tuple(
+                center[i] - scale * (dx * right[i] - dy * up[i])
+                for i in range(3)
+            )
+        else:
+            rect = camera.rect
+            world_per_pixel_x = (float(rect.right) - float(rect.left)) / width
+            world_per_pixel_y = (float(rect.top) - float(rect.bottom)) / height
+            shift_x = -dx * world_per_pixel_x
+            shift_y = dy * world_per_pixel_y
+            camera.set_range(
+                x=(float(rect.left) + shift_x, float(rect.right) + shift_x),
+                y=(float(rect.bottom) + shift_y, float(rect.top) + shift_y),
+                margin=0.0,
+            )
+        canvas.update()
+
     def on_mouse_wheel(event: Any) -> None:
         delta = getattr(event, "delta", (0.0, 0.0))
         try:
@@ -733,10 +793,7 @@ def run_vispy_viewer(
         if not math.isfinite(vertical) or abs(vertical) < 1e-9:
             return
         pos = getattr(event, "pos", (float("inf"), float("inf")))
-        if (
-            float(pos[0]) <= component_menu_state["left"] + component_menu_state["width"]
-            and component_menu_state["top"] <= float(pos[1]) <= component_menu_state["bottom"]
-        ):
+        if _overlay_region_at(pos) == "menu":
             component_menu_state["scroll"] = max(
                 0,
                 min(
@@ -747,8 +804,12 @@ def run_vispy_viewer(
             redraw()
             event.handled = True
             return
-        # A positive wheel delta zooms in; the same interaction works in 2-D
-        # and 3-D instead of depending on camera-specific default bindings.
+        # Every other overlay surface is also a hard interaction boundary.
+        # Its blank interior must never be interpreted as a camera gesture.
+        if _overlay_region_at(pos) is not None:
+            event.handled = True
+            return
+        # A positive wheel delta zooms in; camera-native wheel handling is off.
         _zoom_camera(math.exp(-vertical * 0.12))
         event.handled = True
 
@@ -3021,7 +3082,16 @@ def run_vispy_viewer(
         debug_clicks = os.environ.get("AUTODOC_VISPY_DEBUG_CLICKS") == "1"
         if debug_clicks:
             print(f"[cell-lens-click] received button={getattr(event, 'button', None)!r} pos={getattr(event, 'pos', None)!r}", flush=True)
-        if getattr(event, "button", None) != 1:
+        button = getattr(event, "button", None)
+        region = _overlay_region_at(event.pos)
+        if region is not None and button != 1:
+            event.handled = True
+            return
+        if region is None and button in {2, 3}:
+            camera_drag.update(active=True, button=button, last=(float(event.pos[0]), float(event.pos[1])))
+            event.handled = True
+            return
+        if button != 1:
             return
         # The hierarchical component navigator is a true screen-space control.
         # It remains usable regardless of perspective transforms or camera zoom.
@@ -3257,6 +3327,23 @@ def run_vispy_viewer(
             event.handled = True
             _seek_to_x(float(event.pos[0]))
             return
+        if camera_drag["active"] and camera_drag["last"] is not None:
+            event.handled = True
+            current = (float(event.pos[0]), float(event.pos[1]))
+            previous = camera_drag["last"]
+            dx, dy = current[0] - previous[0], current[1] - previous[1]
+            camera_drag["last"] = current
+            camera = view.camera
+            if isinstance(camera, scene.cameras.TurntableCamera):
+                if camera_drag["button"] == 2:
+                    camera.azimuth = float(camera.azimuth) - dx * 0.5
+                    camera.elevation = max(-85.0, min(85.0, float(camera.elevation) + dy * 0.5))
+                else:
+                    _translate_camera(dx, dy)
+            else:
+                _translate_camera(dx, dy)
+            canvas.update()
+            return
         try:
             scene_position = view.scene.transform.imap(event.pos)
             hover_x, hover_y = float(scene_position[0]), float(scene_position[1])
@@ -3326,6 +3413,10 @@ def run_vispy_viewer(
         canvas.update()
 
     def on_mouse_release(event: Any) -> None:
+        if camera_drag["active"]:
+            camera_drag.update(active=False, button=None, last=None)
+            event.handled = True
+            return
         if timeline_state["dragging"]:
             timeline_state["dragging"] = False
             event.handled = True
@@ -3353,6 +3444,7 @@ def run_vispy_viewer(
                 elevation=27.0,
                 distance=span * 1.85,
                 center=(center_x, center_y, 0.0),
+                interactive=False,
             )
             camera_mode["saved_range"] = saved
             camera_mode["value"] = "3d"
@@ -3370,6 +3462,7 @@ def run_vispy_viewer(
         if key in {"2", "map", "2d"} and camera_mode["value"] == "3d":
             saved = camera_mode["saved_range"]
             view.camera = "panzoom"
+            view.camera.interactive = False
             if saved is not None:
                 view.camera.set_range(
                     x=(saved[0], saved[1]),
