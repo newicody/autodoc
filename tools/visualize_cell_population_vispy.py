@@ -191,6 +191,11 @@ def _stable_transport_anchor(component_id: str) -> tuple[float, float]:
     return center[0] + math.cos(angle) * radius, center[1] + math.sin(angle) * radius
 
 
+def _is_passive_observer_endpoint(reference: str | None) -> bool:
+    """Passive observers receive telemetry, not cellular work messages."""
+    return bool(reference and reference.startswith("observer:"))
+
+
 def _transport_component_positions(
     events: tuple[CellTransportEvent, ...],
     points: tuple[CellRenderPoint, ...],
@@ -206,9 +211,8 @@ def _transport_component_positions(
         )
         for component, values in grouped.items()
     }
-    # An EventBus endpoint is itself evidence that a component participated.
-    # Until it publishes a CellState, show a labelled transport-only endpoint
-    # rather than silently dropping the communication or fabricating a cell.
+    # Passive observer endpoints (for example observer:cell-lens) are a
+    # telemetry destination, not a component inbox or an application node.
     participants = {
         endpoint
         for event in events
@@ -217,7 +221,9 @@ def _transport_component_positions(
             event.destination,
             *event.component_refs,
         )
-        if endpoint and endpoint not in {"*", "all", "broadcast"}
+        if endpoint
+        and endpoint not in {"*", "all", "broadcast"}
+        and not _is_passive_observer_endpoint(endpoint)
     }
     for component in sorted(participants):
         positions.setdefault(component, _stable_transport_anchor(component))
@@ -232,13 +238,18 @@ def _transport_geometry(
     segments: list[tuple[float, float]] = []
     particles: list[tuple[float, float, float, float, float]] = []
     for event in events:
+        if _is_passive_observer_endpoint(event.source):
+            continue
         source = positions.get(event.source)
         if source is None:
             continue
-        destination = positions.get(event.destination)
+        destination = (
+            None if _is_passive_observer_endpoint(event.destination)
+            else positions.get(event.destination)
+        )
         if destination is None:
-            # Broadcasts have no single destination. Keep the known source
-            # visible without inventing a recipient.
+            # Broadcasts and passive telemetry observers have no cellular
+            # recipient. Keep the source visible; never fabricate a fan-out.
             particles.append((source[0], source[1], source[0], source[1], event.timestamp_ns))
             continue
         if source == destination:
@@ -256,56 +267,12 @@ def _architecture_relationship_geometry(
     list[tuple[float, float]],
     list[tuple[float, float]],
 ]:
-    """Return declared architecture dependencies and Dispatcher handler routes.
+    """No synthetic architecture edges: declarations are not observed traffic.
 
-    These are composition/call relationships, not EventBus messages. Actual
-    EventBus traffic is rendered independently from the transport journal.
+    Static dependency lists and optional ControlProxy composition are kept in
+    the declaration/inspection metadata. Only journaled exchanges create paths.
     """
-    positions = dict(declaration_positions)
-    # Structural edges stay inside the architecture declaration field.
-    # Runtime CELL_MESSAGE traffic is rendered independently from its journal.
-
-    dependency_edges = (
-        ("scheduler:main", "component:dispatcher"),
-        ("scheduler:main", "component:eventbus"),
-        ("scheduler:main", "component:priority-queue"),
-        ("scheduler:main", "component:registry"),
-        ("scheduler:main", "component:context-engine"),
-        ("scheduler:main", "component:policy-engine"),
-        ("scheduler:main", "component:telemetry"),
-        ("scheduler:main", "component:hardware-collector"),
-        ("component:dispatcher", "component:eventbus"),
-        ("component:context-engine", "component:registry"),
-        ("component:context-engine", "component:eventbus"),
-        ("component:context-engine", "scheduler:main"),
-        ("component:git-exchange-server", "scheduler:main"),
-        ("component:git-exchange-server", "component:eventbus"),
-    )
-    handler_edges = (
-        ("component:dispatcher", "handler:dispatcher:context_request"),
-        ("component:dispatcher", "handler:dispatcher:scheduler_route_request"),
-    )
-    # Optional ControlProxy integrations are declarations, not active runtime
-    # claims: the canonical OpenRC builder does not inject these modules.
-    controlproxy_edges = (
-        ("component:controlproxy-scheduler-handler", "component:controlproxy-scheduler-adapter"),
-        ("component:controlproxy-scheduler-adapter", "component:scheduler-route-adapter"),
-        ("component:controlproxy-route-runtime-handler", "component:route-runtime-manager"),
-        ("component:controlproxy-pump", "component:routeproxy-reconciler"),
-        ("component:controlproxy-pump", "component:controlproxy-active-routes"),
-    )
-
-    def flatten(edges: tuple[tuple[str, str], ...]) -> list[tuple[float, float]]:
-        segments: list[tuple[float, float]] = []
-        for source_ref, target_ref in edges:
-            source = positions.get(source_ref)
-            target = positions.get(target_ref)
-            if source is None or target is None or source == target:
-                continue
-            segments.extend((source, target))
-        return segments
-
-    return flatten(dependency_edges), flatten(handler_edges), flatten(controlproxy_edges)
+    return [], [], []
 
 
 def _relationship_geometry(
@@ -313,7 +280,9 @@ def _relationship_geometry(
     *,
     virtual_only: bool = False,
 ) -> list[tuple[float, float]]:
-    """Draw explicit cell-to-cell or cell-to-component references."""
+    """Draw only explicit process/component bindings, never provenance links."""
+    if not virtual_only:
+        return []
     positions: dict[str, tuple[float, float]] = {}
     component_positions: dict[str, list[tuple[float, float]]] = {}
     for point in points:
@@ -336,8 +305,7 @@ def _relationship_geometry(
     for point in points:
         source = (point.x, point.y)
         for interaction in point.interactions:
-            is_virtual = interaction.get('kind') == 'virtual-process-component-binding'
-            if virtual_only != is_virtual:
+            if interaction.get("kind") != "virtual-process-component-binding":
                 continue
             target_ref = interaction.get('target')
             if not isinstance(target_ref, str) or target_ref not in positions:
@@ -2204,7 +2172,7 @@ def run_vispy_viewer(
                 or (item.observation_kind == "git_exchange" and filters["git"])
             )
         )
-        endpoint_positions = _transport_component_positions(tuple(visible_transport_events) + git_events, points)
+        endpoint_positions = _transport_component_positions(tuple(visible_transport_events), points)
         known_components = {point.component_id for point in points if point.component_id}
         endpoint_ids = [component_id for component_id in sorted(endpoint_positions) if component_id not in known_components]
         endpoint_coords = [endpoint_positions[component_id] for component_id in endpoint_ids]
@@ -2251,12 +2219,20 @@ def run_vispy_viewer(
             if component_id not in active_endpoint_ids:
                 transport_endpoint_labels.pop(component_id).parent = None
 
+        # GitHub exchanges are external-work observations in this same
+        # topology. Their recorded source/destination is rendered by the same
+        # edge engine; there is no separate issue lane or parallel tunnel.
         ordinary_transport_events = tuple(
             item for item in visible_transport_events
-            if item.observation_kind != "git_exchange"
-            and (
-                (item.event_type == "CELL_MESSAGE" and filters["cell_messages"])
-                or (item.event_type != "CELL_MESSAGE" and filters["other_events"])
+            if (
+                (item.observation_kind == "git_exchange" and filters["git"])
+                or (
+                    item.observation_kind != "git_exchange"
+                    and (
+                        (item.event_type == "CELL_MESSAGE" and filters["cell_messages"])
+                        or (item.event_type != "CELL_MESSAGE" and filters["other_events"])
+                    )
+                )
             )
         )
         segments, _ = _transport_geometry(ordinary_transport_events, points)
@@ -2292,70 +2268,15 @@ def run_vispy_viewer(
             message for message in _events_at_cursor()
             if message.observation_kind == "git_exchange" and message.stage
         )
-        git_component_positions = _transport_component_positions(git_events, points)
-        issue_positions, completed_segments, active_segments, issue_states = _git_exchange_geometry(
-            git_events, git_component_positions
-        )
-        completed_array = np.asarray(completed_segments, dtype=np.float32) if completed_segments else np.empty((0, 2), dtype=np.float32)
-        active_array = np.asarray(active_segments, dtype=np.float32) if active_segments else np.empty((0, 2), dtype=np.float32)
-        _set_line_geometry(git_links, completed_array)
-        _set_line_geometry(git_active_links, active_array)
-        git_links.visible = filters["git"]
-        git_active_links.visible = filters["git"]
+        # Git issue/cycle metadata remains in the inspection/history panel;
+        # it is not materialized as a second node-and-tunnel network.
+        git_links.visible = False
+        git_active_links.visible = False
         git_zone_frames.visible = False
-        git_issue_markers.visible = filters["git"]
-
-        frame_segments = []
-        if issue_positions:
-            ix = [p[0] for p in issue_positions.values()]
-            iy = [p[1] for p in issue_positions.values()]
-            corners = ((min(ix)-1, min(iy)-1), (max(ix)+1, min(iy)-1),
-                       (max(ix)+1, max(iy)+1.2), (min(ix)-1, max(iy)+1.2))
-            for i in range(4):
-                frame_segments.extend((corners[i], corners[(i+1) % 4]))
-        frame_array = np.asarray(frame_segments, dtype=np.float32) if frame_segments else np.empty((0, 2), dtype=np.float32)
-        _set_line_geometry(git_zone_frames, ())
-        issue_keys = sorted(issue_positions)
-        issue_colors = [
-            (1.0, 0.42, 0.12, 1.0) if issue_states[k] == "running"
-            else (0.95, 0.28, 0.24, 1.0) if issue_states[k] == "failed"
-            else (0.46, 0.68, 0.82, 0.92) for k in issue_keys
-        ]
-        issue_coords = [issue_positions[k] for k in issue_keys]
-        _set_marker_geometry(
-            git_issue_markers,
-            np.asarray(issue_coords, dtype=np.float32) if issue_coords else (),
-            face_color=np.asarray(issue_colors, dtype=np.float32) if issue_colors else (0, 0, 0, 0),
-            edge_color=(0.08, 0.10, 0.14, 1.0), size=15.0, edge_width=1.0,
-        )
-        for key in issue_keys:
-            position = issue_positions[key]
-            event = next(item for item in reversed(git_events)
-                         if f"{item.repository}#{item.issue_number}:cycle:{item.cycle_ordinal or 1}" == key)
-            state = issue_states[key]
-            title = event.issue_title.strip()
-            label = f"#{event.issue_number} · c{event.cycle_ordinal or 1} · {state}" + (f" · {title[:54]}" if title else "")
-            color = (1.0, 0.62, 0.28, 1.0) if state == "running" else (0.78, 0.84, 0.90, 0.95)
-            visual = git_issue_labels.get(key)
-            if visual is None:
-                visual = scene.visuals.Text(
-                    label, pos=(position[0], position[1]+0.42), color=color,
-                    font_size=9, bold=state == "running", anchor_x="center",
-                    anchor_y="bottom", parent=view.scene,
-                )
-                git_issue_labels[key] = visual
-            else:
-                visual.text = label
-                visual.pos = (position[0], position[1]+0.42)
-                visual.color = color
-            visual.visible = filters["git"] and selection.get("cell_id") is None
-        git_zone_label.visible = filters["git"] and selection.get("cell_id") is None
-        for key in tuple(git_issue_labels):
-            if key not in issue_positions:
-                git_issue_labels.pop(key).parent = None
-        if issue_positions:
-            git_zone_label.pos = (min(p[0] for p in issue_positions.values())-1,
-                                  max(p[1] for p in issue_positions.values())+0.85)
+        git_issue_markers.visible = False
+        git_zone_label.visible = False
+        for visual in git_issue_labels.values():
+            visual.visible = False
         virtual_array = np.asarray(virtual_positions, dtype=np.float32) if virtual_positions else np.empty((0, 2), dtype=np.float32)
         _set_line_geometry(virtual_links, virtual_array)
         relation_array = np.asarray(relation_positions, dtype=np.float32) if relation_positions else np.empty((0, 2), dtype=np.float32)
