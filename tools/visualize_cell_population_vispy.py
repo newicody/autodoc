@@ -1541,12 +1541,9 @@ def run_vispy_viewer(
         for x, y, z, major, minor, rgba, tilt in entries:
             radial = major + minor * ct
             local = np.stack((radial * ca, radial * sa, minor * st), axis=-1).reshape(-1, 3)
-            rotation = np.asarray((
-                (1.0, 0.0, 0.0),
-                (0.0, math.cos(tilt), -math.sin(tilt)),
-                (0.0, math.sin(tilt), math.cos(tilt)),
-            ), dtype=np.float32)
-            local = local @ rotation.T
+            # Keep every status torus horizontal in the shared XY plane.
+            # The legacy per-ring tilt value is retained in entry tuples only
+            # for call-site compatibility; it no longer changes orientation.
             local += np.asarray((x, y, z), dtype=np.float32)
             vertices_all.extend(local)
             colors_all.extend([rgba] * len(local))
@@ -1951,7 +1948,7 @@ def run_vispy_viewer(
         instantiated_refs.update(active_refs)
         _set_torus_mesh(
             declaration_instantiated_rings,
-            [(declaration_positions[ref][0], declaration_positions[ref][1], -0.02,
+            [(declaration_positions[ref][0], declaration_positions[ref][1], 0.0,
               0.39, 0.018, (0.40, 0.78, 0.98, 0.96), 0.30)
              for ref in sorted(instantiated_refs)],
         )
@@ -1969,7 +1966,7 @@ def run_vispy_viewer(
         _set_torus_mesh(
             declaration_selected_rings,
             [(declaration_positions[selection["declaration_ref"]][0],
-              declaration_positions[selection["declaration_ref"]][1], -0.02,
+              declaration_positions[selection["declaration_ref"]][1], 0.0,
               0.56, 0.016, (0.90, 0.96, 1.0, 0.98), 0.92)]
             if selection.get("declaration_ref") in declaration_positions else [],
         )
