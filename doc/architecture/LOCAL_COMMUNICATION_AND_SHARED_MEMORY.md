@@ -31,6 +31,14 @@ Cell Lens conserve une seule scène, une seule topologie de cellules et un seul 
 
 Les mêmes cellules et lignes de communication portent ces lectures. Les métadonnées DataHandle enrichissent l'échange correspondant ; elles ne génèrent pas une seconde ligne. Les interactions externes sont des faits/relations rattachés aux cellules concernées. Si le destinataire ou le lecteur n'est pas connu, l'interface ne l'invente pas. Les animations représentent uniquement les événements observés et restent immobiles en l'absence d'activité. Les contenus des blocs ne sont pas affichés par défaut.
 
+### Sémantique des liens dans Cell Lens
+
+La géométrie des liens suit maintenant une règle unique : une ligne animée provient d'un échange journalisé avec ses véritables extrémités source/destination. Les messages adressés à `observer:*` sont des notifications de télémétrie : l'observateur n'est pas dessiné comme un composant destinataire. Une diffusion sans destinataire unique reste un signal à la source ; elle ne produit pas de faisceau artificiel vers toutes les cellules.
+
+Les échanges GitHub observés réutilisent ce même moteur de liens et la même topologie. Les issues/cycles restent des métadonnées d'historique et ne forment plus une voie graphique indépendante. Les références `DataHandle` restent attachées à l'événement concerné, sans ligne supplémentaire.
+
+Les interactions `virtual-process-component-binding` peuvent former une relation contextuelle explicite entre un processus et un composant. En revanche, `host-resource-association`, `hardware-source` et `scheduler-dispatch-participant` décrivent respectivement une association de contexte, une provenance ou une participation à un dispatch : elles restent dans les détails de l'état et ne sont pas dessinées comme des tunnels de données. Les dépendances d'architecture déclarées et les routes ControlProxy optionnelles ne sont pas des communications observées ; elles ne sont donc pas tracées comme des liens actifs.
+
 ### Trois groupes dans une topologie commune
 
 La scène organise maintenant les éléments observés en trois groupes spatiaux, sans créer de sous-réseaux :
