@@ -78,32 +78,44 @@ def _unit_hash(value: str) -> tuple[float, float]:
     return angle, radius
 
 
-_FAMILY_SECTORS = {
-    "scheduler": -math.pi / 2,
-    "scheduler-component": -math.pi / 2,
-    "scheduler-handler": -math.pi / 2 + 0.30,
-    "component": -math.pi / 4,
-    "hardware": 0.0,
-    "process": math.pi / 4,
-    "openvino": math.pi / 2,
-    "inference": 3 * math.pi / 4,
-    "qdrant": math.pi,
-    "persistence": -3 * math.pi / 4,
+_SCHEDULER_COMPONENT_NAMES = {
+    "dispatcher", "eventbus", "priority-queue", "registry",
+    "context-engine", "policy-engine", "telemetry", "hardware-collector",
+    "controlproxy-scheduler-handler", "controlproxy-scheduler-adapter",
+    "scheduler-route-adapter", "controlproxy-route-runtime-handler",
+    "route-runtime-manager", "controlproxy-pump", "routeproxy-reconciler",
+    "controlproxy-active-routes",
+}
+
+_GROUP_LABELS = {
+    "scheduler": "Composants du Scheduler",
+    "applications": "Processus et applications",
+    "hardware": "Ressources matérielles",
+}
+
+_GROUP_CENTERS = {
+    "scheduler": (-24.0, 8.0),
+    "applications": (24.0, 8.0),
+    "hardware": (0.0, -24.0),
 }
 
 
-_FAMILY_LABELS = {
-    "scheduler": "Kernel & Scheduler",
-    "scheduler-component": "Composants internes du Scheduler",
-    "scheduler-handler": "Handlers du Scheduler",
-    "component": "Composants applicatifs",
-    "hardware": "Infrastructure matérielle",
-    "process": "Processus observés",
-    "openvino": "Services OpenVINO",
-    "inference": "Inférence",
-    "qdrant": "Projection vectorielle",
-    "persistence": "Persistance",
-}
+def _semantic_group(point: CellRenderPoint, family: str) -> str:
+    """Classify each observed cell into one of the three architectural groups."""
+    if point.activity_type == "process" or family == "process":
+        return "applications"
+    if point.activity_type.startswith("hardware.") or family == "hardware" or point.resource_ref:
+        return "hardware"
+
+    component_id = point.component_id or ""
+    component_name = component_id.removeprefix("component:")
+    if (
+        family in {"scheduler", "scheduler-component", "scheduler-handler"}
+        or component_id.startswith(("scheduler:", "handler:"))
+        or component_name in _SCHEDULER_COMPONENT_NAMES
+    ):
+        return "scheduler"
+    return "applications"
 
 
 def cluster_cell_points(
@@ -135,43 +147,43 @@ def cluster_cell_points(
 
     placed: list[CellRenderPoint] = []
     clusters: list[CellCluster] = []
-    for component_id in sorted(buckets):
-        label, family, role, description = metadata[component_id]
-        # Functional families occupy stable sectors; components of the same
-        # family stay together instead of being scattered by unrelated hashes.
-        zone_family = (
-            "scheduler" if family in {"scheduler-component", "scheduler-handler"}
-            else family
-        )
-        family_angle = _FAMILY_SECTORS.get(
-            family, _unit_hash("family:" + zone_family)[0]
-        )
-        local_angle, radial = _unit_hash(component_id)
-        angle = family_angle + (local_angle / math.tau - 0.5) * 0.44
-        distance = 8.5 + radial * 1.3
-        center_x = math.cos(angle) * distance
-        center_y = math.sin(angle) * distance
-        members = sorted(buckets[component_id], key=lambda item: item.cell_id)
-        member_count = len(members)
-        # A sphere has a 0.235 world-unit radius in Cell Lens. The previous
-        # hash-only scatter could put two centers closer than one diameter,
-        # making independent cells look like a single doubled/elliptical mesh.
-        # Use a deterministic golden-angle spiral with a minimum 0.52 spacing.
-        base_angle = _unit_hash("component-layout:" + component_id)[0]
-        golden_angle = math.pi * (3.0 - math.sqrt(5.0))
-        outer_spread = 0.52 * math.sqrt(max(0, member_count - 1))
-        radius = max(0.42, outer_spread + 0.30)
-        positioned: list[CellRenderPoint] = []
-        for index, point in enumerate(members):
-            spread = 0.52 * math.sqrt(index)
-            cell_angle = base_angle + index * golden_angle
-            moved = replace(
-                point,
-                x=round(center_x + math.cos(cell_angle) * spread, 6),
-                y=round(center_y + math.sin(cell_angle) * spread, 6),
-            )
-            positioned.append(moved)
-            placed.append(moved)
+    grouped_components: dict[str, list[str]] = {
+        group: [] for group in _GROUP_LABELS
+    }
+    for component_id, members in buckets.items():
+        _label, family, _role, _description = metadata[component_id]
+        grouped_components[_semantic_group(members[0], family)].append(component_id)
+
+    for group, component_ids in grouped_components.items():
+        component_ids.sort()
+        if not component_ids:
+            continue
+        columns = max(1, math.ceil(math.sqrt(len(component_ids))))
+        rows = math.ceil(len(component_ids) / columns)
+        group_center_x, group_center_y = _GROUP_CENTERS[group]
+        for slot, component_id in enumerate(component_ids):
+            label, family, role, description = metadata[component_id]
+            members = sorted(buckets[component_id], key=lambda item: item.cell_id)
+            member_count = len(members)
+            column = slot % columns
+            row = slot // columns
+            center_x = group_center_x + (column - (columns - 1) / 2.0) * 6.2
+            center_y = group_center_y + ((rows - 1) / 2.0 - row) * 6.2
+            zone_family = group
+            radius = max(0.42, 0.52 * math.sqrt(max(0, member_count - 1)) + 0.30)
+            base_angle = _unit_hash("component-layout:" + component_id)[0]
+            golden_angle = math.pi * (3.0 - math.sqrt(5.0))
+            positioned: list[CellRenderPoint] = []
+            for index, point in enumerate(members):
+                spread = 0.52 * math.sqrt(index)
+                cell_angle = base_angle + index * golden_angle
+                moved = replace(
+                    point,
+                    x=round(center_x + math.cos(cell_angle) * spread, 6),
+                    y=round(center_y + math.sin(cell_angle) * spread, 6),
+                )
+                positioned.append(moved)
+                placed.append(moved)
 
         degraded = Counter(
             point.lifecycle_state for point in members
@@ -184,7 +196,7 @@ def cluster_cell_points(
             label=label,
             family=family,
             zone_id=zone_family,
-            zone_label=_FAMILY_LABELS.get(zone_family, _humanize(zone_family)),
+            zone_label=_GROUP_LABELS[zone_family],
             center_x=center_x,
             center_y=center_y,
             radius=radius,
