@@ -15,6 +15,7 @@ def _point(
     host_ref: str = "host:bareaux",
     activity: dict[str, object] | None = None,
     provenance: dict[str, object] | None = None,
+    resource_ref: str = "",
 ) -> CellRenderPoint:
     return CellRenderPoint(
         cell_id=cell_id,
@@ -31,6 +32,7 @@ def _point(
         component_id=component_id,
         activity_type=activity_type,
         host_ref=host_ref,
+        resource_ref=resource_ref,
         activity=activity or {},
         provenance=provenance or {},
     )
@@ -47,8 +49,9 @@ def test_unbound_process_cells_share_the_process_collector_zone() -> None:
 
     assert len(positioned) == 3
     assert len(clusters) == 1
-    assert clusters[0].zone_id == "process"
-    assert clusters[0].zone_label == "Processus observés"
+    assert clusters[0].zone_id == "applications"
+    assert clusters[0].zone_label == "Processus et applications"
+    assert all(point.component_id == "component:linux-process-collector:bareaux" for point in positioned)
     assert clusters[0].cell_count == 3
     assert {point.cell_id for point in clusters[0].points} == {"p1", "p2", "p3"}
     assert all(point.x != 0.0 or point.y != 0.0 for point in positioned)
@@ -114,8 +117,8 @@ def test_component_identity_defines_zone_not_architectural_metadata() -> None:
 
     assert len(clusters) == 1
     assert clusters[0].label == "Index vectoriel"
-    assert clusters[0].zone_id == "service"
-    assert clusters[0].zone_label == "Service"
+    assert clusters[0].zone_id == "applications"
+    assert clusters[0].zone_label == "Processus et applications"
 
 
 def test_component_without_display_name_still_has_its_own_zone() -> None:
@@ -128,8 +131,8 @@ def test_component_without_display_name_still_has_its_own_zone() -> None:
 
     _, clusters = cluster_cell_points((point,))
 
-    assert clusters[0].zone_id == "service"
-    assert clusters[0].zone_label == "Service"
+    assert clusters[0].zone_id == "applications"
+    assert clusters[0].zone_label == "Processus et applications"
 
 
 def test_component_zone_and_cell_positions_are_stable_when_other_components_arrive() -> None:
@@ -202,6 +205,7 @@ def test_components_of_same_family_share_a_functional_zone() -> None:
         component_id="component:hardware",
         source_class="hardware",
         activity_type="hardware.cpu",
+        resource_ref="resource:bareaux:cpu",
     )
 
     _, clusters = cluster_cell_points((scheduler, dispatcher, hardware))
@@ -210,7 +214,7 @@ def test_components_of_same_family_share_a_functional_zone() -> None:
     dispatcher_cluster = next(item for item in clusters if item.key == "component:dispatcher")
     hardware_cluster = next(item for item in clusters if item.key == "component:hardware")
     assert scheduler_cluster.zone_id == dispatcher_cluster.zone_id == "scheduler"
-    assert scheduler_cluster.zone_label == "Kernel & Scheduler"
+    assert scheduler_cluster.zone_label == "Composants du Scheduler"
     assert hardware_cluster.zone_id == "hardware"
     assert math.hypot(
         scheduler_cluster.center_x - dispatcher_cluster.center_x,
@@ -239,3 +243,46 @@ def test_cells_in_one_component_do_not_overlap_as_double_spheres() -> None:
         for right in positioned[index + 1:]:
             assert math.hypot(left.x - right.x, left.y - right.y) >= 0.519
 
+def test_all_observed_cells_are_classified_into_the_three_architecture_groups() -> None:
+    process = _point("process-1", component_id="process:42")
+    application = _point(
+        "app-1", component_id="component:postgres",
+        source_class="service", activity_type="service",
+    )
+    scheduler = _point(
+        "scheduler-1", component_id="component:eventbus",
+        source_class="component", activity_type="service",
+    )
+    hardware = _point(
+        "hardware-1", component_id="component:linux-hardware-collector:bareaux",
+        source_class="hardware", activity_type="hardware.cpu",
+        resource_ref="resource:bareaux:cpu",
+    )
+
+    _, clusters = cluster_cell_points((process, application, scheduler, hardware))
+    groups = {item.key: item.zone_id for item in clusters}
+
+    assert groups["component:linux-process-collector:bareaux"] == "applications"
+    assert groups["component:postgres"] == "applications"
+    assert groups["component:eventbus"] == "scheduler"
+    assert groups["component:linux-hardware-collector:bareaux"] == "hardware"
+
+
+def test_component_position_does_not_move_when_another_component_joins_its_group() -> None:
+    first = _point(
+        "first", component_id="component:postgres",
+        source_class="service", activity_type="service",
+    )
+    second = _point(
+        "second", component_id="component:qdrant",
+        source_class="service", activity_type="service",
+    )
+
+    _, initial = cluster_cell_points((first,))
+    _, expanded = cluster_cell_points((first, second))
+    initial_first = next(item for item in initial if item.key == "component:postgres")
+    expanded_first = next(item for item in expanded if item.key == "component:postgres")
+
+    assert (initial_first.center_x, initial_first.center_y) == (
+        expanded_first.center_x, expanded_first.center_y
+    )
