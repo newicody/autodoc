@@ -451,6 +451,21 @@ def run_vispy_viewer(
         if not transport_read.events:
             break
     timeline_state: dict[str, Any] = {"live": True, "playing": False, "cursor": None, "dragging": False, "speed": 1.0, "playback_stop": None}
+    profile_enabled = os.environ.get("AUTODOC_VISPY_PROFILE") == "1"
+    profile_window: dict[str, Any] = {
+        "started": time.perf_counter(), "frames": 0, "points": 0, "events": 0,
+        "totals_ms": Counter(), "max_ms": Counter(),
+    }
+
+    def _profile_add(name: str, elapsed_seconds: float) -> None:
+        if not profile_enabled:
+            return
+        elapsed_ms = elapsed_seconds * 1000.0
+        profile_window["totals_ms"][name] += elapsed_ms
+        profile_window["max_ms"][name] = max(
+            profile_window["max_ms"][name], elapsed_ms,
+        )
+
     filters: dict[str, bool] = {
         "groups": True, "cell_messages": True, "other_events": True,
         "git": True, "metrics": True, "relations": True, "isolate": False,
@@ -1749,6 +1764,7 @@ def run_vispy_viewer(
         component_menu_hint.visible = True
 
     def redraw() -> None:
+        profile_started = time.perf_counter() if profile_enabled else 0.0
         projected = project_cell_snapshots(latest.values(), latest_only=False)
         points, clusters = cluster_cell_points(projected)
         render_cache["points"] = points
@@ -2679,6 +2695,8 @@ def run_vispy_viewer(
             visual.visible = False
         history_panel_geometry.update(left=panel_left, right=x_max - 0.25, rows=row_hits)
         canvas.update()
+        if profile_enabled:
+            _profile_add("redraw", time.perf_counter() - profile_started)
 
     def poll_tail(event: object | None = None) -> None:
         nonlocal offset, transport_offset
@@ -2708,7 +2726,11 @@ def run_vispy_viewer(
         redraw()
 
     def animate(event: object | None = None) -> None:
+        profile_started = time.perf_counter() if profile_enabled else 0.0
+        phase_started = profile_started
         bounds = _time_bounds()
+        if profile_enabled:
+            _profile_add("time_bounds", time.perf_counter() - phase_started)
         cursor_time = (
             timeline_state["cursor"] if not timeline_state["live"] and timeline_state["cursor"] is not None
             else (bounds[1] if bounds is not None else datetime.now(timezone.utc))
@@ -2794,8 +2816,14 @@ def run_vispy_viewer(
             inspection_hit_geometry["active"] = bool(filters["groups"] and visible_after_zoom)
         else:
             inspection_hit_geometry["active"] = False
+        phase_started = time.perf_counter() if profile_enabled else 0.0
         points = current_points()
         recent_events = _events_at_cursor()[-300:]
+        if profile_enabled:
+            _profile_add("event_window", time.perf_counter() - phase_started)
+            profile_window["points"] = len(points)
+            profile_window["events"] = len(recent_events)
+        phase_started = time.perf_counter() if profile_enabled else 0.0
         # Agitation is derived from actual EventBus activity around each
         # component, not from CPU/RAM counters or an invented load metric.
         activity_counts: Counter[str] = Counter()
@@ -2817,6 +2845,8 @@ def run_vispy_viewer(
             if point.lifecycle_state in {"running", "active", "busy", "executing"}
             or activity_counts.get(point.component_id, 0) > 0
         )
+        if profile_enabled:
+            _profile_add("activity_aggregation", time.perf_counter() - phase_started)
         working_positions = np.asarray(
             [(point.x, point.y) for point in working_points], dtype=np.float32
         ) if working_points else np.empty((0, 2), dtype=np.float32)
@@ -2844,7 +2874,11 @@ def run_vispy_viewer(
         non_git_events = tuple(
             item for item in recent_events if item.observation_kind != "git_exchange"
         )
+        phase_started = time.perf_counter() if profile_enabled else 0.0
         _, paths = _transport_geometry(non_git_events, points)
+        if profile_enabled:
+            _profile_add("transport_geometry", time.perf_counter() - phase_started)
+        phase_started = time.perf_counter() if profile_enabled else 0.0
         bounds = _time_bounds()
         cursor_time = (
             timeline_state["cursor"] if not timeline_state["live"] and timeline_state["cursor"] is not None
@@ -3013,7 +3047,10 @@ def run_vispy_viewer(
             edge_width=1.6,
         )
 
+        phase_started = time.perf_counter() if profile_enabled else 0.0
         correlated = _correlated_state_updates(recent_events, points)
+        if profile_enabled:
+            _profile_add("correlation_matching", time.perf_counter() - phase_started)
         incidence_positions = np.asarray(
             [(point.x, point.y) for point in correlated], dtype=np.float32
         ) if correlated else np.empty((0, 2), dtype=np.float32)
@@ -3031,6 +3068,35 @@ def run_vispy_viewer(
             size=incidence_sizes if correlated else 1.0,
         )
         canvas.update()
+        if profile_enabled:
+            _profile_add("animation_geometry_and_upload", time.perf_counter() - phase_started)
+            _profile_add("animate_total", time.perf_counter() - profile_started)
+            profile_window["frames"] += 1
+            elapsed = time.perf_counter() - profile_window["started"]
+            if elapsed >= 5.0:
+                frames = max(1, int(profile_window["frames"]))
+                totals = profile_window["totals_ms"]
+                maxima = profile_window["max_ms"]
+                names = (
+                    "animate_total", "redraw", "time_bounds", "event_window",
+                    "activity_aggregation", "transport_geometry",
+                    "correlation_matching", "animation_geometry_and_upload",
+                )
+                phases = " ".join(
+                    f"{name}={totals[name] / max(1, frames):.2f}/{maxima[name]:.2f}ms"
+                    for name in names if totals[name]
+                )
+                print(
+                    "[cell-lens-profile] "
+                    f"fps={frames / elapsed:.1f} frames={frames} "
+                    f"points={profile_window['points']} events={profile_window['events']} "
+                    f"{phases}",
+                    flush=True,
+                )
+                profile_window.update(
+                    started=time.perf_counter(), frames=0,
+                    totals_ms=Counter(), max_ms=Counter(),
+                )
 
     def _seek_to_fraction(fraction: float) -> None:
         bounds = _time_bounds()
