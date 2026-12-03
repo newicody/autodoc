@@ -94,9 +94,9 @@ _GROUP_LABELS = {
 }
 
 _GROUP_CENTERS = {
-    "scheduler": (-24.0, 8.0),
-    "applications": (24.0, 8.0),
-    "hardware": (0.0, -24.0),
+    "scheduler": (-31.0, 11.0),
+    "applications": (31.0, 11.0),
+    "hardware": (0.0, -32.0),
 }
 
 
@@ -158,17 +158,15 @@ def cluster_cell_points(
         component_ids.sort()
         if not component_ids:
             continue
-        columns = max(1, math.ceil(math.sqrt(len(component_ids))))
-        rows = math.ceil(len(component_ids) / columns)
         group_center_x, group_center_y = _GROUP_CENTERS[group]
-        for slot, component_id in enumerate(component_ids):
+        for component_id in component_ids:
             label, family, role, description = metadata[component_id]
             members = sorted(buckets[component_id], key=lambda item: item.cell_id)
             member_count = len(members)
-            column = slot % columns
-            row = slot // columns
-            center_x = group_center_x + (column - (columns - 1) / 2.0) * 6.2
-            center_y = group_center_y + ((rows - 1) / 2.0 - row) * 6.2
+            angle, radial = _unit_hash("component-layout:" + component_id)
+            distance = 4.0 + radial * 14.0
+            center_x = group_center_x + math.cos(angle) * distance
+            center_y = group_center_y + math.sin(angle) * distance
             zone_family = group
             radius = max(0.42, 0.52 * math.sqrt(max(0, member_count - 1)) + 0.30)
             base_angle = _unit_hash("component-layout:" + component_id)[0]
