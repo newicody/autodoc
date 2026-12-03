@@ -17,10 +17,10 @@ Scheduler = sole task orchestration/admission authority
 PostgreSQL = durable business-state authority
 Qdrant = reconstructible vector projection and recall
 OpenVINO / multilingual-e5-small = canonical 384-D E5 embeddings
-EventBus / PassiveSupervisor / visual read models = observation only
+EventBus = cellular message transport + passive observation; PassiveSupervisor / visual read models = observation only
 ControlProxy = authorized transport, not policy or orchestration
 GitHub Actions / Projects = external workflow and projection surfaces
 OS / OpenRC / administrator = process-lifecycle authority
 ```
 
-The current implementation and its limits are described in the reference documents. Roadmap items are not claims of delivered functionality.
+The current implementation and its limits are described in the reference documents. Cell Lens distinguishes cellular EventBus traffic, DataHandle/memfd references and observed interactions with external processes, software and hardware; it does not infer unobserved readers or claim inter-process memfd descriptor transfer. Roadmap items are not claims of delivered functionality.
