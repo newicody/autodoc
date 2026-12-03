@@ -656,9 +656,9 @@ def run_vispy_viewer(
     # Persistent visual key: explains observed cells, status rings and the
     # single EventBus transport layer without implying static dependencies.
     legend_panel = scene.visuals.Rectangle(
-        center=(0.0, 0.0), width=330.0, height=142.0,
-        color=(0.015, 0.065, 0.13, 0.86),
-        border_color=(0.18, 0.52, 0.78, 0.96), border_width=1.2,
+        center=(0.0, 0.0), width=320.0, height=132.0,
+        color=(0.015, 0.065, 0.13, 0.88),
+        border_color=(0.18, 0.52, 0.78, 0.98), border_width=1.2,
         radius=7.0, parent=canvas.scene,
     )
     legend_title = scene.visuals.Text(
@@ -777,12 +777,29 @@ def run_vispy_viewer(
         if not radii:
             return float("inf")
         pixel_radius = max(radii)
-        # Keep a generous but bounded target so nearby rings and halos do not
-        # make a sphere impossible to select at normal zoom levels.
-        hit_radius = max(22.0, min(96.0, pixel_radius * 2.15))
-        distance = math.hypot(
-            center[0] - float(mouse_pos[0]),
-            center[1] - float(mouse_pos[1]),
+        # The rendered sphere is 0.235 world units in radius. The hit target
+        # deliberately includes its visible rim and anti-aliased edge, but is
+        # capped to avoid selecting a distant neighbour through empty space.
+        hit_radius = max(30.0, min(150.0, pixel_radius * 3.0))
+        mouse_x, mouse_y = float(mouse_pos[0]), float(mouse_pos[1])
+        candidates = [(mouse_x, mouse_y)]
+        # HiDPI backends can report event positions in logical pixels while
+        # the visual-to-canvas transform returns physical pixels (or vice
+        # versa). Evaluate both coordinate spaces instead of silently making
+        # every sphere miss on scaled displays.
+        try:
+            logical = tuple(float(value) for value in canvas.size)
+            physical = tuple(float(value) for value in canvas.physical_size)
+            if logical[0] > 0.0 and logical[1] > 0.0:
+                sx, sy = physical[0] / logical[0], physical[1] / logical[1]
+                if abs(sx - 1.0) > 1e-3 or abs(sy - 1.0) > 1e-3:
+                    candidates.extend(((mouse_x * sx, mouse_y * sy),
+                                       (mouse_x / sx, mouse_y / sy)))
+        except Exception:
+            pass
+        distance = min(
+            math.hypot(center[0] - candidate[0], center[1] - candidate[1])
+            for candidate in candidates
         )
         return distance / hit_radius
 
@@ -1846,14 +1863,17 @@ def run_vispy_viewer(
     def redraw() -> None:
         profile_started = time.perf_counter() if profile_enabled else 0.0
         canvas_width, canvas_height = (float(value) for value in canvas.size)
-        legend_width, legend_height = 330.0, 142.0
+        # This is the one global HUD legend, parented to canvas.scene rather
+        # than view.scene: camera zoom, orbit and focus transitions cannot
+        # scale, rotate or move it with the cellular topology.
+        legend_width, legend_height = 320.0, 132.0
         legend_left = max(310.0, canvas_width - legend_width - 14.0)
         legend_top = 14.0
         legend_panel.center = (
             legend_left + legend_width / 2.0,
             legend_top + legend_height / 2.0,
         )
-        legend_panel.width = min(legend_width, max(260.0, canvas_width - 330.0))
+        legend_panel.width = min(legend_width, max(220.0, canvas_width - 330.0))
         legend_hit_geometry.update(
             left=legend_left, right=legend_left + legend_panel.width,
             top=legend_top, bottom=legend_top + legend_height,
