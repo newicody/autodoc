@@ -1867,8 +1867,8 @@ def run_vispy_viewer(
         # than view.scene: camera zoom, orbit and focus transitions cannot
         # scale, rotate or move it with the cellular topology.
         legend_width, legend_height = 320.0, 132.0
-        legend_left = max(310.0, canvas_width - legend_width - 14.0)
-        legend_top = 14.0
+        legend_left = 14.0
+        legend_top = max(14.0, canvas_height - legend_height - 14.0)
         legend_panel.center = (
             legend_left + legend_width / 2.0,
             legend_top + legend_height / 2.0,
