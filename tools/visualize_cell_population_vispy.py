@@ -966,6 +966,12 @@ def run_vispy_viewer(
             "role": str(spec["role"]),
             "kind": "composant déclaré",
         })
+    declaration_records.append({
+        "ref": "component:git-exchange-server",
+        "name": "Git Exchange Server",
+        "role": "collecte du contexte et publication des réponses Git",
+        "kind": "composant Git",
+    })
     # The Kernel/Scheduler is the actual orchestration authority. Give it
     # an explicit architecture node so its dependencies remain visible even
     # before its first CellState publication.
@@ -1037,9 +1043,47 @@ def run_vispy_viewer(
     declaration_records = list({
         item["ref"]: item for item in declaration_records
     }.values())
-    declaration_positions = {
-        item["ref"]: (18.0 + (index % 4) * 4.0, 12.0 - (index // 4) * 3.2)
-        for index, item in enumerate(declaration_records)
+    def _declaration_group(item: dict[str, str]) -> str:
+        ref = item["ref"]
+        if ref == "scheduler:main" or (
+            ref.startswith("component:")
+            and ref.removeprefix("component:") in {
+                "dispatcher", "eventbus", "priority-queue", "registry",
+                "context-engine", "policy-engine", "telemetry", "hardware-collector",
+            }
+        ):
+            return "Kernel / Scheduler"
+        if ref.startswith("handler:"):
+            return "Handlers"
+        if ref.startswith("component:") and any(
+            token in ref for token in ("controlproxy", "routeproxy", "route-runtime")
+        ):
+            return "ControlProxy / RouteProxy"
+        if ref in {"component:git-exchange-server", "component:github_artifact_exchange"}:
+            return "Git / intégrations"
+        return "Services"
+
+    declaration_group_order = (
+        "Kernel / Scheduler", "Services", "Git / intégrations",
+        "Handlers", "ControlProxy / RouteProxy",
+    )
+    declaration_positions: dict[str, tuple[float, float]] = {}
+    declaration_group_centers: dict[str, float] = {}
+    for column, group in enumerate(declaration_group_order):
+        members = [item for item in declaration_records if _declaration_group(item) == group]
+        center_x = 18.0 + column * 11.5
+        declaration_group_centers[group] = center_x
+        for row, item in enumerate(members):
+            declaration_positions[item["ref"]] = (
+                center_x, 10.8 - row * 3.0,
+            )
+    declaration_group_labels = {
+        group: scene.visuals.Text(
+            group.upper(), pos=(declaration_group_centers[group], 14.0),
+            color=(0.50, 0.82, 1.0, 0.98), font_size=10, bold=True,
+            anchor_x="center", anchor_y="bottom", parent=view.scene,
+        )
+        for group in declaration_group_order
     }
     declaration_title = scene.visuals.Text(
         "ARCHITECTURE  /  gris déclaré · bleu instancié · ambre en travail · bleu dépendances · rose handlers · violet extensions ControlProxy",
@@ -1653,6 +1697,8 @@ def run_vispy_viewer(
         )
         declaration_selected_rings.visible = filters["groups"]
         declaration_title.visible = filters["groups"] and selection.get("cell_id") is None
+        for group_label in declaration_group_labels.values():
+            group_label.visible = filters["groups"] and selection.get("cell_id") is None
         for item in declaration_records:
             ref = item["ref"]
             x, y = declaration_positions[ref]
