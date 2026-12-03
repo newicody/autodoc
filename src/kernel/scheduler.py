@@ -302,7 +302,9 @@ class Scheduler(SchedulerContract):
             await self.event_bus.publish(
                 Event(
                     EventType.CELL_MESSAGE,
-                    source="scheduler:main",
+                    # Each runtime object is the source of its own state.
+                    # The passive bridge validates source == state.component_id.
+                    source=component_ref,
                     dest="observer:cell-lens",
                     payload=state,
                 )
