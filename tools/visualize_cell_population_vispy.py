@@ -1244,18 +1244,18 @@ def run_vispy_viewer(
             column, row = index % columns, index // columns
             declaration_positions[item["ref"]] = (
                 declaration_group_centers[group] + (column - (columns - 1) / 2.0) * 3.8,
-                26.0 - row * 2.1,
+                42.0 - row * 2.1,
             )
     declaration_group_labels = {
         group: scene.visuals.Text(
-            group.upper(), pos=(declaration_group_centers[group], 14.0),
+            group.upper(), pos=(declaration_group_centers[group], 45.0),
             color=(0.50, 0.82, 1.0, 0.98), font_size=10, bold=True,
             anchor_x="center", anchor_y="bottom", parent=view.scene,
         )
         for group in declaration_group_order
     }
     declaration_title = scene.visuals.Text(
-        "ARCHITECTURE  /  gris déclaré · bleu instancié · ambre en travail · bleu dépendances · rose handlers · violet extensions ControlProxy",
+        "ARCHITECTURE DÉCLARÉE  /  les trois familles de composants",
         pos=(18.0, 16.4), color=(0.72, 0.84, 0.96, 0.98),
         font_size=11, bold=True, anchor_x="left", anchor_y="bottom",
         parent=view.scene,
