@@ -179,32 +179,33 @@ def cluster_cell_points(
                 cell_angle = base_angle + index * golden_angle
                 moved = replace(
                     point,
+                    component_id=component_id,
                     x=round(center_x + math.cos(cell_angle) * spread, 6),
                     y=round(center_y + math.sin(cell_angle) * spread, 6),
                 )
                 positioned.append(moved)
                 placed.append(moved)
 
-        degraded = Counter(
-            point.lifecycle_state for point in members
-            if point.lifecycle_state in {"failed", "cancelled", "dropped"}
-            or point.status in {"degraded", "stale", "late", "failed", "error"}
-        )
-        activities = tuple(sorted({point.activity_type for point in members if point.activity_type}))
-        clusters.append(CellCluster(
-            key=component_id,
-            label=label,
-            family=family,
-            zone_id=zone_family,
-            zone_label=_GROUP_LABELS[zone_family],
-            center_x=center_x,
-            center_y=center_y,
-            radius=radius,
-            cell_count=len(members),
-            degraded_count=sum(degraded.values()),
-            activity_types=activities,
-            points=tuple(positioned),
-            role=role,
-            description=description,
-        ))
+            degraded = Counter(
+                point.lifecycle_state for point in members
+                if point.lifecycle_state in {"failed", "cancelled", "dropped"}
+                or point.status in {"degraded", "stale", "late", "failed", "error"}
+            )
+            activities = tuple(sorted({point.activity_type for point in members if point.activity_type}))
+            clusters.append(CellCluster(
+                key=component_id,
+                label=label,
+                family=family,
+                zone_id=zone_family,
+                zone_label=_GROUP_LABELS[zone_family],
+                center_x=center_x,
+                center_y=center_y,
+                radius=radius,
+                cell_count=len(members),
+                degraded_count=sum(degraded.values()),
+                activity_types=activities,
+                points=tuple(positioned),
+                role=role,
+                description=description,
+            ))
     return tuple(placed), tuple(clusters)
