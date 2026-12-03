@@ -537,7 +537,7 @@ def run_vispy_viewer(
         process_latest.update(latest_snapshot_by_cell(process_visible))
 
     canvas = scene.SceneCanvas(
-        keys="interactive", title="MissiPy Cell Lens — cellular transport",
+        keys="interactive", title="MissiPy Cell Lens — flux cellulaires, données et environnement",
         size=(1200, 900), bgcolor="#000000", show=True,
     )
     view = canvas.central_widget.add_view()
@@ -1927,9 +1927,14 @@ def run_vispy_viewer(
             message for message in _events_at_cursor()[-300:]
             if message.observation_kind == "git_exchange" and message.stage
         )
+        data_handle_event_count = sum(
+            1 for event in _events_at_cursor() if event.data_handle_ids
+        )
         status.text = (
             f"MISSIPY  /  CELL LENS     {len(points)} cellules   "
-            f"{len(clusters)} groupes   {len(declaration_records)} déclarations   {len(_events_at_cursor())} transports\n"
+            f"{len(clusters)} groupes   {len(declaration_records)} déclarations   "
+            f"{len(_events_at_cursor())} événements · {data_handle_event_count} messages avec DataHandle\n"
+            f"FLUX  CELL / EventBus  ·  DONNÉES / DataHandle-memfd  ·  EXTERNES / processus, logiciels, matériels\n"
             f"{len(git_events)} étapes Git  ·  {degraded_count} états à vérifier  ·  "
             + ("EN ATTENTE" if not points else ("OBSERVATION EN DIRECT" if timeline_state["live"] else "RELECTURE HISTORIQUE"))
         )
