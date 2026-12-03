@@ -623,7 +623,7 @@ def run_vispy_viewer(
     )
     _protect_overlay_visual(component_menu_panel)
     component_menu_title = scene.visuals.Text(
-        "COMPOSANTS  /  ARCHITECTURE",
+        "ARCHITECTURE  /  3 GROUPES",
         pos=(22.0, 18.0), color=(0.62, 0.86, 1.0, 1.0),
         font_size=10, bold=True, anchor_x="left", anchor_y="top",
         parent=canvas.scene,
@@ -1658,7 +1658,7 @@ def run_vispy_viewer(
         points: tuple[CellRenderPoint, ...],
     ) -> tuple[dict[str, Any], ...]:
         rows: list[dict[str, Any]] = [
-            {"kind": "section", "label": "COMPOSANTS OBSERVÉS"}
+            {"kind": "section", "label": "TOPOLOGIE CELLULAIRE · 3 GROUPES"}
         ]
         for zone_label in sorted({item.zone_label for item in clusters}):
             rows.append({"kind": "zone", "label": "▾ " + zone_label.upper()})
@@ -2016,8 +2016,8 @@ def run_vispy_viewer(
 
         zone_segments, zone_anchors, zone_names = _zone_geometry(clusters)
         zone_array = np.asarray(zone_segments, dtype=np.float32) if zone_segments else np.empty((0, 2), dtype=np.float32)
-        _set_line_geometry(zone_frames, ())
-        zone_frames.visible = False
+        _set_line_geometry(zone_frames, zone_array)
+        zone_frames.visible = filters["groups"] and bool(zone_segments)
         for zone_id, anchor in zone_anchors.items():
             label = f"{zone_names[zone_id]}  /  {sum(item.cell_count for item in clusters if item.zone_id == zone_id)} cellules"
             visual = zone_labels.get(zone_id)
