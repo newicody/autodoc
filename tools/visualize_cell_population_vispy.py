@@ -1254,8 +1254,8 @@ def run_vispy_viewer(
     declaration_positions: dict[str, tuple[float, float]] = {}
     declaration_group_centers: dict[str, float] = {}
     declaration_group_centers.update({
-        "Composants du Scheduler": -24.0,
-        "Processus et applications": 24.0,
+        "Composants du Scheduler": -31.0,
+        "Processus et applications": 31.0,
         "Ressources matérielles": 0.0,
     })
     for group in declaration_group_order:
