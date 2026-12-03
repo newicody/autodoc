@@ -24,6 +24,8 @@ patches ni un journal de développement.
 - [Recherche et contexte](architecture/RESEARCH_AND_CONTEXT.md)
 - [Données, inférence et observation](architecture/DATA_INFERENCE_OBSERVABILITY.md)
 
+La communication est représentée en trois flux distincts : messages cellulaires EventBus, références de blocs DataHandle/memfd et interactions observées avec l'environnement. Les limites de transfert des descripteurs memfd entre processus sont précisées dans [Communication locale et espaces mémoire partagés](architecture/LOCAL_COMMUNICATION_AND_SHARED_MEMORY.md).
+
 Les références transversales sont [Dépendances](DEPENDENCIES.md) et
 [Licences](LICENSES.md). Les graphes Graphviz courants sont dans
 [architecture/current](architecture/current/).
