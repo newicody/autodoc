@@ -86,6 +86,8 @@ class GitExchangeServerProcessor:
                     "component_name": "Git Exchange Server",
                     "role": "collecte du contexte des composants et publication de la réponse Git",
                     "description": "Traite un artefact initial, interroge le Scheduler et publie une réponse append-only",
+                    "zone_id": "git-exchange",
+                    "zone_label": "Git / intégrations",
                 },
                 "repository": self.repository,
                 "branch": self.branch,
