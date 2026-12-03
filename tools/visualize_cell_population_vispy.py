@@ -1204,37 +1204,47 @@ def run_vispy_viewer(
     }.values())
     def _declaration_group(item: dict[str, str]) -> str:
         ref = item["ref"]
-        if ref == "scheduler:main" or (
-            ref.startswith("component:")
-            and ref.removeprefix("component:") in {
+        component_name = ref.removeprefix("component:")
+        if (
+            ref == "scheduler:main"
+            or ref.startswith("handler:")
+            or component_name in {
                 "dispatcher", "eventbus", "priority-queue", "registry",
                 "context-engine", "policy-engine", "telemetry", "hardware-collector",
+                "controlproxy-scheduler-handler", "controlproxy-scheduler-adapter",
+                "scheduler-route-adapter", "controlproxy-route-runtime-handler",
+                "route-runtime-manager", "controlproxy-pump", "routeproxy-reconciler",
+                "controlproxy-active-routes",
             }
         ):
-            return "Kernel / Scheduler"
-        if ref.startswith("handler:"):
-            return "Handlers"
-        if ref.startswith("component:") and any(
-            token in ref for token in ("controlproxy", "routeproxy", "route-runtime")
-        ):
-            return "ControlProxy / RouteProxy"
-        if ref in {"component:git-exchange-server", "component:github_artifact_exchange"}:
-            return "Git / intégrations"
-        return "Services"
+            return "Composants du Scheduler"
+        if ref.startswith("resource:") or ref.startswith("hardware:"):
+            return "Ressources matérielles"
+        return "Processus et applications"
 
     declaration_group_order = (
-        "Kernel / Scheduler", "Services", "Git / intégrations",
-        "Handlers", "ControlProxy / RouteProxy",
+        "Composants du Scheduler",
+        "Processus et applications",
+        "Ressources matérielles",
     )
     declaration_positions: dict[str, tuple[float, float]] = {}
     declaration_group_centers: dict[str, float] = {}
-    for column, group in enumerate(declaration_group_order):
-        members = [item for item in declaration_records if _declaration_group(item) == group]
-        center_x = 18.0 + column * 11.5
-        declaration_group_centers[group] = center_x
-        for row, item in enumerate(members):
+    declaration_group_centers.update({
+        "Composants du Scheduler": -24.0,
+        "Processus et applications": 24.0,
+        "Ressources matérielles": 0.0,
+    })
+    for group in declaration_group_order:
+        members = sorted(
+            (item for item in declaration_records if _declaration_group(item) == group),
+            key=lambda item: item["name"].casefold(),
+        )
+        columns = max(1, min(4, math.ceil(math.sqrt(len(members))))) if members else 1
+        for index, item in enumerate(members):
+            column, row = index % columns, index // columns
             declaration_positions[item["ref"]] = (
-                center_x, 10.8 - row * 3.0,
+                declaration_group_centers[group] + (column - (columns - 1) / 2.0) * 3.8,
+                26.0 - row * 2.1,
             )
     declaration_group_labels = {
         group: scene.visuals.Text(
@@ -1696,13 +1706,16 @@ def run_vispy_viewer(
             and item["ref"].removeprefix("component:") not in live_refs
         ]
         if declarations:
-            rows.append({"kind": "section", "label": "ARCHITECTURE DÉCLARÉE"})
-            by_kind: dict[str, list[dict[str, str]]] = {}
+            rows.append({"kind": "section", "label": "ÉLÉMENTS D'ARCHITECTURE DÉCLARÉS"})
+            by_group: dict[str, list[dict[str, str]]] = {}
             for item in declarations:
-                by_kind.setdefault(item["kind"], []).append(item)
-            for kind in sorted(by_kind):
-                rows.append({"kind": "zone", "label": "▾ " + kind.upper()})
-                for item in sorted(by_kind[kind], key=lambda value: value["name"].casefold()):
+                by_group.setdefault(_declaration_group(item), []).append(item)
+            for group in declaration_group_order:
+                members = by_group.get(group, ())
+                if not members:
+                    continue
+                rows.append({"kind": "zone", "label": "▾ " + group.upper()})
+                for item in sorted(members, key=lambda value: value["name"].casefold()):
                     rows.append({
                         "kind": "declaration",
                         "label": "  ◇ " + item["name"][:36],
@@ -1766,7 +1779,9 @@ def run_vispy_viewer(
 
     def redraw() -> None:
         profile_started = time.perf_counter() if profile_enabled else 0.0
-        projected = project_cell_snapshots(latest.values(), latest_only=False)
+        projected = project_cell_snapshots(
+            (*latest.values(), *process_latest.values()), latest_only=False
+        )
         points, clusters = cluster_cell_points(projected)
         render_cache["points"] = points
         render_cache["clusters"] = clusters
@@ -1916,8 +1931,8 @@ def run_vispy_viewer(
         sphere_inner_halos.visible = False
         cluster_rings.visible = filters["groups"]
         zone_frames.visible = filters["groups"]
-        process_satellite_markers.visible = filters["groups"]
-        process_satellite_links.visible = filters["groups"]
+        process_satellite_markers.visible = False
+        process_satellite_links.visible = False
         for visual in cluster_labels.values():
             visual.visible = filters["groups"]
         for visual in zone_labels.values():
@@ -2178,7 +2193,7 @@ def run_vispy_viewer(
             edge_color=(0.06, 0.09, 0.13, 1.0),
             size=10.0, edge_width=1.0,
         )
-        transport_endpoint_markers.visible = filters["cell_messages"] or filters["other_events"] or filters["data_handles"] or filters["git"]
+        transport_endpoint_markers.visible = filters["cell_messages"] or filters["other_events"] or filters["git"]
         for component_id, position in endpoint_positions.items():
             if component_id in known_components:
                 continue
@@ -2236,18 +2251,13 @@ def run_vispy_viewer(
         architecture_dependencies.visible = filters["relations"]
         architecture_handler_routes.visible = filters["relations"]
         controlproxy_integration_routes.visible = filters["relations"]
-        process_points = project_cell_snapshots(process_latest.values(), latest_only=False)
-        satellite_links, satellite_positions = _process_satellite_geometry(process_points, clusters)
-        _set_line_geometry(
-            process_satellite_links,
-            np.asarray(satellite_links, dtype=np.float32) if satellite_links else (),
-        )
+        # Process cells now live in the same topology and are selectable like
+        # every other observed cell. Their explicit bindings are rendered by
+        # the shared relationship layer, not by a duplicate satellite layer.
+        _set_line_geometry(process_satellite_links, ())
         _set_marker_geometry(
-            process_satellite_markers,
-            np.asarray(satellite_positions, dtype=np.float32) if satellite_positions else (),
+            process_satellite_markers, (),
             face_color=(0.0, 0.0, 0.0, 0.0),
-            edge_color=(0.80, 0.52, 0.98, 0.92) if satellite_positions else (0.0, 0.0, 0.0, 0.0),
-            size=7.0, edge_width=1.4,
         )
         git_events = tuple(
             message for message in _events_at_cursor()
