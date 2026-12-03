@@ -567,6 +567,15 @@ def run_vispy_viewer(
         "", pos=(0.0, 0.0), color=(0.96, 0.98, 1.0, 1.0),
         font_size=9, bold=True, anchor_x="left", anchor_y="bottom", parent=view.scene,
     )
+
+    def _consume_overlay_scene_event(event: Any) -> None:
+        # SceneCanvas routes picked-visual events to the camera before the
+        # canvas callback. Consume here so overlay clicks cannot orbit/zoom.
+        event.handled = True
+
+    def _protect_overlay_visual(visual: Any) -> None:
+        visual.events.mouse_press.connect(_consume_overlay_scene_event)
+        visual.events.mouse_wheel.connect(_consume_overlay_scene_event)
     # Per-sphere identity labels and a two-layer translucent inspection card.
     sphere_title_labels: dict[str, Any] = {}
     # Inspection text lives in the canvas overlay, not on world-space quads:
@@ -578,6 +587,7 @@ def run_vispy_viewer(
         radius=8.0, parent=canvas.scene,
     )
     inspection_panel.visible = False
+    _protect_overlay_visual(inspection_panel)
     inspection_title = scene.visuals.Text(
         "", pos=(0.0, 0.0), color=(0.96, 0.98, 1.0, 1.0),
         font_size=12, bold=True, anchor_x="left", anchor_y="top", parent=canvas.scene,
@@ -586,12 +596,15 @@ def run_vispy_viewer(
         "", pos=(0.0, 0.0), color=(0.82, 0.90, 0.99, 1.0),
         font_size=9, anchor_x="left", anchor_y="top", parent=canvas.scene,
     )
+    _protect_overlay_visual(inspection_title)
+    _protect_overlay_visual(inspection_details)
     component_menu_panel = scene.visuals.Rectangle(
         center=(150.0, 300.0), width=286.0, height=520.0,
         color=(0.015, 0.065, 0.13, 0.82),
         border_color=(0.18, 0.46, 0.68, 0.88), border_width=1.0,
         radius=6.0, parent=canvas.scene,
     )
+    _protect_overlay_visual(component_menu_panel)
     component_menu_title = scene.visuals.Text(
         "COMPOSANTS  /  ARCHITECTURE",
         pos=(22.0, 18.0), color=(0.62, 0.86, 1.0, 1.0),
@@ -604,6 +617,8 @@ def run_vispy_viewer(
         font_size=8, anchor_x="left", anchor_y="top",
         parent=canvas.scene,
     )
+    _protect_overlay_visual(component_menu_title)
+    _protect_overlay_visual(component_menu_hint)
     component_menu_items: list[Any] = []
     component_menu_state: dict[str, Any] = {
         "left": 12.0, "top": 12.0, "width": 286.0,
@@ -885,6 +900,8 @@ def run_vispy_viewer(
         border_color=(0.24, 0.68, 0.98, 0.96), border_width=1.4,
         radius=8.0, parent=canvas.scene,
     )
+    _protect_overlay_visual(controls_panel)
+    _protect_overlay_visual(timeline_panel)
     controls_heading = scene.visuals.Text(
         "LECTURE  /  FILTRES", pos=(0.0, 0.0),
         color=(0.62, 0.86, 1.0, 1.0), font_size=9, bold=True,
@@ -918,6 +935,12 @@ def run_vispy_viewer(
         "", pos=(0.0, 0.0), color=(0.82, 0.92, 1.0, 1.0),
         font_size=8, anchor_x="left", anchor_y="bottom", parent=canvas.scene,
     )
+    for visual in (
+        controls_heading, timeline_heading, overlay_timeline_label,
+        overlay_timeline_line, overlay_timeline_knob,
+        *overlay_playback_visuals, *overlay_filter_visuals,
+    ):
+        _protect_overlay_visual(visual)
     overlay_control_geometry: dict[str, Any] = {
         "left": 0.0, "right": 0.0, "top": 0.0, "bottom": 0.0,
         "timeline_left": 0.0, "timeline_right": 0.0, "timeline_y": 0.0,
@@ -1635,11 +1658,13 @@ def run_vispy_viewer(
         component_menu_hint.pos = (left + 12.0, top + 34.0)
         visible_rows = state["rows"][state["scroll"]:state["scroll"] + visible_count]
         while len(component_menu_items) < len(visible_rows):
-            component_menu_items.append(scene.visuals.Text(
+            row_visual = scene.visuals.Text(
                 "", pos=(0.0, 0.0), color=(0.78, 0.88, 0.96, 0.96),
                 font_size=8, anchor_x="left", anchor_y="top",
                 parent=canvas.scene,
-            ))
+            )
+            _protect_overlay_visual(row_visual)
+            component_menu_items.append(row_visual)
         hit_rows = []
         for index, row in enumerate(visible_rows):
             y = row_top + index * state["row_height"]
