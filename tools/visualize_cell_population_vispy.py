@@ -2325,7 +2325,7 @@ def run_vispy_viewer(
             xs.extend(position[0] for position in declaration_positions.values())
             ys.extend(position[1] for position in declaration_positions.values())
             xs.append(18.0)
-            ys.append(14.0)
+            ys.append(16.4)
             margin = 1.15
             x_min, x_max = min(xs) - margin, max(xs) + margin
             y_min, y_max = min(ys) - margin, max(ys) + margin
