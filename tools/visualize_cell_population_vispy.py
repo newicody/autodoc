@@ -1366,11 +1366,12 @@ def run_vispy_viewer(
         description = str(activity.get("description") or lens.get("description") or "")
         host = point.host_ref.removeprefix("host:") if point.host_ref else "hôte inconnu"
         state = point.lifecycle_state if point.lifecycle_state != "observed" else point.status
+        freshness = str(point.freshness.get("status") or point.status or "inconnue")
         lines = [
             f"IDENTIFIANT  {point.cell_id[:44]}",
             f"RÔLE  {role[:52]}",
             f"ACTIVITÉ  {(point.activity_type or 'non précisée')[:52]}",
-            f"ÉTAT  {state}  ·  fraîcheur {point.freshness or 'inconnue'}",
+            f"ÉTAT  {state}  ·  fraîcheur {freshness}",
             f"HÔTE  {host[:52]}",
         ]
         if description:
