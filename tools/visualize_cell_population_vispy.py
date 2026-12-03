@@ -2008,8 +2008,10 @@ def run_vispy_viewer(
         )
         markers.visible = False
         sphere_mesh.visible = filters["groups"]
-        sphere_outer_halos.visible = False
-        sphere_inner_halos.visible = False
+        sphere_outer_halos.visible = filters["groups"]
+        sphere_inner_halos.visible = filters["groups"]
+        instantiated_rings.visible = filters["groups"]
+        working_rings.visible = filters["groups"]
         cluster_rings.visible = filters["groups"]
         zone_frames.visible = filters["groups"]
         process_satellite_markers.visible = False
