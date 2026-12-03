@@ -453,8 +453,8 @@ def run_vispy_viewer(
     timeline_state: dict[str, Any] = {"live": True, "playing": False, "cursor": None, "dragging": False, "speed": 1.0, "playback_stop": None}
     profile_enabled = os.environ.get("AUTODOC_VISPY_PROFILE") == "1"
     profile_window: dict[str, Any] = {
-        "started": time.perf_counter(), "frames": 0, "points": 0, "events": 0,
-        "totals_ms": Counter(), "max_ms": Counter(),
+        "started": time.perf_counter(), "frames": 0, "redraw_calls": 0,
+        "points": 0, "events": 0, "totals_ms": Counter(), "max_ms": Counter(),
     }
 
     def _profile_add(name: str, elapsed_seconds: float) -> None:
@@ -2697,6 +2697,7 @@ def run_vispy_viewer(
         canvas.update()
         if profile_enabled:
             _profile_add("redraw", time.perf_counter() - profile_started)
+            profile_window["redraw_calls"] += 1
 
     def poll_tail(event: object | None = None) -> None:
         nonlocal offset, transport_offset
@@ -3083,7 +3084,7 @@ def run_vispy_viewer(
                     "correlation_matching", "animation_geometry_and_upload",
                 )
                 phases = " ".join(
-                    f"{name}={totals[name] / max(1, frames):.2f}/{maxima[name]:.2f}ms"
+                    f"{name}={totals[name] / max(1, profile_window['redraw_calls'] if name == 'redraw' else frames):.2f}/{maxima[name]:.2f}ms"
                     for name in names if totals[name]
                 )
                 print(
@@ -3094,7 +3095,7 @@ def run_vispy_viewer(
                     flush=True,
                 )
                 profile_window.update(
-                    started=time.perf_counter(), frames=0,
+                    started=time.perf_counter(), frames=0, redraw_calls=0,
                     totals_ms=Counter(), max_ms=Counter(),
                 )
 
