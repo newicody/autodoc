@@ -250,6 +250,8 @@ def _architecture_relationship_geometry(
         ("component:context-engine", "component:registry"),
         ("component:context-engine", "component:eventbus"),
         ("component:context-engine", "scheduler:main"),
+        ("component:git-exchange-server", "scheduler:main"),
+        ("component:git-exchange-server", "component:eventbus"),
     )
     handler_edges = (
         ("component:dispatcher", "handler:dispatcher:context_request"),
@@ -1087,7 +1089,7 @@ def run_vispy_viewer(
     }
     declaration_title = scene.visuals.Text(
         "ARCHITECTURE  /  gris déclaré · bleu instancié · ambre en travail · bleu dépendances · rose handlers · violet extensions ControlProxy",
-        pos=(18.0, 14.0), color=(0.72, 0.84, 0.96, 0.98),
+        pos=(18.0, 16.4), color=(0.72, 0.84, 0.96, 0.98),
         font_size=11, bold=True, anchor_x="left", anchor_y="bottom",
         parent=view.scene,
     )
