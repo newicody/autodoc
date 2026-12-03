@@ -3202,6 +3202,9 @@ def run_vispy_viewer(
             print(f"[cell-lens-click] received button={getattr(event, 'button', None)!r} pos={getattr(event, 'pos', None)!r}", flush=True)
         button = getattr(event, "button", None)
         region = _overlay_region_at(event.pos)
+        if region == "legend":
+            event.handled = True
+            return
         if region is not None and button != 1:
             event.handled = True
             return
