@@ -23,4 +23,4 @@ GitHub Actions / Projects = external workflow and projection surfaces
 OS / OpenRC / administrator = process-lifecycle authority
 ```
 
-The current implementation and its limits are described in the reference documents. Cell Lens distinguishes cellular EventBus traffic, DataHandle/memfd references and observed interactions with external processes, software and hardware; it does not infer unobserved readers or claim inter-process memfd descriptor transfer. Roadmap items are not claims of delivered functionality.
+The current implementation and its limits are described in the reference documents. Cell Lens keeps one cellular communication flow and one cell topology, from which it extracts three overlapping views: EventBus messages, DataHandle/memfd data references, and observed interactions with external processes, software and hardware. These are not separate tunnels or transports; it does not infer unobserved readers or claim inter-process memfd descriptor transfer. Roadmap items are not claims of delivered functionality.
