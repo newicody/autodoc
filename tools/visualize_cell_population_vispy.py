@@ -3047,6 +3047,10 @@ def run_vispy_viewer(
                         redraw()
                         event.handled = True
                         return
+                # Consume clicks anywhere on either control card; never pass
+                # through to the camera or a sphere behind the overlay.
+                event.handled = True
+                return
         # In perspective mode the inverse scene transform may be undefined
         # at the event depth. Never abort the screen-space sphere hit test for
         # that reason: projected sphere picking does not need world XY coords.
@@ -3058,40 +3062,7 @@ def run_vispy_viewer(
             click_x, click_y = float(scene_position[0]), float(scene_position[1])
         except Exception:
             pass
-        x_min, x_max, y_min, _y_max = _camera_bounds()
-        left_x, right_x = x_min + 0.55, x_max - 10.40
-        if click_x is not None and click_y is not None and _time_bounds() is not None:
-            timeline_y = y_min + 0.40
-            if abs(click_y - timeline_y) <= 0.18 and left_x <= click_x <= right_x:
-                event.handled = True
-                timeline_state["dragging"] = True
-                _seek_to_x(click_x)
-                return
-            playback_y = y_min + 1.45
-            if abs(click_y - playback_y) <= 0.22 and left_x <= click_x <= right_x:
-                index = min(
-                    len(playback_controls) - 1,
-                    max(0, int((click_x - left_x) / max(0.001, right_x - left_x) * len(playback_controls))),
-                )
-                event.handled = True
-                _playback_action(playback_controls[index]["action"])
-                return
-            filter_y = y_min + 0.95
-            if abs(click_y - filter_y) <= 0.22 and left_x <= click_x <= right_x:
-                index = min(
-                    len(filter_controls) - 1,
-                    max(0, int((click_x - left_x) / max(0.001, right_x - left_x) * len(filter_controls))),
-                )
-                action = filter_controls[index]["action"]
-                filters[action] = not filters[action]
-                if action == "groups" and not filters["groups"]:
-                    selection["cluster_key"] = None
-                    selection["cluster_keys"].clear()
-                    selection["declaration_ref"] = None
-                    filters["isolate"] = False
-                redraw()
-                event.handled = True
-                return
+        x_min, x_max, _y_min, _y_max = _camera_bounds()
         for row_y, message in history_panel_geometry.get("rows", ()):
             if (click_x is not None and click_y is not None
                     and history_panel_geometry["left"] <= click_x <= history_panel_geometry["right"]
