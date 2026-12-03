@@ -219,3 +219,23 @@ def test_components_of_same_family_share_a_functional_zone() -> None:
         scheduler_cluster.center_x - hardware_cluster.center_x,
         scheduler_cluster.center_y - hardware_cluster.center_y,
     )
+
+def test_cells_in_one_component_do_not_overlap_as_double_spheres() -> None:
+    points = tuple(
+        _point(
+            f"cell-{index}",
+            component_id="component:multi-cell",
+            source_class="component",
+            activity_type="worker",
+        )
+        for index in range(5)
+    )
+
+    positioned, clusters = cluster_cell_points(points)
+
+    assert len(clusters) == 1
+    assert clusters[0].cell_count == 5
+    for index, left in enumerate(positioned):
+        for right in positioned[index + 1:]:
+            assert math.hypot(left.x - right.x, left.y - right.y) >= 0.519
+
