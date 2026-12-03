@@ -2542,6 +2542,7 @@ def run_vispy_viewer(
             ys.extend(coord[1] for coord in frame_segments)
             xs.extend(position[0] for position in declaration_positions.values())
             ys.extend(position[1] for position in declaration_positions.values())
+            ys.extend(45.0 for _ in declaration_group_labels)
             xs.append(18.0)
             ys.append(16.4)
             margin = 1.15
