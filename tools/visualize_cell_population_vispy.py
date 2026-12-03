@@ -2207,7 +2207,7 @@ def run_vispy_viewer(
             edge_color=(0.06, 0.09, 0.13, 1.0),
             size=10.0, edge_width=1.0,
         )
-        transport_endpoint_markers.visible = filters["cell_messages"] or filters["other_events"] or filters["git"]
+        transport_endpoint_markers.visible = filters["cell_messages"] or filters["other_events"] or filters["data_handles"] or filters["git"]
         for component_id, position in endpoint_positions.items():
             if component_id in known_components:
                 continue
