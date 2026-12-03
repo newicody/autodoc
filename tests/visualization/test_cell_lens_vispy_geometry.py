@@ -157,3 +157,41 @@ def test_github_exchange_uses_the_same_observed_transport_geometry() -> None:
     assert len(particles) == 1
 
 
+
+
+
+def test_cell_message_broadcast_draws_only_to_observed_component_cells() -> None:
+    from context.cell_transport_event import CellTransportEvent
+    from tools.visualize_cell_population_vispy import _transport_geometry
+    from visualization.cell_lens_projection import CellRenderPoint
+
+    common = dict(
+        source_class="component",
+        lifecycle_state="observed",
+        z=0.0,
+        size=6.0,
+        health_score=None,
+        status="fresh",
+        age=None,
+        cost=None,
+    )
+    scheduler = CellRenderPoint(
+        cell_id="scheduler-cell", component_id="component:scheduler",
+        x=0.0, y=0.0, interactions=(), **common,
+    )
+    worker = CellRenderPoint(
+        cell_id="worker-cell", component_id="component:worker",
+        x=3.0, y=0.0, interactions=(), **common,
+    )
+    event = CellTransportEvent(
+        event_id="broadcast-1",
+        source="component:scheduler",
+        destination="*",
+        observed_at="2026-12-03T10:00:00Z",
+        timestamp_ns=3,
+    )
+
+    segments, particles = _transport_geometry((event,), (scheduler, worker))
+
+    assert segments == [(0.0, 0.0), (3.0, 0.0)]
+    assert len(particles) == 1
