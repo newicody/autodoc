@@ -2450,17 +2450,13 @@ def run_vispy_viewer(
             selected_detail.text = "\n".join(selected_lines)
 
         nonlocal camera_fitted
-        if not camera_fitted and (points or endpoint_positions or issue_positions or declaration_positions):
+        if not camera_fitted and (points or endpoint_positions or declaration_positions):
             xs = [point.x for point in points]
             ys = [point.y for point in points]
             xs.extend(coord[0] for coord in zone_segments)
             ys.extend(coord[1] for coord in zone_segments)
             xs.extend(position[0] for component, position in endpoint_positions.items() if component not in known_components)
             ys.extend(position[1] for component, position in endpoint_positions.items() if component not in known_components)
-            xs.extend(position[0] for position in issue_positions.values())
-            ys.extend(position[1] for position in issue_positions.values())
-            xs.extend(coord[0] for coord in frame_segments)
-            ys.extend(coord[1] for coord in frame_segments)
             xs.extend(position[0] for position in declaration_positions.values())
             ys.extend(position[1] for position in declaration_positions.values())
             ys.extend(45.0 for _ in declaration_group_labels)
