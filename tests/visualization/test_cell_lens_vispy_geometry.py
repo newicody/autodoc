@@ -54,39 +54,106 @@ def test_empty_line_geometry_has_nonempty_bounds_input() -> None:
     assert np.isfinite(visual.data).all()
 
 
-def test_architecture_relationship_geometry_separates_dependencies_and_handlers() -> None:
+def test_declared_architecture_dependencies_do_not_become_active_tunnels() -> None:
     from tools.visualize_cell_population_vispy import _architecture_relationship_geometry
 
     declarations = {
         "component:dispatcher": (1.0, 0.0),
         "component:eventbus": (2.0, 0.0),
-        "component:priority-queue": (3.0, 0.0),
-        "component:registry": (4.0, 0.0),
-        "component:context-engine": (5.0, 0.0),
-        "component:policy-engine": (6.0, 0.0),
-        "component:telemetry": (7.0, 0.0),
-        "component:hardware-collector": (8.0, 0.0),
-        "handler:dispatcher:context_request": (9.0, 0.0),
-        "handler:dispatcher:scheduler_route_request": (10.0, 0.0),
+        "component:controlproxy-pump": (3.0, 0.0),
     }
-    scheduler = type("Point", (), {"component_id": "scheduler:main", "x": 0.0, "y": 0.0})()
-    declarations.update({
-        "component:controlproxy-scheduler-handler": (11.0, 0.0),
-        "component:controlproxy-scheduler-adapter": (12.0, 0.0),
-        "component:scheduler-route-adapter": (13.0, 0.0),
-        "component:controlproxy-route-runtime-handler": (14.0, 0.0),
-        "component:route-runtime-manager": (15.0, 0.0),
-        "component:controlproxy-pump": (16.0, 0.0),
-        "component:routeproxy-reconciler": (17.0, 0.0),
-        "component:controlproxy-active-routes": (18.0, 0.0),
-    })
-    dependencies, handlers, controlproxy = _architecture_relationship_geometry(declarations, (scheduler,))
+    dependencies, handlers, controlproxy = _architecture_relationship_geometry(declarations, ())
 
-    assert len(dependencies) == 24  # Twelve direct composition/dependency edges.
-    assert len(handlers) == 4  # Two Dispatcher -> handler routes.
-    assert dependencies[:2] == [(0.0, 0.0), (1.0, 0.0)]
-    assert handlers == [(1.0, 0.0), (9.0, 0.0), (1.0, 0.0), (10.0, 0.0)]
-    assert len(controlproxy) == 10  # Five explicit, separate ControlProxy call paths.
-    assert controlproxy[:4] == [(11.0, 0.0), (12.0, 0.0), (12.0, 0.0), (13.0, 0.0)]
+    assert dependencies == []
+    assert handlers == []
+    assert controlproxy == []
+
+
+def test_passive_observer_is_not_a_transport_recipient() -> None:
+    from context.cell_transport_event import CellTransportEvent
+    from tools.visualize_cell_population_vispy import (
+        _transport_component_positions,
+        _transport_geometry,
+    )
+
+    event = CellTransportEvent(
+        event_id="e1",
+        source="component:scheduler",
+        destination="observer:cell-lens",
+        observed_at="2026-12-03T10:00:00Z",
+        timestamp_ns=1,
+    )
+
+    positions = _transport_component_positions((event,), ())
+    segments, particles = _transport_geometry((event,), ())
+
+    assert "component:scheduler" in positions
+    assert "observer:cell-lens" not in positions
+    assert segments == []
+    assert len(particles) == 1
+    assert particles[0][:4] == (
+        positions["component:scheduler"][0],
+        positions["component:scheduler"][1],
+        positions["component:scheduler"][0],
+        positions["component:scheduler"][1],
+    )
+
+
+def test_only_explicit_process_component_bindings_are_drawn_as_relations() -> None:
+    from tools.visualize_cell_population_vispy import _relationship_geometry
+    from visualization.cell_lens_projection import CellRenderPoint
+
+    common = dict(
+        source_class="process",
+        lifecycle_state="observed",
+        z=0.0,
+        size=6.0,
+        health_score=None,
+        status="fresh",
+        age=None,
+        cost=None,
+    )
+    process = CellRenderPoint(
+        cell_id="process:42", component_id="component:process-collector",
+        x=0.0, y=0.0,
+        interactions=(
+            {"kind": "virtual-process-component-binding", "target": "component:inference"},
+            {"kind": "host-resource-association", "target": "resource:host:cpu"},
+            {"kind": "hardware-source", "target": "hardware-source:procfs"},
+            {"kind": "scheduler-dispatch-participant", "target": "component:scheduler"},
+        ),
+        **common,
+    )
+    inference = CellRenderPoint(
+        cell_id="inference-cell", component_id="component:inference",
+        x=2.0, y=0.0, source_class="component",
+        lifecycle_state="observed", z=0.0, size=6.0,
+        health_score=None, status="fresh", age=None, cost=None,
+    )
+    points = (process, inference)
+
+    assert _relationship_geometry(points) == []
+    assert _relationship_geometry(points, virtual_only=True) == [
+        (0.0, 0.0), (2.0, 0.0)
+    ]
+
+
+def test_github_exchange_uses_the_same_observed_transport_geometry() -> None:
+    from context.cell_transport_event import CellTransportEvent
+    from tools.visualize_cell_population_vispy import _transport_geometry
+
+    event = CellTransportEvent(
+        event_id="git-1",
+        source="component:git-exchange-server",
+        destination="external:github",
+        observed_at="2026-12-03T10:00:00Z",
+        timestamp_ns=2,
+        observation_kind="git_exchange",
+    )
+
+    segments, particles = _transport_geometry((event,), ())
+
+    assert len(segments) == 2
+    assert len(particles) == 1
 
 
