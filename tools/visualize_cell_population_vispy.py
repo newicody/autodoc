@@ -574,9 +574,40 @@ def run_vispy_viewer(
         font_size=12, bold=True, anchor_x="left", anchor_y="top", parent=canvas.scene,
     )
     inspection_details = scene.visuals.Text(
-        "", pos=(0.0, 0.0), color=(0.76, 0.86, 0.96, 1.0),
+        "", pos=(0.0, 0.0), color=(0.82, 0.90, 0.99, 1.0),
         font_size=9, anchor_x="left", anchor_y="top", parent=canvas.scene,
     )
+    inspection_panel = scene.visuals.Rectangle(
+        center=(0.0, 0.0), width=390.0, height=250.0,
+        color=(0.025, 0.12, 0.24, 0.88),
+        border_color=(0.24, 0.68, 0.98, 0.98), border_width=1.6,
+        radius=8.0, parent=canvas.scene,
+    )
+    inspection_panel.visible = False
+    component_menu_panel = scene.visuals.Rectangle(
+        center=(150.0, 300.0), width=286.0, height=520.0,
+        color=(0.015, 0.065, 0.13, 0.82),
+        border_color=(0.18, 0.46, 0.68, 0.88), border_width=1.0,
+        radius=6.0, parent=canvas.scene,
+    )
+    component_menu_title = scene.visuals.Text(
+        "COMPOSANTS  /  ARCHITECTURE",
+        pos=(22.0, 18.0), color=(0.62, 0.86, 1.0, 1.0),
+        font_size=10, bold=True, anchor_x="left", anchor_y="top",
+        parent=canvas.scene,
+    )
+    component_menu_hint = scene.visuals.Text(
+        "Cliquer pour inspecter · molette pour défiler",
+        pos=(22.0, 38.0), color=(0.58, 0.72, 0.84, 0.92),
+        font_size=8, anchor_x="left", anchor_y="top",
+        parent=canvas.scene,
+    )
+    component_menu_items: list[Any] = []
+    component_menu_state: dict[str, Any] = {
+        "left": 12.0, "top": 12.0, "width": 286.0,
+        "row_height": 21.0, "visible_rows": 22, "scroll": 0,
+        "rows": (), "hit_rows": (), "bottom": 0.0,
+    }
     selection: dict[str, Any] = {
         "cluster_key": None, "cluster_keys": set(), "declaration_ref": None,
         "cell_id": None,
@@ -642,7 +673,7 @@ def run_vispy_viewer(
         pixel_radius = math.hypot(edge[0] - center[0], edge[1] - center[1])
         # The hit target follows the actual projected sphere size as the camera
         # zooms. A modest minimum still makes small distant spheres selectable.
-        hit_radius = max(9.0, min(72.0, pixel_radius * 1.35))
+        hit_radius = max(15.0, min(90.0, pixel_radius * 1.75))
         distance = math.hypot(
             center[0] - float(mouse_pos[0]),
             center[1] - float(mouse_pos[1]),
@@ -1699,18 +1730,31 @@ def run_vispy_viewer(
                 )
                 popup_x = min(max(18.0, popup_x), max(18.0, float(width) - popup_width - 18.0))
                 popup_y = min(max(24.0, screen_y - 18.0), max(24.0, float(height) - 190.0))
+                popup_width, popup_height = 390.0, min(250.0, max(180.0, float(height) - 36.0))
+                popup_left, popup_top = max(12.0, float(width) - popup_width - 16.0), 18.0
+                inspection_panel.center = (
+                    popup_left + popup_width / 2.0,
+                    popup_top + popup_height / 2.0,
+                )
+                inspection_panel.width = min(popup_width, max(250.0, float(width) - 24.0))
+                inspection_panel.height = popup_height
                 inspection_title.text = (
                     f"{display_name[:42]}  ·  {selected_point.lifecycle_state.upper()}"
                 )
-                inspection_title.pos = (popup_x, popup_y)
+                inspection_title.pos = (popup_left + 18.0, popup_top + 18.0)
                 inspection_details.text = "\n".join(_inspection_lines(selected_point))
-                inspection_details.pos = (popup_x, popup_y + 24.0)
-                inspection_title.visible = filters["groups"]
-                inspection_details.visible = filters["groups"]
+                inspection_details.pos = (popup_left + 18.0, popup_top + 48.0)
+                inspection_panel.visible = (
+                    filters["groups"] and camera_focus["phase"] >= 1.0
+                )
+                inspection_title.visible = inspection_panel.visible
+                inspection_details.visible = inspection_panel.visible
             else:
+                inspection_panel.visible = False
                 inspection_title.visible = False
                 inspection_details.visible = False
         else:
+            inspection_panel.visible = False
             inspection_title.visible = False
             inspection_details.visible = False
 
@@ -2285,22 +2329,21 @@ def run_vispy_viewer(
                 None,
             )
             if selected_point is not None:
-                projected = _project_world_xy(
-                    selected_point.x, selected_point.y, selected_point.z
+                width, height = canvas.size
+                popup_width, popup_height = 390.0, min(250.0, max(180.0, float(height) - 36.0))
+                popup_left, popup_top = max(12.0, float(width) - popup_width - 16.0), 18.0
+                inspection_panel.center = (
+                    popup_left + popup_width / 2.0,
+                    popup_top + popup_height / 2.0,
                 )
-                if projected is not None:
-                    screen_x, screen_y = projected
-                    width, height = canvas.size
-                    popup_width = 350.0
-                    popup_x = (
-                        screen_x + 30.0
-                        if screen_x + popup_width + 18.0 <= float(width)
-                        else screen_x - popup_width - 30.0
-                    )
-                    popup_x = min(max(18.0, popup_x), max(18.0, float(width) - popup_width - 18.0))
-                    popup_y = min(max(24.0, screen_y - 18.0), max(24.0, float(height) - 190.0))
-                    inspection_title.pos = (popup_x, popup_y)
-                    inspection_details.pos = (popup_x, popup_y + 24.0)
+                inspection_panel.width = min(popup_width, max(250.0, float(width) - 24.0))
+                inspection_panel.height = popup_height
+                inspection_title.pos = (popup_left + 18.0, popup_top + 18.0)
+                inspection_details.pos = (popup_left + 18.0, popup_top + 48.0)
+                visible_after_zoom = camera_focus["phase"] >= 1.0
+                inspection_panel.visible = visible_after_zoom
+                inspection_title.visible = visible_after_zoom
+                inspection_details.visible = visible_after_zoom
         points = current_points()
         recent_events = _events_at_cursor()[-300:]
         # Agitation is derived from actual EventBus activity around each
