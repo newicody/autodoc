@@ -1253,6 +1253,7 @@ def run_vispy_viewer(
             anchor_x="center", anchor_y="bottom", parent=view.scene,
         )
         for group in declaration_group_order
+        if any(_declaration_group(item) == group for item in declaration_records)
     }
     declaration_title = scene.visuals.Text(
         "ARCHITECTURE DÉCLARÉE  /  les trois familles de composants",
