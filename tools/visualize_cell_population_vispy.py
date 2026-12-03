@@ -711,6 +711,21 @@ def run_vispy_viewer(
             return
         if not math.isfinite(vertical) or abs(vertical) < 1e-9:
             return
+        pos = getattr(event, "pos", (float("inf"), float("inf")))
+        if (
+            float(pos[0]) <= component_menu_state["left"] + component_menu_state["width"]
+            and component_menu_state["top"] <= float(pos[1]) <= component_menu_state["bottom"]
+        ):
+            component_menu_state["scroll"] = max(
+                0,
+                min(
+                    max(0, len(component_menu_state["rows"]) - component_menu_state["visible_rows"]),
+                    int(component_menu_state["scroll"] - vertical * 3),
+                ),
+            )
+            redraw()
+            event.handled = True
+            return
         # A positive wheel delta zooms in; the same interaction works in 2-D
         # and 3-D instead of depending on camera-specific default bindings.
         _zoom_camera(math.exp(-vertical * 0.12))
@@ -1425,6 +1440,125 @@ def run_vispy_viewer(
             lines.append("CHARGE  " + "  ·  ".join(load_parts[:3]))
         return tuple(textwrap.fill(line, width=48) for line in lines[:8])
 
+    def _component_menu_rows(
+        clusters: tuple[CellCluster, ...],
+        points: tuple[CellRenderPoint, ...],
+    ) -> tuple[dict[str, Any], ...]:
+        rows: list[dict[str, Any]] = [
+            {"kind": "section", "label": "COMPOSANTS OBSERVÉS"}
+        ]
+        for zone_label in sorted({item.zone_label for item in clusters}):
+            rows.append({"kind": "zone", "label": "▾ " + zone_label.upper()})
+            for cluster in sorted(
+                (item for item in clusters if item.zone_label == zone_label),
+                key=lambda item: item.label.casefold(),
+            ):
+                members = tuple(
+                    point for point in points if point.component_id == cluster.key
+                )
+                if not members:
+                    members = cluster.points
+                representative = members[0] if members else None
+                rows.append({
+                    "kind": "component",
+                    "label": f"  ◉ {cluster.label[:32]}  ({cluster.cell_count})",
+                    "cell_id": representative.cell_id if representative else None,
+                    "component_id": cluster.key,
+                })
+                if len(members) > 1:
+                    for member in members:
+                        identity = (
+                            dict(member.activity).get("display_name")
+                            or dict(member.activity).get("name")
+                            or member.task_id
+                            or member.cell_id
+                        )
+                        rows.append({
+                            "kind": "cell",
+                            "label": f"      · {str(identity)[:34]}",
+                            "cell_id": member.cell_id,
+                            "component_id": cluster.key,
+                        })
+        live_refs = set()
+        for point in points:
+            if point.component_id:
+                live_refs.add(point.component_id)
+                live_refs.add(
+                    point.component_id if point.component_id.startswith("component:")
+                    else "component:" + point.component_id
+                )
+        declarations = [
+            item for item in declaration_records
+            if item["ref"] not in live_refs
+            and item["ref"].removeprefix("component:") not in live_refs
+        ]
+        if declarations:
+            rows.append({"kind": "section", "label": "ARCHITECTURE DÉCLARÉE"})
+            by_kind: dict[str, list[dict[str, str]]] = {}
+            for item in declarations:
+                by_kind.setdefault(item["kind"], []).append(item)
+            for kind in sorted(by_kind):
+                rows.append({"kind": "zone", "label": "▾ " + kind.upper()})
+                for item in sorted(by_kind[kind], key=lambda value: value["name"].casefold()):
+                    rows.append({
+                        "kind": "declaration",
+                        "label": "  ◇ " + item["name"][:36],
+                        "declaration_ref": item["ref"],
+                    })
+        return tuple(rows)
+
+    def _update_component_menu(
+        clusters: tuple[CellCluster, ...],
+        points: tuple[CellRenderPoint, ...],
+    ) -> None:
+        width, height = (float(value) for value in canvas.size)
+        state = component_menu_state
+        state["rows"] = _component_menu_rows(clusters, points)
+        visible_count = max(4, min(
+            int(state["visible_rows"]),
+            int(max(4.0, (height - 110.0) / state["row_height"])),
+        ))
+        state["visible_rows"] = visible_count
+        max_scroll = max(0, len(state["rows"]) - visible_count)
+        state["scroll"] = min(max(0, int(state["scroll"])), max_scroll)
+        left, top, panel_width = state["left"], state["top"], state["width"]
+        row_top = top + 64.0
+        panel_height = min(height - 24.0, 76.0 + visible_count * state["row_height"])
+        state["bottom"] = top + panel_height
+        component_menu_panel.center = (left + panel_width / 2.0, top + panel_height / 2.0)
+        component_menu_panel.width = panel_width
+        component_menu_panel.height = panel_height
+        component_menu_title.pos = (left + 12.0, top + 12.0)
+        component_menu_hint.pos = (left + 12.0, top + 34.0)
+        visible_rows = state["rows"][state["scroll"]:state["scroll"] + visible_count]
+        while len(component_menu_items) < len(visible_rows):
+            component_menu_items.append(scene.visuals.Text(
+                "", pos=(0.0, 0.0), color=(0.78, 0.88, 0.96, 0.96),
+                font_size=8, anchor_x="left", anchor_y="top",
+                parent=canvas.scene,
+            ))
+        hit_rows = []
+        for index, row in enumerate(visible_rows):
+            y = row_top + index * state["row_height"]
+            visual = component_menu_items[index]
+            visual.text = row["label"]
+            visual.pos = (left + 12.0, y)
+            visual.color = (
+                (0.50, 0.82, 1.0, 1.0) if row["kind"] == "section"
+                else (0.55, 0.72, 0.86, 0.98) if row["kind"] == "zone"
+                else (0.96, 0.78, 0.42, 0.98) if row["kind"] == "declaration"
+                else (0.82, 0.92, 1.0, 0.98) if row["kind"] == "component"
+                else (0.64, 0.78, 0.90, 0.94)
+            )
+            visual.visible = True
+            hit_rows.append((y, row))
+        for visual in component_menu_items[len(visible_rows):]:
+            visual.visible = False
+        state["hit_rows"] = tuple(hit_rows)
+        component_menu_panel.visible = True
+        component_menu_title.visible = True
+        component_menu_hint.visible = True
+
     def redraw() -> None:
         projected = project_cell_snapshots(latest.values(), latest_only=False)
         points, clusters = cluster_cell_points(projected)
@@ -1753,10 +1887,44 @@ def run_vispy_viewer(
                 inspection_panel.visible = False
                 inspection_title.visible = False
                 inspection_details.visible = False
+        elif selection.get("declaration_ref"):
+            selected_decl = next(
+                (item for item in declaration_records
+                 if item["ref"] == selection["declaration_ref"]),
+                None,
+            )
+            if selected_decl is not None:
+                width, height = (float(value) for value in canvas.size)
+                popup_width, popup_height = 390.0, min(250.0, max(180.0, height - 36.0))
+                popup_left, popup_top = max(12.0, width - popup_width - 16.0), 18.0
+                inspection_panel.center = (
+                    popup_left + popup_width / 2.0,
+                    popup_top + popup_height / 2.0,
+                )
+                inspection_panel.width = min(popup_width, max(250.0, width - 24.0))
+                inspection_panel.height = popup_height
+                inspection_title.text = selected_decl["name"]
+                inspection_title.pos = (popup_left + 18.0, popup_top + 18.0)
+                inspection_details.text = "\n".join((
+                    "TYPE  " + selected_decl["kind"],
+                    "RÔLE  " + selected_decl["role"],
+                    "RÉFÉRENCE  " + selected_decl["ref"],
+                    "ÉTAT  déclaration architecturale, instance non confirmée",
+                ))
+                inspection_details.pos = (popup_left + 18.0, popup_top + 48.0)
+                inspection_panel.visible = filters["groups"] and camera_focus["phase"] >= 1.0
+                inspection_title.visible = inspection_panel.visible
+                inspection_details.visible = inspection_panel.visible
+            else:
+                inspection_panel.visible = False
+                inspection_title.visible = False
+                inspection_details.visible = False
         else:
             inspection_panel.visible = False
             inspection_title.visible = False
             inspection_details.visible = False
+
+        _update_component_menu(clusters, points)
 
         for cluster in clusters:
             color = FAMILY_COLORS.get(cluster.family, FAMILY_COLORS["component"])
