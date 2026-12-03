@@ -2236,10 +2236,10 @@ def run_vispy_viewer(
             )
         )
         segments, _ = _transport_geometry(ordinary_transport_events, points)
-        links.visible = filters["cell_messages"] or filters["other_events"]
+        links.visible = filters["cell_messages"] or filters["other_events"] or filters["git"]
         line_positions = np.asarray(segments, dtype=np.float32) if segments else np.empty((0, 2), dtype=np.float32)
         _set_line_geometry(tube_glow, line_positions)
-        tube_glow.visible = filters["cell_messages"] or filters["other_events"]
+        tube_glow.visible = filters["cell_messages"] or filters["other_events"] or filters["git"]
         _set_line_geometry(links, line_positions)
         relation_positions = _relationship_geometry(points) if filters["relations"] else []
         virtual_positions = _relationship_geometry(points, virtual_only=True) if filters["relations"] else []
