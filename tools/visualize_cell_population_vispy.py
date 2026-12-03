@@ -220,40 +220,6 @@ def _transport_geometry(
     return segments, particles
 
 
-def _data_handle_geometry(
-    events: tuple[CellTransportEvent, ...],
-    points: tuple[CellRenderPoint, ...],
-) -> list[tuple[float, float]]:
-    """Render the observed transfer of DataHandle references as a separate lane.
-
-    The line represents metadata attached to an EventBus message, not an
-    inter-process FD transfer. A memfd descriptor remains process-local today.
-    """
-    positions = _transport_component_positions(events, points)
-    segments: list[tuple[float, float]] = []
-    for event in events:
-        if not event.data_handle_ids:
-            continue
-        source = positions.get(event.source)
-        destination = positions.get(event.destination)
-        # Broadcasts and unresolved readers have no single proven consumer.
-        if source is None or destination is None or source == destination:
-            continue
-        dx, dy = destination[0] - source[0], destination[1] - source[1]
-        length = math.hypot(dx, dy)
-        if length <= 1e-9:
-            continue
-        # A small perpendicular offset keeps the data-reference tunnel
-        # visually distinct from the EventBus control-message tunnel.
-        offset = 0.16
-        nx, ny = -dy / length * offset, dx / length * offset
-        segments.extend((
-            (source[0] + nx, source[1] + ny),
-            (destination[0] + nx, destination[1] + ny),
-        ))
-    return segments
-
-
 def _architecture_relationship_geometry(
     declaration_positions: dict[str, tuple[float, float]],
     points: tuple[CellRenderPoint, ...],
@@ -502,7 +468,7 @@ def run_vispy_viewer(
 
     filters: dict[str, bool] = {
         "groups": True, "cell_messages": True, "other_events": True,
-        "data_handles": True, "git": True, "metrics": True,
+"git": True, "metrics": True,
         "relations": True, "isolate": False,
     }
 
@@ -900,10 +866,6 @@ def run_vispy_viewer(
         width=2.8,
         parent=view.scene,
     )
-    data_handle_links = scene.visuals.Line(
-        pos=_empty_line, connect="segments",
-        color=(0.76, 0.48, 1.0, 0.94), width=3.0, parent=view.scene,
-    )
     relations = scene.visuals.Line(
         pos=_empty_line,
         connect="segments",
@@ -981,7 +943,6 @@ def run_vispy_viewer(
         {"action": "groups", "label": "GROUPES"},
         {"action": "cell_messages", "label": "CELL"},
         {"action": "other_events", "label": "ÉVÉNEMENTS"},
-        {"action": "data_handles", "label": "DONNÉES"},
         {"action": "git", "label": "GIT"},
         {"action": "relations", "label": "LIENS"},
         {"action": "metrics", "label": "MÉTRIQUES"},
@@ -1944,8 +1905,8 @@ def run_vispy_viewer(
         status.text = (
             f"MISSIPY  /  CELL LENS     {len(points)} cellules   "
             f"{len(clusters)} groupes   {len(declaration_records)} déclarations   "
-            f"{len(_events_at_cursor())} événements · {data_handle_event_count} messages avec DataHandle\n"
-            f"FLUX  CELL / EventBus  ·  DONNÉES / DataHandle (memfd)  ·  EXTERNES / processus, logiciels, matériels\n"
+            f"{len(_events_at_cursor())} événements · {data_handle_event_count} avec DataHandle\n"
+            f"FLUX CELLULAIRE UNIQUE  ·  vues extraites : messages / données / interactions externes\n"
             f"{len(git_events)} étapes Git  ·  {degraded_count} états à vérifier  ·  "
             + ("EN ATTENTE" if not points else ("OBSERVATION EN DIRECT" if timeline_state["live"] else "RELECTURE HISTORIQUE"))
         )
@@ -2196,7 +2157,6 @@ def run_vispy_viewer(
             if (
                 (item.event_type == "CELL_MESSAGE" and filters["cell_messages"])
                 or (item.event_type != "CELL_MESSAGE" and item.observation_kind != "git_exchange" and filters["other_events"])
-                or (item.data_handle_ids and filters["data_handles"])
                 or (item.observation_kind == "git_exchange" and filters["git"])
             )
         )
@@ -2256,16 +2216,6 @@ def run_vispy_viewer(
             )
         )
         segments, _ = _transport_geometry(ordinary_transport_events, points)
-        data_segments = _data_handle_geometry(
-            tuple(item for item in visible_transport_events if item.data_handle_ids),
-            points,
-        )
-        data_array = (
-            np.asarray(data_segments, dtype=np.float32)
-            if data_segments else np.empty((0, 2), dtype=np.float32)
-        )
-        _set_line_geometry(data_handle_links, data_array)
-        data_handle_links.visible = filters["data_handles"]
         links.visible = filters["cell_messages"] or filters["other_events"]
         line_positions = np.asarray(segments, dtype=np.float32) if segments else np.empty((0, 2), dtype=np.float32)
         _set_line_geometry(tube_glow, line_positions)
