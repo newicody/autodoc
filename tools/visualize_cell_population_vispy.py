@@ -646,7 +646,7 @@ def run_vispy_viewer(
     # VisPy's native camera handlers are disabled so transparent panel interiors
     # can never leak mouse gestures into the scene camera.
     camera_drag: dict[str, Any] = {
-        "active": False, "button": None, "last": None, "moved": False,
+        "active": False, "button": None, "last": None, "origin": None, "moved": False,
     }
 
     def _camera_pose(camera: Any) -> tuple[tuple[float, float, float], float, float, float]:
@@ -3090,7 +3090,8 @@ def run_vispy_viewer(
         if region is None and button in {1, 2, 3}:
             camera_drag.update(
                 active=True, button=button,
-                last=(float(event.pos[0]), float(event.pos[1])), moved=False,
+                last=(float(event.pos[0]), float(event.pos[1])),
+                origin=(float(event.pos[0]), float(event.pos[1])), moved=False,
             )
             if button != 1:
                 event.handled = True
@@ -3342,9 +3343,9 @@ def run_vispy_viewer(
             previous = camera_drag["last"]
             dx, dy = current[0] - previous[0], current[1] - previous[1]
             camera_drag["last"] = current
+            origin = camera_drag["origin"] or previous
             if not camera_drag["moved"] and math.hypot(
-                current[0] - float(getattr(event, "press_event", event).pos[0]),
-                current[1] - float(getattr(event, "press_event", event).pos[1]),
+                current[0] - origin[0], current[1] - origin[1],
             ) >= 4.0:
                 camera_drag["moved"] = True
                 if camera_drag["button"] == 1:
@@ -3443,7 +3444,7 @@ def run_vispy_viewer(
 
     def on_mouse_release(event: Any) -> None:
         if camera_drag["active"]:
-            camera_drag.update(active=False, button=None, last=None, moved=False)
+            camera_drag.update(active=False, button=None, last=None, origin=None, moved=False)
             event.handled = True
             return
         if timeline_state["dragging"]:
