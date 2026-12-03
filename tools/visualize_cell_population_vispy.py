@@ -248,8 +248,29 @@ def _transport_geometry(
             else positions.get(event.destination)
         )
         if destination is None:
-            # Broadcasts and passive telemetry observers have no cellular
-            # recipient. Keep the source visible; never fabricate a fan-out.
+            if _is_passive_observer_endpoint(event.destination):
+                # Observer-only publication is telemetry, not cellular traffic.
+                particles.append((source[0], source[1], source[0], source[1], event.timestamp_ns))
+                continue
+            if event.destination in {"*", "all", "broadcast"}:
+                # A real CELL_MESSAGE broadcast is delivered to subscribed
+                # component inboxes. Show its observed fan-out only to component
+                # cells present in this journal; do not invent hidden recipients.
+                recipients = sorted({
+                    position for reference, position in positions.items()
+                    if reference != event.source
+                    and reference in {point.component_id for point in points}
+                })
+                if not recipients:
+                    particles.append((source[0], source[1], source[0], source[1], event.timestamp_ns))
+                for target in recipients:
+                    if source == target:
+                        continue
+                    segments.extend((source, target))
+                    particles.append((source[0], source[1], target[0], target[1], event.timestamp_ns))
+                continue
+            # Unknown or missing destination: retain an origin pulse, never
+            # manufacture a path to an unobserved endpoint.
             particles.append((source[0], source[1], source[0], source[1], event.timestamp_ns))
             continue
         if source == destination:
@@ -632,6 +653,36 @@ def run_vispy_viewer(
     )
     _protect_overlay_visual(component_menu_title)
     _protect_overlay_visual(component_menu_hint)
+    # Persistent visual key: explains observed cells, status rings and the
+    # single EventBus transport layer without implying static dependencies.
+    legend_panel = scene.visuals.Rectangle(
+        center=(0.0, 0.0), width=330.0, height=142.0,
+        color=(0.015, 0.065, 0.13, 0.86),
+        border_color=(0.18, 0.52, 0.78, 0.96), border_width=1.2,
+        radius=7.0, parent=canvas.scene,
+    )
+    legend_title = scene.visuals.Text(
+        "LÉGENDE  /  CELL LENS",
+        pos=(0.0, 0.0), color=(0.62, 0.86, 1.0, 1.0),
+        font_size=10, bold=True, anchor_x="left", anchor_y="top",
+        parent=canvas.scene,
+    )
+    legend_details = scene.visuals.Text(
+        "Sphère métallique  : cellule observée / composant actif\n"
+        "Halo bleu             : présence et identité de la cellule\n"
+        "Anneau bleu           : instance publiée / instanciée\n"
+        "Anneau ambre          : activité récente ou état en cours\n"
+        "Tunnel lumineux       : message réellement observé (EventBus)\n"
+        "Point mobile           : progression temporelle du message",
+        pos=(0.0, 0.0), color=(0.82, 0.91, 1.0, 0.98),
+        font_size=8, anchor_x="left", anchor_y="top", parent=canvas.scene,
+    )
+    _protect_overlay_visual(legend_panel)
+    _protect_overlay_visual(legend_title)
+    _protect_overlay_visual(legend_details)
+    legend_hit_geometry: dict[str, Any] = {
+        "left": 0.0, "right": 0.0, "top": 0.0, "bottom": 0.0,
+    }
     component_menu_items: list[Any] = []
     component_menu_state: dict[str, Any] = {
         "left": 12.0, "top": 12.0, "width": 286.0,
@@ -705,15 +756,30 @@ def run_vispy_viewer(
             return None
 
     def _sphere_hit_ratio(point: CellRenderPoint, mouse_pos: Any) -> float:
-        """Return normalized screen-space hit distance for one rendered sphere."""
+        """Return normalized screen-space hit distance for one rendered sphere.
+
+        Estimate the projected radius along both world axes. In an orbit camera,
+        measuring only +X can collapse the hit target for spheres viewed edge-on.
+        """
         center = _project_world_xy(point.x, point.y, 0.0)
-        edge = _project_world_xy(point.x + 0.235, point.y, 0.0)
-        if center is None or edge is None:
+        edges = (
+            _project_world_xy(point.x + 0.235, point.y, 0.0),
+            _project_world_xy(point.x - 0.235, point.y, 0.0),
+            _project_world_xy(point.x, point.y + 0.235, 0.0),
+            _project_world_xy(point.x, point.y - 0.235, 0.0),
+        )
+        if center is None:
             return float("inf")
-        pixel_radius = math.hypot(edge[0] - center[0], edge[1] - center[1])
-        # The hit target follows the actual projected sphere size as the camera
-        # zooms. A modest minimum still makes small distant spheres selectable.
-        hit_radius = max(15.0, min(90.0, pixel_radius * 1.75))
+        radii = [
+            math.hypot(edge[0] - center[0], edge[1] - center[1])
+            for edge in edges if edge is not None
+        ]
+        if not radii:
+            return float("inf")
+        pixel_radius = max(radii)
+        # Keep a generous but bounded target so nearby rings and halos do not
+        # make a sphere impossible to select at normal zoom levels.
+        hit_radius = max(22.0, min(96.0, pixel_radius * 2.15))
         distance = math.hypot(
             center[0] - float(mouse_pos[0]),
             center[1] - float(mouse_pos[1]),
@@ -751,6 +817,9 @@ def run_vispy_viewer(
         popup = inspection_hit_geometry
         if popup.get("active") and popup["left"] <= x <= popup["right"] and popup["top"] <= y <= popup["bottom"]:
             return "inspection"
+        legend = legend_hit_geometry
+        if legend["left"] <= x <= legend["right"] and legend["top"] <= y <= legend["bottom"]:
+            return "legend"
         controls = overlay_control_geometry
         if controls.get("active"):
             if controls["left"] <= x <= controls["right"] and controls["top"] <= y <= controls["bottom"]:
@@ -1776,6 +1845,21 @@ def run_vispy_viewer(
 
     def redraw() -> None:
         profile_started = time.perf_counter() if profile_enabled else 0.0
+        canvas_width, canvas_height = (float(value) for value in canvas.size)
+        legend_width, legend_height = 330.0, 142.0
+        legend_left = max(310.0, canvas_width - legend_width - 14.0)
+        legend_top = 14.0
+        legend_panel.center = (
+            legend_left + legend_width / 2.0,
+            legend_top + legend_height / 2.0,
+        )
+        legend_panel.width = min(legend_width, max(260.0, canvas_width - 330.0))
+        legend_hit_geometry.update(
+            left=legend_left, right=legend_left + legend_panel.width,
+            top=legend_top, bottom=legend_top + legend_height,
+        )
+        legend_title.pos = (legend_left + 14.0, legend_top + 12.0)
+        legend_details.pos = (legend_left + 14.0, legend_top + 34.0)
         projected = project_cell_snapshots(
             (*latest.values(), *process_latest.values()), latest_only=False
         )
