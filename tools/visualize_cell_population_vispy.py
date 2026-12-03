@@ -239,7 +239,18 @@ def _data_handle_geometry(
         # Broadcasts and unresolved readers have no single proven consumer.
         if source is None or destination is None or source == destination:
             continue
-        segments.extend((source, destination))
+        dx, dy = destination[0] - source[0], destination[1] - source[1]
+        length = math.hypot(dx, dy)
+        if length <= 1e-9:
+            continue
+        # A small perpendicular offset keeps the data-reference tunnel
+        # visually distinct from the EventBus control-message tunnel.
+        offset = 0.16
+        nx, ny = -dy / length * offset, dx / length * offset
+        segments.extend((
+            (source[0] + nx, source[1] + ny),
+            (destination[0] + nx, destination[1] + ny),
+        ))
     return segments
 
 
