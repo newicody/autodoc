@@ -1945,7 +1945,7 @@ def run_vispy_viewer(
             f"MISSIPY  /  CELL LENS     {len(points)} cellules   "
             f"{len(clusters)} groupes   {len(declaration_records)} déclarations   "
             f"{len(_events_at_cursor())} événements · {data_handle_event_count} messages avec DataHandle\n"
-            f"FLUX  CELL / EventBus  ·  DONNÉES / DataHandle-memfd  ·  EXTERNES / processus, logiciels, matériels\n"
+            f"FLUX  CELL / EventBus  ·  DONNÉES / DataHandle (memfd)  ·  EXTERNES / processus, logiciels, matériels\n"
             f"{len(git_events)} étapes Git  ·  {degraded_count} états à vérifier  ·  "
             + ("EN ATTENTE" if not points else ("OBSERVATION EN DIRECT" if timeline_state["live"] else "RELECTURE HISTORIQUE"))
         )
