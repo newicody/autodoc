@@ -1637,6 +1637,7 @@ def run_vispy_viewer(
             else:
                 visual.text = label
                 visual.pos = anchor
+            visual.visible = filters["groups"] and selection.get("cell_id") is None
         for zone_id in tuple(zone_labels):
             if zone_id not in zone_anchors:
                 zone_labels.pop(zone_id).parent = None
@@ -1664,7 +1665,7 @@ def run_vispy_viewer(
             else:
                 label_visual.text = title
                 label_visual.pos = label_pos
-            label_visual.visible = filters["groups"] and point.cell_id != selection.get("cell_id")
+            label_visual.visible = filters["groups"] and selection.get("cell_id") is None
         for cell_id in tuple(sphere_title_labels):
             if cell_id not in live_cell_ids:
                 sphere_title_labels.pop(cell_id).parent = None
@@ -1730,6 +1731,7 @@ def run_vispy_viewer(
                 visual.text = label
                 visual.pos = (cluster.center_x, cluster.center_y + cluster.radius + 0.18)
                 visual.color = color
+            visual.visible = filters["groups"] and selection.get("cell_id") is None
         for key in tuple(cluster_labels):
             if key not in {cluster.key for cluster in clusters}:
                 cluster_labels.pop(key).parent = None
@@ -1782,7 +1784,9 @@ def run_vispy_viewer(
             else:
                 visual.text = label
                 visual.pos = (position[0], position[1] + 0.35)
-            visual.visible = filters["cell_messages"] or filters["other_events"] or filters["git"]
+            visual.visible = (
+                filters["cell_messages"] or filters["other_events"] or filters["git"]
+            ) and selection.get("cell_id") is None
         active_endpoint_ids = set(endpoint_positions) - known_components
         for component_id in tuple(transport_endpoint_labels):
             if component_id not in active_endpoint_ids:
@@ -1840,7 +1844,7 @@ def run_vispy_viewer(
         _set_line_geometry(git_active_links, active_array)
         git_links.visible = filters["git"]
         git_active_links.visible = filters["git"]
-        git_zone_frames.visible = filters["git"]
+        git_zone_frames.visible = False
         git_issue_markers.visible = filters["git"]
 
         frame_segments = []
@@ -1852,7 +1856,7 @@ def run_vispy_viewer(
             for i in range(4):
                 frame_segments.extend((corners[i], corners[(i+1) % 4]))
         frame_array = np.asarray(frame_segments, dtype=np.float32) if frame_segments else np.empty((0, 2), dtype=np.float32)
-        _set_line_geometry(git_zone_frames, frame_array)
+        _set_line_geometry(git_zone_frames, ())
         issue_keys = sorted(issue_positions)
         issue_colors = [
             (1.0, 0.42, 0.12, 1.0) if issue_states[k] == "running"
@@ -2160,7 +2164,7 @@ def run_vispy_viewer(
         panel_left = x_max - 9.35
         panel_top = y_max - 0.65
         history_title.pos = (panel_left, panel_top)
-        history_title.visible = True
+        history_title.visible = selection.get("cell_id") is None
         panel_right = x_max - 0.15
         panel_bottom = panel_top - 6.15
         # No rectangular frame behind the message history: keep the scene
@@ -2187,7 +2191,7 @@ def run_vispy_viewer(
             visual.text = f"{clock_label}  {item.event_type[:13]}  {item.source[-18:]} → {destination[-18:]}"
             visual.pos = (panel_left, row_y)
             visual.color = (0.46, 0.90, 1.0, 1.0) if index == 0 else (0.72, 0.84, 0.92, 0.92)
-            visual.visible = True
+            visual.visible = selection.get("cell_id") is None
             row_hits.append((row_y, item))
         for visual in history_row_visuals[len(recent_history):]:
             visual.visible = False
