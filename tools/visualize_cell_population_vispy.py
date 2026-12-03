@@ -1864,19 +1864,21 @@ def run_vispy_viewer(
         # than view.scene: camera zoom, orbit and focus transitions cannot
         # scale, rotate or move it with the cellular topology.
         legend_width, legend_height = 320.0, 132.0
-        legend_left = 14.0
-        legend_top = max(14.0, canvas_height - legend_height - 14.0)
-        legend_panel.center = (
-            legend_left + legend_width / 2.0,
-            legend_top + legend_height / 2.0,
-        )
+        legend_left, legend_bottom = 14.0, 14.0
         legend_panel.width = min(legend_width, max(220.0, canvas_width - 330.0))
+        legend_panel.height = legend_height
+        legend_panel.center = (
+            legend_left + legend_panel.width / 2.0,
+            legend_bottom + legend_height / 2.0,
+        )
+        # Canvas scene coordinates use a bottom-left origin. Keep the legend
+        # inside the lower-left viewport corner, with text measured from its top.
         legend_hit_geometry.update(
             left=legend_left, right=legend_left + legend_panel.width,
-            top=legend_top, bottom=legend_top + legend_height,
+            top=legend_bottom, bottom=legend_bottom + legend_height,
         )
-        legend_title.pos = (legend_left + 14.0, legend_top + 12.0)
-        legend_details.pos = (legend_left + 14.0, legend_top + 34.0)
+        legend_title.pos = (legend_left + 14.0, legend_bottom + legend_height - 12.0)
+        legend_details.pos = (legend_left + 14.0, legend_bottom + legend_height - 34.0)
         projected = project_cell_snapshots(
             (*latest.values(), *process_latest.values()), latest_only=False
         )
@@ -2861,20 +2863,25 @@ def run_vispy_viewer(
             if selected_point is not None:
                 width, height = canvas.size
                 popup_width, popup_height = 390.0, min(250.0, max(180.0, float(height) - 36.0))
-                popup_left, popup_top = max(12.0, float(width) - popup_width - 16.0), 18.0
-                inspection_panel.center = (
-                    popup_left + popup_width / 2.0,
-                    popup_top + popup_height / 2.0,
-                )
-                inspection_panel.width = min(popup_width, max(250.0, float(width) - 24.0))
+                popup_left = max(12.0, float(width) - popup_width - 16.0)
+                popup_bottom = max(12.0, float(height) - popup_height - 18.0)
+                popup_actual_width = min(popup_width, max(250.0, float(width) - 24.0))
+                inspection_panel.width = popup_actual_width
                 inspection_panel.height = popup_height
+                inspection_panel.center = (
+                    popup_left + popup_actual_width / 2.0,
+                    popup_bottom + popup_height / 2.0,
+                )
+                # Canvas scene coordinates have a bottom-left origin: this
+                # places the inspection card at the upper-right screen corner.
+                popup_top = popup_bottom + popup_height
                 inspection_hit_geometry.update(
-                    left=popup_left, right=popup_left + inspection_panel.width,
-                    top=popup_top, bottom=popup_top + popup_height,
+                    left=popup_left, right=popup_left + popup_actual_width,
+                    top=popup_bottom, bottom=popup_top,
                     active=bool(filters["groups"] and camera_focus["phase"] >= 1.0),
                 )
-                inspection_title.pos = (popup_left + 18.0, popup_top + 18.0)
-                inspection_details.pos = (popup_left + 18.0, popup_top + 48.0)
+                inspection_title.pos = (popup_left + 18.0, popup_top - 18.0)
+                inspection_details.pos = (popup_left + 18.0, popup_top - 48.0)
                 visible_after_zoom = camera_focus["phase"] >= 1.0
                 inspection_panel.visible = visible_after_zoom
                 inspection_title.visible = visible_after_zoom
