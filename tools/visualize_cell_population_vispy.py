@@ -654,7 +654,7 @@ def run_vispy_viewer(
     ) -> None:
         lines = inspection_scroll_state["lines"]
         visible = inspection_scroll_state["visible_lines"]
-        track_top = top + 52.0
+        track_top = top + 76.0
         track_bottom = top + height - 18.0
         track_height = max(24.0, track_bottom - track_top)
         maximum = max(0, len(lines) - visible)
@@ -2296,7 +2296,7 @@ def run_vispy_viewer(
             inspection_title.text = (
                 f"{display_name[:42]}  ·  {selected_point.lifecycle_state.upper()}"
             )
-            inspection_title.pos = (popup_left + 18.0, popup_top + 18.0)
+            inspection_title.pos = (popup_left + 18.0, popup_top + 34.0)
             if inspection_scroll_state["owner"] != selected_point.cell_id:
                 inspection_scroll_state["owner"] = selected_point.cell_id
                 inspection_scroll_state["offset"] = 0
@@ -2318,7 +2318,7 @@ def run_vispy_viewer(
             inspection_details.text = "\n".join(
                 inspection_scroll_state["lines"][offset:offset + inspection_scroll_state["visible_lines"]]
             )
-            inspection_details.pos = (popup_left + 18.0, popup_top + 48.0)
+            inspection_details.pos = (popup_left + 18.0, popup_top + 68.0)
             _layout_inspection_scrollbar(
                 popup_left, popup_top, inspection_panel.width, popup_height,
             )
@@ -2367,7 +2367,7 @@ def run_vispy_viewer(
                     active=bool(filters["groups"] and camera_focus["phase"] >= 1.0),
                 )
                 inspection_title.text = selected_decl["name"]
-                inspection_title.pos = (popup_left + 18.0, popup_top + 18.0)
+                inspection_title.pos = (popup_left + 18.0, popup_top + 34.0)
                 if inspection_scroll_state["owner"] != selected_decl["ref"]:
                     inspection_scroll_state["owner"] = selected_decl["ref"]
                     inspection_scroll_state["offset"] = 0
@@ -2392,7 +2392,7 @@ def run_vispy_viewer(
                 inspection_details.text = "\n".join(
                     inspection_scroll_state["lines"][offset:offset + inspection_scroll_state["visible_lines"]]
                 )
-                inspection_details.pos = (popup_left + 18.0, popup_top + 48.0)
+                inspection_details.pos = (popup_left + 18.0, popup_top + 68.0)
                 _layout_inspection_scrollbar(
                     popup_left, popup_top, inspection_panel.width, popup_height,
                 )
