@@ -630,8 +630,61 @@ def run_vispy_viewer(
         "", pos=(0.0, 0.0), color=(0.82, 0.90, 0.99, 1.0),
         font_size=9, anchor_x="left", anchor_y="top", parent=canvas.scene,
     )
+    inspection_scroll_track = scene.visuals.Rectangle(
+        center=(0.0, 0.0), width=3.0, height=1.0,
+        color=(0.10, 0.24, 0.36, 0.92), radius=2.0, parent=canvas.scene,
+    )
+    inspection_scroll_thumb = scene.visuals.Rectangle(
+        center=(0.0, 0.0), width=5.0, height=1.0,
+        color=(0.30, 0.72, 0.98, 0.98), radius=2.0, parent=canvas.scene,
+    )
+    inspection_scroll_track.visible = False
+    inspection_scroll_thumb.visible = False
+    inspection_scroll_state: dict[str, Any] = {
+        "lines": (), "offset": 0, "visible_lines": 12,
+        "track_top": 0.0, "track_bottom": 0.0,
+    }
+    _protect_overlay_visual(inspection_panel)
     _protect_overlay_visual(inspection_title)
     _protect_overlay_visual(inspection_details)
+    _protect_overlay_visual(inspection_scroll_track)
+    _protect_overlay_visual(inspection_scroll_thumb)
+
+    def _layout_inspection_scrollbar(
+        left: float, top: float, width: float, height: float,
+    ) -> None:
+        lines = inspection_scroll_state["lines"]
+        visible = inspection_scroll_state["visible_lines"]
+        track_top = top + 52.0
+        track_bottom = top + height - 18.0
+        track_height = max(24.0, track_bottom - track_top)
+        maximum = max(0, len(lines) - visible)
+        if maximum <= 0:
+            inspection_scroll_track.visible = False
+            inspection_scroll_thumb.visible = False
+            inspection_scroll_state["track_top"] = track_top
+            inspection_scroll_state["track_bottom"] = track_bottom
+            return
+        thumb_height = max(22.0, track_height * visible / len(lines))
+        thumb_travel = max(0.0, track_height - thumb_height)
+        thumb_top = track_top + thumb_travel * (
+            inspection_scroll_state["offset"] / maximum
+        )
+        inspection_scroll_track.center = (
+            left + width - 12.0, (track_top + track_bottom) / 2.0,
+        )
+        inspection_scroll_track.width = 3.0
+        inspection_scroll_track.height = track_height
+        inspection_scroll_thumb.center = (
+            left + width - 12.0, thumb_top + thumb_height / 2.0,
+        )
+        inspection_scroll_thumb.width = 5.0
+        inspection_scroll_thumb.height = thumb_height
+        inspection_scroll_track.visible = True
+        inspection_scroll_thumb.visible = True
+        inspection_scroll_state["track_top"] = track_top
+        inspection_scroll_state["track_bottom"] = track_bottom
+
     component_menu_panel = scene.visuals.Rectangle(
         center=(150.0, 300.0), width=286.0, height=520.0,
         color=(0.015, 0.065, 0.13, 0.82),
@@ -671,11 +724,11 @@ def run_vispy_viewer(
         "Sphère métallique : cellule observée / composant actif\n"
         "Halo bleu : présence et identité de la cellule\n"
         "Anneau bleu : instance publiée / instanciée\n"
-        "Anneau ambre : activité récente ou état en cours\n"
-        "Tunnel lumineux : message réellement observé (EventBus)\n"
+        "Anneau ambre : activité récente / état en cours\n"
+        "Tunnel lumineux : message observé (EventBus)\n"
         "Point mobile : progression temporelle du message",
         pos=(0.0, 0.0), color=(0.82, 0.91, 1.0, 0.98),
-        font_size=8, anchor_x="left", anchor_y="top", parent=canvas.scene,
+        font_size=7, anchor_x="left", anchor_y="top", parent=canvas.scene,
     )
     _protect_overlay_visual(legend_panel)
     _protect_overlay_visual(legend_title)
@@ -891,7 +944,30 @@ def run_vispy_viewer(
         if not math.isfinite(vertical) or abs(vertical) < 1e-9:
             return
         pos = getattr(event, "pos", (float("inf"), float("inf")))
-        if _overlay_region_at(pos) == "menu":
+        region = _overlay_region_at(pos)
+        if region == "inspection":
+            lines = inspection_scroll_state["lines"]
+            maximum = max(0, len(lines) - inspection_scroll_state["visible_lines"])
+            inspection_scroll_state["offset"] = max(
+                0, min(maximum, int(
+                    inspection_scroll_state["offset"] - vertical * 2
+                ))
+            )
+            inspection_details.text = "\n".join(
+                lines[inspection_scroll_state["offset"]:
+                      inspection_scroll_state["offset"] + inspection_scroll_state["visible_lines"]]
+            )
+            selected_width = float(inspection_panel.width)
+            selected_height = float(inspection_panel.height)
+            selected_left = inspection_hit_geometry["left"]
+            selected_top = inspection_hit_geometry["top"]
+            _layout_inspection_scrollbar(
+                selected_left, selected_top, selected_width, selected_height,
+            )
+            canvas.update()
+            event.handled = True
+            return
+        if region == "menu":
             component_menu_state["scroll"] = max(
                 0,
                 min(
@@ -1868,11 +1944,11 @@ def run_vispy_viewer(
         # This is the one global HUD legend, parented to canvas.scene rather
         # than view.scene: camera zoom, orbit and focus transitions cannot
         # scale, rotate or move it with the cellular topology.
-        legend_width, legend_height = 320.0, 132.0
+        legend_width, legend_height = 286.0, 142.0
         legend_left = 14.0
-        # VisPy canvas overlay positions use a top-left screen origin here.
-        # Convert the requested bottom-left anchor into that coordinate space.
-        legend_top = max(14.0, canvas_height - legend_height - 14.0)
+        # Reserve the bottom strip for playback/filter controls; keep the
+        # legend in the lower-left corner immediately above that strip.
+        legend_top = max(14.0, canvas_height - legend_height - 108.0)
         legend_panel.width = min(legend_width, max(220.0, canvas_width - 330.0))
         legend_panel.height = legend_height
         legend_panel.center = (
@@ -1883,8 +1959,8 @@ def run_vispy_viewer(
             left=legend_left, right=legend_left + legend_panel.width,
             top=legend_top, bottom=legend_top + legend_height,
         )
-        legend_title.pos = (legend_left + 14.0, legend_top + 12.0)
-        legend_details.pos = (legend_left + 14.0, legend_top + 34.0)
+        legend_title.pos = (legend_left + 12.0, legend_top + 12.0)
+        legend_details.pos = (legend_left + 12.0, legend_top + 32.0)
         projected = project_cell_snapshots(
             (*latest.values(), *process_latest.values()), latest_only=False
         )
@@ -2178,7 +2254,7 @@ def run_vispy_viewer(
         )
         if selected_point is not None:
             width, height = (float(value) for value in canvas.size)
-            popup_width, popup_height = 390.0, min(250.0, max(180.0, height - 36.0))
+            popup_width, popup_height = 420.0, min(290.0, max(210.0, height - 36.0))
             popup_left, popup_top = max(12.0, width - popup_width - 16.0), 18.0
             inspection_panel.center = (
                 popup_left + popup_width / 2.0,
@@ -2200,8 +2276,18 @@ def run_vispy_viewer(
                 f"{display_name[:42]}  ·  {selected_point.lifecycle_state.upper()}"
             )
             inspection_title.pos = (popup_left + 18.0, popup_top + 18.0)
-            inspection_details.text = "\n".join(_inspection_lines(selected_point))
+            inspection_scroll_state["lines"] = tuple(
+                textwrap.fill(line, width=58, subsequent_indent="    ")
+                for line in _inspection_lines(selected_point)
+            )
+            inspection_scroll_state["offset"] = 0
+            inspection_details.text = "\n".join(
+                inspection_scroll_state["lines"][:inspection_scroll_state["visible_lines"]]
+            )
             inspection_details.pos = (popup_left + 18.0, popup_top + 48.0)
+            _layout_inspection_scrollbar(
+                popup_left, popup_top, inspection_panel.width, popup_height,
+            )
             inspection_panel.visible = (
                 filters["groups"] and camera_focus["phase"] >= 1.0
             )
@@ -2230,13 +2316,23 @@ def run_vispy_viewer(
                 )
                 inspection_title.text = selected_decl["name"]
                 inspection_title.pos = (popup_left + 18.0, popup_top + 18.0)
-                inspection_details.text = "\n".join((
-                    "TYPE  " + selected_decl["kind"],
-                    "RÔLE  " + selected_decl["role"],
-                    "RÉFÉRENCE  " + selected_decl["ref"],
-                    "ÉTAT  déclaration architecturale, instance non confirmée",
-                ))
+                inspection_scroll_state["lines"] = tuple(
+                    textwrap.fill(line, width=58, subsequent_indent="    ")
+                    for line in (
+                        "TYPE · " + selected_decl["kind"],
+                        "RÔLE · " + selected_decl["role"],
+                        "RÉFÉRENCE · " + selected_decl["ref"],
+                        "ÉTAT · déclaration architecturale, instance non confirmée",
+                    )
+                )
+                inspection_scroll_state["offset"] = 0
+                inspection_details.text = "\n".join(
+                    inspection_scroll_state["lines"][:inspection_scroll_state["visible_lines"]]
+                )
                 inspection_details.pos = (popup_left + 18.0, popup_top + 48.0)
+                _layout_inspection_scrollbar(
+                    popup_left, popup_top, inspection_panel.width, popup_height,
+                )
                 inspection_panel.visible = filters["groups"] and camera_focus["phase"] >= 1.0
                 inspection_title.visible = inspection_panel.visible
                 inspection_details.visible = inspection_panel.visible
@@ -2248,6 +2344,8 @@ def run_vispy_viewer(
             inspection_panel.visible = False
             inspection_title.visible = False
             inspection_details.visible = False
+            inspection_scroll_track.visible = False
+            inspection_scroll_thumb.visible = False
             inspection_hit_geometry["active"] = False
 
         _update_component_menu(clusters, points)
@@ -2868,7 +2966,7 @@ def run_vispy_viewer(
             )
             if selected_point is not None:
                 width, height = canvas.size
-                popup_width, popup_height = 390.0, min(250.0, max(180.0, float(height) - 36.0))
+                popup_width, popup_height = 420.0, min(290.0, max(210.0, float(height) - 36.0))
                 popup_left = max(12.0, float(width) - popup_width - 16.0)
                 popup_top = 18.0
                 popup_actual_width = min(popup_width, max(250.0, float(width) - 24.0))
@@ -2885,6 +2983,9 @@ def run_vispy_viewer(
                 )
                 inspection_title.pos = (popup_left + 18.0, popup_top + 18.0)
                 inspection_details.pos = (popup_left + 18.0, popup_top + 48.0)
+                _layout_inspection_scrollbar(
+                    popup_left, popup_top, popup_actual_width, popup_height,
+                )
                 visible_after_zoom = camera_focus["phase"] >= 1.0
                 inspection_panel.visible = visible_after_zoom
                 inspection_title.visible = visible_after_zoom
