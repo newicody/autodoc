@@ -2254,7 +2254,11 @@ def run_vispy_viewer(
             else:
                 label_visual.text = title
                 label_visual.pos = label_pos
-            label_visual.visible = filters["groups"] and selection.get("cell_id") is None
+            label_visual.visible = (
+                filters["groups"]
+                and selection.get("cell_id") is None
+                and selection.get("declaration_ref") is None
+            )
         for cell_id in tuple(sphere_title_labels):
             if cell_id not in live_cell_ids:
                 sphere_title_labels.pop(cell_id).parent = None
