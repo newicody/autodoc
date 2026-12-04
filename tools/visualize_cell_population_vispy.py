@@ -1788,6 +1788,8 @@ def run_vispy_viewer(
         freshness = str(point.freshness.get("status") or point.status or "inconnue")
         lines = [
             f"IDENTIFIANT · {point.cell_id[:44]}",
+            f"COMPOSANT · {(point.component_id or 'non précisé')[:52]}",
+            f"SOURCE · {(point.source_class or 'non précisée')[:32]}",
             f"RÔLE · {role[:52]}",
             f"ACTIVITÉ · {(point.activity_type or 'non précisée')[:52]}",
             f"ÉTAT · {state} · fraîcheur {freshness}",
