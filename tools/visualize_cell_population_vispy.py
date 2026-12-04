@@ -631,11 +631,11 @@ def run_vispy_viewer(
     )
     inspection_scroll_track = scene.visuals.Rectangle(
         center=(0.0, 0.0), width=3.0, height=1.0,
-        color=(0.10, 0.24, 0.36, 0.92), radius=2.0, parent=canvas.scene,
+        color=(0.10, 0.24, 0.36, 0.92), radius=0.5, parent=canvas.scene,
     )
     inspection_scroll_thumb = scene.visuals.Rectangle(
         center=(0.0, 0.0), width=5.0, height=1.0,
-        color=(0.30, 0.72, 0.98, 0.98), radius=2.0, parent=canvas.scene,
+        color=(0.30, 0.72, 0.98, 0.98), radius=0.5, parent=canvas.scene,
     )
     inspection_scroll_track.visible = False
     inspection_scroll_thumb.visible = False
