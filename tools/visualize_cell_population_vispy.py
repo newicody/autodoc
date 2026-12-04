@@ -2263,6 +2263,11 @@ def run_vispy_viewer(
             (point for point in points if point.cell_id == selection.get("cell_id")),
             None,
         )
+        # The world-space hover label can otherwise remain above the fixed
+        # inspection card after a click, making its title look duplicated.
+        if selection.get("cell_id") is not None or selection.get("declaration_ref") is not None:
+            hover_tooltip.text = ""
+            hover_tooltip.visible = False
         if selected_point is not None:
             width, height = (float(value) for value in canvas.size)
             popup_width, popup_height = 420.0, min(290.0, max(210.0, height - 36.0))
@@ -3784,6 +3789,8 @@ def run_vispy_viewer(
                 if distance < best_distance:
                     best_distance = distance
                     tooltip = label
+        if selection.get("cell_id") is not None or selection.get("declaration_ref") is not None:
+            tooltip = ""
         hover_tooltip.text = tooltip
         hover_tooltip.visible = bool(tooltip)
         hover_tooltip.pos = (hover_x + 0.22, hover_y + 0.30)
