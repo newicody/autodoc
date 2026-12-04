@@ -640,7 +640,7 @@ def run_vispy_viewer(
     inspection_scroll_track.visible = False
     inspection_scroll_thumb.visible = False
     inspection_scroll_state: dict[str, Any] = {
-        "lines": (), "offset": 0, "visible_lines": 9, "owner": None,
+        "lines": (), "offset": 0, "visible_lines": 5, "owner": None,
         "track_top": 0.0, "track_bottom": 0.0,
     }
     _protect_overlay_visual(inspection_panel)
@@ -719,19 +719,24 @@ def run_vispy_viewer(
         font_size=10, bold=True, anchor_x="left", anchor_y="top",
         parent=canvas.scene,
     )
-    legend_details = scene.visuals.Text(
-        "Sphère métallique : cellule observée / composant actif\n"
-        "Halo bleu : présence et identité de la cellule\n"
-        "Anneau bleu : instance publiée / instanciée\n"
-        "Anneau ambre : activité récente / état en cours\n"
-        "Tunnel lumineux : message observé (EventBus)\n"
-        "Point mobile : progression temporelle du message",
-        pos=(0.0, 0.0), color=(0.82, 0.91, 1.0, 0.98),
-        font_size=7, anchor_x="left", anchor_y="top", parent=canvas.scene,
-    )
+    legend_detail_lines = [
+        scene.visuals.Text(
+            label, pos=(0.0, 0.0), color=(0.82, 0.91, 1.0, 0.98),
+            font_size=8, anchor_x="left", anchor_y="top", parent=canvas.scene,
+        )
+        for label in (
+            "Sphère métallique : cellule observée / composant actif",
+            "Halo bleu : présence et identité de la cellule",
+            "Anneau bleu : instance publiée / instanciée",
+            "Anneau ambre : activité récente / état en cours",
+            "Tunnel lumineux : message observé (EventBus)",
+            "Point mobile : progression temporelle du message",
+        )
+    ]
     _protect_overlay_visual(legend_panel)
     _protect_overlay_visual(legend_title)
-    _protect_overlay_visual(legend_details)
+    for visual in legend_detail_lines:
+        _protect_overlay_visual(visual)
     legend_hit_geometry: dict[str, Any] = {
         "left": 0.0, "right": 0.0, "top": 0.0, "bottom": 0.0,
     }
@@ -1960,7 +1965,11 @@ def run_vispy_viewer(
             top=legend_top, bottom=legend_top + legend_height,
         )
         legend_title.pos = (legend_left + 14.0, legend_top + 14.0)
-        legend_details.pos = (legend_left + 14.0, legend_top + 38.0)
+        for index, visual in enumerate(legend_detail_lines):
+            visual.pos = (
+                legend_left + 14.0,
+                legend_top + 38.0 + index * 17.0,
+            )
         projected = project_cell_snapshots(
             (*latest.values(), *process_latest.values()), latest_only=False
         )
@@ -2307,6 +2316,23 @@ def run_vispy_viewer(
             )
             inspection_title.visible = inspection_panel.visible
             inspection_details.visible = inspection_panel.visible
+        elif selection.get("cell_id") is not None:
+            # Keep the last complete inspection snapshot when the selected
+            # cell is briefly absent from a refreshed projection. Selection is
+            # stable identity; a cache miss is not a user deselection.
+            visible_after_zoom = bool(
+                filters["groups"] and camera_focus["phase"] >= 1.0
+            )
+            inspection_panel.visible = visible_after_zoom
+            inspection_title.visible = visible_after_zoom
+            inspection_details.visible = visible_after_zoom
+            has_overflow = (
+                len(inspection_scroll_state["lines"])
+                > inspection_scroll_state["visible_lines"]
+            )
+            inspection_scroll_track.visible = visible_after_zoom and has_overflow
+            inspection_scroll_thumb.visible = visible_after_zoom and has_overflow
+            inspection_hit_geometry["active"] = visible_after_zoom
         elif selection.get("declaration_ref"):
             selected_decl = next(
                 (item for item in declaration_records
@@ -2987,12 +3013,11 @@ def run_vispy_viewer(
         # the camera orbits, zooms, or transitions; its text never lies on a
         # world-space plane.
         selected_id = selection.get("cell_id")
-        if selected_id is not None:
-            selected_point = next(
-                (item for item in render_cache.get("points", ()) if item.cell_id == selected_id),
-                None,
-            )
-            if selected_point is not None:
+        selected_point = next(
+            (item for item in render_cache.get("points", ()) if item.cell_id == selected_id),
+            None,
+        ) if selected_id is not None else None
+        if selected_id is not None and selected_point is not None:
                 width, height = canvas.size
                 popup_width, popup_height = 420.0, min(290.0, max(210.0, float(height) - 36.0))
                 popup_left = max(12.0, float(width) - popup_width - 16.0)
@@ -3019,15 +3044,20 @@ def run_vispy_viewer(
                 inspection_title.visible = visible_after_zoom
                 inspection_details.visible = visible_after_zoom
         elif selected_id is not None:
-            # Keep the inspection card alive while a selected cell is between
-            # projection refreshes; a transient cache miss must not make the
-            # top-right panel disappear.
+            # The selected point is temporarily absent from the projection:
+            # preserve the last panel geometry, text, and scroll position.
             visible_after_zoom = bool(
                 filters["groups"] and camera_focus["phase"] >= 1.0
             )
             inspection_panel.visible = visible_after_zoom
             inspection_title.visible = visible_after_zoom
             inspection_details.visible = visible_after_zoom
+            has_overflow = (
+                len(inspection_scroll_state["lines"])
+                > inspection_scroll_state["visible_lines"]
+            )
+            inspection_scroll_track.visible = visible_after_zoom and has_overflow
+            inspection_scroll_thumb.visible = visible_after_zoom and has_overflow
             inspection_hit_geometry["active"] = visible_after_zoom
         elif selection.get("declaration_ref"):
             visible_after_zoom = bool(
