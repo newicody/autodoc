@@ -3892,6 +3892,14 @@ def run_vispy_viewer(
             _rebuild_at_cursor()
             redraw()
 
+    def on_canvas_resize(event: Any) -> None:
+        # Recompute every screen-space overlay from the new viewport dimensions.
+        # VisPy can start windowed and later be maximized; without this event,
+        # inspection text keeps coordinates from the previous window size.
+        redraw()
+        canvas.update()
+
+    canvas.events.resize.connect(on_canvas_resize)
     canvas.events.mouse_press.connect(on_mouse_press)
     canvas.events.mouse_wheel.connect(on_mouse_wheel)
     canvas.events.mouse_move.connect(on_mouse_move)
