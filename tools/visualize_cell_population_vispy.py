@@ -640,7 +640,7 @@ def run_vispy_viewer(
     inspection_scroll_track.visible = False
     inspection_scroll_thumb.visible = False
     inspection_scroll_state: dict[str, Any] = {
-        "lines": (), "offset": 0, "visible_lines": 12, "owner": None,
+        "lines": (), "offset": 0, "visible_lines": 9, "owner": None,
         "track_top": 0.0, "track_bottom": 0.0,
     }
     _protect_overlay_visual(inspection_panel)
@@ -1943,23 +1943,24 @@ def run_vispy_viewer(
         # This is the one global HUD legend, parented to canvas.scene rather
         # than view.scene: camera zoom, orbit and focus transitions cannot
         # scale, rotate or move it with the cellular topology.
-        legend_width, legend_height = 286.0, 142.0
+        legend_width, legend_height = 310.0, 158.0
         legend_left = 14.0
-        # Reserve the bottom strip for playback/filter controls; keep the
-        # legend in the lower-left corner immediately above that strip.
-        legend_top = max(14.0, canvas_height - legend_height - 108.0)
-        legend_panel.width = min(legend_width, max(220.0, canvas_width - 330.0))
+        # Keep the complete legend card above the fixed playback/filter bar.
+        # All three visuals share the same top-left pixel coordinate system.
+        legend_top = max(14.0, canvas_height - legend_height - 112.0)
+        legend_actual_width = min(legend_width, max(250.0, canvas_width - 330.0))
+        legend_panel.width = legend_actual_width
         legend_panel.height = legend_height
         legend_panel.center = (
-            legend_left + legend_panel.width / 2.0,
+            legend_left + legend_actual_width / 2.0,
             legend_top + legend_height / 2.0,
         )
         legend_hit_geometry.update(
-            left=legend_left, right=legend_left + legend_panel.width,
+            left=legend_left, right=legend_left + legend_actual_width,
             top=legend_top, bottom=legend_top + legend_height,
         )
-        legend_title.pos = (legend_left + 12.0, legend_top + 12.0)
-        legend_details.pos = (legend_left + 12.0, legend_top + 32.0)
+        legend_title.pos = (legend_left + 14.0, legend_top + 14.0)
+        legend_details.pos = (legend_left + 14.0, legend_top + 38.0)
         projected = project_cell_snapshots(
             (*latest.values(), *process_latest.values()), latest_only=False
         )
@@ -2280,8 +2281,12 @@ def run_vispy_viewer(
                 inspection_scroll_state["owner"] = selected_point.cell_id
                 inspection_scroll_state["offset"] = 0
             inspection_scroll_state["lines"] = tuple(
-                textwrap.fill(line, width=58, subsequent_indent="    ")
+                wrapped_line
                 for line in _inspection_lines(selected_point)
+                for wrapped_line in textwrap.wrap(
+                    line, width=46, subsequent_indent="    ",
+                    break_long_words=True, break_on_hyphens=False,
+                )
             )
             maximum_scroll = max(
                 0, len(inspection_scroll_state["lines"]) - inspection_scroll_state["visible_lines"]
@@ -2330,12 +2335,16 @@ def run_vispy_viewer(
                     inspection_scroll_state["owner"] = selected_decl["ref"]
                     inspection_scroll_state["offset"] = 0
                 inspection_scroll_state["lines"] = tuple(
-                    textwrap.fill(line, width=58, subsequent_indent="    ")
+                    wrapped_line
                     for line in (
                         "TYPE · " + selected_decl["kind"],
                         "RÔLE · " + selected_decl["role"],
                         "RÉFÉRENCE · " + selected_decl["ref"],
                         "ÉTAT · déclaration architecturale, instance non confirmée",
+                    )
+                    for wrapped_line in textwrap.wrap(
+                        line, width=46, subsequent_indent="    ",
+                        break_long_words=True, break_on_hyphens=False,
                     )
                 )
                 inspection_scroll_state["offset"] = min(
