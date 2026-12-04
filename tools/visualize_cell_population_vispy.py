@@ -3018,13 +3018,37 @@ def run_vispy_viewer(
                 inspection_panel.visible = visible_after_zoom
                 inspection_title.visible = visible_after_zoom
                 inspection_details.visible = visible_after_zoom
-        elif selection.get("declaration_ref"):
-            visible_after_zoom = camera_focus["phase"] >= 1.0
+        elif selected_id is not None:
+            # Keep the inspection card alive while a selected cell is between
+            # projection refreshes; a transient cache miss must not make the
+            # top-right panel disappear.
+            visible_after_zoom = bool(
+                filters["groups"] and camera_focus["phase"] >= 1.0
+            )
             inspection_panel.visible = visible_after_zoom
             inspection_title.visible = visible_after_zoom
             inspection_details.visible = visible_after_zoom
-            inspection_hit_geometry["active"] = bool(filters["groups"] and visible_after_zoom)
+            inspection_hit_geometry["active"] = visible_after_zoom
+        elif selection.get("declaration_ref"):
+            visible_after_zoom = bool(
+                filters["groups"] and camera_focus["phase"] >= 1.0
+            )
+            inspection_panel.visible = visible_after_zoom
+            inspection_title.visible = visible_after_zoom
+            inspection_details.visible = visible_after_zoom
+            inspection_scroll_track.visible = (
+                visible_after_zoom
+                and len(inspection_scroll_state["lines"])
+                > inspection_scroll_state["visible_lines"]
+            )
+            inspection_scroll_thumb.visible = inspection_scroll_track.visible
+            inspection_hit_geometry["active"] = visible_after_zoom
         else:
+            inspection_panel.visible = False
+            inspection_title.visible = False
+            inspection_details.visible = False
+            inspection_scroll_track.visible = False
+            inspection_scroll_thumb.visible = False
             inspection_hit_geometry["active"] = False
         phase_started = time.perf_counter() if profile_enabled else 0.0
         points = current_points()
