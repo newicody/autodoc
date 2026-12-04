@@ -3018,31 +3018,31 @@ def run_vispy_viewer(
             None,
         ) if selected_id is not None else None
         if selected_id is not None and selected_point is not None:
-                width, height = canvas.size
-                popup_width, popup_height = 420.0, min(290.0, max(210.0, float(height) - 36.0))
-                popup_left = max(12.0, float(width) - popup_width - 16.0)
-                popup_top = 18.0
-                popup_actual_width = min(popup_width, max(250.0, float(width) - 24.0))
-                inspection_panel.width = popup_actual_width
-                inspection_panel.height = popup_height
-                inspection_panel.center = (
-                    popup_left + popup_actual_width / 2.0,
-                    popup_top + popup_height / 2.0,
-                )
-                inspection_hit_geometry.update(
-                    left=popup_left, right=popup_left + popup_actual_width,
-                    top=popup_top, bottom=popup_top + popup_height,
-                    active=bool(filters["groups"] and camera_focus["phase"] >= 1.0),
-                )
-                inspection_title.pos = (popup_left + 18.0, popup_top + 18.0)
-                inspection_details.pos = (popup_left + 18.0, popup_top + 48.0)
-                _layout_inspection_scrollbar(
-                    popup_left, popup_top, popup_actual_width, popup_height,
-                )
-                visible_after_zoom = camera_focus["phase"] >= 1.0
-                inspection_panel.visible = visible_after_zoom
-                inspection_title.visible = visible_after_zoom
-                inspection_details.visible = visible_after_zoom
+            width, height = canvas.size
+            popup_width, popup_height = 420.0, min(290.0, max(210.0, float(height) - 36.0))
+            popup_left = max(12.0, float(width) - popup_width - 16.0)
+            popup_top = 18.0
+            popup_actual_width = min(popup_width, max(250.0, float(width) - 24.0))
+            inspection_panel.width = popup_actual_width
+            inspection_panel.height = popup_height
+            inspection_panel.center = (
+                popup_left + popup_actual_width / 2.0,
+                popup_top + popup_height / 2.0,
+            )
+            inspection_hit_geometry.update(
+                left=popup_left, right=popup_left + popup_actual_width,
+                top=popup_top, bottom=popup_top + popup_height,
+                active=bool(filters["groups"] and camera_focus["phase"] >= 1.0),
+            )
+            inspection_title.pos = (popup_left + 18.0, popup_top + 18.0)
+            inspection_details.pos = (popup_left + 18.0, popup_top + 48.0)
+            _layout_inspection_scrollbar(
+                popup_left, popup_top, popup_actual_width, popup_height,
+            )
+            visible_after_zoom = camera_focus["phase"] >= 1.0
+            inspection_panel.visible = visible_after_zoom
+            inspection_title.visible = visible_after_zoom
+            inspection_details.visible = visible_after_zoom
         elif selected_id is not None:
             # The selected point is temporarily absent from the projection:
             # preserve the last panel geometry, text, and scroll position.
