@@ -2289,8 +2289,9 @@ def run_vispy_viewer(
             inspection_scroll_state["offset"] = min(
                 inspection_scroll_state["offset"], maximum_scroll,
             )
+            offset = inspection_scroll_state["offset"]
             inspection_details.text = "\n".join(
-                inspection_scroll_state["lines"][:inspection_scroll_state["visible_lines"]]
+                inspection_scroll_state["lines"][offset:offset + inspection_scroll_state["visible_lines"]]
             )
             inspection_details.pos = (popup_left + 18.0, popup_top + 48.0)
             _layout_inspection_scrollbar(
@@ -2309,7 +2310,7 @@ def run_vispy_viewer(
             )
             if selected_decl is not None:
                 width, height = (float(value) for value in canvas.size)
-                popup_width, popup_height = 390.0, min(250.0, max(180.0, height - 36.0))
+                popup_width, popup_height = 420.0, min(290.0, max(210.0, height - 36.0))
                 popup_left, popup_top = max(12.0, width - popup_width - 16.0), 18.0
                 inspection_panel.center = (
                     popup_left + popup_width / 2.0,
@@ -2340,8 +2341,9 @@ def run_vispy_viewer(
                     inspection_scroll_state["offset"],
                     max(0, len(inspection_scroll_state["lines"]) - inspection_scroll_state["visible_lines"]),
                 )
+                offset = inspection_scroll_state["offset"]
                 inspection_details.text = "\n".join(
-                    inspection_scroll_state["lines"][:inspection_scroll_state["visible_lines"]]
+                    inspection_scroll_state["lines"][offset:offset + inspection_scroll_state["visible_lines"]]
                 )
                 inspection_details.pos = (popup_left + 18.0, popup_top + 48.0)
                 _layout_inspection_scrollbar(
