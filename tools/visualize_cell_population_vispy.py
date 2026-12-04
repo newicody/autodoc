@@ -668,12 +668,12 @@ def run_vispy_viewer(
         parent=canvas.scene,
     )
     legend_details = scene.visuals.Text(
-        "Sphère métallique  : cellule observée / composant actif\n"
-        "Halo bleu             : présence et identité de la cellule\n"
-        "Anneau bleu           : instance publiée / instanciée\n"
-        "Anneau ambre          : activité récente ou état en cours\n"
-        "Tunnel lumineux       : message réellement observé (EventBus)\n"
-        "Point mobile           : progression temporelle du message",
+        "Sphère métallique : cellule observée / composant actif\n"
+        "Halo bleu : présence et identité de la cellule\n"
+        "Anneau bleu : instance publiée / instanciée\n"
+        "Anneau ambre : activité récente ou état en cours\n"
+        "Tunnel lumineux : message réellement observé (EventBus)\n"
+        "Point mobile : progression temporelle du message",
         pos=(0.0, 0.0), color=(0.82, 0.91, 1.0, 0.98),
         font_size=8, anchor_x="left", anchor_y="top", parent=canvas.scene,
     )
@@ -1707,18 +1707,18 @@ def run_vispy_viewer(
         state = point.lifecycle_state if point.lifecycle_state != "observed" else point.status
         freshness = str(point.freshness.get("status") or point.status or "inconnue")
         lines = [
-            f"IDENTIFIANT  {point.cell_id[:44]}",
-            f"RÔLE  {role[:52]}",
-            f"ACTIVITÉ  {(point.activity_type or 'non précisée')[:52]}",
-            f"ÉTAT  {state}  ·  fraîcheur {freshness}",
-            f"HÔTE  {host[:52]}",
+            f"IDENTIFIANT · {point.cell_id[:44]}",
+            f"RÔLE · {role[:52]}",
+            f"ACTIVITÉ · {(point.activity_type or 'non précisée')[:52]}",
+            f"ÉTAT · {state} · fraîcheur {freshness}",
+            f"HÔTE · {host[:52]}",
         ]
         if description:
-            lines.append("MISSION  " + description[:82])
+            lines.append("MISSION · " + description[:82])
         if point.capabilities:
-            lines.append("CAPACITÉS  " + ", ".join(point.capabilities[:3])[:72])
+            lines.append("CAPACITÉS · " + ", ".join(point.capabilities[:3])[:72])
         if point.needs:
-            lines.append("BESOINS  " + ", ".join(point.needs[:3])[:72])
+            lines.append("BESOINS · " + ", ".join(point.needs[:3])[:72])
         load_parts = []
         for key, value in point.load.items():
             if value is None:
@@ -1730,8 +1730,13 @@ def run_vispy_viewer(
             elif key in {"active_jobs", "queue_depth", "thread_count"}:
                 load_parts.append(f"{key} {value}")
         if load_parts:
-            lines.append("CHARGE  " + "  ·  ".join(load_parts[:3]))
-        return tuple(textwrap.fill(line, width=48) for line in lines[:8])
+            lines.append("CHARGE · " + " · ".join(load_parts[:3]))
+        # Wrapped continuation lines are indented so they remain visually
+        # attached to their field instead of looking like new fields.
+        return tuple(
+            textwrap.fill(line, width=48, subsequent_indent="    ")
+            for line in lines[:8]
+        )
 
     def _component_menu_rows(
         clusters: tuple[CellCluster, ...],
