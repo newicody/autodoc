@@ -2256,11 +2256,12 @@ def run_vispy_viewer(
             width, height = (float(value) for value in canvas.size)
             popup_width, popup_height = 420.0, min(290.0, max(210.0, height - 36.0))
             popup_left, popup_top = max(12.0, width - popup_width - 16.0), 18.0
+            popup_actual_width = min(popup_width, max(250.0, width - 24.0))
             inspection_panel.center = (
-                popup_left + popup_width / 2.0,
+                popup_left + popup_actual_width / 2.0,
                 popup_top + popup_height / 2.0,
             )
-            inspection_panel.width = min(popup_width, max(250.0, width - 24.0))
+            inspection_panel.width = popup_actual_width
             inspection_panel.height = popup_height
             inspection_hit_geometry.update(
                 left=popup_left, right=popup_left + inspection_panel.width,
@@ -2312,11 +2313,12 @@ def run_vispy_viewer(
                 width, height = (float(value) for value in canvas.size)
                 popup_width, popup_height = 420.0, min(290.0, max(210.0, height - 36.0))
                 popup_left, popup_top = max(12.0, width - popup_width - 16.0), 18.0
+                popup_actual_width = min(popup_width, max(250.0, width - 24.0))
                 inspection_panel.center = (
-                    popup_left + popup_width / 2.0,
+                    popup_left + popup_actual_width / 2.0,
                     popup_top + popup_height / 2.0,
                 )
-                inspection_panel.width = min(popup_width, max(250.0, width - 24.0))
+                inspection_panel.width = popup_actual_width
                 inspection_panel.height = popup_height
                 inspection_hit_geometry.update(
                     left=popup_left, right=popup_left + inspection_panel.width,
