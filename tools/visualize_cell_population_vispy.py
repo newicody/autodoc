@@ -621,7 +621,6 @@ def run_vispy_viewer(
         radius=8.0, parent=canvas.scene,
     )
     inspection_panel.visible = False
-    _protect_overlay_visual(inspection_panel)
     inspection_title = scene.visuals.Text(
         "", pos=(0.0, 0.0), color=(0.96, 0.98, 1.0, 1.0),
         font_size=12, bold=True, anchor_x="left", anchor_y="top", parent=canvas.scene,
@@ -2358,6 +2357,8 @@ def run_vispy_viewer(
                 inspection_panel.visible = False
                 inspection_title.visible = False
                 inspection_details.visible = False
+                inspection_scroll_track.visible = False
+                inspection_scroll_thumb.visible = False
         else:
             inspection_panel.visible = False
             inspection_title.visible = False
