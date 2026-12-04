@@ -641,7 +641,7 @@ def run_vispy_viewer(
     inspection_scroll_track.visible = False
     inspection_scroll_thumb.visible = False
     inspection_scroll_state: dict[str, Any] = {
-        "lines": (), "offset": 0, "visible_lines": 12,
+        "lines": (), "offset": 0, "visible_lines": 12, "owner": None,
         "track_top": 0.0, "track_bottom": 0.0,
     }
     _protect_overlay_visual(inspection_panel)
@@ -2276,11 +2276,19 @@ def run_vispy_viewer(
                 f"{display_name[:42]}  ·  {selected_point.lifecycle_state.upper()}"
             )
             inspection_title.pos = (popup_left + 18.0, popup_top + 18.0)
+            if inspection_scroll_state["owner"] != selected_point.cell_id:
+                inspection_scroll_state["owner"] = selected_point.cell_id
+                inspection_scroll_state["offset"] = 0
             inspection_scroll_state["lines"] = tuple(
                 textwrap.fill(line, width=58, subsequent_indent="    ")
                 for line in _inspection_lines(selected_point)
             )
-            inspection_scroll_state["offset"] = 0
+            maximum_scroll = max(
+                0, len(inspection_scroll_state["lines"]) - inspection_scroll_state["visible_lines"]
+            )
+            inspection_scroll_state["offset"] = min(
+                inspection_scroll_state["offset"], maximum_scroll,
+            )
             inspection_details.text = "\n".join(
                 inspection_scroll_state["lines"][:inspection_scroll_state["visible_lines"]]
             )
@@ -2316,6 +2324,9 @@ def run_vispy_viewer(
                 )
                 inspection_title.text = selected_decl["name"]
                 inspection_title.pos = (popup_left + 18.0, popup_top + 18.0)
+                if inspection_scroll_state["owner"] != selected_decl["ref"]:
+                    inspection_scroll_state["owner"] = selected_decl["ref"]
+                    inspection_scroll_state["offset"] = 0
                 inspection_scroll_state["lines"] = tuple(
                     textwrap.fill(line, width=58, subsequent_indent="    ")
                     for line in (
@@ -2325,7 +2336,10 @@ def run_vispy_viewer(
                         "ÉTAT · déclaration architecturale, instance non confirmée",
                     )
                 )
-                inspection_scroll_state["offset"] = 0
+                inspection_scroll_state["offset"] = min(
+                    inspection_scroll_state["offset"],
+                    max(0, len(inspection_scroll_state["lines"]) - inspection_scroll_state["visible_lines"]),
+                )
                 inspection_details.text = "\n".join(
                     inspection_scroll_state["lines"][:inspection_scroll_state["visible_lines"]]
                 )
