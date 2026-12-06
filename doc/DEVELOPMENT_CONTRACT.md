@@ -567,3 +567,54 @@ le plan ordonné aient été validés.
   examen des usages et des éventuelles contradictions.
 - HEAD vérifié avant cette actualisation : `bcfbcdad49cd1d8198e0ce20c262e85774a4bc31`.
 - Aucun code Python, configuration d'outil, dépendance ou test n'a été modifié.
+
+
+### Finalité directrice — remontée, contrôle et verbosité
+
+Le mainteneur précise que l'intérêt recherché des mécanismes avancés d'accès
+aux attributs est avant tout opérationnel : faire remonter des informations
+vers les couches responsables, garder le contrôle sur l'exécution et rendre
+le comportement observable/verbeux lorsque cela est nécessaire. Il ne s'agit
+pas principalement de multiplier les accesseurs ni d'améliorer l'encapsulation
+pour elle-même.
+
+L'audit devra évaluer chaque mécanisme selon trois finalités :
+
+1. **Remontée d'information** : rendre visibles les accès, sollicitations,
+   dépendances, délégations, états ou tentatives non autorisées, et permettre
+   leur publication par les voies cellulaires canoniques.
+2. **Contrôle de l'exécution** : vérifier les permissions et invariants,
+   maîtriser la délégation et le chargement paresseux, protéger les mutations
+   et garantir que les opérations relevant du noyau restent sous l'autorité du
+   Scheduler.
+3. **Verbosité et observabilité** : tracer l'origine et la nature des accès,
+   distinguer accès direct, proxy et délégation, et mesurer fréquence, durée
+   ou coût lorsque ces mesures sont utiles.
+
+Ces finalités ne signifient pas que chaque accès attributaire doit produire
+systématiquement un événement ou déclencher une opération métier. L'audit
+devra distinguer les accès ordinaires des accès instrumentés, prévoir des
+niveaux de verbosité adaptés et éviter les coûts, récursions ou effets de bord
+inutiles. Une interception ne doit pas devenir un chemin de contournement du
+Scheduler ni introduire de logique métier dans les hooks.
+
+Le modèle à examiner est donc : accès/demande sur l'objet ou le composant,
+interception éventuelle par un mécanisme Python natif ou un proxy, puis
+remontée d'information, contrôle ou instrumentation selon le besoin, avec
+publication via les cellules et l'EventBus canonique lorsque cela relève du
+modèle cellulaire. La responsabilité de décision et d'orchestration demeure
+celle du Scheduler.
+
+### 2026-12-06 — Finalité opérationnelle des attributs avancés
+
+- Le mainteneur confirme que ces mécanismes visent surtout la remontée
+  d'informations vers les couches responsables, le contrôle de l'exécution
+  et la verbosité/observabilité, plutôt que la seule encapsulation.
+- L'audit évaluera ces trois finalités, en distinguant accès ordinaire et accès
+  instrumenté. Il ne devra pas imposer un événement à chaque lecture ni
+  introduire de logique métier dans les hooks.
+- La remontée devra respecter les voies cellulaires canoniques ; toute décision
+  d'orchestration reste sous l'autorité du Scheduler.
+- HEAD vérifié avant cette actualisation :
+  `4f03ec958ad7da78989692e0585b5938d55f6ede`.
+- Aucun code Python, test, configuration ou dépendance n'a été modifié.
