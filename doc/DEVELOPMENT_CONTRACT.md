@@ -638,8 +638,10 @@ Référence normative relue : `doc/history/code-rules/code_rule.md`,
   `.ruff.toml`, `pyrightconfig.json`, `mypy.ini`, `setup.cfg` ou
   `tox.ini` n'a été trouvé dans l'arbre examiné. Ruff et Pyright ne sont donc
   pas configurés dans le dépôt à ce HEAD.
-- `.github/workflows/` ne contient que `README.md` : aucune CI GitHub
-  Actions de validation n'est définie par le dépôt.
+- `.github/workflows/` ne contient que `README.md`. Cette absence est
+  intentionnelle : le README interdit d'ajouter des workflows dans ce dépôt et
+  indique que le workflow contrôlé est maintenu dans le bundle de
+  `newicody/projects`. Ce point n'est donc pas une lacune à corriger ici.
 - Le contrôle transversal `tests/rules/test_code_rule_compliance.py`
   contient quatre contrôles AST : liste blanche des imports externes,
   dataclasses gelées dans `contracts`, imports interdits dans Scheduler et
@@ -713,3 +715,92 @@ Référence normative relue : `doc/history/code-rules/code_rule.md`,
   l'audit exhaustif des usages objet et la matrice finale restent à produire.
 - Aucun code Python, test, configuration, dépendance ou workflow CI n'a été
   modifié. Ruff, Pyright et pytest n'ont pas été exécutés dans cet audit.
+
+
+#### Matrice de répartition des contrôles — relevé A2
+
+| Besoin | Contrôle à privilégier | Ce que ce contrôle ne remplace pas |
+|---|---|---|
+| Formatage déterministe et conventions de code | Ruff format/check | Typage, invariants métier et comportement |
+| Erreurs Python usuelles, imports et simplifications sélectionnées | Ruff lint avec sélection explicite des règles | Frontières architecturales MissiPy non exprimables par ses règles |
+| Annotations, signatures, unions, Optional, Protocol, génériques, Any et object | Pyright strict | Validation des effets à l'exécution et des chemins réels |
+| Interdictions structurelles, frontières d'import, propriété Scheduler, formes de contrats et règles de cycle de vie | Tests AST/contrats ciblés dans `tests/rules` | Style/formatage ou typage générique déjà couverts par Ruff/Pyright |
+| Résultats, erreurs, transitions, déterminisme et intégration | Pytest unitaire et intégration | Garanties statiques de style et de typage |
+| Capacité déclarée intégrée | Test de chemin vivant avec backend réel déclaré, selon `code_rule.md` | Test unitaire isolé utilisant un dummy |
+| Contrats JSON externes formalisés par un schéma | `jsonschema` seulement si un contrat externe JSON Schema est requis | Validation systématique de tous les objets Python |
+| Sérialisation JSON/JSONL interne | Bibliothèque standard et projections explicites existantes | Encodage automatique arbitraire d'objets métier |
+| Besoins GitHub opérationnels | GitHub CLI `gh` et adaptateurs déjà présents | Client Python supplémentaire non justifié |
+| Télémétrie système | Interfaces Linux natives derrière les composants existants | Nouveau framework de télémétrie sans besoin démontré |
+
+Cette répartition applique le principe « un contrôle, une responsabilité » :
+ne pas réimplémenter en AST une règle déjà correctement couverte par Ruff ou
+Pyright ; conserver les tests de règles pour les invariants propres au modèle
+MissiPy ; conserver pytest pour les preuves comportementales.
+
+#### Classement qualitatif des tests de règles observés
+
+L'arborescence compte 501 fichiers Python dans `tests/rules`. Un classement
+par nom de fichier fait apparaître des familles qui se recouvrent (notamment
+Scheduler/lifecycle, ControlProxy/RouteProxy, E5/inférence et import/
+architecture). Ces nombres par motif ne sont pas des catégories exclusives et
+ne constituent pas une mesure de couverture.
+
+L'échantillonnage des fichiers a confirmé au moins trois natures de preuve :
+
+1. **Présence documentaire ou marqueurs textuels** : vérifie que des mots,
+   limites ou déclarations attendues figurent dans des documents ou modules.
+   Utile pour verrouiller une décision écrite, mais sensible aux renommages et
+   insuffisant pour prouver un comportement.
+2. **Inspection structurelle/source** : recherche des imports interdits,
+   constructions ou appels absents, parfois avec lecture textuelle et parfois
+   avec AST. La méthode doit être vérifiée test par test ; un test qui lit le
+   texte d'un fichier n'est pas automatiquement un contrôle AST.
+3. **Preuve comportementale** : appelle un composant, une fabrique ou un outil
+   et vérifie le résultat, les erreurs, les transitions ou les effets. Ces
+   preuves sont à rapprocher des tests unitaires/intégration correspondants
+   pour éviter la duplication.
+
+Les tests de phases 0202–0204 échantillonnés illustrent surtout des tests de
+contrat textuel de leurs outils, limites, documents et manifestes. Le test
+0254 verrouille une formulation historique désormais à réconcilier. Le test
+de conformité transversal est, lui, réellement fondé sur l'AST pour ses
+quatre invariants identifiés. Il reste nécessaire de parcourir les familles
+restantes avant de conclure à une couverture exhaustive.
+
+#### Clarifications de portée
+
+- L'absence de workflow dans `.github/workflows/` est une décision
+  documentaire explicite, pas une lacune : ne pas créer de workflow dans
+  `newicody/autodoc`. Le flux Actions se trouve dans le bundle
+  `newicody/projects`.
+- Le mainteneur confirme utiliser `dependency.txt` comme convention simple.
+  Aucun fichier portant ce nom n'est présent dans l'arbre Git examiné ; le
+  seul manifeste de dépendance repéré est
+  `config/requirements-qdrant-client-0271.txt`. Il faut réconcilier ce
+  décalage avec l'état local ou la convention effective avant de configurer
+  Ruff/Pyright ; ne pas créer un second manifeste ni migrer vers un autre
+  gestionnaire.
+- `pytest.ini` définit uniquement `testpaths = tests`,
+  `pythonpath = src` et le marqueur `integration`. Il ne configure ni
+  Ruff ni Pyright.
+- Le contrôle de chemin vivant du `code_rule.md` est plus exigeant qu'un
+  simple test vert avec dummy : une capacité intégrée doit traverser commande
+  typée, Scheduler, Handler, backend réel déclaré et résultat observable.
+
+#### Décisions d'outillage confirmées à conserver
+
+- Conserver Ruff et Pyright strict comme contrôles complémentaires, sans
+  configurer ni exécuter leur déploiement avant la fin de l'audit.
+- Conserver `dependency.txt` comme convention simple du mainteneur ; aucune
+  migration de gestionnaire de dépendances.
+- Ne pas introduire `jsonschema` sans contrat externe qui le justifie ;
+  ne pas introduire `msgspec` sans benchmark comparatif démontrant un gain.
+- Conserver `gh` et les adaptateurs GitHub existants ; pas de client Python
+  spécialisé à ce stade.
+- Pas de Gephi/Cytoscape pour le runtime ; pas d'OpenTelemetry actuellement.
+  Préférer les interfaces Linux natives lorsque les besoins le justifient.
+- Aucune migration VTK/PyVista n'est décidée ; comparaison ciblée seulement
+  si un problème concret VisPy la justifie.
+
+- Aucun code Python, test, configuration, dépendance ou workflow n'a été
+  modifié. Aucun outil Ruff, Pyright ou pytest n'a été exécuté.
