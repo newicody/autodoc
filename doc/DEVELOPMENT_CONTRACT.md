@@ -264,7 +264,9 @@ le plan ordonné aient été validés.
 
 ### 2026-12-06 — Pré-inventaire A2 des délégations possibles
 
-- HEAD distant revérifié : `446e8e91caaadb77e2561f6a4fdf8d71e6ce46bb`.
+- HEAD de départ de l'audit A2 : `446e8e91caaadb77e2561f6a4fdf8d71e6ce46bb`.
+- Contrat mis à jour et vérifié sur GitHub ; commit courant :
+  `72dbb75d4aa33743bc2e4b324a55ed7a6ea94702`.
 - `doc/DEPENDENCIES.md` confirme l'absence de manifeste Python global verrouillé.
 - Surfaces examinées : Scheduler/queue/EventBus, ComponentProxy/loader,
   GitExchangeArtifactWatcher, journal JSONL, adaptateurs GitHub, OpenVINO,
