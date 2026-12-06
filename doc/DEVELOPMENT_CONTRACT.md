@@ -184,9 +184,17 @@ sur la conformité de l'ensemble du dépôt.
 
 ## 5.4 Audit des possibilités de délégation et décisions (A2)
 
-L'objectif est de réduire le code technique à maintenir sans introduire de
-dépendances redondantes ni déléguer les responsabilités propres au modèle
-MissiPy. Les décisions ci-dessous résultent des arbitrages de l'utilisateur.
+L'objectif est d'identifier, sur l'ensemble du dépôt, les tâches qui peuvent
+être confiées à des bibliothèques ou applications existantes pour gagner en
+maturité, performance ou temps de développement, sans déléguer les
+responsabilités propres au modèle MissiPy. L'analyse n'est pas limitée à la
+sérialisation ni aux seuls accesseurs Python : elle couvre les mécanismes du
+modèle objet, les contrats, l'architecture, les outils de développement, les
+frontières d'IO et les fonctions transverses. `code_rule.md`, les documents
+d'architecture et les règles historiques applicables orientent l'évaluation ;
+les décisions récentes explicitement validées les complètent ou signalent les
+points à réconcilier. Les arbitrages ci-dessous résultent des échanges avec
+l'utilisateur.
 
 ### Décisions retenues
 
@@ -197,8 +205,9 @@ MissiPy. Les décisions ci-dessous résultent des arbitrages de l'utilisateur.
 | GitHub | Conserver GitHub CLI et les adaptateurs actuels. | Pas de migration vers un client Python spécialisé à ce stade. |
 | Analyse de graphes | Ne pas adopter Gephi ni Cytoscape à ce stade. | L'analyse graphique n'est pas une responsabilité du runtime. Les graphes documentaires et les outils d'analyse hors runtime ne justifient pas, en l'état, une nouvelle dépendance. |
 | Télémétrie | Ne pas adopter OpenTelemetry à ce stade. | Le volume et les besoins actuels ne le justifient pas. Privilégier les interfaces Linux natives pour les informations système : `/proc`, `/sys`, cgroups v2, PSI et outils noyau/perf lorsque pertinents. KernelTelemetry et les cellules restent les abstractions MissiPy. |
-| Sérialisation JSON/JSONL | Conserver la bibliothèque standard et les projections explicites existantes. | Les propriétés Python exposent des valeurs calculées ; elles ne constituent pas à elles seules un mécanisme de sérialisation. Les méthodes explicites telles que `to_json_dict()` et `json.dumps()` restent suffisantes. Aucun ajout de msgspec/orjson sans besoin ou benchmark démontré. |
-| Validation des données | Conserver d'abord les contrats et validations actuels. | `jsonschema` ne sera utile que si un contrat externe doit être publié/consommé comme JSON Schema. `msgspec` ne sera retenu que si un benchmark et une comparaison fonctionnelle montrent un avantage net par rapport aux dataclasses, validations explicites et `json` standard déjà utilisés. |
+| Modèle objet et accès aux propriétés/attributs | Auditer d'abord les mécanismes Python natifs et leur usage réel ; aucune bibliothèque de remplacement n'est décidée. | L'étude couvre les méthodes d'accès et de contrôle des attributs/propriétés (`__getattribute__`, `__getattr__`, `__setattr__`, `__delattr__`), les accesseurs/mutateurs `@property`, les descripteurs (`__get__`, `__set__`, `__delete__`), les hooks de cycle de vie, les proxys, les métaclasses, les fabriques et les mécanismes de délégation. Il faut déterminer où chaque mécanisme est requis par `code_rule.md`, où il existe déjà et où il est superflu. Ne pas généraliser un hook à toutes les classes et ne pas supprimer un mécanisme ciblé sans analyse de sa responsabilité. |
+| Sérialisation JSON/JSONL | Conserver la bibliothèque standard et les projections explicites existantes. | Les accesseurs/propriétés peuvent fournir les valeurs exposées ; ils ne sérialisent pas automatiquement l'objet. La projection stable doit rester explicite (par exemple `to_json_dict()`), puis être encodée avec `json.dumps()`. Aucun ajout de msgspec/orjson sans besoin ou benchmark démontré. |
+| Validation et structures de données | Conserver d'abord les contrats et validations actuels ; évaluer les bibliothèques seulement contre un besoin précis. | `jsonschema` ne sera utile que si un contrat externe doit être publié/consommé comme JSON Schema. `msgspec` doit être comparé aux dataclasses, aux validations explicites et aux mécanismes natifs existants sur les aspects réellement concernés : construction, validation, accès aux champs/propriétés, immuabilité, encodage/décodage et performance. Il ne sera retenu que si un avantage fonctionnel ou mesuré est établi sans affaiblir l'instrumentation ni les contrats. |
 | Cell Lens | Conserver l'étude de l'implémentation actuelle ; pas de remplacement décidé. | Une comparaison ciblée VTK/PyVista peut être envisagée uniquement si elle répond à un problème concret de rendu ou d'interaction que VisPy ne résout pas. Aucune migration préventive. |
 
 ### Jusqu'où Ruff et Pyright doivent faire respecter le modèle
@@ -226,6 +235,9 @@ Les règles MissiPy à rendre exécutables comprennent notamment :
 - contrats de données immuables lorsque la règle l'exige ;
 - dépendances externes autorisées uniquement aux frontières déclarées ;
 - hooks Python limités à l'instrumentation et aux mécanismes explicitement prévus ;
+- usage ciblé et cohérent des accesseurs/mutateurs, propriétés, descripteurs,
+  proxys et hooks d'accès, conformément aux responsabilités décrites dans
+  `code_rule.md` ;
 - absence d'accès direct entre composants lorsque le contrat impose un passage
   par le mécanisme cellulaire/événementiel ;
 - effets de bord confinés aux adaptateurs et frontières prévues ;
@@ -238,12 +250,15 @@ nécessitent des contrôles architecturaux spécifiques et des tests de contrat.
 
 ### Critères d'adoption de bibliothèques supplémentaires
 
-Aucune nouvelle bibliothèque de validation, sérialisation, graphe ou télémétrie
-n'est ajoutée par anticipation. Une proposition doit démontrer un manque
-fonctionnel, une réduction réelle de code maintenu, un gain de performance
-mesuré ou une interopérabilité externe nécessaire. Elle doit aussi préserver
-les contrats immuables, le déterminisme, la rejouabilité et les frontières
-d'architecture.
+Aucune nouvelle bibliothèque n'est ajoutée par anticipation. Toute
+candidature doit être évaluée sur la tâche exacte qu'elle prendrait en charge,
+et non sur son seul domaine marketing. La comparaison doit préciser le
+mécanisme actuel, le besoin non satisfait, le coût de migration, la maturité,
+les performances si elles sont pertinentes, les possibilités de typage et de
+test, ainsi que les effets sur l'instrumentation, les accesseurs, les contrats,
+le déterminisme, la rejouabilité et les frontières d'architecture. Les
+mécanismes natifs Python doivent être considérés comme une solution à part
+entière lorsqu'ils répondent déjà au besoin.
 
 
 ## 6. Plan d'analyse et progression
@@ -251,7 +266,7 @@ d'architecture.
 | Étape | Travail | État | Critère de sortie |
 |---|---|---|---|
 | A | Établir le HEAD, les références normatives et les premières surfaces du runtime | Terminé pour le premier périmètre | Sources et commit de base identifiés |
-| A2 | Identifier les tâches délégables à des bibliothèques ou applications existantes | Pré-inventaire effectué ; comparaison détaillée à compléter | Matrice coût/bénéfice/risque et décisions de conservation ou délégation |
+| A2 | Identifier les tâches délégables à des bibliothèques ou applications existantes, en comparant aussi les mécanismes natifs Python et le modèle objet | Arbitrages initiaux effectués ; matrice détaillée et audit Ruff/Pyright/tests AST à compléter | Matrice par tâche : solution actuelle, alternative, bénéfice, coût, risques, décision et critères d'adoption |
 | B | Reconstituer l'historique du modèle objet, de `ComponentProxy`, du loader et de la composition Scheduler/Launcher | En attente de clôture A2 | Évolution documentée par commits et différences vérifiables |
 | C | Réconcilier les règles historiques, les décisions récentes et les diagrammes | À faire | Matrice des règles applicables, obsolètes ou contradictoires |
 | D | Inventorier dans le code les hooks, propriétés, descripteurs, métaclasses, accès dynamiques, fabriques et instanciations | À faire | Inventaire par fichier/classe avec preuves |
@@ -278,9 +293,14 @@ Aucune correction de code n'a été effectuée dans cette première étape.
 
 ## 8. Prochaine étape
 
-Poursuivre A2 en quantifiant les candidats du pré-inventaire à partir des imports,
-des scripts et des chemins réellement utilisés. Conclure pour chacun : conserver,
-déléguer, remplacer ou écarter. Après validation de cette matrice, reprendre B.
+Poursuivre A2 en examinant les tâches réelles et les mécanismes déjà présents
+dans le dépôt : compléter la comparaison des alternatives, cartographier les
+règles AST/contrats, préciser la stratégie Ruff/Pyright et auditer le modèle
+objet natif (accès aux attributs/propriétés, descripteurs, hooks, proxys et
+délégation). Pour chaque tâche, conclure : conserver, déléguer, remplacer ou
+écarter, avec preuves et limites. Aucune modification du code ni dépendance
+nouvelle avant clôture de l'audit et validation du plan global. Après validation
+de la matrice A2, reprendre B.
 
 Ne pas commencer les corrections ni ajouter de dépendance avant que l'audit et
 le plan ordonné aient été validés.
@@ -316,12 +336,38 @@ le plan ordonné aient été validés.
   runtime et aucun besoin de délégation n'est établi.
 - OpenTelemetry écarté à ce stade ; privilégier les interfaces Linux natives
   pour les métriques système utiles.
+- Le périmètre A2 est transversal : les alternatives doivent être étudiées
+  par rapport aux tâches réellement présentes et à la doctrine du dépôt, et
+  non à partir d'une liste générique de bibliothèques.
+- Modèle objet : examiner les accesseurs/mutateurs de propriétés, les accès
+  dynamiques aux attributs, les descripteurs, hooks, proxys et mécanismes de
+  délégation natifs avant de proposer une bibliothèque de remplacement.
 - Sérialisation : bibliothèque standard et méthodes explicites existantes.
-  Une propriété expose une valeur, mais ne sérialise pas automatiquement un
-  objet ; `to_json_dict()` et `json.dumps()` restent le chemin explicite.
-- jsonschema/msgspec restent des options conditionnelles : adoption seulement
-  si interopérabilité externe, réduction de code ou gain mesuré par rapport aux
-  contrats et validations actuels.
+  Les propriétés peuvent fournir les valeurs à exposer, mais ne sérialisent
+  pas automatiquement un objet ; `to_json_dict()` et `json.dumps()` restent
+  le chemin explicite.
+- jsonschema/msgspec restent des options conditionnelles. Leur comparaison
+  doit couvrir les usages réellement pertinents (contrats, validation,
+  structures typées, accès aux champs et sérialisation), et ne conclure à une
+  adoption que si un avantage fonctionnel ou mesuré est établi.
 - VTK/PyVista n'est pas une migration décidée ; comparaison uniquement si un
   problème concret de VisPy le justifie.
 - Aucun code Python et aucune dépendance n'ont été modifiés.
+
+### 2026-12-06 — Clarification du périmètre A2
+
+- Le périmètre de l'étude des délégations est transversal : il couvre les tâches
+  du dépôt et l'ensemble des mécanismes de programmation pertinents, pas
+  uniquement la sérialisation ni uniquement les méthodes d'accès aux propriétés.
+- `code_rule.md`, les documents d'architecture et les règles historiques
+  applicables guident l'analyse. Les directives plus récentes validées dans les
+  discussions sont intégrées comme compléments ; tout conflit reste explicite
+  jusqu'à arbitrage.
+- L'audit du modèle objet doit examiner ensemble les accès aux attributs,
+  accesseurs/mutateurs de propriétés, descripteurs, hooks, proxys, délégation,
+  contrats et cycle de vie, en distinguant les mécanismes natifs utiles des
+  abstractions qu'une bibliothèque pourrait éventuellement apporter.
+- Aucune conclusion de remplacement ou d'ajout de bibliothèque n'est prise par
+  anticipation. Chaque proposition doit être reliée à une tâche et à un besoin
+  observés dans le dépôt.
+- Aucune correction du code Python ni dépendance n'a été effectuée.
