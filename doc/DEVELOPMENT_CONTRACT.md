@@ -436,8 +436,8 @@ Aucune correction de code n'a été effectuée dans cette première étape.
 Poursuivre A2 en terminant la cartographie des tests de règles et des contrats,
 en vérifiant les références de fichiers obsolètes détectées, puis en comparant
 les tâches délégables et les outils retenus à l'ensemble des usages du dépôt.
-Les premières preuves confirment l'absence de configuration Ruff/Pyright et de
-CI, quatre contrôles AST transversaux, ainsi que des tests spécialisés dont
+Les premières preuves confirment l'absence de configuration Ruff/Pyright,
+quatre contrôles AST transversaux et des tests spécialisés dont
 certains verrouillent encore des formulations historiques. L'inventaire des
 mécanismes d'accès aux attributs doit être étendu au-delà des surfaces runtime
 déjà examinées. Pour chaque tâche, conclure : conserver, déléguer, remplacer ou
