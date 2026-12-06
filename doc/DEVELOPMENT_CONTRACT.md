@@ -433,22 +433,22 @@ Aucune correction de code n'a été effectuée dans cette première étape.
 
 ## 8. Prochaine étape
 
-Poursuivre A2 par une cartographie ciblée des familles de tests et des
-mécanismes objet, en élargissant l'examen des sources au-delà du premier
-échantillon runtime. Intégrer le contrat avancé des handlers comme usage réel,
-mais le distinguer de l'interception générique des attributs de composants.
-Confronter explicitement la prescription historique de ComponentProxy
-(interception des accès et publication) à son implémentation actuelle, puis
-classer les contrôles correspondants. Documenter les contradictions entre les
-règles 0249/0250/0254 et le contrat actuel de transport cellulaire EventBus,
-sans les arbitrer avant C. Vérifier les références documentaires obsolètes et
-poursuivre la comparaison des tâches délégables. La recherche de code GitHub
-n'ayant fourni aucun résultat exploitable, elle ne permet pas de conclure à
-l'absence globale de hooks ou d'accesseurs : l'inventaire reste ciblé et doit
-être complété par lots. A2 reste ouverte ; ne pas passer à B avant d'avoir
-produit la matrice de contrôle et de délégation avec preuves et limites.
-Aucune modification du code ni dépendance nouvelle avant clôture de l'audit
-et validation du plan global.
+Poursuivre A2 en terminant la cartographie des mécanismes objet dans les
+familles restantes et en classant les contrôles par preuve réelle. Distinguer
+les deux chemins d'assemblage actuellement présents : Launcher construit le
+Scheduler, charge les composants, crée les ComponentProxy, les enregistre et
+les démarre ; la composition OpenRC r16-r57 reçoit au contraire un Scheduler
+et un runtime injectés, démarre le runtime puis le Scheduler existant et les
+arrête coopérativement. Rapprocher ces chemins des règles 0254–0258 et de la
+composition durable 0287 avant de décider s'il s'agit de périmètres différents
+ou d'une incohérence. Examiner le registre attaché par setattr au Scheduler,
+les fabriques dynamiques et les frontières object/Any. Cartographier les tests
+qui utilisent des doubles et les preuves de chemin réel : les tests actuels
+r16-r57 utilisent un Scheduler et un runtime factices, tandis que le smoke
+0274 déclare explicitement live_path_uses_real_backend=false. A2 reste ouverte
+jusqu'à la matrice finale des règles, contrôles et tâches délégables. Aucune
+modification du code ni dépendance nouvelle avant clôture de l'audit et
+validation du plan global.
 
 Ne pas commencer les corrections ni ajouter de dépendance avant que l'audit et
 le plan ordonné aient été validés.
@@ -926,3 +926,85 @@ restantes avant de conclure à une couverture exhaustive.
   supprimer la distinction entre transport de messages et observation passive.
 - Aucun code ni test n'a été modifié. La présente actualisation ne modifie que
   le contrat de suivi ; aucune exécution Ruff, Pyright ou pytest n'est revendiquée.
+
+
+### 2026-12-06 — A2 : assemblage, ownership et preuves des chemins runtime
+
+- HEAD revérifié avant ce relevé : 10bff8f336bf7f5bbf1605e5e36270bbb4c5e29c.
+  La référence code_rule.md est toujours le blob
+  a781937f715ac0f84e8e8f0380624c095998f0a1 (963 lignes).
+- Le chemin historique Launcher est concret dans src/kernel/launcher.py :
+  Launcher construit Registry, EventBus, Dispatcher, Queue et Scheduler ;
+  load_components() importe les modules experts et récupère l'attribut module
+  component par getattr ; Launcher enveloppe chaque composant dans
+  ComponentProxy, l'enregistre, démarre EventRecorder, lance Scheduler.run(),
+  puis démarre chaque proxy. Ce chemin attribue donc à Launcher l'assemblage
+  et l'enregistrement initial, et au proxy le démarrage coopératif.
+- src/runtime/loader.py n'est pas une fabrique : il découvre les modules
+  experts, importe chacun, lit l'attribut module component et ne retient que
+  les instances de Component. L'instanciation éventuelle se produit dans les
+  modules importés (ou en amont), pas dans le loader lui-même.
+- Le modèle 0254 affirme que Scheduler possède l'instanciation et le cycle
+  de vie, mais son implémentation contextuelle construit un modèle déclaratif
+  de composants et un rapport ; elle ne construit ni ne démarre les objets.
+  Le registre 0257 est explicitement un plan de sélection/réutilisation et
+  affirme instantiates_components=False. L'attachement 0258 écrit deux
+  attributs sur un Scheduler existant via setattr ; il ne crée ni n'instancie
+  de composants et ne modifie pas Scheduler.run.
+- La nouvelle composition 0287 est un autre chemin : la fabrique installée
+  charge un provider module:function, inspecte sa signature pour filtrer les
+  arguments nommés, appelle le provider puis valide les ports et attestations.
+  Les fabriques de ports/composants r16-r60/r61/r63 réutilisent la fondation
+  et le Scheduler injectés ; elles vérifient l'alignement des références et
+  échouent fermé en cas d'incohérence. Elles ne construisent pas un Scheduler,
+  Dispatcher ou EventBus parallèle.
+- Le service OpenRC r16-r57 reçoit un Scheduler conforme à Protocol et un
+  runtime externe injectés. Il appelle runtime.start(), crée une tâche sur
+  scheduler.run(), exécute des ticks via runtime.run_tick(), puis appelle
+  scheduler.shutdown(), attend la tâche et appelle runtime.stop(). Son test
+  comportemental utilise cependant un Scheduler factice et un Runtime factice ;
+  il vérifie le séquencement et les arrêts, pas le chemin de production avec
+  backend réel.
+- L'accès dynamique observé dans les fabriques est concentré aux frontières
+  d'adaptation : import_module + getattr pour résoudre module:function,
+  inspect.signature pour adapter les paramètres, getattr/hasattr pour lire
+  les ports et vérifier les capacités, getattr pour fermer les callbacks.
+  Ces usages sont ciblés et liés à une frontière provider ; ils restent des
+  candidats prioritaires pour Pyright strict (object, Callable[..., object],
+  Mapping[str, object], Any) et pour les contrats explicites, mais ne justifient
+  pas à eux seuls des hooks globaux.
+- L'attachement 0258 utilise setattr(scheduler, nom_attribut, payload) sur
+  un paramètre typé object, puis hasattr pour vérifier l'attachement. Le test
+  utilise FakeScheduler, pas Scheduler réel. C'est une mutation dynamique de
+  métadonnées sur l'objet Scheduler, sans propriété ni descripteur Python ;
+  il faut vérifier sa consommation réelle, son contrat de typage et sa place
+  dans le modèle cellulaire avant de décider s'il faut conserver cette forme.
+- Les tests de règles r16-r57/r16-r60/r16-r61/r16-r63 relus sont surtout des
+  assertions de marqueurs textuels et de frontières interdites. Les tests
+  comportementaux correspondants dans tests/context injectent des providers,
+  ports, fondations, Scheduler ou Runtime factices et vérifient les erreurs,
+  l'alignement et le cycle de vie.
+- Le smoke 0274 traverse un Scheduler existant, mais emploie explicitement
+  DemoQdrantProjectionExecutor et DemoQdrantRecallExecutor ; son rapport
+  verrouille live_path_uses_real_backend=false. Il constitue une preuve de
+  composition de démonstration, pas une preuve de chemin vivant avec backend
+  réel au sens de code_rule.md.
+- Les tests du handler r16-r32/r33 apportent de vraies preuves comportementales
+  des frontières d'instanciation, des notices, des délais, de l'annulation,
+  des erreurs de résultat et de fermeture. Les sinks restent informatifs :
+  leur échec n'annule pas la décision du Scheduler. Ils utilisent des doubles
+  injectés adaptés au test unitaire ; cela ne prouve pas l'intégration live.
+- Le test 0257 vérifie encore eventbus_observation_only=True, alors que le
+  contrat et l'implémentation EventBus actuels établissent le transport
+  CELL_MESSAGE canonique et l'observation. La divergence est confirmée dans
+  le test comportemental tests/context/test_scheduler_owned_runtime_registry_0257.py
+  ainsi que dans les règles/documentations associées ; elle reste à arbitrer
+  en C avec la portée exacte du registre 0257.
+- Conclusion de ce relevé : l'ownership Scheduler n'est pas démontré par le
+  seul champ owner="scheduler" d'un plan déclaratif. Il faut distinguer
+  assemblage du noyau, découverte des composants, attachement de métadonnées,
+  construction des composants, démarrage du runtime et orchestration effective.
+  Les chemins Launcher et OpenRC doivent être traités comme deux compositions
+  explicites jusqu'à réconciliation de leurs responsabilités.
+- A2 reste ouverte. Aucun code Python, test, configuration, dépendance ou
+  workflow n'a été modifié. Ruff, Pyright et pytest n'ont pas été exécutés.
