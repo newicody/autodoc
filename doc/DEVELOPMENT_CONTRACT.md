@@ -182,46 +182,69 @@ reprojeté explicitement ; les étapes précédentes ne sont pas effacées.
 Ces constats sont provisoires et ne constituent pas encore un verdict complet
 sur la conformité de l'ensemble du dépôt.
 
-## 5.4 Pré-inventaire des tâches potentiellement délégables (A2)
+## 5.4 Audit des possibilités de délégation et décisions (A2)
 
-Cette analyse précède la reconstruction historique de l'étape B. Elle recherche
-les responsabilités techniques qui pourraient être confiées à des bibliothèques
-ou applications éprouvées, afin de réduire le code spécifique à maintenir.
-Les pistes ci-dessous sont des candidats d'étude, pas des décisions de dépendance
-ni des autorisations de modification.
+L'objectif est de réduire le code technique à maintenir sans introduire de
+dépendances redondantes ni déléguer les responsabilités propres au modèle
+MissiPy. Les décisions ci-dessous résultent des arbitrages de l'utilisateur.
 
-| Surface observée | Opportunité | Candidat à comparer | Appréciation initiale et garde-fou |
-|---|---|---|---|
-| Gestion des dépendances et environnements | Le dépôt ne possède pas de manifeste Python global ni de verrou complet ; `doc/DEPENDENCIES.md` le signale explicitement. | **uv** pour environnements, résolution et verrouillage ; éventuellement extras par unité. | Priorité élevée. Gain de reproductibilité et de temps d'installation. Ne pas fusionner les dépendances des profils optionnels dans le runtime minimal. |
-| Typage et style | La configuration visible ne montre que `pytest.ini`; aucun manifeste de vérification statique global n'a été identifié. | **Ruff** pour lint/format ; **Pyright** ou **mypy** pour le typage. | Priorité élevée. Automatiser les règles de style et de typage plutôt que maintenir des contrôles artisanaux. Choisir un seul vérificateur de types après mesure de couverture et compatibilité Python 3.14. |
-| Validation des artefacts JSON et contrats externes | Plusieurs modules construisent, décodent et valident manuellement des structures JSON GitHub/artifacts. | **jsonschema** pour les formats JSON versionnés ; **msgspec** ou **Pydantic** à comparer pour décodage/validation aux frontières. | Candidat sérieux, limité aux entrées/sorties externes. Conserver les contrats internes immuables et typés ; ne pas remplacer les dataclasses métier par des modèles lourds sans bénéfice mesuré. |
-| Accès GitHub REST/GraphQL | Le watcher Git utilise `gh api`, subprocess, décodage JSON et validation locale ; d'autres modules couvrent Projects v2 et Actions. | Conserver **GitHub CLI (`gh`)** comme option simple ; comparer un client typé tel que **githubkit** pour les surfaces REST/GraphQL répétitives. | Priorité moyenne. Ne pas multiplier les clients. Préserver l'authentification de l'utilisateur du service, les permissions minimales, les contrôles de mutation et les contrats de reprise. |
-| Détection des nouveaux artefacts GitHub | `GitExchangeArtifactWatcher` interroge périodiquement l'arbre Git et filtre les artefacts en attente. | Déclenchement par **GitHub Actions** ou webhook GitHub ; éventuellement watcher local de fichiers si la source est locale. | Potentiel gain de latence et suppression du polling. Dépend de la possibilité d'un déclenchement fiable, authentifié, rejouable et sans perte ; ne pas introduire un second orchestrateur. |
-| Cell Lens et visualisation 3D | Le dépôt contient une projection/layout spécifique et une visualisation VisPy bas niveau. | Évaluer **VTK/PyVista** pour scènes 3D et interaction ; **Gephi** ou **Cytoscape** pour exploration de graphes hors-ligne. | Étude comparative, pas remplacement décidé. Mesurer fluidité, coût de migration, compatibilité PyQt6/Mesa Intel et capacité à conserver l'interface et les interactions demandées. Graphviz reste adapté aux graphes documentaires statiques, pas au runtime 3D. |
-| Télémétrie et traces | KernelTelemetry et les cellules portent une sémantique MissiPy propre. | **OpenTelemetry** pour exporter métriques/traces vers des outils standard ; backend Prometheus/Grafana selon besoin. | Délégation possible de l'export et de la visualisation, jamais de la sémantique cellulaire ni de l'autorité du Scheduler. |
-| Sérialisation et journaux JSONL | Les writers de snapshots/replay sérialisent et écrivent des fichiers JSONL de façon spécifique. | **msgspec** ou **orjson** pour accélérer encodage/décodage ; benchmark sur les vrais volumes. | Opportunité conditionnelle. Garder les schémas, l'ordre, la provenance, la politique d'erreur et la compatibilité des journaux ; ne pas optimiser sans profilage. |
+### Décisions retenues
 
-### Responsabilités à conserver dans MissiPy
+| Surface | Décision | Motif et limites |
+|---|---|---|
+| Dépendances Python | Conserver le fichier simple `dependency.txt` et la méthode actuelle. | Suffisant pour le projet à ce stade. Pas de migration vers uv, Poetry ou un gestionnaire supplémentaire. Vérifier l'emplacement et l'état versionné du fichier lors de l'audit des dépendances : l'arbre Git distant examiné ne montre actuellement que `config/requirements-qdrant-client-0271.txt`, pas de `dependency.txt` à la racine. |
+| Qualité du code | Retenir Ruff et Pyright. | Ruff pour lint/format ; Pyright en mode strict pour le typage. Leur configuration doit être alignée sur Python 3.14 et le modèle MissiPy. |
+| GitHub | Conserver GitHub CLI et les adaptateurs actuels. | Pas de migration vers un client Python spécialisé à ce stade. |
+| Analyse de graphes | Ne pas adopter Gephi ni Cytoscape à ce stade. | L'analyse graphique n'est pas une responsabilité du runtime. Les graphes documentaires et les outils d'analyse hors runtime ne justifient pas, en l'état, une nouvelle dépendance. |
+| Télémétrie | Ne pas adopter OpenTelemetry à ce stade. | Le volume et les besoins actuels ne le justifient pas. Privilégier les interfaces Linux natives pour les informations système : `/proc`, `/sys`, cgroups v2, PSI et outils noyau/perf lorsque pertinents. KernelTelemetry et les cellules restent les abstractions MissiPy. |
+| Sérialisation JSON/JSONL | Conserver la bibliothèque standard et les projections explicites existantes. | Les propriétés Python exposent des valeurs calculées ; elles ne constituent pas à elles seules un mécanisme de sérialisation. Les méthodes explicites telles que `to_json_dict()` et `json.dumps()` restent suffisantes. Aucun ajout de msgspec/orjson sans besoin ou benchmark démontré. |
+| Validation des données | Conserver d'abord les contrats et validations actuels. | `jsonschema` ne sera utile que si un contrat externe doit être publié/consommé comme JSON Schema. `msgspec` ne sera retenu que si un benchmark et une comparaison fonctionnelle montrent un avantage net par rapport aux dataclasses, validations explicites et `json` standard déjà utilisés. |
+| Cell Lens | Conserver l'étude de l'implémentation actuelle ; pas de remplacement décidé. | Une comparaison ciblée VTK/PyVista peut être envisagée uniquement si elle répond à un problème concret de rendu ou d'interaction que VisPy ne résout pas. Aucune migration préventive. |
 
-Les composants suivants ne doivent pas être remplacés par un framework
-d'orchestration générique : Scheduler et admission des tâches, queue de priorité
-déterministe, EventBus cellulaire, contrats Event/CellState/DataHandle,
-politiques de sécurité, cycle de vie des composants, et règles de propriété du
-cycle de vie. Ils constituent le modèle architectural du projet, pas du code
-utilitaire interchangeable.
+### Jusqu'où Ruff et Pyright doivent faire respecter le modèle
 
-PostgreSQL, Qdrant et OpenVINO sont déjà des systèmes spécialisés intégrés aux
-frontières prévues : l'étude doit porter sur la qualité de leurs adaptateurs et
-sur la réutilisation des clients existants, pas sur leur remplacement.
+Ruff et Pyright sont des contrôles généraux de qualité Python. Ils ne remplacent
+pas les règles architecturales propres au projet. La conformité doit être
+obtenue par trois niveaux complémentaires, sans créer un framework parallèle :
 
-### Conditions avant toute adoption
+1. **Ruff** : formatage uniforme, imports, erreurs Python courantes, règles de
+   qualité et conventions sélectionnées. Les règles doivent rester cohérentes
+   avec le style documenté ; éviter les exclusions globales qui masqueraient
+   des problèmes.
+2. **Pyright en mode strict** : annotations explicites, types de paramètres et
+   retours, contrôle des valeurs optionnelles, inférence et génériques,
+   détection des types inconnus et limitation des `Any`. Toute exception doit
+   être locale, motivée et aussi étroite que possible.
+3. **Tests de règles du dépôt** : conserver et étendre les tests AST/contrats
+   existants, notamment `tests/rules/test_code_rule_compliance.py`, pour
+   exprimer les invariants que Ruff/Pyright ne comprennent pas.
 
-Pour chaque candidat, l'audit détaillé devra documenter : code actuel concerné,
-volume de code supprimable, maturité et maintenance du projet externe,
-compatibilité Python 3.14/Linux, dépendances transitives, performances mesurées,
-effort de migration, réversibilité, comportement hors-ligne, sécurité et
-compatibilité avec les règles MissiPy. Aucun ajout de dépendance n'est décidé
-dans A2.
+Les règles MissiPy à rendre exécutables comprennent notamment :
+
+- frontières d'import entre noyau, contrats, runtime, composants et adaptateurs ;
+- Scheduler sans dépendance directe vers les domaines ou backends interdits ;
+- contrats de données immuables lorsque la règle l'exige ;
+- dépendances externes autorisées uniquement aux frontières déclarées ;
+- hooks Python limités à l'instrumentation et aux mécanismes explicitement prévus ;
+- absence d'accès direct entre composants lorsque le contrat impose un passage
+  par le mécanisme cellulaire/événementiel ;
+- effets de bord confinés aux adaptateurs et frontières prévues ;
+- séparation Command / Policy / use-case / Result lorsque cette structure est
+  prescrite par la règle concernée.
+
+Ne pas demander à Ruff ou Pyright de décider de la propriété du cycle de vie,
+de l'autorité du Scheduler ou de la sémantique de l'EventBus : ces règles
+nécessitent des contrôles architecturaux spécifiques et des tests de contrat.
+
+### Critères d'adoption de bibliothèques supplémentaires
+
+Aucune nouvelle bibliothèque de validation, sérialisation, graphe ou télémétrie
+n'est ajoutée par anticipation. Une proposition doit démontrer un manque
+fonctionnel, une réduction réelle de code maintenu, un gain de performance
+mesuré ou une interopérabilité externe nécessaire. Elle doit aussi préserver
+les contrats immuables, le déterminisme, la rejouabilité et les frontières
+d'architecture.
+
 
 ## 6. Plan d'analyse et progression
 
@@ -279,4 +302,26 @@ le plan ordonné aient été validés.
   la visualisation 3D, OpenTelemetry pour l'export, accélération JSONL.
 - Scheduler, queue déterministe, EventBus cellulaire et contrats MissiPy sont
   explicitement hors périmètre de remplacement.
+- Aucun code Python et aucune dépendance n'ont été modifiés.
+
+### 2026-12-06 — Arbitrages utilisateur sur les dépendances et outils
+
+- Confirmation : rester sur `dependency.txt`, sans migration vers uv ou un autre
+  gestionnaire. Écart de dépôt à clarifier : le fichier n'est pas présent dans
+  l'arbre distant de la branche au moment de cette vérification.
+- Ruff + Pyright approuvés ; la doctrine sera portée par leur configuration et
+  par les tests de règles AST/contrats du dépôt, pas par un nouveau framework.
+- GitHub CLI et les adaptateurs actuels sont conservés.
+- Gephi/Cytoscape écartés ; l'analyse graphique n'est pas une responsabilité du
+  runtime et aucun besoin de délégation n'est établi.
+- OpenTelemetry écarté à ce stade ; privilégier les interfaces Linux natives
+  pour les métriques système utiles.
+- Sérialisation : bibliothèque standard et méthodes explicites existantes.
+  Une propriété expose une valeur, mais ne sérialise pas automatiquement un
+  objet ; `to_json_dict()` et `json.dumps()` restent le chemin explicite.
+- jsonschema/msgspec restent des options conditionnelles : adoption seulement
+  si interopérabilité externe, réduction de code ou gain mesuré par rapport aux
+  contrats et validations actuels.
+- VTK/PyVista n'est pas une migration décidée ; comparaison uniquement si un
+  problème concret de VisPy le justifie.
 - Aucun code Python et aucune dépendance n'ont été modifiés.
