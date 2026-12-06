@@ -346,6 +346,61 @@ mécanismes natifs Python doivent être considérés comme une solution à part
 entière lorsqu'ils répondent déjà au besoin.
 
 
+### Décision validée — mécanismes avancés d'accès aux attributs (2026-12-06)
+
+Le mainteneur valide l'orientation suivante pour l'audit du modèle objet Python.
+Cette décision porte sur les mécanismes avancés d'accès et de contrôle des
+attributs ; elle ne constitue pas une obligation d'ajouter ces mécanismes aux
+classes existantes.
+
+- `@property` est un outil facultatif, pas une règle générale. Il convient
+  lorsqu'une valeur stable, peu coûteuse et sans effet de bord doit être
+  présentée comme un attribut, notamment pour préserver une interface publique
+  ou exposer une valeur dérivée. Une méthode reste préférable pour une action,
+  un calcul coûteux, paramétré ou dont l'exécution doit être explicite.
+- Un setter n'est justifié que si la modification fait partie du contrat public
+  et doit faire respecter un invariant. Il ne faut pas créer artificiellement
+  des getters/setters pour chaque attribut ; une interface Pythonique explicite
+  est privilégiée.
+- Les descripteurs Python (`__get__`, `__set__`, `__delete__`) sont à
+  examiner en priorité lorsqu'un même comportement d'accès doit être réutilisé
+  de manière cohérente entre plusieurs classes. Ne pas confondre ces
+  descripteurs avec les « descriptors » métier des spécialistes.
+- `__getattr__` peut assurer une délégation ou une résolution de repli ciblée
+  pour un attribut absent ; il ne doit pas masquer arbitrairement les erreurs
+  d'attribut ou les défauts de l'objet délégué.
+- `__getattribute__` et `__setattr__` sont des interceptions générales.
+  Leur usage doit rester rare, localisé aux besoins d'infrastructure,
+  d'instrumentation, de proxy ou de protection explicitement établis, et ne
+  doit pas héberger de logique métier cachée.
+- `__slots__` peut contraindre la structure des instances et limiter les
+  attributs dynamiques lorsque le modèle d'objet le justifie. Ce n'est ni un
+  mécanisme de sécurité ni une garantie d'immuabilité ; compatibilité,
+  héritage et besoins d'extension doivent être examinés.
+- `__init_subclass__` peut être étudié pour contrôler les extensions et
+  sous-classes lorsque cela répond à un contrat réel. Les métaclasses restent
+  une option de dernier recours, seulement si les mécanismes plus simples ne
+  suffisent pas.
+- Les annotations des accesseurs, descripteurs et hooks doivent être précises
+  et vérifiables par Pyright. Les tests AST/contrats doivent vérifier des
+  invariants justifiés (frontières, délégation autorisée, absence de logique
+  métier dans les hooks, etc.) et non imposer mécaniquement `@property` ou un
+  hook à chaque classe.
+- Une propriété en lecture seule ne garantit pas l'immuabilité profonde de la
+  valeur retournée ; les contrats de données doivent continuer à traiter
+  explicitement les conteneurs et objets imbriqués.
+
+L'audit devra déterminer, à partir des usages réels du dépôt, où ces mécanismes
+sont utiles, redondants, absents à dessein ou employés de manière risquée. Il
+portera notamment sur `ComponentProxy`, les contrats/contextes, les composants
+et les surfaces du Scheduler, sans présumer qu'une extension est nécessaire.
+
+Cette orientation complète `code_rule.md` sans le remplacer. La règle
+historique d'instrumentation native reste applicable : les hooks servent aux
+responsabilités d'infrastructure et de contrôle qu'elle énumère, jamais à la
+logique métier. Une éventuelle proposition de modification de `code_rule.md`
+sera faite après confrontation détaillée à ses règles et aux usages observés.
+
 ## 6. Plan d'analyse et progression
 
 | Étape | Travail | État | Critère de sortie |
@@ -354,7 +409,7 @@ entière lorsqu'ils répondent déjà au besoin.
 | A2 | Identifier les tâches délégables et établir le dispositif de contrôle aligné sur le modèle MissiPy | Arbitrages et premier audit des outils/tests effectués ; inventaire détaillé des écarts et comparaison de tâches restantes à compléter | Matrice par tâche et matrice des règles : outil responsable, invariant, contrôle existant, lacune, preuve et critère d'adoption |
 | B | Reconstituer l'historique du modèle objet, de `ComponentProxy`, du loader et de la composition Scheduler/Launcher | En attente de clôture A2 | Évolution documentée par commits et différences vérifiables |
 | C | Réconcilier les règles historiques, les décisions récentes et les diagrammes | À faire | Matrice des règles applicables, obsolètes ou contradictoires |
-| D | Inventorier dans le code les hooks, propriétés, descripteurs, métaclasses, accès dynamiques, fabriques et instanciations | À faire | Inventaire par fichier/classe avec preuves |
+| D | Inventorier dans le code les hooks, propriétés, descripteurs, métaclasses, accès dynamiques, fabriques et instanciations, selon les orientations validées sur les attributs avancés | À faire — périmètre précisé | Inventaire par fichier/classe avec preuves |
 | E | Auditer le typage, le style, l'immuabilité, les contrats et les tests de règles | À faire | Matrice de conformité et lacunes de validation |
 | F | Auditer la propriété du cycle de vie, l'enregistrement et le chargement des composants | À faire | Flux de construction et de démarrage documenté |
 | G | Établir le plan précis de remise en conformité et ses critères d'acceptation | Bloqué jusqu'à la fin de B–F | Plan ordonné présenté et validé par le mainteneur |
@@ -381,8 +436,9 @@ Aucune correction de code n'a été effectuée dans cette première étape.
 Poursuivre A2 en examinant les tâches réelles et les mécanismes déjà présents
 dans le dépôt : compléter la comparaison des alternatives, cartographier les
 règles AST/contrats, préciser la stratégie Ruff/Pyright et auditer le modèle
-objet natif (accès aux attributs/propriétés, descripteurs, hooks, proxys et
-délégation). Pour chaque tâche, conclure : conserver, déléguer, remplacer ou
+objet natif (accès aux attributs/propriétés, descripteurs, hooks, proxys,
+délégation, `__slots__` et `__init_subclass__`), conformément aux orientations
+validées le 2026-12-06. Pour chaque tâche, conclure : conserver, déléguer, remplacer ou
 écarter, avec preuves et limites. Aucune modification du code ni dépendance
 nouvelle avant clôture de l'audit et validation du plan global. Après validation
 de la matrice A2, reprendre B.
@@ -492,3 +548,22 @@ le plan ordonné aient été validés.
   modifié. Cette mise à jour ne constitue pas une affirmation que Ruff ou
   Pyright ont été exécutés.
 
+
+
+### 2026-12-06 — Validation des orientations sur les attributs avancés
+
+- Le mainteneur valide les principes de la section « mécanismes avancés
+  d'accès aux attributs » : `@property` reste facultative ; les descripteurs,
+  mécanismes de délégation/interception, `__slots__` et
+  `__init_subclass__` sont étudiés selon les besoins réels.
+- Cette validation porte sur l'orientation de conception et les critères
+  d'analyse, pas sur l'adoption systématique de ces mécanismes ni sur une
+  modification immédiate de classes.
+- L'audit devra distinguer accès attributaire, action/méthode, calcul coûteux,
+  mutation contractuelle et instrumentation. Il devra également vérifier les
+  effets sur l'immuabilité profonde, le typage strict et les proxys.
+- La règle historique d'instrumentation native de `code_rule.md` est
+  conservée comme référence ; toute évolution normative sera proposée après
+  examen des usages et des éventuelles contradictions.
+- HEAD vérifié avant cette actualisation : `bcfbcdad49cd1d8198e0ce20c262e85774a4bc31`.
+- Aucun code Python, configuration d'outil, dépendance ou test n'a été modifié.
