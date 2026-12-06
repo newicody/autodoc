@@ -406,7 +406,7 @@ sera faite après confrontation détaillée à ses règles et aux usages observ�
 | Étape | Travail | État | Critère de sortie |
 |---|---|---|---|
 | A | Établir le HEAD, les références normatives et les premières surfaces du runtime | Terminé pour le premier périmètre | Sources et commit de base identifiés |
-| A2 | Identifier les tâches délégables et établir le dispositif de contrôle aligné sur le modèle MissiPy | Arbitrages et premier audit des outils/tests effectués ; inventaire détaillé des écarts et comparaison de tâches restantes à compléter | Matrice par tâche et matrice des règles : outil responsable, invariant, contrôle existant, lacune, preuve et critère d'adoption |
+| A2 | Identifier les tâches délégables et établir le dispositif de contrôle aligné sur le modèle MissiPy | Arbitrages validés ; deuxième relevé confirmé sur l'arborescence, les configurations et plusieurs contrôles AST/contrats ; cartographie complète et comparaison des tâches encore à compléter | Matrice par tâche et matrice des règles : outil responsable, invariant, contrôle existant, lacune, preuve et critère d'adoption |
 | B | Reconstituer l'historique du modèle objet, de `ComponentProxy`, du loader et de la composition Scheduler/Launcher | En attente de clôture A2 | Évolution documentée par commits et différences vérifiables |
 | C | Réconcilier les règles historiques, les décisions récentes et les diagrammes | À faire | Matrice des règles applicables, obsolètes ou contradictoires |
 | D | Inventorier dans le code les hooks, propriétés, descripteurs, métaclasses, accès dynamiques, fabriques et instanciations, selon les orientations validées sur les attributs avancés | À faire — périmètre précisé | Inventaire par fichier/classe avec preuves |
@@ -433,12 +433,14 @@ Aucune correction de code n'a été effectuée dans cette première étape.
 
 ## 8. Prochaine étape
 
-Poursuivre A2 en examinant les tâches réelles et les mécanismes déjà présents
-dans le dépôt : compléter la comparaison des alternatives, cartographier les
-règles AST/contrats, préciser la stratégie Ruff/Pyright et auditer le modèle
-objet natif (accès aux attributs/propriétés, descripteurs, hooks, proxys,
-délégation, `__slots__` et `__init_subclass__`), conformément aux orientations
-validées le 2026-12-06. Pour chaque tâche, conclure : conserver, déléguer, remplacer ou
+Poursuivre A2 en terminant la cartographie des tests de règles et des contrats,
+en vérifiant les références de fichiers obsolètes détectées, puis en comparant
+les tâches délégables et les outils retenus à l'ensemble des usages du dépôt.
+Les premières preuves confirment l'absence de configuration Ruff/Pyright et de
+CI, quatre contrôles AST transversaux, ainsi que des tests spécialisés dont
+certains verrouillent encore des formulations historiques. L'inventaire des
+mécanismes d'accès aux attributs doit être étendu au-delà des surfaces runtime
+déjà examinées. Pour chaque tâche, conclure : conserver, déléguer, remplacer ou
 écarter, avec preuves et limites. Aucune modification du code ni dépendance
 nouvelle avant clôture de l'audit et validation du plan global. Après validation
 de la matrice A2, reprendre B.
@@ -618,3 +620,96 @@ celle du Scheduler.
 - HEAD vérifié avant cette actualisation :
   `4f03ec958ad7da78989692e0585b5938d55f6ede`.
 - Aucun code Python, test, configuration ou dépendance n'a été modifié.
+
+
+### 2026-12-06 — Deuxième relevé A2 : outillage, tests et surfaces d'accès
+
+État distant revérifié avant ce relevé : branche `docs/unification-027x`,
+HEAD `d4873787d0c6f32ad4fb8103a5608cc8c216b3fc`.
+Référence normative relue : `doc/history/code-rules/code_rule.md`,
+963 lignes, blob `a781937f715ac0f84e8e8f0380624c095998f0a1`.
+
+#### Inventaire du dépôt et contrôles
+
+- L'arbre Git contient 429 fichiers Python sous `src/`, 1 117 sous
+  `tests/`, dont 501 fichiers Python dans `tests/rules/`. Ce volume ne
+  constitue pas une mesure de couverture des invariants généraux.
+- Aucun fichier de configuration nommé `pyproject.toml`, `ruff.toml`,
+  `.ruff.toml`, `pyrightconfig.json`, `mypy.ini`, `setup.cfg` ou
+  `tox.ini` n'a été trouvé dans l'arbre examiné. Ruff et Pyright ne sont donc
+  pas configurés dans le dépôt à ce HEAD.
+- `.github/workflows/` ne contient que `README.md` : aucune CI GitHub
+  Actions de validation n'est définie par le dépôt.
+- Le contrôle transversal `tests/rules/test_code_rule_compliance.py`
+  contient quatre contrôles AST : liste blanche des imports externes,
+  dataclasses gelées dans `contracts`, imports interdits dans Scheduler et
+  isolation de l'import OpenVINO.
+- Les 501 fichiers `tests/rules` ne sont pas 501 contrôles AST génériques.
+  Plusieurs tests spécialisés vérifient des marqueurs textuels dans des
+  sources, règles ou documents d'architecture. Leur valeur de verrouillage
+  doit être distinguée d'une analyse structurelle du code et d'un test
+  comportemental.
+- La recherche de configuration n'a trouvé aucun `dependency.txt` ni
+  `requirements.txt` sous ces noms. Le manifeste déjà identifié
+  `config/requirements-qdrant-client-0271.txt` reste à confronter à la
+  convention mainteneur `dependency.txt` ; aucun fichier n'a été créé.
+
+#### Écarts et points de vigilance découverts
+
+- `tests/rules/test_e5_code_rule_alignment.py` lit
+  `doc/code-rules/code_rule.md`, mais ce chemin n'existe pas dans l'arbre
+  Git du HEAD examiné ; la référence présente est
+  `doc/history/code-rules/code_rule.md`. Si ce test est exécuté tel quel,
+  sa lecture de fichier échouera. Aucune exécution de test n'est revendiquée.
+- `tests/rules/test_scheduler_owned_runtime_component_lifecycle_0254_rule.py`
+  verrouille la chaîne historique « EventBus remains observation-only ».
+  Cette assertion doit être réconciliée avec la décision récente du mainteneur
+  sur l'EventBus canonique cellulaire ; ne pas la modifier avant la phase C.
+- Les règles 0254–0258 expriment la propriété Scheduler du cycle de vie et le
+  rôle bootstrap-only du Launcher. Des règles plus récentes 0287 r16-r60/r63
+  décrivent la composition de composants durables externes autour d'un
+  Scheduler canonique existant. Leur portée respective doit être examinée en B/C
+  avant de conclure à une contradiction ou à une dérogation.
+- Dans les surfaces runtime examinées, `ComponentProxy` encapsule le composant
+  et intercepte son cycle de vie coopératif, ses événements, son contexte et
+  les messages cellulaires ; il ne présente pas de délégation générique des
+  attributs par `__getattribute__`, `__getattr__` ou `__setattr__`.
+  Il effectue toutefois des accès ciblés par `getattr` (nom et
+  `on_cell_message`). Le contrat historique qui décrit l'interception des
+  accès doit être confronté à cette surface réelle en B/D.
+- Les propriétés natives repérées dans les fichiers examinés sont des lectures
+  simples : `Scheduler.running`, `E5ContextEngineIntakeResult.feature_count`,
+  `changed`, `ready` et `ContextEngine.current_inference_context`.
+  Aucun setter n'est visible sur ces propriétés.
+- `ContextEngine` utilise des helpers dynamiques fondés sur `object`,
+  `hasattr`, `getattr` et des essais de signatures successifs. Ces usages
+  constituent une surface prioritaire pour l'audit Pyright et l'analyse de
+  contrôle/délégation ; ils ne prouvent pas à eux seuls qu'un hook générique
+  soit requis.
+- `freeze_mapping()` transforme récursivement les mappings mais laisse les
+  objets mutables contenus dans les séquences sans gel. La portée de
+  l'immuabilité profonde reste donc à examiner avec les contrats et les usages.
+
+#### Conséquence pour la stratégie de contrôle
+
+- Ruff doit rester responsable des diagnostics de style, formatage et erreurs
+  usuelles qu'il sait déjà détecter ; il ne doit pas être remplacé par des tests
+  AST maison.
+- Pyright strict doit porter les contrats de types, les unions, les retours,
+  les Protocols, les Optional et les usages de `Any`/ `object`. Les
+  surfaces dynamiques observées doivent être typées ou justifiées, pas
+  simplement masquées par des exclusions.
+- Les tests AST/contrats doivent rester réservés aux invariants MissiPy
+  intraduisibles en diagnostics Ruff/Pyright : frontières d'import,
+  responsabilité Scheduler, interdiction de certains mécanismes, formes de
+  contrats et règles de cycle de vie. Ils doivent avoir des cas positifs et
+  négatifs.
+- Les tests spécialisés existants doivent être classés selon ce qu'ils
+  prouvent réellement : présence documentaire, structure source, ou
+  comportement. Un test de présence textuelle ne remplace pas un test de
+  comportement.
+- Les résultats ci-dessus sont un deuxième relevé, pas la clôture A2 :
+  l'inventaire complet des 501 tests, la comparaison des tâches délégables,
+  l'audit exhaustif des usages objet et la matrice finale restent à produire.
+- Aucun code Python, test, configuration, dépendance ou workflow CI n'a été
+  modifié. Ruff, Pyright et pytest n'ont pas été exécutés dans cet audit.
