@@ -210,43 +210,128 @@ l'utilisateur.
 | Validation et structures de données | Conserver d'abord les contrats et validations actuels ; évaluer les bibliothèques seulement contre un besoin précis. | `jsonschema` ne sera utile que si un contrat externe doit être publié/consommé comme JSON Schema. `msgspec` doit être comparé aux dataclasses, aux validations explicites et aux mécanismes natifs existants sur les aspects réellement concernés : construction, validation, accès aux champs/propriétés, immuabilité, encodage/décodage et performance. Il ne sera retenu que si un avantage fonctionnel ou mesuré est établi sans affaiblir l'instrumentation ni les contrats. |
 | Cell Lens | Conserver l'étude de l'implémentation actuelle ; pas de remplacement décidé. | Une comparaison ciblée VTK/PyVista peut être envisagée uniquement si elle répond à un problème concret de rendu ou d'interaction que VisPy ne résout pas. Aucune migration préventive. |
 
-### Jusqu'où Ruff et Pyright doivent faire respecter le modèle
+### Stratégie de contrôle du modèle de développement
 
-Ruff et Pyright sont des contrôles généraux de qualité Python. Ils ne remplacent
-pas les règles architecturales propres au projet. La conformité doit être
-obtenue par trois niveaux complémentaires, sans créer un framework parallèle :
+Les contrôles doivent transformer les règles de programmation en contraintes
+vérifiables, en réutilisant les outils Python et les tests déjà présents. Aucun
+framework parallèle de règles ne doit être introduit.
 
-1. **Ruff** : formatage uniforme, imports, erreurs Python courantes, règles de
-   qualité et conventions sélectionnées. Les règles doivent rester cohérentes
-   avec le style documenté ; éviter les exclusions globales qui masqueraient
-   des problèmes.
-2. **Pyright en mode strict** : annotations explicites, types de paramètres et
-   retours, contrôle des valeurs optionnelles, inférence et génériques,
-   détection des types inconnus et limitation des `Any`. Toute exception doit
-   être locale, motivée et aussi étroite que possible.
-3. **Tests de règles du dépôt** : conserver et étendre les tests AST/contrats
-   existants, notamment `tests/rules/test_code_rule_compliance.py`, pour
-   exprimer les invariants que Ruff/Pyright ne comprennent pas.
+Le dispositif cible comporte quatre couches complémentaires :
 
-Les règles MissiPy à rendre exécutables comprennent notamment :
+1. **Ruff — qualité syntaxique et conventions** : formatage, lint, imports,
+   erreurs Python usuelles et simplifications sûres. La configuration doit
+   cibler Python 3.14, activer explicitement les familles de règles retenues et
+   éviter les exclusions globales. Le formatage doit être vérifiable en mode
+   contrôle, sans réécriture silencieuse dans une validation.
+2. **Pyright — contrat statique des types** : mode strict, annotations
+   explicites, retours déterminés, contrôle des Optional, génériques,
+   protocoles, types inconnus et usage de Any. Les exceptions doivent être
+   locales, motivées et bornées. Le périmètre et les éventuels écarts existants
+   doivent être établis par une première mesure ; le dépôt ne doit pas être
+   déclaré « strict conforme » avant une exécution réelle.
+3. **Tests AST et contrats — doctrine MissiPy** : conserver les tests
+   architecturaux ciblés et compléter les contrôles génériques existants. Ils
+   vérifient les invariants que Ruff et Pyright ne peuvent pas déduire :
+   dépendances autorisées, frontières d'import, hooks, propriété du Scheduler,
+   communication cellulaire, contrats immuables, effets de bord et structure
+   des commandes/politiques/résultats.
+4. **Tests d'exécution — comportement effectif** : tests unitaires,
+   intégration, déterminisme/rejeu et chemin vivant lorsqu'une capacité est
+   déclarée intégrée. Les tests statiques ne remplacent jamais ces preuves.
 
-- frontières d'import entre noyau, contrats, runtime, composants et adaptateurs ;
-- Scheduler sans dépendance directe vers les domaines ou backends interdits ;
-- contrats de données immuables lorsque la règle l'exige ;
-- dépendances externes autorisées uniquement aux frontières déclarées ;
-- hooks Python limités à l'instrumentation et aux mécanismes explicitement prévus ;
-- usage ciblé et cohérent des accesseurs/mutateurs, propriétés, descripteurs,
-  proxys et hooks d'accès, conformément aux responsabilités décrites dans
-  `code_rule.md` ;
-- absence d'accès direct entre composants lorsque le contrat impose un passage
-  par le mécanisme cellulaire/événementiel ;
-- effets de bord confinés aux adaptateurs et frontières prévues ;
-- séparation Command / Policy / use-case / Result lorsque cette structure est
-  prescrite par la règle concernée.
+#### État réel constaté au HEAD 5d92606
+
+- Aucun fichier de configuration Ruff, Pyright ou mypy n'a été trouvé à la
+  racine (pyproject.toml, ruff.toml, pyrightconfig.json absents).
+- Le dépôt ne contient pas de workflow GitHub Actions dans
+  .github/workflows/ : seul un README y est présent. Il n'existe donc pas
+  encore de preuve d'exécution automatique de ces contrôles en CI.
+- pytest.ini configure uniquement la découverte des tests et pythonpath = src.
+- tests/rules/ contient 501 fichiers de règles au HEAD observé. Ce nombre
+  désigne les fichiers de tests de règles, pas 501 contrôles AST génériques :
+  une grande partie est liée à des phases, rapports, frontières et contrats
+  particuliers.
+- tests/rules/test_code_rule_compliance.py est actuellement le contrôle AST
+  transversal identifié. Il vérifie quatre invariants : imports externes
+  autorisés, dataclasses de contrats gelées, imports interdits du Scheduler et
+  isolement de l'import OpenVINO. Il ne vérifie pas encore de façon générale
+  les hooks Python, propriétés/descripteurs, appels directs entre composants,
+  immuabilité profonde, délégation ou cycle de vie.
+- Les tests de règles spécialisés apportent déjà des contrôles ciblés sur
+  ControlProxy/Scheduler/Handler, les frontières de composants et les
+  engagements de phase. Ils doivent être classés par invariant avant d'ajouter
+  de nouveaux tests afin d'éviter les doublons.
+- dependency.txt n'est pas présent dans l'arbre versionné examiné ; le seul
+  manifeste de dépendances repéré est
+  config/requirements-qdrant-client-0271.txt. Conserver la décision d'utiliser
+  dependency.txt, mais résoudre son emplacement réel avant d'intégrer
+  Ruff/Pyright à ce mécanisme.
+
+#### Périmètre de configuration proposé
+
+- **Ruff** : utiliser Ruff à la fois pour check et format --check.
+  Activer au minimum les contrôles d'erreurs Python, imports et conventions de
+  modernisation sûres ; sélectionner les règles de complexité/simplification
+  après confrontation à code_rule.md. Les règles de style qui ne sont pas
+  prescrites par le projet ne doivent pas devenir des contraintes arbitraires.
+  Pas de double formateur ni de second trieur d'import.
+- **Pyright** : viser typeCheckingMode = strict et Python 3.14. Auditer src,
+  tests et tools séparément pour connaître les écarts et les stubs manquants.
+  Le code nouveau ou modifié doit respecter le strict dès son introduction ;
+  la mise en conformité de l'existant peut être progressive, par périmètre
+  documenté, sans désactiver globalement les diagnostics.
+- **Portée des contrôles** : les mêmes règles doivent s'appliquer au code de
+  production et aux outils de développement lorsqu'ils sont concernés par
+  code_rule.md. Les scripts historiques ou générés ne doivent pas recevoir
+  d'exemption générale ; chaque exclusion doit être motivée par un fichier ou
+  un motif précis.
+- **Exécution** : une fois dependency.txt localisé et les outils retenus
+  intégrés, prévoir un point d'entrée de vérification unique et reproductible
+  qui lance Ruff, Pyright, les tests de règles et les tests pertinents. Le
+  point d'entrée ne doit pas devenir un nouvel orchestrateur runtime. La CI
+  pourra reprendre exactement les mêmes contrôles après décision sur le
+  workflow ; aucun workflow n'est ajouté dans A2.
+
+#### Invariants MissiPy à rendre vérifiables
+
+Les contrôles AST/contrats existants doivent être cartographiés puis complétés,
+seulement là où une règle stabilisée n'est pas déjà couverte :
+
+- frontières d'import entre contrats, noyau, runtime, composants, spécialistes
+  et adaptateurs ; liste blanche des dépendances externes aux seules membranes
+  déclarées ;
+- Scheduler comme autorité unique d'orchestration et de cycle de vie runtime,
+  sans dépendance métier/backend ni chemin de contournement ;
+- distinction entre déclaration, construction/instanciation, enregistrement,
+  attachement au Scheduler et activation d'un composant ;
+- interactions entre composants via les cellules/événements et les chemins
+  canoniques établis, sans appel direct interdit ;
+- hooks Python utilisés comme instrumentation, contrôle ou mécanisme
+  d'infrastructure uniquement, jamais comme lieu de logique métier ;
+- usage raisonné des accesseurs/mutateurs, propriétés, descripteurs, proxys et
+  mécanismes de délégation, selon le rôle défini par les règles ;
+- contrats de données immuables là où cela est requis, avec vérification des
+  conteneurs imbriqués lorsque la garantie attendue est profonde ;
+- Command, Policy, use-case, Handler et Result séparés lorsque la règle
+  applicable le prescrit ; validation des données à la frontière concernée ;
+- effets de bord et dépendances système confinés aux adaptateurs déclarés ;
+- bornes de ressources explicites pour les commandes d'exploration ;
+- chemin vivant avec backend réel pour toute capacité déclarée intégrée.
+
+Les tests AST doivent analyser la structure Python (decorators, fonctions,
+appels, imports, classes et assignments), pas simplement chercher des chaînes
+dans le texte source lorsque l'invariant peut être exprimé structurellement.
+Ils doivent également comporter des fixtures positives et négatives afin de
+prouver qu'ils acceptent les formes autorisées et rejettent les violations.
+Ils ne doivent pas devenir une analyse statique maison concurrente de Ruff ou
+Pyright.
 
 Ne pas demander à Ruff ou Pyright de décider de la propriété du cycle de vie,
-de l'autorité du Scheduler ou de la sémantique de l'EventBus : ces règles
-nécessitent des contrôles architecturaux spécifiques et des tests de contrat.
+de l'autorité du Scheduler ou de la sémantique cellulaire/EventBus : ces règles
+requièrent des tests architecturaux et des tests de contrat. La doctrine
+cellulaire actuelle du mainteneur prévaut sur les formulations historiques
+« EventBus observation-only » lorsqu'elles sont en contradiction ; cette
+réconciliation documentaire sera explicitée dans l'étape C.
 
 ### Critères d'adoption de bibliothèques supplémentaires
 
@@ -266,7 +351,7 @@ entière lorsqu'ils répondent déjà au besoin.
 | Étape | Travail | État | Critère de sortie |
 |---|---|---|---|
 | A | Établir le HEAD, les références normatives et les premières surfaces du runtime | Terminé pour le premier périmètre | Sources et commit de base identifiés |
-| A2 | Identifier les tâches délégables à des bibliothèques ou applications existantes, en comparant aussi les mécanismes natifs Python et le modèle objet | Arbitrages initiaux effectués ; matrice détaillée et audit Ruff/Pyright/tests AST à compléter | Matrice par tâche : solution actuelle, alternative, bénéfice, coût, risques, décision et critères d'adoption |
+| A2 | Identifier les tâches délégables et établir le dispositif de contrôle aligné sur le modèle MissiPy | Arbitrages et premier audit des outils/tests effectués ; inventaire détaillé des écarts et comparaison de tâches restantes à compléter | Matrice par tâche et matrice des règles : outil responsable, invariant, contrôle existant, lacune, preuve et critère d'adoption |
 | B | Reconstituer l'historique du modèle objet, de `ComponentProxy`, du loader et de la composition Scheduler/Launcher | En attente de clôture A2 | Évolution documentée par commits et différences vérifiables |
 | C | Réconcilier les règles historiques, les décisions récentes et les diagrammes | À faire | Matrice des règles applicables, obsolètes ou contradictoires |
 | D | Inventorier dans le code les hooks, propriétés, descripteurs, métaclasses, accès dynamiques, fabriques et instanciations | À faire | Inventaire par fichier/classe avec preuves |
@@ -371,3 +456,39 @@ le plan ordonné aient été validés.
   anticipation. Chaque proposition doit être reliée à une tâche et à un besoin
   observés dans le dépôt.
 - Aucune correction du code Python ni dépendance n'a été effectuée.
+
+
+### 2026-12-06 — Audit A2 des contrôles au HEAD 5d92606
+
+- HEAD distant vérifié sur docs/unification-027x :
+  5d92606bb8f7810bb11aca1b86a949e7bc9410b4.
+- Le contrat avait évolué depuis le précédent passage ; la présente analyse est
+  donc recalée sur ce HEAD et non sur l'ancien SHA mémorisé.
+- Inventaire de tests/rules/ : 501 fichiers. Ce volume est un patrimoine de
+  tests spécialisés de phase et d'architecture ; il ne signifie pas que les
+  règles de programmation transversales sont toutes couvertes.
+- Le test AST transversal test_code_rule_compliance.py contient actuellement
+  quatre contrôles : liste blanche d'import externe, dataclasses gelées dans
+  contracts, imports interdits dans Scheduler et isolation d'OpenVINO.
+- Ruff, Pyright et mypy ne sont pas configurés dans les fichiers de
+  configuration racine examinés. Aucun workflow CI n'est présent sous
+  .github/workflows/ (README seul). pytest.ini configure uniquement pytest.
+- dependency.txt est absent de l'arbre Git distant ; le manifeste observé est
+  config/requirements-qdrant-client-0271.txt. La convention demandée reste
+  retenue, mais son emplacement doit être clarifié avant intégration des outils.
+- La stratégie de contrôle est précisée en quatre couches : Ruff, Pyright
+  strict, tests AST/contrats et tests d'exécution/chemins vivants.
+- La couverture AST doit être étendue à partir des invariants déjà définis,
+  notamment frontières d'import, hooks, propriétés/descripteurs/proxys,
+  communications inter-composants, immuabilité profonde, cycle de vie et
+  Scheduler autorité unique. Aucun contrôle redondant ne doit être ajouté
+  avant cartographie des tests existants.
+- Les décisions récentes du mainteneur sur le Scheduler unique, les cellules
+  d'état/publications sur l'EventBus canonique et le rôle de KernelTelemetry
+  comme composant doivent être intégrées aux contrôles. Les formulations
+  historiques observation-only seront réconciliées à l'étape C, sans
+  modification silencieuse de la référence normative.
+- Aucun code Python, configuration d'outil, dépendance ou workflow CI n'a été
+  modifié. Cette mise à jour ne constitue pas une affirmation que Ruff ou
+  Pyright ont été exécutés.
+
