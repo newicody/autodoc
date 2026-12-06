@@ -406,7 +406,7 @@ sera faite après confrontation détaillée à ses règles et aux usages observ�
 | Étape | Travail | État | Critère de sortie |
 |---|---|---|---|
 | A | Établir le HEAD, les références normatives et les premières surfaces du runtime | Terminé pour le premier périmètre | Sources et commit de base identifiés |
-| A2 | Identifier les tâches délégables et établir le dispositif de contrôle aligné sur le modèle MissiPy | Arbitrages validés ; deuxième relevé confirmé sur l'arborescence, les configurations et plusieurs contrôles AST/contrats ; cartographie complète et comparaison des tâches encore à compléter | Matrice par tâche et matrice des règles : outil responsable, invariant, contrôle existant, lacune, preuve et critère d'adoption |
+| A2 | Identifier les tâches délégables et établir le dispositif de contrôle aligné sur le modèle MissiPy | Arbitrages validés ; corpus 0287 et règles sans phase examinés ; premier inventaire AST confirmé sur deux fichiers (5 tests), mais recensement global encore incomplet ; références documentaires et divergences à poursuivre | Matrice par tâche et matrice des règles : outil responsable, invariant, contrôle existant, lacune, preuve et critère d'adoption |
 | B | Reconstituer l'historique du modèle objet, de `ComponentProxy`, du loader et de la composition Scheduler/Launcher | En attente de clôture A2 | Évolution documentée par commits et différences vérifiables |
 | C | Réconcilier les règles historiques, les décisions récentes et les diagrammes | À faire | Matrice des règles applicables, obsolètes ou contradictoires |
 | D | Inventorier dans le code les hooks, propriétés, descripteurs, métaclasses, accès dynamiques, fabriques et instanciations, selon les orientations validées sur les attributs avancés | À faire — périmètre précisé | Inventaire par fichier/classe avec preuves |
@@ -433,22 +433,22 @@ Aucune correction de code n'a été effectuée dans cette première étape.
 
 ## 8. Prochaine étape
 
-Poursuivre A2 en terminant la cartographie des mécanismes objet dans les
-familles restantes et en classant les contrôles par preuve réelle. Distinguer
-les deux chemins d'assemblage actuellement présents : Launcher construit le
-Scheduler, charge les composants, crée les ComponentProxy, les enregistre et
-les démarre ; la composition OpenRC r16-r57 reçoit au contraire un Scheduler
-et un runtime injectés, démarre le runtime puis le Scheduler existant et les
-arrête coopérativement. Rapprocher ces chemins des règles 0254–0258 et de la
-composition durable 0287 avant de décider s'il s'agit de périmètres différents
-ou d'une incohérence. Examiner le registre attaché par setattr au Scheduler,
-les fabriques dynamiques et les frontières object/Any. Cartographier les tests
-qui utilisent des doubles et les preuves de chemin réel : les tests actuels
-r16-r57 utilisent un Scheduler et un runtime factices, tandis que le smoke
-0274 déclare explicitement live_path_uses_real_backend=false. A2 reste ouverte
-jusqu'à la matrice finale des règles, contrôles et tâches délégables. Aucune
-modification du code ni dépendance nouvelle avant clôture de l'audit et
-validation du plan global.
+Poursuivre A2 en complétant le recensement des contrôles structurels au-delà
+des fichiers déjà confirmés, puis relever systématiquement les références
+documentaires mortes et les formulations EventBus/Scheduler héritées. Le
+premier inventaire AST confirme quatre contrôles transversaux dans
+`test_code_rule_compliance.py` et un contrôle ciblé dans
+`test_route_proxy_runtime_minimal_0130_rule.py`. Les règles d'import/lazy-load
+échantillonnées (Python 3.14, Qdrant 0283, frontières EventBus 0106,
+spécialiste 0110, route 0112 et dépôt Projects 0284) reposent sur lecture de
+texte et assertions de marqueurs, pas sur AST. La recherche de code GitHub n'a
+pas fourni de résultats exploitables ; ce constat ne prouve pas l'absence
+d'autres analyses AST dans les 501 fichiers. Ensuite, poursuivre la matrice
+des tests compagnons et des chemins vivants, localiser la divergence
+`dependency.txt`, puis achever l'inventaire des mécanismes objet et des tâches
+délégables. A2 reste ouverte jusqu'à la cartographie complète et la
+réconciliation des divergences avant C. Aucune modification du code ni
+dépendance nouvelle avant clôture de l'audit et validation du plan global.
 
 Ne pas commencer les corrections ni ajouter de dépendance avant que l'audit et
 le plan ordonné aient été validés.
@@ -1113,3 +1113,15 @@ restantes avant de conclure à une couverture exhaustive.
 - Bilan : le groupe sans phase est hétérogène et majoritairement constitué de contrats textuels spécialisés, mais ses compagnons exacts apportent souvent des preuves comportementales utiles. La présence d'un compagnon ne suffit pas à en faire une preuve de chemin vivant ; les échantillons examinés utilisent principalement fichiers temporaires, faux adaptateurs, SQLite ou sous-systèmes en processus. Aucun test de cette famille n'a été exécuté pendant l'audit.
 - Aucun code Python, test, configuration, dépendance ou workflow n'a été modifié. Ruff, Pyright et pytest n'ont pas été exécutés.
 - A2 reste ouverte. Prochaine étape : compléter l'inventaire des contrôles AST dans l'ensemble du corpus, poursuivre le relevé des chemins documentaires obsolètes et confronter les tests historiques EventBus/Scheduler aux contrats actuels ; la réconciliation C ne commencera qu'une fois cette cartographie terminée.
+
+
+### 2026-12-07 — A2 : premier inventaire AST et contrôle structurel ciblé
+
+- HEAD vérifié avant le relevé : `36a8906e78fde2c41684d05f531bafc7e89ae1bb` sur `docs/unification-027x`. L'arbre Git récursif est complet (`truncated=false`) et contient toujours 501 fichiers Python dans `tests/rules/`. Le contrat avant mise à jour est le blob `2b3bd0aeb10358f2c0f31605bf9c56f831d684d5` ; la référence normative relue est `doc/history/code-rules/code_rule.md`, blob `a781937f715ac0f84e8e8f0380624c095998f0a1`.
+- Contrôle transversal confirmé dans `tests/rules/test_code_rule_compliance.py` : quatre fonctions de test utilisent `ast.parse` et `ast.walk` pour contrôler (1) les imports externes autorisés, (2) le caractère gelé des dataclasses de `contracts`, (3) les imports interdits dans Scheduler et (4) l'isolation d'OpenVINO. Le contrôle parcourt les sources sous `src/`, mais ne contrôle pas les hooks d'accès, les contrats d'instanciation ou la propriété du cycle de vie.
+- Contrôle ciblé confirmé dans `tests/rules/test_route_proxy_runtime_minimal_0130_rule.py` : un test analyse avec `ast.parse`/`ast.walk` les imports du module `route_proxy_runtime_minimal.py` et refuse une liste d'importations. Les autres tests de ce fichier vérifient des marqueurs textuels et le manifeste. Le contrôle est donc mixte, mais une seule fonction de test y apporte une inspection AST.
+- Le bilan directement confirmé est de cinq fonctions de test AST réparties dans deux fichiers de règles. Ce nombre est un minimum vérifié, pas un décompte exhaustif du corpus. L'arborescence ne fait apparaître que ces deux noms explicitement AST/structurels ; plusieurs fichiers dont le nom évoque les imports ou les frontières ont été lus et utilisent en réalité des recherches de chaînes, des positions de texte et des marqueurs documentaires. Échantillon vérifié : règles Python 3.14 dynamic import, imports paresseux Qdrant 0283, frontière EventBus 0106, frontière spécialiste 0110, route bridge 0112 et dépôt Projects 0284 ; aucune n'utilise AST.
+- La recherche de code GitHub par `ast.parse`, `ast.walk`, `NodeVisitor` et `import ast` a retourné zéro résultat avec un index signalé incomplet. Elle ne permet donc pas de conclure à l'absence d'autres usages AST dans le corpus. Un balayage intégral exigerait la lecture du contenu des 501 fichiers ou un index de code fiable ; le relevé actuel doit rester qualifié de premier inventaire structurel, et non de recensement global terminé.
+- Distinction à conserver pour la suite : (a) AST réel, qui inspecte des nœuds syntaxiques ; (b) inspection lexicale/textuelle, qui lit les sources mais cherche des fragments/positions ; (c) comportement pytest, qui importe et exécute du code ; (d) preuve d'intégration ou de chemin vivant. Une assertion textuelle sur `import` ou un rapport ne devient pas un contrôle AST.
+- Aucun test n'a été exécuté pendant ce relevé. Ruff, Pyright et pytest n'ont pas été exécutés. Aucun code Python, test, configuration, dépendance ou workflow n'a été modifié. Pas de workflow CI à ajouter dans `autodoc`, conformément à la politique déjà établie.
+- `code_rule_review: done`; `code_rule_update_required: false` : le relevé ne propose aucune technique de programmation nouvelle et ne justifie pas une modification de la référence normative. A2 reste ouverte. Prochaine étape : poursuivre le balayage structurel avec une méthode de contenu fiable, inventorier les chemins documentaires obsolètes au-delà du cas E5, puis réconcilier la portée des formulations EventBus/Scheduler avant C.
