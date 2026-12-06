@@ -182,12 +182,54 @@ reprojeté explicitement ; les étapes précédentes ne sont pas effacées.
 Ces constats sont provisoires et ne constituent pas encore un verdict complet
 sur la conformité de l'ensemble du dépôt.
 
+## 5.4 Pré-inventaire des tâches potentiellement délégables (A2)
+
+Cette analyse précède la reconstruction historique de l'étape B. Elle recherche
+les responsabilités techniques qui pourraient être confiées à des bibliothèques
+ou applications éprouvées, afin de réduire le code spécifique à maintenir.
+Les pistes ci-dessous sont des candidats d'étude, pas des décisions de dépendance
+ni des autorisations de modification.
+
+| Surface observée | Opportunité | Candidat à comparer | Appréciation initiale et garde-fou |
+|---|---|---|---|
+| Gestion des dépendances et environnements | Le dépôt ne possède pas de manifeste Python global ni de verrou complet ; `doc/DEPENDENCIES.md` le signale explicitement. | **uv** pour environnements, résolution et verrouillage ; éventuellement extras par unité. | Priorité élevée. Gain de reproductibilité et de temps d'installation. Ne pas fusionner les dépendances des profils optionnels dans le runtime minimal. |
+| Typage et style | La configuration visible ne montre que `pytest.ini`; aucun manifeste de vérification statique global n'a été identifié. | **Ruff** pour lint/format ; **Pyright** ou **mypy** pour le typage. | Priorité élevée. Automatiser les règles de style et de typage plutôt que maintenir des contrôles artisanaux. Choisir un seul vérificateur de types après mesure de couverture et compatibilité Python 3.14. |
+| Validation des artefacts JSON et contrats externes | Plusieurs modules construisent, décodent et valident manuellement des structures JSON GitHub/artifacts. | **jsonschema** pour les formats JSON versionnés ; **msgspec** ou **Pydantic** à comparer pour décodage/validation aux frontières. | Candidat sérieux, limité aux entrées/sorties externes. Conserver les contrats internes immuables et typés ; ne pas remplacer les dataclasses métier par des modèles lourds sans bénéfice mesuré. |
+| Accès GitHub REST/GraphQL | Le watcher Git utilise `gh api`, subprocess, décodage JSON et validation locale ; d'autres modules couvrent Projects v2 et Actions. | Conserver **GitHub CLI (`gh`)** comme option simple ; comparer un client typé tel que **githubkit** pour les surfaces REST/GraphQL répétitives. | Priorité moyenne. Ne pas multiplier les clients. Préserver l'authentification de l'utilisateur du service, les permissions minimales, les contrôles de mutation et les contrats de reprise. |
+| Détection des nouveaux artefacts GitHub | `GitExchangeArtifactWatcher` interroge périodiquement l'arbre Git et filtre les artefacts en attente. | Déclenchement par **GitHub Actions** ou webhook GitHub ; éventuellement watcher local de fichiers si la source est locale. | Potentiel gain de latence et suppression du polling. Dépend de la possibilité d'un déclenchement fiable, authentifié, rejouable et sans perte ; ne pas introduire un second orchestrateur. |
+| Cell Lens et visualisation 3D | Le dépôt contient une projection/layout spécifique et une visualisation VisPy bas niveau. | Évaluer **VTK/PyVista** pour scènes 3D et interaction ; **Gephi** ou **Cytoscape** pour exploration de graphes hors-ligne. | Étude comparative, pas remplacement décidé. Mesurer fluidité, coût de migration, compatibilité PyQt6/Mesa Intel et capacité à conserver l'interface et les interactions demandées. Graphviz reste adapté aux graphes documentaires statiques, pas au runtime 3D. |
+| Télémétrie et traces | KernelTelemetry et les cellules portent une sémantique MissiPy propre. | **OpenTelemetry** pour exporter métriques/traces vers des outils standard ; backend Prometheus/Grafana selon besoin. | Délégation possible de l'export et de la visualisation, jamais de la sémantique cellulaire ni de l'autorité du Scheduler. |
+| Sérialisation et journaux JSONL | Les writers de snapshots/replay sérialisent et écrivent des fichiers JSONL de façon spécifique. | **msgspec** ou **orjson** pour accélérer encodage/décodage ; benchmark sur les vrais volumes. | Opportunité conditionnelle. Garder les schémas, l'ordre, la provenance, la politique d'erreur et la compatibilité des journaux ; ne pas optimiser sans profilage. |
+
+### Responsabilités à conserver dans MissiPy
+
+Les composants suivants ne doivent pas être remplacés par un framework
+d'orchestration générique : Scheduler et admission des tâches, queue de priorité
+déterministe, EventBus cellulaire, contrats Event/CellState/DataHandle,
+politiques de sécurité, cycle de vie des composants, et règles de propriété du
+cycle de vie. Ils constituent le modèle architectural du projet, pas du code
+utilitaire interchangeable.
+
+PostgreSQL, Qdrant et OpenVINO sont déjà des systèmes spécialisés intégrés aux
+frontières prévues : l'étude doit porter sur la qualité de leurs adaptateurs et
+sur la réutilisation des clients existants, pas sur leur remplacement.
+
+### Conditions avant toute adoption
+
+Pour chaque candidat, l'audit détaillé devra documenter : code actuel concerné,
+volume de code supprimable, maturité et maintenance du projet externe,
+compatibilité Python 3.14/Linux, dépendances transitives, performances mesurées,
+effort de migration, réversibilité, comportement hors-ligne, sécurité et
+compatibilité avec les règles MissiPy. Aucun ajout de dépendance n'est décidé
+dans A2.
+
 ## 6. Plan d'analyse et progression
 
 | Étape | Travail | État | Critère de sortie |
 |---|---|---|---|
 | A | Établir le HEAD, les références normatives et les premières surfaces du runtime | Terminé pour le premier périmètre | Sources et commit de base identifiés |
-| B | Reconstituer l'historique du modèle objet, de `ComponentProxy`, du loader et de la composition Scheduler/Launcher | En cours | Évolution documentée par commits et différences vérifiables |
+| A2 | Identifier les tâches délégables à des bibliothèques ou applications existantes | Pré-inventaire effectué ; comparaison détaillée à compléter | Matrice coût/bénéfice/risque et décisions de conservation ou délégation |
+| B | Reconstituer l'historique du modèle objet, de `ComponentProxy`, du loader et de la composition Scheduler/Launcher | En attente de clôture A2 | Évolution documentée par commits et différences vérifiables |
 | C | Réconcilier les règles historiques, les décisions récentes et les diagrammes | À faire | Matrice des règles applicables, obsolètes ou contradictoires |
 | D | Inventorier dans le code les hooks, propriétés, descripteurs, métaclasses, accès dynamiques, fabriques et instanciations | À faire | Inventaire par fichier/classe avec preuves |
 | E | Auditer le typage, le style, l'immuabilité, les contrats et les tests de règles | À faire | Matrice de conformité et lacunes de validation |
@@ -213,9 +255,26 @@ Aucune correction de code n'a été effectuée dans cette première étape.
 
 ## 8. Prochaine étape
 
-Poursuivre l'étape B : reconstruire l'évolution historique de `ComponentProxy`,
-du chargement et de l'instanciation des composants, puis confronter chaque
-changement aux règles et décisions applicables.
+Poursuivre A2 en quantifiant les candidats du pré-inventaire à partir des imports,
+des scripts et des chemins réellement utilisés. Conclure pour chacun : conserver,
+déléguer, remplacer ou écarter. Après validation de cette matrice, reprendre B.
 
-Ne pas commencer les corrections avant que les étapes B à F aient produit une
-matrice de conformité et que le plan de remise en conformité ait été validé.
+Ne pas commencer les corrections ni ajouter de dépendance avant que l'audit et
+le plan ordonné aient été validés.
+
+### 2026-12-06 — Pré-inventaire A2 des délégations possibles
+
+- HEAD distant revérifié : `446e8e91caaadb77e2561f6a4fdf8d71e6ce46bb`.
+- `doc/DEPENDENCIES.md` confirme l'absence de manifeste Python global verrouillé.
+- Surfaces examinées : Scheduler/queue/EventBus, ComponentProxy/loader,
+  GitExchangeArtifactWatcher, journal JSONL, adaptateurs GitHub, OpenVINO,
+  Qdrant, télémétrie et layout Cell Lens.
+- Pistes prioritaires : gestion reproductible des dépendances (`uv`),
+  lint/format et typage statique (Ruff + un seul de Pyright/mypy), validation
+  des frontières JSON (jsonschema/msgspec/Pydantic à comparer).
+- Pistes à évaluer sans décision : client GitHub typé ou maintien de `gh`,
+  déclenchement GitHub Actions/webhook à la place du polling, VTK/PyVista pour
+  la visualisation 3D, OpenTelemetry pour l'export, accélération JSONL.
+- Scheduler, queue déterministe, EventBus cellulaire et contrats MissiPy sont
+  explicitement hors périmètre de remplacement.
+- Aucun code Python et aucune dépendance n'ont été modifiés.
