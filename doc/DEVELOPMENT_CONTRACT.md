@@ -435,18 +435,20 @@ Aucune correction de code n'a été effectuée dans cette première étape.
 
 Poursuivre A2 par une cartographie ciblée des familles de tests et des
 mécanismes objet, en élargissant l'examen des sources au-delà du premier
-échantillon runtime. Intégrer explicitement le contrat avancé des handlers
-(SchedulerHandlerMeta, HandlerDescriptor, politiques d'exécution et sink
-informatif) comme usage réel à évaluer, puis distinguer ses contrôles
-comportementaux des tests textuels et AST. Vérifier les références de fichiers
-obsolètes, les règles 0254–0258 et les règles plus récentes sans trancher leur
-portée avant B/C, et poursuivre la comparaison des tâches délégables. La
-recherche de code GitHub n'ayant renvoyé aucun résultat exploitable, elle ne
-permet pas de conclure à l'absence globale de hooks ou d'accesseurs : l'inventaire
-reste ciblé et doit être complété par lots. A2 reste ouverte ; ne pas passer à B
-avant d'avoir produit la matrice de contrôle et de délégation avec preuves et
-limites. Aucune modification du code ni dépendance nouvelle avant clôture de
-l'audit et validation du plan global.
+échantillon runtime. Intégrer le contrat avancé des handlers comme usage réel,
+mais le distinguer de l'interception générique des attributs de composants.
+Confronter explicitement la prescription historique de ComponentProxy
+(interception des accès et publication) à son implémentation actuelle, puis
+classer les contrôles correspondants. Documenter les contradictions entre les
+règles 0249/0250/0254 et le contrat actuel de transport cellulaire EventBus,
+sans les arbitrer avant C. Vérifier les références documentaires obsolètes et
+poursuivre la comparaison des tâches délégables. La recherche de code GitHub
+n'ayant fourni aucun résultat exploitable, elle ne permet pas de conclure à
+l'absence globale de hooks ou d'accesseurs : l'inventaire reste ciblé et doit
+être complété par lots. A2 reste ouverte ; ne pas passer à B avant d'avoir
+produit la matrice de contrôle et de délégation avec preuves et limites.
+Aucune modification du code ni dépendance nouvelle avant clôture de l'audit
+et validation du plan global.
 
 Ne pas commencer les corrections ni ajouter de dépendance avant que l'audit et
 le plan ordonné aient été validés.
@@ -877,3 +879,50 @@ restantes avant de conclure à une couverture exhaustive.
   élargi, références documentaires et comparaison des tâches délégables
   inachevés. Aucun code Python, test, configuration, dépendance ou workflow
   n'a été modifié. Ruff, Pyright et pytest n'ont pas été exécutés.
+
+
+### 2026-12-06 — A2 : confrontation des règles d'instrumentation et du transport cellulaire
+
+- La référence historique doc/history/code-rules/code_rule.md, section
+  « Instrumentation native » (lignes 66–88), prescrit que les hooks Python
+  servent au contrôle et à l'observabilité, sans logique métier, notamment
+  pour événements, politiques, chargement paresseux, télémétrie et traçage.
+  Elle indique explicitement que chaque composant est exposé via ComponentProxy,
+  chargé d'intercepter les accès, de publier les événements et de préserver
+  l'isolation.
+- La classe actuelle src/runtime/component.py expose des méthodes start,
+  wait, stop, tick loop, dispatch d'événement, boucle de messages cellulaires,
+  arrêt de boîte de réception et context. Elle ne définit pas de délégation
+  générale par __getattribute__, __getattr__ ou __setattr__. Les accès
+  attributaires observés sont ciblés (nom du composant et handler
+  on_cell_message). La différence entre l'interception de cycle de vie déjà
+  présente et l'interception générale prescrite par la règle doit être
+  évaluée en D ; elle ne doit pas être masquée par l'existence de la métaclasse
+  SchedulerHandlerMeta, qui porte sur les classes de handlers et non sur les
+  accès aux attributs des composants.
+- La documentation actuelle doc/architecture/CELLULAR_MESSAGE_TRANSPORT.md
+  affirme que kernel.event_bus.EventBus est à la fois le transport cellulaire
+  local canonique et la surface d'observation. Elle décrit la livraison ciblée,
+  le broadcast, request/reply, les messages CELL_MESSAGE et la séparation
+  entre transport cellulaire et autorité d'orchestration Scheduler.
+- src/kernel/event_bus.py confirme cette double responsabilité dans son
+  implémentation : boîtes de réception de composants, abonnements
+  d'observation, livraison ciblée, broadcast, request/reply et transport
+  de blocs memfd associés aux messages cellulaires.
+- En contraste, tests/rules/test_prod_server_eventbus_attributes_readiness_0249_rule.py
+  et tests/rules/test_prod_server_scheduler_intention_event_emission_0250_rule.py
+  verrouillent des surfaces readiness/projection sans création ni publication
+  EventBus, et les règles 0254/0287 sélectionnées contiennent des formulations
+  « observation-only ». Le test tests/rules/test_eventbus_dataplane_boundary_0106_rule.py
+  vérifie au contraire le contrat actuel de transport cellulaire et
+  d'observation. Ces tests ne décrivent pas tous le même périmètre : certains
+  contrôlent des modules de préparation ou des projections historiques, tandis
+  que le contrat de transport actuel décrit le bus canonique. Leur portée
+  doit être rapprochée avant de qualifier chaque assertion d'obsolète.
+- Conclusion A2 limitée : le dépôt possède bien un EventBus canonique à double
+  rôle, et les assertions « observation-only » ne peuvent pas être appliquées
+  uniformément à toutes les surfaces. La décision du mainteneur sur le modèle
+  cellulaire doit être reflétée dans la matrice de réconciliation C, sans
+  supprimer la distinction entre transport de messages et observation passive.
+- Aucun code ni test n'a été modifié. La présente actualisation ne modifie que
+  le contrat de suivi ; aucune exécution Ruff, Pyright ou pytest n'est revendiquée.
