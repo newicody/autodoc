@@ -406,7 +406,7 @@ sera faite après confrontation détaillée à ses règles et aux usages observ�
 | Étape | Travail | État | Critère de sortie |
 |---|---|---|---|
 | A | Établir le HEAD, les références normatives et les premières surfaces du runtime | Terminé pour le premier périmètre | Sources et commit de base identifiés |
-| A2 | Identifier les tâches délégables et établir le dispositif de contrôle aligné sur le modèle MissiPy | Arbitrages validés ; corpus 0287 et règles sans phase examinés ; premier inventaire AST confirmé sur deux fichiers (5 tests), mais recensement global encore incomplet ; références documentaires et divergences à poursuivre | Matrice par tâche et matrice des règles : outil responsable, invariant, contrôle existant, lacune, preuve et critère d'adoption |
+| A2 | Identifier les tâches délégables et établir le dispositif de contrôle aligné sur le modèle MissiPy | Arbitrages validés ; premier inventaire AST confirmé sur deux fichiers (5 tests) ; neuf références documentaires mortes confirmées dans cinq règles ; divergences EventBus/Scheduler classées mais non réconciliées ; balayage global et matrice finale encore ouverts | Matrice par tâche et matrice des règles : outil responsable, invariant, contrôle existant, lacune, preuve et critère d'adoption |
 | B | Reconstituer l'historique du modèle objet, de `ComponentProxy`, du loader et de la composition Scheduler/Launcher | En attente de clôture A2 | Évolution documentée par commits et différences vérifiables |
 | C | Réconcilier les règles historiques, les décisions récentes et les diagrammes | À faire | Matrice des règles applicables, obsolètes ou contradictoires |
 | D | Inventorier dans le code les hooks, propriétés, descripteurs, métaclasses, accès dynamiques, fabriques et instanciations, selon les orientations validées sur les attributs avancés | À faire — périmètre précisé | Inventaire par fichier/classe avec preuves |
@@ -434,21 +434,44 @@ Aucune correction de code n'a été effectuée dans cette première étape.
 ## 8. Prochaine étape
 
 Poursuivre A2 en complétant le recensement des contrôles structurels au-delà
-des fichiers déjà confirmés, puis relever systématiquement les références
-documentaires mortes et les formulations EventBus/Scheduler héritées. Le
-premier inventaire AST confirme quatre contrôles transversaux dans
-`test_code_rule_compliance.py` et un contrôle ciblé dans
-`test_route_proxy_runtime_minimal_0130_rule.py`. Les règles d'import/lazy-load
-échantillonnées (Python 3.14, Qdrant 0283, frontières EventBus 0106,
-spécialiste 0110, route 0112 et dépôt Projects 0284) reposent sur lecture de
-texte et assertions de marqueurs, pas sur AST. La recherche de code GitHub n'a
-pas fourni de résultats exploitables ; ce constat ne prouve pas l'absence
-d'autres analyses AST dans les 501 fichiers. Ensuite, poursuivre la matrice
-des tests compagnons et des chemins vivants, localiser la divergence
-`dependency.txt`, puis achever l'inventaire des mécanismes objet et des tâches
-délégables. A2 reste ouverte jusqu'à la cartographie complète et la
-réconciliation des divergences avant C. Aucune modification du code ni
-dépendance nouvelle avant clôture de l'audit et validation du plan global.
+des fichiers déjà confirmés, puis effectuer un balayage systématique des
+références de chemins dans les règles et leurs compagnons. Neuf références
+mortes sont désormais confirmées dans cinq fichiers de règles : le chemin E5
+`doc/code-rules/code_rule.md` ; les documents d'architecture 0254 et 0257 ;
+les documents et DOT 0274 ; puis l'architecture, le DOT, le manifeste et le
+changelog 0284. Les ressources correspondantes existent sous `doc/history/`
+(architecture, docs/architecture, manifests, legacy-root ou code-rules) ; les
+références des tests n'ont pas suivi ce déplacement. Les contrôles concernés
+sont à réparer en C avec une stratégie cohérente de compatibilité historique,
+pas par correction ponctuelle pendant A2.
+
+La portée EventBus est maintenant mieux classée, sans arbitrage normatif :
+0254 et 0257 portent une assertion globale `eventbus_observation_only` jusque
+dans les modèles/validateurs exécutables ; 0274 répète l'affirmation dans sa
+règle et son document ; 0284 décrit un bridge Cell Lens passif qui observe le
+bus sans effet de contrôle, mais son marqueur `eventbus_observation_only` est
+ambigu s'il est lu comme une propriété du bus entier. Les mentions 0106,
+0110 et 0112 appartiennent à des frontières historiques ou spécialisées et
+ne doivent pas être généralisées sans vérifier leur périmètre. Le contrat
+actuel `CELLULAR_MESSAGE_TRANSPORT.md` établit que le même EventBus assure le
+transport cellulaire canonique (`CELL_MESSAGE`, livraison ciblée, broadcast,
+request/reply) et l'observation. Il faudra distinguer capacité globale du bus
+et rôle local d'un consommateur/bridge avant de modifier les assertions.
+
+Le relevé confirme aussi que les documents 0254/0257 expriment une propriété
+du cycle de vie par le Scheduler, alors que le chemin Launcher examiné
+construit le Scheduler, découvre/charge les composants, crée les proxys, les
+enregistre et les démarre. Le registre 0257 précise pourtant
+`instantiates_components=False` : il s'agit d'une projection déclarative, pas
+d'une preuve d'instanciation effective. Ce conflit de portée/ownership doit
+être rapproché des chemins OpenRC et des règles actuelles en B/C.
+
+Prochaine action : poursuivre le balayage des références mortes et le
+recensement AST avec une méthode de contenu fiable, puis consolider la matrice
+des tests compagnons, des chemins vivants, de `dependency.txt`, des mécanismes
+objet et des tâches délégables. A2 reste ouverte ; ne pas commencer C avant
+cette cartographie. Aucune modification du code ni dépendance nouvelle avant
+clôture de l'audit et validation du plan global.
 
 Ne pas commencer les corrections ni ajouter de dépendance avant que l'audit et
 le plan ordonné aient été validés.
@@ -1125,3 +1148,17 @@ restantes avant de conclure à une couverture exhaustive.
 - Distinction à conserver pour la suite : (a) AST réel, qui inspecte des nœuds syntaxiques ; (b) inspection lexicale/textuelle, qui lit les sources mais cherche des fragments/positions ; (c) comportement pytest, qui importe et exécute du code ; (d) preuve d'intégration ou de chemin vivant. Une assertion textuelle sur `import` ou un rapport ne devient pas un contrôle AST.
 - Aucun test n'a été exécuté pendant ce relevé. Ruff, Pyright et pytest n'ont pas été exécutés. Aucun code Python, test, configuration, dépendance ou workflow n'a été modifié. Pas de workflow CI à ajouter dans `autodoc`, conformément à la politique déjà établie.
 - `code_rule_review: done`; `code_rule_update_required: false` : le relevé ne propose aucune technique de programmation nouvelle et ne justifie pas une modification de la référence normative. A2 reste ouverte. Prochaine étape : poursuivre le balayage structurel avec une méthode de contenu fiable, inventorier les chemins documentaires obsolètes au-delà du cas E5, puis réconcilier la portée des formulations EventBus/Scheduler avant C.
+
+
+### 2026-12-07 — A2 : références documentaires mortes et portée EventBus/Scheduler
+
+- HEAD de départ vérifié : `a8d431e478d95e0e9ddb8b95988c3f3eadc59d85` sur `docs/unification-027x`. L'arbre Git récursif est complet (`truncated=false`, 6 190 entrées). Le contrat avant mise à jour est le blob `78377dd993241d5f6f56bf8417049a6596bf7e0b` ; la référence normative relue précédemment reste `doc/history/code-rules/code_rule.md`.
+- Neuf références de fichiers absents ont été confirmées dans cinq règles : (1) `test_e5_code_rule_alignment.py` vise `doc/code-rules/code_rule.md`, alors que la référence est sous `doc/history/code-rules/` ; (2) la règle 0254 vise `doc/architecture/SCHEDULER_OWNED_RUNTIME_COMPONENT_LIFECYCLE_0254.md`, déplacé sous `doc/history/architecture/` ; (3) la règle 0257 vise `doc/architecture/SCHEDULER_OWNED_RUNTIME_REGISTRY_0257.md`, déplacé sous `doc/history/architecture/` ; (4–5) la règle 0274 vise le document sous `doc/architecture/` et le DOT sous `doc/docs/architecture/runtime/`, alors que les deux sont sous `doc/history/architecture/` et `doc/history/docs/architecture/runtime/` ; (6–9) la règle 0284 vise l'architecture, le DOT, le manifeste et le changelog dans leurs anciens emplacements `doc/architecture/`, `doc/manifests/` et `doc/`, alors que les quatre ressources sont désormais sous `doc/history/architecture/`, `doc/history/manifests/` et `doc/history/legacy-root/`. Les chemins ont été comparés à l'arbre Git complet, pas seulement déduits des noms.
+- Ces références sont dans les tests de règles, donc leur lecture de fichiers échouerait si les fonctions concernées étaient exécutées dans l'état actuel du dépôt. Aucun test n'a été exécuté pour confirmer le résultat d'exécution ; il s'agit d'une conclusion statique sur l'absence des chemins. Le cas E5 et les quatre familles 0254/0257/0274/0284 sont à traiter ensemble en C, en décidant si les tests historiques doivent pointer vers les archives ou être remplacés par des contrats actifs. Ne pas réparer ces chemins individuellement pendant A2.
+- Portée EventBus : le modèle exécutable 0254 expose `eventbus_observation_only=True` et son validateur refuse la valeur contraire ; la règle 0254 attend également la formule « EventBus remains observation-only ». Le registre 0257 conserve le même champ et le même verrou dans son validateur et son test comportemental. Ces deux cas expriment donc une propriété globale du bus dans des modèles déclaratifs/validateurs, et pas uniquement la passivité d'un adaptateur.
+- La règle et le document 0274 répètent « EventBus remains observation-only » dans le périmètre d'un smoke de laboratoire existant-Scheduler. Le test compagnon 0274 est une intégration locale avec Scheduler et exécutants de démonstration ; ce verrou documentaire ne prouve pas que le bus canonique ne transporte aucun message.
+- Le bridge Cell Lens 0284 est, lui, réellement un consommateur passif : il s'abonne à l'EventBus, observe le flux, journalise les messages et n'introduit pas d'effet de contrôle. Son rapport indique `eventbus_observation_only: true`, mais cette clé décrit vraisemblablement le rôle du bridge/du patch, pas la capacité du bus ; son nom est trop ambigu. Le code du bridge reconnaît explicitement les événements `CELL_MESSAGE` et conserve source/destination. Sa règle pointe en outre vers quatre chemins documentaires absents, énumérés ci-dessus.
+- Les formulations 0106, 0110 et 0112 sont historiques ou rattachées à des frontières spécialisées (route, spécialiste, plan de données). La règle 0106 vérifie désormais aussi le contrat actuel qui affirme transport cellulaire et observation ; il faut donc conserver la distinction entre la frontière route/mmap, les adaptateurs d'observation et le bus canonique. Ces formulations ne peuvent pas être lues comme une règle globale unique.
+- Contrat courant relu : `doc/architecture/CELLULAR_MESSAGE_TRANSPORT.md`, blob `5570d137b1a107c91840492bbaa4e408a5976b02`. Il définit EventBus comme transport local canonique et surface d'observation, avec `CELL_MESSAGE` ciblé/broadcast, request/reply et séparation d'avec l'autorité d'orchestration Scheduler. La divergence 0254/0257 est donc réelle au niveau du champ et du validateur, et non une simple différence de vocabulaire.
+- Ownership Scheduler : le modèle 0254 affirme que Scheduler instancie et gère le cycle de vie, mais le registre 0257 indique `instantiates_components=False` et ne fait que projeter les surfaces réutilisables. Le chemin concret Launcher déjà relevé construit le Scheduler, charge les composants, crée/enregistre les `ComponentProxy` et les démarre ; il contredit une lecture littérale « Launcher bootstrap-only » si celle-ci exclut la construction/découverte/démarrage. Cette divergence doit être rapprochée du service OpenRC injectant un Scheduler existant et de la composition durable 0287 avant arbitrage.
+- A2 reste ouverte. Aucun code, test, document historique, configuration, dépendance ou workflow applicatif n'a été corrigé dans ce lot ; seul le contrat opérationnel sera mis à jour. Aucun test, Ruff ou Pyright n'a été exécuté. Pas d'ajout de CI ni de dépendance.
