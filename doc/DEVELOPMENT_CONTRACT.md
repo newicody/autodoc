@@ -1162,3 +1162,84 @@ restantes avant de conclure à une couverture exhaustive.
 - Contrat courant relu : `doc/architecture/CELLULAR_MESSAGE_TRANSPORT.md`, blob `5570d137b1a107c91840492bbaa4e408a5976b02`. Il définit EventBus comme transport local canonique et surface d'observation, avec `CELL_MESSAGE` ciblé/broadcast, request/reply et séparation d'avec l'autorité d'orchestration Scheduler. La divergence 0254/0257 est donc réelle au niveau du champ et du validateur, et non une simple différence de vocabulaire.
 - Ownership Scheduler : le modèle 0254 affirme que Scheduler instancie et gère le cycle de vie, mais le registre 0257 indique `instantiates_components=False` et ne fait que projeter les surfaces réutilisables. Le chemin concret Launcher déjà relevé construit le Scheduler, charge les composants, crée/enregistre les `ComponentProxy` et les démarre ; il contredit une lecture littérale « Launcher bootstrap-only » si celle-ci exclut la construction/découverte/démarrage. Cette divergence doit être rapprochée du service OpenRC injectant un Scheduler existant et de la composition durable 0287 avant arbitrage.
 - A2 reste ouverte. Aucun code, test, document historique, configuration, dépendance ou workflow applicatif n'a été corrigé dans ce lot ; seul le contrat opérationnel sera mis à jour. Aucun test, Ruff ou Pyright n'a été exécuté. Pas d'ajout de CI ni de dépendance.
+
+
+## A2 — balayage complémentaire des références documentaires dans les règles (2026-12-07)
+
+### Périmètre et méthode de ce relevé
+
+- HEAD de départ revérifié : `e575495d92e1765f804601c96d9aa2a91bcee71d`, branche `docs/unification-027x`.
+- Arbre Git récursif complet : 6 839 entrées, 6 190 blobs, `truncated=false`.
+- Corpus : 501 fichiers Python dans `tests/rules/`, plus 616 fichiers Python de tests hors de ce répertoire.
+- Un premier sous-ensemble ciblé de 40 fichiers `tests/rules/` a été lu directement. La sélection est fondée sur les noms (architecture, documentation, manifest, smoke, alignment, Scheduler, EventBus, Cell Lens, code_rule, README) ; elle ne constitue pas un balayage exhaustif des 501 fichiers.
+- Les chaînes de chemins ont été comparées à l'arbre Git exact. Les références littérales de répertoires, les chemins construits dynamiquement et les mentions narratives doivent être distingués des chemins de fichiers réellement ouverts. Les absences ci-dessous sont des constats statiques ; aucun test n'a été exécuté.
+
+### Références historiques dont le fichier existe désormais sous doc/history/
+
+Le relevé confirme que plusieurs tests continuent à viser les anciens emplacements alors que le fichier est présent dans l'archive. Exemples vérifiés :
+
+| Référence utilisée par le test | Fichier réellement versionné |
+|---|---|
+| `doc/ARCHITECTURE_LAYERS.md` | `doc/history/legacy-root/ARCHITECTURE_LAYERS.md` |
+| `doc/architecture/CURRENT_ARCHITECTURE_STATE_0154.md` | `doc/history/architecture/CURRENT_ARCHITECTURE_STATE_0154.md` |
+| `doc/docs/architecture/runtime/174_rebuilt_runtime_global_current_state.dot` | `doc/history/docs/architecture/runtime/174_rebuilt_runtime_global_current_state.dot` |
+| `doc/smoke/BABY_FORK_CONTEXT_SMOKE_PROJECT.md` | `doc/history/smoke/BABY_FORK_CONTEXT_SMOKE_PROJECT.md` |
+| `doc/manifests/MANIFEST_PART12_1_BABY_FORK_SMOKE_PROJECT_CONTEXT_FLOW.md` | `doc/history/manifests/MANIFEST_PART12_1_BABY_FORK_SMOKE_PROJECT_CONTEXT_FLOW.md` |
+| `doc/manifests/MANIFEST_PART10_7_CELL_LENS_ALL_VIEW_LAUNCH_PROFILES.md` | `doc/history/manifests/MANIFEST_PART10_7_CELL_LENS_ALL_VIEW_LAUNCH_PROFILES.md` |
+| `doc/maintenance/ROADMAP_B_CELL_LENS_INSERTION.md` | `doc/history/maintenance/ROADMAP_B_CELL_LENS_INSERTION.md` |
+| `doc/docs/architecture/CELL_LENS_ARCHITECTURE.md` | `doc/history/docs/architecture/CELL_LENS_ARCHITECTURE.md` |
+| `doc/code-rules/CELL_LENS_OBSERVATION_RULES.md` | `doc/history/code-rules/CELL_LENS_OBSERVATION_RULES.md` |
+| `doc/reports/phase10/PART10_CELL_LENS_LOCAL_UI_CLOSURE_REPORT.md` | `doc/history/reports/phase10/PART10_CELL_LENS_LOCAL_UI_CLOSURE_REPORT.md` |
+| `doc/maintenance/CELL_LENS_NEXT_HANDOFF_AFTER_PHASE10.md` | `doc/history/maintenance/CELL_LENS_NEXT_HANDOFF_AFTER_PHASE10.md` |
+| `doc/reports/phase9/PART9_CELL_LENS_CLOSURE_REPORT.md` | `doc/history/reports/phase9/PART9_CELL_LENS_CLOSURE_REPORT.md` |
+| `doc/maintenance/CELL_LENS_PHASE9_HANDOFF.md` | `doc/history/maintenance/CELL_LENS_PHASE9_HANDOFF.md` |
+| `doc/architecture/CONTROLLED_DEV_ROUTE_PROXY_SMOKE_EXECUTION_0199.md` | `doc/history/architecture/CONTROLLED_DEV_ROUTE_PROXY_SMOKE_EXECUTION_0199.md` |
+| `doc/code-rules/0199_controlled_dev_routeproxy_smoke_execution_rule.md` | `doc/history/code-rules/0199_controlled_dev_routeproxy_smoke_execution_rule.md` |
+| `doc/architecture/CONTROLPROXY_OPERATIONAL_PLAN_0097.md` | `doc/history/architecture/CONTROLPROXY_OPERATIONAL_PLAN_0097.md` |
+| `doc/architecture/RUNTIME_CONTROLFS_SHM_CLUSTER_FABRIC_GRAPH_0097.dot` | `doc/history/architecture/RUNTIME_CONTROLFS_SHM_CLUSTER_FABRIC_GRAPH_0097.dot` |
+| `doc/architecture/EVENTBUS_VISPY_LIVE_BRIDGE_0284.md` | `doc/history/architecture/EVENTBUS_VISPY_LIVE_BRIDGE_0284.md` |
+| `doc/architecture/FAKE_LABORATORY_EXISTING_SCHEDULER_CLOSED_LOOP_SMOKE_0274.md` | `doc/history/architecture/FAKE_LABORATORY_EXISTING_SCHEDULER_CLOSED_LOOP_SMOKE_0274.md` |
+| `doc/architecture/GITHUB_PROJECT_V2_SOURCE_CANDIDATE_CLOSED_LOOP_SMOKE_0272.md` | `doc/history/architecture/GITHUB_PROJECT_V2_SOURCE_CANDIDATE_CLOSED_LOOP_SMOKE_0272.md` |
+| `doc/architecture/FULL_DETERMINISTIC_LOCAL_SMOKE_0287_R7_R14.md` | `doc/history/architecture/FULL_DETERMINISTIC_LOCAL_SMOKE_0287_R7_R14.md` |
+
+Ces occurrences sont des exemples issus du sous-ensemble lu, pas un décompte global. Elles confirment que le déplacement vers `doc/history/` a laissé des références de tests obsolètes dans plusieurs générations de règles, au-delà des neuf références déjà recensées.
+
+### Références absentes à qualifier
+
+Les références suivantes n'ont pas de fichier au chemin littéral dans l'arbre Git et aucun homonyme exact n'a été confirmé dans le rapprochement ciblé :
+
+- `doc/docs/architecture/00_global.dot` et `doc/docs/architecture/runtime/90_controlproxy_runtime_overlay.dot` dans `test_architecture_graph_inventory_0099_rule.py`.
+- `doc/manifests/MANIFEST_PART8_2_ROADMAP_B_CELL_LENS_ARCHITECTURE_UPDATE.md` dans `test_cell_lens_architecture_rule.py`.
+- `doc/manifests/MANIFEST_PART10_8_CELL_LENS_PHASE10_CLOSURE_RUNBOOK.md` et `doc/manifests/MANIFEST_PART9_4_CELL_LENS_PHASE9_CLOSURE_HANDOFF.md` dans les règles de clôture Cell Lens.
+- `doc/architecture/CONTROLPROXY_SCHEDULER_ADAPTER_0287_R16_R43.md` et `doc/code-rules/0287_r16_r43_controlproxy_scheduler_adapter_rule.md` dans `test_controlproxy_scheduler_manifest_replay_0287_r16_r52_rule.py`.
+- `doc/architecture/CONTROLPROXY_STALE_PRIORITY_ZONE_SMOKE_PLAN_0205.md` et `doc/code-rules/0205_controlproxy_stale_priority_zone_smoke_plan_rule.md` dans la règle 0205.
+- `doc/README_CURRENT.md` dans `test_documentation_compatibility_markers_0287_r7_r2_r2_rule.py`.
+- `doc/manifests/MANIFEST_PHASE7_10_CHANGED_FILES.md` dans `test_dot_code_rule_cleanup_rule.py`.
+- `doc/docs/architecture/runtime/97_controlproxy_root_alignment.dot` dans `test_controlproxy_graph_root_alignment_0107_rule.py`.
+
+Cette liste reste une liste de candidats à arbitrer : certains peuvent relever d'un ancien artefact supprimé plutôt que d'un document à restaurer. Il faut vérifier leur intention et les tests compagnons avant toute correction.
+
+### Autres observations du sous-ensemble
+
+- Plusieurs règles 0187–0205 référencent des documents de phase sous `doc/architecture/` et `doc/code-rules/` qui ont été déplacés sous `doc/history/` ou ne sont plus présents. Cela touche notamment les smoke tests isolés RouteProxy/Scheduler et le plan ControlProxy.
+- Les règles Cell Lens alternent entre documentation active sous `doc/demo/` (présente) et manifestes historiques sous `doc/manifests/` (souvent archivés). Il faut conserver cette distinction : le chemin de démonstration actif ne doit pas être déplacé par simple symétrie.
+- Le contrôle 0282 de compatibilité documentaire contient des références à `doc/ARCHITECTURE_LAYERS.md`, à l'état d'architecture 0154 et au graphe 174 ; les trois sources existent dans l'archive, pas à l'ancien chemin.
+- Le contrôle 0284 et le smoke 0274 confirment les chemins morts déjà recensés lors du relevé précédent ; ils ne sont pas comptés comme de nouvelles occurrences.
+- Les références textuelles de forme `doc/code-rules/code_rule.md remains the primary rule` ne sont pas traitées comme des chemins ouverts : ce sont des fragments de phrase capturés par l'extraction lexicale, donc des faux positifs à exclure du décompte.
+
+### Décision de progression
+
+- `code_rule_review: done`
+- `code_rule_update_required: false`
+- Motif : ce relevé confirme des défauts de références et de cohérence documentaire ; il n'introduit aucune technique de programmation nouvelle et ne justifie pas de modifier la référence normative.
+- Aucun test, Ruff ou Pyright n'a été exécuté.
+- Aucun code Python, test, configuration, dépendance, workflow ou document historique n'a été modifié.
+- A2 reste ouverte : le balayage exhaustif des 501 règles, des 616 tests compagnons et des références présentes dans les outils/scripts n'est pas terminé.
+
+### Prochaine étape A2
+
+1. Continuer le balayage des règles restantes, sans supposer que le sous-ensemble sélectionné par nom couvre le corpus.
+2. Examiner les tests compagnons hors de `tests/rules/` pour chaque référence absente : déterminer s'ils relisent le même document, s'ils prouvent un comportement, ou s'ils ne font que verrouiller des marqueurs textuels.
+3. Distinguer les chemins archivés intentionnels, les chemins réellement supprimés et les chemins générés/calculés.
+4. Reprendre ensuite l'inventaire AST et les contrôles de typage/style, puis réconcilier `dependency.txt` avant toute configuration Ruff/Pyright.
+5. Ne corriger aucune référence avant l'établissement et la validation du plan global.
