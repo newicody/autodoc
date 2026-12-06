@@ -433,17 +433,20 @@ Aucune correction de code n'a été effectuée dans cette première étape.
 
 ## 8. Prochaine étape
 
-Poursuivre A2 en terminant la cartographie des tests de règles et des contrats,
-en vérifiant les références de fichiers obsolètes détectées, puis en comparant
-les tâches délégables et les outils retenus à l'ensemble des usages du dépôt.
-Les premières preuves confirment l'absence de configuration Ruff/Pyright,
-quatre contrôles AST transversaux et des tests spécialisés dont
-certains verrouillent encore des formulations historiques. L'inventaire des
-mécanismes d'accès aux attributs doit être étendu au-delà des surfaces runtime
-déjà examinées. Pour chaque tâche, conclure : conserver, déléguer, remplacer ou
-écarter, avec preuves et limites. Aucune modification du code ni dépendance
-nouvelle avant clôture de l'audit et validation du plan global. Après validation
-de la matrice A2, reprendre B.
+Poursuivre A2 par une cartographie ciblée des familles de tests et des
+mécanismes objet, en élargissant l'examen des sources au-delà du premier
+échantillon runtime. Intégrer explicitement le contrat avancé des handlers
+(SchedulerHandlerMeta, HandlerDescriptor, politiques d'exécution et sink
+informatif) comme usage réel à évaluer, puis distinguer ses contrôles
+comportementaux des tests textuels et AST. Vérifier les références de fichiers
+obsolètes, les règles 0254–0258 et les règles plus récentes sans trancher leur
+portée avant B/C, et poursuivre la comparaison des tâches délégables. La
+recherche de code GitHub n'ayant renvoyé aucun résultat exploitable, elle ne
+permet pas de conclure à l'absence globale de hooks ou d'accesseurs : l'inventaire
+reste ciblé et doit être complété par lots. A2 reste ouverte ; ne pas passer à B
+avant d'avoir produit la matrice de contrôle et de délégation avec preuves et
+limites. Aucune modification du code ni dépendance nouvelle avant clôture de
+l'audit et validation du plan global.
 
 Ne pas commencer les corrections ni ajouter de dépendance avant que l'audit et
 le plan ordonné aient été validés.
@@ -804,3 +807,73 @@ restantes avant de conclure à une couverture exhaustive.
 
 - Aucun code Python, test, configuration, dépendance ou workflow n'a été
   modifié. Aucun outil Ruff, Pyright ou pytest n'a été exécuté.
+
+
+### 2026-12-06 — A2 : inventaire ciblé des mécanismes objet et des tests handlers
+
+- HEAD de la branche docs/unification-027x revérifié avant cette actualisation :
+  275cce018da9ed1d917e1f8baa0939ebb41884fd. Le contrat lu avait le blob
+  69c780e1f406cb4a5b110d85f3960f225983372f.
+- Le contrôle transversal tests/rules/test_code_rule_compliance.py a été
+  relu : il contient bien quatre tests AST généraux. Les tests spécialisés ne
+  doivent pas être assimilés à des contrôles AST simplement parce qu'ils
+  inspectent du code.
+- Nouvel usage avancé confirmé dans src/kernel/scheduler_handler_contract.py :
+  SchedulerHandlerMeta valide les attributs obligatoires des classes de
+  handlers, contrôle que execute est asynchrone, valide la politique et les
+  informations déclarées, puis attache un HandlerDescriptor immuable à la
+  classe. La métaclasse décrit et valide ; elle ne construit ni ne lance
+  l'instance.
+- HandlerDescriptor porte les types de commande/résultat, la version de
+  contrat, la politique d'exécution et les informations de cycle de vie.
+  HandlerInformation définit les modèles de messages et refuse les champs
+  dynamiques inconnus. HandlerLifecycleNotice structure les informations ;
+  HandlerInformationSink et son adaptateur texte rendent leur publication
+  explicite et injectable, sans sortie implicite du noyau.
+- Le test
+  tests/rules/test_scheduler_handler_contract_0287_r16_r26_r1_rule.py
+  apporte des preuves comportementales : descripteur construit, absence de
+  lancement ou de sortie implicite, rejet d'une déclaration incomplète et
+  rejet d'attribut informatif inconnu. Il vérifie également des marqueurs
+  documentaires. Ce n'est pas un test AST.
+- src/kernel/scheduler_handler_instance_lifecycle.py utilise une fabrique
+  explicitement injectée et __slots__ pour son stockage de builders.
+  src/kernel/scheduler_handler_execution.py sépare l'exécution contrôlée,
+  les résultats typés et la fermeture injectée. Ces surfaces sont des
+  mécanismes de contrôle explicites, distincts d'une interception générique
+  de chaque lecture d'attribut.
+- Dans les surfaces relues, ComponentProxy n'a pas de hook générique
+  __getattribute__, __getattr__ ou __setattr__, mais effectue des accès
+  ciblés avec getattr. ContextEngine utilise hasattr et getattr pour des
+  adaptateurs dynamiques ; Scheduler utilise getattr pour inventorier ses
+  composants facultatifs et expose running en propriété de lecture. Des
+  propriétés de lecture et des normalisations par object.__setattr__ existent
+  également dans les modèles de tâches et de résultats immuables examinés.
+- L'échantillon confirme donc plusieurs formes distinctes : attributs de
+  classe déclaratifs, métaclasse de validation, descripteur de métadonnées,
+  propriétés calculées simples, accès dynamiques ciblés, fabrique injectée,
+  __slots__ et normalisation de dataclasses gelées. Aucun besoin d'ajouter
+  une interception globale n'est démontré par ces observations.
+- Le test
+  tests/rules/test_scheduler_handler_instance_lifecycle_0287_r16_r32_rule.py
+  et les tests voisins r16-r27/r28/r33 couvrent des frontières de fabrique,
+  catalogue, cycle de vie et exécution. Ils combinent assertions textuelles
+  documentaires et tests comportementaux ; ils ne remplacent pas une analyse
+  AST transversale.
+- Le relevé de noms de fichiers dans les 501 tests tests/rules confirme des
+  familles qui se recouvrent : 63 fichiers dont le nom contient scheduler,
+  26 proxy, 19 handler, 31 contract et 13 eventbus. Ces nombres sont des
+  indexations lexicales non exclusives, pas des mesures de couverture.
+- Deux tensions déjà repérées restent confirmées : le test E5 lit le chemin
+  absent doc/code-rules/code_rule.md au lieu de la référence historique
+  présente ; le test 0254 verrouille toujours « EventBus remains
+  observation-only ». Elles restent à traiter dans les étapes de
+  réconciliation, sans correction isolée pendant A2.
+- La recherche de code GitHub n'a fourni aucun résultat exploitable pour les
+  motifs de hooks/accesseurs ; elle ne permet donc pas de déclarer ces
+  mécanismes absents dans l'ensemble des 429 sources. Les constats ci-dessus
+  sont limités aux fichiers effectivement lus.
+- A2 reste ouverte : cartographie des familles de tests, inventaire objet
+  élargi, références documentaires et comparaison des tâches délégables
+  inachevés. Aucun code Python, test, configuration, dépendance ou workflow
+  n'a été modifié. Ruff, Pyright et pytest n'ont pas été exécutés.
