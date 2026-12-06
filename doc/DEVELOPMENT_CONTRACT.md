@@ -1204,20 +1204,26 @@ Le relevé confirme que plusieurs tests continuent à viser les anciens emplacem
 
 Ces occurrences sont des exemples issus du sous-ensemble lu, pas un décompte global. Elles confirment que le déplacement vers `doc/history/` a laissé des références de tests obsolètes dans plusieurs générations de règles, au-delà des neuf références déjà recensées.
 
-### Références absentes à qualifier
+### Références au chemin littéral absent, mais dont le basename a été retrouvé
 
-Les références suivantes n'ont pas de fichier au chemin littéral dans l'arbre Git et aucun homonyme exact n'a été confirmé dans le rapprochement ciblé :
+Le rapprochement complémentaire des basenames a permis de reclasser les candidats suivants. Ils ne sont pas des documents sans équivalent : les tests visent des emplacements périmés et les sources ont été archivées, sauf le graphe global qui possède également un emplacement actif.
 
-- `doc/docs/architecture/00_global.dot` et `doc/docs/architecture/runtime/90_controlproxy_runtime_overlay.dot` dans `test_architecture_graph_inventory_0099_rule.py`.
-- `doc/manifests/MANIFEST_PART8_2_ROADMAP_B_CELL_LENS_ARCHITECTURE_UPDATE.md` dans `test_cell_lens_architecture_rule.py`.
-- `doc/manifests/MANIFEST_PART10_8_CELL_LENS_PHASE10_CLOSURE_RUNBOOK.md` et `doc/manifests/MANIFEST_PART9_4_CELL_LENS_PHASE9_CLOSURE_HANDOFF.md` dans les règles de clôture Cell Lens.
-- `doc/architecture/CONTROLPROXY_SCHEDULER_ADAPTER_0287_R16_R43.md` et `doc/code-rules/0287_r16_r43_controlproxy_scheduler_adapter_rule.md` dans `test_controlproxy_scheduler_manifest_replay_0287_r16_r52_rule.py`.
-- `doc/architecture/CONTROLPROXY_STALE_PRIORITY_ZONE_SMOKE_PLAN_0205.md` et `doc/code-rules/0205_controlproxy_stale_priority_zone_smoke_plan_rule.md` dans la règle 0205.
-- `doc/README_CURRENT.md` dans `test_documentation_compatibility_markers_0287_r7_r2_r2_rule.py`.
-- `doc/manifests/MANIFEST_PHASE7_10_CHANGED_FILES.md` dans `test_dot_code_rule_cleanup_rule.py`.
-- `doc/docs/architecture/runtime/97_controlproxy_root_alignment.dot` dans `test_controlproxy_graph_root_alignment_0107_rule.py`.
+| Référence utilisée par le test | Fichier retrouvé |
+|---|---|
+| `doc/docs/architecture/00_global.dot` | `doc/architecture/current/00_global.dot` (actif) et `doc/history/docs/architecture/00_global.dot` (archive) |
+| `doc/docs/architecture/runtime/90_controlproxy_runtime_overlay.dot` | `doc/history/docs/architecture/runtime/90_controlproxy_runtime_overlay.dot` |
+| `doc/manifests/MANIFEST_PART8_2_ROADMAP_B_CELL_LENS_ARCHITECTURE_UPDATE.md` | `doc/history/manifests/MANIFEST_PART8_2_ROADMAP_B_CELL_LENS_ARCHITECTURE_UPDATE.md` |
+| `doc/manifests/MANIFEST_PART10_8_CELL_LENS_PHASE10_CLOSURE_RUNBOOK.md` | `doc/history/manifests/MANIFEST_PART10_8_CELL_LENS_PHASE10_CLOSURE_RUNBOOK.md` |
+| `doc/manifests/MANIFEST_PART9_4_CELL_LENS_PHASE9_CLOSURE_HANDOFF.md` | `doc/history/manifests/MANIFEST_PART9_4_CELL_LENS_PHASE9_CLOSURE_HANDOFF.md` |
+| `doc/architecture/CONTROLPROXY_SCHEDULER_ADAPTER_0287_R16_R43.md` | `doc/history/architecture/CONTROLPROXY_SCHEDULER_ADAPTER_0287_R16_R43.md` |
+| `doc/code-rules/0287_r16_r43_controlproxy_scheduler_adapter_rule.md` | `doc/history/code-rules/0287_r16_r43_controlproxy_scheduler_adapter_rule.md` |
+| `doc/architecture/CONTROLPROXY_STALE_PRIORITY_ZONE_SMOKE_PLAN_0205.md` | `doc/history/architecture/CONTROLPROXY_STALE_PRIORITY_ZONE_SMOKE_PLAN_0205.md` |
+| `doc/code-rules/0205_controlproxy_stale_priority_zone_smoke_plan_rule.md` | `doc/history/code-rules/0205_controlproxy_stale_priority_zone_smoke_plan_rule.md` |
+| `doc/README_CURRENT.md` | `doc/history/legacy-root/README_CURRENT.md` |
+| `doc/manifests/MANIFEST_PHASE7_10_CHANGED_FILES.md` | `doc/history/manifests/MANIFEST_PHASE7_10_CHANGED_FILES.md` |
+| `doc/docs/architecture/runtime/97_controlproxy_root_alignment.dot` | `doc/history/docs/architecture/runtime/97_controlproxy_root_alignment.dot` |
 
-Cette liste reste une liste de candidats à arbitrer : certains peuvent relever d'un ancien artefact supprimé plutôt que d'un document à restaurer. Il faut vérifier leur intention et les tests compagnons avant toute correction.
+La qualification exacte « supprimé » n'est donc pas retenue pour ces cas : ils ont été déplacés ou archivés. Le point à décider en phase C est la politique de référence des tests historiques : doivent-ils continuer à lire l'archive, pointer vers un document courant équivalent, ou cesser de verrouiller un artefact historique ? Aucune option n'est choisie ici.
 
 ### Autres observations du sous-ensemble
 
