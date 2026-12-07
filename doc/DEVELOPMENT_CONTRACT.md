@@ -3109,3 +3109,61 @@ Ne pas ajouter les trois anciennes zones pour faire passer les tests.
 
 Aucune correction n'a été appliquée. Les décisions sur la représentation du
 transport CellState et les attributs de groupement restent ouvertes.
+
+
+## 5.16 Producteurs matériels et télémétrie — échecs d'observabilité
+
+### Identité du collecteur matériel — désaccord de contrat
+
+Le test `test_linux_hardware_collector_exposes_cpu_and_memory_cell_states`
+attend `state.component_id == LinuxHardwareCollector.COMPONENT_ID`. Le code
+construit actuellement l'identité publiée comme
+`component:linux-hardware-collector:<host>`, tandis que
+`COMPONENT_ID` représente le préfixe commun
+`component:linux-hardware-collector`. Le suffixe hôte rend l'identité
+multi-hôte/non ambiguë, mais contredit l'assertion exacte du test.
+
+Le choix entre identifiant de classe stable et identité d'instance qualifiée par
+hôte doit être explicite. Pour le graphe unifié, l'identité d'instance qualifiée
+peut être utile, mais elle doit être distinguée du type/composant déclaré. Aucun
+changement n'est décidé.
+
+### Démarrage des producteurs — test incompatible avec le contrat Scheduler actuel
+
+Les deux tests qui construisent `Scheduler(..., operational_interval=...)`
+échouent immédiatement : ce paramètre n'existe pas dans le constructeur actuel.
+Le Scheduler ne démarre pas automatiquement `KernelTelemetry` ou
+`LinuxHardwareCollector`, conformément à son contrat actuel qui indique que
+les producteurs cellulaires périodiques ne démarrent pas au bootstrap.
+
+Ces échecs ne prouvent donc pas que le Scheduler oublie un paramètre accidentel :
+ils expriment une attente d'ownership différente. L'arbitrage déjà ouvert reste
+nécessaire : producteurs périodiques sous propriété Scheduler, publication
+déclenchée par le runtime observer, ou séparation entre télémétrie du noyau et
+collecte hôte. Il faut éviter toute double collecte CPU/mémoire et ne pas
+introduire un gestionnaire permanent de composants.
+
+### Raccord observé au runtime
+
+`CellLensLinuxRuntimeObserver` est un observateur de runtime applicatif :
+il collecte processus et matériel au démarrage puis après certaines publications
+CellState de composants ; il ne possède pas de timer, ignore ses propres
+publications processus/matériel et ne déduit pas la capacité du Scheduler à
+partir de l'utilisation physique. Ce rôle est distinct du producteur
+`KernelTelemetry`, qui expose les compteurs queue/dispatch du Scheduler.
+
+Le test de journal attend trois cellules (KernelTelemetry, CPU, mémoire) via
+le bridge EventBus. Cette attente est compatible avec le modèle où les
+publications sont des CellState sur le bus canonique ; elle ne tranche pas qui
+doit démarrer des producteurs périodiques en production.
+
+### Classement A2
+
+| Échec | Diagnostic | Nature |
+|---|---|---|
+| Identité hardware `component_id` | Le code ajoute le host à l'identifiant de base ; le test attend le préfixe seul | Contrat d'identité à arbitrer |
+| `operational_interval` absent | Le test attend une propriété et une ownership Scheduler non présentes dans le contrat courant | Attente de cycle de vie incompatible ; décision d'architecture ouverte |
+| Journal de cellules | Le bridge et les producteurs partagent bien le même EventBus dans le scénario de test ; l'ownership du démarrage reste distincte | À conserver, sous réserve de la décision de cycle de vie |
+
+Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
+exécuté dans le cadre de cette inspection.
