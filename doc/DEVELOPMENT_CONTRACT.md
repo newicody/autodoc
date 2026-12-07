@@ -3355,3 +3355,59 @@ retrouvé sous `doc/history/architecture/`.
 
 Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
 exécuté dans le cadre de cette inspection.
+
+
+## 5.19 Context revision 0287-r7-r8-r2 / r8-r6 — autorité SQL et exécution Scheduler
+
+### r8-r2 — autorité SQL de révisions
+
+`src/context/context_revision_sql_authority_0287.py` est actif. Il ajoute un
+contrat versionné distinct du store historique `SqlContextRecord`, avec objets
+d'autorité, descripteurs d'artefacts, révisions, parents multiples,
+appartenances, relations et métadonnées de projection. Le module réutilise
+`SqlContextStorePolicy` et le pont depuis `SqlContextRecord`, n'importe pas
+Qdrant/OpenVINO et ne modifie pas Scheduler/ControlProxy. Le rapport de phase
+confirme que les écritures SQL locales DB-API sont implémentées, mais que les
+writes Qdrant et les appels OpenVINO ne sont pas exécutés par cette phase.
+
+Les échecs de règle r8-r2 ne démontrent pas un défaut de cette source. Le rapport
+est à la racine ; architecture et manifeste ont été retrouvés sous
+`doc/history/`. Le chemin `doc/README_CURRENT.md` attendu par le test n'existe
+pas à l'emplacement actif ni sous `doc/history/` lors de la vérification.
+Le DOT et le changelog attendus n'ont pas encore été localisés à leur nouvel
+emplacement. Les points manquants restent à rechercher ; ne pas recréer
+`README_CURRENT.md` ni un changelog/diagramme sans établir leur rôle actuel.
+
+### r8-r6 — exécution autorisée d'un plan d'impact contextuel
+
+La source `src/context/context_revision_scheduler_execution_0287.py` est
+présente et le rapport de phase décrit une exécution réelle bornée : plan
+d'impact sans effet, autorisation Scheduler liée au digest SHA-256 exact,
+versions d'état des tâches, handler existant, mutation de tâches possédée par
+Scheduler, résultat EventBus, notification laboratoire et adaptateur de route
+uniquement si une transition de transport est explicitement demandée.
+
+La séparation est cohérente avec l'architecture retenue :
+- une révision sémantique SQL ne provoque pas automatiquement une transition
+  de route ;
+- ControlProxy reste transport-only ;
+- EventBus transporte/observe les résultats sans devenir l'autorité de mutation ;
+- aucun Scheduler, EventBus, ControlProxy ou LaboratoryManager parallèle n'est
+  ajouté.
+
+Les tests source et types d'événements couvrent les réutilisations ; les échecs
+documentaires viennent de `doc/README_CURRENT.md` absent et des documents/
+manifests attendus sous leurs anciens chemins. L'architecture et le manifeste
+r8-r6 ont été retrouvés sous `doc/history/`, le rapport reste à la racine ;
+le changelog n'a pas encore été localisé.
+
+### Classement A2
+
+| Famille | Diagnostic | Nature |
+|---|---|---|
+| 0287 r8-r2 | Source SQL authority présente et séparée des backends ; architecture/manifeste archivés ; README_CURRENT, DOT et changelog non localisés | Dérive documentaire partiellement non résolue |
+| 0287 r8-r6 | Handler d'exécution bornée réutilise Scheduler/EventBus/route adapter ; docs/manifeste archivés ; README_CURRENT et changelog non localisés | Dérive documentaire partiellement non résolue |
+| Autorité des révisions | SQL porte les identités/révisions/provenance ; Qdrant reste projection/rappel ; ControlProxy ne porte que le transport | Invariant architectural cohérent |
+
+Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
+exécuté dans le cadre de cette inspection.
