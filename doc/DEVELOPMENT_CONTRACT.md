@@ -2919,3 +2919,34 @@ Le mainteneur a précisé que cette exécution de 40,46 s a été réalisée sur
 La vérification de l'historique Git établit que `15d5eb16` est l'ancêtre du HEAD documentaire `5e067007aeb2fb49421da9b300bd8972ec3ea332`. Les sept commits qui les séparent ne touchent que `doc/DEVELOPMENT_CONTRACT.md` ; aucun fichier applicatif, test ou configuration d'exécution n'a changé dans cet intervalle. Les résultats **23 failed, 1 960 passed** sont donc rattachés à un SHA précis et restent applicables au même état applicatif présent au HEAD documentaire actuel.
 
 **A2 — preuve d'exécution rattachée : acquise pour le rapport de 40,46 s sur `15d5eb16`.** La clôture globale d'A2 reste conditionnée à l'achèvement des inspections restantes et à la préparation du plan G ; elle n'est plus bloquée par l'absence de SHA pour ce second rapport. Aucun changement de code ou de test n'a été effectué.
+
+
+### 2026-12-08 — A2 : cohérence du curseur d'ingestion incrémentale
+
+Inspection de `src/context/cell_recorded_observation_ingest.py` et de ses tests : le chemin d'ingestion historique possède un état d'offset persistant, mais la progression de cet état n'est pas transactionnellement liée à l'écriture du journal.
+
+#### Défaut confirmé : offset validé malgré échec d'écriture best-effort
+
+`ingest_recorded_observation_events_to_cell_journal()` lit les événements à partir de l'offset enregistré, dérive les snapshots, appelle le writer best-effort, puis sauvegarde systématiquement `read_result.next_offset`. En mode non strict, `CellSnapshotJournalWriter` peut retourner un résultat avec zéro ou quelques lignes écrites et des erreurs ; l'ingestion sauvegarde tout de même l'offset situé après les lignes source lues.
+
+Conséquence : si l'écriture du journal échoue totalement, les événements sont considérés comme consommés et ne seront pas relus au prochain passage. En cas d'écriture partielle, le préfixe éventuellement écrit et le suffixe perdu ne sont pas distingués par le curseur source ; une simple reprise ne garantit donc ni absence de perte ni absence de doublon. Le résultat de l'ingestion expose les erreurs et compteurs, mais cette visibilité ne restaure pas les événements perdus.
+
+Qualification : **défaut comportemental confirmé par inspection**. Le curseur doit progresser seulement selon une politique explicite liée à la persistance effective. G devra arbitrer l'atomicité ou le protocole de reprise (par exemple checkpoint après écriture confirmée, écriture idempotente ou journal intermédiaire), sans prétendre qu'un simple déplacement de l'appel de sauvegarde suffit à résoudre les écritures partielles.
+
+#### Défaut confirmé : ligne source finale incomplète consommée
+
+Contrairement au lecteur live des snapshots, qui conserve l'offset d'une ligne sans saut de ligne final, `read_recorded_observation_events_from_offset()` traite toute chaîne non vide retournée par `readline()` comme une ligne complète. En mode best-effort, une ligne JSON partielle est comptée comme rejetée, puis `next_offset` reste placé après elle. Si le producteur complète ensuite cette ligne, le prochain passage commence après les octets déjà rejetés : l'événement ne peut plus être reconstitué.
+
+Qualification : **défaut de gestion des écritures append concurrentes confirmé par inspection**, sous le contrat JSONL incrémental. Le lecteur doit retenir l'offset de début tant que le séparateur de ligne n'est pas présent, comme le tail reader des snapshots. Les tests actuels couvrent l'append de lignes complètes mais pas une ligne partielle complétée lors d'un passage ultérieur.
+
+#### Limite de détection de remplacement/troncature du fichier source
+
+L'état persistant identifie la source uniquement par sa chaîne de chemin et son offset. Si le fichier est remplacé ou tronqué en conservant le même chemin, l'état existant n'est pas réinitialisé. Lorsque l'offset enregistré dépasse la nouvelle taille, `seek(offset)` place simplement la lecture en fin de fichier ; les nouvelles lignes situées avant cet offset ne sont pas relues. Si le nouveau fichier grandit ensuite au-delà de l'ancien offset, seule sa suffixe située après cet offset sera ingérée.
+
+Qualification : **limite de robustesse confirmée par inspection**, dépendante de la politique de rotation/troncature de la source. Les tests vérifient le changement de chemin, pas le remplacement ou la troncature au même chemin. G doit décider si la source est contractuellement append-only et immuable en identité, ou si l'état doit aussi porter un marqueur de génération/identité et détecter une réduction de taille. Ne pas réinitialiser silencieusement l'offset sans politique évitant doublons et pertes.
+
+#### Couverture actuelle et portée
+
+Les tests présents couvrent l'ingestion initiale, l'absence de doublon sur une seconde lecture sans nouvel append, l'append de lignes complètes, le rejet best-effort d'une ligne mal formée et la remise à zéro lors d'un changement de chemin. Ils ne couvrent pas l'échec du writer avec progression de l'offset, l'écriture partielle, la ligne finale incomplète, ni la troncature/remplacement au même chemin.
+
+Ces constats concernent le chemin d'ingestion historique `CellObservationEvent → CellSnapshot → journal JSONL`. Ils ne démontrent pas une défaillance de l'autorité durable PostgreSQL et ne doivent pas être extrapolés au chemin EventBus direct. Aucun code ni test n'a été modifié.
