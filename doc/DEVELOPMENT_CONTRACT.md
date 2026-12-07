@@ -2341,3 +2341,108 @@ même script CLI. Il appartient donc à la même famille de fixtures obsolètes 
 fixture quatre champs et le contrat CLI v2 à dix champs.** La suite de ce
 classement doit encore vérifier les autres assertions et les erreurs
 d'exécution séparément.
+
+
+
+### A2 — première classification des règles documentaires (2026-12-07)
+
+#### Famille dominante : tests restés sur les anciens chemins après consolidation
+
+Le rapport complet contient 886 échecs dans `tests/rules/`. Le rapprochement
+des tests représentatifs avec l'arborescence de la branche montre une famille
+transversale : plusieurs règles de phases anciennes continuent à lire les
+chemins de travail historiques, alors que la documentation de référence
+déclare désormais que les audits, rapports de patches, essais et procédures
+remplacées sont archivés sous `doc/history/`.
+
+Cette migration est visible dans `doc/README.md`, qui distingue les documents
+de référence actifs des archives historiques. Elle est également vérifiable
+sur les artefacts eux-mêmes : les contenus existent sous leur nouveau chemin,
+mais pas sous le chemin exigé par les tests.
+
+Exemples vérifiés :
+
+| Test / famille | Chemin attendu par le test | Artefact retrouvé | Qualification |
+|---|---|---|---|
+| ControlProxy 0079-r2 | `doc/architecture/CONTROLPROXY_SIZING_PREPARE_PROTOCOL.md` | `doc/history/architecture/CONTROLPROXY_SIZING_PREPARE_PROTOCOL.md` | Test de phase ancien non migré avec son document. |
+| État architecture 0154 | `doc/architecture/CURRENT_ARCHITECTURE_STATE_0154.md` | `doc/history/architecture/CURRENT_ARCHITECTURE_STATE_0154.md` | Snapshot historique conservé, mais plus à la racine active. |
+| VisPy Cell Lens | `doc/visualization/VISPY_CELL_LENS_VIEWER.md` | `doc/history/visualization/VISPY_CELL_LENS_VIEWER.md` | Contrat de phase archivé ; le test continue à exiger l'ancien emplacement. |
+| Manifeste VisPy | `doc/manifests/MANIFEST_PART9_1_VISPY_CELL_LENS_VIEWER.md` | `doc/history/manifests/MANIFEST_PART9_1_VISPY_CELL_LENS_VIEWER.md` | Même décalage de migration. |
+| Data Surface/EventBus 0224 | `doc/architecture/DATA_SURFACE_EVENTBUS_UPSTREAM_CONTRACT_0224.md` et `doc/code-rules/0224_...md` | Les deux fichiers sont présents sous `doc/history/architecture/` et `doc/history/code-rules/` | Le test de règle historique n'a pas suivi l'archivage. |
+
+Le cas de consolidation 0270 est particulièrement révélateur :
+`tests/rules/test_operational_documentation_consolidation_0270_rule.py`
+continue à ouvrir `doc/architecture/CURRENT_ARCHITECTURE_STATE_0154.md`,
+alors que le fichier est désormais archivé et que `doc/README.md` décrit
+explicitement la séparation entre références courantes et archives. Le test
+de la migration est donc lui-même resté attaché à l'ancien chemin.
+
+**Qualification : famille de tests obsolètes par rapport à la migration
+documentaire**, sous réserve de distinguer les assertions de contenu qui
+restent éventuellement utiles. Il ne faut pas restaurer en bloc les anciens
+fichiers dans `doc/` : cela annulerait la consolidation et réintroduirait
+des documents historiques dans la surface de référence. La suite de l'audit
+doit séparer les assertions de présence/chemin (à réaligner ou à retirer)
+des assertions de contenu qui expriment encore un invariant courant.
+
+#### Famille distincte : générations de marqueurs contradictoires dans le guide Projects
+
+Le fichier vivant
+`templates/github/projects-repository/INSTALLATION.md` contient 150 lignes
+et décrit actuellement les deux installateurs, les secrets séparés, le
+readiness en lecture seule et les limites de validation. Sa section
+d'évolution spécialiste cite 0286-r3/r4. Elle ne contient pas les marqueurs
+cumulatifs demandés par plusieurs règles récentes, notamment
+`0287-r5-r1`, `0287-r5`, `0287-r5-r2-r2`, les anciens marqueurs 0284-r9
+et les exemples de compatibilité associés.
+
+Les règles en échec ne demandent donc pas seulement une phrase oubliée :
+elles encodent plusieurs états successifs du guide et supposent qu'ils
+coexistent tous dans le fichier d'installation courant. Le guide actuel a
+été ramené à une documentation opérationnelle compacte, tandis que les
+règles historiques attendent encore les marqueurs cumulés de phases de
+développement.
+
+**Qualification : conflit entre contrat de compatibilité historique et
+documentation opérationnelle consolidée.** Il faut décider si certains
+marqueurs sont réellement nécessaires à l'installation courante, ou s'ils
+doivent rester dans les archives/rapports de phase. Ne pas réintroduire
+automatiquement tous les marqueurs : plusieurs règles exigent des versions
+différentes du même guide et leur présence cumulative doit être justifiée.
+
+#### Famille distincte : contrat Copilot v2 quatre champs contre dix champs
+
+Le test de règle
+`test_copilot_first_opinion_advisory_v2_0287_r7_r2_rule.py` est fondé sur
+l'ancien contrat analytique à quatre champs. Le document historique
+`doc/history/architecture/COPILOT_FIRST_OPINION_ADVISORY_V2_0287_R7_R2.md`
+décrit lui aussi ce schéma initial.
+
+Le script CLI actuellement raccordé utilise cependant
+`extract_first_opinion()` et exige les dix champs
+`_FIRST_OPINION_RESPONSE_KEYS`, incluant représentations scientifiques,
+données, analyses, visualisations, preuves et plan de rapport. Le runbook
+courant `templates/github/projects-repository/COPILOT_ADVISORY_V2.md`
+énumère ces dix champs.
+
+**Qualification : règle de phase r7-r2 et document historique non migrés vers
+l'extension du contrat courant.** La validation du script et le runbook
+courant constituent ici les références à examiner ; ne pas réduire le schéma
+à quatre champs pour satisfaire le test ancien.
+
+#### Conséquence pour la matrice A2
+
+1. Regrouper les échecs de chemin par opération d'archivage et vérifier chaque
+   destination dans `doc/history/` avant de qualifier un fichier de perdu.
+2. Marquer séparément les tests qui vérifient seulement l'ancien emplacement
+   et ceux qui vérifient encore un invariant de contenu actuel.
+3. Auditer les règles de marqueurs Projects et Copilot comme conflits de
+   versions/contrats, et non comme simples erreurs de fichier absent.
+4. Conserver les règles de sécurité et d'autorité qui restent valides, mais
+   les rattacher aux documents actifs et au schéma courant.
+5. Ne restaurer aucun document historique dans la surface de référence et ne
+   modifier aucun test ou code avant la clôture A2 et l'acceptation du plan.
+
+Aucun code ni test n'a été modifié. Aucun test n'a été exécuté par l'assistant ;
+les observations ci-dessus proviennent du rapport fourni et de l'inspection
+des fichiers de la branche.
