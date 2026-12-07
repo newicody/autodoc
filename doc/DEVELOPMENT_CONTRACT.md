@@ -61,10 +61,15 @@ n'ont pas été établis et validés.
   l'existant avant d'ajouter du nouveau.
 - OpenRC démarre le service principal ; il ne devient pas un gestionnaire
   permanent du cycle de vie des composants.
-- La sémantique actuelle de l'EventBus doit être confrontée aux formulations
-  historiques « observation-only ». Les publications cellulaires et les
-  communications de composants doivent être analysées à partir des décisions
-  récentes, sans rétablir aveuglément une ancienne formulation.
+- EventBus est le transport cellulaire canonique des messages ciblés/diffusés,
+  des réponses corrélées et des événements observables sur le même bus.
+  Il n'assure ni admission, ni priorité, ni sélection des handlers, ni
+  orchestration ou exécution : ces autorités restent au Scheduler.
+- Cell Lens et le superviseur restent des consommateurs passifs : ils ne
+  commandent pas et ne modifient pas le runtime.
+- Toute règle historique présentant EventBus dans son ensemble comme
+  « principalement observationnel » ou « observation-only » est obsolète
+  pour décrire le contrat actuel ; conserver sa provenance sans la réappliquer.
 - Les décisions de persistance, de projection et de backend restent soumises aux
   frontières déjà définies par le projet.
 
@@ -547,16 +552,36 @@ n'est valable que pour un patch ou une phase donnée. Les variantes d'identifian
 (par exemple `0141`, `0171`, `0221`, `0271` et `0272`) restent des
 entrées distinctes jusqu'à ce que leur filiation soit démontrée.
 
-#### Contradictions architecturales déjà constatées — à arbitrer dans C
+#### Arbitrage C — doctrine EventBus retenue le 2026-12-07
+
+L'arbitrage du mainteneur est explicite et clôt ce point de contradiction :
+
+- **Doctrine actuelle :** EventBus est le transport cellulaire canonique des
+  messages ciblés et diffusés, des réponses corrélées et des événements
+  observables. Transport et observation utilisent le même bus.
+- **Limite d'autorité :** EventBus n'est ni ordonnanceur ni autorité d'admission,
+  de priorité, de sélection des handlers ou d'exécution. Ces responsabilités
+  restent au Scheduler.
+- **Passivité des consommateurs :** Cell Lens et le superviseur observent et
+  projettent les événements sans commander ni modifier le runtime.
+- **Doctrine abandonnée :** l'affirmation générale selon laquelle EventBus
+  serait « principalement observationnel » ou « observation-only » est
+  obsolète et ne doit plus être appliquée au bus dans son ensemble.
+
+Les formulations historiques sont conservées comme traces de l'évolution
+documentaire. Elles doivent être interprétées à leur portée historique ou
+réécrites lorsqu'elles prétendent décrire le contrat actuel du bus. La
+passivité du superviseur et de Cell Lens reste en revanche une règle active,
+distincte des capacités de transport d'EventBus.
 
 Les premiers documents examinés révèlent une évolution réelle de la doctrine
 EventBus. Elle ne doit pas être réduite à une simple différence de vocabulaire :
 
 | Sources | Formulation observée | Traitement provisoire |
 |---|---|---|
-| `code_rule.md` (vision initiale et décisions maintenues) | Aucun composant n'appelle directement un autre ; les interactions passent par des événements interprétés par le Scheduler ; l'EventBus est décrit comme chemin d'observation et ne commande pas les composants. | Historique normatif initial à confronter aux contrats cellulaires plus récents. |
-| Règles `0220` à `0226`, `0254` à `0258`, `0265` à `0266` et architecture historique `GLOBAL_ARCHITECTURE_CURRENT_0292.md` | EventBus et superviseur sont décrits principalement comme chemin de faits/observation ; certaines règles disent explicitement « observation-only ». | À conserver pour la frontière d'autorité : le superviseur/visualiseur ne commande pas le runtime. Ne pas en déduire que le bus ne transporte aucun message de composant. |
-| `doc/architecture/CELLULAR_MESSAGE_TRANSPORT.md` | EventBus canonique in-process : messages ciblés/diffusés, inbox composants, requêtes/réponses corrélées ; le même bus est aussi surface d'observation. Il ne fait ni admission, ni priorité, ni ordonnanceur. | Référence architecturale courante examinée ; modèle de transport et d'observation à utiliser pour l'état actuel, sous réserve d'arbitrage formel en C. |
+| `code_rule.md` (vision initiale) | Aucun composant n'appelle directement un autre ; interactions via événements interprétés par le Scheduler ; EventBus décrit comme chemin d'observation. | La restriction d'appels directs et l'autorité Scheduler restent applicables ; la description observationnelle générale d'EventBus est remplacée par l'arbitrage C du 2026-12-07. |
+| Règles `0220` à `0226`, `0254` à `0258`, `0265` à `0266` et architecture historique `GLOBAL_ARCHITECTURE_CURRENT_0292.md` | EventBus et superviseur sont décrits principalement comme chemin de faits/observation ; certaines règles disent explicitement « observation-only ». | Doctrine générale EventBus obsolète ; conserver comme trace historique. La passivité du superviseur/visualiseur demeure active et ne décrit pas les capacités du bus. |
+| `doc/architecture/CELLULAR_MESSAGE_TRANSPORT.md` | EventBus canonique in-process : messages ciblés/diffusés, inbox composants, requêtes/réponses corrélées ; le même bus est aussi surface d'observation. Il ne fait ni admission, ni priorité, ni ordonnanceur. | Doctrine actuelle confirmée par l'arbitrage du mainteneur du 2026-12-07. |
 | `doc/architecture/CELLULAR_AUTOMATON.md` et `KERNEL_AND_SCHEDULER.md` | Les composants échangent des messages cellulaires via EventBus ; le Scheduler conserve l'autorité sur admission, transitions et orchestration ; Cell Lens reste une projection passive. | Cohérent avec le transport cellulaire actuel : communication de composants ne signifie pas orchestration déléguée. |
 
 Le conflit doit être décomposé en trois propositions indépendantes :
@@ -570,17 +595,18 @@ Le conflit doit être décomposé en trois propositions indépendantes :
    événements sans mutation ni commande du runtime. Leur passivité ne limite
    pas le rôle de transport du bus lui-même.
 
-Les règles historiques qui disent « EventBus observation-only » peuvent donc
-rester applicables à la frontière du superviseur ou d'un consommateur passif,
-tout en étant remplacées/clarifiées lorsqu'elles prétendent décrire toutes les
-capacités du bus. Le périmètre exact de chaque directive doit être vérifié dans
-son texte complet et son code associé avant son statut définitif.
+Les règles historiques qui disent « EventBus observation-only » ne sont plus
+applicables comme description globale du bus. Elles sont classées
+« remplacées » sur ce point précis. Les prescriptions de passivité du
+superviseur et de Cell Lens restent « actives » lorsqu'elles portent sur ces
+consommateurs. Les autres directives contenues dans ces mêmes fichiers
+conservent leur propre statut et doivent être évaluées séparément.
 
 Autres points déjà repérés :
 - `0254_scheduler_owned_runtime_component_lifecycle_rule.md` affirme
-  explicitement « EventBus remains observation-only » et attribue l'instanciation
-  et la gestion des composants au Scheduler. La propriété du cycle de vie reste
-  à comparer au flux réel de bootstrap et aux contrats plus récents.
+  explicitement « EventBus remains observation-only » : cette proposition est
+  remplacée par l'arbitrage du 2026-12-07. L'attribution du cycle de vie au
+  Scheduler reste une directive distincte à vérifier sur le flux réel.
 - `0287_r16_r27_scheduler_handler_catalog_rule.md` distingue le registre
   d'instances actives `ComponentProxy` du catalogue immuable de handlers
   construit explicitement au bootstrap ; aucune fusion de ces deux rôles ne
@@ -740,7 +766,7 @@ d'audit sans validation du plan G.
 | A — Références et état initial | Identifier dépôt, branche, HEAD, sources normatives, architecture, configurations et chemins runtime. | Réalisée pour le périmètre initial ; HEAD recalé à plusieurs reprises. | État de référence daté, reproductible et traçable. |
 | A2 — Audit transversal et inventaire des règles | Inventorier toutes les directives de `code_rule.md`, les 255 fichiers de règles, les alignements, les contrats et les corpus architecturaux ; confronter code/tests/docs et classer les échecs. | En cours ; cartographie documentaire initiale établie le 2026-12-07 (255 règles/alignements Markdown, 507 documents d'architecture historiques, 9 références architecturales courantes, 8 contrats spécialisés et autres corpus). Le dépouillement directive par directive et la matrice exhaustive restent à construire. | Inventaire de tous les documents candidats avec statut d'examen ; directives atomiques reliées à leur filiation, à leur applicabilité, aux surfaces de code, aux preuves et aux contrôles ; familles d'échecs classées ou explicitement bloquées. |
 | B — Reconstitution historique | Reconstituer l'évolution du modèle objet, ComponentProxy, loader, Launcher, Scheduler, Registry, EventBus et propriété du cycle de vie. | Partiellement documentée au fil d'A2 ; synthèse consolidée à produire. | Chronologie sourcée séparant intention initiale, décisions mainteneur, règles remplacées et code courant. |
-| C — Réconciliation normative | Arbitrer chaque règle et contradiction entre `code_rule.md`, règles de phase, architecture et décisions récentes. | Partiellement amorcée ; les contradictions connues sont consignées, mais l'arbitrage complet reste ouvert. | Matrice normative validée : règle active, conditionnelle, remplacée, historique, contradictoire ou non applicable, avec justification. |
+| C — Réconciliation normative | Arbitrer chaque règle et contradiction entre `code_rule.md`, règles de phase, architecture et décisions récentes. | Arbitrage EventBus clôturé le 2026-12-07 ; réconciliation normative globale toujours ouverte. | Matrice normative validée : règle active, conditionnelle, remplacée, historique, contradictoire ou non applicable, avec justification. |
 | D — Inventaire du modèle objet et des flux | Auditer structures, générateurs/coroutines, `yield`, `yield from`, `send`, `asend`, attributs, propriétés, descripteurs, hooks, métaclasses, proxys, fabriques et délégation. | Plusieurs surfaces auditées ; inventaire exhaustif non clôturé. | Carte par classe/module des mécanismes présents/absents, de leur responsabilité, des règles liées et des écarts. |
 | E — Contrats, typage et qualité automatisée | Auditer annotations, structures, immuabilité, validation, imports, style, tests AST, configuration Ruff/Pyright et possibilités de contrôle. | En cours ; des défauts de contrats/validation sont consignés ; outils retenus mais non configurés au HEAD vérifié. | Baselines Ruff/Pyright par périmètre, matrice des règles contrôlables, lacunes de tests et proposition de configuration/commandes reproductibles. |
 | F — Instanciation, cycle de vie et exécution | Vérifier découverte, construction, injection, enregistrement, attachement, démarrage/arrêt, supervision, ownership Scheduler/OpenRC et chemins vivants. | Partiellement audité ; plusieurs compositions et défauts consignés. | Flux de possession et d'exécution démontré pour chaque composition active, relié aux règles et tests correspondants. |
@@ -752,7 +778,10 @@ d'audit sans validation du plan G.
 - A2 ne se clôture pas sur la seule base de tests verts : chaque directive doit
   être inventoriée et chaque famille d'échecs de référence classée.
 - C doit arbitrer les conflits normatifs avant qu'une règle contradictoire soit
-  utilisée comme exigence de correction.
+  utilisée comme exigence de correction. L'arbitrage EventBus du 2026-12-07
+  est acquis : transport cellulaire et observation sur le même bus, Scheduler
+  seul détenteur de l'autorité d'orchestration/admission, Cell Lens et
+  superviseur passifs.
 - D–F enrichissent la même matrice ; ils ne créent pas des inventaires isolés
   qui perdraient le lien avec les directives sources.
 - E ne peut annoncer Ruff ou Pyright « actifs » qu'après configuration versionnée
@@ -839,10 +868,12 @@ d'audit sans validation du plan G.
   Phase 4.12-r2, Phase 6-r1, Phase 6-r2 et Phase 6-r3.
 - Dix sources représentatives ont été lues, puis confrontées aux contrats
   architecturaux courants et à plusieurs règles historiques EventBus.
-- Une tension normative précise est consignée : l'ancien EventBus
-  « observation-only » ne décrit plus le contrat courant de transport
-  cellulaire ciblé/diffusé et de réponses corrélées. La passivité du
-  superviseur/Cell Lens reste, elle, un invariant distinct.
+- L'arbitrage du mainteneur a confirmé la doctrine EventBus actuelle :
+  transport cellulaire ciblé/diffusé, réponses corrélées et observation sur
+  le même bus ; EventBus n'est ni ordonnanceur ni autorité d'admission ;
+  Cell Lens et le superviseur restent passifs. La doctrine générale
+  « EventBus principalement observationnel » est abandonnée et classée
+  remplacée sur ce point.
 - La propriété du cycle de vie Scheduler, le registre des ComponentProxy et
   le catalogue immuable de handlers sont maintenus comme responsabilités
   distinctes à vérifier.
