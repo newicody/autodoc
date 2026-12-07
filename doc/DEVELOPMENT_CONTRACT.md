@@ -1688,3 +1688,54 @@ Les tests EventBus `tests/kernel/test_event_and_dispatcher.py` couvrent directem
 - `memfd_consumer_wrapper_direct_coverage: candidate`
 
 Aucun code ni test n'a été modifié. Aucun test ni analyse statique n'a été exécuté. Le présent contrat reste le seul fichier modifié pendant A2.
+
+
+
+## A2 — Vérification des chemins OpenRC actuels et de l'état du Scheduler (2026-12-07)
+
+### Chemin OpenRC autonome 0289
+
+La lecture de `tools/run_autonomous_scheduler_openrc_0289.py`, `src/context/autonomous_scheduler_openrc_service_0289.py` et de leurs tests confirme :
+
+- `build_autonomous_scheduler()` construit explicitement EventBus, Dispatcher, PriorityQueue, Registry et Scheduler avec le collecteur matériel.
+- Le service OpenRC 0289 reçoit ce Scheduler et ne le reconstruit pas.
+- La boucle Git d'échange et Cell Lens sont des tâches applicatives sœurs, composées en dehors de la frontière de cycle de vie OpenRC.
+- Cell Lens se raccorde à l'EventBus du Scheduler existant et ses erreurs ne bloquent pas le Scheduler.
+- Le service 0289 ne construit pas `Launcher` et n'instancie pas `LifecycleManager`.
+
+Le test `tests/context/test_autonomous_scheduler_openrc_service_0289.py` comporte trois scénarios : démarrage/arrêt sans services managés, refus d'un Scheduler non canonique, absence de reporting/polling en arrière-plan. Le test du Cell Lens vérifie l'attachement à l'EventBus canonique et le nettoyage du bridge/observer.
+
+### Chemin OpenRC GitHub Research 0287 R16-R57
+
+Le service R16-R57 reçoit un protocole Scheduler dont `running` est une propriété en lecture seule. Il s'en sert pour refuser une instance déjà possédée et vérifier le démarrage/l'arrêt. C'est un bon usage contractuel d'une propriété : état observable, sans commande cachée.
+
+Le runtime métier externally-managed est injecté et encadré par start/stop ; le service ne crée pas de Scheduler, Dispatcher, EventBus, connexion SQL, client Qdrant ou moteur OpenVINO. Le test `tests/context/test_github_research_love_openrc_scheduler_service_0287_r16_r57.py` couvre la possession unique, le refus d'une instance déjà active et le cycle de vie du runtime métier encadré par le service.
+
+### Reclassement LifecycleManager
+
+Le constat est maintenant précis :
+
+- `LifecycleManager` est utilisé par le chemin historique `kernel.Launcher`, qui l'instancie et enregistre ses handlers.
+- Le chemin autonome OpenRC 0289 n'utilise pas Launcher ni LifecycleManager.
+- Le service OpenRC R16-R57 n'introduit pas non plus ce LifecycleManager ; il s'appuie sur le Scheduler injecté et son état `running`.
+
+Il ne faut donc pas conclure que LifecycleManager est l'autorité active du service autonome. Il reste un composant du chemin Launcher/Phase 1 à classifier par rapport aux CellState canoniques, mais il n'est pas requis pour le bootstrap OpenRC 0289 observé.
+
+### Mise à jour des propriétés justifiées
+
+Ajouter à la liste des propriétés justifiées :
+
+- `CanonicalSchedulerProcess.running` : propriété du protocole Scheduler utilisé par le service OpenRC R16-R57 pour lire l'état d'ownership.
+- `Scheduler.running` : état d'exécution lu par les frontières de service et déjà justifié comme accesseur stable.
+- `GitHubResearchLoveTaskGraphBuild.first_task_ref` : projection d'une référence issue d'un index gelé.
+- Les compteurs et snapshots du Cell Lens : observation uniquement.
+
+### État consolidé
+
+- `openrc_0289_uses_launcher: false`
+- `openrc_0289_uses_lifecycle_manager: false`
+- `legacy_launcher_uses_lifecycle_manager: true`
+- `openrc_scheduler_running_property: justified`
+- `lifecycle_manager_is_canonical_scheduler_authority: false`
+
+Aucun code ni test n'a été modifié. Aucun test n'a été exécuté ; les trois et trois cas cités ont été lus statiquement. Le présent contrat reste le seul fichier modifié.
