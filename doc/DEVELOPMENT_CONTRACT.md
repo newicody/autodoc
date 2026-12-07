@@ -3,8 +3,8 @@
 > **Statut :** version initiale — audit en cours  
 > **Référence normative principale :** `doc/history/code-rules/code_rule.md`  
 > **Branche de référence examinée :** `docs/unification-027x`  
-> **Commit de base observé :** `80f849fa2bab3611e4aa605a7443685358346a25`  
-> **Dernière vérification de l'état distant :** 2026-12-06
+> **Dernier HEAD distant vérifié :** `e728cf7308e8bbae9dc2062b3d5bc960d95f6b87`  
+> **Dernière vérification de l'état distant :** 2026-12-07
 
 Ce document est le contrat opérationnel de suivi des travaux de remise en conformité.
 Il complète la référence normative ; il ne la remplace pas et ne peut pas servir à
