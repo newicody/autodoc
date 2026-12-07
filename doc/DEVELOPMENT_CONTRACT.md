@@ -5584,3 +5584,35 @@ réintroduire les anciens répertoires actifs.
 
 Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
 exécuté dans le cadre de cette inspection.
+
+
+
+## 5.52 SourceCandidate — validation stricte des booléens du gate distant
+
+Une faiblesse de validation est confirmée dans
+`source_candidate_remote_mutation_gate.py`. Le gate consomme un payload
+JSON, mais vérifie plusieurs marqueurs d'autorisation par coercition
+`bool(payload.get(...))` au lieu d'exiger le type booléen JSON exact :
+`projection_allowed` et `dry_run`. En Python, une chaîne non vide
+`"false"` est vraie. Un payload mal typé peut donc satisfaire ces deux
+conditions alors que sa représentation textuelle exprime faux. La vérification
+`remote_mutation` utilise elle aussi `bool()`, mais dans son sens de refus :
+une chaîne `"false"` provoque alors un blocage, ce qui est conservateur.
+
+Le contrat 7.1 a le même motif sur `manifest["passed"]`,
+`gate_result["passed"]` et `audit_present`. Un `"false"` textuel est
+interprété comme vrai ; cela peut produire un faux gate pass ou masquer un
+audit absent dans les indicateurs de sûreté. Ces champs proviennent de JSON
+et doivent être validés comme booléens stricts, avec rejet explicite des
+valeurs de mauvais type, plutôt que normalisés par vérité Python.
+
+Portée : **défaut de validation confirmé par lecture du code**, mais pas
+d'exécution d'un scénario d'exploitation et pas de mutation distante
+démontrée. L'adaptateur 7.4 reste fake-only ; ce défaut doit néanmoins être
+corrigé avant qu'un adaptateur distant réel puisse s'appuyer sur ce gate.
+Le test de correction devra couvrir au minimum `false`, `"false"`,
+`0`, `null` et les valeurs booléennes exactes pour chaque champ
+d'autorisation, et vérifier que les mauvais types échouent fermés.
+
+Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
+exécuté dans le cadre de cette inspection.
