@@ -1218,11 +1218,38 @@ sur `zone_id`, la cardinalité des observateurs, les identités de processus et
 `operational_interval` doivent être confrontées aux contrats actuels avant
 toute modification.
 
+### Vérification ciblée — EventRecorder
+
+Inspection du code versionné `src/observability/recorder.py`, du contrat
+`src/kernel/event_bus.py` et de
+`tests/observability/test_event_recorder.py` :
+
+- `EventRecorder.__init__()` appelle `event_bus.subscribe(None)` et conserve
+  la file dans `self._queue`.
+- `EventBus.unsubscribe(queue, event_type=None)` existe déjà et retire
+  précisément cette file des observateurs généraux.
+- `EventRecorder.stop()` annule et joint uniquement sa tâche de lecture ;
+  il n'appelle jamais `EventBus.unsubscribe()`.
+- Après l'arrêt, la file reste donc abonnée au bus. Les publications
+  continuent à l'alimenter sans consommateur ; la file peut croître sans borne.
+- `start()` réutilise la même file. Un redémarrage reprend alors une file
+  potentiellement ancienne au lieu de repartir d'un abonnement propre.
+- Les trois tests actuels couvrent capture, plafonnement et round-trip Scheduler,
+  mais aucun ne vérifie le désabonnement, l'absence de réception après arrêt,
+  ni stop/restart.
+
+**Qualification : défaut de cycle de vie confirmé par inspection directe du
+code**, indépendant des 23 symptômes du lot pytest. La correction devra
+réutiliser l'API `EventBus.unsubscribe()` existante ; aucun nouveau mécanisme
+ou bus n'est nécessaire. Ajouter des tests ciblés pour vérifier qu'après
+`stop()` la file ne reçoit plus de nouveaux événements et que le redémarrage
+ne rejoue pas d'anciens messages. Aucun code ni test n'a été modifié ici.
+
 ### Prochaine unité de travail
 
 1. **A2 — vérifications ciblées :**
-   - vérifier l'abonnement/désabonnement et le stop/restart d'`EventRecorder`,
-     priorité déjà identifiée dans l'audit statique ;
+   - traiter le défaut `EventRecorder` confirmé ci-dessus dans le plan G :
+     désabonnement effectif à l'arrêt et test stop/restart ;
    - examiner le contrat de matérialisation du journal transport vide et le
      cas où un `CELL_MESSAGE` doit créer une ligne de transport ;
    - réconcilier la présence de `zone_id` dans les cellules publiées avec la
