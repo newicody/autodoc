@@ -17,9 +17,9 @@ CellRecord = CellSnapshot | CellState
 def _json_value(value: object) -> object:
     if isinstance(value, Mapping):
         return {
-        str(key): _json_value(item)
-        for key, item in value.items()
-    }
+            str(key): _json_value(item)
+            for key, item in value.items()
+        }
     if isinstance(value, (tuple, list)):
         return [_json_value(item) for item in value]
     return value
