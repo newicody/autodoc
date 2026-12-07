@@ -84,7 +84,17 @@ class SchedulerHandlerCatalog:
     résolution statique, puis conservera toutes les décisions dynamiques.
     """
 
-    __slots__ = ("_by_key", "_by_handler_ref")
+    __slots__ = ("_by_key", "_by_handler_ref", "_sealed")
+
+    def __setattr__(self, name: str, value: object) -> None:
+        if getattr(self, "_sealed", False):
+            raise AttributeError(f"SchedulerHandlerCatalog.{name} is immutable")
+        object.__setattr__(self, name, value)
+
+    def __delattr__(self, name: str) -> None:
+        if getattr(self, "_sealed", False):
+            raise AttributeError(f"SchedulerHandlerCatalog.{name} is immutable")
+        object.__delattr__(self, name)
 
     def __init__(self, handler_types: Iterable[SchedulerHandlerType] = ()) -> None:
         by_key: dict[HandlerCapabilityKey, SchedulerHandlerBinding] = {}
@@ -108,12 +118,17 @@ class SchedulerHandlerCatalog:
                 )
             by_key[binding.key] = binding
             by_handler_ref[binding.handler_ref] = binding
-        self._by_key: Mapping[HandlerCapabilityKey, SchedulerHandlerBinding] = (
-            MappingProxyType(by_key)
+        object.__setattr__(
+            self,
+            "_by_key",
+            MappingProxyType(by_key),
         )
-        self._by_handler_ref: Mapping[str, SchedulerHandlerBinding] = (
-            MappingProxyType(by_handler_ref)
+        object.__setattr__(
+            self,
+            "_by_handler_ref",
+            MappingProxyType(by_handler_ref),
         )
+        object.__setattr__(self, "_sealed", True)
 
     def __len__(self) -> int:
         return len(self._by_key)
