@@ -5654,3 +5654,85 @@ mais un futur connecteur ne doit pas hériter de cette faiblesse.
 
 Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
 exécuté dans le cadre de cette inspection.
+
+
+
+## 5.54 SourceCandidate 7.7–7.15 — migration, revue opérateur et bundles de probe
+
+### 7.7 : migration des références Markdown
+
+`markdown_doc_migrate_repo.py` réutilise le planificateur 7.6. Sans
+`--apply`, il ne déplace rien ; avec `--apply`, il applique les
+déplacements et réécrit les références Markdown/Python. Le test de règle
+cherche encore le manifeste 7.7 sous `doc/manifests/`, alors que le
+manifeste de migration est dans `doc/history/manifests/`. Le code est un
+outil de migration explicite, pas un service de documentation résident.
+
+### 7.8–7.9 : revue locale et probe externe simulé
+
+Le rapport de revue 7.8 lit le manifeste du bundle, ses artefacts gate et
+fake adapter, puis produit findings et recommandation ; il est read-only.
+Le probe 7.9 définit un Protocol et un fake adapter qui renvoie
+`external_call_performed=False`. Il vérifie la demande dry-run et les
+checks demandés sans connexion externe. Les deux phases n'implémentent pas
+un client GitHub réel. Leurs tests attendent les manifestes et DOT sous
+les anciens chemins ; les artefacts correspondants sont archivés.
+
+### 7.11–7.12 : bundle de probe et CLI
+
+Le bundle 7.11 vérifie les schémas des trois entrées, vérifie que les
+références repository concordent, copie les JSON localement et écrit un
+manifeste. Le CLI 7.12 est preview par défaut ; seul `--apply` écrit le
+bundle local. Aucun de ces modules ne fait d'appel externe ni ne modifie
+Scheduler. Les tests de règle lisent encore les manifestes 7.11/7.12 sous
+`doc/manifests/`, alors qu'ils sont sous `doc/history/manifests/`.
+Le DOT 66 de 7.11 est lui aussi archivé.
+
+### 7.13–7.15 : politique SVG, runbook et index d'artefacts
+
+Le build policy 7.13 classe les SVG sous
+`doc/docs/architecture/context` comme source-only et peut les supprimer
+uniquement avec `--clean`; le mode normal produit un rapport
+`would_remove`. Ce comportement est cohérent avec le choix de garder les
+sources DOT sans versionner leurs SVG de contexte. Le runbook 7.14 décrit
+le parcours local preview puis `--apply`. L'index 7.15 parcourt uniquement
+les `manifest.json` de bundles et construit un index local ; il ne fait
+pas de probe et n'exécute pas de mutation. Les tests 7.13–7.15 conservent
+les anciens chemins de manifestes sous `doc/manifests/`. Le runbook 7.14
+lui-même est resté sous `doc/runbooks/`, conformément à son manifeste.
+
+### Validation de type à étendre au pipeline complet
+
+Le motif de coercition booléenne identifié en 5.52 ne s'arrête pas au gate :
+- 7.8 convertit `manifest.dry_run` et `manifest.mutation_allowed` avec
+  `bool()` ;
+- 7.9 convertit `report.dry_run` avec `bool()` ;
+- 7.11 convertit `read_only`, `external_call_performed` et
+  `probe_allowed` avec `bool()` ;
+- 7.15 convertit les mêmes marqueurs dans chaque entrée d'index avec
+  `bool()`.
+
+Ainsi, des chaînes non vides comme `"false"` deviennent vraies. Dans les
+phases actuelles, ces conversions déforment surtout la décision affichée
+ou la métadonnée locale ; elles ne prouvent pas qu'un appel distant ait eu
+lieu, puisque 7.9 est fake-only. Mais elles peuvent faire apparaître un
+artefact comme autorisé/read-only à tort. La correction doit introduire une
+validation booléenne stricte commune au niveau des frontières JSON, rejeter
+les mauvais types et propager l'état validé sans nouvelle coercition dans
+les rapports, bundles et index.
+
+### Classement global 7.1–7.15
+
+- Les contrats, fake adapters, bundles, rapports, CLI et index examinés sont
+  des surfaces locales de préparation/revue ; ils ne démontrent pas un
+  connecteur GitHub réel ni un job Scheduler vivant.
+- Les échecs de présence des manifestes/DOT sont principalement dus aux
+  chemins documentaires archivés.
+- **Défaut fonctionnel confirmé : validation booléenne non stricte, à
+  corriger de façon transversale avant de connecter un probe ou un adapter
+  distant réel.**
+- Le mode `--apply` de ces CLI applique une opération locale de fichiers ;
+  il ne signifie pas mutation GitHub distante.
+
+Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
+exécuté dans le cadre de cette inspection.
