@@ -273,8 +273,8 @@ class SchedulerHandlerMeta(ABCMeta):
             raise TypeError("INFORMATION doit être HandlerInformation")
 
         descriptor = HandlerDescriptor(
-            handler_ref=str(namespace["HANDLER_REF"]),
-            capability_ref=str(namespace["CAPABILITY_REF"]),
+            handler_ref=namespace["HANDLER_REF"],  # type: ignore[arg-type]
+            capability_ref=namespace["CAPABILITY_REF"],  # type: ignore[arg-type]
             command_type=namespace["COMMAND_TYPE"],  # type: ignore[arg-type]
             result_type=namespace["RESULT_TYPE"],  # type: ignore[arg-type]
             contract_version=namespace["CONTRACT_VERSION"],  # type: ignore[arg-type]
