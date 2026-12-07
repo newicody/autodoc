@@ -4603,3 +4603,88 @@ traces de phases et ne doivent pas être réactivés littéralement.
 
 Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
 exécuté dans le cadre de cette inspection.
+
+
+
+## 5.36 Anciennes phases ControlFS / RouteProxy / SHM (0071–0095)
+
+### Cause des échecs de règles
+
+Les règles des familles baby-fork 0071–0073, ring in-process 0076–0078,
+ControlProxy/RouteProxy 0079 et générations 0091–0095 lisent des documents,
+manifestes et rapports sous les anciens chemins `doc/architecture/`,
+`doc/manifests/` et à la racine. Les documents examinés sont présents sous
+`doc/history/architecture/`. Les sources runtime restent actives.
+
+Exemples :
+- baby-fork : manifeste desired, plan dry-run et conception SHM 0073 ;
+- ring : modèle 0076 et intégration frame 0078 ;
+- générations : table 0091-r2, lifecycle 0092, lock 0094 et materializer 0095 ;
+- topologie globale : graph ControlFS/SHM/RouteProxy et ADR-0062.
+
+Les échecs correspondants sont des lectures de preuves historiques absentes
+aux anciens emplacements, pas des erreurs de comportement dans ces modules.
+Le manifeste 0091/0092/0094/0095 et les rapports de phase n'ont pas tous été
+retrouvés à leurs chemins alternatifs ; ils restent à inventorier avant de
+qualifier chaque assertion de portée/manifest comme purement documentaire.
+
+### Portée réelle des implémentations
+
+Les sources actives établissent des frontières plus limitées que le récit
+d'une infrastructure SHM complète :
+
+- `baby_fork_controlfs.py` écrit des manifestes desired et construit des
+  plans ; il ne crée ni route active, ni mémoire partagée, ni daemon ;
+- `routeproxy_reconciler.py` compare desired/active et retourne un plan
+  dry-run ; il ne mute pas ControlFS, ne surveille pas le système de fichiers
+  et n'appelle pas Scheduler ;
+- `inprocess_ring_buffer.py` et `inprocess_frame_ring.py` sont des modèles
+  en mémoire, sans mmap, memfd, sécurité interprocessus ou transport zéro-copy ;
+- `route_generation_table.py`, `route_generation_lifecycle.py`,
+  `route_generation_lock.py` et `route_generation_locked_materializer.py`
+  fournissent des primitives de génération/lock/cleanup ; leurs docstrings
+  excluent explicitement daemon, watcher et modification de
+  `Scheduler.run()`.
+
+Ces briques ne démontrent donc pas l'existence d'un transport SHM/memfd actif
+ou d'un RouteProxy résident. Les tests de règles historiques ne doivent pas
+faire passer les objectifs de phase pour des fonctionnalités livrées.
+
+### Contradiction d'architecture à garder visible
+
+Les graphes/ADR archivés décrivent Scheduler → ControlFS → RouteProxy passif
+→ SHM Runtime, et attribuent au RouteProxy la matérialisation des routes. Ils
+expriment aussi que Scheduler écrit un état desired, tandis que le RouteProxy
+serait responsable d'un hot path SHM. Cette topologie est une proposition
+historique de phase ; elle n'est pas l'autorité architecturale courante.
+
+Le README courant affirme Scheduler comme autorité unique d'admission et
+d'orchestration, ControlProxy comme transport autorisé mais non comme
+politique/ordonnanceur, et distingue trois vues Cell Lens : messages EventBus,
+références DataHandle/memfd et interactions externes observées. Il précise
+qu'il ne faut pas inférer de lecteurs non observés ni prétendre à un transfert
+interprocessus de descripteur memfd. Cette formulation prévaut sur les anciens
+schémas de RouteProxy/SHM. Elle est compatible avec un RouteRuntimeManager
+mécanique sous contrôle du Scheduler, mais pas avec l'introduction d'un daemon
+autonome qui prendrait une autorité de cycle de vie ou de décision.
+
+L'ancien vocabulaire de ControlProxy comme « ControlFS declarative surface +
+RouteProxy materializer » doit donc être traité comme héritage de protocole,
+pas comme permission de créer un second processus d'orchestration. Toute
+réutilisation des primitives de génération devra être appelée dans un chemin
+explicitement autorisé par le Scheduler et ne devra pas devenir un manager
+parallèle. Le modèle ring in-process peut rester un outil de validation sans
+préjuger du choix futur entre DataHandle/memfd et d'autres transports.
+
+### Classement A2
+
+| Famille | Diagnostic | Nature |
+|---|---|---|
+| Baby-fork 0071–0073 | Documents archivés, code actif limité aux manifestes/plans | Dérive documentaire |
+| Ring 0076–0078 | Modèles in-process uniquement, documents archivés | Dérive documentaire ; ne prouve aucun IPC |
+| Route generation 0091–0095 | Primitives actives, documents/manifestes de phase archivés | Dérive documentaire ; raccord runtime à vérifier séparément |
+| Graph/ADR ControlFS–RouteProxy | Modèle historique de daemon passif et hot path SHM | Architecture historique non normative |
+| Transport SHM/memfd | Aucun des modules inspectés ne matérialise un transport interprocessus réel | Fonctionnalité non démontrée, pas un échec des tests de modèle |
+
+Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
+exécuté dans le cadre de cette inspection.
