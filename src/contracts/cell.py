@@ -9,6 +9,60 @@ from typing import Any, Mapping
 CELL_STATE_SCHEMA = "missipy.cell_state.v1"
 
 
+class _FrozenDict(dict[str, Any]):
+    """JSON-compatible dictionary that rejects ordinary mutation."""
+
+    def _immutable(self, *_args: object, **_kwargs: object) -> None:
+        raise TypeError("nested CellState values are immutable")
+
+    __setitem__ = _immutable
+    __delitem__ = _immutable
+    clear = _immutable
+    pop = _immutable
+    popitem = _immutable
+    setdefault = _immutable
+    update = _immutable
+    __ior__ = _immutable
+
+
+class _FrozenList(list[Any]):
+    """JSON-compatible list that rejects ordinary mutation."""
+
+    def _immutable(self, *_args: object, **_kwargs: object) -> None:
+        raise TypeError("nested CellState values are immutable")
+
+    __setitem__ = _immutable
+    __delitem__ = _immutable
+    append = _immutable
+    clear = _immutable
+    extend = _immutable
+    insert = _immutable
+    pop = _immutable
+    remove = _immutable
+    reverse = _immutable
+    sort = _immutable
+    __iadd__ = _immutable
+    __imul__ = _immutable
+
+
+def _freeze_json_value(value: Any) -> Any:
+    if isinstance(value, dict):
+        return _FrozenDict(
+            {key: _freeze_json_value(item) for key, item in value.items()}
+        )
+    if isinstance(value, list):
+        return _FrozenList(_freeze_json_value(item) for item in value)
+    return value
+
+
+def _thaw_json_value(value: Any) -> Any:
+    if isinstance(value, Mapping):
+        return {key: _thaw_json_value(item) for key, item in value.items()}
+    if isinstance(value, (tuple, list)):
+        return [_thaw_json_value(item) for item in value]
+    return value
+
+
 def _freeze_mapping(name: str, value: Mapping[str, Any]) -> Mapping[str, Any]:
     if not isinstance(value, Mapping):
         raise TypeError(f"{name} must be a mapping")
@@ -16,7 +70,9 @@ def _freeze_mapping(name: str, value: Mapping[str, Any]) -> Mapping[str, Any]:
         copied = json.loads(json.dumps(dict(value), ensure_ascii=False, allow_nan=False))
     except (TypeError, ValueError) as exc:
         raise ValueError(f"{name} must contain JSON-compatible finite values") from exc
-    return MappingProxyType(copied)
+    return MappingProxyType(
+        {key: _freeze_json_value(item) for key, item in copied.items()}
+    )
 
 
 def _freeze_records(name: str, values: tuple[Mapping[str, Any], ...]) -> tuple[Mapping[str, Any], ...]:
@@ -77,17 +133,17 @@ class CellState:
 
     def to_json_dict(self) -> dict[str, Any]:
         return {
-            "activity": dict(self.activity),
+            "activity": _thaw_json_value(self.activity),
             "activity_type": self.activity_type,
             "capabilities": list(self.capabilities),
             "cell_id": self.cell_id,
             "component_id": self.component_id,
-            "freshness": dict(self.freshness),
-            "interactions": [dict(item) for item in self.interactions],
-            "load": dict(self.load),
+            "freshness": _thaw_json_value(self.freshness),
+            "interactions": [_thaw_json_value(item) for item in self.interactions],
+            "load": _thaw_json_value(self.load),
             "needs": list(self.needs),
             "observed_at": self.observed_at,
-            "provenance": dict(self.provenance),
+            "provenance": _thaw_json_value(self.provenance),
             "schema": self.schema,
             "source_class": self.source_class,
             "task_id": self.task_id,
