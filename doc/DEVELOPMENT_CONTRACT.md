@@ -516,6 +516,88 @@ identifier d'éventuelles règles supplémentaires. Les fichiers non-Markdown,
 notamment DOT, JSON et manifestes, sont examinés lorsqu'ils portent une
 contrainte, une décision ou une preuve utile.
 
+
+#### Première classification vérifiée du corpus code-rules
+
+Le listing distant complet permet de répartir les 255 fichiers sans
+chevauchement :
+
+| Famille de fichiers | Nombre | Nature à examiner |
+|---|---:|---|
+| Règles numérotées `0130_…` à `0272_…` hors série 0287 | 152 | Suppléments de règles, audits de surface, contrats de chemin vivant, intégrations, décisions et critères d'acceptation. |
+| Série `0287…` | 41 | Évolution détaillée du modèle Scheduler/handlers/tasks, des bindings et de la composition d'exécution. |
+| Alignements `PHASE6_…` | 17 | Traductions de règles et preuves des travaux de phase 6. |
+| Alignements `PHASE7_…` | 21 | Traductions de règles et preuves des travaux de phase 7. |
+| Alignements `PART8_…` à `PART12_…` | 22 | Contrats et alignements Cell Lens, snapshots, SSE, journal, recorder, ingestion et démonstrations. |
+| Références thématiques | 2 | `code_rule.md` et `CELL_LENS_OBSERVATION_RULES.md`. |
+| **Total** | **255** | Décompte exact des fichiers du répertoire au relevé du 2026-12-07. |
+
+Le fichier `code_rule.md` contient quatre addenda identifiés dans le texte :
+Phase 4.12-r2, Phase 6-r1, Phase 6-r2 et Phase 6-r3. Ils sont intégrés dans
+le document principal et ne doivent pas être confondus avec quatre fichiers
+indépendants. Les addenda ajoutent notamment les contrats CLI/Command/Policy/
+Result et les tests de règles, l'intégration progressive du spécialiste, les
+bornes de ressources et l'hygiène des patchs/Git/documentation.
+
+Les 152 règles numérotées ne sont pas 152 principes abstraits : plusieurs
+décrivent une étape précise d'audit, de smoke test, de préparation, de
+promotion ou d'acceptation. La matrice doit extraire leurs invariants durables,
+mais conserver aussi leur statut de livrable/étape lorsqu'une prescription
+n'est valable que pour un patch ou une phase donnée. Les variantes d'identifiant
+(par exemple `0141`, `0171`, `0221`, `0271` et `0272`) restent des
+entrées distinctes jusqu'à ce que leur filiation soit démontrée.
+
+#### Contradictions architecturales déjà constatées — à arbitrer dans C
+
+Les premiers documents examinés révèlent une évolution réelle de la doctrine
+EventBus. Elle ne doit pas être réduite à une simple différence de vocabulaire :
+
+| Sources | Formulation observée | Traitement provisoire |
+|---|---|---|
+| `code_rule.md` (vision initiale et décisions maintenues) | Aucun composant n'appelle directement un autre ; les interactions passent par des événements interprétés par le Scheduler ; l'EventBus est décrit comme chemin d'observation et ne commande pas les composants. | Historique normatif initial à confronter aux contrats cellulaires plus récents. |
+| Règles `0220` à `0226`, `0254` à `0258`, `0265` à `0266` et architecture historique `GLOBAL_ARCHITECTURE_CURRENT_0292.md` | EventBus et superviseur sont décrits principalement comme chemin de faits/observation ; certaines règles disent explicitement « observation-only ». | À conserver pour la frontière d'autorité : le superviseur/visualiseur ne commande pas le runtime. Ne pas en déduire que le bus ne transporte aucun message de composant. |
+| `doc/architecture/CELLULAR_MESSAGE_TRANSPORT.md` | EventBus canonique in-process : messages ciblés/diffusés, inbox composants, requêtes/réponses corrélées ; le même bus est aussi surface d'observation. Il ne fait ni admission, ni priorité, ni ordonnanceur. | Référence architecturale courante examinée ; modèle de transport et d'observation à utiliser pour l'état actuel, sous réserve d'arbitrage formel en C. |
+| `doc/architecture/CELLULAR_AUTOMATON.md` et `KERNEL_AND_SCHEDULER.md` | Les composants échangent des messages cellulaires via EventBus ; le Scheduler conserve l'autorité sur admission, transitions et orchestration ; Cell Lens reste une projection passive. | Cohérent avec le transport cellulaire actuel : communication de composants ne signifie pas orchestration déléguée. |
+
+Le conflit doit être décomposé en trois propositions indépendantes :
+
+1. **Autorité d'orchestration** : reste exclusivement au Scheduler ; EventBus
+   n'admet, ne priorise, ne sélectionne ni n'exécute le travail.
+2. **Communication cellulaire** : le contrat courant autorise des messages
+   ciblés/diffusés et des réponses corrélées entre composants via le même
+   EventBus ; ce n'est pas un appel direct Python ni un second Scheduler.
+3. **Observation** : le superviseur, le journal et Cell Lens consomment les
+   événements sans mutation ni commande du runtime. Leur passivité ne limite
+   pas le rôle de transport du bus lui-même.
+
+Les règles historiques qui disent « EventBus observation-only » peuvent donc
+rester applicables à la frontière du superviseur ou d'un consommateur passif,
+tout en étant remplacées/clarifiées lorsqu'elles prétendent décrire toutes les
+capacités du bus. Le périmètre exact de chaque directive doit être vérifié dans
+son texte complet et son code associé avant son statut définitif.
+
+Autres points déjà repérés :
+- `0254_scheduler_owned_runtime_component_lifecycle_rule.md` affirme
+  explicitement « EventBus remains observation-only » et attribue l'instanciation
+  et la gestion des composants au Scheduler. La propriété du cycle de vie reste
+  à comparer au flux réel de bootstrap et aux contrats plus récents.
+- `0287_r16_r27_scheduler_handler_catalog_rule.md` distingue le registre
+  d'instances actives `ComponentProxy` du catalogue immuable de handlers
+  construit explicitement au bootstrap ; aucune fusion de ces deux rôles ne
+  doit être faite dans la matrice.
+- `CELL_LENS_OBSERVATION_RULES.md` prescrit une visualisation passive et
+  interdit d'utiliser EventBus comme canal de commande de l'interface. Cette
+  règle de passivité du consommateur est compatible avec un EventBus de
+  transport cellulaire, sous réserve de préserver la frontière.
+- Les alignements PART10/PART11 examinés décrivent des contrats SSE et une
+  ingestion locale d'observations enregistrées ; leurs marqueurs
+  `code_rule_update_required: false` sont des décisions d'alignement propres
+  à ces patches, pas une dispense générale de revue de règles.
+
+Ce premier lot est une lecture ciblée de documents représentatifs, pas encore
+le dépouillement intégral des 255 fichiers. La matrice ne doit pas généraliser
+ces constats à des règles dont le texte et les preuves n'ont pas encore été lus.
+
 #### Classification obligatoire des sources
 
 Chaque document candidat reçoit un rôle documentaire, distinct du statut de
@@ -746,6 +828,29 @@ d'audit sans validation du plan G.
   actualisation porte uniquement sur le document de reprise.
 
 
+
+### 2026-12-07 — Première classification du corpus de règles
+
+- Le listing complet de `doc/history/code-rules/` a été réparti en six
+  familles disjointes : 152 règles numérotées hors 0287, 41 fichiers 0287,
+  17 alignements Phase 6, 21 Phase 7, 22 PART8–PART12 et 2 références
+  thématiques ; total vérifié : 255 fichiers.
+- Les quatre addenda incorporés à `code_rule.md` ont été identifiés :
+  Phase 4.12-r2, Phase 6-r1, Phase 6-r2 et Phase 6-r3.
+- Dix sources représentatives ont été lues, puis confrontées aux contrats
+  architecturaux courants et à plusieurs règles historiques EventBus.
+- Une tension normative précise est consignée : l'ancien EventBus
+  « observation-only » ne décrit plus le contrat courant de transport
+  cellulaire ciblé/diffusé et de réponses corrélées. La passivité du
+  superviseur/Cell Lens reste, elle, un invariant distinct.
+- La propriété du cycle de vie Scheduler, le registre des ComponentProxy et
+  le catalogue immuable de handlers sont maintenus comme responsabilités
+  distinctes à vérifier.
+- Ce lot constitue une classification initiale et un échantillonnage ciblé ;
+  les 255 fichiers ne sont pas tous dépouillés et aucune règle n'est encore
+  déclarée globalement arbitrée.
+- Aucun code ni test n'a été modifié ou exécuté.
+
 ### 2026-12-07 — Élargissement du périmètre documentaire A2
 
 - Mise à jour documentaire enregistrée dans le commit
@@ -783,7 +888,9 @@ d'audit sans validation du plan G.
   conformité ; il doit permettre de reprendre le travail sans reconstruire les
   décisions depuis l'historique des conversations. Le relevé documentaire A2
   a été élargi à l'ensemble des corpus de règles, d'architecture, de contrats,
-  de maintenance et d'exploitation de `doc/`.
+  de maintenance et d'exploitation de `doc/`. Le corpus code-rules a été
+  réparti en familles sans chevauchement et les premières contradictions
+  EventBus/Scheduler ont été consignées comme points d'arbitrage C.
 - `doc/history/code-rules/code_rule.md` reste la référence normative principale.
   Le nouveau plan ne la remplace pas : il organise son inventaire, son
   arbitrage, sa vérification et son application au code.
