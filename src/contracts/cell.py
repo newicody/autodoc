@@ -31,7 +31,9 @@ def _freeze_mapping(name: str, value: Mapping[str, Any]) -> Mapping[str, Any]:
     if not isinstance(value, Mapping):
         raise TypeError(f"{name} must be a mapping")
     try:
-        copied = json.loads(json.dumps(_thaw_json_value(value), ensure_ascii=False, allow_nan=False))
+        copied = json.loads(
+            json.dumps(_thaw_json_value(value), ensure_ascii=False, allow_nan=False)
+        )
     except (TypeError, ValueError) as exc:
         raise ValueError(f"{name} must contain JSON-compatible finite values") from exc
     return MappingProxyType(
@@ -39,10 +41,16 @@ def _freeze_mapping(name: str, value: Mapping[str, Any]) -> Mapping[str, Any]:
     )
 
 
-def _freeze_records(name: str, values: tuple[Mapping[str, Any], ...]) -> tuple[Mapping[str, Any], ...]:
+def _freeze_records(
+    name: str,
+    values: tuple[Mapping[str, Any], ...],
+) -> tuple[Mapping[str, Any], ...]:
     if not isinstance(values, (tuple, list)):
         raise TypeError(f"{name} must be a sequence of mappings")
-    return tuple(_freeze_mapping(f"{name}[{index}]", value) for index, value in enumerate(values))
+    return tuple(
+        _freeze_mapping(f"{name}[{index}]", value)
+        for index, value in enumerate(values)
+    )
 
 
 @dataclass(frozen=True, slots=True)
