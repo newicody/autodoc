@@ -1304,3 +1304,42 @@ immuables. Ils ne doivent pas être fusionnés dans `kernel.Registry`.
   0287 effectivement installées, puis à vérifier les transitions successives
   du modèle `ComponentProxy` et la portée exacte du registre runtime.
 
+
+### 2026-12-07 — B : complément, évolution vers le runtime typé Scheduler
+
+#### Deux modèles runtime à ne pas fusionner
+
+La lecture des compositions 0287 et du noyau 0289 précise la première tranche B :
+
+1. **Modèle historique `ComponentProxy`** : `Loader` importe les modules experts et récupère leurs instances `component`; `Launcher` enveloppe chacune dans un proxy, remplit `kernel.Registry`, puis appelle directement `start()` et `stop()`. Le proxy possède la boîte de réception cellulaire, le démarrage/arrêt du composant concret et sa boucle coopérative. Le Scheduler reçoit ces proxies via le registre pour le contexte et les décisions d'admission, mais n'en possède pas le cycle de vie dans cette composition.
+2. **Modèle de handlers typés 0287** : les capacités sont décrites par `SchedulerHandlerCatalog`, construit explicitement et rendu immuable. La clé de résolution est le triplet exact `command_type + capability_ref + contract_version`; le catalogue associe une classe de handler et son descripteur, sans auto-enregistrement à l'import, instanciation implicite ni cycle de vie. Les fabriques et le cycle d'instance des handlers sont des surfaces distinctes, rattachées au Scheduler.
+3. **Runtime installé externally-managed** : les compositions 0287 réutilisent une fondation backend déjà construite et injectée. Les liaisons durables vérifient la réutilisation des mêmes ressources et interdisent de construire un Scheduler, Dispatcher, EventBus ou backend concurrent. Le service OpenRC reçoit le Scheduler canonique et possède le cycle de vie du processus/service ; il ne devient pas un gestionnaire générique des composants métier.
+4. **Noyau autonome 0289** : `build_autonomous_scheduler()` compose explicitement EventBus, Dispatcher, PriorityQueue, Registry et Scheduler ; `AutonomousSchedulerOpenRcService` lance, arrête et rejoint la tâche du Scheduler injecté. Cette composition ne charge pas les experts `ComponentProxy`, n'instancie pas de runtime métier externe et ne lance pas de polling opérationnel en arrière-plan.
+
+#### Répartition clarifiée
+
+| Élément | Rôle démontré | Ce qu'il ne faut pas lui attribuer |
+|---|---|---|
+| `ComponentProxy` | Adaptateur runtime des composants experts historiques ; boucle coopérative, inbox cellulaire, contexte, événements de cycle de vie. | Autorité d'admission ou ordonnanceur. |
+| `Loader` | Découverte/import des modules experts et collecte de leurs objets `Component`. | Composition du Scheduler ou propriété du cycle de vie global. |
+| `Launcher` historique | Composition du noyau et pilotage direct des proxies. | Bootstrap-only déjà réalisé : le code consulté appelle encore `proxy.start/stop`. |
+| `Scheduler` | Admission, politique, file, sélection/dispatch des handlers, orchestration et continuation. | Gestionnaire des démons externes PostgreSQL, Qdrant, OpenVINO ou OpenRC. |
+| `Registry` | Map des `ComponentProxy` actifs dans le modèle historique. | Catalogue des handlers ; ces deux mécanismes ont des identités et contrats différents. |
+| `SchedulerHandlerCatalog` | Index statique, immuable et explicite des bindings de handlers. | Registre mutable d'instances, fabrique ou ordonnanceur. |
+| Service OpenRC | Possession du processus et cycle de vie du Scheduler canonique injecté. | Autorité de politique/admission ou gestionnaire permanent de composants métier. |
+| `EventBus` | Transport cellulaire ciblé/diffusé, requêtes/réponses corrélées et observation indépendante sur le même bus. | Admission, priorité, sélection ou dispatch. |
+
+#### Documents historiques à lire avec leur portée
+
+`doc/history/architecture/CURRENT_ARCHITECTURE_STATE_0154.md` conserve une ligne de tableau qui décrit EventBus comme « observation » et reprend une chaîne 0265–0266 observation-only. Cette formulation est une photographie historique de l'ancien prototype, non la doctrine courante. Elle est remplacée par `doc/architecture/KERNEL_AND_SCHEDULER.md`, `doc/architecture/CELLULAR_MESSAGE_TRANSPORT.md` et la décision mainteneur du 2026-12-07. Ne pas recopier cette ligne dans les contrats actuels.
+
+De même, les documents 0254–0258 décrivent une cible de propriété Scheduler et une série d'étapes de registre/attachement ; ils ne prouvent pas à eux seuls que l'ancien `Launcher`/`ComponentProxy` a été entièrement migré. Les implémentations 0287–0289 constituent des compositions plus récentes, mais leurs périmètres diffèrent : handlers typés et runtime externe injecté d'un côté, noyau autonome minimal de l'autre. Il n'existe donc pas un unique cycle de vie interchangeable pour toutes les familles d'objets.
+
+#### Conclusion provisoire B
+
+- La doctrine d'autorité est cohérente : Scheduler décide et orchestre ; EventBus transporte ; les observateurs restent passifs ; OpenRC possède le processus.
+- Le dépôt contient plusieurs générations de composition. La présence de `ComponentProxy` et de `Launcher` n'invalide pas les compositions plus récentes, mais interdit d'affirmer que toutes les surfaces ont déjà convergé vers le modèle Scheduler-owned.
+- Le point de passage à vérifier en F est la possession effective de chaque objet par composition : experts/proxies historiques, handlers typés, runtime métier externally-managed, ressources backend injectées et service OpenRC.
+- Aucun nouveau gestionnaire, registre global ou bus parallèle n'est justifié par cette reconstitution.
+
+Inspection statique ciblée des sources et documents nommés ci-dessus ; aucun test exécuté et aucun code/configuration modifié.
