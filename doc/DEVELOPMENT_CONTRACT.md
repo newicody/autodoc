@@ -3,7 +3,7 @@
 > **Statut :** version initiale — audit en cours  
 > **Référence normative principale :** `doc/history/code-rules/code_rule.md`  
 > **Branche de référence examinée :** `docs/unification-027x`  
-> **Dernier HEAD distant vérifié :** `c2eee07e657baca0ae0c1b7359cbe33b551ada67`  
+> **HEAD parent vérifié avant cette mise à jour :** `db225b1ac1059b509e7b58d4f1c967fba9b11b38`  
 > **Dernière vérification de l'état distant :** 2026-12-07
 
 Ce document est le contrat opérationnel de suivi des travaux de remise en conformité.
@@ -778,7 +778,7 @@ d'audit sans validation du plan G.
 ### État consolidé
 
 - Branche de référence : `docs/unification-027x`.
-- HEAD distant vérifié après cette actualisation documentaire : `c2eee07e657baca0ae0c1b7359cbe33b551ada67`.
+- HEAD parent vérifié avant la dernière actualisation documentaire : `db225b1ac1059b509e7b58d4f1c967fba9b11b38`.
 - Le présent document est le fil conducteur de l'audit et de la remise en
   conformité ; il doit permettre de reprendre le travail sans reconstruire les
   décisions depuis l'historique des conversations. Le relevé documentaire A2
