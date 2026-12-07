@@ -3296,3 +3296,98 @@ compositions 0261/0262 et 0272. Cette couverture démontre des frontières local
 et des compositions explicites ; elle ne démontre pas un flux métier complet
 Scheduler/EventBus/memfd jusqu'à Qdrant ni une acquisition memfd par un
 composant. Aucun code ni test n'a été modifié.
+
+
+### 2026-12-08 — A2 : Qdrant réel, registre runtime et raccordement au cycle Scheduler
+
+Inspection du handler d'inférence, du Launcher, du Dispatcher, des liaisons Qdrant
+0283, du registre runtime 0257/0258 et des contrats de handlers du Scheduler.
+
+#### Inférence : un chemin EventBus existant, mais un backend réel non sélectionné par défaut
+
+- Le `Launcher` standard enregistre `InferenceRequestHandler` pour
+  `INFERENCE_REQUEST`. Le Scheduler admet et dépile l'événement, puis le
+  `Dispatcher` appelle le handler.
+- Ce handler valide `InferenceRequest`, appelle `InferenceAdapter`, publie
+  `INFERENCE_RESULT` à l'émetteur de la demande et publie des cellules
+  d'activité. Le chemin de demande/résultat est donc réellement raccordé au
+  Dispatcher/EventBus.
+- La composition `Launcher` standard enregistre cependant
+  `DummyInferenceBackend` comme backend par défaut. La présence du handler ne
+  prouve ni le chargement du runtime OpenVINO réel ni l'activation d'E5 dans
+  cette composition.
+- Le handler publie le résultat métier dans le payload de `INFERENCE_RESULT`.
+  Il ne passe aucun `data_blocks` à EventBus. Les sorties brutes éventuelles
+  d'OpenVINO demeurent donc des objets Python dans les métadonnées du résultat.
+- Qualification : **raccordement de l'inférence au dispatch présent** ;
+  **sélection/configuration OpenVINO réelle non établie dans le Launcher
+  standard** ; **transport memfd absent de ce chemin**. Aucun défaut interne
+  d'InferenceAdapter n'est démontré.
+
+#### Qdrant 0283 : exécuteur concret et opérations contrôlées, sans handler Scheduler
+
+- `QdrantClientProjectionExecutor` est une membrane concrète autour du SDK
+  `qdrant-client`. Elle réalise les upserts et recherches après vérification
+  des gates d'effet et des contraintes de projection.
+- `QdrantScopedExecutorFactory` réutilise cet exécuteur et l'enveloppe avec la
+  portée d'autorité SQL existante. Il construit un binding temporaire ; il
+  n'ajoute pas un second exécuteur.
+- Les fonctions 0283 de projection et de rappel appellent explicitement les
+  usages 0262/0263 avec cet exécuteur, puis ferment le binding selon la
+  politique. Ce sont des points d'entrée contrôlés et réutilisables.
+- Ces fonctions ne sont toutefois ni des handlers enregistrés dans le
+  `Dispatcher`, ni des abonnés EventBus, ni des capacités raccordées à
+  `Scheduler.run`. Leurs docstrings et leurs frontières déclarées confirment
+  qu'elles n'ajoutent pas de chemin EventBus, de transport, de SHM ou de
+  modification du Scheduler.
+- Qualification : **exécution Qdrant réelle disponible derrière un appel
+  contrôlé** ; **raccordement au dispatch et au cycle de vie Scheduler général
+  non câblé**. Ce n'est pas une panne de l'exécuteur Qdrant.
+
+#### Registre runtime 0254–0258 : description et attachement, pas exécution
+
+- Le modèle 0254 décrit les composants attendus
+  (`eventbus`, `sql_context_store`, `openvino_embedding_service`,
+  `qdrant_projection_store`, etc.) et leurs dépendances.
+- Le registre 0257 référence des surfaces existantes et leurs capacités. Son
+  contrat précise qu'il ne les instancie pas.
+- L'attachement 0258 valide le registre et peut attacher ses métadonnées à un
+  objet Scheduler existant. Il annonce explicitement ne pas modifier
+  `Scheduler.run`, ne pas instancier et ne pas démarrer les composants.
+- Les modèles 0254/0257/0258 ne constituent donc pas encore le cycle réel
+  validate → instantiate → start → health → stop. Ils préparent le raccordement
+  sous l'autorité du Scheduler ; ils ne prouvent pas qu'il a été exécuté.
+- Qualification : **registre déclaratif et attachement présents** ;
+  **factories, instanciation et cycle de vie effectif non raccordés dans ces
+  modules**. Ne pas ajouter de RuntimeManager ou d'orchestrateur parallèle :
+  l'intégration éventuelle doit prolonger le Scheduler existant.
+
+#### Désalignement contractuel à corriger lors du plan G
+
+Les constantes et validateurs 0254 et 0258 exigent encore
+`eventbus_observation_only` et rejettent un registre qui ne porte pas cette
+valeur. Cette règle est incompatible avec la décision mainteneur du
+2026-12-07 : EventBus transporte aussi les messages cellulaires ciblés/diffusés
+et les réponses corrélées, en plus de fournir le flux d'observation ; il n'est
+ni ordonnanceur ni autorité d'admission.
+
+Il s'agit d'un **contrat/validateur désaligné avec la doctrine actuelle**, pas
+d'un défaut de transport EventBus. Le plan G devra remplacer cette ancienne
+qualification par la séparation correcte : transport cellulaire et
+observation sur le même bus ; décisions d'admission, sélection et exécution
+sous autorité Scheduler ; Cell Lens et superviseur passifs.
+
+#### Conclusion de cette tranche
+
+- Le chemin Scheduler → Dispatcher → InferenceRequestHandler → EventBus est
+  câblé ; son backend standard est factice.
+- Le chemin SQL/E5 → Qdrant réel est exécutable via les bindings contrôlés
+  0283, mais n'est pas intégré au dispatch général.
+- Le registre runtime 0257/0258 est déclaratif et attachable, pas un lifecycle
+  opérationnel.
+- Les flux E5/Qdrant et les interfaces memfd restent des briques réutilisables ;
+  les raccordements manquants doivent être arbitrés dans le plan G.
+- Le contrat « EventBus observation-only » de 0254/0258 est obsolète au regard
+  de la doctrine mainteneur actuelle.
+
+Aucun code ni test n'a été modifié.
