@@ -22,10 +22,12 @@ class HandlerCapabilityKey:
     def __post_init__(self) -> None:
         if not isinstance(self.command_type, type):
             raise TypeError("command_type doit être une classe")
-        if not isinstance(self.capability_ref, str) or not self.capability_ref.startswith(
-            "capability:"
+        if (
+            not isinstance(self.capability_ref, str)
+            or not self.capability_ref.startswith("capability:")
+            or not self.capability_ref[len("capability:") :].strip()
         ):
-            raise TypeError("capability_ref doit commencer par capability:")
+            raise TypeError("capability_ref doit être une référence capability non vide")
         if (
             isinstance(self.contract_version, bool)
             or not isinstance(self.contract_version, int)
@@ -68,10 +70,12 @@ class SchedulerHandlerBinding:
     def __post_init__(self) -> None:
         if not isinstance(self.key, HandlerCapabilityKey):
             raise TypeError("key doit être HandlerCapabilityKey")
-        if not isinstance(self.handler_ref, str) or not self.handler_ref.startswith(
-            "handler:"
+        if (
+            not isinstance(self.handler_ref, str)
+            or not self.handler_ref.startswith("handler:")
+            or not self.handler_ref[len("handler:") :].strip()
         ):
-            raise TypeError("handler_ref doit commencer par handler:")
+            raise TypeError("handler_ref doit être une référence handler non vide")
         if not isinstance(self.handler_type, type) or not issubclass(
             self.handler_type, SchedulerHandler
         ):
