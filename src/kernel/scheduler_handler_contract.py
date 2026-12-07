@@ -70,9 +70,13 @@ class HandlerExecutionPolicy:
     laboratory_compatibility: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
+        if not isinstance(self.idempotency, HandlerIdempotencyKind):
+            raise TypeError("idempotency doit être HandlerIdempotencyKind")
         _require_typed_ref("timeout_policy_ref", self.timeout_policy_ref, "timeout-policy:")
         _require_typed_ref("retry_policy_ref", self.retry_policy_ref, "retry-policy:")
         _require_typed_ref("resource_profile_ref", self.resource_profile_ref, "resource-profile:")
+        if not isinstance(self.laboratory_compatibility, tuple):
+            raise TypeError("laboratory_compatibility doit être un tuple")
         compatibilities = tuple(dict.fromkeys(self.laboratory_compatibility))
         for value in compatibilities:
             _require_typed_ref("laboratory_compatibility", value, "laboratory-kind:")
@@ -149,7 +153,15 @@ class HandlerDescriptor:
             raise TypeError("command_type doit être une classe")
         if not isinstance(self.result_type, type):
             raise TypeError("result_type doit être une classe")
-        if not isinstance(self.contract_version, int) or self.contract_version <= 0:
+        if not isinstance(self.execution_policy, HandlerExecutionPolicy):
+            raise TypeError("execution_policy doit être HandlerExecutionPolicy")
+        if not isinstance(self.information, HandlerInformation):
+            raise TypeError("information doit être HandlerInformation")
+        if (
+            isinstance(self.contract_version, bool)
+            or not isinstance(self.contract_version, int)
+            or self.contract_version <= 0
+        ):
             raise TypeError("contract_version doit être un entier strictement positif")
 
     def notice(
