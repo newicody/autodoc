@@ -2613,3 +2613,42 @@ Précision de doctrine pour le journal transport : les messages ciblés/diffusé
 6. défauts de robustesse des contrats/journaux listés dans les inspections A2 précédentes.
 
 **Clôture d'exécution : non acquise.** Le rapport initial ne porte pas de SHA Git et les tests n'ont pas été relancés sur un checkout identifié. Les symptômes marqués « historiques/non reproduits par inspection » ne sont pas déclarés corrigés. Avant clôture formelle, demander au mainteneur un relevé HEAD + git status associé à une reproduction ciblée des familles restantes ; ne pas lancer de correction de code avant présentation et validation du plan G. Aucun code, test ou configuration n'a été modifié ou exécuté pendant cette consolidation.
+
+
+### 2026-12-08 — A2 : réconciliation avec le rapport pytest complet transmis
+
+Le fichier transmis contient le rapport d'exécution détaillé : **23 failed, 1960 passed in 43.91s**. Il ne contient toutefois ni sortie de `git rev-parse HEAD), ni `git status`. Il ne peut donc pas être rattaché à un commit précis. Cette preuve d'exécution corrige plusieurs qualifications trop optimistes de la consolidation précédente. Les conclusions ci-dessous priment sur les mentions antérieures contradictoires.
+
+#### Corrections à la consolidation du 7 décembre
+
+| Test / famille | Ce que montre réellement la trace | Qualification rectifiée |
+|---|---|---|
+| `test_active_0289_cell_lens_uses_scheduler_event_bus_and_stops_cleanly` | Le test publie un `CELL_MESSAGE` portant un `CellState`, puis attend une entrée dans le journal transport. Le fichier n'existe pas. | Le cas n'est pas un journal vide sans trafic : il confirme que le message cellulaire attendu n'est pas projeté dans le journal transport. Défaut de projection à corriger. |
+| `test_composition_builds_one_service_with_ten_handlers` | Le test attend un observateur passif ; la composition en fournit deux : `EventBusCellLensLiveBridge` et `CellLensLinuxRuntimeObserver`. | Désaccord réel entre composition et contrat de cardinalité du test. Décider si les deux fonctions doivent être fusionnées ou si le test doit expliciter deux rôles passifs. Ne pas supprimer arbitrairement un observateur ni leur passivité. |
+| `test_composition_bridge_observes_cellular_messages_on_the_scheduler_bus` | La cellule est écrite dans `cells.jsonl`, mais l'événement correspondant est absent de `cell-transport.jsonl`. | Confirme la perte de l'enveloppe transport pour un `CELL_MESSAGE` porteur de cellule. Le même événement doit alimenter les deux projections. |
+| Handler lifecycle, E5, Qdrant | Trois assertions échouent sur l'absence de `activity.cell_lens.zone_id`, alors que les statuts, sources et payloads cellulaires ont passé les assertions précédentes. | Les tests exigent trois métadonnées de présentation absentes du contrat commun. Conserver cette distinction ; G décidera d'une métadonnée facultative de projection ou de tests fondés sur l'identité et la classification des groupes, sans rendre `zone_id` obligatoire dans `CellState`. |
+| Identité collecteur matériel | Le test exige `state.component_id == collector.COMPONENT_ID`, mais les cellules sont qualifiées par hôte. | Échec reproduit ; le contrat identité-base vs identité d'instance reste à arbitrer. Une assertion distincte doit vérifier la cohérence entre `component_id` et `Event.source`. |
+| Producteurs cellulaires périodiques | Les deux tests échouent avant leur scénario sur `Scheduler.__init__() got an unexpected keyword argument 'operational_interval'`. | Désalignement API/test confirmé. La trace ne prouve pas encore le comportement de démarrage/arrêt des producteurs, car le test ne dépasse pas la construction. L'inspection statique antérieure montre que Scheduler ne les démarre/arrête pas dans le chemin 0289. |
+| Copilot advisory et workflow trois artefacts | Les fixtures contiennent quatre champs ; l'exécution renvoie `invalid_response:ValueError`, puis les tests échouent en cherchant l'artefact absent. | Cause commune confirmée par trace : payload de test incompatible avec le validateur courant, puis échecs en cascade. Actualiser fixtures et assertions au contrat v2, sans affaiblir la validation. |
+| Transport vers endpoint inconnu | `_transport_geometry()` ajoute deux points supplémentaires pour le message à destination inconnue ; le test attend uniquement les deux endpoints observés. | Défaut comportemental confirmé par exécution : une destination non observée ne doit pas produire de segment/particule. La conclusion précédente « déjà présent dans l'arbre » est annulée. |
+| Relations de processus | Le test attend deux familles de liens : association processus-ressource hôte et liaison explicite processus-composant ; `_relationship_geometry()` retourne `[]`. | Défaut de projection confirmé. G doit définir deux relations visuelles distinctes : association de ressource hôte et liaison explicite au composant. Elles ne sont pas des tunnels EventBus et ne transfèrent pas la propriété du processus. |
+| Satellites de processus | L'appel à `_process_satellite_geometry()` lève `NameError: _unit_hash is not defined`. | Défaut confirmé par exécution. Réutiliser la primitive stable déjà présente dans le layout plutôt que dupliquer le hash. |
+| Relations architecturales Scheduler | Le test attend des arêtes entre le Scheduler et ses composants réels ; la fonction renvoie des listes vides. | Défaut confirmé par exécution : la couche de relations déclaratives n'est pas projetée dans la géométrie. La dessiner distinctement des flux de transport observés. |
+| Normalisation des processus | Les deux tests échouent : les points ne sont pas regroupés sous `component:linux-process-collector:bareaux`. Les fixtures de ces tests ne fournissent pas explicitement `host_ref`. | L'existence du chemin de normalisation conditionné par `host_ref` ne suffit pas à satisfaire ces cas. Il faut déterminer quelle source légitime fournit l'hôte dans ces observations. Ne pas inventer l'hôte à partir du PID ou du nom du processus. |
+| Import `SCHEDULER_RUNTIME_COMPONENT_SPECS` | Les cinq tests de géométrie échouent pendant l'import de `tools.visualize_cell_population_vispy`, avec `ImportError: cannot import name ... from kernel.scheduler (unknown location)`. | Échec d'import reproduit dans cet environnement. La présence textuelle du symbole dans un fichier source ne prouve pas que le module importé à l'exécution l'exporte. Vérifier le paquet réellement résolu, les chemins d'import et l'export public. Aucun des cinq corps de test n'a été exécuté. |
+
+#### Causes racines révisées
+
+- Les deux absences de journal transport sont une même famille : les événements `CELL_MESSAGE` porteurs de `CellState` sont projetés en snapshots mais pas en événements transport.
+- Les trois échecs `zone_id` sont trois assertions de métadonnées de présentation ; les cellules et leurs publications EventBus passent les assertions précédentes.
+- Les deux erreurs `operational_interval` sont un blocage de construction partagé ; elles ne valident pas encore le cycle de vie producteur.
+- Les trois échecs Copilot forment un rejet de schéma partagé et deux conséquences d'artefact manquant.
+- Les deux échecs de normalisation processus relèvent de l'identité hôte absente des fixtures ; l'algorithme ne doit pas deviner l'hôte.
+- Les cinq erreurs d'import ont une cause commune dans la résolution/export de module et masquent les assertions géométriques propres à ces tests.
+- Les échecs transport endpoint inconnu, relation de processus, satellites et relations architecturales sont des défauts de géométrie distincts.
+
+#### Portée de la preuve et état A2
+
+Le rapport complet donne les 23 identifiants de test, les traces et le total exact. Il ne fournit pas le SHA du dépôt ni l'état Git. Il confirme que les 23 tests ont échoué dans l'environnement de l'utilisateur, mais ne permet pas de dire que l'exécution correspond au HEAD documentaire actuel. Les inspections statiques ultérieures sur la branche et ce rapport ne doivent pas être fusionnés en une affirmation de reproduction au même commit.
+
+**A2 — qualification : consolidée avec rapport d'exécution. Clôture sur HEAD courant : en attente.** Il manque uniquement le rattachement de cette exécution à un SHA et, si elle n'est pas récente, une reproduction après mise à jour. Aucun code ni test n'a été modifié dans cette tranche.
