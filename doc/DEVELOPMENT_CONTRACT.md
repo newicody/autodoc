@@ -1,10 +1,10 @@
 # Document directeur de reprise — développement Autodoc / MissiPy
 
-> **Statut :** document directeur de reprise — audit A2 en cours, consolidation B–F engagée  
+> **Statut :** document directeur de reprise — A2 confronté aux traces, vérifications ciblées restantes ; consolidations B–F réalisées  
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
-> **HEAD de la version de travail précédente :** `8b9d1f63e0f96bfc63c12b20da101b139ce4cfed`  
+> **HEAD documentaire de référence précédent :** `2c84ea41e7f4cad91c881f3800c4de84509737bb`  
 > **Mise à jour :** 2026-12-07
 
 Ce document est le **document directeur de reprise** : il rassemble les décisions
@@ -766,7 +766,7 @@ d'audit sans validation du plan G.
 | Étape | Travail attendu | État au 2026-12-07 | Livrable et critère de sortie |
 |---|---|---|---|
 | A — Références et état initial | Identifier dépôt, branche, HEAD, sources normatives, architecture, configurations et chemins runtime. | Réalisée pour le périmètre initial ; HEAD recalé à plusieurs reprises. | État de référence daté, reproductible et traçable. |
-| A2 — Audit transversal du code et des tests | Poursuivre les familles déjà sélectionnées (context/observability, tools, visualization, puis les écarts de règles) ; confronter les échecs aux contrats et règles pertinentes. | En cours ; la cartographie documentaire existe comme index de provenance. Les résultats des lots de tests et les défauts de contrats sont suivis au fil de l'audit. | Familles d'échecs classées ; défauts confirmés reliés à leurs surfaces et tests ; règles réellement mobilisées tracées ; points bloqués explicitement identifiés. |
+| A2 — Audit transversal du code et des tests | Confronter les échecs hors règles aux traces, distinguer causes communes, défauts de comportement, écarts de contrat et tests à réconcilier ; effectuer les vérifications ciblées restantes. | Traces des 23 échecs reçues et classées par familles/cause commune ; clôture comportementale encore conditionnée aux vérifications ciblées ci-dessous. | Causes individuelles qualifiées, tests ou contrats à réconcilier identifiés, défauts confirmés reliés à leurs surfaces ; aucune correction avant validation du plan G. |
 | B — Reconstitution historique | Reconstituer l'évolution du modèle objet, ComponentProxy, loader, Launcher, Scheduler, Registry, EventBus et propriété du cycle de vie. | Partiellement documentée au fil d'A2 ; synthèse consolidée à produire. | Chronologie sourcée séparant intention initiale, décisions mainteneur, règles remplacées et code courant. |
 | C — Réconciliation normative | Arbitrer chaque règle et contradiction entre `code_rule.md`, règles de phase, architecture et décisions récentes. | Arbitrage EventBus clôturé le 2026-12-07 ; réconciliation normative globale toujours ouverte. | Matrice normative validée : règle active, conditionnelle, remplacée, historique, contradictoire ou non applicable, avec justification. |
 | D — Inventaire du modèle objet et des flux | Auditer structures, générateurs/coroutines, `yield`, `yield from`, `send`, `asend`, attributs, propriétés, descripteurs, hooks, métaclasses, proxys, fabriques et délégation. | Plusieurs surfaces auditées ; inventaire exhaustif non clôturé. | Carte par classe/module des mécanismes présents/absents, de leur responsabilité, des règles liées et des écarts. |
@@ -1121,70 +1121,126 @@ placement et géométrie VisPy.
 ### État consolidé
 
 - Branche de référence : `docs/unification-027x`.
-- HEAD de référence vérifié avant la présente actualisation : `8b9d1f63e0f96bfc63c12b20da101b139ce4cfed`.
-- Le présent document est le fil conducteur de l'audit et de la remise en
-  conformité. Il rassemble la synthèse des règles générales, les décisions
-  validées, l'état des étapes, les preuves et la prochaine unité de travail.
-  La cartographie de `doc/` est conservée comme index de provenance, non comme
+- HEAD documentaire vérifié avant cette actualisation : `2c84ea41e7f4cad91c881f3800c4de84509737bb`.
+  Le rapport pytest joint ne contient pas de SHA Git ; il ne permet donc pas
+  d'associer avec certitude cette exécution à un commit précis.
+- Le présent document reste le fil conducteur de l'audit et de la remise en
+  conformité. La cartographie de `doc/` est un index de provenance, non un
   programme de lecture exhaustive.
-- `code_rule.md` est intégré au présent document par synthèse des principes
-  retenus et par conservation de la provenance des règles spécialisées. Il
-  demeure consultable comme source d'origine, sans imposer une relecture
-  intégrale ni un inventaire exhaustif du corpus historique.
-- Ruff et Pyright sont des outils retenus. Ils ne sont pas configurés ni
-  intégrés à une CI au HEAD vérifié ; aucune exécution de ces outils n'est
-  revendiquée.
-- La matrice de traçabilité est un livrable progressif : elle consigne les règles
-  générales intégrées et les règles spécialisées réellement mobilisées pendant
-  les étapes A2–F, puis alimente G–H. Elle n'exige pas l'inventaire exhaustif
-  de toutes les directives et variantes historiques.
-- L'audit A2 reste ouvert. Les dernières tranches context/observability couvrent `CellSnapshot`,
-  `CellObservationEvent`, le lecteur de journal, SSE, l'ingestion enregistrée,
-  le handoff du recorder, les producteurs/observateurs Linux et le cycle de vie
-  des abonnements. Les défauts statiques identifiés incluent l'immuabilité transitive
-  et la validation des valeurs/limites, le rejet incomplet des séparateurs SSE,
-  l'avancement du curseur d'ingestion malgré un échec d'écriture, la perte des
-  diagnostics best-effort dans le handoff et l'abonnement EventRecorder non
-  libéré à l'arrêt. Les lacunes de couverture stop/restart restent à vérifier.
-- Le relevé de suite complète communiqué par le mainteneur indiquait
-  3740 réussites, 909 échecs et 1 test ignoré : 886 échecs dans
-  `tests/rules/` et 23 hors de ce répertoire (9 context/observability,
-  7 tools, 7 visualization). Ces chiffres sont rapportés par le mainteneur,
-  pas une exécution effectuée par l'assistant.
-- Les échecs de règles ne sont pas tous assimilés à des références
-  documentaires déplacées : assertions AST/source, marqueurs contradictoires
-  et familles comportementales doivent être classés séparément.
-- Les trois familles hors règles (context/observability, tools et visualization)
-  ont fait l'objet d'une inspection statique consignée. Les neuf échecs
-  context/observability et les quatorze échecs tools/visualization rapportés
-  restent à confronter individuellement aux identifiants et traces exactes ;
-  les constats statiques ne sont pas assimilés à leurs causes. Les défauts
-  confirmés et tests historiques incompatibles sont suivis séparément.
+- `code_rule.md` est intégré par synthèse ; les règles spécialisées sont
+  rouvertes seulement lorsqu'un test, un contrat ou un défaut le nécessite.
+- Ruff et Pyright sont retenus mais ne sont pas configurés ni intégrés à une CI
+  dans les fichiers vérifiés ; aucune exécution de ces outils n'est revendiquée.
+- Les consolidations préparatoires B, C, D, E et F sont réalisées. F conserve
+  ses réserves sur le déploiement local effectif et les chemins d'échec.
+- A2 a franchi une étape importante : les traces détaillées des 23 échecs hors
+  `tests/rules` ont été fournies et les 23 identifiants ont été extraits.
+  Le rapport joint indique Python 3.14.7, pytest 9.1.1, 1 983 tests collectés,
+  23 échecs, 1 960 réussites et 42,73 s. Ces chiffres appartiennent à cette
+  exécution ciblée (les quatre répertoires), et remplacent pour ce lot le
+  relevé global antérieur de 3 740 réussites / 909 échecs / 1 ignoré, qui
+  concernait une autre exécution plus large.
+- La répartition exacte du lot est : 6 échecs dans `tests/context/`,
+  3 dans `tests/observability/`, 7 dans `tests/tools/` et 7 dans
+  `tests/visualization/`. Aucune défaillance n'est attribuée à
+  `tests/rules/` dans ce lot ciblé.
+
+### 2026-12-07 — A2 : confrontation des 23 échecs aux traces
+
+**1. Context — 6 échecs**
+
+| Test | Trace observée | Qualification initiale |
+|---|---|---|
+| `test_active_0289_cell_lens_uses_scheduler_event_bus_and_stops_cleanly` | Le test tente de lire `transport.jsonl`, qui n'existe pas. | Le journal de transport vide n'est pas matérialisé dans ce scénario. Vérifier si le contrat exige un fichier vide ou si le test doit accepter l'absence de transport observé. |
+| `test_composition_builds_one_service_with_ten_handlers` | Le runtime expose deux observateurs passifs : `EventBusCellLensLiveBridge` et `CellLensLinuxRuntimeObserver`, alors que le test en attend un. | Divergence entre composition actuelle et cardinalité attendue par le test ; décider si les deux observateurs sont requis dans cette composition ou si l'un est superflu. Ne pas assimiler cette assertion à un problème d'autorité d'orchestration. |
+| `test_composition_bridge_observes_cellular_messages_on_the_scheduler_bus` | Le journal `cells.jsonl` est créé, mais le fichier associé `cell-transport.jsonl` manque après publication d'un `CELL_MESSAGE`. | Le flux cellule est observé, mais le journal de transport attendu n'est pas produit dans ce scénario ; vérifier le contrat de projection transport et le type d'événement effectivement publié. |
+| `test_handler_lifecycle_sink_streams_cells_on_canonical_event_bus` | `KeyError: zone_id` dans `activity.cell_lens`. | Le test attend une métadonnée de zone absente de la cellule publiée. Écart de contrat entre producteur et test ; vérifier si cette métadonnée appartient au contrat cellulaire ou seulement à la projection d'affichage. |
+| `test_adapter_publishes_running_and_completed_cells_on_injected_event_bus` | `KeyError: zone_id` pour la cellule E5. | Même famille : test attend une zone dans les métadonnées publiées ; contrat producteur/projection à réconcilier. |
+| `test_projection_publishes_qdrant_activity_on_injected_event_bus` | `KeyError: zone_id` pour la cellule Qdrant. | Même famille : test attend une zone dans les métadonnées publiées ; contrat producteur/projection à réconcilier. |
+
+**2. Observability — 3 échecs**
+
+| Test | Trace observée | Qualification initiale |
+|---|---|---|
+| `test_linux_hardware_collector_exposes_cpu_and_memory_cell_states` | Les types `hardware.cpu` et `hardware.memory` sont présents, mais tous les `component_id` ne correspondent pas à `collector.COMPONENT_ID`. | Incohérence d'identité dans le contrat des cellules matérielles ou assertion trop stricte ; inspecter les valeurs exactes avant arbitrage. |
+| `test_scheduler_starts_and_stops_both_cellular_producers` | `Scheduler.__init__()` rejette le paramètre `operational_interval`. | Le test utilise une signature qui n'est pas celle du Scheduler courant ; déterminer si le test est ancien ou si le constructeur a perdu un paramètre requis. |
+| `test_scheduler_cellular_producers_reach_cell_lens_journal` | Même `TypeError` sur `operational_interval`. | Même cause commune que le test précédent ; ne pas compter comme un défaut indépendant. |
+
+**3. Tools — 7 échecs**
+
+| Test | Trace observée | Qualification initiale |
+|---|---|---|
+| `test_valid_copilot_response_builds_non_authoritative_artifact` | Le processus retourne 0, mais le fichier `advisory.json` attendu n'existe pas. | Décalage entre succès du CLI et artefact attendu par le test, ou chemin de sortie non pris en compte ; vérifier le contrat des variables d'environnement et du mode optionnel. |
+| `test_jsonl_cli_response_builds_advisory_artifact` | Le CLI termine en erreur : `invalid_response:ValueError` sur une réponse JSONL `assistant.message`. | Défaut probable d'extraction/validation du format JSONL fourni ; cause directe de l'absence d'artefact dans ce scénario. |
+| `test_scripts_build_three_separate_artifacts` | L'artefact `copilot_advisory.json` manque ; stderr indique `invalid_response:ValueError`. | Échec en cascade du traitement Copilot : ne pas traiter le `FileNotFoundError` final comme une troisième cause racine indépendante du rejet de réponse. |
+| `test_transport_geometry_only_draws_observed_component_endpoints` | La géométrie contient aussi un segment vers une destination inconnue, avec des coordonnées calculées hors des points observés. | Défaut comportemental : une destination non observée ne doit pas produire d'extrémité de transport. |
+| `test_relationship_geometry_uses_only_explicit_visible_references` | La fonction retourne une géométrie vide malgré des références explicites vers une ressource et un composant visibles. | Défaut comportemental de résolution/rendu des relations explicites ; confronter les types de relation et les clés utilisées. |
+| `test_process_satellites_require_explicit_component_binding` | `NameError: _unit_hash is not defined`. | Référence à un helper absent ; défaut direct d'implémentation. |
+| `test_kernel_node_is_connected_to_its_real_scheduler_components` | Aucune relation de dépendance n'est produite entre le nœud Scheduler et les composants déclarés. | Défaut ou contrat incomplet de la projection des dépendances architecturales ; distinguer ces liens déclaratifs des tunnels de transport actifs. |
+
+**4. Visualization — 7 échecs**
+
+| Test | Trace observée | Qualification initiale |
+|---|---|---|
+| `test_unbound_process_cells_share_the_process_collector_zone` | Les cellules processus sont groupées dans `applications`, mais leur `component_id` n'est pas normalisé vers `component:linux-process-collector:bareaux`. | Écart de normalisation/identité entre le test et la projection actuelle ; vérifier la doctrine d'identité des processus non liés avant correction. |
+| `test_all_observed_cells_are_classified_into_the_three_architecture_groups` | La clé attendue `component:linux-process-collector:bareaux` est absente des groupes. | Même famille de normalisation du collecteur de processus ; cause liée au test précédent. |
+| `test_declared_architecture_dependencies_do_not_become_active_tunnels` | Import impossible de `SCHEDULER_RUNTIME_COMPONENT_SPECS` depuis `kernel.scheduler`. | Blocage d'import commun : la constante attendue par l'outil VisPy n'est pas exposée par le module courant. |
+| `test_passive_observer_is_not_a_transport_recipient` | Même import impossible. | Même cause commune. |
+| `test_only_explicit_process_component_bindings_are_drawn_as_relations` | Même import impossible. | Même cause commune. |
+| `test_github_exchange_uses_the_same_observed_transport_geometry` | Même import impossible. | Même cause commune. |
+| `test_cell_message_broadcast_draws_only_to_observed_component_cells` | Même import impossible. | Même cause commune. |
+
+**Causes communes et dépendances entre échecs**
+
+- Les cinq échecs `tests/visualization/test_cell_lens_vispy_geometry.py`
+  sont bloqués par un seul import absent de `SCHEDULER_RUNTIME_COMPONENT_SPECS`.
+- Les deux échecs Scheduler/observability partagent le paramètre
+  `operational_interval` rejeté par le constructeur courant.
+- Les deux échecs de regroupement des processus partagent la question de
+  normalisation vers l'identité du collecteur.
+- Les échecs de géométrie relationnelle/transport et les tests d'architecture
+  VisPy touchent des projections distinctes ; ne pas les fusionner sans
+  inspection supplémentaire.
+- Le test de workflow dual-artifact échoue en aval du rejet de réponse Copilot
+  observé dans le test 0279.
+- Les erreurs de fichier de transport absent ne démontrent pas à elles seules
+  une perte de messages : dans un scénario le journal peut être vide, dans
+  l'autre il est attendu après un message cellulaire. Les deux contrats
+  doivent être vérifiés séparément.
+
+**Portée de la preuve**
+
+Le rapport correspond à une exécution fournie par le mainteneur ; l'assistant
+n'a pas exécuté pytest. Les traces prouvent les symptômes et les assertions
+qui échouent, mais ne permettent pas toujours de décider si le test est
+obsolète ou si le code a régressé. En particulier, les assertions historiques
+sur `zone_id`, la cardinalité des observateurs, les identités de processus et
+`operational_interval` doivent être confrontées aux contrats actuels avant
+toute modification.
 
 ### Prochaine unité de travail
 
-1. **A2 — confrontation aux résultats d'exécution :** récupérer le rapport
-   détaillé des 23 échecs hors `tests/rules` (9 context/observability,
-   7 tools, 7 visualization), avec identifiants de tests et traces. Les
-   inspections statiques sont consignées, mais elles ne suffisent pas à
-   classer les échecs. Vérifier en priorité les tests stop/restart et le
-   désabonnement de `EventRecorder`.
-2. **B–F — consolidation préparatoire :** poursuivre la chronologie historique
-   (B), conserver l'arbitrage EventBus comme décision acquise et qualifier les
-   autres règles au besoin (C), compléter l'inventaire des mécanismes objet et
-   des flux (D), consolider les contrats/immuabilité/validation et l'état des
-   contrôles Ruff/Pyright (E), puis établir les flux de possession et de cycle
-   de vie (F). Les éléments déjà prouvés peuvent être consolidés sans attendre
-   la clôture A2 ; les conclusions dépendant des 23 échecs restent provisoires.
-3. Ne pas engager de dépouillement documentaire général supplémentaire.
-   Consulter une règle ou un document précis uniquement lorsqu'un test, un
-   contrat ou un défaut rencontré dans l'étape en cours le nécessite ; ajouter
-   alors sa conclusion utile à la matrice synthétique.
-4. **G — plan global :** après clôture A2 et consolidation B–F, établir le plan
-   ordonné de corrections et d'intégration de Ruff, Pyright, des tests de
-   règles et des commandes reproductibles. Le soumettre au mainteneur avant
-   toute modification du code ou de la configuration.
-
+1. **A2 — vérifications ciblées :**
+   - vérifier l'abonnement/désabonnement et le stop/restart d'`EventRecorder`,
+     priorité déjà identifiée dans l'audit statique ;
+   - examiner le contrat de matérialisation du journal transport vide et le
+     cas où un `CELL_MESSAGE` doit créer une ligne de transport ;
+   - réconcilier la présence de `zone_id` dans les cellules publiées avec la
+     séparation entre identité cellulaire et groupes de projection Cell Lens ;
+   - vérifier l'identité des cellules du collecteur matériel et la signature
+     courante de `Scheduler` ;
+   - vérifier le contrat de réponse Copilot JSONL et le chemin d'artefact ;
+   - qualifier les défauts géométriques VisPy et l'import de la constante
+     d'architecture ;
+   - trancher si les tests incompatibles avec la doctrine actuelle doivent être
+     actualisés, sans affaiblir les contrats actifs.
+2. **A2 — clôture :** seulement après ces vérifications, consigner pour chaque
+   échec la décision « défaut code », « test à actualiser », « contrat à
+   clarifier » ou « environnement/dépendance », avec preuves ciblées. Les
+   tests stop/restart et le désabonnement EventRecorder restent prioritaires.
+3. **G — plan global :** attendre la clôture A2 ; aucune correction de code,
+   test ou configuration d'outillage n'est autorisée avant validation du plan
+   ordonné par le mainteneur.
 ### Discipline de reprise
 
 À chaque nouvelle requête, vérifier le HEAD et les changements distants, relire
@@ -2065,19 +2121,17 @@ Ruff/Pyright et leur exécution CI ne sont pas établis par les fichiers
 vérifiés. Aucun résultat de lint ou de typage n'est donc revendiqué.
 
 **Statut du plan :**
-- **A2 — ouvert :** les 23 échecs hors `tests/rules` restent à confronter à
-  leurs traces individuelles. Les observations E ne les classent pas.
-- **B — consolidé** ; **C — première réconciliation consolidée** ;
-  **D — première consolidation terminée** ; **E — première consolidation
-  terminée**.
-- **F — à engager :** vérifier la composition réellement utilisée, la
-  possession des cycles de vie, les chemins d'échec, stop/restart et la
-  fermeture des ressources sur les voies historiques, 0287 et 0289.
-- **G — non engagé :** attendre la clôture A2 et la consolidation B–F avant
-  d'établir le plan global de correction et d'outillage à soumettre au
-  mainteneur.
+- **A2 — en cours de qualification comportementale :** les traces des 23
+  échecs hors `tests/rules` ont été reçues et classées le 2026-12-07.
+  Les causes communes et les écarts de contrat sont maintenant identifiés ;
+  les vérifications ciblées et la décision sur les tests historiquement
+  incompatibles restent à terminer.
+- **B, C, D, E et F — consolidations préparatoires réalisées.** F conserve
+  ses limites de preuve sur le déploiement local et les chemins d'échec.
+- **G — non engagé :** attendre la clôture comportementale A2 avant de
+  présenter au mainteneur le plan global ordonné de correction et d'outillage.
 
-Cette étape repose sur des inspections statiques ciblées des sources,
+Cette étape repose sur des inspections statiques ciblées des sources,Cette étape repose sur des inspections statiques ciblées des sources,
 configurations et tests versionnés. Aucun code applicatif, test ou
 configuration d'outillage n'a été modifié ou exécuté.
 
@@ -2259,14 +2313,14 @@ G. Le redémarrage d'un processus OpenRC ne doit pas être confondu avec le
 redémarrage d'une instance ComponentProxy.
 
 **Statut du plan :**
-- **A2 — ouvert :** les 23 échecs hors `tests/rules` restent à confronter à
-  leurs traces individuelles.
+- **A2 — en cours de qualification comportementale :** rapport des 23 échecs
+  reçu et classé ; vérifications ciblées restantes avant clôture.
 - **B, C, D et E — consolidations préparatoires réalisées.**
 - **F — première consolidation réalisée ;** la preuve de déploiement local
   et la validation complète des chemins d'échec restent à obtenir.
-- **G — non engagé :** attendre la clôture A2 et la consolidation B–F avant
-  de présenter le plan global de correction et d'outillage au mainteneur.
+- **G — non engagé :** attendre la clôture A2 avant de présenter le plan
+  global de correction et d'outillage au mainteneur.
 
-Cette étape repose sur des inspections statiques ciblées des sources,
+Cette étape repose sur des inspections statiques ciblées des sources,Cette étape repose sur des inspections statiques ciblées des sources,
 templates et tests versionnés. Aucun code applicatif, test ou fichier
 d'installation n'a été modifié ou exécuté.
