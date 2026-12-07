@@ -4175,3 +4175,70 @@ live et la prévisualisation d'actions importées restent des étapes ultérieur
 
 Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
 exécuté dans le cadre de cette inspection.
+
+
+## 5.30 Spécialistes portables 0284–0285 et laboratoire Love natif 0287-r10/r11
+
+### Spécialiste portable — description déclarative, sans provider attaché
+
+Le contrat portable 0284 décrit l'identité stable, les capacités, profils
+d'exécution, contrats d'entrée/sortie et liaison laboratoire. Il reste
+déclaratif : `provider_bound=False`, `runtime_attached=False`, aucun
+Scheduler/EventBus/backend n'est construit. Les contrats de transfert 0284
+préservent la continuité d'identité et de provenance entre laboratoires sans
+exécuter le transport.
+
+Les étapes 0285 séparent la proposition de croissance, la révision de lineage,
+la gate opérateur approve/reject/defer, l'historique et la projection
+d'observation. Une proposition ou une révision ne vaut pas autorisation :
+l'opérateur décide, puis Scheduler sélectionne explicitement la révision
+approuvée. Le modèle d'observation publie des faits sur l'EventBus existant et
+ne sélectionne ni spécialiste ni laboratoire.
+
+Comme pour r7 multi-laboratoires, le module d'historique 0285-r5 inclut un
+adaptateur mémoire test-only ; il ne réalise pas l'écriture SQL. Le port et le
+contrat d'append sont présents, mais l'adaptateur durable PostgreSQL doit être
+fourni par la frontière SQL existante avant de considérer la croissance comme
+persistée.
+
+### Love natif r10/r11 — handlers sur le Scheduler existant
+
+Le premier spécialiste Love r10 est un provider natif content-dependent
+fondé sur une analyse lexicale stdlib (`stdlib_lexical_v1`). Il n'est ni un
+LLM, ni un backend OpenVINO réimplémenté, ni une sélection par scénario fake.
+Le binding enregistre son handler sur le Dispatcher existant et soumet la
+visite via `Scheduler.emit()`, PolicyEngine, PriorityQueue et Scheduler.run.
+Il ne construit pas de Scheduler, queue, EventBus ou Registry.
+
+Le second spécialiste r11 réutilise les contrats de message/conversation v2 et
+le même chemin Scheduler. La collaboration exige deux visites soumises
+séparément : le premier résultat prépare une éventuelle visite suivante, puis
+la seconde est autorisée et soumise. Le binding n'ordonne pas lui-même les
+visites, n'appelle pas directement le spécialiste et ne crée pas de synthèse
+globale. La liaison de coordination reste le Scheduler canonique.
+
+### Frontières à préserver
+
+- Les contrats portables ne doivent pas instancier de provider.
+- Les décisions de croissance ne sont pas auto-approuvées par un spécialiste
+  ou un laboratoire.
+- La persistance des révisions approuvées doit être SQL réelle, pas un
+  adaptateur mémoire test-only.
+- Les événements de projection restent des faits sans commande.
+- Les visites et follow-ups passent par le handler/Dispatcher/Scheduler existant.
+- « Natif » décrit ici le provider applicatif local ; cela ne signifie pas
+  qu'un moteur LLM/OpenVINO est déjà attaché.
+
+### Classement A2
+
+| Famille | Diagnostic | Nature |
+|---|---|---|
+| Contrat portable 0284 | Identité/capacités déclaratives, aucun provider/runtime attaché | Contrat cohérent |
+| Growth 0285 r2–r4 | Proposition, lineage et gate opérateur séparés | Contrat cohérent |
+| Growth 0285 r5 | Port d'historique et adaptateur mémoire test-only ; pas de write SQL | Intégration durable manquante confirmée |
+| Growth 0285 r7 | Faits EventBus injecté + read-model passif | Contrat cohérent |
+| Love r10 | Premier spécialiste lexical local, handler sur Scheduler existant | Runtime borné cohérent |
+| Love r11 | Deux visites distinctes via Scheduler ; pas de séquenceur ni synthèse globale parallèle | Contrat cohérent |
+
+Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
+exécuté dans le cadre de cette inspection.
