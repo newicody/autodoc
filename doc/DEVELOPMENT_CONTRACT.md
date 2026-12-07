@@ -3,7 +3,7 @@
 > **Statut :** version initiale — audit en cours  
 > **Référence normative principale :** `doc/history/code-rules/code_rule.md`  
 > **Branche de référence examinée :** `docs/unification-027x`  
-> **Dernier HEAD distant vérifié :** `e728cf7308e8bbae9dc2062b3d5bc960d95f6b87`  
+> **Dernier HEAD distant vérifié avant cette mise à jour :** `e3cfc8c71d99c5a50da75bdde65f3ea04effe804`  
 > **Dernière vérification de l'état distant :** 2026-12-07
 
 Ce document est le contrat opérationnel de suivi des travaux de remise en conformité.
@@ -485,6 +485,123 @@ La matrice doit notamment couvrir les familles suivantes :
 - cycle de vie, propriété des ressources, IO, adaptateurs, persistance,
   dépendances externes, outils CLI et hygiène Git/documentaire.
 
+
+### 6.1.1 Périmètre documentaire — règles, évolutions et contrats spécialisés
+
+L'inventaire A2 ne se limite pas à `code_rule.md` ni au répertoire
+`history/code-rules`. Il couvre les documents de `doc/` qui peuvent porter
+une directive de développement, une contrainte architecturale, une décision,
+un contrat spécialisé ou une évolution de règle. Les volumes ci-dessous sont
+un relevé de l'arborescence distante de la branche `docs/unification-027x`, effectué le
+2026-12-07 ; ils décrivent des fichiers, pas un nombre de règles atomiques.
+
+| Corpus | Volume observé | Traitement dans l'audit |
+|---|---:|---|
+| `doc/history/code-rules/` | 255 fichiers Markdown | Source prioritaire d'extraction des règles numérotées, variantes, addenda et alignements de phases. Le fichier `code_rule.md` y est traité comme référence normative principale. |
+| `doc/architecture/` | 9 fichiers Markdown, plus le sous-répertoire `current/` | Références architecturales courantes : invariants, autorités, frontières, contrats et limites d'implémentation. |
+| `doc/architecture/current/` | 6 diagrammes DOT | Représentation courante à confronter aux textes et au code ; un diagramme est une preuve ou une vue, pas automatiquement une règle autonome. |
+| `doc/history/architecture/` | 507 fichiers Markdown et 103 diagrammes DOT | Historique des décisions, contrats spécialisés, audits, plans, prototypes et états de réalisation. Extraire les directives et leur filiation, sans rendre toutes les propositions historiques actives. |
+| `doc/history/contracts/` | 8 fichiers Markdown | Contrats versionnés spécialisés, notamment cellules, snapshots, journaux, SSE et ingestion d'observations. |
+| `doc/history/server/` | 3 fichiers Markdown | Contrats de serveur et interfaces locales de lecture/observation. |
+| `doc/history/maintenance/` | 17 fichiers Markdown parmi 22 fichiers | Règles de maintenance documentaire, de génération, de migration et de contrôle ; déterminer leur portée normative. |
+| `doc/history/changelog/` et `doc/history/changelogs/` | 28 et 148 fichiers Markdown | Sources de chronologie et de preuve de changement. Elles servent à dater, relier et vérifier les décisions, mais ne créent pas à elles seules une règle active. |
+| `doc/history/manifests/` | 415 fichiers au total | Index et manifestes de livrables/patchs ; utiliser comme références de provenance et de périmètre, pas comme règles par défaut. |
+| `doc/runbooks/` et `doc/operator/` | 9 et 2 fichiers Markdown | Procédures opérationnelles et exigences d'exploitation ; extraire les contraintes de développement et de sécurité qui s'appliquent au code. |
+| `doc/history/reports/` | 2 fichiers Markdown | Rapports de réalisation et d'acceptation ; preuves historiques, pas prescriptions automatiques. |
+
+Le relevé des sous-répertoires est un inventaire de premier niveau. Les
+répertoires `demo/`, `examples/`, `glossaire/`, les autres sous-répertoires
+de `history/` et les documents Markdown à la racine restent à parcourir pour
+identifier d'éventuelles règles supplémentaires. Les fichiers non-Markdown,
+notamment DOT, JSON et manifestes, sont examinés lorsqu'ils portent une
+contrainte, une décision ou une preuve utile.
+
+#### Classification obligatoire des sources
+
+Chaque document candidat reçoit un rôle documentaire, distinct du statut de
+chaque règle qu'il contient :
+
+- **Normatif général** : règle de programmation ou principe transversal ;
+- **Normatif architectural** : autorité, frontière, invariant de composition ou
+  contrainte de communication ;
+- **Contrat spécialisé** : exigence d'une API, d'un composant, d'un format ou
+  d'un flux déterminé ;
+- **Décision / arbitrage** : choix explicite, portée, date et éventuel
+  remplacement ;
+- **Alignement de phase** : traduction des règles pour une unité de travail,
+  avec preuves et écarts ;
+- **Preuve / rapport / changelog** : constat de réalisation, test, audit ou
+  changement ; ce contenu ne devient pas automatiquement prescriptif ;
+- **Manifest / index / diagramme** : repère de provenance, inventaire ou vue
+  qui doit être corroboré par le contrat et l'implémentation.
+
+Une même source peut contenir plusieurs rôles. L'extraction se fait au niveau
+de la directive ou de la décision, pas seulement au niveau du fichier.
+
+#### Filiation et résolution des évolutions
+
+Pour chaque directive extraite, la matrice relie, lorsqu'ils existent :
+
+1. la règle d'origine dans `code_rule.md` ou un fichier de règle numéroté ;
+2. ses précisions, amendements ou alignements de phase ;
+3. les décisions architecturales successives qui la confirment, la restreignent
+   ou la remplacent ;
+4. le contrat courant qui exprime aujourd'hui l'invariant ;
+5. les surfaces de code et tests qui l'implémentent ou la vérifient.
+
+Les formulations historiques ne sont pas supprimées. Elles sont classées
+`active`, `conditionnelle`, `remplacée`, `historique`,
+`contradictoire`, `à arbitrer` ou `non applicable`, avec la référence qui
+justifie ce statut. Une évolution doit avoir une date ou une provenance
+identifiable ; l'ordre numérique des fichiers ne suffit pas à établir à lui
+seul une autorité.
+
+#### Familles architecturales spécialisées à extraire
+
+L'audit doit notamment isoler les règles propres à :
+
+- l'autorité unique du Scheduler, admission, priorité, dispatch et exécution ;
+- EventBus canonique, messages ciblés/diffusés, corrélation, observation et
+  limites de livraison ;
+- automate cellulaire, propriété des états, immuabilité, provenance et
+  projections passives ;
+- contrats des composants, ComponentProxy, registre d'instances, catalogue de
+  handlers, métaclasses et cycle de vie ;
+- séparation bootstrap / runtime, responsabilités du Launcher et limites
+  d'OpenRC ;
+- SQL/PostgreSQL comme autorité durable, Qdrant comme projection/rappel,
+  OpenVINO/E5 comme passerelle d'embeddings ;
+- DataHandle, memfd, mémoire partagée, routes locales, vannes d'accès et
+  frontières inter-processus ;
+- laboratoires, spécialistes, capacités portables et interdiction de créer des
+  autorités d'exécution concurrentes ;
+- observation matérielle, processus, télémétrie, Cell Lens, SSE et VisPy en
+  lecture seule ;
+- workflow GitHub/Copilot : conseil, intake, publication, autorisations et
+  séparation des autorités externes et locales.
+
+Ces familles sont des axes d'extraction, pas une déclaration que toutes leurs
+anciennes variantes restent applicables. Les règles courantes doivent être
+reconstruites à partir des contrats actifs, des décisions mainteneur et des
+preuves de code.
+
+#### Ordre d'examen et résultat attendu
+
+A2 procède par lots documentaires : (1) règles générales et règles numérotées ;
+(2) alignements de phases et addenda ; (3) architecture courante et diagrammes ;
+(4) historique architectural par familles ; (5) contrats spécialisés ;
+(6) maintenance, runbooks, exploitation et documentation ; (7) changelogs,
+manifestes, rapports et autres sources de provenance. Chaque lot donne une
+liste de fichiers examinés, de directives extraites, de liens de filiation,
+de contradictions et de documents restant à dépouiller.
+
+Le critère de complétude est une couverture explicite de tous les documents
+candidats du périmètre, avec un résultat pour chacun : règles extraites,
+preuve seulement, hors périmètre motivé, doublon relié ou examen restant.
+L'absence de règle dans un document doit elle-même être enregistrée comme
+résultat d'examen lorsque le document est un candidat architectural ou
+normatif important.
+
 ### 6.2 Rôle des outils de contrôle
 
 Les décisions d'outillage déjà retenues sont conservées : Ruff et Pyright sont
@@ -539,7 +656,7 @@ d'audit sans validation du plan G.
 | Étape | Travail attendu | État au 2026-12-07 | Livrable et critère de sortie |
 |---|---|---|---|
 | A — Références et état initial | Identifier dépôt, branche, HEAD, sources normatives, architecture, configurations et chemins runtime. | Réalisée pour le périmètre initial ; HEAD recalé à plusieurs reprises. | État de référence daté, reproductible et traçable. |
-| A2 — Audit transversal et inventaire des règles | Inventorier toutes les directives, confronter code/tests/docs, classer les échecs de référence, auditer les surfaces et délégations possibles. | En cours ; plusieurs familles de tests et de code sont classées, mais la matrice exhaustive reste à construire. | Inventaire complet des directives et première matrice de traçabilité ; toutes les familles d'échecs de référence classées ou explicitement bloquées. |
+| A2 — Audit transversal et inventaire des règles | Inventorier toutes les directives de `code_rule.md`, les 255 fichiers de règles, les alignements, les contrats et les corpus architecturaux ; confronter code/tests/docs et classer les échecs. | En cours ; cartographie documentaire initiale établie le 2026-12-07 (255 règles/alignements Markdown, 507 documents d'architecture historiques, 9 références architecturales courantes, 8 contrats spécialisés et autres corpus). Le dépouillement directive par directive et la matrice exhaustive restent à construire. | Inventaire de tous les documents candidats avec statut d'examen ; directives atomiques reliées à leur filiation, à leur applicabilité, aux surfaces de code, aux preuves et aux contrôles ; familles d'échecs classées ou explicitement bloquées. |
 | B — Reconstitution historique | Reconstituer l'évolution du modèle objet, ComponentProxy, loader, Launcher, Scheduler, Registry, EventBus et propriété du cycle de vie. | Partiellement documentée au fil d'A2 ; synthèse consolidée à produire. | Chronologie sourcée séparant intention initiale, décisions mainteneur, règles remplacées et code courant. |
 | C — Réconciliation normative | Arbitrer chaque règle et contradiction entre `code_rule.md`, règles de phase, architecture et décisions récentes. | Partiellement amorcée ; les contradictions connues sont consignées, mais l'arbitrage complet reste ouvert. | Matrice normative validée : règle active, conditionnelle, remplacée, historique, contradictoire ou non applicable, avec justification. |
 | D — Inventaire du modèle objet et des flux | Auditer structures, générateurs/coroutines, `yield`, `yield from`, `send`, `asend`, attributs, propriétés, descripteurs, hooks, métaclasses, proxys, fabriques et délégation. | Plusieurs surfaces auditées ; inventaire exhaustif non clôturé. | Carte par classe/module des mécanismes présents/absents, de leur responsabilité, des règles liées et des écarts. |
@@ -628,6 +745,30 @@ d'audit sans validation du plan G.
 - Aucun code, test ni configuration d'outillage n'a été modifié. Cette
   actualisation porte uniquement sur le document de reprise.
 
+
+### 2026-12-07 — Élargissement du périmètre documentaire A2
+
+- Le périmètre de la matrice a été étendu au-delà de `code_rule.md` et du
+  seul répertoire `history/code-rules`.
+- Relevé distant de `doc/history/code-rules/` : 255 fichiers Markdown,
+  comprenant règles numérotées, variantes et alignements de phases.
+- Relevé de `doc/history/architecture/` : 507 fichiers Markdown et
+  103 diagrammes DOT ; `doc/architecture/` contient 9 références Markdown
+  et `doc/architecture/current/` 6 diagrammes DOT.
+- Corpus spécialisés relevés : 8 contrats, 3 documents server, 17 documents
+  Markdown de maintenance, 28 changelogs historiques, 148 changelogs
+  supplémentaires, 415 manifestes/fichiers associés, 9 runbooks et 2 documents
+  opérateur. Ces volumes sont des nombres de fichiers, pas des nombres de règles.
+- La section 6.1.1 définit désormais la classification des sources, la
+  filiation des directives, les familles architecturales spécialisées et le
+  critère de complétude documentaire.
+- Les changelogs, manifestes, rapports et diagrammes sont distingués des
+  prescriptions : ils servent à établir provenance et preuves, sans être
+  automatiquement promus au rang de règles actives.
+- Le relevé est un premier inventaire de l'arborescence ; les sous-répertoires
+  secondaires et les documents hors corpus principal restent à examiner.
+- Aucun code, test ni configuration d'outillage n'a été modifié ou exécuté.
+
 ## 8. Prochaine étape — état de reprise au 2026-12-07
 
 ### État consolidé
@@ -636,7 +777,9 @@ d'audit sans validation du plan G.
 - HEAD distant vérifié avant cette actualisation : `49fa3090c2cfd0abaf51b7125901f917a4ed0fe0`.
 - Le présent document est le fil conducteur de l'audit et de la remise en
   conformité ; il doit permettre de reprendre le travail sans reconstruire les
-  décisions depuis l'historique des conversations.
+  décisions depuis l'historique des conversations. Le relevé documentaire A2
+  a été élargi à l'ensemble des corpus de règles, d'architecture, de contrats,
+  de maintenance et d'exploitation de `doc/`.
 - `doc/history/code-rules/code_rule.md` reste la référence normative principale.
   Le nouveau plan ne la remplace pas : il organise son inventaire, son
   arbitrage, sa vérification et son application au code.
@@ -670,11 +813,13 @@ d'audit sans validation du plan G.
    contrats et raccords Cell Lens/SSE, l'ingestion d'observations enregistrées
    et le handoff du recorder.
 2. Traiter ensuite les 7 échecs tools, puis les 7 échecs visualization.
-3. Revenir à la matrice A2 : inventorier les directives de `code_rule.md`
-   et les règles complémentaires, puis relier chaque règle aux tests et
-   surfaces de code concernés. Ne pas considérer l'inventaire comme achevé
-   tant que les règles non automatisables ne disposent pas elles aussi d'un
-   mode de vérification.
+3. Poursuivre le dépouillement documentaire A2 par lots : règles numérotées et
+   alignements, architecture courante, historique architectural, contrats
+   spécialisés, puis maintenance/runbooks/changelogs/manifests. Extraire les
+   directives atomiques, reconstruire leur filiation et relier chaque règle
+   aux tests et surfaces de code. Ne pas considérer l'inventaire comme achevé
+   tant que chaque document candidat n'a pas un statut d'examen et que les
+   règles non automatisables ne disposent pas d'un mode de vérification.
 4. Consolider B–F : historique, arbitrage normatif, modèle objet, typage/qualité
    et cycle de vie.
 5. Établir dans G le plan ordonné de corrections et d'intégration de Ruff,
