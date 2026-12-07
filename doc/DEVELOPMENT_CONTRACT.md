@@ -3174,3 +3174,29 @@ La préparation memfd du bus calcule les destinataires effectivement abonnés au
 Ce dernier cas est une **limite de cohérence API à arbitrer**, pas une preuve de fuite sur le chemin courant à destinataire unique. Les tests consommateurs couvrent duplication, indépendance de fermeture, références manquantes/incompatibles, IDs dupliqués et rollback d'une duplication partielle ; ils ne couvrent pas le TTL, le destinataire qui n'acquiert jamais, le timeout sur diffusion ni le nettoyage d'un bus fermé avec livraisons en attente.
 
 Aucun code ni test n'a été modifié.
+
+
+### 2026-12-08 — A2 : raccordement réel de memfd au Scheduler et aux composants
+
+Inspection croisée de `Scheduler`, `runtime/component.py`, `EventBus`, des adaptateurs memfd et des tests cellulaires.
+
+#### API EventBus disponible, mais raccordement de production absent
+
+L'API `EventBus.publish(event, data_blocks=...)` sait remettre des blocs memfd locaux : duplication par destinataire, acquisition explicite par `acquire_data_blocks()`, annulation et fermeture. Les tests de `tests/kernel/test_event_and_dispatcher.py` exercent la remise ciblée, la diffusion à plusieurs destinataires, request/reply, timeout ciblé et nettoyage au désabonnement.
+
+En revanche, le chemin Scheduler inspecté ne crée, ne transporte ni n'acquiert de `MemfdDataBlock`. Le Scheduler publie ses cellules d'état par `EventBus.publish(Event(...))), sans `data_blocks`. `runtime/component.py` et la composition des composants inspectée n'apportent pas d'adaptateur d'acquisition memfd. Les adaptateurs cellulaires `CellMessageMemfdConsumer` et `MemfdDataBlock` existent, mais aucun raccordement de cycle de vie producteur → publication Scheduler → acquisition composant n'a été trouvé dans ces chemins.
+
+Qualification : **capacité locale implémentée et testée, raccordement au flux de production Scheduler/composants non câblé**. Ce n'est pas un défaut interne du transport EventBus ni une panne de Scheduler. La frontière d'utilisation reste à définir dans G : quelles opérations de composants produisent de gros blocs, à quelle entrée/sortie Scheduler ils sont attachés, et quel composant consommateur en prend possession.
+
+#### Adaptateur route-generation distinct
+
+`RouteGenerationMemfdConsumer` fournit un autre chemin process-local : il acquiert une référence de génération auprès de `RouteRuntimeManager`, duplique les blocs, ferme ses FD avant de libérer la référence. Ses tests couvrent fermeture, rollback si duplication échoue et IDs dupliqués. Aucun appel de cet adaptateur depuis Scheduler ou les composants généraux n'a été trouvé dans les chemins examinés. Il s'agit d'une intégration spécialisée de génération de route, pas d'un raccordement général de données cellulaires.
+
+#### Limites précises à conserver dans G
+
+- Le transport FD inter-processus reste absent par conception actuelle ; aucun besoin AF_UNIX ou `SCM_RIGHTS` n'est présumé.
+- Le chemin request/reply testé avec memfd est ciblé. Le code accepte aussi une destination de diffusion dans la préparation des remises, mais le nettoyage timeout de `request()` annule avec la chaîne `dest` plutôt qu'avec les identités de tous les destinataires. Le timeout d'une demande diffusée n'est pas couvert ; c'est un cas limite à arbitrer, pas un échec observé.
+- Le timeout ciblé est couvert ; le TTL de `DataHandle` n'est toujours pas appliqué automatiquement.
+- Les tests prouvent l'API EventBus en isolation, pas son raccordement à un flux métier E5/OpenVINO/Qdrant ou à une frontière d'entrée/sortie Scheduler.
+
+Aucun code ni test n'a été modifié.
