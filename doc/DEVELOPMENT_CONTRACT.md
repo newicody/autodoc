@@ -2750,3 +2750,16 @@ G devra choisir et tester la sémantique :
 - ou sélectionner le timestamp valide le plus récent, avec une politique déterministe pour timestamps invalides, absents, naïfs ou égaux.
 
 Ne pas comparer des chaînes temporelles arbitraires sans validation et normalisation UTC. Les snapshots historiques `CellSnapshot` et les `CellState` doivent être couverts ensemble. Aucun changement de code ou de test n'a été effectué.
+
+
+### 2026-12-08 — A2 : exactitude du résultat d'écriture du journal cellulaire
+
+Inspection de `CellSnapshotJournalWriter.append_many()` et de ses tests :
+
+- Le chemin nominal incrémente `written` après chaque `handle.write()` et préserve l'ordre d'entrée.
+- Si une exception survient pendant la boucle d'écriture, elle est capturée par le `except` externe. Le résultat de secours est construit avec `written_count=0` et `dropped_count=attempted`, sans conserver le nombre de lignes déjà écrites.
+- Le test d'erreur existant passe un répertoire comme destination et vérifie uniquement l'échec total. Il ne simule pas une erreur après une ou plusieurs écritures réussies.
+
+En cas d'erreur partielle (par exemple espace disque épuisé après une ligne), le résultat peut donc déclarer zéro écriture alors qu'un préfixe du lot est déjà présent dans le journal. Un appelant qui retente tout le lot peut dupliquer ces lignes. Une écriture interrompue au milieu d'une ligne peut aussi laisser une fin incomplète que le lecteur live ne consommera pas.
+
+G devra définir un résultat fidèle aux écritures effectivement confirmées, distinguer échec total et partiel, et décider de la stratégie de reprise sans promettre une atomicité que l'append JSONL ne fournit pas. Ajouter un test injectant une panne après la première écriture et vérifier la cohérence entre le fichier, `written_count`, `dropped_count` et les erreurs. Aucun code ni test n'a été modifié.
