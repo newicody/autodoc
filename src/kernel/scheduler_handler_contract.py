@@ -175,6 +175,8 @@ class HandlerDescriptor:
             raise TypeError("phase doit être HandlerLifecyclePhase")
         if level is not None and not isinstance(level, HandlerNoticeLevel):
             raise TypeError("level doit être HandlerNoticeLevel")
+        if attributes is not None and not isinstance(attributes, Mapping):
+            raise TypeError("attributes doit être un Mapping")
         values = dict(attributes or {})
         values.setdefault("handler_ref", self.handler_ref)
         values.setdefault("handler_title", self.information.title)
@@ -386,6 +388,10 @@ def _freeze_notice_value(value: object) -> object:
 def _freeze_notice_mapping(
     values: Mapping[str, object],
 ) -> Mapping[str, object]:
+    if not isinstance(values, Mapping):
+        raise TypeError("attributes doit être un Mapping")
+    if any(not isinstance(key, str) or not key for key in values):
+        raise TypeError("les clés de attributes doivent être des chaînes non vides")
     return MappingProxyType(
         {
             key: _freeze_notice_value(value)
