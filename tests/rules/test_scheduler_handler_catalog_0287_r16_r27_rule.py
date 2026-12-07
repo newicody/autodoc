@@ -196,6 +196,13 @@ def test_binding_rejects_invalid_components_before_dereferencing() -> None:
         )
 
 
+def test_by_handler_ref_rejects_malformed_reference_before_lookup() -> None:
+    catalog = SchedulerHandlerCatalog((HandlerA1,))
+    for invalid_ref in ("handler:", "handler: ", 42):
+        with pytest.raises(TypeError, match="référence handler non vide"):
+            catalog.by_handler_ref(invalid_ref)  # type: ignore[arg-type]
+
+
 def test_catalog_snapshot_exposes_bindings_without_mutator() -> None:
     catalog = SchedulerHandlerCatalog((HandlerA1,))
     assert catalog.snapshot()[0].handler_ref == "handler:test-a-v1"
