@@ -93,7 +93,7 @@ def test_descriptor_notice_rejects_invalid_attribute_mappings() -> None:
     with pytest.raises(TypeError, match="clés de attributes"):
         descriptor.notice(
             HandlerLifecyclePhase.STARTED,
-            attributes={1: "invalid"},  # type: ignore[dict-item]
+            attributes={1: "invalid"},  # type: ignore[arg-type]
         )
 
 
