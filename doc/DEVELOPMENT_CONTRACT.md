@@ -2331,3 +2331,13 @@ utilisé par `main()`. Il faut réaligner uniquement les réponses de fixture
 CLI sur les dix champs exacts, sans réintroduire le schéma historique dans le
 workflow courant. Aucun test n'a été modifié ni exécuté pendant l'audit.
 
+
+
+Le troisième échec outil
+`tests/tools/test_github_dual_artifact_actions_workflow_0275.py::test_scripts_build_three_separate_artifacts`
+réutilise lui aussi une réponse factice à quatre champs avant d'appeler le
+même script CLI. Il appartient donc à la même famille de fixtures obsolètes :
+**3 des 23 échecs hors règles sont maintenant reliés au décalage entre le
+fixture quatre champs et le contrat CLI v2 à dix champs.** La suite de ce
+classement doit encore vérifier les autres assertions et les erreurs
+d'exécution séparément.
