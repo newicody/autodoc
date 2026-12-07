@@ -2452,3 +2452,20 @@ Une seconde lecture ciblée confirme que l'absence de `zone_id` ne se limite pas
 **Conclusion renforcée :** `zone_id` n'appartient ni au contrat de publication `CellState`, ni au contrat d'observation `CellObservationEvent`, ni au snapshot `CellSnapshot`. Les valeurs comme `activity.cell_lens.zone_id` sont des métadonnées de présentation propres à certains producteurs. Une exigence de zone ne peut être imposée qu'à une projection locale explicitement définie ; elle ne doit pas être rétroprojetée sur tous les producteurs cellulaires. Le défaut exact du test handler reste à localiser dans son producteur/projection dédiée avant de qualifier ce test comme obsolète ou le producteur comme incomplet.
 
 Inspection statique uniquement : aucun test exécuté, aucun code ou test modifié.
+
+
+#### Producteur des notices de cycle de vie des handlers — vérification A2
+
+L'inspection ciblée du runtime 0287 identifie le producteur réel des cellules de cycle de vie : `BufferedPersistentHandlerInformationSink`, dans `src/context/github_research_love_externally_managed_runtime_0287.py`.
+
+- Le port `HandlerInformationSink` du noyau ne prescrit qu'une méthode `publish(HandlerLifecycleNotice)`. Le service de cycle de vie des handlers publie les phases CREATED/STARTED par ce port, en best-effort ; l'échec du sink ne doit pas annuler le lancement Scheduler.
+- La composition externally-managed instancie `BufferedPersistentHandlerInformationSink` avec le Scheduler de référence et son EventBus existant. Aucun bus secondaire n'est construit.
+- Pour chaque notice, le sink construit une `CellState` avec `component_id=notice.handler_ref`, `cell_id` basé sur la tâche ou le handler, `activity_type="scheduler.handler"`, phase/texte/attributs descriptifs, puis publie un `CELL_MESSAGE` diffusé sur l'EventBus canonique avec `source=notice.handler_ref`.
+- La métadonnée `activity.cell_lens` du sink contient uniquement `component_name`. Elle ne contient pas `zone_id`. La cellule respecte néanmoins le contrat commun ; le pont Cell Lens peut la recevoir puisque son identité `component_id` correspond à la source de l'événement.
+- La publication est asynchrone, suivie par le sink dans `_publication_tasks`; `drain_publications()` attend ces tâches avant la persistance des observations dans le tick runtime. Les erreurs de publication sont enregistrées séparément et n'annulent pas la décision métier.
+
+**Qualification du test en échec :** le `KeyError zone_id` du test nommé `test_handler_lifecycle_sink_streams_cells_on_canonical_event_bus` correspond à une attente absente du producteur réel : le sink ne déclare qu'un nom de présentation et le contrat `CellState` n'exige aucune zone. Les autres tests de cycle de vie du handler vérifient les phases et le caractère non bloquant du sink, sans rendre `zone_id` obligatoire. En l'état des preuves, il s'agit d'une assertion de projection non alignée sur le contrat actuel, et non d'une preuve de perte de publication EventBus. La décision finale sur l'adaptation ou le remplacement de ce test sera intégrée au plan G ; aucun changement de test n'est effectué.
+
+Le nom exact du test issu du rapport de traces n'a pas été retrouvé comme fichier/test dédié dans l'arborescence courante de la branche. Cette différence de référence doit être gardée à l'esprit : le rapport de 23 échecs n'expose pas le SHA du dépôt utilisé lors de son exécution. La qualification ci-dessus repose donc sur l'implémentation actuelle et les contrats actuels, pas sur une reproduction du test historique.
+
+Inspection statique uniquement : aucun test exécuté, aucun code ou test modifié.
