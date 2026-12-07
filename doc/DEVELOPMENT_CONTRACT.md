@@ -611,6 +611,23 @@ d'audit sans validation du plan G.
   documentaire.
 
 
+### 2026-12-07 — Intégration des règles et des contrôles qualité au plan
+
+- Le plan A–H a été réorganisé pour faire de la traçabilité des règles un
+  livrable transversal obligatoire, de A2 jusqu'à H.
+- La matrice doit relier chaque directive de `code_rule.md` et chaque règle
+  complémentaire applicable aux surfaces de code, aux preuves, au statut de
+  conformité, aux contrôles existants, aux lacunes et aux critères d'acceptation.
+- Les décisions Ruff et Pyright sont reprises dans le déroulé : baseline par
+  périmètre, configuration fondée sur les règles, cible Pyright stricte,
+  contrôle Ruff sans réécriture, point d'entrée local reproductible, puis
+  éventuelle intégration CI.
+- L'état distant a été vérifié au HEAD `49fa3090c2cfd0abaf51b7125901f917a4ed0fe0` :
+  aucun fichier de configuration Ruff/Pyright à la racine et aucun workflow
+  CI actif identifié ; aucune exécution de ces outils n'est revendiquée.
+- Aucun code, test ni configuration d'outillage n'a été modifié. Cette
+  actualisation porte uniquement sur le document de reprise.
+
 ## 8. Prochaine étape — état de reprise au 2026-12-07
 
 ### État consolidé
