@@ -1,4 +1,4 @@
-# Contrat de développement Autodoc / MissiPy
+# Document directeur de reprise — développement Autodoc / MissiPy
 
 > **Statut :** document directeur de reprise — audit A2 en cours  
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
@@ -38,7 +38,6 @@ réellement vérifié du dépôt.
 6. En cas de conflit non arbitré qui affecte le travail courant, suspendre cette
    partie et demander une décision ; ne pas rouvrir les sujets déjà tranchés.
 
-## 2. Objectif
 ## 2. Objectif de la remise en conformité
 
 Établir puis restaurer la cohérence entre :
@@ -143,7 +142,6 @@ Pour chaque nouvelle demande de travail :
 6. Réaliser uniquement l'étape validée, puis consigner les preuves, résultats,
    blocages et la prochaine unité.
 
-## 5. État initial vérifié
 ## 5. État initial vérifié
 
 ### 5.1 Référence de dépôt
@@ -456,8 +454,6 @@ pour comprendre un échec, vérifier un contrat, établir une filiation ou arbit
 une contradiction. Le travail porte d'abord sur le code et les tests déjà
 sélectionnés par les étapes A2–F.
 
-Chaque entrée de la matrice
-
 Chaque entrée de la matrice doit comporter, au minimum :
 
 | Champ | Contenu attendu |
@@ -510,11 +506,9 @@ futur en a besoin. Les volumes ci-dessous sont un relevé de l'arborescence
 pas un nombre de règles atomiques. Il n'est pas demandé de relire ces corpus
 intégralement.
 
-| Corpus | Volume observé
-
 | Corpus | Volume observé | Traitement dans l'audit |
 |---|---:|---|
-| `doc/history/code-rules/` | 255 fichiers Markdown | Source prioritaire d'extraction des règles numérotées, variantes, addenda et alignements de phases. Le fichier `code_rule.md` y est traité comme référence normative principale. |
+| `doc/history/code-rules/` | 255 fichiers Markdown | Source d'origine des règles générales, des variantes, addenda et alignements de phases ; consultation ciblée selon les besoins de l'audit. |
 | `doc/architecture/` | 9 fichiers Markdown, plus le sous-répertoire `current/` | Références architecturales courantes : invariants, autorités, frontières, contrats et limites d'implémentation. |
 | `doc/architecture/current/` | 6 diagrammes DOT | Représentation courante à confronter aux textes et au code ; un diagramme est une preuve ou une vue, pas automatiquement une règle autonome. |
 | `doc/history/architecture/` | 507 fichiers Markdown et 103 diagrammes DOT | Historique des décisions, contrats spécialisés, audits, plans, prototypes et états de réalisation. Extraire les directives et leur filiation, sans rendre toutes les propositions historiques actives. |
@@ -530,8 +524,6 @@ Les autres sous-répertoires et formats ne sont pas à parcourir de manière
 systématique. Ils ne sont consultés que si une étape en cours en dépend ou si
 une preuve précise manque. Les documents déjà utilisés dans les étapes
 précédentes restent référencés ici pour éviter de refaire leur analyse.
-
-#### Première classification
 
 #### Première classification vérifiée du corpus code-rules
 
@@ -720,7 +712,6 @@ conditionnelle, remplacée, historique, preuve seulement ou hors périmètre.
 L'objectif est une traçabilité suffisante pour décider et corriger, pas le
 recensement administratif de chaque fichier de `doc/`.
 
-### 6.2 Rôle des outils
 ### 6.2 Rôle des outils de contrôle
 
 Les décisions d'outillage déjà retenues sont conservées : Ruff et Pyright sont
@@ -856,9 +847,9 @@ d'audit sans validation du plan G.
 
 - Le plan A–H a été réorganisé pour faire de la traçabilité des règles un
   livrable transversal obligatoire, de A2 jusqu'à H.
-- La matrice doit relier chaque directive de `code_rule.md` et chaque règle
-  complémentaire applicable aux surfaces de code, aux preuves, au statut de
-  conformité, aux contrôles existants, aux lacunes et aux critères d'acceptation.
+- La matrice relie les principes généraux intégrés et les règles spécialisées
+  effectivement mobilisées aux surfaces de code, preuves, contrôles, lacunes
+  et critères d'acceptation.
 - Les décisions Ruff et Pyright sont reprises dans le déroulé : baseline par
   périmètre, configuration fondée sur les règles, cible Pyright stricte,
   contrôle Ruff sans réécriture, point d'entrée local reproductible, puis
@@ -942,10 +933,10 @@ d'audit sans validation du plan G.
 - Ruff et Pyright sont des outils retenus. Ils ne sont pas configurés ni
   intégrés à une CI au HEAD vérifié ; aucune exécution de ces outils n'est
   revendiquée.
-- La matrice de traçabilité des règles est désormais explicitement un livrable
-  obligatoire d'A2, réconcilié dans C, complété dans D–F et consommé par G–H.
-  Elle doit relier chaque directive aux surfaces de code, aux preuves, à son
-  statut, aux contrôles existants, aux lacunes et aux critères d'acceptation.
+- La matrice de traçabilité est un livrable progressif : elle consigne les règles
+  générales intégrées et les règles spécialisées réellement mobilisées pendant
+  les étapes A2–F, puis alimente G–H. Elle n'exige pas l'inventaire exhaustif
+  de toutes les directives et variantes historiques.
 - L'audit A2 reste ouvert. La dernière tranche consignée porte sur
   `CellSnapshot`, `CellObservationEvent` et le lecteur de journal :
   immuabilité transitive incomplète, validation numérique/énumération
@@ -986,3 +977,22 @@ la prochaine unité et les décisions déjà consignées, puis actualiser cette
 section après le travail réellement effectué. Ne pas recommencer une tranche
 sans raison, ne pas annoncer un outil ou un test comme exécuté sans résultat
 disponible et ne pas engager de correction hors du plan validé.
+
+
+### 2026-12-07 — Réorganisation du document directeur de reprise
+
+- Le document est désormais la référence opérationnelle de reprise : il intègre
+  par synthèse les principes généraux de `code_rule.md`, les décisions acquises,
+  les états d'audit et la prochaine unité de travail.
+- La relecture systématique de `code_rule.md` et le dépouillement exhaustif des
+  255 fichiers de règles et des autres corpus historiques sont explicitement
+  écartés. Les sources spécialisées ne seront rouvertes qu'en cas de besoin
+  concret lié à un test, un contrat, un défaut ou un arbitrage.
+- La cartographie documentaire est conservée comme index de provenance ; la
+  matrice suit les règles effectivement mobilisées, pas chaque document.
+- L'arbitrage EventBus du mainteneur est acquis et ne doit plus être présenté
+  comme un point ouvert : transport cellulaire et observation sur le même bus,
+  sans autorité d'admission ni d'ordonnancement pour EventBus ; Cell Lens et
+  superviseur passifs.
+- Mise à jour documentaire uniquement ; aucun code, test ou outil n'a été
+  modifié ni exécuté.
