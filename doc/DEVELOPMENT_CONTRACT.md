@@ -2552,3 +2552,53 @@ réintroduire un paramètre tel que `AUTODOC_COPILOT_ADVISORY_ENABLED` sans
 confirmer qu'il est encore lu par le workflow courant.
 
 Aucun code ni test n'a été modifié. Aucun test n'a été exécuté par l'assistant.
+
+
+
+### A2 — dépendance concrète du Scheduler vers KernelTelemetry (2026-12-07)
+
+Le test AST
+`tests/rules/test_code_rule_compliance.py::test_scheduler_has_no_domain_backend_imports`
+échoue sur un import précis : `observability` est présent dans les racines
+importées par `src/kernel/scheduler.py`.
+
+La source confirme la cause :
+
+- `scheduler.py` importe `KernelTelemetry` depuis
+  `observability.telemetry` ;
+- le constructeur choisit `KernelTelemetry()` comme implémentation par défaut
+  lorsque `telemetry` n'est pas injecté ;
+- `contracts.telemetry.TelemetryRecorder` définit déjà le contrat abstrait
+  consommé par le Scheduler et `NullTelemetry` fournit une implémentation
+  neutre ;
+- `KernelTelemetry` ne se limite pas à enregistrer les compteurs : il expose
+  aussi `start(event_bus)`, `stop()` et la publication périodique de son
+  propre `CellState`.
+
+**Qualification : dépendance concrète de couche confirmée**, et non échec de
+documentation. Le Scheduler dépend correctement du protocole
+`TelemetryRecorder` dans son annotation, mais son défaut de construction
+réintroduit une dépendance vers le module observabilité et instancie un
+composant concret depuis le noyau.
+
+Cette situation doit être arbitrée avec le statut de KernelTelemetry comme
+composant cellulaire à part entière. La voie de correction devra préserver
+Scheduler comme autorité d'orchestration et ne pas lui confier le cycle de vie
+périodique du producteur par effet de bord. Options à évaluer dans le plan,
+sans décision prise pendant l'audit :
+
+1. utiliser `NullTelemetry` comme défaut du noyau et injecter le recorder
+   concret depuis la composition/runtime existant ;
+2. séparer, si nécessaire, le rôle de compteur `TelemetryRecorder` du
+   producteur cellulaire `KernelTelemetry`, sans créer de nouveau manager ;
+3. conserver une seule instance et une seule responsabilité de publication,
+   sans double collecte ni démarrage implicite.
+
+Le point doit être rapproché de l'écart déjà relevé sur le cycle de vie de
+`KernelTelemetry` et `LinuxHardwareCollector` : les tests demandent un
+démarrage/arrêt par Scheduler, alors que le Scheduler actuel ne démarre pas
+les producteurs périodiques. Les deux questions touchent la frontière de
+composition et doivent être traitées ensemble.
+
+Aucun code ni test n'a été modifié et aucun test n'a été exécuté par
+l'assistant.
