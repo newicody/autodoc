@@ -6386,3 +6386,26 @@ Inspection de `context/engine.py` et des tests de compatibilité du
 Aucun code ni test n'a été modifié ou exécuté. Le risque de masquage et de
 répétition d'appel est confirmé par inspection statique ; sa manifestation
 dépend du helper injecté.
+
+
+## 5.68 Journal JSONL : comptage erroné après écriture partielle
+
+Inspection de `CellSnapshotJournalWriter.append_many()`.
+
+- Le writer ouvre le fichier en append puis écrit les enregistrements un par un.
+  Le compteur local `written` progresse après chaque ligne.
+- Si une écriture ultérieure lève une exception, le gestionnaire ferme le
+  fichier, mais le bloc `except` externe retourne systématiquement
+  `written_count=0` et `dropped_count=attempted`.
+- Les lignes déjà écrites restent pourtant dans le journal. Le résultat
+  affirme donc à tort qu'aucun élément n'a été persisté ; un appelant qui
+  retente le lot peut dupliquer les premiers enregistrements.
+- Le mode strict propage l'exception mais n'annule pas non plus les lignes
+  précédemment ajoutées. Le contrat est donc append partiel, pas transaction
+  de lot. Le résultat best-effort doit refléter le nombre effectivement écrit
+  avant l'erreur et distinguer les éléments non tentés des éléments rejetés.
+- Les tests actuels couvrent un item invalide et un échec à l'ouverture du
+  chemin, mais pas une erreur d'écriture après une première ligne réussie.
+
+Défaut confirmé par inspection statique ; aucun code ni test modifié ou
+exécuté.
