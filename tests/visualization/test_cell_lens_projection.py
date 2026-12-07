@@ -81,6 +81,18 @@ def test_cell_state_projection_exports_nested_values_as_json() -> None:
     encoded = json.dumps(payload, ensure_ascii=False)
 
     assert '"cores": [1, 2, 3]' in encoded
-    assert payload["activity"]["metrics"][0]["value"] == 42.0
-    payload["load"]["details"]["cores"].append(4)
+    activity = payload["activity"]
+    load = payload["load"]
+    assert isinstance(activity, dict)
+    assert isinstance(load, dict)
+    metrics = activity["metrics"]
+    details = load["details"]
+    assert isinstance(metrics, list)
+    assert isinstance(details, dict)
+    metric = metrics[0]
+    cores = details["cores"]
+    assert isinstance(metric, dict)
+    assert isinstance(cores, list)
+    assert metric["value"] == 42.0
+    cores.append(4)
     assert state.load["details"]["cores"] == (1, 2, 3)
