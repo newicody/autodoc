@@ -2763,3 +2763,51 @@ Inspection de `CellSnapshotJournalWriter.append_many()` et de ses tests :
 En cas d'erreur partielle (par exemple espace disque épuisé après une ligne), le résultat peut donc déclarer zéro écriture alors qu'un préfixe du lot est déjà présent dans le journal. Un appelant qui retente tout le lot peut dupliquer ces lignes. Une écriture interrompue au milieu d'une ligne peut aussi laisser une fin incomplète que le lecteur live ne consommera pas.
 
 G devra définir un résultat fidèle aux écritures effectivement confirmées, distinguer échec total et partiel, et décider de la stratégie de reprise sans promettre une atomicité que l'append JSONL ne fournit pas. Ajouter un test injectant une panne après la première écriture et vérifier la cohérence entre le fichier, `written_count`, `dropped_count` et les erreurs. Aucun code ni test n'a été modifié.
+
+
+### 2026-12-08 — A2 : qualification des contrats cellulaires et distinction câblage / défaut
+
+Cette tranche vérifie `CellState`, `Event`, `DataHandle` et leurs tests contractuels. Elle corrige la qualification trop générale de certaines lacunes : plusieurs mécanismes sont déjà correctement implémentés ; d'autres sont seulement insuffisamment raccordés ou leur sémantique n'est pas encore spécifiée.
+
+#### Contrats déjà correctement protégés
+
+- `CellState` est une dataclass gelée et ses mappings (`activity`, `load`, `freshness`, `provenance`) ainsi que ses enregistrements `interactions` sont copiés puis gelés récursivement.
+- Les valeurs des mappings sont sérialisées en JSON avec `allow_nan=False` : NaN, infinis et objets non JSON sont rejetés.
+- Les séquences imbriquées sont converties en tuples et les exports `to_json_dict()` produisent des structures indépendantes de l'état interne.
+- Le numéro de version de `CellState` rejette explicitement les booléens, qui sont des sous-classes de `int` en Python.
+- `DataHandle` rejette également les booléens pour `size_bytes` et `ttl_seconds`, exige des entiers non négatifs/positifs selon le champ, et contrôle ses identifiants, schéma, stockage et empreinte.
+
+Ces protections sont couvertes par des tests de copie, gel récursif, export indépendant, valeurs non finies et champs numériques. Il ne faut pas rouvrir ces mécanismes comme défauts généraux.
+
+#### `Event` : immutabilité externe, contenu mutable
+
+`Event` est une dataclass `frozen=True`, mais son gel ne porte que sur les attributs de premier niveau :
+- `data_handles` est normalisé en tuple et les éléments sont validés comme `DataHandle` ;
+- `payload` reste de type `Any` et n'est ni copié ni gelé ;
+- `metadata` est annoté `Mapping`, mais aucune copie ou conversion en `MappingProxyType` n'est faite dans `__post_init__()`.
+
+Un dictionnaire fourni comme payload ou metadata peut donc être modifié après construction, y compris après publication, et l'observateur peut voir une valeur différente de celle présente au moment de l'émission. C'est une limite concrète de l'immutabilité annoncée par la docstring, mais le contrat ne dit pas si les payloads doivent être des valeurs JSON immuables, des références d'objet internes, ou des enveloppes volontairement mutables.
+
+Qualification : **sémantique contractuelle à décider**, pas correction automatique. G devra préserver les payloads historiques et les objets de réponse éventuels, puis décider si l'immutabilité concerne seulement l'enveloppe, les métadonnées, ou aussi le payload. Ne pas appliquer mécaniquement le gel JSON de `CellState` à tous les événements.
+
+#### Validation temporelle : contrôles partiels et différents
+
+- `CellState.observed_at` est seulement contrôlé comme chaîne non vide. Le contrat n'impose pas actuellement un format ISO-8601 ou un fuseau UTC.
+- `DataHandle.created_at` exige une chaîne contenant `T` et se terminant par `Z`, mais ne parse pas réellement la date. Une valeur mal formée peut donc satisfaire ce contrôle de forme.
+- `Event.timestamp_ns` est initialisé par `time.monotonic_ns()`, mais aucun contrôle explicite du type ou de la plage n'est fait à la construction.
+- `Request.timeout` n'est pas validé : les valeurs négatives, booléennes ou non finies ne sont pas explicitement rejetées par le contrat.
+
+Il faut distinguer le temps monotone local de `Event.timestamp_ns` du temps civil UTC de `observed_at` et `created_at`. G devra spécifier les invariants attendus pour chaque champ avant de renforcer les validations, en tenant compte des fixtures et artefacts historiques.
+
+#### Qualification des points précédemment relevés
+
+Pour éviter de transformer tout élément non raccordé en défaut d'implémentation, le registre A2 adopte les catégories suivantes :
+
+- **Comportement défectueux confirmé** : une fonction raccordée ne respecte pas son propre comportement attendu ou perd une information (ex. destination inconnue matérialisée comme participant observé ; satellites qui appellent une primitive absente ; résultat d'écriture partielle inexact).
+- **Raccordement manquant / non câblé** : une capacité existe, mais aucun composant ne la relie au cycle de vie ou au flux concerné (ex. producteurs périodiques disponibles mais pas démarrés/arrêtés par le Scheduler 0289 ; bridge présent mais non activé dans la composition testée). Cela ne prouve pas que le producteur ou le bridge soit lui-même défectueux.
+- **Contrat ou test désaligné** : les attentes de tests et le comportement normatif ne définissent pas le même périmètre (ex. cardinalité des observateurs, noms/familles de relations de processus, métadonnées de présentation `zone_id`).
+- **Hypothèse non reproduite** : inspection statique insuffisante pour attribuer une cause (ex. résolution de `kernel.scheduler` signalée par le rapport pytest).
+
+En particulier, l'absence de démarrage automatique de `KernelTelemetry` ou de `LinuxHardwareCollector` dans le Scheduler 0289 doit rester qualifiée comme **raccordement manquant à arbitrer**, pas comme panne interne des producteurs. Leurs méthodes `start/stop` existent ; l'architecture ne doit pas introduire un manager parallèle pour les câbler. De même, la présence d'un bridge de journalisation dans le dépôt ne signifie pas qu'il est activé dans toutes les compositions ou tests.
+
+Aucune modification de code ni de test n'a été effectuée dans cette tranche. Les décisions de contrat et de raccordement sont réservées au plan G, soumis à validation du mainteneur.
