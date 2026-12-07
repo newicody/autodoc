@@ -2717,3 +2717,19 @@ Les conclusions géométriques doivent désormais être classées ainsi :
 - import `kernel.scheduler` : symbole et paquet local présents, mais résolution fautive non reproduite et environnement d'import encore indéterminé.
 
 Aucune modification de code, de test ou de configuration n'a été effectuée pendant cette inspection. A2 reste ouvert jusqu'à rattachement du rapport pytest à un SHA et vérification des familles d'échecs sur un checkout identifié. G reste soumis à validation préalable du mainteneur.
+
+
+### 2026-12-08 — A2 : cycle de vie de l'abonnement EventRecorder
+
+Inspection ciblée de `src/observability/recorder.py`, `src/kernel/event_bus.py` et `tests/observability/test_event_recorder.py` :
+
+- `EventRecorder.__init__()` s'abonne immédiatement à l'observation générale par `event_bus.subscribe(None)` et conserve la file dans `self._queue`.
+- `EventBus.unsubscribe(queue, event_type=None)` existe et retire précisément cette file des abonnés généraux.
+- `EventBus.publish()` continue à écrire dans chaque file abonnée générale avant le transport cellulaire. Les files sont des `asyncio.Queue()` sans borne.
+- `EventRecorder.stop()` annule et joint sa tâche de lecture, puis met `self._task` à `None`, mais ne désabonne jamais `self._queue`.
+
+Le défaut de cycle de vie est confirmé statiquement : après `stop()`, l'EventBus conserve une référence à la file et continue d'y ajouter les événements. Sans consommateur, cette file peut croître sans borne pendant toute la durée de vie du bus. Un nouvel appel à `start()` réutilise la même file et peut donc rejouer les événements accumulés pendant l'arrêt.
+
+Les tests existants couvrent la capture, le plafonnement des enregistrements et un round-trip Scheduler ; ils ne vérifient ni l'absence de réception après arrêt, ni l'absence de croissance de la file, ni la sémantique stop/restart. G devra choisir un contrat explicite : abonnement possédé par le recorder et désabonné à l'arrêt, puis réabonnement contrôlé au redémarrage, ou abonnement possédé jusqu'à la destruction de l'objet avec une politique de file bornée. La solution doit réutiliser `EventBus.unsubscribe`, sans ajouter de bus ou de mécanisme parallèle.
+
+Aucun code ni test n'a été modifié. Ce défaut s'ajoute à la liste A2 des défauts de cycle de vie confirmés par inspection.
