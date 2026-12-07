@@ -6489,3 +6489,15 @@ restaurer automatiquement six fichiers historiques à la racine active.
 Cette tranche couvre trois fonctions de test explicitement inspectées
 (une dans r16-r30, deux dans r16-r29 et trois dans r16-r28). Aucun code ni
 test n'a été modifié ou exécuté.
+
+
+## 5.72 Publication du rapport Git : chemin racine et confinement effectif
+
+Inspection de `GitOperationalReportPublisher` et de ses tests.
+
+- Le constructeur rejette les chemins absolus et les composants `..`, mais accepte `""` et `"."` : `Path("")` et `Path(".")` désignent le worktree lui-même. `publish()` peut alors écrire un fichier temporaire à la racine puis exécuter `git add -- .`. Le contrôle `staged_after` détecte ensuite les chemins inattendus, mais seulement après avoir modifié l'index et potentiellement indexé des changements étrangers. Le contrôle tardif ne protège donc pas l'index.
+- Un chemin contenant un répertoire symbolique peut également résoudre hors du worktree malgré l'absence de `..`. Le contrôle de confinement lexical n'établit pas le confinement de la cible effective ; les parents existants doivent être résolus et la cible finale contrôlée avant toute écriture.
+- Le contrôle initial de l'index puis le `git add` ne sont pas atomiques. Une autre opération Git peut indexer un fichier entre les deux. Le contrôle post-stage évite alors le commit étranger, mais laisse cet index modifié ; le publisher doit au minimum restaurer uniquement les changements qu'il a lui-même introduits, ou documenter une exclusivité d'accès au worktree.
+- Les tests actuels vérifient la publication nominale, le refus de changements déjà indexés et la reprise d'un push échoué. Ils ne couvrent ni les chemins vides/racine, ni l'évasion par lien symbolique, ni la préservation exacte de l'index après un rejet post-stage.
+
+**Classement A2 : défaut confirmé de validation du chemin racine**, avec risques complémentaires de confinement symbolique et de concurrence sur l'index. Le publisher ne doit jamais pouvoir transformer un chemin de rapport en racine du worktree ; le rejet doit intervenir avant création de fichier, écriture ou staging. Aucun code ni test n'a été modifié ou exécuté.
