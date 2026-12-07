@@ -4,8 +4,8 @@
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
-> **HEAD documentaire de référence précédent :** `2c84ea41e7f4cad91c881f3800c4de84509737bb`  
-> **Mise à jour :** 2026-12-07
+> **HEAD documentaire de référence précédent :** `20fd07df9943d347aae751f255c85d5aceff1822`  
+> **Mise à jour :** 2026-12-08
 
 Ce document est le **document directeur de reprise** : il rassemble les décisions
 actuelles, les invariants de développement, l'état des audits, les preuves, les
@@ -2847,3 +2847,71 @@ Le transport valide explicitement `timestamp_ns`, `data_handle_count`, `data_byt
 - Garder séparés les contrats d'observation historiques et le message cellulaire `CellState` : leur convergence ne doit pas effacer les champs ou sémantiques propres à chacun.
 
 Aucun code ni test n'a été modifié. Ces écarts sont des défauts de validation/protection confirmés par lecture du code ; la politique de migration et de compatibilité reste à décider en G.
+
+
+### 2026-12-08 — A2 : raccordement effectif des producteurs au Scheduler 0289
+
+Cette tranche distingue les producteurs autonomes, leur usage direct par l'observateur Cell Lens et leur éventuel démarrage périodique. Les méthodes `start/stop` d'un producteur ne prouvent pas qu'elles font partie du cycle de vie du Scheduler.
+
+#### Scheduler et KernelTelemetry
+
+- `Scheduler.__init__()` accepte un `TelemetryRecorder` et utilise `KernelTelemetry()` par défaut. Le Scheduler appelle effectivement ses méthodes de mesure (`record_enqueue`, `record_dequeue`, `record_dispatch_*`, `record_context_tick`, etc.) : KernelTelemetry est donc raccordé comme collecteur des métriques de queue et dispatch.
+- `KernelTelemetry` possède aussi `to_cell_state()`, `publish_cell_state()` et une boucle périodique pilotée par `start(event_bus)`, avec `stop()`. Aucun appel à ces deux dernières méthodes n'apparaît dans `Scheduler.run()`, `_finalize()` ou le service OpenRC 0289. La publication cellulaire autonome de KernelTelemetry existe donc, mais elle n'est pas câblée dans ce cycle de vie.
+- `Scheduler._finalize()` arrête uniquement le Scheduler et sa tâche d'horloge de contexte ; il ne tente pas d'arrêter de producteur périodique qu'il n'a pas démarré.
+
+Qualification : **raccordement manquant / non câblé**, pas panne de KernelTelemetry. Son rôle de recorder est actif ; son rôle de producteur cellulaire périodique ne l'est pas dans la composition 0289. G devra décider si cette publication fait partie du contrat du noyau autonome ou si les états Scheduler déjà publiés suffisent. Ne pas appeler `start/stop` sur tout objet `TelemetryRecorder` sans contrat explicite : l'interface actuelle est plus générale que KernelTelemetry.
+
+#### LinuxHardwareCollector et Cell Lens
+
+- `build_autonomous_scheduler()` injecte explicitement un `LinuxHardwareCollector` dans le Scheduler. Le constructeur générique de Scheduler accepte toutefois `hardware_collector=None` et ne démarre pas son producteur périodique.
+- `LinuxHardwareCollector` possède bien `start/stop` et publie ses états cellulaires à intervalle régulier lorsqu'on utilise ces méthodes. Le chemin 0289 ne les appelle pas.
+- À la place, `AutonomousSchedulerCellLens0289` raccorde le bridge et `CellLensLinuxRuntimeObserver` au même EventBus du Scheduler. L'observateur prend un premier snapshot au démarrage, puis un nouveau snapshot après une publication d'état de composant terminée. Il appelle directement `collect()` et `to_cell_states()` ; il ne lance ni polling autonome ni contrôle de processus.
+- L'observateur ignore ses propres publications processus/matériel et les états `running` des opérations OpenVINO/inference/Qdrant, afin d'éviter les scans récursifs et de privilégier le snapshot après opération. Son abonnement est retiré à l'arrêt.
+- Le runner OpenRC construit le Scheduler, raccorde Cell Lens avant de démarrer le service Scheduler, puis arrête Cell Lens dans son `finally`. Le service OpenRC conserve la responsabilité du seul processus Scheduler ; Cell Lens reste un consommateur passif optionnel.
+
+Qualification : le collecteur matériel est **effectivement utilisé par le chemin événementiel Cell Lens**, mais son publisher périodique n'est pas câblé. Ce n'est pas une panne du collecteur. L'injection explicite du matériel est une précondition du constructeur 0289 ; si elle manque, le runner journalise l'échec Cell Lens et continue le Scheduler, conformément au caractère non bloquant de l'observation.
+
+#### Identité du producteur matériel
+
+`LinuxHardwareCollector.COMPONENT_ID` est une identité de base non qualifiée, alors que `to_cell_states()` construit `component_id` avec le suffixe hôte (`component:linux-hardware-collector:<host>`). Le test qui exige l'égalité directe avec la constante échoue donc, tandis qu'un autre test attend la forme qualifiée. Cela ne démontre pas une erreur de collecte CPU/mémoire : c'est un **contrat d'identité / test désaligné** à arbitrer (identité de classe, identité d'instance ou identité de source). La source EventBus doit continuer à correspondre au `component_id` de la cellule.
+
+#### Composition installée 0287
+
+La composition installée crée deux observateurs passifs distincts : `EventBusCellLensLiveBridge` et `CellLensLinuxRuntimeObserver`. Le premier journalise les événements et les cellules ; le second échantillonne les ressources/processus. Le test qui exige exactement un observateur n'est donc pas aligné sur la composition actuelle. Il faut préserver les deux responsabilités et leur passivité ; G décidera si le contrat expose deux observateurs ou une seule unité de composition qui les possède. Aucune fusion ne doit être faite uniquement pour satisfaire une cardinalité historique.
+
+### 2026-12-08 — A2 : ingestion et persistance des observations Cell Lens
+
+#### Flux réellement raccordé
+
+- `EventBus.publish()` diffuse chaque événement aux abonnés observateurs généraux, puis distribue uniquement les `CELL_MESSAGE` aux boîtes de réception ciblées ou broadcast. L'admission et l'exécution restent hors du bus.
+- `EventBusCellLensLiveBridge` s'abonne au flux observateur général. Pour un `CELL_MESSAGE` dont le payload est un `CellState` (ou son mapping JSON), il écrit le snapshot dans `cells.jsonl`, mais exclut explicitement cet événement de `cell-transport.jsonl`. Pour les autres événements, il construit une observation de transport avec source, destination, corrélation, type et métadonnées disponibles.
+- Cette exclusion explique les deux échecs du rapport pytest où un `CELL_MESSAGE` porteur de `CellState` crée le journal de cellules mais aucun journal transport. Ce n'est pas un défaut d'ouverture de fichier : c'est une **règle de projection explicite** qui diverge de l'attente de ces tests.
+- La doctrine mainteneur demande que messages ciblés/diffusés, réponses corrélées et observation coexistent sur le même EventBus. G doit préciser si chaque publication `CELL_MESSAGE` de CellState doit aussi produire une ligne de transport (même si elle représente simultanément une donnée de cellule), ou si seules certaines catégories de messages constituent des arêtes de transport. Ne pas modifier le bus ni créer un canal parallèle pour résoudre ce désaccord.
+- `CellLensLinuxRuntimeObserver` écoute les `CELL_MESSAGE` de composants, filtre les cellules processus/matériel et les états intermédiaires explicitement exclus, puis publie les snapshots processus et matériel sur le même EventBus. Le bridge reçoit ces publications cellulaires pour le journal de snapshots ; la projection transport les exclut actuellement selon la même règle.
+
+#### Écritures et politique d'erreur
+
+- `CellSnapshotJournalWriter` est une projection JSONL append-only, distincte de l'autorité durable PostgreSQL. Son résultat d'écriture partielle est déjà qualifié dans la section précédente : une exception après des écritures réussies peut être rapportée comme zéro ligne écrite, ce qui rend une reprise aveugle susceptible de dupliquer un préfixe.
+- `CellTransportJournalWriter.append()` effectue un append direct et laisse remonter les erreurs. Le bridge les intercepte, incrémente son compteur de pertes et conserve le détail dans sa liste d'erreurs ; il ne retente pas l'événement après l'acquittement de sa file.
+- Pour les snapshots, le bridge exploite le résultat best-effort du writer et accumule les erreurs/dropped counts. Ces journaux sont des projections d'observation, pas une file durable de reprise. G devra confirmer si la perte best-effort est le contrat voulu ou si un mécanisme de reprise borné est requis ; ne pas présenter cette projection comme une garantie de persistance durable.
+- `read_cell_snapshot_jsonl()` expose les lignes tentées, les lignes rejetées et les erreurs ; en mode best-effort, une ligne invalide est ignorée et signalée, tandis que le mode strict échoue. Le lecteur live ne consomme que les lignes terminées par un saut de ligne et laisse une ligne finale incomplète à son offset de départ.
+- `read_cell_transport_jsonl()` conserve également l'offset avant une ligne incomplète, mais une ligne complète mal formée fait remonter l'erreur au lieu de produire un résultat best-effort. Les deux lecteurs n'offrent donc pas la même politique de tolérance.
+
+#### Handoff historique d'observations
+
+`cell_recorder_handoff.py` est un chemin de compatibilité/dry-run distinct du bridge EventBus en direct : il lit des `CellObservationEvent`, les convertit en `CellSnapshot`, écrit le journal puis le relit. En mode non strict, `read_recorded_cell_observation_events()` accumule les erreurs de lignes dans une liste locale sans les exposer, et masque aussi les erreurs d'ouverture/lecture. Le dry-run peut alors recevoir un tuple vide sans erreur de lecture, écrire/rejouer zéro snapshot et conclure à tort que le handoff est valide. C'est un **défaut de compte rendu d'ingestion confirmé par inspection** ; il faut propager les erreurs de lecture dans le résultat, sans confondre une entrée vide valide avec une entrée illisible ou partiellement rejetée.
+
+Aucun code ni test n'a été modifié. Les décisions de raccordement périodique, de projection transport des cellules, de reprise après erreur et de tolérance des lecteurs restent à intégrer au plan G. 
+
+### 2026-12-08 — A2 : second rapport pytest reçu
+
+Un second rapport utilisateur, exécuté en 40,46 s, confirme **23 échecs et 1 960 réussites**. Les 23 noms de tests en échec et les causes visibles correspondent au rapport précédent (exécuté en 43,91 s). Les traces confirment notamment :
+- les deux absences de fichier transport après publication d'un `CELL_MESSAGE` portant un `CellState` ;
+- l'écart de cardinalité des deux observateurs dans la composition installée ;
+- les assertions `zone_id` absentes du contrat cellulaire ;
+- les tests producteurs qui attendent un argument Scheduler `operational_interval` non accepté par l'API actuelle ;
+- les attentes d'identité matérielle non qualifiée ;
+- les trois échecs Copilot en cascade dus aux fixtures de réponse rejetées ;
+- les défauts de géométrie et l'erreur d'import VisPy qui masque plusieurs corps de tests.
+
+Le nouveau rapport ne fournit toujours ni SHA du dépôt ni `git status`. Il constitue une seconde preuve d'exécution de la même famille d'échecs, mais ne permet pas de rattacher les résultats au HEAD distant `20fd07df` ni de conclure à l'état des tests sur ce HEAD. A2 reste ouvert sur ce point. Aucun changement de code ou de test n'a été effectué.
