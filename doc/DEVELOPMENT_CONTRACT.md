@@ -2160,3 +2160,67 @@ propriétaire ; éviter en particulier deux collectes concurrentes du même hôt
 - Cycle de vie des producteurs : **écart de contrat confirmé, arbitrage d'architecture requis**.
 - Aucun code ni test n'a été modifié.
 - Aucun test n'a été exécuté par l'assistant dans cet environnement.
+
+
+
+### A2 — approfondissement des géométries Cell Lens (2026-12-07)
+
+#### Défauts d'implémentation confirmés
+
+| Zone | Preuve dans le code courant | Diagnostic |
+|---|---|---|
+| Satellites de processus | `tools/visualize_cell_population_vispy.py::_process_satellite_geometry` appelle `_unit_hash`, alors que le symbole n'est ni défini ni importé dans ce module. La fonction existe dans `visualization.cell_lens_layout`. | `NameError` certain dès qu'un processus lié doit être placé en satellite. Importer ou partager le helper sera une correction ciblée à prévoir. |
+| Destinataires de transport inconnus | `_transport_component_positions` ajoute une ancre `_stable_transport_anchor` à chaque participant d'événement absent des points observés. `_transport_geometry` trouve ensuite cette ancre et dessine le segment. | Contradiction directe avec le contrat affiché dans le commentaire de `_transport_geometry` et avec le test qui exige une impulsion d'origine sans tunnel vers un destinataire inconnu. Défaut fonctionnel confirmé. |
+| Normalisation de l'hôte | `cell_lens_layout::_identity` applique à `host:bareaux` une normalisation qui conserve le préfixe `host:`, produisant `host-bareaux`. Le test attend `bareaux` dans l'identifiant du collecteur Linux. | Défaut de normalisation confirmé ; les références hôte doivent être converties en slug sans le préfixe de type. |
+ 
+#### Contrats de relations : tests historiques incompatibles
+
+Le test historique `tests/tools/test_visualize_cell_population_vispy.py::test_relationship_geometry_uses_only_explicit_visible_references`
+fournit les types `host-resource-association` et
+`explicit-component-process-binding`, puis attend deux liens en appelant
+`_relationship_geometry(points)` sans option.
+
+Le contrat plus récent de
+`tests/visualization/test_cell_lens_vispy_geometry.py` est différent :
+seul `virtual-process-component-binding` peut produire une relation, et
+seulement avec `virtual_only=True`. Les associations de ressources, les
+sources matérielles et les participants de dispatch ne sont pas des liens
+processus-composant. Le code courant suit cette séparation stricte.
+
+Conclusion : ne pas réactiver les anciens types de liens pour faire passer le
+test historique. Il faut réaligner ce test sur le contrat actuel, après
+validation de la sémantique voulue pour les relations virtuelles.
+
+#### Géométrie des groupes
+
+`cell_lens_layout::_semantic_group` classe les cellules observées dans les
+trois groupes applications, Scheduler et matériel. Les tests de groupes qui
+attendent ces trois catégories sont cohérents avec l'implémentation courante.
+En revanche, `test_unbound_process_cells_share_the_process_collector_zone`
+et `test_all_observed_cells_are_classified_into_the_three_architecture_groups`
+dépendent de la normalisation hôte précédente ; leur échec peut être une
+conséquence du slug `host-bareaux`, pas d'une mauvaise classification.
+
+#### Import du catalogue Scheduler dans VisPy
+
+Le module VisPy importe `SCHEDULER_RUNTIME_COMPONENT_SPECS` depuis
+`kernel.scheduler`, et ce symbole est bien défini au niveau module dans
+`src/kernel/scheduler.py`. L'échec d'import rapporté par la suite ne peut donc
+pas être attribué à un symbole absent dans la source examinée. Il reste à
+reproduire dans l'environnement pytest et à contrôler la résolution de
+`kernel` (ordre de `sys.path`, module homonyme déjà chargé, racine
+`src` effectivement présente). Aucun changement d'export n'est justifié
+avant cette reproduction.
+
+#### Statut actualisé des échecs VisPy/layout
+
+- Défauts directs confirmés : helper `_unit_hash` absent du module appelant ;
+  ancres synthétiques pour destinations inconnues ; préfixe hôte conservé
+  dans le slug.
+- Attente historique à réaligner : types de relations et appel par défaut.
+- Cohérent avec le contrat courant : absence de tunnels de dépendances
+  déclaratives ; exclusion des observateurs passifs du transport ; diffusion
+  uniquement vers les cellules de composants effectivement observées.
+- Non résolu : échec d'import du catalogue Scheduler, faute de reproduction
+  de la résolution de modules.
+- Aucun code ni test n'a été modifié et aucun test n'a été réexécuté.
