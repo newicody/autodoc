@@ -3478,3 +3478,70 @@ actuel sur ce point ; leurs échecs de règle viennent du guide archivé.
 
 Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
 exécuté dans le cadre de cette inspection.
+
+
+## 5.21 Files de remise de commandes autorisées 0179 / 0287 r16-r24
+
+### 0179 — frontière de remise correcte, mais écrivain historique encore permissif
+
+Le module commun `src/context/authorized_route_request_queue.py` possède deux
+chemins distincts.
+
+Le chemin 0179 lit `context.bus.jsonl`, exige `policy_decision_id`, valide
+chaque mapping avec `SchedulerRouteRequest.from_mapping` et écrit
+`scheduler.route_requests.jsonl`. Il ne démarre pas Scheduler, n'appelle pas
+le handler, n'instancie pas EventBus et n'écrit pas de frame ControlProxy/
+RouteProxy. Le test de règle 0179 échoue sur les seuls chemins documentaires
+(document, règle, manifeste retrouvés sous `doc/history/`).
+
+Cependant, cet écrivain historique :
+- ouvre la file en append sans détecter les doublons de `request_id` ;
+- n'effectue pas `fsync` ;
+- peut donc ajouter plusieurs fois une même requête autorisée lors d'un rejeu ;
+- reste appelable par son outil sans option explicite de compatibilité historique.
+
+C'est un défaut de robustesse/idempotence du chemin historique et un risque de
+coexistence avec la voie canonique plus récente. Il ne faut pas l'améliorer en
+créant une deuxième file : il faut décider si le chemin 0179 est retiré,
+désactivé ou conservé strictement comme compatibilité, avec garde explicite.
+
+### 0287 r16-r24 — file JSONL marquée non canonique
+
+La même source expose un chemin plus strict
+`append_authorized_github_research_scheduler_intake` : il exige exactement
+un résultat autorisé, revérifie repository/run_id/policy_decision_id,
+valide `SchedulerRouteRequest`, rejoue de manière idempotente le même
+`request_id`, refuse les collisions de contenu et synchronise l'écriture
+(`fsync`). Le CLI correspondant exige
+`--allow-legacy-filesystem-handoff` ; sans cette option, il refuse le chemin
+historique et indique que le chemin canonique est une commande typée persistée
+via PostgreSQL.
+
+Le document r16-r24 archivé est explicite : la file JSONL est une compatibilité
+historique non canonique ; le Scheduler local unique appartient au processus
+serveur. Le Dispatcher reste un détail mécanique de `Scheduler.run()`, pas
+une autorité applicative. Le document historique dit aussi que EventBus ne
+transporte pas cette commande de remise — ce qui reste compatible avec le rôle
+de transport cellulaire du bus, puisque cette commande de processus est remise
+par la frontière de persistance et non par un événement cellulaire.
+
+Le test r16-r24 est devenu obsolète sur deux points :
+- il lit l'architecture et la règle dans les anciens chemins `doc/` actifs,
+  alors qu'ils sont sous `doc/history/` ;
+- il attend dans `templates/github/projects-repository/README_INSTALLATION.md`
+  des marqueurs de remise locale. Ce fichier est désormais explicitement un
+  ancien guide qui redirige vers `INSTALLATION.md`. Il ne doit pas être
+  restauré comme procédure actuelle.
+
+### Classement A2
+
+| Famille | Diagnostic | Nature |
+|---|---|---|
+| 0179 reader/writer | Handoff autorisé sans exécution ; documentation archivée | Dérive documentaire |
+| 0179 append | Pas d'idempotence de request_id, pas de fsync, pas de garde legacy explicite | Défaut de robustesse du chemin historique confirmé |
+| 0287 r16-r24 | Rejeu idempotent, collision refusée, fsync, opt-in legacy ; docs marquées non canoniques | Implémentation de compatibilité cohérente |
+| README r16-r24 | Test lit l'ancien README d'installation qui redirige désormais vers INSTALLATION.md | Test/document de phase obsolète |
+| Autorité de consommation | La remise ne démarre aucun Scheduler ; la consommation relève du Scheduler canonique serveur | Invariant à préserver |
+
+Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
+exécuté dans le cadre de cette inspection.
