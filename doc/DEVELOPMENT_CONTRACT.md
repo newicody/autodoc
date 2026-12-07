@@ -6215,3 +6215,37 @@ de bundle n'est documentée ou testée, donc ne pas lui attribuer cette proprié
 
 Aucun code ni test n'a été modifié ou exécuté. L'écart entre immutabilité
 annoncée et garantie réelle des métadonnées est confirmé statiquement.
+
+
+
+## 5.64 LinuxProcessCollector : validation inégale du fournisseur dynamique
+
+Inspection de `src/observability/linux_process_collector.py` et de
+`tests/observability/test_linux_process_collector.py`.
+
+- Le constructeur valide les clés PID de `component_refs_by_pid` :
+  entiers positifs, booléens exclus, et références limitées aux préfixes
+  `component:` ou `scheduler:`.
+- Le chemin dynamique `component_refs_provider` ne réapplique pas ces
+  validations. Il convertit les clés avec `int(pid)`, puis déduplique les
+  valeurs, sans vérifier le type initial, la positivité, l'exclusion des
+  booléens ni le format des références.
+- Une source dynamique peut donc introduire des PID invalides ou des
+  références arbitraires dans les interactions `virtual-process-component-binding`,
+  alors que la même donnée serait refusée lorsqu'elle est passée au
+  constructeur. C'est une incohérence de frontière de validation confirmée
+  statiquement.
+- Le fournisseur dynamique est précisément le chemin destiné à refléter les
+  composants déclarés au fil du runtime. Il doit appliquer le même contrat de
+  références typées que la configuration statique, sans déduire une identité
+  depuis le nom du processus.
+- Les erreurs de lecture procfs (processus disparu/inaccessible) restent
+  volontairement ignorées pendant le scan : elles sont une condition normale
+  de concurrence du système, et ne doivent pas devenir des échecs globaux de
+  collecte.
+- Le collecteur demeure one-shot et en lecture seule ; sa publication éventuelle
+  reste une projection CELL_MESSAGE. Aucune commande de processus, découverte
+  par nom ou autorité d'orchestration n'en découle.
+
+Aucun code ni test n'a été modifié ou exécuté. Défaut d'alignement de validation
+entre configuration statique et fournisseur dynamique confirmé.
