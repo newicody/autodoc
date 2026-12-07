@@ -6513,3 +6513,16 @@ Inspection de `KernelTelemetry`, `LinuxHardwareCollector` et des tests de produc
 - Le collecteur matériel conserve explicitement l'état de capacité Scheduler à `unknown` et ne déduit pas la capacité d'exécution des métriques physiques. L'observateur Linux reste déclenché par l'activité cellulaire et ne doit pas être transformé en polling permanent pour satisfaire le test historique.
 
 **Classement A2 : défaut confirmé de validation numérique des paramètres de publication**, distinct de la décision d'architecture sur la propriété du cycle de vie. Aucun code ni test n'a été modifié ou exécuté.
+
+
+## 5.74 Contrats Replay : immutabilité superficielle et budget typé
+
+Inspection des contrats `contracts.replay`, du lecteur, du sandbox et des tests associés.
+
+- Plusieurs dataclasses `frozen=True` conservent directement les conteneurs reçus : `EventLogSnapshot.records`, `ReplayPlan.events`, `ReplayScenario.tags`, `ReplaySandboxConfig.allowed_types/denied_types` et les champs équivalents de `ReplayScenario`. Un appelant peut donc fournir une liste ou un set mutable puis modifier le contenu après construction. Le gel de l'attribut ne garantit pas l'immuabilité du graphe.
+- `EventRecord.metadata` et `ReplayEvent.metadata` acceptent également une Mapping mutable sans copie défensive au niveau du contrat. Le lecteur enveloppe une copie superficielle dans MappingProxyType, mais les constructions directes restent mutables et les valeurs imbriquées restent partagées. Ce point prolonge le constat 5.71 : l'immutabilité est actuellement dépendante du chemin de construction.
+- `ReplaySandboxConfig.max_events` et `ReplayScenario.max_events` ne vérifient que `<= 0`. Les booléens (notamment `True`) et les nombres non entiers positifs passent malgré l'annotation `int`. Le budget d'événements doit être un entier strictement positif, booléens exclus. Même contrôle dans les deux contrats pour éviter une divergence entre exécution directe et scénario.
+- Les tests actuels vérifient le gel de l'affectation d'un champ ReplayPlan, mais pas la mutation des conteneurs fournis au constructeur, des métadonnées imbriquées ni les types invalides du budget.
+- Le sandbox demeure une simulation synchrone et isolée : handlers explicites, représentation textuelle des payloads, aucun Event vivant reconstruit, aucune publication EventBus ni réinjection Scheduler. Ces frontières sont cohérentes et ne doivent pas être élargies par un correctif d'immutabilité.
+
+**Classement A2 : défaut confirmé d'immuabilité transitive des contrats Replay et validation incomplète du budget.** Définir une politique cohérente de copie/freeze des conteneurs à la construction, sans prétendre rendre arbitrairement immuables les objets opaques imbriqués ; valider le budget comme entier strictement positif. Aucun code ni test n'a été modifié ou exécuté.
