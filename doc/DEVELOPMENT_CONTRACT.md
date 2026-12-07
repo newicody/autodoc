@@ -766,7 +766,7 @@ d'audit sans validation du plan G.
 | Étape | Travail attendu | État au 2026-12-07 | Livrable et critère de sortie |
 |---|---|---|---|
 | A — Références et état initial | Identifier dépôt, branche, HEAD, sources normatives, architecture, configurations et chemins runtime. | Réalisée pour le périmètre initial ; HEAD recalé à plusieurs reprises. | État de référence daté, reproductible et traçable. |
-| A2 — Audit transversal du code et des tests | Confronter les échecs hors règles aux traces, distinguer causes communes, défauts de comportement, écarts de contrat et tests à réconcilier ; effectuer les vérifications ciblées restantes. | Traces des 23 échecs reçues et classées par familles/cause commune ; clôture comportementale encore conditionnée aux vérifications ciblées ci-dessous. | Causes individuelles qualifiées, tests ou contrats à réconcilier identifiés, défauts confirmés reliés à leurs surfaces ; aucune correction avant validation du plan G. |
+| A2 — Audit transversal du code et des tests | Confronter les 23 échecs aux traces, contrats et implémentations actuelles ; distinguer défauts confirmés, tests historiques et divergences non reproductibles faute de SHA. | Qualification documentaire des 23 symptômes et des causes communes réalisée ; clôture d'exécution non acquise car le rapport initial ne contient pas de SHA et les tests n'ont pas été relancés sur HEAD identifié. | Matrice consolidée des 23 cas, défauts confirmés reliés à leurs surfaces, réserves de preuve explicites ; reproduction ciblée sur un SHA local avant clôture formelle et passage G. |
 | B — Reconstitution historique | Reconstituer l'évolution du modèle objet, ComponentProxy, loader, Launcher, Scheduler, Registry, EventBus et propriété du cycle de vie. | Partiellement documentée au fil d'A2 ; synthèse consolidée à produire. | Chronologie sourcée séparant intention initiale, décisions mainteneur, règles remplacées et code courant. |
 | C — Réconciliation normative | Arbitrer chaque règle et contradiction entre `code_rule.md`, règles de phase, architecture et décisions récentes. | Arbitrage EventBus clôturé le 2026-12-07 ; réconciliation normative globale toujours ouverte. | Matrice normative validée : règle active, conditionnelle, remplacée, historique, contradictoire ou non applicable, avec justification. |
 | D — Inventaire du modèle objet et des flux | Auditer structures, générateurs/coroutines, `yield`, `yield from`, `send`, `asend`, attributs, propriétés, descripteurs, hooks, métaclasses, proxys, fabriques et délégation. | Plusieurs surfaces auditées ; inventaire exhaustif non clôturé. | Carte par classe/module des mécanismes présents/absents, de leur responsabilité, des règles liées et des écarts. |
@@ -2548,3 +2548,68 @@ Le code actuel de `src/visualization/cell_lens_projection.py` conserve `host_ref
 Les tests actuels `tests/visualization/test_cell_lens_layout.py` couvrent explicitement le regroupement des processus non liés, la conservation de la liaison explicite comme relation sans transfert de propriété, la classification des quatre familles représentatives dans les trois groupes et la stabilité de position. Les fixtures de normalisation fournissent `host_ref="host:bareaux"`, ce qui rend l'identité du collecteur déterministe. Le collecteur processus publie lui-même `component:linux-process-collector:<hostname>` et ne produit que les processus associés à des composants déclarés explicitement.
 
 **Qualification A2 :** l'algorithme de normalisation et la propagation de l'identité hôte sont présents dans l'arbre actuel ; les deux échecs historiques de regroupement ne suffisent pas à établir un défaut persistant sans SHA du rapport ni reproduction sur le checkout courant. Si une reproduction actuelle échoue, vérifier en priorité que `host_ref` est présent dans la provenance réelle du snapshot, plutôt que d'inventer une identité depuis le nom du processus ou son PID. Aucun code ni test modifié ou exécuté.
+
+
+### 2026-12-07 — A2 : consolidation transversale des 23 échecs et limites de preuve
+
+Cette consolidation remplace les qualifications initiales lorsque l'inspection ultérieure du code courant a apporté une preuve plus précise. Elle ne prétend pas reproduire le rapport initial : celui-ci ne contient pas de SHA Git et aucune exécution pytest n'a été effectuée pendant cet audit documentaire.
+
+#### 1. Context — six cas
+
+| Cas | Qualification après inspection actuelle | Décision préparatoire pour G |
+|---|---|---|
+| Journal transport absent dans le test actif 0289 | Le scénario courant publie plusieurs événements opérationnels du Scheduler ; le test attend donc un journal contenant ces événements. L'absence de fichier ne peut pas être justifiée par « journal vide » si les événements attendus ont effectivement été émis. Le test courant lit aussi le journal après démarrage/arrêt. | Vérifier sur le SHA reproduit si le bridge a observé et journalisé les événements de service. L'absence de fichier en cas de zéro événement reste acceptable ; le test doit vérifier les événements attendus, pas exiger une matérialisation vide systématique. |
+| Composition attend un seul observateur passif | Le test courant test_composition_builds_one_service_with_ten_handlers affirme désormais len(passive_observers) == 1 et vérifie que cet observateur est branché au même EventBus du Scheduler. La trace historique qui mentionne deux observateurs ne correspond donc pas au test/source actuellement consultés. | Traiter le symptôme comme divergence historique non reproduite dans l'arbre actuel ; confirmer par exécution au SHA du rapport ou au HEAD local. Préserver la passivité et le bus canonique partagé. |
+| CELL_MESSAGE avec CellState : journal de transport absent | Défaut actuel identifié : EventBusCellLensLiveBridge._consume() exclut de l'écriture transport les CELL_MESSAGE dont le payload est CellState ou un mapping missipy.cell_state.v1. Pourtant le test courant de composition publie précisément une telle cellule sur le Scheduler EventBus et attend à la fois son snapshot dans cells.jsonl et son événement dans cell-transport.jsonl avec source/destination. La doctrine mainteneur établit que les publications cellulaires sont des messages sur le bus canonique ; leur observation transport doit donc conserver l'enveloppe d'événement en plus du contenu cellulaire. | Défaut code confirmé par confrontation test/implémentation/doctrine. La projection doit écrire les deux vues : snapshot de cellule et événement de transport. Ne pas supprimer la publication de la cellule ni créer un bus séparé. |
+| Notice cycle de vie handler : zone_id | Le producteur réel publie sur le bus canonique, mais ni CellState ni le producteur n'imposent cette métadonnée. | Test d'affichage à réconcilier avec la projection unifiée ; ne pas en faire un champ obligatoire du contrat cellulaire. |
+| Producteur E5 : zone_id=inference | Les états running/completed et la publication EventBus sont cohérents ; la valeur historique de zone n'est pas exigée par le contrat partagé ni par les trois groupes Cell Lens. | Actualiser l'assertion vers l'identité, les statuts et le groupe de projection ; ne pas réintroduire une zone d'architecture indépendante. |
+| Projection Qdrant : zone_id=vector-projection | Même conclusion : activité observée cohérente, métadonnée de présentation héritée absente. | Même suite que E5. |
+
+Précision de doctrine pour le journal transport : les messages ciblés/diffusés et réponses corrélées sont des événements de transport, y compris lorsqu'un CELL_MESSAGE transporte un CellState. Le snapshot décrit le contenu cellulaire ; l'enregistrement transport décrit l'enveloppe source/destination/corrélation. Ce sont deux projections complémentaires du même événement. En revanche, aucun fichier JSONL vide n'a à être créé si aucun événement n'a été observé.
+
+#### 2. Observability — trois cas
+
+| Cas | Qualification après inspection actuelle | Décision préparatoire pour G |
+|---|---|---|
+| Identité collecteur matériel | Le producteur utilise component:linux-hardware-collector:<host> et la source EventBus correspond à cette identité d'instance. Une autre assertion de test valide explicitement cette forme qualifiée ; le test générique qui compare à la constante de base est trop strict si l'identité doit distinguer les hôtes. | Aligner le test sur le contrat type + instance qualifiée ; ne pas supprimer le suffixe hôte sans arbitrage. |
+| Deux tests avec operational_interval | Le Scheduler courant n'accepte pas cet argument et ne démarre/arrête pas les producteurs périodiques dans run(). Même en retirant l'argument invalide, les publications et l'arrêt des producteurs attendus ne sont pas réalisés par le chemin 0289. | Décision d'architecture requise : intégrer les producteurs cellulaires optionnels au cycle Scheduler existant, avec démarrage/arrêt sûr et intervalle explicite, ou redéfinir les tests selon le contrat réellement voulu. Aucun manager séparé. |
+
+#### 3. Tools — sept cas
+
+| Cas | Qualification après inspection actuelle | Décision préparatoire pour G |
+|---|---|---|
+| Artefact advisory absent après réponse Copilot | Fixture historique à quatre champs rejetée par le schéma courant de première opinion à dix champs ; l'artefact est absent parce que la validation échoue. | Mettre à jour fixture et test vers le schéma courant. |
+| CLI JSONL assistant.message rejeté | L'extraction JSONL est présente ; le payload extrait reste au schéma historique quatre champs, incompatible avec les dix champs attendus. | Garder une couverture d'extraction JSONL distincte et actualiser le payload. |
+| Trois artefacts, copilot_advisory.json absent | Échec en cascade du même rejet invalid_response:ValueError, pas une cause racine indépendante si la trace est identique. | Corriger le fixture source et conserver une assertion sur les trois sorties. |
+| Transport vers destination inconnue | Le code actuel ne trace pas de segment vers un endpoint inconnu ; la logique limite les destinataires aux composants observés. | Rapport historique non reproduit par inspection actuelle ; exécution ciblée nécessaire. |
+| Relation explicite visible non dessinée | Le chemin actif dessine uniquement la liaison virtuelle explicite dans le mode correspondant ; les associations de provenance/ressource ne sont pas des relations actives. L'ancien test semble attendre une autre famille de relation. | Réconcilier le type exact de relation attendu ; ne pas transformer provenance ou ressource en tunnel. |
+| _unit_hash manquant | _process_satellite_geometry() appelle un symbole non défini/importé dans le visualiseur ; une primitive SHA-256 stable existe déjà dans cell_lens_layout.py. | Défaut confirmé. Réutiliser la primitive commune si la voie satellite reste supportée ; sinon retirer proprement la voie morte et son test dans le plan approuvé. |
+| Relations Scheduler vers composants | Le rendu architectural retourne actuellement des listes vides alors que les relations déclaratives existent dans l'inspection. | Défaut de projection déclarative confirmé. Rendre ces arêtes avec une sémantique visuelle distincte des tunnels EventBus. |
+
+#### 4. Visualization — sept cas
+
+| Cas | Qualification après inspection actuelle | Décision préparatoire pour G |
+|---|---|---|
+| Deux tests de normalisation processus | host_ref est propagé de CellState.provenance à CellRenderPoint ; le layout normalise process: vers component:linux-process-collector:<host>. Les tests actuels fournissent explicitement host:bareaux. | Algorithme présent ; symptômes historiques non confirmés sur le code actuel. Reproduire en contrôlant la présence réelle de host_ref, sans inférer une identité depuis PID/nom. |
+| Cinq tests bloqués par l'import SCHEDULER_RUNTIME_COMPONENT_SPECS | Le symbole est présent dans src/kernel/scheduler.py et importé par le visualiseur sur l'arbre actuel. | Symptôme historique non reproduit par inspection ; vérifier SHA et environnement d'import par exécution. |
+
+#### 5. Causes communes et décompte sans double comptage
+
+- 23 échecs initiaux restent 23 identifiants de test, répartis 6 context, 3 observability, 7 tools, 7 visualization.
+- Les trois échecs Copilot forment un défaut racine de compatibilité de fixtures/schema ; les deux erreurs operational_interval forment une cause d'API et de cycle de vie commune ; les deux identités processus partagent la normalisation hôte ; les cinq erreurs d'import partagent une dépendance d'import historique.
+- Le défaut transport CellState dans Context est une cause distincte de l'absence légitime d'un fichier vide : l'événement cellulaire doit être projeté dans le journal transport tout en alimentant le journal snapshots.
+- EventRecorder reste un défaut supplémentaire confirmé, hors des 23 échecs : stop() ne désabonne pas la file générale de l'EventBus, alors que unsubscribe() existe. Tests manquants : absence de réception après stop et comportement stop/restart.
+- Autres lacunes statiques A2 restent consignées séparément : validations immutabilité/numériques des cellules, CR dans les champs SSE, offset d'ingestion avancé malgré échec d'écriture, erreurs de lecture/handoff masquées, validation booléenne permissive des surfaces 0212/0215, confinement par symlink, valeurs non finies de santé, et ordre temporel supposé par latest_snapshot_by_cell().
+
+#### 6. Statut de clôture A2
+
+**Qualification documentaire des 23 symptômes : réalisée.** Les causes communes, défauts code confirmés, tests historiques à actualiser et divergences non vérifiables sont maintenant séparés. Les défauts confirmés à transmettre au plan G comprennent au minimum :
+
+1. journalisation transport des CELL_MESSAGE porteurs de CellState ;
+2. désabonnement EventRecorder à l'arrêt et test stop/restart ;
+3. cycle de vie des producteurs cellulaires périodiques non raccordé au Scheduler ;
+4. helper _unit_hash manquant dans la voie satellites ;
+5. géométrie absente des relations architecturales déclaratives ;
+6. défauts de robustesse des contrats/journaux listés dans les inspections A2 précédentes.
+
+**Clôture d'exécution : non acquise.** Le rapport initial ne porte pas de SHA Git et les tests n'ont pas été relancés sur un checkout identifié. Les symptômes marqués « historiques/non reproduits par inspection » ne sont pas déclarés corrigés. Avant clôture formelle, demander au mainteneur un relevé HEAD + git status associé à une reproduction ciblée des familles restantes ; ne pas lancer de correction de code avant présentation et validation du plan G. Aucun code, test ou configuration n'a été modifié ou exécuté pendant cette consolidation.
