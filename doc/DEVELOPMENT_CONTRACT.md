@@ -1975,3 +1975,108 @@ possession différentes. Le transfert général des composants résidents vers
 Scheduler n'est pas démontré ; l'état d'installation réel reste une question
 de F. Aucun code applicatif ni test n'a été modifié ou exécuté pendant cette
 étape.
+
+
+## E — Contrats, typage et qualité automatisée (première consolidation)
+
+**Périmètre et méthode.** Inspection statique ciblée des contrats d'événements
+et de données, du transport EventBus, du catalogue et du cycle de vie des
+handlers 0287, du modèle/graphe de tâches, des tests associés et des fichiers
+de configuration de qualité. Cette étape vérifie la forme des contrats et
+leurs validations visibles ; elle ne constitue ni une exécution de Pyright ou
+Ruff, ni une nouvelle exécution de pytest.
+
+### E.1 Matrice des contrats structurants
+
+| Surface | Invariants effectivement encodés | Preuves de test repérées | Limites / suite |
+|---|---|---|---|
+| `Event` / `Request` | `Event` est une dataclass gelée ; les références `DataHandle` sont normalisées en tuple et leur type est vérifié ; `Request` porte un canal Future optionnel et un délai | `tests/kernel/test_event_and_dispatcher.py` couvre les événements et le dispatch ; les contrats de transport sont également exercés par les tests cellulaires | Le gel est superficiel : `payload` est `Any`, `metadata` est un Mapping générique non copié/figé dans `__post_init__`, et le Future rend `Request` intrinsèquement lié à la boucle/processus. Ce sont des frontières à documenter, pas une preuve que les objets transportés sont profondément immuables |
+| `DataHandle` | Dataclass gelée ; schéma, identifiants, stockage, URI, taille, hash et TTL contrôlés ; conversion explicite depuis/vers Mapping | `tests/contracts/test_data_handle.py` | `created_at` vérifie seulement la présence de `T` et le suffixe `Z`, pas la validité calendaire complète. Les types de stockage et de champs restent des chaînes validées à l'exécution ; le Mapping d'entrée utilise `Any` à la frontière de désérialisation |
+| `EventBus` | Abonnements d'observation distincts des inbox cellulaires ; ciblage/diffusion des `CELL_MESSAGE` ; réponses corrélées ; duplications memfd par destinataire et fermeture/annulation des références possédées par le bus | `tests/kernel/test_event_and_dispatcher.py` et tests cellulaires ciblés déjà identifiés dans A2 | `acquire_data_blocks()` n'annonce pas de type de retour ; `request()` expose un payload `object` alors que le contrat Event utilise `Any`. Le contrat reste typé de façon inégale aux frontières dynamiques ; vérifier les cas d'échec/annulation et la libération FD dans les tests spécialisés |
+| `SchedulerHandlerCatalog` / `HandlerDescriptor` | Clés exactes classe de commande + capacité + version ; références contrôlées ; classes concrètes uniquement ; doublons refusés ; index en `MappingProxyType` et catalogue scellé | Tests de catalogue et de pipeline handler 0287 ; la résolution est également utilisée dans `test_scheduler_handler_instance_lifecycle_0287_r16_r32.py` | Le catalogue est un contrat statique de classes, non un contrôle d'exécution ou un registre d'instances. Des types `Any` subsistent dans les types génériques/les classes déclarées pour représenter l'effacement des paramètres à la frontière catalogue |
+| Fabrique / cycle de vie handler | Fabrique injectée par protocole ; type réel et identité du descripteur contrôlés ; ticket doit être durablement commité et tâche RUNNING ; dates et digests vérifiés ; notices informatives best-effort séparées de la décision Scheduler | `tests/kernel/test_scheduler_handler_instance_lifecycle_0287_r16_r32.py` : création, démarrage sans exécution, panne du sink informative, mauvais type, deadline expirée | Le test confirme que création/démarrage n'exécutent pas la capacité métier. Il ne prouve pas à lui seul la fermeture finale du handler ; celle-ci appartient à la tranche d'exécution et à F |
+| Modèle de tâche / graphe | Dataclasses gelées ; états et transitions autorisés ; références typées ; versions/digests ; dépendances, barrières et branches vérifiées ; cycles et références absentes rejetés ; readiness déterministe | `tests/kernel/test_scheduler_task_graph_0287_r16_r29.py`, `test_scheduler_task_model_0287_r16_r28.py`, tests admission/lancement/exécution | Le graphe possède son propre validateur UTC minimal qui vérifie seulement une chaîne contenant `T` et finissant par `Z`. À confronter à un parseur UTC strict commun ; les tests consultés établissent les règles métier principales, mais ne constituent pas une preuve exhaustive de validation de chaque champ |
+
+### E.2 Typage statique : état réel du dépôt
+
+La vérification de la branche `docs/unification-027x` au HEAD
+`f454f04f231fc813ffa07bad7df5127c1c0c9366` confirme :
+
+- `pytest.ini` configure `testpaths = tests`, `pythonpath = src` et le
+  marqueur `integration`.
+- Aucun `pyproject.toml`, `ruff.toml` ou `pyrightconfig.json` n'est
+  présent à la racine sous ces noms ; les lectures GitHub retournent
+  `NOT_FOUND`.
+- Aucun workflow `.github/workflows/ci.yml` n'est présent à ce chemin.
+  L'inspection antérieure du répertoire `.github/workflows/` n'avait trouvé
+  aucun workflow CI, seulement son README.
+- La décision mainteneur de retenir Ruff et Pyright en mode strict demeure
+  une cible de qualité, pas un contrôle actuellement démontré comme installé,
+  configuré ou exécuté. Il ne faut donc pas qualifier le dépôt de « Pyright
+  strict conforme » ni de « Ruff propre » sur la seule base des annotations
+  et des tests.
+- Les tests AST de `tests/rules/test_code_rule_compliance.py` vérifient
+  actuellement quatre invariants transversaux identifiés : imports externes
+  autorisés, dataclasses de contrats gelées, imports interdits du Scheduler
+  et isolement de l'import OpenVINO. Ils ne remplacent pas un analyseur de
+  types et ne contrôlent pas de façon générale l'immuabilité profonde, les
+  retours annotés, les usages de `Any`, les hooks Python ou tous les
+  protocoles.
+
+### E.3 Qualification des limites de typage et validation
+
+1. **Immuabilité déclarée / immuabilité profonde.** `frozen=True` interdit
+   la réaffectation des champs, mais ne rend pas automatiquement immuables les
+   objets référencés. Les contrats `Event` (`payload`, `metadata`,
+   Future de réponse) illustrent cette frontière. La règle AST qui impose
+   des dataclasses gelées est utile, mais elle ne prouve pas l'immutabilité
+   transitive.
+2. **Types dynamiques aux frontières.** `Any` apparaît dans le contrat
+   historique `Event` et dans les mappings de désérialisation ; `object`
+   apparaît comme type opaque de payload dans des APIs plus récentes. Ces
+   choix ne doivent pas être uniformément supprimés : il faut distinguer
+   frontière de transport opaque, données non fiables à valider et logique
+   métier qui doit rester précisément typée. Pyright strict permettra de
+   mesurer les fuites réelles, une fois configuré et exécuté.
+3. **Validation temporelle.** Plusieurs contrats vérifient un format UTC
+   minimal par inspection de chaîne ; d'autres chemins, notamment le cycle
+   de vie des handlers, utilisent un parseur. Cette différence est une
+   lacune de cohérence à examiner, pas une preuve que les horodatages
+   actuellement persistés sont invalides.
+4. **Catalogue / instance / exécution.** Le catalogue valide la résolution
+   d'une classe ; la fabrique valide l'objet créé ; le lifecycle service
+   prouve la création puis l'armement ; l'exécuteur porte l'appel métier et
+   la fermeture. Les tests doivent conserver ces frontières distinctes et
+   ne pas inférer l'exécution à partir d'une notice STARTED.
+5. **Tests AST et analyseurs.** Les tests de règles encodent la doctrine
+   architecturale que les outils génériques ne peuvent pas déduire. Ruff,
+   Pyright et les tests d'exécution sont complémentaires ; aucun ne remplace
+   les autres.
+
+### E.4 Conclusion et suite
+
+**Bilan E (première consolidation) :** les contrats 0287 de catalogue,
+lancement, modèle de tâche et graphe disposent de validations explicites et
+de tests spécialisés lisibles. Les contrats historiques `Event` et
+`DataHandle` conservent des frontières dynamiques et une immuabilité
+superficielle ; les validations UTC ne sont pas homogènes. La qualité
+automatisée reste incomplète au niveau dépôt : pytest est configuré, mais
+Ruff/Pyright et leur exécution CI ne sont pas établis par les fichiers
+vérifiés. Aucun résultat de lint ou de typage n'est donc revendiqué.
+
+**Statut du plan :**
+- **A2 — ouvert :** les 23 échecs hors `tests/rules` restent à confronter à
+  leurs traces individuelles. Les observations E ne les classent pas.
+- **B — consolidé** ; **C — première réconciliation consolidée** ;
+  **D — première consolidation terminée** ; **E — première consolidation
+  terminée**.
+- **F — à engager :** vérifier la composition réellement utilisée, la
+  possession des cycles de vie, les chemins d'échec, stop/restart et la
+  fermeture des ressources sur les voies historiques, 0287 et 0289.
+- **G — non engagé :** attendre la clôture A2 et la consolidation B–F avant
+  d'établir le plan global de correction et d'outillage à soumettre au
+  mainteneur.
+
+Cette étape repose sur des inspections statiques ciblées des sources,
+configurations et tests versionnés. Aucun code applicatif, test ou
+configuration d'outillage n'a été modifié ou exécuté.
