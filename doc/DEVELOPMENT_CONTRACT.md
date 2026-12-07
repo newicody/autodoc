@@ -2811,3 +2811,39 @@ Pour éviter de transformer tout élément non raccordé en défaut d'implément
 En particulier, l'absence de démarrage automatique de `KernelTelemetry` ou de `LinuxHardwareCollector` dans le Scheduler 0289 doit rester qualifiée comme **raccordement manquant à arbitrer**, pas comme panne interne des producteurs. Leurs méthodes `start/stop` existent ; l'architecture ne doit pas introduire un manager parallèle pour les câbler. De même, la présence d'un bridge de journalisation dans le dépôt ne signifie pas qu'il est activé dans toutes les compositions ou tests.
 
 Aucune modification de code ni de test n'a été effectuée dans cette tranche. Les décisions de contrat et de raccordement sont réservées au plan G, soumis à validation du mainteneur.
+
+
+### 2026-12-08 — A2 : contrat historique CellSnapshot et événements d'observation
+
+La comparaison avec le contrat cellulaire récent révèle des écarts ciblés entre `CellState` et les structures historiques `CellSnapshot` / `CellObservationEvent`.
+
+#### `CellSnapshot` : gel superficiel des mappings
+
+- La dataclass est `frozen=True`, et les champs numériques `score`, `age`, `cost` sont contrôlés comme nombres finis ; les booléens sont rejetés.
+- Les âges et coûts négatifs sont rejetés.
+- En revanche, `activity`, `load`, `freshness`, `provenance` et `interactions` sont seulement contrôlés comme mappings, sans copie ni gel récursif.
+- Les tests vérifient l'immutabilité des attributs de premier niveau, mais pas la mutation des mappings fournis au constructeur ou des valeurs imbriquées.
+
+La docstring « Immutable observation snapshot » est donc plus forte que la garantie réelle : les attributs sont gelés, mais leur contenu mutable peut encore changer après construction. C'est un défaut de protection contractuelle confirmé, contrairement à `CellState` qui implémente déjà le gel récursif.
+
+#### `CellObservationEvent` : validation numérique incomplète
+
+- La dataclass vérifie l'identité, le type d'événement et la présence de `observed_at`.
+- Elle rejette les valeurs négatives de `age` et `cost`, mais ne valide pas explicitement que `score`, `age` et `cost` sont des nombres finis.
+- Les comparaisons `age < 0` et `cost < 0` ne rejettent pas les NaN ; les valeurs infinies ne sont pas explicitement exclues. Les booléens peuvent également passer les comparaisons.
+- `from_mapping()` convertit les champs en `float`, ce qui normalise certains types mais ne garantit pas la finitude.
+
+Les tests vérifient le gel de la dataclass et les types d'événements, mais pas NaN, infinis, booléens ou valeurs numériques non conformes. Ce défaut ne doit pas être généralisé à `CellState` ni à `CellSnapshot`, qui ont déjà des contrôles de finitude.
+
+#### `CellTransportEvent` : validation plus stricte, mais désérialisation coercitive
+
+Le transport valide explicitement `timestamp_ns`, `data_handle_count`, `data_bytes`, les booléens et les identifiants de handles. Toutefois, `from_mapping()` convertit plusieurs champs avec `int(...)` avant validation, ce qui peut tronquer une valeur décimale au lieu de rejeter l'entrée originale. `issue_number` et `cycle_ordinal` vérifient le booléen et la borne minimale, mais ne contrôlent pas directement le type entier dans le constructeur. À qualifier par tests ciblés avant de changer la compatibilité des journaux existants.
+
+#### Décisions G à préparer
+
+- Réutiliser la stratégie de copie/gel récursif déjà éprouvée de `CellState` pour `CellSnapshot`, si l'immuabilité profonde est bien l'invariant attendu des snapshots historiques.
+- Aligner `CellObservationEvent` sur les validations numériques finies de `CellSnapshot`, sans imposer de plage métier arbitraire à `score`.
+- Pour `CellTransportEvent`, valider les valeurs brutes avant toute coercition et définir la compatibilité avec les anciens journaux.
+- Garder séparés les contrats d'observation historiques et le message cellulaire `CellState` : leur convergence ne doit pas effacer les champs ou sémantiques propres à chacun.
+
+Aucun code ni test n'a été modifié. Ces écarts sont des défauts de validation/protection confirmés par lecture du code ; la politique de migration et de compatibilité reste à décider en G.
