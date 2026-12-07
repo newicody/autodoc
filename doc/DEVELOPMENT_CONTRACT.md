@@ -5793,3 +5793,69 @@ nouveau gestionnaire de cycle de vie.
 
 Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
 exécuté dans le cadre de cette inspection.
+
+
+
+## 5.56 Immutabilité réelle des événements et métadonnées avancées
+
+L'inspection de `src/contracts/event.py`, `src/kernel/event_bus.py` et
+`src/contracts/data_handle.py` distingue les garanties réellement
+appliquées des garanties seulement suggérées par les annotations.
+
+- `Event` est une dataclass `frozen=True`, mais cette immutabilité est
+  superficielle. `metadata` accepte toute `Mapping` sans copie défensive
+  ni conversion en `MappingProxyType`. Le défaut est protégé par une
+  mapping proxy vide, mais un dictionnaire fourni par l'appelant reste
+  mutable après construction et peut changer pendant ou après publication.
+- `payload` est typé `Any` et conservé tel quel. C'est une frontière
+  volontairement opaque à ce niveau ; le gel générique de payloads arbitraires
+  n'est pas une correction sûre. Les contrats de payload doivent être
+  immuables ou sérialisables à leur propre frontière.
+- `data_handles` bénéficie au contraire d'une normalisation défensive :
+  liste ou tuple accepté, conversion en tuple et validation de chaque
+  référence comme `DataHandle`. Le type `DataHandle` est lui-même frozen
+  et valide explicitement ses champs, notamment les booléens exclus des
+  entiers pour `size_bytes` et `ttl_seconds`.
+- `EventBus.publish()` transporte l'objet Event sans le copier ; les
+  abonnés observateurs et les boîtes de réception cellulaires reçoivent donc
+  la même instance. Une mutation du dictionnaire `metadata` conservé par
+  l'émetteur peut être observée par tous les destinataires. Ce n'est pas un
+  problème de transport distinct : c'est une faiblesse du contrat de valeur
+  à l'entrée de l'Event.
+- Le bus ne route que `CELL_MESSAGE` vers les boîtes cellulaires ; les
+  autres événements sont remis aux abonnés d'observation. Cela confirme la
+  séparation actuelle entre transport cellulaire adressé et observation,
+  sans rendre EventBus « observation-only ».
+
+**Défaut confirmé :** la promesse d'événement immuable est contredite par
+`metadata` mutable fournie par l'appelant. La correction devrait copier
+la mapping à la construction puis en exposer une vue immuable, avec un test
+qui mute le dictionnaire source après création et vérifie que l'Event ne
+change pas. Le choix de normaliser ou non les payloads doit rester propre à
+chaque contrat de payload ; ne pas appliquer un gel récursif arbitraire.
+
+### Portée des attributs avancés
+
+Les attributs `correlation_id`, `priority`, `request`, `metadata` et
+`data_handles` ont des rôles distincts et ne doivent pas être fusionnés
+dans un sac d'attributs générique :
+
+- `correlation_id` relie les événements d'un même échange ;
+- `priority` participe au classement de l'événement par la file/Scheduler ;
+- `request` porte un canal de réponse optionnel, non une identité durable ;
+- `metadata` transporte des références et annotations de contexte, sous
+  réserve d'une allowlist/redaction aux frontières d'observation ;
+- `data_handles` référence des blocs externes sans transférer leur
+  propriété au message.
+
+La phase 0249 décrit une allowlist cible (par exemple `intent_id`,
+`result_id`, `sql_ref`, `qdrant_ref`, `payload_hash`, `priority`),
+mais ne démontre pas à elle seule que ces clés sont toutes des champs
+typés du contrat Event. Il faut conserver cette distinction : les
+métadonnées sont extensibles mais doivent être validées/redactées aux
+frontières ; les attributs de contrôle qui influencent réellement
+l'exécution méritent des champs typés dédiés plutôt qu'une lecture
+implicite depuis `metadata`.
+
+Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
+exécuté dans le cadre de cette inspection.
