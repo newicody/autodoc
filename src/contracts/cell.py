@@ -99,7 +99,11 @@ class CellState:
         object.__setattr__(self, "load", _freeze_mapping("load", self.load))
         object.__setattr__(self, "freshness", _freeze_mapping("freshness", self.freshness))
         object.__setattr__(self, "provenance", _freeze_mapping("provenance", self.provenance))
-        object.__setattr__(self, "interactions", _freeze_records("interactions", self.interactions))
+        object.__setattr__(
+            self,
+            "interactions",
+            _freeze_records("interactions", self.interactions),
+        )
         object.__setattr__(self, "capabilities", tuple(self.capabilities))
         object.__setattr__(self, "needs", tuple(self.needs))
 
