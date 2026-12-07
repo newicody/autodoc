@@ -2733,3 +2733,20 @@ Le défaut de cycle de vie est confirmé statiquement : après `stop()`, l'Event
 Les tests existants couvrent la capture, le plafonnement des enregistrements et un round-trip Scheduler ; ils ne vérifient ni l'absence de réception après arrêt, ni l'absence de croissance de la file, ni la sémantique stop/restart. G devra choisir un contrat explicite : abonnement possédé par le recorder et désabonné à l'arrêt, puis réabonnement contrôlé au redémarrage, ou abonnement possédé jusqu'à la destruction de l'objet avec une politique de file bornée. La solution doit réutiliser `EventBus.unsubscribe`, sans ajouter de bus ou de mécanisme parallèle.
 
 Aucun code ni test n'a été modifié. Ce défaut s'ajoute à la liste A2 des défauts de cycle de vie confirmés par inspection.
+
+
+### 2026-12-08 — A2 : ordre temporel de la projection des snapshots
+
+Inspection de `latest_snapshot_by_cell()`, de `CellState` et du writer JSONL :
+
+- `latest_snapshot_by_cell()` remplace systématiquement l'entrée d'une cellule par le dernier enregistrement rencontré dans l'itérable. Il ne compare jamais `observed_at`.
+- `CellState.__post_init__()` vérifie seulement que `observed_at` est une chaîne non vide. Il n'en valide ni le format ISO-8601, ni le fuseau, ni l'ordre temporel.
+- `CellSnapshotJournalWriter.append_many()` écrit les éléments dans l'ordre reçu et ne garantit aucune monotonie temporelle entre appels ou producteurs.
+
+La projection « latest » signifie donc aujourd'hui « dernier enregistrement dans l'ordre du journal », pas nécessairement « état ayant le timestamp observé le plus récent ». Ce comportement peut être valide si l'ordre d'arrivée est explicitement l'autorité de fraîcheur ; ce contrat n'est toutefois pas formulé par les types ni par le writer. Des publications concurrentes ou retardées peuvent produire un ordre d'écriture différent de `observed_at`.
+
+G devra choisir et tester la sémantique :
+- conserver le dernier arrivé et renommer/documenter explicitement cette notion ;
+- ou sélectionner le timestamp valide le plus récent, avec une politique déterministe pour timestamps invalides, absents, naïfs ou égaux.
+
+Ne pas comparer des chaînes temporelles arbitraires sans validation et normalisation UTC. Les snapshots historiques `CellSnapshot` et les `CellState` doivent être couverts ensemble. Aucun changement de code ou de test n'a été effectué.
