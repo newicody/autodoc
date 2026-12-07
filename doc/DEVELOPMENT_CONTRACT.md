@@ -953,12 +953,56 @@ leurs tests associés, avec consultation des alignements PART10.1 et PART11.1.
   pendant cette inspection ; aucun code ni test n'a été modifié.
 
 
+
+
+### 2026-12-07 — A2 context/observability : indépendance et cycle de vie des abonnements
+
+Inspection statique de `KernelTelemetry`, du `EventRecorder`, de
+`CellLensLinuxRuntimeObserver`, du pont `EventBusCellLensLiveBridge`,
+des collecteurs Linux et des tests associés.
+
+- **Indépendance de KernelTelemetry :** la communication cellulaire ne dépend
+  pas de ce composant. Les tests de requête/réponse EventBus et du pont Cell
+  Lens construisent un EventBus sans injecter KernelTelemetry ; le Scheduler
+  reçoit la télémétrie comme dépendance optionnelle. KernelTelemetry publie son
+  propre état cellulaire sur le bus canonique, sans être le médiateur des
+  échanges entre composants. Cette séparation est cohérente avec la doctrine
+  du mainteneur.
+- **Producteurs matériels et processus :** le collecteur matériel publie des
+  cellules CPU/mémoire et marque explicitement la capacité Scheduler comme
+  inconnue/non inférée. Le collecteur de processus n'émet aucune cellule en
+  l'absence de déclaration explicite d'association ; il n'infère pas un
+  composant depuis le nom ou le PID seul. Ces limites correspondent au modèle
+  Cell Lens attendu.
+- **Observateur Linux et pont Cell Lens :** les deux s'abonnent au même EventBus,
+  filtrent leurs propres publications pour éviter une boucle de collecte et
+  se désabonnent avant l'arrêt de leur tâche. Le code permet une nouvelle
+  souscription après arrêt ; toutefois, les tests consultés couvrent surtout
+  un cycle start/stop simple, pas une séquence stop/restart ni l'absence
+  d'événements reçus pendant l'arrêt.
+- **Défaut de cycle de vie du recorder :** `EventRecorder` s'abonne dans son
+  constructeur, mais `stop()` annule uniquement sa tâche et ne désabonne
+  jamais sa file de l'EventBus. Après l'arrêt, chaque publication continue
+  donc à alimenter une file que plus aucune tâche ne vide. L'accumulation est
+  sans borne et un redémarrage reprend une file potentiellement ancienne.
+  Les tests vérifient la capture et l'arrêt, mais pas la libération de
+  l'abonnement. Écart de cycle de vie confirmé par inspection statique.
+- **Qualification normative :** aucune dépendance cachée de la communication
+  à KernelTelemetry n'a été trouvée. Le défaut EventRecorder concerne la
+  libération d'une souscription d'observation ; il ne remet pas en cause le
+  rôle de transport cellulaire de l'EventBus. La revue reste ciblée sur les
+  règles et contrats réellement concernés, sans réouvrir le corpus général.
+- **Preuves et limites :** inspection des sources et tests présents sur la
+  branche `docs/unification-027x`, HEAD
+  `bd4a70195baf9a27d11085d68096071470d04dbd`. Aucun test n'a été exécuté
+  pendant cette tranche et aucun code n'a été modifié.
+
 ## 8. Prochaine étape — état de reprise au 2026-12-07
 
 ### État consolidé
 
 - Branche de référence : `docs/unification-027x`.
-- HEAD de référence avant cette réorganisation : `f99d94d068d07d3d23c9c19f2c8fb02e2e925ea4`.
+- HEAD documentaire vérifié après les dernières mises à jour A2 : `bd4a70195baf9a27d11085d68096071470d04dbd`.
 - Le présent document est le fil conducteur de l'audit et de la remise en
   conformité. Il rassemble la synthèse des règles générales, les décisions
   validées, l'état des étapes, les preuves et la prochaine unité de travail.
@@ -975,14 +1019,14 @@ leurs tests associés, avec consultation des alignements PART10.1 et PART11.1.
   générales intégrées et les règles spécialisées réellement mobilisées pendant
   les étapes A2–F, puis alimente G–H. Elle n'exige pas l'inventaire exhaustif
   de toutes les directives et variantes historiques.
-- L'audit A2 reste ouvert. Les dernières tranches context/observability
-  couvrent `CellSnapshot`, `CellObservationEvent`, le lecteur de journal,
-  le contrat SSE, l'ingestion d'observations enregistrées et le handoff du
-  recorder. Les défauts statiques identifiés incluent l'immuabilité transitive
+- L'audit A2 reste ouvert. Les dernières tranches context/observability couvrent `CellSnapshot`,
+  `CellObservationEvent`, le lecteur de journal, SSE, l'ingestion enregistrée,
+  le handoff du recorder, les producteurs/observateurs Linux et le cycle de vie
+  des abonnements. Les défauts statiques identifiés incluent l'immuabilité transitive
   et la validation des valeurs/limites, le rejet incomplet des séparateurs SSE,
-  l'avancement du curseur d'ingestion malgré un échec d'écriture et la perte
-  des diagnostics best-effort dans le handoff. Ces derniers constats restent
-  à confronter aux résultats des tests ciblés.
+  l'avancement du curseur d'ingestion malgré un échec d'écriture, la perte des
+  diagnostics best-effort dans le handoff et l'abonnement EventRecorder non
+  libéré à l'arrêt. Les lacunes de couverture stop/restart restent à vérifier.
 - Le relevé de suite complète communiqué par le mainteneur indiquait
   3740 réussites, 909 échecs et 1 test ignoré : 886 échecs dans
   `tests/rules/` et 23 hors de ce répertoire (9 context/observability,
@@ -997,10 +1041,10 @@ leurs tests associés, avec consultation des alignements PART10.1 et PART11.1.
 
 ### Prochaine unité de travail
 
-1. Terminer context/observability en examinant les raccords Cell Lens/SSE,
-   les producteurs/observateurs et les échecs ciblés restants. Les modules SSE,
-   ingestion et handoff viennent d'être inspectés statiquement ; leurs défauts
-   doivent être confrontés aux tests ciblés, sans correction à ce stade.
+1. Terminer context/observability en confrontant les constats statiques aux
+   tests ciblés, puis vérifier les cycles stop/restart et la libération des
+   abonnements. Les producteurs/observateurs et leur indépendance vis-à-vis de
+   KernelTelemetry ont été examinés ; le défaut EventRecorder est consigné.
 2. Traiter ensuite les 7 échecs tools, puis les 7 échecs visualization.
 3. Ne pas engager de dépouillement documentaire général supplémentaire.
    Consulter une règle ou un document précis uniquement lorsqu'un test, un
