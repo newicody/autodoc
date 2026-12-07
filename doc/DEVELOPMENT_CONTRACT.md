@@ -2720,3 +2720,47 @@ actifs ou retirés s'ils ne décrivent plus une règle courante.
 Aucun code ni test n'a été modifié. Aucun test n'a été exécuté par
 l'assistant ; les noms d'échecs proviennent du rapport fourni et les
 qualifications des chemins proviennent de l'inspection de la branche.
+
+
+
+### A2 — règles documentaires de composition GitHub Research Love R16 (2026-12-07)
+
+Une nouvelle tranche des échecs de `tests/rules/` concerne les règles
+R16-r45/r47, r50, r60, r61 et r63. L'inspection des règles et des chemins
+du dépôt montre un motif commun : plusieurs tests lisent encore les
+documents d'architecture sous `doc/architecture/`, alors que les documents
+correspondants ont été déplacés sous `doc/history/architecture/`.
+
+Chemins vérifiés :
+
+| Famille | Chemin encore exigé par le test | Document retrouvé |
+|---|---|---|
+| R16-r63 — composition durable | `doc/architecture/GITHUB_RESEARCH_LOVE_DURABLE_COMPONENT_COMPOSITION_0287_R16_R63.md` | `doc/history/architecture/GITHUB_RESEARCH_LOVE_DURABLE_COMPONENT_COMPOSITION_0287_R16_R63.md` |
+| R16-r60 — binding des composants externes | `doc/architecture/GITHUB_RESEARCH_LOVE_EXTERNALLY_MANAGED_COMPONENT_BINDING_0287_R16_R60.md` | `doc/history/architecture/GITHUB_RESEARCH_LOVE_EXTERNALLY_MANAGED_COMPONENT_BINDING_0287_R16_R60.md` |
+| R16-r61 — fabrique des ports durables | `doc/architecture/GITHUB_RESEARCH_LOVE_EXTERNALLY_MANAGED_DURABLE_PORT_FACTORY_0287_R16_R61.md` | `doc/history/architecture/GITHUB_RESEARCH_LOVE_EXTERNALLY_MANAGED_DURABLE_PORT_FACTORY_0287_R16_R61.md` |
+| R16-r50 — acceptation de bout en bout | `doc/architecture/GITHUB_RESEARCH_LOVE_END_TO_END_ACCEPTANCE_0287_R16_R50.md` | `doc/history/architecture/GITHUB_RESEARCH_LOVE_END_TO_END_ACCEPTANCE_0287_R16_R50.md` |
+| R16-r45/r47 — clôture de publication groupée | `doc/architecture/GITHUB_RESEARCH_LOVE_GROUPED_PUBLICATION_CLOSURE_0287_R16_R45_R47.md` | `doc/history/architecture/GITHUB_RESEARCH_LOVE_GROUPED_PUBLICATION_CLOSURE_0287_R16_R45_R47.md` |
+
+Les documents archivés consultés portent bien les frontières attendues :
+Scheduler canonique unique, PostgreSQL comme autorité durable, Qdrant comme
+projection/rappel, OpenVINO/E5, et absence de Scheduler parallèle. Pour
+R16-r63, le code source confirme également la réutilisation de la fondation
+PostgreSQL et du noyau d'exécution existant ; il n'ouvre pas de backend
+parallèle et ne construit ni Scheduler ni Dispatcher.
+
+**Qualification : échecs documentaires dus au déplacement vers l'archive,
+pas preuve d'une régression de ces frontières dans le code.** Les tests
+comportementaux/source doivent être conservés lorsqu'ils vérifient encore
+une contrainte active ; les tests documentaires doivent être réorientés vers
+la référence active ou explicitement maintenus comme vérifications
+d'archives. Ne pas recopier automatiquement ces documents dans
+`doc/architecture/` pour satisfaire leurs anciens chemins.
+
+Cette vérification ne clôt pas toute la famille R16 : seuls les cinq
+documents ci-dessus ont été contrôlés individuellement dans cette tranche.
+Les autres échecs R16 du rapport restent à classifier assertion par
+assertion.
+
+Aucun code ni test n'a été modifié. Aucun test n'a été exécuté par
+l'assistant ; les noms d'échecs proviennent du rapport fourni et les chemins
+ont été vérifiés sur la branche distante.
