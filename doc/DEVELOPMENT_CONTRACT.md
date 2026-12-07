@@ -2959,3 +2959,82 @@ d'autorité séparés.
 
 Aucune modification de code ou de test n'a été effectuée. Aucun test n'a été
 exécuté dans le cadre de cette inspection.
+
+
+## 5.14 Contrats de snapshots, journal et raccords de supervision 0220–0221
+
+### Documentation de snapshots — chemins archivés
+
+Les tests de règles des phases 8.3, 8.4, 8.5 et 9.3 lisent les contrats sous
+`doc/contracts/` et les manifests sous `doc/manifests/`. Les documents et
+manifests correspondants ont été retrouvés sous `doc/history/contracts/` et
+`doc/history/manifests/`. Les échecs de lecture sont donc une dérive de chemins,
+pas la preuve que les modules source ou leurs schémas versionnés ont disparu.
+
+Les sources actives existent :
+- `src/context/cell_snapshot.py` : `missipy.cell.v1` ;
+- `src/context/cell_snapshot_journal.py` :
+  `missipy.cell_snapshot_journal.v1` ;
+- `src/context/cell_snapshot_journal_reader.py` ;
+- `src/context/cell_recorder_handoff.py` :
+  `missipy.cell_recorder_handoff_dry_run.v1`.
+
+Les contrats historiques restent utiles pour décrire les frontières de
+sérialisation, replay et dry-run. Ils ne rendent pas le journal obligatoire au
+runtime et ne doivent pas faire du fichier JSONL l'autorité des décisions.
+
+### Défaut statique confirmé — immutabilité superficielle de CellSnapshot
+
+`CellSnapshot` est une dataclass `frozen=True, slots=True`, mais ses champs
+`activity`, `load`, `freshness`, `provenance` et les mappings contenus dans
+`interactions` acceptent des objets mutables. `__post_init__` vérifie seulement
+qu'il s'agit de mappings et ne les copie ni ne les fige ; les tuples d'interactions
+ne sont pas non plus normalisés en profondeur. Une référence conservée par
+l'appelant peut donc modifier le contenu d'un snapshot après sa construction,
+malgré le contrat annoncé comme immuable.
+
+C'est une incohérence réelle entre l'invariant de valeur immuable et
+l'implémentation, distincte des échecs de chemins documentaires. Elle devra être
+traitée dans le plan de correction, avec un test de mutation via la référence
+d'entrée et un test sur les mappings imbriqués. Aucun choix d'implémentation
+(profondeur de gel, copie canonique ou réduction des champs) n'est appliqué
+pendant l'audit.
+
+### Journal et handoff — limites vérifiées
+
+Le writer JSONL est une utilité de frontière : append-only, best-effort par
+défaut, sans import de Scheduler, EventBus, réseau ou renderer. Le reader opère
+sur fichiers et fournit replay/tail bornés. Le handoff 9.3 lit des observations
+enregistrées, dérive des snapshots, écrit puis relit le journal ; il n'a pas
+d'abonnement live et n'est pas une commande.
+
+Ces limites sont cohérentes avec un chemin d'observation non bloquant. Elles ne
+signifient pas que le runtime doit dépendre du journal pour publier ses cellules :
+le pont EventBus actif et les publications CellState constituent le raccord
+live actuel.
+
+### Contrat 0221 — réutilisation de l'EventBus, pas de bus parallèle
+
+Le module `src/context/passive_bus_supervisor_cellular_snapshot.py` et l'outil
+`tools/run_passive_bus_supervisor_cellular_snapshot_0220.py` existent. Le code
+décrit un sink de projection en aval ; le chemin JSON/JSONL de l'outil est
+explicitement replay/test, pas le hot path runtime. Le contrat 0221 archivé
+confirme l'intention EventBus → sink → état cellulaire en mémoire → snapshot
+facultatif, sans nouvelle implémentation EventBus ni autorité Scheduler parallèle.
+
+Le test de règle 0221 échoue parce qu'il attend la règle, le changelog,
+l'architecture et le DOT sous leurs anciens chemins actifs. La règle a été
+retrouvée sous `doc/history/code-rules/`. Les sources runtime n'ont pas été
+modifiées par cette inspection ; les documents de phase restent historiques.
+
+### Classement A2
+
+| Famille | Diagnostic | Nature |
+|---|---|---|
+| Snapshot v1 / journal / reader / handoff | Sources présentes ; contrats et manifests déplacés sous `doc/history/` | Dérive documentaire |
+| `CellSnapshot` | Conteneurs mutables exposés par un objet déclaré immuable | Défaut de contrat objet confirmé |
+| Sink passif 0220–0221 | Implémentation de projection existante ; règles/documents historiques déplacés | Dérive documentaire ; frontière aval toujours pertinente |
+| Journal JSONL | Outil de matérialisation/replay facultatif, pas autorité runtime | Invariant à préserver |
+
+Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
+exécuté dans le cadre de cette inspection.
