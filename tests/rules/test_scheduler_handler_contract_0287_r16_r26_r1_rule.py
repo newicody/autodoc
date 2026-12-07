@@ -145,6 +145,25 @@ def test_metaclass_rejects_implicit_or_incomplete_handler_declarations() -> None
                 return ExampleResult()
 
 
+def test_metaclass_rejects_non_string_handler_references_without_coercion() -> None:
+    with pytest.raises(TypeError, match="handler_ref doit être une chaîne"):
+        class InvalidReferenceHandler(SchedulerHandler[ExampleCommand, ExampleResult]):
+            HANDLER_REF = 123
+            CAPABILITY_REF = "capability:invalid"
+            COMMAND_TYPE = ExampleCommand
+            RESULT_TYPE = ExampleResult
+            CONTRACT_VERSION = 1
+            EXECUTION_POLICY = ExampleHandler.EXECUTION_POLICY
+            INFORMATION = ExampleHandler.INFORMATION
+
+            async def execute(
+                self,
+                command: ExampleCommand,
+                context: object,
+            ) -> ExampleResult:
+                return ExampleResult()
+
+
 def test_concrete_handler_cannot_bypass_declaration_with_abstract_flag() -> None:
     with pytest.raises(TypeError, match="doit déclarer explicitement"):
 
