@@ -1819,3 +1819,53 @@ Aucun code ni test n'a été modifié dans cette étape. Aucun test, Ruff ou Pyr
 3. Implémenter le gel récursif de CellState avec sérialisation JSON récursive et vérifier les consommateurs.
 4. Mettre à jour les contrats et règles de développement qui décrivent ces garanties.
 5. Exécuter les suites ciblées puis les contrats/kernel concernés ; Ruff et Pyright selon la portée modifiée.
+
+
+
+## A2 — Première vague de corrections appliquée (2026-12-07)
+
+### Tests ajoutés avant correction
+
+- Le contrat handler teste maintenant la réaffectation et la suppression de chaque champ déclaratif ainsi que de `__handler_descriptor__`.
+- Le catalogue teste la réaffectation et la suppression de ses deux index et de son marqueur interne de scellement.
+- Le provider manuel teste l'enregistrement initial, la réinscription de la même composition, le refus de remplacement, le refus de nettoyage par un autre owner, le nettoyage par le owner exact et la réinscription après nettoyage.
+- CellState teste désormais les mappings imbriqués, les séquences imbriquées, les interactions, la copie défensive de l'entrée et le détachement de l'export JSON.
+- La projection Cell Lens teste la sérialisation JSON d'un CellState contenant des mappings et listes imbriqués.
+
+### Corrections de production appliquées
+
+- `SchedulerHandlerMeta` scelle les attributs déclaratifs contractuels et le descripteur certifié après création de la classe concrète. Les tentatives de réaffectation ou suppression lèvent `AttributeError`. La métaclasse ne lance toujours aucun handler.
+- `SchedulerHandlerCatalog` scelle ses index après construction. Les mappings sont déjà protégés par `MappingProxyType`; les références d'index ne peuvent plus être remplacées ni supprimées par l'API objet ordinaire.
+- `CellState` gèle récursivement les mappings JSON en `MappingProxyType` et les séquences en tuples après copie/normalisation JSON. L'export récursif recrée des dict/list détachés et conserve le format JSON existant.
+- `CellRenderPoint.to_json_dict()` effectue une conversion récursive des mappings/tuples, afin que les projections Cell Lens restent sérialisables en JSON même avec un CellState profondément immuable.
+- Le consumer memfd n'a reçu aucune modification : ses tests directs et d'intégration existaient déjà.
+
+### Fichiers modifiés pendant cette vague
+
+- `src/kernel/scheduler_handler_contract.py`
+- `src/kernel/scheduler_handler_catalog.py`
+- `src/contracts/cell.py`
+- `src/visualization/cell_lens_projection.py`
+- `tests/rules/test_scheduler_handler_contract_0287_r16_r26_r1_rule.py`
+- `tests/rules/test_scheduler_handler_catalog_0287_r16_r27_rule.py`
+- `tests/context/test_love_manual_installed_runtime_provider_0287_r7_r15_r3_r2.py`
+- `tests/contracts/test_cell_state.py`
+- `tests/visualization/test_cell_lens_projection.py`
+- `doc/architecture/CELLULAR_AUTOMATON.md`
+- `doc/DEVELOPMENT_CONTRACT.md`
+
+### Réserves et validation
+
+- Le provider manuel est couvert par des tests ciblés mais son cycle complet n'a pas été exécuté dans cet environnement.
+- Les règles historiques de handlers restent sous `doc/history/code-rules/` ; elles ne sont pas ressuscitées dans `doc/code-rules/`. Le contrat courant porte désormais les garanties actualisées.
+- `InferenceAdapter.registry` est conservée ; aucune suppression d'API n'est justifiée sans confirmer les intégrations hors dépôt.
+- Le contrat historique `CellSnapshot` reste distinct et n'a pas été modifié.
+- Aucun test, Ruff ou Pyright n'a été exécuté dans cette session : les changements ont été publiés par commits GitHub, sans environnement local de test disponible. Les nouveaux tests sont donc ajoutés mais non encore validés par exécution.
+- Les changements de cette vague ne modifient ni EventBus, ni Scheduler, ni les autorités de cycle de vie, ni les formats de données JSON publiés.
+
+### Suite immédiate
+
+1. Vérifier les derniers diffs et les statuts CI de la branche.
+2. Corriger toute incompatibilité de typing/lint révélée par CI.
+3. Exécuter les suites ciblées contracts/kernel/context/visualization.
+4. Si elles sont vertes, mettre à jour les règles de développement courantes et clore A2. Ne pas élargir le correctif à `CellSnapshot` sans décision distincte.
