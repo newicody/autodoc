@@ -4842,3 +4842,102 @@ et le raccord du pipeline R16 restent ouvertes.
 
 Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
 exécuté dans le cadre de cette inspection.
+
+
+
+## 5.39 Croissance de capacités spécialistes via Projects 0285–0286 — fermeture logicielle et déploiement
+
+### Proposition, décision et persistance
+
+Les contrats 0285 séparent correctement la proposition de croissance, la
+révision portable, la décision opérateur et la sélection d'une révision
+approuvée par le chemin Scheduler/Dispatcher existant. Une proposition ou une
+révision ne vaut pas autorisation. La projection d'observation publie des
+faits sur l'EventBus existant sans sélectionner ni exécuter le spécialiste.
+
+La limite de persistance reste ouverte : les ports d'historique de croissance
+sont définis, mais l'adaptateur fourni est mémoire/test. Un `sql_ref` ou un
+`history_ref` n'établit pas à lui seul que l'entrée est effectivement
+persistée dans PostgreSQL. Il faut relier cette histoire au store SQL partagé
+sous contrôle du Scheduler avant de présenter l'évolution de capacité comme
+durable.
+
+### Workflow GitHub Projects 0286
+
+La séquence r2–r8 est cohérente dans ses frontières :
+- r2 projette les données de revue sans faire de GitHub l'autorité ;
+- r3 normalise le formulaire de demande, sans approbation ;
+- r4 décrit les champs et vues ProjectV2 ;
+- r5 prépare un plan immuable, digesté, idempotent et collision-guarded ;
+- r6 délègue les effets à un port GitHub injecté, exige une décision
+  opérateur `approve` et la confirmation du digest exact ;
+- r7 effectue une lecture ProjectV2/Issue query-only ;
+- r8 corrèle le plan, le résultat d'exécution et la preuve de lecture.
+
+Le code r6 ne crée pas son propre client HTTP. Le code r7 n'effectue aucune
+mutation. Le smoke r8 est pur : il consomme trois artefacts déjà fournis et
+ne contacte ni GitHub, ni SQL, ni Qdrant, ni Scheduler/EventBus. Il distingue
+explicitement `local_contract_closed` et `deployment_closed`. La clôture
+logicielle r8 ne prouve un déploiement réel que si la preuve r7 est en mode
+`live_query_only`, indique une lecture distante effectuée et établit
+`deployment_ready=true`.
+
+Le rapport r8 dit explicitement que l'installation `newicody/projects` n'a
+pas été modifiée. Les tests qui exigent que `INSTALLATION.md` porte une
+version r5, r6, r7 ou r8 confondent l'avancement des contrats de code avec un
+changement de bundle déployé. Le guide reste à r4 parce que les phases
+ultérieures ont réutilisé les surfaces existantes sans modifier formulaire,
+workflow, champs/vues, variables, secrets ou fichiers d'installation. Ce
+choix est documenté et ne doit pas être « corrigé » par une mise à jour
+cosmétique du guide.
+
+Le champ `qdrant_authoritative` vaut explicitement `false` dans les
+résultats r5–r8 ; il s'agit d'un marqueur négatif de frontière, pas d'une
+revendication d'autorité Qdrant. La propriété de l'autorité durable reste SQL.
+
+### SQLContextStore 0116–0152 — cible PostgreSQL versus smoke local
+
+`DbApiSqlContextStore` est une membrane DB-API sur connexion injectée et
+peut recevoir une connexion PostgreSQL externe. Le module importe aussi
+`sqlite3` pour sa commodité `SQLiteSqlContextStore`, destinée aux tests et
+dry-runs. `PostgresSqlContextStoreTarget` décrit la cible PostgreSQL
+(`fast_pool`, répertoire de données et sauvegardes `data_pool)), mais ne
+crée ni driver, ni connexion, ni factory de production.
+
+Les outils 0151–0152 exécutent réellement une écriture et une relecture, mais
+leur connexion est SQLite. Le chemin `--db-path` → `AUTODOC_SQL_CONTEXT_DB`
+→ `.var/local/sql_context_store.sqlite3` ne devient pas PostgreSQL par le
+seul fait que le contrat DB-API accepte un autre pilote. Le smoke démontre la
+persistance locale à travers le store commun, pas le branchement à
+l'instance PostgreSQL active.
+
+Le `SQLContextHydrator` 0117 reste correctement read-only et consomme un
+store injecté. Son DOT historique exprime une cible PostgreSQL et un futur
+chemin OpenVINO/Qdrant, mais les lignes pointillées et le graphe ne prouvent
+pas que ces adaptateurs soient déjà assemblés. Le code de l'hydrateur ne
+charge pas de driver ni ne crée Scheduler/EventBus.
+
+Classement : la frontière DB-API réutilisable est présente ; le chemin
+PostgreSQL réel du `SQLContextStore` générique n'est pas démontré par les
+smokes 0151–0152. Il ne faut ni remplacer le store par un second moteur, ni
+déclarer PostgreSQL intégré sur la seule base de `PostgresSqlContextStoreTarget`.
+Il faut identifier et tester la factory/connexion PostgreSQL canonique ou
+documenter explicitement l'adaptateur manquant. Les liaisons Love déjà
+auditées constituent un chemin SQL distinct et ne prouvent pas
+automatiquement le branchement de ce store contextuel.
+
+### Classement A2
+
+| Famille | Diagnostic | Nature |
+|---|---|---|
+| 0285 croissance spécialiste | Proposition/révision/décision séparées ; historique durable fourni en mémoire | Adaptateur PostgreSQL manquant |
+| 0286 r2–r5 | Projection et plan digesté non autoritaires | Contrats locaux cohérents |
+| 0286 r6 | Mutation seulement via port injecté, décision opérateur et digest exact | Effet borné, autorité externe réutilisée |
+| 0286 r7 | Readback distant query-only | Preuve de lecture, pas mutation |
+| 0286 r8 | Corrélation locale pure ; déploiement seulement avec preuve live r7 | Clôture logicielle distincte du déploiement |
+| INSTALLATION.md | Version r4 inchangée par décision explicite ; r5–r8 n'ajoutent pas de surface bundle | Assertions de cumul obsolètes |
+| SQLContextStore 0116–0152 | DB-API injectable ; smokes réels mais SQLite ; cible PostgreSQL descriptive | Raccord PostgreSQL non démontré |
+| SQLContextHydrator 0117 | Lecture bornée sur store injecté | Contrat read-only cohérent |
+
+Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
+exécuté dans le cadre de cette inspection.
