@@ -6079,3 +6079,70 @@ pas être confondues.
 
 Aucun code ni test n'a été modifié ou exécuté. Les constats ci-dessus sont
 une inspection statique des compositions et de leurs chemins de sortie.
+
+
+
+## 5.61 Runtime ComponentProxy, Registry et télémétrie cellulaire
+
+Relecture croisée de `tests/runtime/test_component_proxy.py`,
+`tests/observability/test_cellular_producers.py`,
+`tests/observability/test_cell_lens_linux_runtime_observer.py` et des
+implémentations actives.
+
+### Contrat ComponentProxy confirmé
+
+- Le proxy démarre une inbox cellulaire ciblée, émet LOAD, exécute
+  `initialize()`, puis démarre la boucle coopérative `tick()` et émet START.
+- Un échec d'initialisation est local : état ERROR, événement ERROR, aucune
+  exécution de `tick()`, mais inbox conservée pour permettre les requêtes de
+  contexte. Le test vérifie explicitement cette disponibilité et appelle
+  ensuite `stop()`. Ce maintien temporaire n'est donc pas une fuite à corriger
+  automatiquement.
+- La terminaison/cancellation de `tick()` ferme l'inbox et émet STOP une seule
+  fois. Les requêtes de contexte et les messages cellulaires réutilisent
+  l'EventBus canonique ; aucun bus ou schéma secondaire n'est requis.
+- Les compteurs de dispatch du proxy (succès, échec, annulation, en vol,
+  durées) sont des métriques locales d'exécution. Ils ne constituent pas une
+  autorité de scheduling ni une seconde télémétrie globale.
+
+### Défaut confirmé dans Registry
+
+- `Registry.register(name, proxy)` fait actuellement une affectation directe
+  dans le dictionnaire, sans refuser un nom déjà enregistré.
+- Un second proxy portant le même nom remplace silencieusement le premier dans
+  le registre, alors que le premier peut continuer à exécuter sa tâche et à
+  recevoir des messages via son inbox. Le Scheduler et ContextEngine ne voient
+  alors plus que le second proxy : incohérence d'identité et composant actif
+  orphelin.
+- Le registre est bien l'unique index des proxies actifs ; il ne faut pas
+  introduire un registre parallèle. La correction devra rendre l'enregistrement
+  collision-safe (rejet explicite ou remplacement autorisé uniquement après
+  arrêt/désenregistrement explicite) et définir le retrait symétrique.
+
+### Producteurs cellulaires : test historique vs composition 0289
+
+- `KernelTelemetry` combine toujours l'interface `TelemetryRecorder` et une
+  publication cellulaire périodique optionnelle. `LinuxHardwareCollector`
+  expose également `start/stop`, mais ces producteurs ne sont pas démarrés
+  par `Scheduler.run()`.
+- La composition 0289 choisit un observateur Cell Lens passif : snapshot
+  matériel/processus au démarrage puis après une activité cellulaire
+  pertinente. Les publications hardware/processus de l'observateur sont
+  filtrées pour éviter une boucle de snapshots. Aucun timer de collecte
+  autonome n'est nécessaire.
+- Le test `test_scheduler_starts_and_stops_both_cellular_producers` attend
+  l'ancien modèle où Scheduler démarre et arrête les deux producteurs. Il est
+  incompatible avec la composition 0289 et ne doit pas conduire à transférer
+  leur cycle de vie au Scheduler.
+- Dans le runner 0289, le Scheduler par défaut possède bien une instance
+  `KernelTelemetry` comme enregistreur, mais celle-ci n'est pas démarrée comme
+  producteur périodique. L'inventaire runtime indique donc une instance prête,
+  pas une boucle de publication active.
+- La séparation de couche reste à traiter : le défaut d'import direct
+  `observability.KernelTelemetry` depuis `kernel.scheduler` est déjà recensé
+  en 5.58. La solution devra garder Scheduler dépendant du port
+  `TelemetryRecorder` et sélectionner l'adaptateur à la composition.
+
+Aucun code ni test n'a été modifié ou exécuté. Le conflit de nom Registry est
+un défaut statique nouvellement confirmé ; le test de démarrage des producteurs
+reste classé comme contrat historique incompatible avec 0289.
