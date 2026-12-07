@@ -2989,3 +2989,46 @@ Les tests transport couvrent le round-trip d'un événement, la conservation d'u
 Le bridge exclut actuellement du journal transport les CELL_MESSAGE dont le payload est un CellState, tout en écrivant leur état dans le journal snapshots. Ce choix de projection est déjà identifié comme arbitrage G face aux traces pytest et à la doctrine du bus canonique ; cette inspection ne le requalifie pas en défaut interne du lecteur.
 
 Aucun code ni test n'a été modifié.
+
+
+### 2026-12-08 — A2 : corrélation des demandes cellulaires et cycle de vie des observateurs
+
+Inspection de `src/contracts/event.py`, `src/kernel/event_bus.py`, du dispatcher, des tests de demandes/réponses et de `src/observability/recorder.py`.
+
+#### Contrat observé : corrélation locale par Future attaché à la demande
+
+`EventBus.request()` crée un `Future`, génère un `correlation_id` UUID, attache les deux à un `Event` et attend directement ce Future avec `asyncio.wait_for()`. `EventBus.reply()` reprend le `correlation_id`, renseigne `metadata["in_reply_to"]` avec l'identifiant de la demande, publie la réponse puis résout le Future attaché à l'objet demande.
+
+Il n'existe pas de table centrale de corrélation ni de routage de réponses par recherche de `correlation_id` : la liaison est portée par le Future présent sur l'événement demande. Cette conception évite de faire de l'EventBus un ordonnanceur ou un gestionnaire global de requêtes. Le test Scheduler de demandes concurrentes répond volontairement dans l'ordre inverse et confirme que les Futures restent associés à leurs demandes respectives.
+
+Qualification : **mécanisme local cohérent et couvert pour la concurrence et le retour normal**. Ne pas introduire un registre de corrélation parallèle sans besoin démontré.
+
+#### Limite de contrat : Request.timeout n'est pas validé de façon autonome
+
+Le dataclass `Request` accepte tout `timeout: float` sans validation. `EventBus.request()` vérifie seulement `timeout <= 0` sur son propre argument avant de créer le Future ; ce contrôle n'est pas partagé par les demandes construites directement puis émises par le Scheduler. Il ne rejette pas explicitement les booléens ni les valeurs non finies. Le timeout effectif de `EventBus.request()` est d'ailleurs appliqué à partir de son argument, tandis que `Request.timeout` est une donnée attachée à l'événement et n'est pas appliquée par `EventBus.reply()`.
+
+Qualification : **désalignement de contrat confirmé par inspection** entre le champ `Request.timeout` et le contrôle du chemin utilitaire `EventBus.request()`. G devra décider si le timeout appartient au contrat Request (validation finie, numérique, strictement positive et usage uniforme) ou s'il n'est qu'une indication portée par certains appelants. Ne pas supposer que le Scheduler expire automatiquement toutes les demandes à partir de ce champ.
+
+#### Limite de cycle de vie : réponse tardive après expiration
+
+Sur le chemin `EventBus.request()`, expiration ou annulation annule le Future et annule la livraison memfd encore détenue par le bus. Si le composant répond ensuite avec l'objet demande original, `EventBus.reply()` constate que le Future est déjà résolu/annulé et lève `RuntimeError` avant de publier la réponse. Cette protection évite une seconde résolution, mais le comportement de la réponse tardive n'est pas documenté comme contrat observable et n'a pas de test dédié. Le test Scheduler existant vérifie l'expiration du Future côté appelant, pas l'arrivée ultérieure d'une réponse.
+
+Qualification : **garde-fou présent, politique de réponse tardive non spécifiée et non testée**. G devra décider si cette réponse doit être rejetée avec diagnostic, publiée comme événement tardif sans résoudre le demandeur, ou traitée autrement. Ne pas confondre cela avec une collision de corrélation.
+
+#### Limite : validation de la réponse attachée à l'objet demande, pas du correlation_id global
+
+`EventBus.reply()` exige un canal Future attaché et vérifie qu'il n'est pas déjà résolu. Il construit ensuite la réponse à partir du même objet demande : destination égale à la source de la demande, même `correlation_id`, et `in_reply_to` égal à l'identifiant de demande. Il ne recherche pas une demande par correlation_id, ne compare pas une réponse entrante à une table d'attente et ne détecte pas les réutilisations de correlation_id dans des événements construits manuellement. Les identifiants générés par `EventBus.request()` sont UUID, mais `Event.correlation_id` reste facultatif et libre pour les événements construits directement.
+
+Qualification : **limite de portée du mécanisme, pas défaut démontré du flux local actuel**. Le contrat de corrélation doit préciser que l'association est l'objet demande/Future ; si une garantie d'unicité ou de déduplication inter-composants est nécessaire, elle devra être explicitement portée par le protocole d'échange concerné, sans présumer qu'elle existe déjà dans l'EventBus.
+
+#### EventRecorder : fuite d'abonnement confirmée, distincte de la corrélation
+
+L'inspection de `EventRecorder` confirme que l'abonnement général est créé dans le constructeur, avant `start()`. `stop()` annule et joint la tâche de lecture, mais ne désabonne pas `self._queue` de l'EventBus. Après arrêt, les publications continuent donc à remplir la file sans consommateur ; un redémarrage réutilise cette file et peut traiter les événements accumulés pendant l'arrêt. Le plafond `max_records` limite uniquement l'historique conservé, pas la file d'entrée.
+
+Qualification : **défaut de cycle de vie et risque de croissance mémoire confirmés par inspection**. Le mécanisme existant `EventBus.unsubscribe(queue, None)` permet de retirer cet abonnement. G devra définir le couple stop/restart (désabonnement puis réabonnement, ou autre politique explicite) et tester l'absence d'accumulation pendant l'arrêt. Ce constat recoupe le problème des files observateurs non bornées, mais identifie en plus un abonnement orphelin propre au recorder.
+
+#### Couverture actuelle et portée
+
+Les tests couvrent la réponse normale, le transport des DataHandle, les demandes simultanées avec réponses inversées, le maintien d'une demande Scheduler jusqu'au timeout du Future, et la capture d'événements par EventRecorder. Ils ne couvrent pas les réponses tardives après expiration, la validation de valeurs `Request.timeout`, la réutilisation de correlation_id dans des événements construits manuellement, ni le stop/restart et l'absence de réception par EventRecorder arrêté.
+
+Aucun code ni test n'a été modifié.
