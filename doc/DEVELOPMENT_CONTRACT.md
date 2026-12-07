@@ -451,6 +451,25 @@ l'historique des échanges.
   encore ouverts.
 - Aucun verdict global de conformité prononcé.
 
+### 2026-12-07 — Recalage du document de reprise
+
+- Le plan directeur A–H a été réécrit comme plan opérationnel de reprise,
+  avec état courant et critères de sortie par étape.
+- A2 reste ouvert ; les résultats de la suite complète rapportés par le
+  mainteneur sont distingués des inspections statiques et des tests réellement
+  exécutés par un intervenant.
+- La prochaine tranche est la classification context/observability restante,
+  puis tools et visualization, avant la consolidation de la matrice A2.
+- Les étapes B–F doivent produire une synthèse historique, normative, objet,
+  typage/contrats et cycle de vie avant l'établissement du plan G.
+- Le document ne réduit plus le travail à la transcription de
+  `code_rule.md` : cette référence nourrit l'analyse, tandis que ce document
+  conserve l'état, les preuves, les décisions, l'ordre de travail et les
+  critères permettant d'aboutir aux corrections coordonnées.
+- Aucun code ni test n'a été modifié ou exécuté pendant cette actualisation
+  documentaire.
+
+
 ## 8. Prochaine étape — état de reprise au 2026-12-07
 
 ### État consolidé
