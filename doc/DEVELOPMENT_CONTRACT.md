@@ -5138,3 +5138,49 @@ Qdrant hybride et le chemin PostgreSQL du SQLContextStore.
 
 Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
 exécuté dans le cadre de cette inspection.
+
+
+
+## 5.43 Qdrant real closed-loop 0283 — E5/Qdrant réels, autorité SQLite de smoke
+
+Le smoke `tools/run_qdrant_real_closed_loop_smoke_0283.py` est une vraie
+exécution locale lorsque `--execute` est fourni avec les autorisations :
+il utilise l'embedding OpenVINO/E5 multilingue en 384 dimensions, le client
+Qdrant existant sous `QdrantClientEffectGate`, le transport data gRPC strict,
+la projection et le rappel Qdrant, puis réhydrate par `sql_ref`. Les
+contrats 0283 réutilisent le builder/executor Qdrant existant et l'enveloppe
+de scope SQL ; ils n'ajoutent pas de client ou de transport parallèle.
+
+La portée SQL doit toutefois être décrite précisément. Le chemin par défaut
+`_open_smoke_sql_session()` ouvre
+`qdrant_real_closed_loop_0283.sqlite3` avec `sqlite3.connect`, crée le
+schéma `DbApiSqlContextStore`, insère le fixture puis le relit. Le scope
+Qdrant est dérivé par `derive_sqlite_authority_scope` et encode
+`store_kind="sqlite"`. Ainsi, « real SQL authority » dans le rapport 0283
+signifie une vraie autorité SQL locale pour ce smoke, pas la base PostgreSQL
+active de production. L'embedding E5 et les opérations Qdrant sont réels ;
+la persistance/rehydratation SQL est réelle mais SQLite.
+
+Les gates sont explicites : `--execute`, `--authorize-smoke`,
+`--authorize-persistent-smoke-point`, un `policy_decision_id`, le modèle
+local existant et une dimension 384. Le point Qdrant n'est pas supprimé
+automatiquement ; l'outil expose le besoin de nettoyage et demande une
+reconnaissance spécifique du caractère persistant. Il ne crée ni collection,
+ni Scheduler, ni EventBus, ni transport SHM/MMIO. Ce smoke ne démontre donc
+pas le branchement PostgreSQL, l'admission/dispatch par Scheduler, ni le
+chemin memfd.
+
+La readiness 0283 peut faire un probe live read-only de collection via
+`get_collection`, mais les phases de configuration/factory restent
+déclaratives et n'effectuent pas de projection/recherche. Le smoke r8 est la
+preuve d'exécution locale bornée ; ses artefacts documentaires sont archivés
+sous `doc/history/`, ce qui explique les lectures aux anciens chemins actifs.
+
+Classement A2 : **boucle E5 384-D + Qdrant projection/rappel + réhydratation
+SQLite réellement exercée sous gate ; PostgreSQL production et intégration
+Scheduler restent à démontrer**. Ce diagnostic ne dévalue pas le smoke :
+il précise sa portée et évite de confondre SQL local avec l'autorité
+PostgreSQL de production.
+
+Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
+exécuté dans le cadre de cette inspection.
