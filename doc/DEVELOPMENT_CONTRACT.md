@@ -1249,3 +1249,66 @@ La qualification exacte « supprimé » n'est donc pas retenue pour ces cas : il
 3. Distinguer les chemins archivés intentionnels, les chemins réellement supprimés et les chemins générés/calculés.
 4. Reprendre ensuite l'inventaire AST et les contrôles de typage/style, puis réconcilier `dependency.txt` avant toute configuration Ruff/Pyright.
 5. Ne corriger aucune référence avant l'établissement et la validation du plan global.
+
+
+
+## A2 — Audit ciblé des mécanismes objet et du cycle de vie (2026-12-07)
+
+### Référence de dépôt
+
+- Branche : `docs/unification-027x`.
+- HEAD observé avant ce relevé : `28d79e5dacb0e6e57c0aafa03b3c5df944a6b89a`.
+- Dernier commit : `docs: classify archived references found in A2 sweep`, limité à ce contrat.
+- Lecture directe de 15 modules de production ciblés : composants, loader, Launcher, Scheduler, contrats de composant/lifecycle, catalogue et contrats de handlers, cycle de vie/exécution des handlers, ControlProxy, RouteProxy et fabriques runtime.
+- Lecture directe de quatre tests de règles compagnons : 0254, 0255, 0204 et 0287-r16-r32. Ce lot est un audit ciblé, pas encore l'inventaire exhaustif du dépôt.
+
+### Constat sur les accès aux attributs et propriétés
+
+| Mécanisme observé | Emplacement | Rôle observé | Évaluation A2 |
+|---|---|---|---|
+| `@property running` | `src/kernel/scheduler.py` | Expose en lecture seule l'état privé `_running`. | Accesseur justifié : lecture stable d'un état runtime contrôlé. |
+| `@property terminal_ref` | `src/kernel/scheduler_handler_execution.py` | Projette la référence terminale depuis exactement une variante de résultat. | Propriété calculée utile ; la validation de variante garantit le contrat. |
+| `@property task_state` | `src/kernel/scheduler_handler_execution.py` | Projette l'état de tâche depuis la variante completion/failure/interruption. | Propriété calculée utile, sans effet de bord. |
+| Méthodes `descriptor()` et `lifecycle_notice()` | `src/kernel/scheduler_handler_contract.py` | Accès au descripteur immuable et construction d'une notice typée. | Méthodes explicites préférables à des propriétés qui masqueraient une construction. |
+| `templates()` | `src/kernel/scheduler_handler_contract.py` | Produit une vue `MappingProxyType` des modèles de notice. | Méthode de projection ; ne pas la convertir automatiquement en propriété. |
+| Métaclasse `SchedulerHandlerMeta.__new__` | `src/kernel/scheduler_handler_contract.py` | Valide à la définition de classe les attributs déclarés, les types et la méthode asynchrone `execute`, puis attache un `HandlerDescriptor`. | Hook ciblé de déclaration/contrat, pas un hook d'accès runtime ni un lieu de logique métier. |
+| `SchedulerHandlerFactory.create()` et `ExplicitSchedulerHandlerFactory.create()` | `src/kernel/scheduler_handler_instance_lifecycle.py` | Construction explicite d'une instance à partir d'un binding et d'un ticket. | Frontière de fabrique typée, injectée ; pas de découverte globale implicite. |
+
+Aucun `__getattribute__`, `__getattr__`, `__setattr__`, `__delattr__`, ni descripteur Python métier (`__get__`, `__set__`, `__delete__`) n'a été relevé dans les modules de production de ce lot. Ce constat est limité aux fichiers lus et ne vaut pas encore conclusion exhaustive pour le dépôt.
+
+### Cycle de vie réel des handlers
+
+Le code lu distingue explicitement les étapes suivantes :
+
+1. `SchedulerHandlerCatalog` décrit et résout les bindings ; il ne remplace pas l'autorité du Scheduler.
+2. `SchedulerHandlerMeta` valide les déclarations de classes et attache leur descripteur immuable.
+3. `SchedulerHandlerInstanceLifecycleService.create()` demande la construction à une fabrique injectée et publie une notice CREATED au mieux.
+4. `start()` valide les dates et le ticket, construit le contexte et publie STARTED ; il ne lance pas `handler.execute()`.
+5. `SchedulerHandlerExecutionService.execute()` porte l'exécution bornée, l'attente de cancellation/deadline, la projection du résultat, la fermeture et les notices terminales.
+6. `HandlerInformationSink` est un port informatif ; son échec de publication est traité au mieux et ne doit pas devenir l'autorité de l'exécution.
+
+Le test de règle `test_scheduler_handler_instance_lifecycle_0287_r16_r32_rule.py` vérifie les limites déclarées : fabrique explicitement injectée, ticket déjà commité, absence d'appel à `handler.execute()` dans le service de cycle de vie, sink informatif et absence de file JSONL/Dispatcher/EventBus parallèles. Il verrouille aussi le caractère observation-only de VisPy. Ce test de règle ne prouve pas, à lui seul, le comportement complet du cycle de vie en exécution.
+
+### Couverture des tests compagnons et limites identifiées
+
+- `test_code_rule_compliance.py` reste un contrôle AST transversal étroit : imports externes autorisés, dataclasses de contrats gelées, imports interdits dans Scheduler et isolement d'OpenVINO. Il ne couvre pas génériquement les hooks, propriétés, descripteurs, métaclasses, fabriques ou transitions de cycle de vie.
+- Les tests 0254/0255 verrouillent des modèles et documents de propriété/réutilisation du runtime. Ils conservent notamment les formulations historiques `eventbus_observation_only` et « Launcher bootstrap-only » ; ces assertions doivent rester classées comme règles historiques en tension avec le modèle cellulaire et la composition Launcher/Scheduler validés plus récemment. Elles ne doivent pas être recopiées comme invariants courants.
+- Le test 0204 verrouille l'audit ControlProxy/RouteProxy et l'interdiction d'ajouter un handler ou d'effectuer des écritures réseau dans cette étape. Il ne constitue pas un test général des hooks Python.
+- Les tests lus sont majoritairement des tests de structure et de marqueurs contractuels. Leur présence ne permet pas de déclarer les comportements couverts à l'exécution.
+- Les propriétés effectivement rencontrées correspondent aux critères validés par le mainteneur : accès stable/contrôlé ou projection calculée sans effet de bord. Aucune conversion générale de méthode en propriété n'est justifiée.
+
+### Décision de progression
+
+- `code_rule_review: done`
+- `code_rule_update_required: false`
+- Motif : le relevé confirme les usages ciblés et les lacunes de couverture ; il ne justifie ni nouveau hook générique ni modification de la règle normative à ce stade.
+- Aucun fichier Python, test, configuration, dépendance ou référence historique n'a été modifié.
+- Aucun test, Ruff ou Pyright n'a été exécuté.
+- Seul ce contrat opérationnel est actualisé pour enregistrer les preuves et limites du relevé.
+
+### Prochaine étape A2
+
+1. Continuer l'inventaire des tests compagnons hors de `tests/rules/`, en priorité les tests runtime/kernel couvrant catalogue, fabrique, création, démarrage, exécution, cancellation, fermeture et publication des notices.
+2. Recouper ces tests avec les méthodes et propriétés réellement utilisées ; distinguer couverture comportementale, vérification AST et simple assertion textuelle.
+3. Poursuivre le balayage des autres familles de hooks, métaclasses, descripteurs et fabriques dans les modules non encore lus.
+4. Maintenir en attente toute correction de tests historiques, de références documentaires, de `code_rule.md` ou de configuration Ruff/Pyright jusqu'à la matrice globale et au plan de correction validé.
