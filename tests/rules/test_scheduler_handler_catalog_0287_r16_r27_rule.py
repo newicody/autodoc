@@ -4,7 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from kernel.scheduler_handler_catalog import HandlerCapabilityKey, SchedulerHandlerCatalog
+from kernel.scheduler_handler_catalog import (
+    HandlerCapabilityKey,
+    SchedulerHandlerBinding,
+    SchedulerHandlerCatalog,
+)
 from kernel.scheduler_handler_contract import (
     HandlerExecutionPolicy,
     HandlerIdempotencyKind,
@@ -137,6 +141,31 @@ def test_catalog_rejects_duplicate_handler_ref() -> None:
 
     with pytest.raises(ValueError, match="handler_ref déjà catalogué"):
         SchedulerHandlerCatalog((HandlerA1, DuplicateRef))
+
+
+def test_binding_rejects_invalid_components_before_dereferencing() -> None:
+    binding = SchedulerHandlerBinding.from_handler_type(HandlerA1)
+    with pytest.raises(TypeError, match="key doit être"):
+        SchedulerHandlerBinding(
+            key=object(),  # type: ignore[arg-type]
+            handler_ref=binding.handler_ref,
+            handler_type=HandlerA1,
+            descriptor=binding.descriptor,
+        )
+    with pytest.raises(TypeError, match="handler_type doit hériter"):
+        SchedulerHandlerBinding(
+            key=binding.key,
+            handler_ref=binding.handler_ref,
+            handler_type=object,  # type: ignore[arg-type]
+            descriptor=binding.descriptor,
+        )
+    with pytest.raises(TypeError, match="descriptor doit être HandlerDescriptor"):
+        SchedulerHandlerBinding(
+            key=binding.key,
+            handler_ref=binding.handler_ref,
+            handler_type=HandlerA1,
+            descriptor=object(),  # type: ignore[arg-type]
+        )
 
 
 def test_catalog_snapshot_exposes_bindings_without_mutator() -> None:
