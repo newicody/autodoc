@@ -2002,3 +2002,12 @@ typé ; les clés et bindings du catalogue appliquent la même exigence à leurs
 références capability et handler. Des tests couvrent les suffixes vides ou
 composés d'espaces. Les tests ne sont pas exécutés dans cet environnement.
 
+
+
+La frontière des attributs de notice est également stricte : l'argument
+`attributes` doit être un `Mapping`, et ses clés doivent être des chaînes
+non vides. Cette validation intervient à l'entrée de
+`HandlerDescriptor.notice()` puis lors du gel de la notice, y compris si
+celle-ci est construite directement. Les tests couvrent un conteneur non
+mapping et une clé non textuelle ; ils restent à exécuter localement.
+
