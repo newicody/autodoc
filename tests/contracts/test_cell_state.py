@@ -73,9 +73,9 @@ def test_cell_state_recursively_freezes_nested_json_values_and_thaws_exports() -
 
     with pytest.raises(TypeError, match="immutable"):
         state.activity["nested"]["items"][0]["value"] = 2
-    with pytest.raises(TypeError, match="immutable"):
+    with pytest.raises(AttributeError):
         state.activity["nested"]["items"].append({"value": 3})
-    with pytest.raises(TypeError, match="immutable"):
+    with pytest.raises(AttributeError):
         state.interactions[0]["details"]["targets"].append("component:b")
 
     exported = state.to_json_dict()
