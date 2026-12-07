@@ -171,6 +171,10 @@ class HandlerDescriptor:
         level: HandlerNoticeLevel | None = None,
         attributes: Mapping[str, object] | None = None,
     ) -> HandlerLifecycleNotice:
+        if not isinstance(phase, HandlerLifecyclePhase):
+            raise TypeError("phase doit être HandlerLifecyclePhase")
+        if level is not None and not isinstance(level, HandlerNoticeLevel):
+            raise TypeError("level doit être HandlerNoticeLevel")
         values = dict(attributes or {})
         values.setdefault("handler_ref", self.handler_ref)
         values.setdefault("handler_title", self.information.title)
@@ -202,6 +206,10 @@ class HandlerLifecycleNotice:
     def __post_init__(self) -> None:
         _require_typed_ref("handler_ref", self.handler_ref, "handler:")
         _require_typed_ref("capability_ref", self.capability_ref, "capability:")
+        if not isinstance(self.phase, HandlerLifecyclePhase):
+            raise TypeError("phase doit être HandlerLifecyclePhase")
+        if not isinstance(self.level, HandlerNoticeLevel):
+            raise TypeError("level doit être HandlerNoticeLevel")
         _require_non_empty("text", self.text)
         object.__setattr__(
             self,
