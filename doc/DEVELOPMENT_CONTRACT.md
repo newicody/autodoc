@@ -2351,3 +2351,90 @@ redémarrage d'une instance ComponentProxy.
 Cette étape repose sur des inspections statiques ciblées des sources,Cette étape repose sur des inspections statiques ciblées des sources,
 templates et tests versionnés. Aucun code applicatif, test ou fichier
 d'installation n'a été modifié ou exécuté.
+
+
+### A2 — Vérification ciblée des métadonnées cellulaires et des producteurs (2026-12-07)
+
+Inspection statique des contrats et producteurs actuels sur le HEAD
+`6da5d60aa8096ee1bd19b9f867a524abe7e18150`. Aucun test n'a été exécuté et
+aucun code applicatif ou test n'a été modifié.
+
+#### Métadonnée `zone_id`
+
+- `src/contracts/cell.py` définit `CellState` avec les champs
+  `cell_id`, `component_id`, `activity_type`, `observed_at`, les mappings
+  descriptifs, capacités, besoins, interactions, fraîcheur, provenance,
+  `task_id`, `source_class`, version et schéma. Il ne définit aucun champ
+  `zone_id` et n'impose pas de clé `zone_id` dans les mappings.
+- `src/inference/handlers.py` publie bien une cellule d'inférence sur
+  l'EventBus canonique et renseigne `activity.cell_lens.zone_id = inference`
+  ainsi qu'un libellé de zone. Il s'agit de métadonnées de présentation
+  incluses dans `activity`, non d'un champ du contrat cellulaire.
+- `src/context/love_qdrant_live_analysis_projection_0287.py` publie aussi
+  son `CellState` sur l'EventBus canonique, mais ses métadonnées
+  `activity.cell_lens` contiennent le nom du composant sans `zone_id`.
+- La présence de `zone_id` est donc hétérogène selon les producteurs et
+  n'est pas garantie par `CellState`. Les échecs qui attendent cette clé
+  ne prouvent pas à eux seuls une violation du contrat cellulaire. Ils
+  révèlent au minimum une attente de projection/affichage qui n'est pas
+  formalisée dans le contrat commun. Il reste à examiner le producteur
+  précis du test de cycle de vie handler et à décider si la zone est
+  obligatoire pour cette projection, facultative ou dérivée par Cell Lens.
+  Ne pas ajouter un champ obligatoire au contrat global par déduction.
+
+#### Identité du collecteur matériel
+
+- `src/observability/linux_hardware_collector.py` déclare la constante
+  `COMPONENT_ID = component:linux-hardware-collector`.
+- Les cellules CPU et mémoire construites par `to_cell_states()` publient
+  cependant un identifiant qualifié par hôte :
+  `component:linux-hardware-collector:<host>`. Cela permet de distinguer
+  les instances d'observation matérielle de plusieurs hôtes.
+- Le test `tests/observability/test_cellular_producers.py::test_linux_hardware_collector_exposes_cpu_and_memory_cell_states`
+  compare actuellement les identifiants publiés à la constante non qualifiée.
+  Un autre test du même fichier vérifie explicitement la forme qualifiée
+  `component:linux-hardware-collector:bareaux`, ainsi que la stabilité des
+  cellules et les références de ressources.
+- Le désaccord est donc interne à la suite de tests : le test générique
+  attend la constante de classe, tandis que le test d'identité stable valide
+  l'identité par hôte effectivement construite. La correction doit préserver
+  une identité de composant non ambiguë et aligner l'assertion générique ;
+  aucun changement de code n'est décidé à ce stade.
+
+#### Argument `operational_interval` et producteurs Scheduler
+
+- Le constructeur actuel de `src/kernel/scheduler.py` accepte
+  `context_interval`, `policy_engine`, `telemetry` et
+  `hardware_collector`, mais pas `operational_interval`.
+- Le test
+  `tests/observability/test_cellular_producers.py::test_scheduler_starts_and_stops_both_cellular_producers`
+  et le test qui vérifie leur arrivée au journal passent cet argument et
+  attendent que Scheduler démarre puis arrête deux producteurs périodiques.
+- Le code Scheduler consulté ne montre pas de contrat `operational_interval`
+  ni de démarrage de ces deux tâches périodiques dans son constructeur/run.
+  Le constructeur rejette donc l'argument avant que le scénario puisse
+  exercer les publications attendues.
+- Ces tests décrivent un modèle de producteurs périodiques possédés par
+  Scheduler qui n'est pas représenté par l'API actuellement examinée.
+  Il faut confronter leur intention aux décisions actuelles : KernelTelemetry
+  est un composant comme les autres et publie sur le bus canonique ; le
+  collecteur matériel reste un producteur distinct ; aucune tâche
+  périodique ni propriété Scheduler ne doit être ajoutée simplement pour
+  satisfaire un ancien test. Vérifier si la composition courante démarre
+  ces producteurs ailleurs et si le test cible une composition antérieure.
+
+#### Qualification provisoire et suite A2
+
+1. `zone_id` : métadonnée d'affichage non garantie par `CellState` ;
+   vérifier le contrat local du producteur handler et la projection Cell Lens.
+2. Identité Linux : divergence d'assertions entre deux tests ; préserver
+   l'identité qualifiée par hôte tant qu'une décision contraire n'est pas
+   établie.
+3. `operational_interval` : interface de test incompatible avec le
+   constructeur Scheduler actuel ; rechercher la composition réelle des
+   producteurs avant toute conclusion sur leur cycle de vie.
+4. Ne modifier ni tests ni code avant G et validation du plan de correction.
+
+Cette tranche est une inspection statique des sources et tests versionnés ;
+elle ne constitue pas une exécution pytest ni une validation du comportement
+sur la machine locale.
