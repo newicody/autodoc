@@ -2764,3 +2764,111 @@ assertion.
 Aucun code ni test n'a été modifié. Aucun test n'a été exécuté par
 l'assistant ; les noms d'échecs proviennent du rapport fourni et les chemins
 ont été vérifiés sur la branche distante.
+
+
+
+### A2 — audits d'architecture historiques 0088/0099/0153/0154 et compatibilité 0282 (2026-12-07)
+
+Cette tranche regroupe des tests de règles qui relisent des livrables de phases
+anciennes après leur déplacement hors des surfaces documentaires actives.
+
+#### 0154 — état courant et roadmap P1-P5
+
+Le test impose encore les chemins actifs
+`doc/architecture/CURRENT_ARCHITECTURE_STATE_0154.md`,
+`P1_TO_P5_ROADMAP_0154.md`, `DOC_REFRESH_POLICY_0154.md`,
+`doc/docs/architecture/runtime/154_*.dot` et
+`doc/code-rules/0154_*.md`. Les cinq livrables correspondants consultés
+existent sous `doc/history/architecture/` ou
+`doc/history/code-rules/`.
+
+**Qualification : migration documentaire confirmée.** Les tests de présence,
+de marqueurs P1-P5 et de parsing DOT ne démontrent pas un défaut runtime.
+Ne pas restaurer ces fichiers dans les répertoires actifs uniquement pour
+satisfaire les chemins de phase.
+
+#### 0153 — outil d'audit
+
+Le script `tools/audit_architecture_docs_and_surfaces.py` existe toujours
+dans l'arbre actif. Son en-tête le qualifie explicitement d'audit-only ;
+l'implémentation inventorie des surfaces, des chemins, des chaînes attendues,
+des graphes DOT et des signatures interdites. Aucun Scheduler, Dispatcher
+ou orchestrateur parallèle n'est construit par cette logique consultée.
+
+Le test échoue sur les livrables documentaires 0153 qu'il attend sous
+`doc/architecture/` et `doc/code-rules/`. Les documents correspondants
+ont été retrouvés sous `doc/history/architecture/` et
+`doc/history/code-rules/`.
+
+**Qualification : outil actif, preuves de phase archivées.** Ne pas supprimer
+ni déplacer l'outil au seul motif que sa documentation de phase est archivée.
+Les règles utiles doivent être rattachées à un contrat actif, tandis que les
+tests de livrables historiques doivent viser l'archive.
+
+#### 0099 — inventaire Graphviz / ControlProxy
+
+Le test attend l'audit, le plan, le graphe DOT et le manifeste sous les
+anciens chemins. L'audit et le plan sont présents sous
+`doc/history/architecture/`, le manifeste sous
+`doc/history/manifests/`. Le contenu de l'audit décrit un overlay
+ControlProxy rattaché à l'ancien graphe global, et le manifeste affirme
+l'absence de modification du noyau, de la queue, du Dispatcher et du contrat
+de composant.
+
+**Attention sémantique :** le texte 0099 archive encore la formulation
+« EventBus facts/observation only ». Cette phrase est historique et entre en
+tension avec le modèle cellulaire actuel où l'EventBus est le transport
+canonique des cellules et événements cellulaires. Elle ne doit pas être
+réintroduite comme règle courante, même si le reste de l'audit reste utile
+pour comprendre le graphe de phase.
+
+**Qualification : migration d'archive confirmée, avec contenu historique
+partiellement obsolète.** Le graphe historique ne doit pas devenir la source
+normative de la topologie actuelle.
+
+#### 0088 — manifeste de phase ControlProxy
+
+Le test lit `doc/manifests/MANIFEST_0088_CHANGED_FILES.md`. Le manifeste
+a été retrouvé sous `doc/history/manifests/`. Il répertorie le handler
+ControlProxy et ses tests, et indique que le kernel loop, la queue, le
+Dispatcher et le contrat de composant n'ont pas été modifiés.
+
+**Qualification : chemin de manifeste archivé.** Le contrôle de frontière
+reste intéressant, mais il doit être vérifié contre le manifeste historique
+ou remplacé par une règle active sur les dépendances actuelles. Le rapport
+et l'alignement 0088 n'ont pas été retrouvés dans les chemins alternatifs
+consultés ; leur statut individuel reste à vérifier.
+
+#### 0282-r4 — ancres documentaires historiques
+
+Les tests de compatibilité relisent encore `doc/ARCHITECTURE_LAYERS.md`,
+`doc/architecture/CURRENT_ARCHITECTURE_STATE_0154.md` et le graphe
+`doc/docs/architecture/runtime/174_rebuilt_runtime_global_current_state.dot`.
+Le rapport de correction 0282-r4-r1 existe et précise que la correction
+était documentaire, sans modification de source runtime, de Scheduler,
+de schéma ni de topologie 0282.
+
+Les deux premiers chemins imposés ne sont pas présents à leur emplacement
+attendu sur la branche examinée. Le graphe 174 n'a pas été retrouvé à son
+chemin attendu non plus. Le rapport confirme l'intention de compatibilité,
+mais ne suffit pas à démontrer que tous les livrables de test ont été
+conservés sous un autre chemin.
+
+**Qualification : test de compatibilité dépendant d'ancres et de livrables
+dont les chemins actifs ont disparu ; destination exacte de certains fichiers
+non établie.** Ne pas recréer les anciens chemins sans vérifier d'abord
+l'arborescence canonique voulue.
+
+#### Synthèse de la tranche
+
+| Famille | Diagnostic établi |
+|---|---|
+| 0154 | Livrables de phase déplacés vers l'archive |
+| 0153 | Outil d'audit toujours actif ; documentation de phase archivée |
+| 0099 | Audit/plan/manifeste archivés ; formulation EventBus historique obsolète |
+| 0088 | Manifeste archivé ; rapport et alignement à localiser |
+| 0282-r4 | Rapport de correction présent ; plusieurs chemins de compatibilité non résolus |
+
+Aucun code ni test n'a été modifié. Aucun test n'a été exécuté par
+l'assistant ; les échecs cités proviennent du rapport fourni et les chemins
+ont été vérifiés sur la branche distante.
