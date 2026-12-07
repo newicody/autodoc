@@ -3672,3 +3672,87 @@ un service d'orchestration résident.
 
 Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
 exécuté dans le cadre de cette inspection.
+
+
+## 5.24 ControlProxy / RouteProxy — coexistence de chemins historiques et raccord canonique
+
+### Le raccord Scheduler actuel passe par le handler et RouteRuntimeManager
+
+Le chemin couvert par `tests/runtime/test_controlproxy_route_runtime_handler.py`
+construit `ControlProxySchedulerRouteRequestHandler`, lui injecte un handler
+qui délègue à `RouteRuntimeManager`, puis vérifie la matérialisation d'une
+génération candidate. Le handler valide l'enveloppe et la décision typée avant
+l'effet de données. `RouteRuntimeManager` ne décide ni autorisation ni
+priorité ; il matérialise les générations, gère leur cycle de vie, les verrous,
+les consommateurs et la table de générations.
+
+Dans cette composition, `RouteRuntimeManager` est une façade mécanique du
+plan de données, sous l'autorité du Scheduler, pas un orchestrateur métier
+concurrent. La décision `RoutePrepareDecision` arrive déjà calculée. Le
+handler reste une frontière mince.
+
+### Deux chemins de publication JSONL historiques subsistent
+
+Deux modules plus anciens ont encore un helper nommé « bus » qui écrit des
+fichiers `event.bus.jsonl` et `context.bus.jsonl` via
+`shm_runtime_schema.EventBusMessage` et `ContextBusMessage` :
+
+- `controlproxy_pump.publish_pump_result_to_bus()` ;
+- `scheduler_route_adapter.publish_scheduler_adapter_reply_to_bus()`.
+
+Ces helpers n'utilisent pas l'instance canonique `kernel.event_bus.EventBus`.
+Ils matérialisent les schémas de fichiers historiques. Le pump
+`tick_controlproxy()` est un tick explicite qui peut les appeler lorsque
+`publish_bus=True`. De même,
+`handle_scheduler_route_request(..., publish_bus=True)` les appelle par
+défaut.
+
+Le raccord plus récent
+`runtime.controlproxy_scheduler_adapter.handle_scheduler_route_request()`
+passe explicitement `publish_bus=False` à l'adaptateur historique, et le
+handler Scheduler courant délègue à `RouteRuntimeManager`. Cette voie évite
+donc la double publication JSONL dans le scénario canonique inspecté.
+
+La présence des helpers historiques ne prouve pas qu'ils sont encore appelés
+par le service courant : aucun appel de production au pump n'a été établi par
+les sources inspectées. Mais leur défaut `publish_bus=True` reste un risque
+de réactivation accidentelle d'un canal de fichiers parallèle si un ancien
+point d'entrée est réutilisé sans option explicite.
+
+### Décision à inscrire au plan de correction
+
+Il faudra établir la liste exhaustive des call sites et décider si ces
+publications JSONL sont supprimées, rendues explicitement opt-in legacy, ou
+adaptées pour publier des faits via l'instance EventBus injectée. Ne pas
+remplacer les fichiers par un nouvel EventBus local : le raccord doit réutiliser
+l'instance canonique possédée par le runtime. Les tests de compatibilité doivent
+distinguer les schémas historiques de fichiers du transport live EventBus.
+
+### Contrats historiques ControlProxy
+
+Les règles 0079–0108 et 0204–0206 exigent des graphes, plans, manifests et
+rapports sous les chemins actifs `doc/architecture/`,
+`doc/docs/architecture/`, `doc/manifests/` et à la racine. Les documents
+correspondants examinés pour 0081, 0204 et 0287 r16-r43 sont désormais sous
+`doc/history/architecture/` et `doc/history/code-rules/`. Les sources
+actives de materializer, pump, handler, adapter, manifest, lease et runtime
+manager sont toujours présentes.
+
+Ces tests mélangent des assertions de chemin et des assertions de vocabulaire
+historique : « EventBus = observation only », « Dispatcher » et
+« RouteRuntimeManager ». Ils ne doivent pas réintroduire un bus de commande,
+ni faire de ControlProxy une autorité de politique/priorité. Le plan de
+correction devra conserver uniquement les invariants encore vrais et renvoyer
+les autres assertions à leur contrat actuel.
+
+### Classement A2
+
+| Famille | Diagnostic | Nature |
+|---|---|---|
+| Handler → RouteRuntimeManager | Handler mince, décision préexistante, façade de plan de données | Contrat cohérent |
+| Pump ControlProxy | Tick explicite non résident ; publie JSONL de schémas historiques | Compatibilité legacy à borner |
+| Scheduler route adapter | Publication JSONL par défaut ; voie canonique plus récente passe `publish_bus=False` | Risque de canal parallèle si ancien chemin réactivé |
+| Tests ControlProxy 0079–0108 / 0204–0206 | Artefacts historiques et vocabulaire de phase | Dérive documentaire/contractuelle ; call sites legacy à inventorier |
+
+Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
+exécuté dans le cadre de cette inspection.
