@@ -189,6 +189,26 @@ def test_concrete_handler_cannot_bypass_declaration_with_abstract_flag() -> None
                 return ExampleResult()
 
 
+def test_typed_references_reject_empty_suffixes() -> None:
+    with pytest.raises(TypeError, match="handler_ref doit commencer"):
+        HandlerDescriptor(
+            handler_ref="handler: ",
+            capability_ref="capability:example",
+            command_type=ExampleCommand,
+            result_type=ExampleResult,
+            contract_version=1,
+            execution_policy=ExampleHandler.EXECUTION_POLICY,
+            information=ExampleHandler.INFORMATION,
+        )
+    with pytest.raises(TypeError, match="timeout_policy_ref doit commencer"):
+        HandlerExecutionPolicy(
+            idempotency=HandlerIdempotencyKind.IDEMPOTENT,
+            timeout_policy_ref="timeout-policy:",
+            retry_policy_ref="retry-policy:example",
+            resource_profile_ref="resource-profile:example",
+        )
+
+
 def test_advanced_policy_rejects_untyped_values() -> None:
     with pytest.raises(TypeError, match="idempotency doit être"):
         HandlerExecutionPolicy(
