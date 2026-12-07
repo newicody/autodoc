@@ -5736,3 +5736,60 @@ les rapports, bundles et index.
 
 Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
 exécuté dans le cadre de cette inspection.
+
+
+
+## 5.55 Composition OpenRC 0289 — ownership réelle du Scheduler, Cell Lens et Git intake
+
+L'inspection croisée de `autonomous_scheduler_openrc_service_0289.py`,
+`autonomous_scheduler_cell_lens_0289.py`, du runner OpenRC et du Scheduler
+précise la propriété effective des tâches.
+
+- `build_autonomous_scheduler()` construit un EventBus, Dispatcher,
+  PriorityQueue, Registry et Scheduler canoniques, avec un
+  `LinuxHardwareCollector` injecté. Il ne lance aucun polling matériel ni
+  producteur périodique.
+- `AutonomousSchedulerOpenRcService.run()` possède uniquement la tâche
+  `Scheduler.run()`, attend le signal d'arrêt, appelle `shutdown()` puis
+  joint cette tâche. Il ne construit pas de manager de composants et ne
+  démarre pas le watcher Git.
+- Le runner applicatif compose à côté la surveillance Git (processor,
+  receiver, watcher) et le Cell Lens passif. Ce sont des tâches du processus
+  principal, coordonnées avec le signal d'arrêt, pas des services OpenRC
+  secondaires.
+- `AutonomousSchedulerCellLens0289` raccorde le bridge et l'observateur
+  Linux au même EventBus injecté. Le bridge est lancé avant le snapshot
+  initial ; à l'arrêt, l'observateur est stoppé avant le bridge.
+- `CellLensLinuxRuntimeObserver` fait un snapshot initial puis réagit aux
+  vrais messages CELL_MESSAGE des composants. Il ne crée ni timer ni polling
+  à vide ; ses propres publications hardware/process sont filtrées pour ne
+  pas déclencher une boucle de collecte.
+
+Cette composition explique pourquoi le test demandant à Scheduler de
+démarrer/arrêter directement `KernelTelemetry` et
+`LinuxHardwareCollector` ne décrit pas l'architecture 0289 actuelle.
+Le collecteur matériel est consommé par l'observateur applicatif ; le
+Scheduler ne pilote pas de boucle périodique de collecte. KernelTelemetry
+reste créé par défaut comme `TelemetryRecorder` dans le noyau, mais son
+import direct depuis `observability` reste une dépendance de couche
+confirmée et non résolue. Il faut distinguer le port d'enregistrement de
+télémétrie du rôle éventuel de producteur cellulaire, sans transférer à
+Scheduler la propriété d'une collecte périodique qui n'existe pas dans ce
+modèle.
+
+Le Scheduler publie à l'initialisation l'inventaire des objets réellement
+présents et des handlers enregistrés. Cette publication est construite
+depuis `SCHEDULER_RUNTIME_COMPONENT_SPECS` et la composition réelle ; ce
+n'est pas l'instanciation d'un registre de composants parallèle. Le registre
+0257 demeure un plan déclaratif et ses étapes lifecycle ne prouvent pas
+qu'un mécanisme générique de démarrage/arrêt des composants soit actif.
+
+**Décision à conserver pour la suite :** OpenRC contrôle le processus ;
+Scheduler demeure l'autorité d'orchestration et de dispatch ; la composition
+applicative attache les observateurs passifs et l'intake Git ; aucune boucle
+périodique de collecte n'est introduite par défaut. Le défaut d'import direct
+de KernelTelemetry doit être corrigé via l'abstraction existante, pas par un
+nouveau gestionnaire de cycle de vie.
+
+Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
+exécuté dans le cadre de cette inspection.
