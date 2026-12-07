@@ -5027,3 +5027,74 @@ une publication cellulaire réelle ni devenir une seconde source d'autorité.
 
 Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
 exécuté dans le cadre de cette inspection.
+
+
+
+## 5.41 Priorité Scheduler et handshakes RouteProxy 0085–0086 / 0105 / 0131–0133
+
+### Invariants encore valides de 0105
+
+La séparation `PolicyEngine` avant la queue, `PriorityQueue` comme ordre
+déterministe, `Scheduler.run()` comme boucle et `Dispatcher` comme
+résolution EventType→Handler reste cohérente. `RouteRuntimeManager` reste
+une façade mécanique de matérialisation/locks/générations et ne doit pas
+calculer la priorité globale ni décider de la politique de sécurité.
+
+En revanche, la phrase historique « EventBus is observation only » dans
+0105, son graphe DOT et les documents 0131/0133 n'est plus normative.
+EventBus transporte maintenant les messages/états cellulaires canoniques ;
+les faits d'observation et projections passives sont des consommateurs du
+même flux. Les tests qui exigent littéralement « EventBus observation only »
+ou « event_bus_observation_only » codent une ancienne sémantique et doivent
+être réévalués, pas rétablis dans le runtime.
+
+### Handshake 0085 et adaptateur 0086
+
+`prepare_route_for_scheduler()` appelle explicitement
+`tick_controlproxy()`, vérifie l'activation de route, puis acquiert/active
+un lease. `handle_scheduler_route_request()` valide la demande déjà
+autorisée et délègue au handshake. Ces fonctions sont synchrones et bornées :
+elles ne créent pas de daemon, watcher, service OpenRC ou boucle Scheduler.
+Ce caractère non résident reste un bon invariant.
+
+Le point de vigilance est la publication historique : les deux fonctions
+exposent `publish_bus=True` par défaut et le handshake appelle le pump avec
+cette valeur. Le chemin historique peut donc produire les journaux
+`event.bus.jsonl` / `context.bus.jsonl` via les anciens types de message,
+en parallèle du transport EventBus canonique si ce chemin est réutilisé sans
+précaution. Le nouvel adaptateur Scheduler/ControlProxy audité désactive
+explicitement cette publication avec `publish_bus=False`. La valeur par
+défaut historique ne doit pas être confondue avec le comportement du chemin
+canonique ni être réintroduite dans une composition active sans décision.
+
+### Handler 0131–0133 et transport
+
+`SchedulerRouteHandler` consomme une commande déjà formée, demande un
+writer permit à `RouteProxyRuntime`, puis écrit des frames sous une racine
+de fichiers. La politique par défaut de ce runtime cible
+`/dev/shm/autodoc/routes`. Le handler ne crée pas Scheduler/Dispatcher,
+n'applique pas la politique globale et ne devient pas un service résident.
+Le manifeste 0133 exclut explicitement toute modification de
+`Scheduler.run()`.
+
+Les smokes isolés 0187–0203 exécutent ce handler dans une racine de test ; ils
+ne prouvent pas que le Scheduler canonique vivant l'appelle. Le handler
+utilise une interface de frames fichier/chemin sous `/dev/shm`, pas une
+transmission de descripteur memfd. Il ne faut donc pas le présenter comme
+l'implémentation du chemin memfd souhaité pour les gros blocs aux frontières
+du Scheduler. Ce transport fichier peut rester une primitive historique ou
+un chemin de test tant que son rôle opérationnel n'est pas décidé.
+
+### Classement A2
+
+| Élément | Diagnostic | Nature |
+|---|---|---|
+| Priorité/admission 0105 | Queue, PolicyEngine, Dispatcher et Scheduler correctement séparés | Invariant encore valide |
+| EventBus 0105/0131/0133 | « Observation-only » contredit le transport cellulaire canonique actuel | Sémantique historique obsolète |
+| Handshake 0085 | Pump + route active + lease, sans daemon ni boucle résidente | Primitive synchrone valide |
+| Adaptateur 0086 | Demande déjà autorisée, réponse typée ; publication legacy par défaut activable | Risque de double publication hors chemin canonique |
+| Handler 0131–0133 | Writer permit et frames sous racine `/dev/shm`, sans Scheduler.run | Primitive locale/isolée, intégration live non démontrée |
+| memfd | Aucun passage de FD démontré par ces modules | Fonctionnalité distincte encore à intégrer/valider |
+
+Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
+exécuté dans le cadre de cette inspection.
