@@ -2872,3 +2872,90 @@ l'arborescence canonique voulue.
 Aucun code ni test n'a été modifié. Aucun test n'a été exécuté par
 l'assistant ; les échecs cités proviennent du rapport fourni et les chemins
 ont été vérifiés sur la branche distante.
+
+
+## 5.13 Topologie cellulaire, EventBus et contrats historiques Cell Lens
+
+### Topologie 0225 — échecs de chemins, contrat de projection toujours pertinent
+
+Inspection de `tests/rules/test_cellular_topology_eventbus_supervision_contract_0225_rule.py`,
+du document, de la règle, du DOT, du manifeste et du rapport :
+
+- Le test vise encore les chemins actifs `doc/architecture/`,
+  `doc/code-rules/`, `doc/docs/architecture/runtime/` et
+  `doc/manifests/`.
+- Le document, la règle, le DOT et le manifeste sont présents sous
+  `doc/history/architecture/`, `doc/history/code-rules/`,
+  `doc/history/docs/architecture/runtime/` et
+  `doc/history/manifests/`. Le rapport de phase reste à la racine.
+- Le manifeste historique annonce un changelog sous `doc/CHANGELOG_0225…`,
+  mais ce chemin et son emplacement sous `doc/history/` n'ont pas été retrouvés
+  lors de cette vérification. Ce point reste à localiser ; il ne justifie pas de
+  recréer le chemin actif.
+- Les cinq tests de cette famille lisent d'abord le document au chemin historique
+  devenu invalide. Les quatre échecs de contenu en cascade ne constituent donc
+  pas quatre preuves indépendantes de violations du contrat.
+
+Le contenu archivé 0225 garde une séparation saine : EventBus canonique en amont,
+projection passive en aval, snapshots et audit facultatifs, aucune autorité
+d'exécution ou de mutation pour le superviseur. Cette frontière reste compatible
+avec Scheduler comme autorité unique. Aucun runtime `CellularTopology`
+correspondant n'a été identifié dans les chemins source examinés ; 0225 doit être
+traité comme contrat documentaire historique, pas comme preuve qu'un superviseur
+topologique est actuellement implémenté.
+
+### Sémantique actuelle de l'EventBus — correction de vocabulaire nécessaire
+
+Les sources actives vérifiées montrent deux usages distincts sur le même bus :
+
+- `EventBus.subscribe()/unsubscribe()` fournit des files d'observation
+  (`EventType` précis ou flux complet) ;
+- `subscribe_component()/unsubscribe_component()` gère les boîtes de réception
+  cellulaires ; `publish()` remet les `CELL_MESSAGE` adressés ou diffusés aux
+  composants abonnés ;
+- `EventType.CELL_MESSAGE` est explicitement le type de communication
+  cellulaire ;
+- le contrat de classe décrit le bus comme « transport cellulaire local et
+  surface d'observation », sans lui attribuer admission ni exécution.
+
+Le pont Cell Lens actif s'abonne à `subscribe(None)` pour observer le flux
+opérationnel complet. Il distingue les publications CellState des autres
+événements et écrit les journaux d'observation/transport. Il ne commande pas le
+système.
+
+Conséquence : la règle historique « EventBus is not a command channel » reste
+valide si elle signifie qu'une action opérateur ou une commande d'exécution ne
+doit pas être envoyée par le chemin d'observation. En revanche, qualifier
+globalement EventBus d'« observation-only » est faux et doit être écarté :
+l'EventBus est aussi le transport canonique des messages cellulaires. Il faut
+préserver cette distinction sans créer un second bus.
+
+### Cell Lens historique — règles de séparation à conserver, roadmap à ne pas
+prendre pour l'architecture actuelle
+
+Les échecs de `test_cell_lens_architecture_rule.py` proviennent des chemins
+`doc/maintenance/`, `doc/docs/architecture/`, `doc/code-rules/` et
+`doc/manifests/` qui ont été déplacés sous `doc/history/`. Les documents
+retrouvés définissent toujours des invariants utiles : le visualiseur ne commande
+pas le système, le rendu reste hors du noyau, la santé ne se réduit pas à la
+vitesse brute et les snapshots sont des contrats de données immuables.
+
+En revanche, la roadmap historique en phases 8/9/10, le journal JSONL comme
+unique pont stable, et le découpage générique « observation / commande » ne
+décrivent pas à eux seuls l'architecture Cell Lens actuelle. Ils ne doivent pas
+imposer un retour à un visualiseur passif déconnecté du graphe cellulaire réel,
+ni empêcher l'affichage des communications cellulaires canoniques. Les groupes
+d'affichage actuels (processus/apps, composants Scheduler, ressources
+matérielles) restent des vues extraites d'un graphe unifié, pas des domaines
+d'autorité séparés.
+
+### Classement A2
+
+| Famille | Diagnostic | Nature |
+|---|---|---|
+| Règles topologie 0225 | Chemins déplacés ; contenu d'autorité aval encore compatible ; changelog non localisé | Dérive documentaire, avec un point de localisation ouvert |
+| Règles Cell Lens architecture | Références de chemins historiques ; invariants « lens, not lever » encore utiles ; roadmap ancienne non normative pour le runtime actuel | Dérive documentaire et obsolescence partielle du modèle |
+| Sémantique EventBus | Le code expose transport cellulaire et observation ; formulations « observation-only » trop larges | Contrat documentaire à réconcilier, pas défaut du bus établi |
+
+Aucune modification de code ou de test n'a été effectuée. Aucun test n'a été
+exécuté dans le cadre de cette inspection.
