@@ -31,7 +31,7 @@ def _freeze_mapping(name: str, value: Mapping[str, Any]) -> Mapping[str, Any]:
     if not isinstance(value, Mapping):
         raise TypeError(f"{name} must be a mapping")
     try:
-        copied = json.loads(json.dumps(dict(value), ensure_ascii=False, allow_nan=False))
+        copied = json.loads(json.dumps(_thaw_json_value(value), ensure_ascii=False, allow_nan=False))
     except (TypeError, ValueError) as exc:
         raise ValueError(f"{name} must contain JSON-compatible finite values") from exc
     return MappingProxyType(
