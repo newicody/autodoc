@@ -4434,3 +4434,79 @@ pour contourner une collision non identifiée.
 
 Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
 exécuté dans le cadre de cette inspection.
+
+
+
+## 5.34 Attributs avancés des handlers — contrat déclaratif versus contrôle actif
+
+### Descripteur certifié et attributs présents
+
+`SchedulerHandlerMeta` exige pour chaque handler concret une déclaration
+explicite de son identité, capacité, types de commande/résultat, version,
+`HandlerExecutionPolicy` et `HandlerInformation`. Le descripteur certifié
+est attaché à la classe et les attributs déclaratifs sont scellés contre leur
+remplacement/suppression après certification.
+
+`HandlerExecutionPolicy` porte actuellement :
+- l'idempotence (`idempotent`, `deduplicated`, `non-idempotent`) ;
+- une référence de politique de timeout ;
+- une référence de politique de retry ;
+- une référence de profil de ressources ;
+- les familles de laboratoires compatibles.
+
+`HandlerInformation` porte titre, résumé et modèles de texte par phase.
+Les champs autorisés dans ces modèles sont fermés et validés ; le rendu reçoit
+les attributs disponibles et laisse les champs absents vides. Les notices
+structurées sont récursivement figées avant publication.
+
+### Ce que ces attributs font — et ne font pas encore
+
+Le catalogue `SchedulerHandlerCatalog` valide les liaisons capacité/version
+et reste immuable. Son propre contrat précise toutefois qu'il s'agit d'une
+vue de résolution statique destinée à une utilisation ultérieure par
+Scheduler. Le Scheduler et le Dispatcher inspectés n'utilisent actuellement
+ni ce catalogue, ni les références de timeout/retry/profil, ni la compatibilité
+laboratoire pour décider ou borner l'exécution.
+
+Ces champs sont donc des métadonnées déclaratives certifiées, pas encore des
+mécanismes actifs d'exécution. Ils peuvent remonter des contraintes vers une
+couche d'admission future et rendre les handlers plus explicites, mais ne
+doivent pas être présentés comme garantissant un timeout, une reprise, une
+allocation de ressources ou un filtrage laboratoire. Le comportement effectif
+reste celui du Scheduler, de la PolicyEngine, de la queue et du handler
+actuellement câblés.
+
+Le chemin d'information est également distinct : `HandlerInformation`
+sait rendre des textes et `HandlerLifecycleNotice` sait transporter les
+attributs structurés ; cela ne signifie pas que chaque handler est déjà
+enveloppé par une politique d'exécution qui exploite automatiquement ces
+informations. Les publications cellulaires du sink de notices sont un
+consommateur d'observation, pas une autorité de contrôle.
+
+### Usage de `property`
+
+Les propriétés read-only sont pertinentes lorsqu'elles exposent un état
+calculé ou protègent une représentation interne : par exemple
+`Scheduler.running`, `SchedulerHandler.descriptor()` (qui reste une méthode
+de classe, pas une propriété), les compteurs/receipts des adaptateurs et les
+statistiques du bridge. Il n'y a pas de raison de convertir mécaniquement les
+champs du descripteur ou les références de politique en propriétés : ce sont
+des données immuables déjà accessibles directement.
+
+Une propriété n'apporte une valeur que si elle exprime un invariant, une
+projection calculée ou une frontière read-only utile. Elle ne doit pas servir
+à masquer une absence de branchement runtime, ni à transformer une métadonnée
+déclarative en contrôle effectif.
+
+### Classement A2
+
+| Élément | Diagnostic | Nature |
+|---|---|---|
+| Métaclasse / descripteur | Déclaration explicite, certification et scellement | Contrat déclaratif cohérent |
+| Politique d'exécution | Timeout/retry/profil/compatibilité exposés par références, sans application par Scheduler/Dispatcher | Intégration de contrôle non réalisée, à séquencer |
+| Catalogue | Résolution immuable préparée pour intégration ultérieure, pas autorité runtime concurrente | Contrat de bootstrap cohérent |
+| Information handler | Modèles fermés, rendu et notice structurée | Contrat de verbosité cohérent |
+| Propriétés | Utiles pour état calculé/read-only ; pas de conversion systématique requise | Pas de défaut général |
+
+Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
+exécuté dans le cadre de cette inspection.
