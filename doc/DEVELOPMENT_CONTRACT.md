@@ -2914,4 +2914,8 @@ Un second rapport utilisateur, exécuté en 40,46 s, confirme **23 échecs et 1 
 - les trois échecs Copilot en cascade dus aux fixtures de réponse rejetées ;
 - les défauts de géométrie et l'erreur d'import VisPy qui masque plusieurs corps de tests.
 
-Le nouveau rapport ne fournit toujours ni SHA du dépôt ni `git status`. Il constitue une seconde preuve d'exécution de la même famille d'échecs, mais ne permet pas de rattacher les résultats au HEAD distant `20fd07df` ni de conclure à l'état des tests sur ce HEAD. A2 reste ouvert sur ce point. Aucun changement de code ou de test n'a été effectué.
+Le mainteneur a précisé que cette exécution de 40,46 s a été réalisée sur le commit `15d5eb167343c9f9fade2b0a4ee6577ef01a7a2c` (`docs(a2): rectifier les conclusions selon traces pytest`). Le rapport de 43,91 s transmis précédemment n'est pas automatiquement rattaché à ce même SHA ; cette précision porte sur le second rapport.
+
+La vérification de l'historique Git établit que `15d5eb16` est l'ancêtre du HEAD documentaire `5e067007aeb2fb49421da9b300bd8972ec3ea332`. Les sept commits qui les séparent ne touchent que `doc/DEVELOPMENT_CONTRACT.md` ; aucun fichier applicatif, test ou configuration d'exécution n'a changé dans cet intervalle. Les résultats **23 failed, 1 960 passed** sont donc rattachés à un SHA précis et restent applicables au même état applicatif présent au HEAD documentaire actuel.
+
+**A2 — preuve d'exécution rattachée : acquise pour le rapport de 40,46 s sur `15d5eb16`.** La clôture globale d'A2 reste conditionnée à l'achèvement des inspections restantes et à la préparation du plan G ; elle n'est plus bloquée par l'absence de SHA pour ce second rapport. Aucun changement de code ou de test n'a été effectué.
