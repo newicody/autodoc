@@ -4688,3 +4688,84 @@ préjuger du choix futur entre DataHandle/memfd et d'autres transports.
 
 Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
 exécuté dans le cadre de cette inspection.
+
+
+
+## 5.37 Route handler pipeline isolé 0179–0203 — preuves de smoke, pas intégration Scheduler
+
+### Règles documentaires 0180–0203
+
+Les règles des phases 0180–0203 relisent les contrats, règles et manifestes
+sous `doc/architecture/`, `doc/code-rules/` et `doc/manifests/`. Les
+contrats 0180, 0181, 0189, 0196 et 0197 ont été retrouvés sous
+`doc/history/architecture/`. Les tests sont donc affectés par la migration
+documentaire, indépendamment de leurs assertions sur les outils actifs.
+
+Les sources 0180–0188 séparent correctement :
+- audit de queue autorisée ;
+- inventaire AST des surfaces existantes ;
+- plan de handoff ;
+- résolution des surfaces ;
+- construction de commande ;
+- plan d'exécution isolé ;
+- smoke handler isolé ;
+- readback isolé.
+
+Les outils de planification n'importent pas les handlers runtime. Le smoke
+0187, lui, appelle réellement `handle_scheduler_route_command`, mais
+uniquement avec une racine runtime isolée et sans instancier Scheduler ni
+EventBus. Le pipeline 0189 compose les étapes existantes et demeure un smoke
+local isolé.
+
+### Bloc B et Bloc C : exécution contrôlée, toujours hors Scheduler.run
+
+Le tool 0199 exécute le pipeline 0189 par `subprocess.run`, avec
+`policy_decision_id`, racine de runtime et racine isolée explicitement
+fournis. Il vérifie que les frames restent dans la racine isolée et que les
+flags `scheduler_modified`, `controlproxy_frames_written` et
+`network_used` restent faux. Ce subprocess est une composition ponctuelle
+d'outils de développement, pas un service résident ni une seconde autorité
+d'orchestration de MissiPy.
+
+Le Bloc C 0201 audite les surfaces Scheduler existantes ; 0202 produit un
+plan de hook ; 0203 réutilise le pipeline isolé pour un smoke contrôlé. Les
+contrats et le code 0203 disent explicitement qu'il ne lance pas
+`Scheduler.run()`, ne le modifie pas, ne crée pas Scheduler/EventBus et
+écrit uniquement dans la racine isolée. L'exécution du handler n'est donc pas
+une preuve que le Scheduler canonique vivant a dispatché le travail.
+
+Les artefacts de phases retrouvés décrivent 0197 comme clôture du Bloc A,
+0198 comme plan du Bloc B, 0199 comme exécution isolée du Bloc B, 0200 comme
+acceptation post-exécution, puis 0201–0203 comme audit/plan/smoke du Bloc C.
+Ils ne démontrent pas à eux seuls la fermeture de l'intégration production.
+Le rapport A2 identifie donc une limite de portée, pas un échec du smoke :
+**le chemin route handler/RouteProxy est exercé de manière isolée, mais son
+raccord au dispatch canonique Scheduler.run reste à démontrer**.
+
+### Compatibilité avec l'architecture actuelle
+
+Ces phases gardent Scheduler/policy/zone comme autorités et interdisent au
+RouteProxy de décider de la sécurité. Elles ne doivent cependant pas être
+interprétées comme autorisant un daemon RouteProxy ou une nouvelle boucle
+d'orchestration. La composition isolée reste un outil de validation ; toute
+intégration ultérieure doit passer par le Scheduler existant et réutiliser ses
+contrats EventBus/handler, sans créer un autre Scheduler, Dispatcher ou bus.
+
+Le fait que 0199 utilise `subprocess.run` est acceptable pour cette commande
+de smoke explicitement bornée. Cela ne doit pas migrer dans le chemin
+d'exécution applicatif. Les étapes 0201–0203 gardent cette distinction
+explicite.
+
+### Classement A2
+
+| Famille | Diagnostic | Nature |
+|---|---|---|
+| Règles 0180–0203 | Contrats/règles/manifestes attendus sous les anciens chemins, contrats retrouvés archivés | Dérive documentaire |
+| 0180–0186 | Audit, AST, résolution, planification et construction de commande | Outils de préparation uniquement |
+| 0187–0189 | Handler appelé et pipeline exécuté sous racine isolée, sans Scheduler/EventBus | Smoke isolé valide, pas intégration production |
+| 0199 | Composition ponctuelle via subprocess, politique et racines explicites | Orchestration de CLI bornée, pas autorité runtime |
+| 0201–0203 | Audit/plan/smoke de hook sans exécuter ni modifier Scheduler.run | Intégration Scheduler non livrée/démontrée |
+| RouteProxy | Writes isolés et readback, sans ControlProxy frame | Prototype data-plane, pas service permanent |
+
+Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
+exécuté dans le cadre de cette inspection.
