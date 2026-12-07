@@ -4,7 +4,7 @@ from abc import ABC, ABCMeta, abstractmethod
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from enum import Enum
-from inspect import iscoroutinefunction
+from inspect import isabstract, iscoroutinefunction
 from string import Formatter
 from types import MappingProxyType
 from typing import Any, ClassVar, Generic, Protocol, TypeVar
@@ -235,7 +235,7 @@ class SchedulerHandlerMeta(ABCMeta):
         **kwargs: object,
     ) -> SchedulerHandlerMeta:
         cls = super().__new__(mcls, name, bases, namespace, **kwargs)
-        if namespace.get("ABSTRACT_HANDLER", False):
+        if namespace.get("ABSTRACT_HANDLER", False) and isabstract(cls):
             return cls
 
         missing = [
