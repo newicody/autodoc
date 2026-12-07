@@ -1879,3 +1879,17 @@ Après la première publication des corrections, les tests de projection ont ét
 Dernier commit de cette vague : `9b2fd9996406e43cdbc87adbd218e109fa7de34f`.
 
 Le dépôt ne signale aucun statut CI ni workflow push pour ce commit. Cela ne vaut pas validation d'exécution : les suites doivent encore être lancées dans le worktree local avant de considérer les corrections comme validées.
+
+
+
+### Validation A2 — contrôle statique de cohérence après corrections
+
+La relecture des fichiers modifiés a permis de corriger un défaut de cohérence antérieur aux changements de production : deux tests de règles lisaient encore les anciens chemins `doc/architecture/` et `doc/code-rules/`, alors que ces références avaient été archivées sous `doc/history/`. Les tests pointent désormais vers les documents historiques conservés. Le contrôle ne réintroduit aucun document de règle dans la documentation courante.
+
+Le test du contrat handler ne fige plus l'ancienne formulation « EventBus observation-only ». La documentation courante `CELLULAR_AUTOMATON.md` décrit déjà EventBus comme transport des messages cellulaires et des observations, conformément à la frontière actuelle du projet.
+
+Le contrôle du dépôt confirme également qu'aucun workflow GitHub Actions n'est actif dans `.github/workflows/` ; son README interdit explicitement d'y ajouter des workflows. Les validations automatisées ne peuvent donc pas être déclenchées depuis cette branche. Le worktree local de développement n'est pas accessible dans cet environnement : aucune exécution pytest/Ruff/Pyright n'est revendiquée.
+
+La relecture statique des consommateurs CellState identifiés confirme que les chemins de publication/journalisation passent par `to_json_dict()` ou `CellState.from_payload()`, et que la projection Cell Lens convertit les mappings/tuples imbriqués en structures JSON détachées. Le consommateur Linux consulte les interfaces `Mapping` et les valeurs scalaires ; il ne dépend pas d'une liste mutable imbriquée.
+
+**Statut :** les incohérences de chemins documentaires et la formulation obsolète du test ont été corrigées. La validation d'exécution reste à faire dans le worktree Gentoo/local avant clôture A2.
