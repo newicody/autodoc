@@ -6560,3 +6560,14 @@ Relecture croisée de `KernelTelemetry` et de la boucle `Scheduler.run()`.
 - Ce point ne remet pas en cause la distinction entre compteurs Scheduler et métriques physiques ; `KernelTelemetry` reste un composant de télémétrie du noyau, sans déduction de capacité matérielle.
 
 **Classification :** défaut de calcul confirmé lorsque des dispatchs échouent. Aucun code ni test n'a été modifié ou exécuté.
+
+
+## 5.78 Cell Transport Event — validation stricte et immuabilité des séquences
+
+Relecture du contrat `CellTransportEvent` utilisé par le journal de transport Cell Lens.
+
+- `issue_number` et `cycle_ordinal` vérifient l'exclusion de booléens et la borne minimale, mais ne vérifient pas `isinstance(value, int)`. Une valeur flottante positive telle que `1.5` satisfait donc le contrôle alors que le contrat et la sérialisation les présentent comme des entiers. Une valeur d'un type non comparable peut au contraire déclencher un `TypeError` accidentel plutôt qu'une erreur de validation stable.
+- Les champs annotés tuples (`data_handle_ids`, `component_refs`) sont consommés directement dans `__post_init__`, sans copie ni normalisation. Un appelant peut fournir une liste mutable au constructeur public d'une dataclass gelée ; la mutation ultérieure de cette liste modifie le contenu logique de l'événement après validation. Le chemin `from_mapping()` construit des tuples, mais ne protège pas la construction directe.
+- La validation de `component_refs` contrôle le préfixe mais pas le type de conteneur, et la validation de doublons ne remplace pas une copie défensive. Il faut normaliser les séquences en tuples avant validation, puis appliquer les validations de types strictes sur les valeurs normalisées.
+
+**Classification :** défaut de validation typée et défaut d'immuabilité superficielle confirmés sur le contrat public. Ce contrat reste une projection d'observation de métadonnées ; il ne transporte ni payload ni autorité d'exécution. Aucun code ni test n'a été modifié ou exécuté.
