@@ -4403,3 +4403,34 @@ dans `doc/docs/` n'est justifiée.
 
 Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
 exécuté dans le cadre de cette inspection.
+
+
+
+## 5.33 Import VisPy de `kernel.scheduler` — anomalie de résolution non classée
+
+Le script VisPy importe `SCHEDULER_RUNTIME_COMPONENT_SPECS` depuis
+`kernel.scheduler`. Le symbole est effectivement défini au niveau module
+dans `src/kernel/scheduler.py` sur la branche auditée, et
+`tests/conftest.py` ajoute explicitement `src/` à `sys.path`. L'erreur du
+rapport complet reste pourtant :
+
+```text
+ImportError: cannot import name 'SCHEDULER_RUNTIME_COMPONENT_SPECS'
+from 'kernel.scheduler' (unknown location)
+```
+
+Cette trace ne démontre donc pas que le symbole est absent du source courant.
+Elle indique une divergence entre le module résolu pendant cette exécution
+pytest et le fichier attendu. L'hypothèse d'un module/package `kernel`
+préchargé, masqué ou résolu depuis un autre emplacement reste à vérifier ;
+aucune preuve suffisante ne permet de choisir entre ces causes.
+
+Classement A2 : anomalie d'import/résolution non classée. Avant correction,
+il faudra relever `kernel.__file__`, `kernel.__path__`,
+`kernel.scheduler.__file__` et l'ordre réel des imports dans le processus
+pytest fautif, puis vérifier si un test ou plugin modifie `sys.modules`.
+Ne pas supprimer l'import du symbole ni déplacer la déclaration simplement
+pour contourner une collision non identifiée.
+
+Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
+exécuté dans le cadre de cette inspection.
