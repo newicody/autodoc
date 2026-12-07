@@ -2301,3 +2301,33 @@ La correction devra renforcer l'invariant du binding direct et la provenance
 du descripteur en une seule frontière cohérente, sans rendre le catalogue
 responsable de l'instanciation ou du cycle de vie des handlers.
 
+
+
+### A2 — échecs Copilot advisory des outils (2026-12-07)
+
+La comparaison des deux tests outils en échec avec le script actuellement
+appelé par le workflow établit une incompatibilité de fixture :
+
+- `tests/tools/test_github_copilot_advisory_optional_0277.py::test_valid_copilot_response_builds_non_authoritative_artifact`
+  fournit seulement quatre champs (`concrete_objective`,
+  `expected_result`, `provided_constraints`, `success_criteria`).
+- `tests/tools/test_github_copilot_advisory_response_extraction_0279.py::test_jsonl_cli_response_builds_advisory_artifact`
+  fournit le même sous-ensemble de quatre champs.
+- Le script courant `templates/github/scripts/run_autodoc_copilot_advisory.py`
+  appelle `extract_first_opinion()`, qui exige exactement les dix champs
+  `_FIRST_OPINION_RESPONSE_KEYS`, dont notamment les représentations
+  scientifiques, besoins de données, exigences d'analyse/visualisation/preuves
+  et plan du rapport.
+- Le contrat d'intake v1/v2 de
+  `tests/context/test_copilot_advisory_v1_v2_intake_compatibility_0287_r7_r3.py`
+  confirme que le schéma v2 est distinct du schéma v1 et conserve le premier
+  avis comme artefact consultatif séparé de la demande faisant autorité.
+
+**Qualification : deux tests outils ont des fixtures obsolètes au regard du
+contrat v2 courant**, et non une preuve d'un défaut de validation du script.
+Le test d'extraction v1 à six champs peut rester pertinent pour la fonction
+historique `extract_advisory()`, mais il ne représente plus le chemin CLI
+utilisé par `main()`. Il faut réaligner uniquement les réponses de fixture
+CLI sur les dix champs exacts, sans réintroduire le schéma historique dans le
+workflow courant. Aucun test n'a été modifié ni exécuté pendant l'audit.
+
