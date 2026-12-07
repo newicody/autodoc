@@ -191,7 +191,11 @@ class HandlerLifecycleNotice:
         _require_typed_ref("handler_ref", self.handler_ref, "handler:")
         _require_typed_ref("capability_ref", self.capability_ref, "capability:")
         _require_non_empty("text", self.text)
-        object.__setattr__(self, "attributes", MappingProxyType(dict(self.attributes)))
+        object.__setattr__(
+            self,
+            "attributes",
+            _freeze_notice_mapping(self.attributes),
+        )
 
 
 class HandlerInformationSink(Protocol):
@@ -344,6 +348,30 @@ class SchedulerHandler(
     async def execute(self, command: CommandT, context: object) -> ResultT:
         """Exécute une capacité; le Scheduler conserve l'orchestration."""
         raise NotImplementedError
+
+
+def _freeze_notice_value(value: object) -> object:
+    """Copie et fige récursivement les conteneurs d'une notice publiée."""
+    if isinstance(value, Mapping):
+        return _freeze_notice_mapping(value)
+    if isinstance(value, (list, tuple)):
+        return tuple(_freeze_notice_value(item) for item in value)
+    if isinstance(value, (set, frozenset)):
+        return frozenset(_freeze_notice_value(item) for item in value)
+    if isinstance(value, bytearray):
+        return bytes(value)
+    return value
+
+
+def _freeze_notice_mapping(
+    values: Mapping[str, object],
+) -> Mapping[str, object]:
+    return MappingProxyType(
+        {
+            key: _freeze_notice_value(value)
+            for key, value in values.items()
+        }
+    )
 
 
 def _template_fields(template: str) -> frozenset[str]:
