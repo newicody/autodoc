@@ -1536,3 +1536,95 @@ de l'état local OpenRC, non du dépôt distant.
 Cette précision ne change pas la conclusion de coexistence des modèles ; elle
 distingue la composition démontrée par le code, la configuration d'exemple
 versionnée et l'activation réelle sur une installation.
+
+
+#### 6. 0287 r16-r24 → r16-r49 : le Scheduler acquiert un cycle de tâches, pas le cycle de vie des composants historiques
+
+La lecture croisée des modules, règles et architectures de r16-r24 à r16-r49
+permet de préciser ce qui est réellement nouveau dans 0287.
+
+**Commande durable et admission**
+
+- **r16-r24/r24-r1** remplace le chemin canonique JSONL par une commande
+  `GitHubResearchSchedulerCommand` immuable et corrélée. Le handoff fichier
+  subsiste uniquement pour compatibilité historique explicite.
+- **r16-r25** stocke le graphe de commande normalisé dans PostgreSQL ; les
+  objets sont reconstruits en classes typées. Le rejeu strict est idempotent.
+- **r16-r26**, avec la restauration r16-r48/r49-r1, fait réclamer atomiquement
+  une commande pending par le Scheduler canonique déjà actif. Le store ne
+  choisit pas de Scheduler et ne le démarre pas.
+- **r16-r27** résout un contrat de handler exact dans le catalogue immuable.
+
+**Tâches et exécution**
+
+- **r16-r28** définit les tâches, tentatives, résultats, échecs et transitions
+  typés. Une tâche est une unité exécutable d'une commande, pas un composant
+  résident.
+- **r16-r29** définit le graphe, les dépendances, barrières, branches et plans
+  purs de readiness.
+- **r16-r30** calcule les admissions, budgets, échéances, priorités effectives,
+  ressources proposées et reprises. Le calcul seul n'applique aucune décision.
+- **r16-r31** applique l'admission dans une transaction durable et produit un
+  ticket de lancement. Il ne crée ni n'exécute le handler.
+- **r16-r32** crée une instance concrète depuis ce ticket commité, puis
+  l'arme avec un contexte et une deadline. La fabrique est injectée et
+  explicite ; les notices CREATED/STARTED ne sont émises qu'après les faits
+  correspondants.
+- **r16-r33** exécute une fois le handler de la tentative, sous deadline et
+  annulation, classe les issues, projette le résultat, tente toujours la
+  fermeture et produit un résultat typé. La persistance terminale appartient
+  à la transaction suivante.
+- **r16-r33-r1** fournit la frontière transactionnelle de commit de l'issue.
+- **r16-r34/r35** relit PostgreSQL, reconstruit le graphe, promeut les
+  dépendances et exécute un tick borné en réutilisant le step runner. Le
+  Scheduler choisit la tâche suivante ; les handlers ne créent pas leurs
+  successeurs.
+
+Ce chemin constitue une capacité effective de cycle de vie **des instances de
+handlers** : création, armement, exécution, fermeture, commit de l'issue.
+Chaque instance correspond à une tentative et n'est pas le composant expert
+résident de l'ancien modèle `ComponentProxy`.
+
+**Bootstrap, propriété et raccordement**
+
+- **r16-r36/r38** compose explicitement le graphe de recherche et le bootstrap
+  des handlers, en réutilisant le Scheduler et les contrats existants.
+- **r16-r42** sépare le propriétaire d'un Scheduler `tool-bounded` du
+  propriétaire `externally-managed`. Le premier peut lancer puis arrêter le
+  même Scheduler injecté uniquement s'il était arrêté ; le second ne peut
+  jamais le démarrer ou l'arrêter depuis l'adaptateur d'outil.
+- **r16-r43** raccorde une demande de route autorisée au ControlProxy existant
+  via Dispatcher/Scheduler existants. L'adaptateur ne décide ni admission,
+  ni sécurité, ni priorité et ne crée aucun runtime de remplacement.
+- **r16-r48/r49** ajoute le runtime applicatif externe : claim d'une commande
+  PostgreSQL, cycle borné, dix handlers du bootstrap, commits métier, puis
+  projection des notices temporelles. Les notices sont aussi publiées en
+  cellules `CELL_MESSAGE` sur l'EventBus canonique ; leur stockage
+  observationnel ne réécrit pas le résultat métier.
+- **r16-r57/r58** place ce runtime derrière son service OpenRC et sa
+  composition installée, comme décrit plus haut.
+
+**Limite essentielle de cette évolution**
+
+Le Scheduler a donc bien acquis une autorité d'admission et d'exécution sur un
+graphe durable de tâches et sur les instances de handlers correspondantes.
+Cela ne démontre pas qu'il instancie, démarre, surveille ou arrête les
+composants métier historiques `ComponentProxy`. Les fabriques de handlers
+créent des objets d'exécution temporaires par tentative ; elles ne sont pas
+les fabriques de composants résidents des phases 0254-0258.
+
+Le raccordement ControlProxy r16-r43 est une intégration ciblée d'une capacité
+de route dans le Scheduler existant, non une migration générale du cycle de
+vie des composants. De même, le runtime 0287 r16-r48/r49 est une composition
+applicative dédiée au flux de recherche GitHub, non la preuve d'une
+convergence de toutes les surfaces métier historiques.
+
+**Conclusion B mise à jour :** il existe une évolution réelle et substantielle
+du Scheduler entre 0269 et 0287 : un modèle de commande durable, un graphe de
+tâches, l'admission, l'exécution bornée des handlers et la continuation
+PostgreSQL. Cette évolution coexiste avec le noyau autonome 0289 et avec les
+anciens chemins `Loader/ComponentProxy/Launcher`. La migration du cycle de
+vie des composants résidents reste à démontrer séparément.
+
+Cette tranche est fondée sur l'inspection statique des sources, règles,
+architectures et tests existants ; les tests n'ont pas été réexécutés.
