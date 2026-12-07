@@ -1373,3 +1373,119 @@ Il faut donc distinguer trois niveaux de preuve : **modèle déclaratif** (0254�
 - Les résultats `9 passed` (0268) et `10 passed` (0269) sont ceux consignés dans leurs rapports historiques de construction ; ils ne sont ni une exécution actuelle ni une validation complète du dépôt.
 
 Inspection statique des modèles, règles, rapports de phase et adaptateurs CLI ; aucun test exécuté et aucun code/configuration modifié.
+
+### 2026-12-07 — B : transition effective 0269 → 0287 → 0289
+
+#### 1. 0287 r16-r27 : catalogue des handlers, pas migration des proxies
+
+La lecture de `src/kernel/scheduler_handler_catalog.py`, de la règle
+`0287_r16_r27_scheduler_handler_catalog_rule.md` et de son test de règle
+confirme une séparation stricte :
+
+- `SchedulerHandlerCatalog` est construit explicitement à partir de classes
+  concrètes `SchedulerHandler` ; ses index sont protégés par
+  `MappingProxyType` et l'objet est scellé après construction.
+- La résolution exige la clé exacte
+  `command_type + capability_ref + contract_version`. Les doublons et
+  références divergentes sont refusés.
+- Le catalogue n'instancie aucun handler, ne lance aucun Scheduler, n'appelle
+  aucun Dispatcher, n'ouvre aucune ressource et ne publie aucun événement.
+- La règle réserve explicitement `kernel.Registry` aux instances actives de
+  `ComponentProxy`. Elle interdit de transformer le catalogue en registre
+  global ou en `HandlerManager`.
+
+Ce jalon complète le modèle Scheduler pour les commandes typées et les
+capacités exécutables. Il ne transfère pas le cycle de vie des experts
+historiques : `ComponentProxy`, `Loader` et `Launcher` restent des
+surfaces distinctes dans le code examiné.
+
+#### 2. 0287 r16-r57/r58/r59/r60/r61/r62/r63 : composition métier installée
+
+La séquence 0287 r16-r57 à r16-r63 est d'une autre nature que le noyau
+autonome 0289 :
+
+- **r16-r57 — propriétaire OpenRC** : le service reçoit un Scheduler
+  canonique et un runtime applicatif déjà composé. Il démarre/arrête le runtime,
+  lance `Scheduler.run()`, exécute des ticks bornés et assure l'arrêt/jointure
+  coopératifs. Il ne construit ni Scheduler, Dispatcher, EventBus ni backend.
+- **r16-r58 — composition installée** : un bundle process-local fournit le
+  Scheduler, le store de commandes, la continuation, les fournisseurs de
+  réhydratation, les dix handlers, les observations et les fermetures de
+  ressources. La composition assemble le cycle borné et le service OpenRC.
+  Elle refuse une configuration `tool-bounded`, un Scheduler divergent, un
+  catalogue différent des dix handlers attendus ou une fabrique absente.
+- **r16-r59 — fondation backend** : elle possède le Scheduler canonique et
+  les ressources installées PostgreSQL, Qdrant et OpenVINO/E5, avec les
+  fermetures associées. Les adapters suivants doivent réutiliser cette
+  fondation, et non ouvrir des backends concurrents.
+- **r16-r60 — liaison composants/ports** : la fabrique durable reçoit la
+  fondation existante ; la liaison vérifie notamment l'identité Scheduler,
+  la révision PostgreSQL, la collection Qdrant et la dimension 384. En cas
+  d'absence de fabrique ou de divergence, elle ferme la fondation et échoue.
+- **r16-r61 à r16-r63 — ports et composants durables** : les fabriques
+  fournissent les stores et fournisseurs typés autour du port PostgreSQL
+  partagé et du cœur d'exécution existant. La composition vérifie la
+  réutilisation des objets et expose le bundle de composants requis ; elle
+  ne crée pas un Scheduler ni une autorité durable parallèle.
+
+La fonction
+`compose_github_research_love_externally_managed_service()` reçoit ce bundle,
+construit le bootstrap des dix handlers, le step runner, le cycle durable et
+le runtime applicatif, puis crée le service r16-r57 autour du Scheduler déjà
+fourni. Le bus proposé aux adapters est celui déjà exposé par ce Scheduler.
+Les observateurs Cell Lens sont raccordés à ce bus existant et restent passifs.
+
+La frontière d'installation demeure explicite : la fonction
+`build_github_research_love_openrc_service_bundle()` charge une fabrique
+configurée par environnement. La présence du code et des tests de liaison ne
+prouve pas à elle seule que la fabrique de production est configurée et
+déployée dans chaque environnement. La composition échoue fermé si elle
+manque.
+
+#### 3. 0289 : noyau autonome minimal, composition distincte
+
+`build_autonomous_scheduler()` construit explicitement un Scheduler avec
+EventBus, Dispatcher, PriorityQueue, Registry et collecteur matériel.
+`AutonomousSchedulerOpenRcService` reçoit ce Scheduler, démarre sa tâche,
+attend l'arrêt demandé, appelle `shutdown()` et joint la tâche.
+
+Le test de service 0289 vérifie notamment le démarrage sans services gérés,
+l'arrêt propre, l'absence de runtime applicatif géré et l'absence de polling
+opérationnel/cellulaire en arrière-plan. L'entrée CLI
+`tools/run_autonomous_scheduler_openrc_0289.py` compose en parallèle ce
+service avec Cell Lens passif et le watcher d'artefacts Git ; ces tâches
+annexes ne deviennent pas des autorités d'orchestration et ne sont pas
+possédées par la classe de cycle de vie du Scheduler.
+
+Cette composition est donc un noyau autonome de service, pas le runtime
+métier externally-managed de 0287 et pas une migration des composants experts
+historiques. Elle ne charge pas `Loader`, ne construit pas les
+`ComponentProxy` et ne réalise pas le cycle de vie des experts.
+
+#### 4. Conclusion historique affinée
+
+La transition réellement démontrée est une **coexistence de trois modèles
+distincts**, et non un remplacement linéaire :
+
+1. **Experts historiques** : `Loader → ComponentProxy → Registry`, avec
+   `Launcher` qui pilote encore directement `start()`/`stop()`.
+2. **Runtime applicatif installé 0287** : un Scheduler canonique et ses
+   ressources sont fournis par la fondation ; des fabriques injectent les
+   ports métier ; la composition construit handlers, runtime borné et service
+   OpenRC. Cette voie matérialise une composition Scheduler-centered pour
+   cette application, sans démontrer que tous les experts historiques ont été
+   migrés.
+3. **Noyau autonome 0289** : un Scheduler minimal est construit au bootstrap
+   du service, puis possédé par le service OpenRC ; aucun runtime métier
+   externally-managed ni proxy expert n'est chargé.
+
+Le point à vérifier en F n'est donc pas « quel nouveau Launcher remplace
+l'ancien ? », mais **quelle entrée de service est réellement activée dans
+l'installation, quelle fabrique elle charge, et quels objets cette fabrique
+transmet au Scheduler canonique**. Pour chaque famille, il faudra établir
+l'identité et la propriété effectives, le démarrage/arrêt, l'échec partiel,
+le redémarrage et la fermeture des ressources.
+
+Cette tranche B est étayée par lecture statique des modules, règles,
+architectures et tests cités ; aucun test n'a été exécuté et aucun code
+applicatif n'a été modifié.
