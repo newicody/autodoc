@@ -26,7 +26,11 @@ class HandlerCapabilityKey:
             "capability:"
         ):
             raise TypeError("capability_ref doit commencer par capability:")
-        if not isinstance(self.contract_version, int) or self.contract_version <= 0:
+        if (
+            isinstance(self.contract_version, bool)
+            or not isinstance(self.contract_version, int)
+            or self.contract_version <= 0
+        ):
             raise TypeError("contract_version doit être un entier strictement positif")
 
 
@@ -62,7 +66,9 @@ class SchedulerHandlerBinding:
         )
 
     def __post_init__(self) -> None:
-        if not self.handler_ref.startswith("handler:"):
+        if not isinstance(self.handler_ref, str) or not self.handler_ref.startswith(
+            "handler:"
+        ):
             raise TypeError("handler_ref doit commencer par handler:")
         if self.handler_type.descriptor() is not self.descriptor:
             raise TypeError("descriptor doit être celui certifié par handler_type")
