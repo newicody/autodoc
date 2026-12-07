@@ -6249,3 +6249,51 @@ Inspection de `src/observability/linux_process_collector.py` et de
 
 Aucun code ni test n'a été modifié ou exécuté. Défaut d'alignement de validation
 entre configuration statique et fournisseur dynamique confirmé.
+
+
+## 5.65 GitOperationalReportPublisher : chemin racine accepté comme cible
+
+Inspection de `src/observability/git_operational_report_publisher.py` et de
+`tests/observability/test_git_operational_report_publisher.py`.
+
+- Le constructeur refuse les chemins absolus et les segments `..`, mais
+  accepte `relative_path=""` et `relative_path="."`. Dans les deux cas,
+  `Path(...)` normalise la cible vers le répertoire racine du worktree.
+- `publish()` utilise ensuite cette valeur comme argument de
+  `git add -- <relative>`. Pour `.`, Git interprète la cible comme
+  l'ensemble du worktree : des modifications non indexées sans rapport avec
+  le rapport opérationnel peuvent donc être ajoutées à l'index.
+- Le contrôle `staged_after != [relative]` empêche normalement le commit
+  parasite, mais il intervient après le `git add` et ne restaure pas l'index.
+  L'opération annoncée comme limitée au rapport a donc déjà modifié l'état
+  Git de l'appelant avant de lever l'exception.
+- Le contrat doit exiger un chemin de fichier relatif non vide, non racine,
+  sans composant spécial, et vérifier que la cible effective reste dans le
+  worktree si des liens symboliques sont possibles. Le contrôle post-stage
+  reste une défense secondaire, pas un substitut à la validation préalable.
+- Les tests consultés couvrent la publication nominale, les changements déjà
+  indexés et la reprise après échec du push ; ils ne couvrent pas les chemins
+  `""`/`."` ni l'absence de contamination de l'index après rejet.
+
+### Revue complémentaire de la chaîne replay et du rapport opérationnel
+
+- Les tests et implémentations consultés couvrent les projections
+  `operational report → export → fichier/bundle`, la lecture d'un snapshot,
+  le sandbox et l'agrégation de scénarios. Ces éléments restent passifs :
+  aucune publication EventBus, réinjection d'Event ou prise de contrôle du
+  Scheduler n'apparaît dans ces chemins.
+- Les writers imposent explicitement l'écrasement et la création des parents ;
+  le bundle pré-vérifie les cibles et écrit le manifeste en dernier. Cela ne
+  fournit toutefois pas une transaction atomique : une erreur pendant les
+  écritures peut laisser un bundle partiel.
+- `ReplaySandboxConfig.max_events` vérifie seulement `<= 0` : une valeur
+  booléenne `True` passe comme budget 1 en Python. Les champs typés
+  `allowed_types` et `denied_types` ne sont pas normalisés en frozenset
+  à la construction ; une collection mutable fournie à l'exécution peut
+  contredire l'immutabilité suggérée par la dataclass gelée. Ces points
+  nécessitent une politique commune de validation/normalisation des contrats
+  replay, à rapprocher du défaut de métadonnées décrit en 5.63.
+
+Aucun code ni test n'a été modifié ou exécuté. Le chemin racine accepté par
+le publisher est un défaut statique confirmé ; la validation des contrats
+replay reste à consolider au niveau des types et de leurs invariants.
