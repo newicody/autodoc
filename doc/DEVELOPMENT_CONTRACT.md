@@ -6146,3 +6146,33 @@ implémentations actives.
 Aucun code ni test n'a été modifié ou exécuté. Le conflit de nom Registry est
 un défaut statique nouvellement confirmé ; le test de démarrage des producteurs
 reste classé comme contrat historique incompatible avec 0289.
+
+
+
+## 5.62 EventRecorder : abonnement conservé après arrêt
+
+Inspection de `src/observability/recorder.py` et de
+`tests/observability/test_event_recorder.py`.
+
+- `EventRecorder.__init__()` appelle immédiatement
+  `event_bus.subscribe(None)`. L'abonnement global est donc actif avant
+  `start()` et reçoit tous les événements, y compris les événements qui
+  précèdent le démarrage du consommateur.
+- `stop()` annule et joint la tâche de lecture, mais ne retire jamais la
+  queue avec `EventBus.unsubscribe()`. Après arrêt, chaque publication
+  continue donc à alimenter une queue sans consommateur. La croissance est
+  non bornée, même si `max_records` limite correctement la liste de records :
+  cette limite ne s'applique pas à la queue EventBus.
+- Le test de cycle nominal ne couvre pas l'arrêt suivi de publications. Le
+  défaut est donc distinct de la capacité bornée du journal.
+- La correction devra aligner l'abonnement sur le cycle de vie (abonner au
+  démarrage, désabonner à l'arrêt, ou conserver explicitement un abonnement
+  réutilisable sans accumulation). Elle devra aussi préciser si les événements
+  publiés avant `start()` doivent être capturés ; le comportement actuel les
+  met en attente implicitement.
+- Cette correction reste passive : le recorder ne doit ni retirer des messages
+  de la queue cellulaire, ni intervenir dans Scheduler, ni modifier la
+  distribution EventBus.
+
+Aucun code ni test n'a été modifié ou exécuté. Défaut de cycle de vie
+d'abonnement confirmé statiquement.
