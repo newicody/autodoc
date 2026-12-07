@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
+from inspect import isabstract
 from types import MappingProxyType
 from typing import Any, TypeAlias
 
@@ -54,6 +55,8 @@ class SchedulerHandlerBinding:
             handler_type, SchedulerHandler
         ):
             raise TypeError("handler_type doit hériter de SchedulerHandler")
+        if isabstract(handler_type):
+            raise TypeError("handler_type doit être concret pour entrer au catalogue")
         descriptor = handler_type.descriptor()
         key = HandlerCapabilityKey(
             command_type=descriptor.command_type,
