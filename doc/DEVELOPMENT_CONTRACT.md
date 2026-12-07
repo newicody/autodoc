@@ -5616,3 +5616,41 @@ d'autorisation, et vérifier que les mauvais types échouent fermés.
 
 Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
 exécuté dans le cadre de cette inspection.
+
+
+
+## 5.53 SourceCandidate 7.3–7.6 — gate, export bundle et migration documentaire
+
+Les phases 7.3 et 7.5 confirment la même frontière locale que 7.1/7.4 :
+le gate distant n'appelle aucun service et l'export bundle copie les artefacts
+locaux, exécute le gate puis le fake adapter et écrit un manifeste. Le DOT
+7.3 décrit explicitement l'API distante comme « not contacted » ; le DOT
+7.5 décrit le bundle comme artefact d'inspection local. Les règles 7.3 et
+7.5 échouent sur les chemins actifs `doc/manifests/` et
+`doc/docs/architecture/`, tandis que les manifestes et DOT existent sous
+`doc/history/manifests/` et `doc/history/docs/architecture/context/`.
+
+La phase 7.6 ajoute un outil de planification de migration Markdown. Son
+comportement est explicitement en deux temps : construction d'un plan sans
+déplacement, puis application explicite avec réécriture des références. Il
+préserve le README racine et les README de bundles `patch/**`, et route les
+documents historiques vers les namespaces doc. Le test de règle vérifie
+également `doc/maintenance/MARKDOWN_DOC_LAYOUT.md` et le manifeste sous
+leurs chemins pré-migration ; le guide et le manifeste sont conservés dans
+`doc/history/maintenance/` et `doc/history/manifests/`.
+
+Ces cas ne démontrent pas un défaut d'exécution des outils : ils démontrent
+que les règles de phase continuent à exiger les emplacements qu'elles ont
+elles-mêmes contribué à migrer. La correction devra préserver les invariants
+des outils (planification avant mutation, migration sans suppression,
+réécriture des références) tout en rendant les règles compatibles avec
+l'archive documentaire. Ne pas réintroduire les chemins historiques à la
+racine active.
+
+Le défaut de coercition booléenne documenté en 5.52 reste indépendant et
+prioritaire avant toute activation d'un futur adaptateur GitHub réel. Le
+gate est fermé par défaut et la phase 7.4/7.5 ne fait aucune mutation distante,
+mais un futur connecteur ne doit pas hériter de cette faiblesse.
+
+Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
+exécuté dans le cadre de cette inspection.
