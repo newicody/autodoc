@@ -121,6 +121,20 @@ def test_metaclass_rejects_implicit_or_incomplete_handler_declarations() -> None
                 return ExampleResult()
 
 
+def test_concrete_handler_cannot_bypass_declaration_with_abstract_flag() -> None:
+    with pytest.raises(TypeError, match="doit déclarer explicitement"):
+
+        class UncertifiedConcreteHandler(ExampleHandler):
+            ABSTRACT_HANDLER = True
+
+            async def execute(
+                self,
+                command: ExampleCommand,
+                context: object,
+            ) -> ExampleResult:
+                return ExampleResult()
+
+
 def test_information_templates_refuse_unknown_dynamic_fields() -> None:
     with pytest.raises(TypeError, match="attributs informatifs inconnus"):
         HandlerInformation(
