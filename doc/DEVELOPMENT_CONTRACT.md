@@ -4510,3 +4510,96 @@ déclarative en contrôle effectif.
 
 Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
 exécuté dans le cadre de cette inspection.
+
+
+
+## 5.35 Pipeline des tâches R16 — intégration à l'autorité Scheduler non démontrée
+
+### Contrats et étapes déjà présents
+
+Le code actif contient désormais des briques typées distinctes :
+
+1. `SchedulerTask` et ses transitions digestées ;
+2. `SchedulerTaskGraph` et la promotion pure des tâches prêtes ;
+3. `SchedulerTaskAdmissionPlanner`, qui calcule priorités, budgets,
+   échéances et réservations proposées sans mutation ;
+4. `SchedulerTaskLaunchPreparationService`, qui valide une décision admise,
+   résout le handler dans `SchedulerHandlerCatalog`, construit la tentative
+   et demande le commit atomique au port SQL ;
+5. `SchedulerHandlerInstanceLifecycleService`, qui crée l'instance depuis
+   une fabrique injectée et publie les notices CREATED/STARTED sans exécuter ;
+6. `SchedulerHandlerExecutionService`, qui exécute sous deadline et
+   annulation coopérative, ferme l'instance et produit une issue typée ;
+7. les autorités DB-API de lancement et de clôture, qui persistent les
+   transitions, réservations, résultats/échecs et libérations dans des
+   transactions contrôlées ;
+8. `SchedulerCanonicalBoundedCycle`, qui relit un snapshot durable, promeut,
+   délègue une étape, puis relit l'état après le commit.
+
+Les responsabilités de ces briques sont cohérentes avec un Scheduler unique :
+les modèles et planners ne prennent pas les décisions d'exécution ; les ports
+SQL ne choisissent pas les tâches ; le catalogue ne lance pas les handlers ;
+les services d'instance et d'exécution consomment les décisions déjà prises.
+
+### Trou d'intégration constaté
+
+Le `Scheduler.run()` actif n'importe ni n'appelle le pipeline R16. Il continue
+à traiter les événements par `PriorityQueue` puis `Dispatcher`. Le nouveau
+`SchedulerCanonicalBoundedCycle` est une boucle bornée séparée, qui reçoit
+un `running_probe` et un `SchedulerReadyTaskStepRunner` injectés. Ce dernier
+n'est qu'un Protocol dans le module de continuation. Le test du cycle fournit
+un runner factice qui réalise lui-même les transitions et la mise à jour du
+store ; il ne compose pas les vrais services d'admission, de lancement,
+d'instance, d'exécution et de commit SQL.
+
+Les tests des services d'admission, d'instance et d'exécution valident chacun
+leur contrat isolément. Ils ne démontrent pas à eux seuls que le Scheduler
+canonique vivant les appelle dans une séquence unique, ni que le runner réel
+est assemblé au bootstrap. Les adaptateurs SQL concrets existent, mais
+l'existence de leurs ports et implémentations ne prouve pas leur raccordement
+au chemin de dispatch courant.
+
+Classement : **lacune d'intégration de bout en bout à confirmer/fermer**, pas
+un échec fonctionnel individuel du rapport de 909 règles. La correction ne
+doit pas transformer `SchedulerCanonicalBoundedCycle` en second ordonnanceur
+indépendant. Il faudra soit faire invoquer le cycle borné et son runner par
+l'autorité Scheduler existante, soit démontrer le point d'appel interne déjà
+prévu et fournir un test de composition utilisant les vrais services avec
+ports SQL injectés. La borne de cycle reste une limite coopérative, pas une
+nouvelle boucle permanente ni un gestionnaire de composants.
+
+### Registres historiques 0242–0258
+
+Les règles 0242–0258 échouent sur des chemins documentaires actifs, alors que
+les contrats et sources sont présents sous `doc/history/`. Les sources
+0242/0243 restent des outils de validation/readiness INI sans chargement de
+factory ni instanciation Scheduler/EventBus. Les modèles 0254/0257/0258 sont
+des descriptions et aides d'attachement, pas la preuve que Scheduler instancie
+déjà les six composants du registre historique.
+
+Le registre INI 0242 et le registre descriptif 0257 ne doivent pas devenir deux
+autorités d'exécution concurrentes. Le tuple
+`SCHEDULER_RUNTIME_COMPONENT_SPECS` de `src/kernel/scheduler.py` est
+actuellement la déclaration utilisée pour la visibilité Cell Lens ; il ne
+constitue pas une factory registry ni une preuve d'instanciation. Toute
+convergence future doit réutiliser une seule description canonique, sous
+l'autorité Scheduler, sans ajouter un RuntimeManager.
+
+Les formulations historiques « EventBus observation-only » de ces documents
+ne définissent plus le contrat courant : EventBus transporte les messages et
+états cellulaires canoniques ; les sinks, bridges et vues passifs les
+consomment sans commander Scheduler. Les documents restent archivés comme
+traces de phases et ne doivent pas être réactivés littéralement.
+
+### Classement A2
+
+| Famille | Diagnostic | Nature |
+|---|---|---|
+| Modèle / graphe / admission | Briques typées et planification pure présentes | Contrats locaux cohérents |
+| Lancement / instance / exécution | Services et autorités SQL présents, testés séparément | Composition intégrée non démontrée |
+| Continuation bornée | Boucle séparée, dépend d'un runner abstrait ; test de cycle utilise un faux runner | Lacune de raccordement au Scheduler vivant |
+| Registres 0242–0258 | Sources de readiness et modèles archivés ; pas d'ownership runtime démontré par ces artefacts | Dérive documentaire et historique |
+| EventBus 0242–0258 | « Observation-only » est une ancienne sémantique | Vocabulaire historique à ne pas restaurer |
+
+Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
+exécuté dans le cadre de cette inspection.
