@@ -5971,3 +5971,52 @@ La relecture conjointe de `Scheduler`, `KernelTelemetry`, `Launcher`,
 
 Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
 exécuté dans le cadre de cette inspection.
+
+
+
+## 5.59 EventBus : durée de vie des livraisons memfd et demandes expirées
+
+La relecture du chemin `publish()` / `request()` / `reply()` révèle deux
+cas limites qui ne sont pas couverts par la seule garantie de duplication
+des descripteurs.
+
+### Identité d'événement réutilisée
+
+- Les livraisons memfd sont indexées par `event.id` dans
+  `_memfd_deliveries`.
+- `Event.id` est généré par défaut, mais reste un champ public que
+  l'appelant peut fournir ou réutiliser.
+- Lorsqu'un même identifiant est publié une seconde fois avec des blocs,
+  `publish()` affecte le nouveau dictionnaire à la même clé sans fermer
+  les duplications précédentes. Les FD du premier lot deviennent alors
+  inaccessibles au mécanisme de libération du bus.
+- C'est une fuite de ressources conditionnelle à la réutilisation d'un
+  identifiant d'événement avec une livraison encore en attente. Le contrat
+  devrait refuser une collision d'identité en attente, ou fermer explicitement
+  l'ancien lot avant remplacement. Un identifiant d'événement ne doit pas
+  devenir une clé de livraison réutilisable sans politique d'unicité.
+
+### Expiration d'une demande avec livraison cellulaire
+
+- `EventBus.request()` publie l'événement dans la boîte du destinataire,
+  puis attend le Future de réponse.
+- En cas de timeout ou d'annulation, il appelle
+  `cancel_data_delivery(event, consumer_id=dest)`, qui ferme les duplications
+  memfd en attente.
+- La méthode ne retire cependant pas l'événement déjà placé dans la
+  `asyncio.Queue` du destinataire et ne publie pas de notification
+  d'annulation. Le destinataire peut donc recevoir ensuite un événement dont
+  les `DataHandle` référencés ne sont plus attachables via
+  `acquire_data_blocks()`.
+- La libération des FD est correcte du point de vue du propriétaire bus,
+  mais le contrat message/données n'est pas atomique vis-à-vis du timeout.
+  Il faut définir le comportement attendu : événement consommable malgré
+  l'expiration, annulation observable par le destinataire, ou suppression
+  sûre de la livraison avant consommation. Ne pas prétendre que le timeout
+  annule déjà l'événement cellulaire.
+- Ce point concerne le cycle de vie d'une demande et la cohérence entre
+  message et bloc externe ; il ne justifie pas un second bus ou un
+  gestionnaire global de ressources.
+
+Ces constats sont des défauts de robustesse à traiter dans le plan de
+correction. Aucun code ni test n'a été modifié ou exécuté.
