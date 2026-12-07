@@ -83,6 +83,20 @@ def test_concrete_handler_contract_attributes_cannot_be_reassigned_or_deleted() 
             delattr(ExampleHandler, name)
 
 
+def test_descriptor_notice_rejects_invalid_attribute_mappings() -> None:
+    descriptor = ExampleHandler.descriptor()
+    with pytest.raises(TypeError, match="attributes doit être un Mapping"):
+        descriptor.notice(
+            HandlerLifecyclePhase.STARTED,
+            attributes=["attempt", 1],  # type: ignore[arg-type]
+        )
+    with pytest.raises(TypeError, match="clés de attributes"):
+        descriptor.notice(
+            HandlerLifecyclePhase.STARTED,
+            attributes={1: "invalid"},  # type: ignore[dict-item]
+        )
+
+
 def test_descriptor_notice_rejects_untyped_phase_and_level() -> None:
     descriptor = ExampleHandler.descriptor()
     with pytest.raises(TypeError, match="phase doit être"):
