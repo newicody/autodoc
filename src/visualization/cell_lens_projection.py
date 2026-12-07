@@ -14,6 +14,18 @@ CELL_LENS_PROJECTION_SCHEMA = "missipy.cell_lens_projection.v1"
 CellRecord = CellSnapshot | CellState
 
 
+def _json_value(value: object) -> object:
+    if isinstance(value, Mapping):
+        return {str(key): _json_value(item) for key, item in value.items()}
+    if isinstance(value, (tuple, list)):
+        return [_json_value(item) for item in value]
+    return value
+
+
+def _json_mapping(value: Mapping[str, object]) -> dict[str, object]:
+    return {str(key): _json_value(item) for key, item in value.items()}
+
+
 @dataclass(frozen=True, slots=True)
 class CellRenderPoint:
     """Renderer-neutral point derived from an observed cell record."""
@@ -57,14 +69,14 @@ class CellRenderPoint:
             "host_ref": self.host_ref,
             "process_ref": self.process_ref,
             "resource_ref": self.resource_ref,
-            "activity": dict(self.activity),
-            "provenance": dict(self.provenance),
+            "activity": _json_mapping(self.activity),
+            "provenance": _json_mapping(self.provenance),
             "capabilities": list(self.capabilities),
             "needs": list(self.needs),
-            "freshness": dict(self.freshness),
-            "interactions": [dict(item) for item in self.interactions],
+            "freshness": _json_mapping(self.freshness),
+            "interactions": [_json_mapping(item) for item in self.interactions],
             "lifecycle_state": self.lifecycle_state,
-            "load": dict(self.load),
+            "load": _json_mapping(self.load),
             "observed_at": self.observed_at,
             "schema": self.schema,
             "size": self.size,
@@ -117,17 +129,17 @@ def project_cell_snapshot(
             component_id=snapshot.component_id,
             task_id=snapshot.task_id,
             activity_type=snapshot.activity_type,
-            load=dict(snapshot.load),
-            interactions=tuple(dict(item) for item in snapshot.interactions),
+            load=_json_mapping(snapshot.load),
+            interactions=tuple(_json_mapping(item) for item in snapshot.interactions),
             observed_at=snapshot.observed_at,
             host_ref=host_ref,
             process_ref=process_ref,
             resource_ref=resource_ref,
-            activity=dict(snapshot.activity),
-            provenance=dict(snapshot.provenance),
+            activity=_json_mapping(snapshot.activity),
+            provenance=_json_mapping(snapshot.provenance),
             capabilities=tuple(snapshot.capabilities),
             needs=tuple(snapshot.needs),
-            freshness=dict(snapshot.freshness),
+            freshness=_json_mapping(snapshot.freshness),
         )
 
     current_health = health or estimate_cell_health(
@@ -152,11 +164,11 @@ def project_cell_snapshot(
         component_id=snapshot.source_component_id,
         task_id=snapshot.source_task_id,
         activity_type=snapshot.activity_type,
-        load=dict(snapshot.load),
-        interactions=tuple(dict(item) for item in snapshot.interactions),
+        load=_json_mapping(snapshot.load),
+        interactions=tuple(_json_mapping(item) for item in snapshot.interactions),
         observed_at=snapshot.observed_at,
-        activity=dict(snapshot.activity),
-        provenance=dict(snapshot.provenance),
+        activity=_json_mapping(snapshot.activity),
+        provenance=_json_mapping(snapshot.provenance),
         host_ref=str(snapshot.provenance.get("host_ref", "")),
         process_ref=str(snapshot.provenance.get("process_ref", "")),
         resource_ref=str(snapshot.provenance.get("resource_ref", "")),
