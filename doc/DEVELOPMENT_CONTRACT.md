@@ -5859,3 +5859,56 @@ implicite depuis `metadata`.
 
 Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
 exécuté dans le cadre de cette inspection.
+
+
+
+## 5.57 Certification des handlers — dernier contrôle à la frontière publique
+
+La relecture du contrat complet `scheduler_handler_contract.py` et du
+catalogue confirme deux contournements indépendants de la certification.
+
+1. `SchedulerHandlerBinding.from_handler_type()` rejette une classe
+   abstraite avec `inspect.isabstract()`. Mais le constructeur public de
+   la dataclass `SchedulerHandlerBinding` reste directement appelable et
+   `__post_init__()` ne répète pas ce contrôle. Une classe abstraite
+   dérivée de `SchedulerHandler` peut donc être liée manuellement si elle
+   possède un descripteur valide. Le catalogue n'est pas le seul point
+   d'entrée public de ce type.
+2. `SchedulerHandlerMeta` scelle les champs déclaratifs et
+   `__handler_descriptor__`, mais ne scelle pas la méthode de classe
+   `descriptor()`. Une classe concrète peut la redéfinir et faire retourner
+   un autre `HandlerDescriptor`. Or `from_handler_type()` et
+   `SchedulerHandlerBinding.__post_init__()` utilisent précisément cette
+   méthode comme preuve que le descripteur est celui certifié par la
+   métaclasse. L'identité certifiée est donc contournable par polymorphisme.
+
+Ces deux points sont des défauts de frontière confirmés par lecture du
+code, pas des échecs de test reproduits. La correction devra être centrée
+sur une primitive d'accès au descripteur certifié qui ne dépende pas d'une
+méthode surchargeable, et faire respecter la concrétude dans
+`SchedulerHandlerBinding.__post_init__()` lui-même. Il faudra couvrir
+séparément la construction directe avec classe abstraite et la surcharge
+de `descriptor()` par une classe concrète.
+
+### Ce qui est déjà correctement protégé
+
+- `HandlerCapabilityKey.contract_version` rejette explicitement les
+  booléens, malgré leur sous-typage de `int`, et exige un entier positif.
+- Les notices de cycle de vie utilisent une copie récursive des mappings,
+  listes, tuples, ensembles et bytearrays avant de publier des attributs
+  immuables. Ce mécanisme est plus strict que le traitement actuel de
+  `Event.metadata` relevé en 5.56.
+- Le catalogue construit des index privés en `MappingProxyType`, refuse
+  les collisions de capacité et de `handler_ref`, et scelle ses attributs
+  après construction. Il reste une vue de résolution statique, sans
+  instanciation ni cycle de vie parallèle.
+- L'alias `SchedulerHandlerType = type[SchedulerHandler[Any, Any]]`
+  et les `Any` de la clé/catalague sont une érosion de précision statique
+  au niveau du stockage hétérogène des handlers. À ce stade, ce n'est pas
+  une preuve de défaut runtime : chaque binding conserve le type concret
+  et le descripteur. Une amélioration générique devra être évaluée avec
+  Pyright strict sans rendre impossible le catalogue de commandes/résultats
+  hétérogènes.
+
+Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
+exécuté dans le cadre de cette inspection.
