@@ -2446,3 +2446,109 @@ courant constituent ici les références à examiner ; ne pas réduire le schém
 Aucun code ni test n'a été modifié. Aucun test n'a été exécuté par l'assistant ;
 les observations ci-dessus proviennent du rapport fourni et de l'inspection
 des fichiers de la branche.
+
+
+
+### A2 — règles de contrat EventBus et ProjectV2 encore attachées aux anciennes formes (2026-12-07)
+
+#### Bridge Cell Lens : abonnement global intentionnel, test encore limité à CELL_MESSAGE
+
+Le test
+`tests/rules/test_event_bus_cell_lens_live_bridge_0284_rule.py`
+exige littéralement `subscribe(EventType.CELL_MESSAGE)`. Le bridge courant
+`src/context/event_bus_cell_lens_live_bridge_0284.py` s'abonne avec
+`self._event_bus.subscribe(None)` et se désabonne avec le même filtre global.
+
+Ce n'est pas une omission accidentelle dans le code : le commentaire du bridge
+explique qu'il observe le flux EventBus complet afin de représenter également
+les événements opérationnels de dispatch, tandis que les publications
+`CellState` restent identifiées séparément et ne sont pas transformées en
+arêtes de transport. Le test de phase 0284 encode donc une restriction plus
+étroite que l'implémentation actuelle et que le besoin d'observer les échanges
+réels.
+
+**Qualification : contrat de test historique trop restrictif**, à confronter
+au contrat Cell Lens courant. Ne pas réduire l'abonnement à
+`CELL_MESSAGE` sans perdre les événements opérationnels qui doivent
+apparaître dans le journal de transport. La séparation entre publication de
+données cellulaires et transport opérationnel doit rester explicite.
+
+#### ProjectV2 : anciennes vues de board encore exigées par les tests
+
+Les tests de phase 0275-r8/r9 attendent notamment une vue
+`Actions serveur` et certaines formulations du README telles que
+`ProjectV2 query-only → diff local`. Le modèle actuel
+`templates/github/projects-repository/PROJECT_BOARD_TEMPLATE.md` décrit
+les vues `Résultats`, `Recherches`, `Historique`, `Groupes` et `Tous`,
+puis les vues organisées `Copilot`, `Connaissances serveur` et
+`Boîtes de thèmes`. La configuration active
+`projectv2_views.json` déclare en plus `Révisions spécialistes` et ne
+déclare aucune vue `Actions serveur`.
+
+La formulation query-only/diff local est toujours présente dans le modèle de
+board, mais elle n'est plus reprise mot pour mot dans le README du bundle.
+Le test cherche donc une ancienne formulation dans un autre document que
+celui qui porte maintenant le détail.
+
+**Qualification : plusieurs assertions sont des attentes de version
+antérieure ou des contrôles de formulation/emplacement.** Le nom de vue
+`Actions serveur` ne doit pas être réintroduit uniquement pour satisfaire
+un test si le modèle et la configuration courants ne la déclarent plus.
+Vérifier néanmoins que les invariants de lancement via Scheduler et
+d'absence de mutation implicite restent testés sur les artefacts actifs.
+
+#### Bundle README : détail de destination absent du README, présent dans le guide d'installation
+
+Le test
+`test_autodoc_projects_repository_boundary.py::test_projects_repository_bundle_remains_the_copy_source`
+attend `newicody/projects` et le terme `copié` dans le README du bundle.
+Le README courant identifie le répertoire comme source canonique et renvoie
+vers le guide d'installation ; le nom de dépôt cible et le rôle de copie
+figurent dans la table du guide `INSTALLATION.md`, pas dans le README.
+
+**Qualification : défaut documentaire local possible, sans défaut de
+frontière runtime établi.** À décider lors de la consolidation si le README
+doit répéter la destination ou simplement déléguer au guide. Ne pas conclure
+à une disparition de la destination : elle est documentée dans
+`INSTALLATION.md`.
+
+#### Copilot v2 : assertion textuelle plus stricte que la validation réelle
+
+Le script courant exige exactement dix clés dans
+`_FIRST_OPINION_RESPONSE_KEYS` et valide les tableaux non vides pour les
+champs nécessaires. La validation parcourt plusieurs champs via une boucle
+générique (`if not normalized[key]`) ; le test de règle exige la chaîne
+littérale `if not normalized["success_criteria"]`.
+
+L'échec sur cette chaîne ne démontre donc pas une absence de validation :
+la garde existe sous une forme factorisée et couvre les champs de la boucle.
+Le titre du test mentionne encore les « quatre champs », alors que son
+assertion énumère déjà les dix champs attendus dans le script.
+
+**Qualification : règle source-textuelle fragile et libellé de test périmé.**
+Vérifier le comportement et les clés du schéma, pas une forme syntaxique
+particulière de la boucle. Conserver les dix champs du contrat CLI courant.
+
+#### Guide d'installation Projects : marqueurs de phases et sécurité à arbitrer
+
+Les règles historiques qui relisent `INSTALLATION.md` vérifient des marqueurs
+de nombreuses révisions successives (0284-r9, 0286-r3/r4, 0287-r5/r5-r1,
+r5-r2-r2, r7-r6, r15, etc.). Le fichier courant est une notice opérationnelle
+compacte de 150 lignes ; elle couvre les deux installateurs, les jetons,
+l'absence de suppression des chemins retirés, les conflits, les secrets et
+les limites de validation, mais ne conserve pas tous les marqueurs de phase.
+
+Certaines règles vérifient aussi des exemples ou des paramètres précis
+(`--delete`, chemin de preview, digest de plan, variables Copilot). Ces
+éléments ne doivent pas être classés ensemble : une version historique
+n'est pas nécessairement une exigence opérationnelle, tandis qu'une
+protection d'installation ou une valeur par défaut peut rester importante.
+
+**Qualification : famille mixte, non clôturée.** Il faut extraire chaque
+assertion de sécurité et la comparer au workflow, aux scripts installateurs
+et au runbook actif. Garder les contrôles de sécurité effectivement utilisés ;
+archiver les simples marqueurs de version et les exemples retirés. Ne pas
+réintroduire un paramètre tel que `AUTODOC_COPILOT_ADVISORY_ENABLED` sans
+confirmer qu'il est encore lu par le workflow courant.
+
+Aucun code ni test n'a été modifié. Aucun test n'a été exécuté par l'assistant.
