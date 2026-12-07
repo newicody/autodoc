@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -119,13 +121,15 @@ def test_lifecycle_notice_recursively_freezes_nested_attributes() -> None:
     source["labels"].append("mutated")
     source["metadata"]["attempt"] = 2
 
-    nested = notice.attributes["nested"]
-    assert nested["labels"] == ("initial",)
-    assert nested["metadata"]["attempt"] == 1
+    nested = cast(Mapping[str, object], notice.attributes["nested"])
+    labels = cast(tuple[str, ...], nested["labels"])
+    metadata = cast(Mapping[str, object], nested["metadata"])
+    assert labels == ("initial",)
+    assert metadata["attempt"] == 1
     with pytest.raises(TypeError):
-        nested["metadata"]["attempt"] = 3
+        metadata["attempt"] = 3
     with pytest.raises(AttributeError):
-        nested["labels"].append("mutated")
+        labels.append("mutated")  # type: ignore[attr-defined]
 
 
 def test_metaclass_rejects_implicit_or_incomplete_handler_declarations() -> None:
