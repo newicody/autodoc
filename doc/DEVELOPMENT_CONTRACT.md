@@ -5440,3 +5440,81 @@ déclaratives ne deviennent pas artificiellement du transport.
 
 Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
 exécuté dans le cadre de cette inspection.
+
+
+
+## 5.50 Qdrant 0271–0283 et registre runtime 0257 — portée exacte du « Scheduler-managed »
+
+### Executor concret 0271 et factory 0283
+
+`QdrantClientProjectionExecutor` est une membrane SDK étroite sur le port
+Qdrant existant. La dépendance `qdrant-client` est chargée à la frontière,
+la configuration est sans secret, les références de SQL restent dans les
+payloads, et les effets exigent un `QdrantClientEffectGate` portant un
+`policy:` decision ID et les permissions explicites. Le constructeur de
+l'executor reçoit le client et le module models injectés ; l'executor ne
+démarre pas Qdrant, ne crée pas de collection et ne possède pas le Scheduler.
+Les opérations de données peuvent être bornées au gRPC strict, avec REST
+réservé à l'administration/readiness.
+
+La factory 0283 contrôle configuration, version du SDK, environnement/API
+key et readiness avant de construire le client ; le binding expose une
+fermeture explicite. Le contrôle readiness sans live probe ne crée pas de
+client ni de réseau ; le live probe ne lit que les métadonnées de collection.
+Ces barrières sont cohérentes. Elles ne doivent pas être interprétées comme
+un service Qdrant administré par MissiPy.
+
+### Binding projection/rappel 0283 : composition contrôlée, pas Scheduler.run
+
+Les bindings r4/r5 réutilisent respectivement les use cases 0262 et 0263 et
+la factory scoped 0283. En preview, aucun client n'est construit. En
+exécution, le binding est créé, injecté dans l'ancien use case, puis fermé.
+Le rappel conserve des hits de référence et réhydrate via le store SQL
+injecté. Les modules disent explicitement qu'ils ne modifient pas
+`Scheduler.run`, n'ajoutent pas EventBus/ControlProxy/SHM et ne créent pas
+un autre Scheduler.
+
+Le terme « Scheduler-managed » décrit ici le contrôle et le contrat de
+composition du use case, pas une preuve d'admission comme job dans la boucle
+Scheduler vivante. L'exécution du smoke 0283 reste un outil opérateur qui
+enchaîne E5, Qdrant et réhydratation SQL ; sa session SQL par défaut ouvre une
+base SQLite dédiée (`store_kind=sqlite`). Le scope sait représenter
+PostgreSQL, mais aucun adapter PostgreSQL branché à cette exécution n'est
+démontré par le smoke. Donc : **E5/OpenVINO réel + Qdrant réel + relecture
+SQL réelle en SQLite**, mais ni preuve PostgreSQL production ni preuve
+d'intégration Scheduler.run.
+
+Les bindings n'autorisent pas une création automatique de collection, ne
+suppriment pas automatiquement le point smoke persistant et exigent des
+autorisations explicites. Le point persistant et sa procédure de nettoyage
+doivent rester visibles pour l'opérateur.
+
+### Registre runtime 0257 : plan de sélection, pas moteur de cycle de vie
+
+`scheduler_owned_runtime_registry_0257.py` produit un plan de six
+inscriptions à partir des surfaces canoniques et d'une source map. Il ne
+construit ni n'instancie les composants. Les champs lifecycle
+(`validate`, `instantiate_by_scheduler`, `start_by_scheduler`,
+`health_by_scheduler`, `stop_by_scheduler`) sont des étapes déclarées,
+pas une preuve que le Scheduler les exécute actuellement.
+
+Le plan conserve `eventbus_observation_only=True`, formulation historique
+qui ne peut plus servir de définition du bus global : EventBus est le
+transport canonique des messages et états cellulaires. La description du
+rôle EventBus comme simple observation doit être corrigée dans le contrat
+actif ou explicitement cantonnée au rôle du sink passif. Ce registre ne
+doit pas devenir une seconde autorité d'exécution ou un manager ; Scheduler
+reste l'unique propriétaire du cycle de vie.
+
+### Conséquence pour la suite A2
+
+| Surface | Ce qui est démontré | Ce qui ne l'est pas |
+|---|---|---|
+| Qdrant executor 0271 | Membrane SDK, effet gated, SQL refs, client injecté | Service Qdrant géré, Scheduler.run |
+| Factory/binding 0283 | Readiness, client scoped, fermeture | Déploiement durable par lui-même |
+| Projection/rappel r4/r5 | Réutilisation des use cases 0262/0263 | Job admis par le Scheduler vivant |
+| Smoke 0283 | E5 + Qdrant + SQLite write/recall/rehydrate | PostgreSQL production |
+| Registre 0257 | Plan déclaratif de six surfaces | Instanciation/cycle de vie effectifs |
+
+Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
+exécuté dans le cadre de cette inspection.
