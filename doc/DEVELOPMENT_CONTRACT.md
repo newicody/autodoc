@@ -5281,3 +5281,89 @@ d'acceptation ultérieures**.
 
 Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
 exécuté dans le cadre de cette inspection.
+
+
+
+## 5.48 Échecs context/observability : séparation cellule, transport et rendu
+
+Les six échecs context/observability autour du Cell Lens et des cellules Love
+ne forment pas une seule régression. L'inspection des traces du rapport
+distingue les cas suivants.
+
+### Identité et cycle de vie des producteurs matériels
+
+`LinuxHardwareCollector.to_cell_states()` construit un identifiant de
+composant qualifié par hôte (`<COMPONENT_ID>:<host>`). Le test attend
+l'identifiant de classe non qualifié à l'identique. La qualification par hôte
+est cohérente avec l'identité de ressources matérielles multi-hôtes ; le test
+doit vérifier le préfixe et l'association à `host_ref`, pas supprimer cette
+distinction sans décision.
+
+Le test de cycle de vie des producteurs appelle Scheduler avec
+`operational_interval`, paramètre absent de la signature actuelle : échec
+immédiat de construction. Au-delà de cette incompatibilité de fixture, les
+deux producteurs exposent bien `start(event_bus, interval_seconds)` et
+`stop()`, mais Scheduler ne les démarre/arrête pas. Son contrat courant
+indique explicitement qu'aucun producteur périodique n'est lancé au démarrage.
+Le test exprime donc une décision d'architecture encore non validée, pas un
+simple correctif de signature.
+
+Un défaut de couche est confirmé indépendamment : `kernel.scheduler`
+importe directement `observability.telemetry.KernelTelemetry` et en crée
+l'instance par défaut, alors que le port `TelemetryRecorder` et
+`NullTelemetry` existent déjà. KernelTelemetry est aussi un producteur
+cellulaire, ce qui lie artificiellement l'implémentation observabilité au
+noyau. Il faut traiter cette dépendance avec la décision de propriété du
+cycle de vie des producteurs, sans ajouter un gestionnaire parallèle.
+
+### Cell Lens : observation des cellules et journal de transport
+
+Le bridge 0284 s'abonne à l'ensemble de l'EventBus. Il écrit un
+`CellTransportEvent` pour les événements opérationnels, mais exclut
+volontairement les publications dont le payload est un `CellState` :
+une cellule d'état décrit un composant, elle ne matérialise pas à elle seule
+une arête de transport. Les tests 0289/composition attendent pourtant un
+`cell-transport.jsonl` rempli uniquement à partir d'émissions d'états
+cellulaires ; dans ce scénario aucun événement non-cellulaire n'est publié,
+donc le fichier peut ne pas être créé. Cette attente contredit la séparation
+entre population de cellules et flux de messages. Les véritables échanges
+CELL_MESSAGE adressés doivent alimenter le journal de transport ; les
+publications d'état restent dans `cells.jsonl`.
+
+La composition installée expose actuellement deux objets distincts dans
+`passive_observers` : le bridge EventBus→journaux et l'observateur Linux
+qui collecte les snapshots matériel/processus. Le test exige encore une
+longueur égale à un. C'est une assertion de cardinalité devenue obsolète
+après séparation des responsabilités ; elle ne prouve pas à elle seule une
+double collecte. Il faut néanmoins vérifier le démarrage/arrêt coordonné et
+éviter que le collecteur matériel soit interrogé simultanément par deux
+boucles périodiques.
+
+### Métadonnées de groupes et CellState des composants
+
+Trois tests attendent `activity.cell_lens.zone_id` dans les CellState des
+handlers, de l'adaptateur E5 et de la projection Qdrant. Les sources publient
+un `component_name` descriptif, tandis que
+`visualization.cell_lens_layout._semantic_group()` calcule le groupe à la
+projection à partir de `activity_type`, `source_class` et de l'identité
+du composant. Le `zone_id` rendu est donc un résultat de classement de vue,
+pas nécessairement une donnée d'autorité que chaque producteur doit dupliquer.
+Les attentes exactes des tests doivent être alignées sur le contrat de
+projection actuel : conserver un graphe unique et les trois groupes dérivés
+(Scheduler, applications, matériel), sans réintroduire des zones codées
+localement dans chaque producteur. Vérifier toutefois que les familles
+inférence et projection restent classables de façon déterministe.
+
+### Portée des constats
+
+| Échec | Diagnostic statique/trace | Classement |
+|---|---|---|
+| Hardware component ID | Identité qualifiée par hôte vs attente non qualifiée | Test trop strict à réviser |
+| Scheduler producteurs | Paramètre obsolète ; start/stop non possédés par Scheduler | Décision de cycle de vie + test désynchronisé |
+| Scheduler import KernelTelemetry | Dépendance directe observability dans le noyau | Défaut de frontière confirmé |
+| Cell Lens 0289 transport journal | CellState exclu du journal de transport par conception | Attente de test contradictoire |
+| Composition passive_observers | Bridge + observateur Linux, deux responsabilités | Assertion de cardinalité obsolète ; cycle à vérifier |
+| Handler/E5/Qdrant zone_id | Groupe calculé par la vue, absent du payload source | Contrat test/producteur à réaligner |
+
+Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
+exécuté dans le cadre de cette inspection.
