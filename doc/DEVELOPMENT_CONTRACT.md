@@ -4333,3 +4333,73 @@ concurrentes. La décision doit aussi résoudre la frontière de couche :
 
 Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
 exécuté dans le cadre de cette inspection.
+
+
+
+## 5.32 Règles documentaires 0136, VisPy 9.1, 0234 et 0282-r4-r2
+
+### Vector indexing / Qdrant 0136
+
+Le test 0136 relit le contrat d'intégration vectorielle, sa règle de code et
+son manifeste à leurs anciens emplacements actifs :
+`doc/architecture/`, `doc/code-rules/` et `doc/manifests/`. Les trois
+artefacts existent sous `doc/history/architecture/`,
+`doc/history/code-rules/` et `doc/history/manifests/`. Le contenu retrouvé
+confirme le chemin de projection Qdrant existant, la réutilisation de
+`VectorCollectionRegistry` et `VectorProjectionJob`, l'absence de Qdrant
+dans Scheduler et la conservation de SQL comme autorité durable.
+
+Le manifeste historique est explicitement « tests and docs only ». Aucun
+nouvel adaptateur parallèle ni changement runtime n'est requis par cette
+phase. Le défaut observé est le chemin de lecture du test de règle, pas une
+absence de l'architecture ou de l'intégration documentée.
+
+### VisPy Cell Lens 9.1
+
+Le test de règle lit le guide à `doc/visualization/` et le manifeste à
+`doc/manifests/`. Les deux artefacts sont archivés sous
+`doc/history/visualization/` et `doc/history/manifests/`. Le guide retrouvé
+maintient explicitement le viewer comme outil desktop read-only,
+observation-only, limité au journal JSONL, avec VisPy importé uniquement par
+le script outil. Le manifeste déclare VisPy optionnel et aucun changement de
+runtime requis.
+
+La règle de frontière outil/core reste valide ; ses chemins de preuve sont
+obsolètes. Ne pas déplacer à nouveau les documents vers les chemins actifs
+pour satisfaire ces assertions.
+
+### Smoke superviseur 0234
+
+Le script `tools/run_all_surfaces_passive_supervisor_smoke_0234.py` reste
+actif. Le test vérifie qu'il ne crée pas de bus ni n'exécute d'effet métier,
+puis lit le contrat 0234 sous `doc/architecture/`. Ce contrat existe dans
+`doc/history/architecture/` et décrit le chemin
+EventBus → PassiveSupervisorSink → CellularState, avec snapshot et audit
+facultatifs. Le smoke reste un test de normalisation/sink/snapshot ; il ne
+prouve pas une souscription réelle à un EventBus et ne doit pas être réécrit
+pour créer un bus concurrent.
+
+### Compatibilité 0282-r4-r2
+
+Le test attend le graphe 0174 sous `doc/docs/architecture/runtime/`. Le DOT
+est présent sous `doc/history/docs/architecture/runtime/` et contient bien
+les deux libellés demandés, « Observation / visualization » et
+« Observation only », sur un même nœud. Le rapport 0282-r4-r2 reste à la
+racine et affirme une modification de libellé uniquement, sans changement
+du runtime, de la topologie, du Scheduler ou ajout d'adaptateur.
+
+La défaillance est donc la résolution du chemin du graphe archivé. Le contenu
+du DOT retrouvé satisfait les deux tokens ; aucune réintroduction du graphe
+dans `doc/docs/` n'est justifiée.
+
+### Classement A2
+
+| Famille | Diagnostic | Nature |
+|---|---|---|
+| Qdrant indexing 0136 | Contrat, règle et manifeste présents sous `doc/history/` | Dérive de chemins |
+| VisPy 9.1 | Guide observation-only et manifeste optionnel archivés | Dérive de chemins |
+| Smoke 0234 | Contrat archivé ; script smoke actif, downstream-only | Dérive de chemin, portée smoke à ne pas surinterpréter |
+| 0282-r4-r2 | DOT archivé et tokens présents ; rapport actif | Dérive de chemin |
+
+Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
+exécuté dans le cadre de cette inspection.
