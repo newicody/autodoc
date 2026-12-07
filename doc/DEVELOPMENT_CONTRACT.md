@@ -4242,3 +4242,94 @@ globale. La liaison de coordination reste le Scheduler canonique.
 
 Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
 exécuté dans le cadre de cette inspection.
+
+
+
+## 5.31 Publications cellulaires Love, composition Cell Lens et contrats 0289
+
+### Métadonnées de regroupement manquantes — défauts confirmés
+
+Les tests de publication sur EventBus atteignent bien leurs événements et
+reçoivent des objets `CellState`, mais échouent ensuite sur l'absence de
+`activity.cell_lens.zone_id` dans trois producteurs distincts :
+
+- `BufferedPersistentHandlerInformationSink` publie le nom du handler mais
+  omet la zone `scheduler-handlers` attendue par le contrat ;
+- `LoveOpenVinoE5AsyncQueryEmbedder` publie le nom du composant E5 mais omet
+  la zone `inference` ;
+- `LoveQdrantLiveAnalysisProjection` publie le nom de la projection mais omet
+  la zone `vector-projection`.
+
+Ces échecs ne sont ni des pertes EventBus, ni des erreurs d'exécution E5 ou
+Qdrant : les assertions précédentes confirment la réception des deux états
+`running` et `completed`, leur type `CellState` et leur source. C'est une
+incomplétude du contrat de classification Cell Lens. La correction devra
+compléter les métadonnées des trois producteurs sans introduire un registre
+de zones parallèle ; les identifiants doivent rester alignés sur les groupes
+déjà définis par la topologie Cell Lens.
+
+### Composition Love installée — deux consommateurs, pas un
+
+La composition installée construit explicitement deux observateurs passifs
+sur le même EventBus canonique : `EventBusCellLensLiveBridge` pour les
+journaux de cellules et de transport, et `CellLensLinuxRuntimeObserver`
+pour publier les états hôte/processus à l'initialisation et après une activité
+cellulaire pertinente. Le test qui impose exactement un observateur est
+obsolète : il contredit cette séparation des responsabilités et doit vérifier
+les deux rôles plutôt qu'un cardinal fixe égal à un.
+
+Le second test de composition s'arrête actuellement sur cette assertion de
+cardinalité avant de vérifier le flux réel. Il ne prouve donc pas, dans le
+rapport d'échec, une panne du bridge. Le test de cycle de vie 0289 confirme
+par ailleurs que les deux consommateurs utilisent l'EventBus du Scheduler.
+
+### Journal de transport — ne pas confondre publication d'état et trafic
+
+Le bridge s'abonne à l'ensemble du flux EventBus. Il écrit dans le journal de
+transport les événements opérationnels et messages qui constituent des
+échanges, mais exclut volontairement les publications dont le payload est un
+`CellState` : celles-ci alimentent le journal des cellules, pas une arête de
+transport supplémentaire. Le test 0289 qui attend au moins cinq lignes de
+transport après un snapshot matériel/processus et une publication d'état E5
+confond ces deux catégories. Ce seuil est incompatible avec la séparation
+actuelle et ne doit pas conduire à journaliser artificiellement chaque
+publication de cellule comme un tunnel. Les tests request/reply, eux, vérifient
+les deux extrémités, la corrélation et le type d'événement sur le journal de
+transport ; ils expriment le bon contrat de tunnel.
+
+### Producteur matériel — identité par hôte et ownership périodique
+
+`LinuxHardwareCollector.to_cell_states()` construit un composant
+`component:linux-hardware-collector:<host>`, et non l'identifiant générique
+`LinuxHardwareCollector.COMPONENT_ID` seul. Le test qui exige l'égalité avec
+l'identifiant de classe ignore la spécialisation par hôte déjà utilisée pour
+distinguer les sources. Ce n'est pas, à ce stade, une preuve de défaut
+d'identité ; la règle doit être formulée autour de l'identité hôte-scopée
+attendue.
+
+Deux autres assertions historiques attendent que `Scheduler` accepte
+`operational_interval` et démarre/arrête directement les producteurs
+périodiques. La signature actuelle ne possède pas ce paramètre et le
+Scheduler documente explicitement l'absence de démarrage périodique à
+l'initialisation. Cela rejoint la décision d'architecture déjà ouverte :
+propriété des producteurs périodiques par Scheduler, usage de l'observateur
+runtime événementiel, ou coexistence strictement exclusive. Ne pas satisfaire
+ces tests en ajoutant simplement des arguments ou en lançant deux collectes
+concurrentes. La décision doit aussi résoudre la frontière de couche :
+`Scheduler` importe actuellement `KernelTelemetry` directement depuis
+`observability.telemetry`, alors que le contrat `TelemetryRecorder` et
+`NullTelemetry` existent déjà.
+
+### Classement A2
+
+| Famille | Diagnostic | Nature |
+|---|---|---|
+| Handler / E5 / Qdrant | `cell_lens.zone_id` absent malgré publications reçues | Défaut de métadonnées confirmé |
+| Composition installée | Test exigeant un observateur unique, alors que bridge et observateur hôte/processus ont deux rôles distincts | Test obsolète |
+| Transport 0289 | Seuil de lignes compte implicitement les publications `CellState` comme trafic | Contrat de test incompatible avec la séparation cellule/transport |
+| Identité matériel | ID composant suffixé par hôte, test exigeant l'ID générique | Assertion trop étroite, pas de défaut établi |
+| Producteurs périodiques | Tests attendent une API Scheduler absente et un ownership non décidé | Décision d'architecture requise |
+| Scheduler / KernelTelemetry | Import direct d'implémentation observabilité malgré le port `TelemetryRecorder` | Défaut de frontière de couche confirmé, lié au cycle de vie |
+
+Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
+exécuté dans le cadre de cette inspection.
