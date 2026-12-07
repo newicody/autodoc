@@ -1869,3 +1869,13 @@ Aucun code ni test n'a été modifié dans cette étape. Aucun test, Ruff ou Pyr
 2. Corriger toute incompatibilité de typing/lint révélée par CI.
 3. Exécuter les suites ciblées contracts/kernel/context/visualization.
 4. Si elles sont vertes, mettre à jour les règles de développement courantes et clore A2. Ne pas élargir le correctif à `CellSnapshot` sans décision distincte.
+
+
+
+### Relecture finale de la première vague
+
+Après la première publication des corrections, les tests de projection ont été complétés avec des assertions explicitement typées sur les structures JSON imbriquées. Les helpers de gel utilisent maintenant uniquement les primitives immuables `MappingProxyType` et `tuple`, sans sous-classes personnalisées de `dict` ou `list`. Cela conserve des types de données simples et un export JSON récursif explicite.
+
+Dernier commit de cette vague : `9b2fd9996406e43cdbc87adbd218e109fa7de34f`.
+
+Le dépôt ne signale aucun statut CI ni workflow push pour ce commit. Cela ne vaut pas validation d'exécution : les suites doivent encore être lancées dans le worktree local avant de considérer les corrections comme validées.
