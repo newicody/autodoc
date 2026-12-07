@@ -2438,3 +2438,17 @@ aucun code applicatif ou test n'a été modifié.
 Cette tranche est une inspection statique des sources et tests versionnés ;
 elle ne constitue pas une exécution pytest ni une validation du comportement
 sur la machine locale.
+
+
+#### Confirmation du contrat de projection Cell Lens — complément A2
+
+Une seconde lecture ciblée confirme que l'absence de `zone_id` ne se limite pas à `CellState` :
+
+- `src/context/cell_snapshot.py` ne définit aucun champ `zone_id`. Le snapshot expose notamment les identifiants de cellule, tâche et composant, l'état de cycle de vie, les mesures et les métadonnées descriptives.
+- `src/context/cell_observation_event.py` ne transporte pas non plus de zone et construit un `CellSnapshot` sans cette information.
+- `src/context/event_bus_cell_lens_live_bridge_0284.py` distingue les publications `CELL_MESSAGE` portant un `CellState` du trafic EventBus. Il conserve les cellules dans le journal de snapshots et les événements de transport dans le journal de transport ; il ne fabrique pas de `zone_id` pour compléter les cellules.
+- `tests/context/test_event_bus_cell_lens_live_bridge_0284.py` vérifie la conservation d'un état riche (activité, charge, capacités, besoins, interactions, fraîcheur et provenance), sans exiger de zone.
+
+**Conclusion renforcée :** `zone_id` n'appartient ni au contrat de publication `CellState`, ni au contrat d'observation `CellObservationEvent`, ni au snapshot `CellSnapshot`. Les valeurs comme `activity.cell_lens.zone_id` sont des métadonnées de présentation propres à certains producteurs. Une exigence de zone ne peut être imposée qu'à une projection locale explicitement définie ; elle ne doit pas être rétroprojetée sur tous les producteurs cellulaires. Le défaut exact du test handler reste à localiser dans son producteur/projection dédiée avant de qualifier ce test comme obsolète ou le producteur comme incomplet.
+
+Inspection statique uniquement : aucun test exécuté, aucun code ou test modifié.
