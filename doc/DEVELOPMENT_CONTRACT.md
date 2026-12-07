@@ -2261,3 +2261,43 @@ l'information sans rendre le catalogue inutilisable. Ce point est **à
 qualifier**, pas encore déclaré défaut : l'effacement peut être intentionnel
 pour stocker plusieurs couples de types dans un même catalogue.
 
+
+
+### A2 — certification effective du descripteur de handler (2026-12-07)
+
+La relecture croisée de `SchedulerHandlerMeta` et
+`SchedulerHandlerBinding` met au jour une seconde voie de contournement du
+contrat de catalogue.
+
+La métaclasse attache un objet `__handler_descriptor__` après validation et
+scelle cet attribut ainsi que les champs déclaratifs. Cependant, elle ne
+scelle pas la méthode de classe `descriptor()`. Une classe concrète peut donc
+redéfinir cette méthode et retourner un autre `HandlerDescriptor`. Or
+`SchedulerHandlerBinding.from_handler_type()` et `__post_init__()` lisent
+`handler_type.descriptor()`, puis prennent l'identité de cette valeur comme
+preuve qu'elle est celle certifiée. La redéfinition fournit précisément sa
+propre valeur de référence et contourne ainsi la certification attachée par la
+métaclasse.
+
+**Qualification : défaut de frontière de confiance confirmé par inspection
+statique.** La source de vérité doit être le descripteur attaché et scellé par
+la métaclasse, et non une méthode de classe surchargeable. Il faut tester un
+handler concret qui redéfinit `descriptor()` pour retourner un descripteur
+divergent, puis décider si cette méthode doit être scellée ou si la lecture du
+descripteur certifié doit être faite par un accès non surchargeable. Aucun
+correctif ni test n'a été appliqué/exécuté pendant l'audit.
+
+#### Invariants de binding à verrouiller ensemble
+
+Deux défauts distincts touchent désormais le même point d'entrée public :
+
+1. `SchedulerHandlerBinding.__post_init__()` ne rejette pas lui-même un type
+   abstrait ; la garde `isabstract()` n'existe que dans la fabrique
+   `from_handler_type()`.
+2. La vérification d'identité du descripteur appelle une méthode surchargeable,
+   au lieu de comparer au descripteur effectivement certifié par la métaclasse.
+
+La correction devra renforcer l'invariant du binding direct et la provenance
+du descripteur en une seule frontière cohérente, sans rendre le catalogue
+responsable de l'instanciation ou du cycle de vie des handlers.
+
