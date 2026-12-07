@@ -4022,3 +4022,72 @@ la configuration de déploiement actuelle.
 
 Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
 exécuté dans le cadre de cette inspection.
+
+
+## 5.28 Agrégation multi-laboratoires 0287-r1 à r7 — contrat d'évidence et état réel de persistance
+
+### Agrégation et provenance — composition de contrats existants
+
+Les modules r2–r6 sont présents sous leurs noms versionnés :
+- r2 agrège des références d'évidence liées à des claims et digests ;
+- r3 rattache ces références aux visites de laboratoire et aux transferts
+  spécialistes existants ;
+- r4 déduplique par digest sans supprimer les variantes de claims ni les
+  alias de provenance ;
+- r5 détecte des contradictions bornées et les laisse non résolues ;
+- r6 produit une décision approve/reject/defer avec autorité explicite de
+  l'opérateur et des dispositions par contradiction.
+
+Les phases déclarent explicitement qu'elles ne sélectionnent pas les
+laboratoires/spécialistes, ne s'autorisent pas elles-mêmes, ne publient pas
+d'événements, ne mutent pas GitHub et ne créent pas Scheduler/EventBus/
+LaboratoryManager/QdrantClient. Scheduler reste l'unique autorité de sélection
+et d'orchestration ; SQL reste l'autorité durable.
+
+Le module r1 est un audit de réutilisation source-only : il lit les textes
+fournis et importe/exécute aucun module audité. Les tests de règles r1–r7
+appellent le calcul de progression de l'audit sur les sources du dépôt ; ce
+contrat de progression n'est pas lui-même un runtime de laboratoire.
+
+### r7 « durable history » — port défini, persistance réelle non implémentée
+
+Le nom de phase r7 pourrait laisser penser que l'historique est déjà persisté.
+La docstring du module est explicite : l'adaptateur inclus est déterministe,
+en mémoire et réservé aux tests ; la persistance réelle doit être fournie
+derrière `MultiLaboratoryEvidenceHistoryPort`.
+
+Le code définit bien les entrées adressées par `sql_ref`, la chaîne de digest,
+l'append optimiste et l'exigence d'une décision r6 approuvée. Il ne contient
+pas d'adaptateur SQL/PostgreSQL effectuant l'écriture durable. R7 ferme donc le
+contrat et son algorithme, pas encore l'intégration durable au store SQL
+canonique.
+
+C'est une limite de réalisation à ne pas masquer : ne pas considérer les
+décisions d'agrégation comme persistées simplement parce qu'elles possèdent un
+`sql_ref` et un `history_ref`. R8 peut définir la sélection Scheduler sur
+une tête d'historique, mais ne doit pas consommer une histoire durable fictive.
+Il faudra un raccord au store SQL existant, sous propriété du Scheduler, avant
+d'activer cette sélection.
+
+### Documentation et installation
+
+Les règles r2–r7 exigent architecture, DOT, changelog, manifeste et rapport
+sous leurs chemins historiques `doc/architecture/`, `doc/manifests/` ou à
+la racine. Les documents et manifests examinés sont désormais sous
+`doc/history/`. `templates/github/projects-repository/INSTALLATION.md`
+reste actif et les tests le relisent pour vérifier les garde-fous
+opérationnels ; il ne s'agit pas d'un artefact à réintroduire dans
+`doc/history/`.
+
+### Classement A2
+
+| Famille | Diagnostic | Nature |
+|---|---|---|
+| r1 audit | Inventaire source-only et progression cumulative | Contrat cohérent |
+| r2–r5 | Agrégation, provenance, déduplication et contradictions non résolues | Contrats cohérents |
+| r6 weighting | Décision explicite opérateur ; aucun auto-arbitrage laboratoire/spécialiste | Contrat cohérent |
+| r7 history | Port, chaîne de digest et adaptateur mémoire test-only ; pas d'écriture SQL réelle | Intégration durable manquante confirmée |
+| r1–r7 rules | Livrables de phase déplacés sous `doc/history/` | Dérive documentaire |
+
+Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
+exécuté dans le cadre de cette inspection.
