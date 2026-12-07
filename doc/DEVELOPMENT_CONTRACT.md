@@ -4769,3 +4769,76 @@ explicite.
 
 Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
 exécuté dans le cadre de cette inspection.
+
+
+
+## 5.38 Projection SQL/Qdrant et prototype de recall 0210–0218
+
+### Règles documentaires 0210–0218
+
+Les règles Bloc F/G/H relisent les contrats, règles et manifestes de phase
+sous les anciens chemins `doc/architecture/`, `doc/code-rules/` et
+`doc/manifests/`. Les documents d'architecture 0210–0218 consultés sont
+présents sous `doc/history/architecture/`. Les outils de readiness, plan,
+audit et acceptation restent présents sous `tools/`.
+
+Les phases 0210–0212 auditent, planifient et acceptent le contrat SQL/Qdrant
+sans écrire les backends. Les phases 0213–0215 auditent, planifient et
+acceptent le contrat de recall/rehydratation sans exécuter de recall Qdrant
+réel ni lire SQL. Elles produisent des preuves de préparation et des artefacts
+contrôlés, pas un chemin opérationnel live.
+
+### Limites précises du prototype 0218
+
+0218 est bien une exécution réelle sur des services locaux, mais le code
+inspecté ne correspond pas au chemin canonique E5/PostgreSQL du projet :
+
+- l'autorité SQL de ce prototype est un fichier SQLite local, créé par
+  `sqlite3.connect` avec une table `prototype_records`, pas le store
+  PostgreSQL partagé ;
+- le vecteur est produit par `_deterministic_vector(sql_ref, dimension)`,
+  dérivé d'un hash SHA-256, avec dimension par défaut égale à 4 ; ce n'est pas
+  un embedding E5, ni une inférence OpenVINO ;
+- Qdrant est appelé directement par HTTP local via `urllib.request`, avec
+  création/recréation de collection, upsert et query ; le code ne passe pas
+  par le Qdrant client executor / effect gate courant ;
+- le résultat fournit `payload.sql_ref`, puis le prototype relit la ligne
+  SQLite et écrit un artefact de réponse ;
+- le script indique explicitement qu'il n'importe pas les handlers runtime,
+  n'instancie pas EventBus et n'exécute ni ne modifie `Scheduler.run()`.
+
+Le test de succès 0218 prouve donc une boucle locale déterministe
+SQLite → Qdrant → `sql_ref` → SQLite, sous les limites du prototype. Il ne
+prouve ni la recherche sémantique E5 384-D, ni la persistance PostgreSQL
+autoritaire, ni l'intégration au Scheduler vivant. La dimension configurable
+ne change pas cette conclusion : le générateur reste déterministe et dérivé
+du hash.
+
+### Mise en perspective avec les composants ultérieurs
+
+Les travaux plus récents fournissent des contrats distincts pour PostgreSQL,
+E5/OpenVINO 384-D, projection Qdrant contrôlée et recherche hybride avec
+réhydratation SQL. Ils doivent être évalués comme le chemin courant et ne
+doivent pas être remplacés par la boucle SQLite/4-D de démonstration. La
+présence du prototype 0218 ne permet pas de déclarer la chaîne live courante
+terminée ; inversement, son périmètre volontairement local ne constitue pas
+un défaut si on le garde comme preuve de concept historique.
+
+Le pipeline actuel doit être validé par ses propres ports/adaptateurs et par
+une composition contrôlée utilisant l'autorité PostgreSQL, le même espace
+vectoriel E5 pour query/passage, Qdrant sous effect gate, et le Scheduler
+existant. Les lacunes déjà relevées sur l'adaptateur Qdrant hybride concret
+et le raccord du pipeline R16 restent ouvertes.
+
+### Classement A2
+
+| Famille | Diagnostic | Nature |
+|---|---|---|
+| 0210–0212 | Readiness/plan/acceptation sans IO SQL/Qdrant | Preuve de contrat |
+| 0213–0215 | Audit/plan/acceptation sans recall live | Preuve de préparation |
+| 0216–0217 | Readiness et plan d'un prototype local | Préparation de prototype |
+| 0218 | SQLite + vecteur hash 4-D + Qdrant HTTP localhost, sans Scheduler.run | Prototype réel mais non canonique |
+| Chemin courant | PostgreSQL + E5 384-D + Qdrant contrôlé + réhydratation SQL + Scheduler | Intégration de production à démontrer par composition |
+
+Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
+exécuté dans le cadre de cette inspection.
