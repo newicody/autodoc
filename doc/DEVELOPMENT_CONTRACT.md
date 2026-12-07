@@ -1893,3 +1893,25 @@ Le contrôle du dépôt confirme également qu'aucun workflow GitHub Actions n'e
 La relecture statique des consommateurs CellState identifiés confirme que les chemins de publication/journalisation passent par `to_json_dict()` ou `CellState.from_payload()`, et que la projection Cell Lens convertit les mappings/tuples imbriqués en structures JSON détachées. Le consommateur Linux consulte les interfaces `Mapping` et les valeurs scalaires ; il ne dépend pas d'une liste mutable imbriquée.
 
 **Statut :** les incohérences de chemins documentaires et la formulation obsolète du test ont été corrigées. La validation d'exécution reste à faire dans le worktree Gentoo/local avant clôture A2.
+
+
+### A2 — correction complémentaire du contrat de métaclasse (2026-12-07)
+
+La relecture du chemin de création des handlers a révélé un contournement :
+une sous-classe concrète pouvait déclarer `ABSTRACT_HANDLER = True`, redéfinir
+`execute()` et hériter du `__handler_descriptor__` de son parent sans déclarer
+son propre contrat. Elle pouvait ainsi présenter un comportement spécialisé
+sous le descripteur certifié d'une autre classe.
+
+La métaclasse ne traite désormais ce marqueur comme une exemption que si
+`ABCMeta` considère effectivement la classe comme abstraite
+(`inspect.isabstract`). Une classe concrète doit toujours déclarer localement
+l'ensemble des attributs contractuels, même si elle tente de se marquer abstraite.
+Un test de règle reproduit précisément le contournement et attend le rejet de
+la définition.
+
+Cette correction ne change ni l'autorité du Scheduler, ni le catalogue, ni le
+cycle de vie d'exécution. Le test a été ajouté mais n'a pas été exécuté dans
+cet environnement ; la validation pytest/Ruff/Pyright reste à effectuer dans
+le worktree local.
+
