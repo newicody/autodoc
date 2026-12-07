@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from kernel.scheduler_handler_catalog import SchedulerHandlerCatalog
+from kernel.scheduler_handler_catalog import HandlerCapabilityKey, SchedulerHandlerCatalog
 from kernel.scheduler_handler_contract import (
     HandlerExecutionPolicy,
     HandlerIdempotencyKind,
@@ -94,6 +94,15 @@ def test_catalog_internal_indexes_cannot_be_reassigned_or_deleted() -> None:
             setattr(catalog, name, {})
         with pytest.raises(AttributeError, match="immutable"):
             delattr(catalog, name)
+
+
+def test_capability_key_rejects_boolean_contract_version() -> None:
+    with pytest.raises(TypeError, match="entier strictement positif"):
+        HandlerCapabilityKey(
+            command_type=CommandA,
+            capability_ref="capability:test.a",
+            contract_version=True,  # type: ignore[arg-type]
+        )
 
 
 def test_catalog_rejects_duplicate_capability_key() -> None:
