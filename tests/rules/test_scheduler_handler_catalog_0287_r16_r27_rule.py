@@ -87,6 +87,15 @@ def test_catalog_is_explicit_immutable_and_resolves_exact_version(capsys) -> Non
     assert capsys.readouterr().out == ""
 
 
+def test_catalog_internal_indexes_cannot_be_reassigned_or_deleted() -> None:
+    catalog = SchedulerHandlerCatalog((HandlerA1,))
+    for name in ("_by_key", "_by_handler_ref", "_sealed"):
+        with pytest.raises(AttributeError, match="immutable"):
+            setattr(catalog, name, {})
+        with pytest.raises(AttributeError, match="immutable"):
+            delattr(catalog, name)
+
+
 def test_catalog_rejects_duplicate_capability_key() -> None:
     class DuplicateKey(SchedulerHandler[CommandA, ResultA]):
         HANDLER_REF = "handler:test-a-duplicate"
