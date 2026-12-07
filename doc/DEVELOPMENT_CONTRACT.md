@@ -2027,3 +2027,18 @@ possède son propre descripteur certifié et vérifie son rejet explicite. Cette
 règle reste localisée à la frontière du catalogue ; elle ne modifie ni le cycle
 de vie des handlers ni l'autorité du Scheduler. Le test ajouté n'a pas été
 exécuté dans cet environnement.
+
+
+### A2 — validation de la résolution par référence handler (2026-12-07)
+
+La méthode by_handler_ref() acceptait directement toute valeur comme clé de
+mapping. Une entrée mal typée ou une référence vide pouvait donc produire une
+TypeError indirecte ou un résultat de recherche incohérent, alors que les
+références sont déjà strictement typées à la déclaration et dans les bindings.
+
+La validation du format handler:... est maintenant partagée entre le binding
+et le point d'entrée de résolution. Une référence mal formée ou non textuelle
+est rejetée avant l'accès à l'index. Un test couvre le suffixe vide, le suffixe
+blanc et une valeur non textuelle. Cette validation ne change pas la résolution
+exacte par identité de classe, capacité et version. Le test ajouté n'a pas été
+exécuté dans cet environnement.
