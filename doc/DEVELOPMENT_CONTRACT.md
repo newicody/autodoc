@@ -3934,3 +3934,91 @@ SourceCandidate 0272 ou de la recherche hybride 0287.
 
 Aucun défaut fonctionnel n'a été confirmé dans ces surfaces pendant cette
 inspection. Aucun code ni test n'a été modifié ou exécuté.
+
+
+## 5.27 Readiness production server 0240–0268 — configuration déclarative, pas runtime installé
+
+### Les phases 0240–0252 sont des validateurs/readiness sans effets
+
+Les modules actifs décrivent des contrats de configuration et readiness :
+- 0240 décrit les prérequis INI ;
+- 0241 valide le fichier avec `configparser` stdlib ;
+- 0242 construit une table déclarative de composants sans importer/appeler les
+  factories ni instancier le Scheduler/EventBus ;
+- 0244 décrit la surface OpenRC sans installer/démarrer de service ;
+- 0245 produit du SQL DDL de revue sans connexion ni exécution ;
+- 0246 inspecte la configuration E5 sans charger le modèle ni inférer ;
+- 0247–0248 valident la readiness Qdrant et le chemin de projection ;
+- 0249 valide l'allowlist d'attributs EventBus sans publier ni déclencher ;
+- 0252 projette la forme d'un futur handler sans dispatch ni exécution SQL,
+  OpenVINO ou Qdrant.
+
+Ces modules sont des contrats d'opérateur/configuration, pas des composants
+runtime à enregistrer dans Scheduler. Le registre 0242 ne charge aucune factory
+et n'instancie aucun service ; il reste cependant une deuxième description
+déclarative des composants dans l'INI, à comparer avec les specs runtime
+existantes avant toute utilisation pour le bootstrap réel. Il ne doit pas
+devenir un registre d'exécution concurrent.
+
+### Attributs EventBus 0249 — readiness, pas enrichissement du contrat Event
+
+0249 décrit des attributs requis/optionnels et une politique de redaction, avec
+des références comme `intent_id`, `result_id`, `sql_ref`, `qdrant_ref`,
+`payload_hash` et `priority`. Il vérifie que les gros payloads restent hors
+du bus. Il ne modifie pas `contracts.event.Event`, n'ajoute pas les attributs
+au runtime et ne publie aucun événement.
+
+Il faut donc le considérer comme un schéma cible/configuration à réconcilier
+avec le contrat Event actuel (source, destination, priorité, horodatage,
+corrélation, metadata, payload) et les attributs avancés validés dans A2.
+Ne pas conclure que les champs listés sont déjà présents dans les événements
+runtime au seul motif que la readiness les décrit.
+
+### OpenRC 0244 / 0268 — exemple historique et commande par défaut à corriger
+
+Les deux phases sont explicitement des surfaces de préparation :
+aucun appel à `rc-service`/`rc-update`, aucune installation, aucun démarrage
+et aucune création de Scheduler. Cela respecte la frontière où OpenRC démarre
+le processus principal et où Scheduler conserve l'orchestration interne.
+
+Deux écarts de configuration sont toutefois à résoudre avant d'utiliser ces
+artefacts comme base de service réel :
+
+1. L'exemple OpenRC 0244 définit `command_user="autodoc:autodoc"`, alors que
+   le besoin de déploiement retenu dans le projet est d'exécuter le service
+   principal sous l'utilisateur `eric`. Cet exemple est historique et ne doit
+   pas être copié tel quel.
+2. Le rendu readiness 0268 utilise par défaut
+   `tools/compose_scheduler_managed_closed_result_frame_0264.py --format summary`.
+   C'est une commande de composition/smoke de phase, pas le point d'entrée
+   permanent du Scheduler principal. Le modèle readiness ne constitue donc
+   pas encore une configuration OpenRC prête à installer.
+
+L'exemple 0244 déclare `need postgresql qdrant`. Cela représente des
+dépendances de services externes, pas la gestion du cycle de vie des composants
+MissiPy. Cette distinction doit rester claire : OpenRC démarre le service
+principal et dépend des services externes requis ; Scheduler possède les
+composants applicatifs.
+
+### Documentation de readiness
+
+Les tests 0240–0268 cherchent les documents d'architecture sous
+`doc/architecture/`. Ces documents de phase ont été déplacés sous
+`doc/history/architecture/` ; les sources INI/readiness et l'exemple INI
+restent présents. Les échecs de chemin ne signifient pas que les validateurs
+manquent, mais les documents historiques ne doivent pas être considérés comme
+la configuration de déploiement actuelle.
+
+### Classement A2
+
+| Famille | Diagnostic | Nature |
+|---|---|---|
+| 0240–0252 readiness | Modules de validation/configuration sans effets runtime | Contrat cohérent, documentation historique |
+| Registre 0242 | Catalogue INI sans chargement de factory ; risque seulement s'il devient registre d'exécution | Frontière à préserver |
+| Attributs 0249 | Allowlist cible, pas champs déjà garantis par Event runtime | Écart entre readiness et contrat effectif |
+| OpenRC 0244 | Exemple d'utilisateur `autodoc`, pas `eric` | Exemple historique non réutilisable tel quel |
+| OpenRC 0268 | Commande par défaut de smoke one-shot, pas service Scheduler résident | Défaut de configuration readiness confirmé |
+| Dépendances OpenRC | PostgreSQL/Qdrant sont services externes ; aucun pilotage des composants | Compatible avec OpenRC comme lanceur principal |
+
+Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
+exécuté dans le cadre de cette inspection.
