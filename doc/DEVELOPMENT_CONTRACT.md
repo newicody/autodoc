@@ -3167,3 +3167,104 @@ doit démarrer des producteurs périodiques en production.
 
 Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
 exécuté dans le cadre de cette inspection.
+
+
+## 5.17 Visualiseur VisPy, géométrie et familles d'architecture vectorielle
+
+### Défauts de géométrie confirmés
+
+L'inspection croisée de `tools/visualize_cell_population_vispy.py`,
+`src/visualization/cell_lens_layout.py` et des tests confirme :
+
+1. `_process_satellite_geometry()` appelle `_unit_hash()`, mais ce nom n'est
+   ni défini ni importé dans le module VisPy. Un chemin de placement de satellites
+   processus déclenche donc un `NameError`.
+2. `_transport_component_positions()` fabrique des ancres pour chaque
+   participant de transport absent des points observés. `_transport_geometry()`
+   trouve ensuite une position synthétique pour la destination et peut tracer un
+   segment vers un composant qui n'a jamais été observé. Cela contredit le
+   commentaire local et le contrat attendu : destination inconnue = impulsion à
+   l'origine, sans nœud ni tunnel inventé.
+3. `_identity()` transforme `host:bareaux` en slug `host-bareaux`, puis
+   construit `component:linux-process-collector:host-bareaux`. Le test attend
+   `component:linux-process-collector:bareaux`. La conservation du préfixe
+   `host:` est une erreur de normalisation d'identité confirmée.
+4. `_architecture_relationship_geometry()` retourne volontairement trois
+   listes vides : une dépendance déclarée n'est pas un échange observé. C'est
+   conforme à la séparation des tunnels actifs et des dépendances statiques.
+5. `_relationship_geometry()` ne rend rien par défaut et n'affiche que les
+   liens virtuels explicites lorsque `virtual_only=True`. Un ancien test attend
+   des relations host-resource et explicit-component-process-binding avec le
+   mode par défaut ; il est en conflit avec le contrat plus récent qui limite les
+   relations aux références explicites et distingue les liens virtuels. Ne pas
+   réactiver ces relations historiques sans décision.
+
+### Contradictions internes des tests de géométrie
+
+Un ancien test `test_kernel_node_is_connected_to_its_real_scheduler_components`
+attend des segments d'architecture entre Scheduler et ses composants déclarés.
+Le code actuel retourne intentionnellement aucune arête pour cette géométrie ;
+un test plus récent `test_declared_architecture_dependencies_do_not_become_active_tunnels`
+attend précisément cette absence. Le second exprime le contrat retenu : une
+déclaration de composition ne crée pas un tunnel actif. L'ancien test doit être
+reclassé comme obsolète, et non utilisé pour réintroduire des faux flux.
+
+Le test de transport des destinations inconnues, en revanche, est cohérent avec
+le contrat retenu et révèle le défaut d'ancres synthétiques décrit plus haut.
+Le test de satellites expose le nom de fonction manquant. Ces deux cas sont des
+défauts de code, non de simples attentes historiques.
+
+### Groupement des trois familles visuelles
+
+`_semantic_group()` définit les trois groupes attendus : Scheduler,
+applications/processus et matériel. Les échecs de groupement observés dans le
+rapport proviennent de l'identité hôte erronée qui change la clé du collecteur
+processus ; ils ne démontrent pas à eux seuls une erreur de la classification
+des trois familles.
+
+La règle de présentation reste un graphe unique. Les trois groupes sont des
+regroupements de rendu, pas des zones d'autorité ni des sous-systèmes isolés.
+Les liens processus/composant explicites restent des relations, pas un transfert
+de propriété du processus au composant.
+
+### Import du module Scheduler depuis le visualiseur — non résolu
+
+Le rapport contient un échec d'import de
+`SCHEDULER_RUNTIME_COMPONENT_SPECS` depuis `kernel.scheduler`. Le symbole est
+bien défini au niveau module dans `src/kernel/scheduler.py`, et
+`src/kernel/__init__.py` existe (vide). L'échec rapporté
+(`kernel.scheduler`, emplacement inconnu) ne prouve donc pas une absence du
+symbole. La résolution du module, l'ordre de `sys.path` ou un module préchargé
+doivent encore être examinés dans l'environnement réel. Ce point reste non
+classé ; aucune modification d'import n'est proposée sur la seule base du
+message d'erreur.
+
+### Règle VisPy et règle vectorielle 0136
+
+- `test_vispy_cell_lens_viewer_rule.py` vise un guide et un manifeste sous
+  `doc/visualization/` et `doc/manifests/`. Le guide et le manifeste ont été
+  retrouvés sous `doc/history/visualization/` et
+  `doc/history/manifests/`. Les frontières de dépendance restent valides :
+  VisPy est importé dans le tool, pas dans les contrats/projections/health core.
+- Les tests de règle 0136 visent les chemins actifs `doc/architecture/`,
+  `doc/code-rules/` et `doc/manifests/`. Le document, la règle et le
+  manifeste ont été retrouvés sous `doc/history/architecture/`,
+  `doc/history/code-rules/` et `doc/history/manifests/`. Le contenu confirme
+  la réutilisation de la membrane Qdrant existante, de
+  `VectorCollectionRegistry` et de `VectorProjectionJob`, sans adapter
+  parallèle ; Scheduler n'importe pas Qdrant et SQL reste l'autorité durable.
+
+### Classement A2
+
+| Famille | Diagnostic | Nature |
+|---|---|---|
+| Satellites processus | `_unit_hash` non défini dans le module VisPy | Défaut de code confirmé |
+| Tunnel vers destination inconnue | Ancres synthétiques créées pour des endpoints non observés | Défaut de code confirmé |
+| Identité du collecteur processus | Préfixe `host:` conservé dans le slug | Défaut de normalisation confirmé |
+| Liens d'architecture | Ancien test exige des arêtes contredites par un test plus récent | Test historique incompatible |
+| Relations processus/ressources | Ancien test attend des relations plus larges que le contrat explicite/virtuel actuel | Test historique à réconcilier |
+| Import `kernel.scheduler` | Symbole présent ; cause de résolution inconnue | Non résolu |
+| Règles VisPy et 0136 | Guides/manifests déplacés sous `doc/history/` | Dérive documentaire |
+
+Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
+exécuté dans le cadre de cette inspection.
