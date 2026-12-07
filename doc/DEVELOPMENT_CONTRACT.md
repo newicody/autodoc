@@ -1679,3 +1679,102 @@ pour les compositions live locales, puis un modèle de commandes/tâches
 durables et une voie OpenRC externally-managed dédiée à la recherche GitHub.
 0289 reste le noyau autonome distinct. Aucune de ces étapes ne suffit à
 démontrer la migration générale des composants résidents historiques.
+
+## C — Réconciliation normative (première consolidation)
+
+**Périmètre.** Cette étape confronte les exigences historiques qui touchent
+l'autorité Scheduler, le registre runtime, le catalogue des handlers, les
+adaptateurs de commande et les services OpenRC aux comportements et décisions
+déjà établis dans B. Elle ne constitue pas une validation complète du code :
+les conclusions de comportement s'appuient sur les inspections statiques
+documentées et les contrats/tests présents, pas sur une nouvelle exécution.
+
+### C.1 Matrice de réconciliation
+
+| Source / exigence | Portée exacte | Preuve actuelle | Statut normatif |
+|---|---|---|---|
+| 0254 — Scheduler propriétaire du cycle de vie des composants runtime | Cible générale : bootstrap par launcher, instanciation et gestion des composants résidents par Scheduler ; aucun orchestrateur parallèle | Le modèle historique Loader/ComponentProxy/Launcher subsiste ; 0257–0258 ne font qu'attacher des métadonnées ; 0287 acquiert un cycle d'exécution des handlers de tâches, non celui des proxies résidents ; 0289 démarre un noyau sans composants métier | **Non démontré comme migration générale**. La cible reste pertinente, mais ne doit pas être déclarée réalisée sur la seule base des tâches 0287 |
+| 0255–0256 — réutilisation et cartographie des surfaces | Audit et sélection des composants existants, sans création d'un runtime parallèle | B a identifié plusieurs compositions et leurs responsabilités distinctes | **Aligné comme méthode d'audit** ; ne constitue pas une preuve d'instanciation ou de possession effective |
+| 0257 — registre descriptif des composants | Déclaration/sélection des surfaces ; interdit instanciation et exécution dans cette étape | Registre de six surfaces, explicitement descriptif ; aucune création/démarrage | **Aligné dans sa portée**. Ne pas le confondre avec un registre d'instances vivantes |
+| 0258 — attachement au bootstrap Scheduler | Attachement des métadonnées validées ; pas d'instanciation, de démarrage, ni de modification de Scheduler.run ; pas de démarrage des démons backend | Attachement du payload au Scheduler existant, sans implémenter validate → instantiate → start → health → stop | **Aligné dans sa portée**, mais insuffisant pour satisfaire seul la cible 0254 |
+| 0287 r16-r27 — SchedulerHandlerCatalog | Catalogue immuable de classes de handlers et résolution exacte | Construction explicite, index scellés, clé command_type + capability_ref + contract_version ; aucun effet de bord | **Aligné**. Le catalogue n'est ni un runtime manager ni un registre de composants |
+| 0287 r16-r28 à r16-r35 — cycle de tâche | Admission durable, création et exécution d'une instance de handler par tentative, fermeture et commit | Cycle borné Scheduler avec état durable PostgreSQL et handlers temporaires | **Aligné pour les tâches/handlers** ; ne prouve pas le cycle de vie des composants résidents |
+| 0287 r16-r42 — propriété tool-bounded / externally-managed | En mode tool-bounded, l'adaptateur possède temporairement le Scheduler injecté arrêté ; en externally-managed, il ne démarre ni n'arrête le Scheduler | Deux contrats de propriété alternatifs, sans second Scheduler | **Aligné et distinct**. Ce n'est pas une contradiction avec le service OpenRC |
+| 0287 r16-r43 — adaptateur ControlProxy | Raccordement d'une commande de route déjà autorisée au ControlProxy via Scheduler/Dispatcher canoniques ; aucune décision d'admission/sécurité/priorité dans l'adaptateur | Intégration ciblée, sans création de runtime ni transfert général du cycle de vie | **Aligné localement** ; ne démontre pas la migration des composants métier |
+| 0287 r16-r48/r49 — runtime applicatif durable | Claim PostgreSQL, cycle de tâches borné, handlers catalogués et notices publiées sur EventBus canonique | Composition applicative dédiée, Scheduler déjà actif, persistance métier distincte des observations | **Aligné pour cette application** ; convergence globale non démontrée |
+| 0287 r16-r57/r58 — service OpenRC installé | OpenRC possède le processus et l'arrêt ; la composition réutilise le Scheduler canonique et les ressources injectées | Service externally-managed, bundle process-local, arrêt coopératif et fermeture ordonnée ; fabrique durable de production laissée à configurer dans l'exemple versionné | **Aligné architecturalement ; déploiement conditionnel**. La présence du code ne prouve pas l'activation réelle ni la configuration locale |
+| 0289 — noyau autonome | Construction explicite d'un Scheduler minimal au bootstrap, service OpenRC propriétaire de sa tâche | Runner et template versionnés directement complets pour le noyau autonome ; pas de runtime métier ni de proxies historiques | **Aligné pour le noyau autonome** ; voie distincte de 0287 externally-managed |
+
+### C.2 Réconciliation des termes et des registres
+
+Les noms voisins ne désignent pas la même autorité et ne doivent pas être
+fusionnés dans l'inventaire D :
+
+- `kernel.Registry` : registre historique des instances actives
+  `ComponentProxy`.
+- `SchedulerHandlerCatalog` : catalogue immuable de classes de handlers,
+  construit explicitement ; il résout un contrat, mais ne possède pas leur
+  cycle d'exécution.
+- Le registre 0257 : payload déclaratif de surfaces runtime, sans
+  instanciation ni exécution.
+- Le provider manuel du runtime CLI 0287 r7-r15 : emplacement process-local
+  pour réutiliser des ports canoniques déjà composés ; il ne remplace aucun
+  des trois objets précédents.
+
+De même, un handler créé pour une tentative de tâche n'est pas un composant
+résident. Une tâche durable, un handler temporaire, un composant métier
+résident, un Scheduler et un processus de service ont des identités et des
+cycles de vie distincts.
+
+### C.3 Contradictions historiques résolues et limites restantes
+
+1. **EventBus.** Les formulations 0254–0258 et certains contrats 0287 qui
+   décrivaient EventBus comme observation-only sont remplacées, pour le
+   contrat global actuel, par la décision du mainteneur du 2026-12-07 :
+   messages ciblés et diffusés, réponses corrélées et observation partagent le
+   même bus canonique. EventBus n'assure ni admission, ni priorité, ni
+   sélection de handlers, ni scheduling, ni exécution. Cell Lens et le
+   superviseur restent passifs. Il n'y a donc pas de conflit à rouvrir ; les
+   formulations historiques sont conservées uniquement pour leur provenance.
+2. **Cycle de vie.** Le cycle de vie des handlers 0287 n'annule pas et ne
+   satisfait pas automatiquement la cible de propriété des composants
+   résidents 0254. La migration Loader/ComponentProxy/Launcher reste à
+   démontrer par une composition runtime réelle.
+3. **Propriété du Scheduler.** Les modes tool-bounded et externally-managed
+   sont des contrats alternatifs adaptés à deux frontières différentes :
+   invocation CLI bornée et service persistant. Le noyau autonome 0289 est une
+   troisième composition minimale. Leur coexistence n'implique pas plusieurs
+   Scheduler concurrents dans une même composition.
+4. **OpenRC.** OpenRC possède le processus et son démarrage/arrêt/redémarrage ;
+   il ne prend pas les décisions métier et ne devient pas un gestionnaire
+   permanent des composants. Les ressources backend sont injectées et fermées
+   par la composition qui en détient la lease ou le bundle.
+5. **Installation.** Le chemin 0289 est directement représenté par les
+   fichiers versionnés. Le chemin applicatif 0287 reste conditionné à des
+   fabriques/configurations explicites. L'état local réel d'activation OpenRC
+   n'est pas déductible du dépôt distant.
+
+### C.4 Conséquences pour les étapes suivantes
+
+- **D — modèle objet et flux :** séparer explicitement composants résidents,
+  proxies, handlers temporaires, commandes/tâches durables, catalogues,
+  registres descriptifs, providers de ports, Scheduler et service OpenRC.
+- **E — contrats et qualité :** vérifier les contrats d'identité, d'immuabilité,
+  de résolution exacte, de corrélation, de fermeture et de frontière
+  transactionnelle sans dupliquer les tests déjà spécialisés.
+- **F — instanciation et cycle de vie :** identifier l'entrée réellement
+  activée, la fabrique chargée, les objets transmis au Scheduler canonique,
+  puis vérifier les démarrages, arrêts, échecs partiels, redémarrages et
+  fermetures. La migration 0254 ne pourra être déclarée accomplie qu'avec ces
+  preuves sur les composants résidents.
+- **A2 reste ouvert :** les 23 échecs hors tests/rules doivent toujours être
+  confrontés à leurs traces individuelles. Cette réconciliation normative ne
+  les classe pas et ne clôt pas l'audit transversal.
+
+**Bilan C (première consolidation) :** les règles de registre, de catalogue,
+d'adaptateur et de service sont cohérentes dès lors que leur portée est
+respectée. Les principaux faux conflits proviennent de l'assimilation de
+plusieurs registres ou cycles de vie. La cible 0254 demeure le seul point
+architectural majeur non démontré : le transfert effectif du cycle de vie des
+composants résidents vers Scheduler. Aucun code applicatif ni test n'a été
+modifié ou exécuté pendant cette étape.
