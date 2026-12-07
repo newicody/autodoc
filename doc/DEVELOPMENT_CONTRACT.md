@@ -1312,3 +1312,39 @@ Le test de règle `test_scheduler_handler_instance_lifecycle_0287_r16_r32_rule.p
 2. Recouper ces tests avec les méthodes et propriétés réellement utilisées ; distinguer couverture comportementale, vérification AST et simple assertion textuelle.
 3. Poursuivre le balayage des autres familles de hooks, métaclasses, descripteurs et fabriques dans les modules non encore lus.
 4. Maintenir en attente toute correction de tests historiques, de références documentaires, de `code_rule.md` ou de configuration Ruff/Pyright jusqu'à la matrice globale et au plan de correction validé.
+
+
+
+## A2 — Recoupement des tests comportementaux du cycle de vie (2026-12-07)
+
+### Tests compagnons lus
+
+Lecture directe de cinq fichiers de tests, dont quatre ciblent les chemins runtime/kernel :
+
+| Fichier | Couverture observée dans le code de test | Ce que cela prouve / ne prouve pas |
+|---|---|---|
+| `tests/kernel/test_scheduler_handler_instance_lifecycle_0287_r16_r32.py` | 4 tests : création + STARTED sans exécution, sink informatif en panne, type d'instance incorrect, deadline expirée. | Prouve les frontières create/start et l'absence d'exécution prématurée dans ces scénarios ; ne prouve pas l'exécution métier. |
+| `tests/kernel/test_scheduler_handler_execution_0287_r16_r33.py` | 7 tests : succès, échec réessayable, cancellation préalable, deadline expirée, mauvais type de résultat, échec de fermeture, panne du sink. | Couvre les branches majeures de l'exécution, la fermeture et la non-autorité du sink ; ne constitue pas une preuve de chemin vivant avec backend externe réel. |
+| `tests/kernel/test_scheduler_canonical_continuation_0287_r16_r34_r35.py` | 3 tests : promotion/ordre des tâches, cycle borné avec exécution et rechargement, refus de démarrer un Scheduler non possédé. | Couvre la continuation canonique et la limite d'ownership ; ne remplace pas les tests unitaires détaillés du handler. |
+| `tests/runtime/test_component_proxy.py` | 6 tests asynchrones : round-trip tick, événement inconnu, erreur composant, requête de contexte cellulaire corrélée, échec d'initialisation, diffusion cellulaire. | Fournit une couverture comportementale du proxy et des communications cellulaires ; ne vérifie pas la délégation générique des attributs Python. |
+| `tests/contracts/test_server_component_state.py` | 6 tests : construction/projection d'un snapshot d'état et validations de contrat, notamment timezone et champs. | Couvre un contrat de données ; ce n'est pas un test de cycle de vie d'instance. |
+
+### Matrice de couverture affinée
+
+- **Accès aux attributs/propriétés** : les tests consultés ne cherchent pas à imposer `@property`, `__getattribute__` ou `__setattr__`. C'est cohérent avec la décision de ne pas transformer l'accès objet en règle mécanique.
+- **Création et démarrage** : comportement testé, y compris les refus et les erreurs de publication informative.
+- **Exécution** : succès, erreur, timeout, cancellation, type de résultat et fermeture sont explicitement exercés par les tests kernel lus.
+- **Communication composant** : le proxy possède des tests asynchrones réels pour événements, contexte corrélé et diffusion cellulaire.
+- **Métaclasse et catalogue** : leur déclaration/validation est documentée et contrôlée par des tests de règles dédiés, mais leur comportement complet doit encore être recoupé avec les tests kernel/contracts qui les consomment.
+- **Fabriques runtime** : plusieurs tests de contexte existent pour les fabriques installées et les ports durables ; ils doivent être lus avant de conclure sur leur couverture complète.
+- **Outils de contrôle** : aucun test, Ruff ou Pyright n'a été exécuté dans ce relevé. Les nombres ci-dessus sont les cas de test identifiés à la lecture des sources, pas des résultats d'exécution.
+
+### Décision
+
+Le socle comportemental du cycle de vie des handlers est plus avancé que ne le laissait penser la seule lecture des tests de règles. Il n'est pas nécessaire d'ajouter maintenant des tests AST génériques sur les propriétés ou les hooks. La lacune restante est surtout une question de classement et de recoupement des tests existants, en particulier métaclasse/catalogue/fabriques, plutôt qu'une absence générale de tests d'exécution.
+
+- `code_rule_review: done`
+- `code_rule_update_required: false`
+- Aucun code, test, référence historique, configuration ou dépendance modifié.
+- Aucun test n'a été exécuté ; les tests ont été lus statiquement.
+- La prochaine lecture porte sur les tests kernel/contracts du catalogue et du contrat de handler, puis les tests de fabriques runtime déjà présents. Ensuite seulement, la matrice objet/cycle de vie sera consolidée avec les autres familles de hooks et de proxys.
