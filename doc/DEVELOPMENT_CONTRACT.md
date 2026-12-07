@@ -2224,3 +2224,40 @@ avant cette reproduction.
 - Non résolu : échec d'import du catalogue Scheduler, faute de reproduction
   de la résolution de modules.
 - Aucun code ni test n'a été modifié et aucun test n'a été réexécuté.
+
+
+### A2 — frontière publique du binding de catalogue (2026-12-07)
+
+La relecture de `SchedulerHandlerBinding` a révélé une asymétrie dans la
+protection contre les handlers abstraits. Le constructeur de fabrique
+`from_handler_type()` rejette bien une classe abstraite avec
+`inspect.isabstract()`. En revanche, `SchedulerHandlerBinding` est aussi un
+dataclass public constructible directement, et son `__post_init__()` vérifie
+l'héritage, le descripteur certifié et la cohérence des références, mais ne
+vérifie pas que `handler_type` soit concret.
+
+Une sous-classe abstraite qui hérite du descripteur d'un handler concret peut
+donc contourner la garde en construisant directement un binding avec le
+descripteur hérité, si les champs du binding correspondent à ce descripteur.
+La protection ajoutée à `from_handler_type()` ne couvre pas toutes les voies
+publiques de construction.
+
+**Qualification : défaut de contrat confirmé par inspection statique.** La
+frontière à garantir est l'invariant du binding lui-même, pas seulement celui
+de sa fabrique. La correction devra être localisée dans la validation du
+binding, avec un test qui construit directement un binding à partir d'une
+sous-classe abstraite et d'un descripteur hérité. Aucun correctif n'est appliqué
+pendant cette étape d'audit et aucun test n'a été exécuté ici.
+
+#### Point de vigilance de typage
+
+Le catalogue et le contrat utilisent encore plusieurs annotations
+`Any`/ `type[Any]` pour les types de commande et de résultat, alors que
+`SchedulerHandler` est générique en `CommandT` et `ResultT`. Cela mérite une
+vérification ciblée au regard de l'objectif Pyright strict : déterminer si ces
+types doivent rester volontairement effacés à la frontière hétérogène du
+catalogue, ou si un alias générique/protocole permet de préserver davantage
+l'information sans rendre le catalogue inutilisable. Ce point est **à
+qualifier**, pas encore déclaré défaut : l'effacement peut être intentionnel
+pour stocker plusieurs couples de types dans un même catalogue.
+
