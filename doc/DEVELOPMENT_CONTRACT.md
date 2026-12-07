@@ -6354,3 +6354,35 @@ tests de contrat.
 Aucun code ni test n'a été modifié ou exécuté. Les écarts de validation à la
 frontière des contrats d'observation et de transport sont confirmés
 statiquement ; le détail du mode d'offset reste un contrat à clarifier.
+
+
+## 5.67 ContextEngine : détection de signature confondue avec erreur métier
+
+Inspection de `context/engine.py` et des tests de compatibilité du
+`ContextEngine`.
+
+- `_build_context_helper()` tente plusieurs signatures de constructeur en
+  capturant tout `TypeError`. `_call_context_helper()` fait de même pour
+  les méthodes `collect` et `reduce`.
+- Un `TypeError` levé à l'intérieur d'un constructeur ou d'une méthode
+  compatible est donc interprété comme une incompatibilité de signature :
+  l'appelant tente une autre arité, peut invoquer plusieurs fois le helper,
+  et peut finalement masquer l'erreur d'origine. Si le helper a déjà produit
+  un effet avant de lever l'exception, les tentatives suivantes peuvent
+  répéter cet effet.
+- Le mécanisme sert à conserver plusieurs formes historiques d'API, mais
+  l'exception d'exécution n'est pas une preuve d'incompatibilité d'arité.
+  Il faut déterminer la signature une seule fois (contrat/protocole explicite
+  ou inspection de signature compatible avec les callables concernés), puis
+  effectuer un appel unique et laisser remonter les erreurs internes.
+- Les tests consultés verrouillent les deux formes de constructeur du
+  ContextEngine, le remplacement explicite du contexte et le tick
+  collect/reduce/build. Ils ne couvrent pas le cas où une implémentation
+  compatible lève elle-même `TypeError`.
+- Ce défaut concerne la frontière d'adaptation des helpers, pas une
+  orchestration parallèle : le Scheduler demeure fourni au ContextEngine et
+  aucun Scheduler/EventBus supplémentaire n'est construit ici.
+
+Aucun code ni test n'a été modifié ou exécuté. Le risque de masquage et de
+répétition d'appel est confirmé par inspection statique ; sa manifestation
+dépend du helper injecté.
