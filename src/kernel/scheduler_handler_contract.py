@@ -419,8 +419,9 @@ def _require_non_empty(name: str, value: object) -> None:
 
 def _require_typed_ref(name: str, value: object, prefix: str) -> None:
     _require_non_empty(name, value)
-    if not str(value).startswith(prefix):
-        raise TypeError(f"{name} doit commencer par {prefix}")
+    reference = str(value)
+    if not reference.startswith(prefix) or not reference[len(prefix) :].strip():
+        raise TypeError(f"{name} doit commencer par {prefix} et contenir une valeur")
 
 
 __all__ = (
