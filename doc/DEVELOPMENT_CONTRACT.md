@@ -2652,3 +2652,68 @@ Le fichier transmis contient le rapport d'exécution détaillé : **23 failed, 1
 Le rapport complet donne les 23 identifiants de test, les traces et le total exact. Il ne fournit pas le SHA du dépôt ni l'état Git. Il confirme que les 23 tests ont échoué dans l'environnement de l'utilisateur, mais ne permet pas de dire que l'exécution correspond au HEAD documentaire actuel. Les inspections statiques ultérieures sur la branche et ce rapport ne doivent pas être fusionnés en une affirmation de reproduction au même commit.
 
 **A2 — qualification : consolidée avec rapport d'exécution. Clôture sur HEAD courant : en attente.** Il manque uniquement le rattachement de cette exécution à un SHA et, si elle n'est pas récente, une reproduction après mise à jour. Aucun code ni test n'a été modifié dans cette tranche.
+
+
+### 2026-12-08 — A2 : approfondissement de la géométrie Cell Lens et de la résolution d'import
+
+Cette inspection statique complémentaire porte sur la tête distante de `docs/unification-027x` après intégration du commit F `2c84ea41e7f4cad91c881f3800c4de84509737bb`. Elle affine les conclusions A2 précédentes sans modifier le code applicatif ni les tests.
+
+#### Résolution de `kernel.scheduler`
+
+- L'arbre du dépôt ne contient qu'un paquet `kernel`, situé sous `src/kernel/`. Aucun paquet ou module concurrent nommé `kernel` n'est versionné à la racine.
+- `pytest.ini` déclare `pythonpath = src` et `tests/conftest.py` insère également `src` dans `sys.path` si le chemin n'y figure pas déjà.
+- `src/kernel/scheduler.py` définit bien `SCHEDULER_RUNTIME_COMPONENT_SPECS` au niveau module. `tools/visualize_cell_population_vispy.py` l'importe directement depuis `kernel.scheduler`.
+- `src/kernel/__init__.py` est vide ; le paquet ne réexporte donc pas le symbole, mais cela n'empêche pas l'import direct depuis `kernel.scheduler`.
+
+La trace `cannot import name ... from 'kernel.scheduler' (unknown location)` ne s'explique donc ni par un symbole absent du fichier source, ni par un second paquet `kernel` dans le dépôt. Une collision d'import préchargée, un chemin `src` déjà présent mais mal priorisé, ou un module namespace injecté par l'environnement restent des hypothèses à vérifier. L'inspection distante ne permet pas de les départager : il faut reproduire l'import isolément puis pendant la collecte pytest sur le HEAD exact. Les cinq corps de tests de géométrie restent masqués tant que cet import échoue.
+
+#### Géométrie transport : destination inconnue
+
+Le défaut est confirmé par le flux de données, pas seulement par le commentaire du code :
+
+1. `_transport_component_positions()` ajoute aux participants tous les endpoints non vides des événements, y compris les destinations inconnues.
+2. Il attribue ensuite à chaque participant sans cellule observée une ancre synthétique via `_stable_transport_anchor()`.
+3. `_transport_geometry()` retrouve donc généralement une position pour la destination inconnue et construit un segment ainsi qu'une particule vers cette ancre.
+4. Le traitement « destination inconnue : impulsion à l'origine uniquement » n'est atteint que si aucune position n'existe malgré cette préparation.
+
+Le correctif G devra distinguer les endpoints effectivement observés des simples références présentes dans une enveloppe. Une destination inconnue ne devient pas un composant observé par le seul fait qu'un message la nomme. Les broadcasts restent un cas distinct : leur fan-out ne peut viser que des cellules composant observées dans le journal.
+
+#### Relations de processus : contrats de test à réconcilier
+
+Le code courant sépare deux appels : `_relationship_geometry(points)` pour les relations observées et `_relationship_geometry(points, virtual_only=True)` pour les liaisons virtuelles. Dans l'implémentation actuelle, l'appel par défaut retourne toujours une liste vide ; le chemin `virtual_only` ne dessine que les interactions de type `virtual-process-component-binding`.
+
+Les tests versionnés ne sont pas alignés sur une seule nomenclature :
+- un test de `tests/tools/test_visualize_cell_population_vispy.py` attend, dans l'appel par défaut, une association `host-resource-association` et une liaison `explicit-component-process-binding` ;
+- les tests plus récents de `tests/visualization/test_cell_lens_vispy_geometry.py` attendent que l'appel par défaut reste vide et que seule la liaison `virtual-process-component-binding` soit dessinée dans le canal virtuel.
+
+Il ne faut pas traiter ces trois noms comme synonymes sans décision contractuelle. G devra préciser les familles relationnelles, leurs identifiants canoniques, leurs cibles visibles et leur canal graphique. En particulier, une association processus-ressource hôte, une liaison explicite processus-composant et une liaison virtuelle ne sont ni un tunnel EventBus ni un transfert de propriété du processus.
+
+#### Relations d'architecture Scheduler
+
+`_architecture_relationship_geometry()` retourne actuellement trois listes vides. Deux attentes doivent néanmoins être conservées ensemble :
+- un test attend les relations du Scheduler vers ses composants réels ainsi que les relations Dispatcher vers ses handlers enregistrés ;
+- un autre test exige que des dépendances abstraites isolées entre composants (ex. Dispatcher, EventBus, ControlProxy) ne deviennent pas des tunnels actifs.
+
+Ces attentes ne sont pas nécessairement incompatibles. G devra distinguer la composition canonique explicitement portée par `scheduler:main` et les handlers effectivement déclarés, des dépendances générales ou facultatives qui ne prouvent aucun flux actif. Les relations déclaratives, si elles sont dessinées, doivent avoir un style et une sémantique différents des transports EventBus observés. Ne pas transformer toutes les dépendances en tunnels.
+
+#### Satellites de processus
+
+`_process_satellite_geometry()` appelle `_unit_hash()`, mais cette fonction n'est pas définie dans le module VisPy. Une primitive déterministe du même nom existe déjà dans `src/visualization/cell_lens_layout.py`. Le défaut est confirmé statiquement ; G devra réutiliser cette primitive stable ou exposer une primitive commune, sans dupliquer l'algorithme de placement.
+
+#### Normalisation de l'identité hôte des processus
+
+`_identity()` utilise `point.host_ref`, puis `provenance.host_ref`, puis la valeur de repli `unknown-host`. Le collecteur Linux, lui, construit un identifiant typé structuré `process:<host>:<boot_id>:<pid>:<start_ticks>`, un `component_id` qualifié par hôte et une provenance `host_ref`.
+
+Les fixtures historiques qui conservent le format canonique du `process_ref` ou du `cell_id` mais omettent `host_ref` contiennent donc parfois déjà une identité hôte exploitable. G devra décider si ce format d'identifiant constitue une source de repli contractuelle et versionnée. Si oui, l'extraction doit parser uniquement ce format explicite ; elle ne doit jamais deviner l'hôte à partir du PID, du nom du processus ou de la machine d'exécution courante. Si le format n'est pas garanti pour les journaux concernés, le groupe `unknown-host` est la seule qualification sûre.
+
+#### Conséquences pour A2 et G
+
+Les conclusions géométriques doivent désormais être classées ainsi :
+- destination inconnue : défaut confirmé dans la préparation des positions d'endpoints ;
+- satellites : référence à une primitive absente du module, défaut confirmé ;
+- relations de processus : divergence de contrat entre tests anciens et récents, arbitrage nécessaire avant correction ;
+- relations Scheduler : absence d'implémentation, avec distinction à formaliser entre composition canonique et dépendances génériques ;
+- identité hôte : repli actuel sûr mais insuffisant pour les fixtures à identifiant structuré ; décider si le parsing du format historique est contractuel ;
+- import `kernel.scheduler` : symbole et paquet local présents, mais résolution fautive non reproduite et environnement d'import encore indéterminé.
+
+Aucune modification de code, de test ou de configuration n'a été effectuée pendant cette inspection. A2 reste ouvert jusqu'à rattachement du rapport pytest à un SHA et vérification des familles d'échecs sur un checkout identifié. G reste soumis à validation préalable du mainteneur.
