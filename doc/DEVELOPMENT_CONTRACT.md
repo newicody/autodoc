@@ -1343,3 +1343,33 @@ De même, les documents 0254–0258 décrivent une cible de propriété Schedule
 - Aucun nouveau gestionnaire, registre global ou bus parallèle n'est justifié par cette reconstitution.
 
 Inspection statique ciblée des sources et documents nommés ci-dessus ; aucun test exécuté et aucun code/configuration modifié.
+### 2026-12-07 — B : portée réelle des phases 0254–0258 et 0268–0269
+
+#### 0254–0258 : construction d'un modèle déclaratif, pas migration du runtime
+
+Les rapports de phase et les implémentations permettent de préciser la portée de cette séquence :
+
+- **0254** construit un objet descriptif `SchedulerOwnedRuntimeLifecycle`, six spécifications de composants et un validateur. Le module déclare explicitement qu'il n'importe pas de fabriques, n'instancie ni ne démarre de composants, n'appelle pas `Scheduler.run()` et ne publie pas d'événements. Il valide une doctrine de propriété, pas son exécution. Sa valeur `eventbus_observation_only` appartient à la doctrine historique remplacée.
+- **0255** est un audit de réutilisation en lecture seule. Son rapport de test décrit les validations attendues, mais ne constitue pas à lui seul une preuve que les composants ont été raccordés au Scheduler ni même que toutes les surfaces ont été intégrées.
+- **0256** transforme la recherche en carte de sources filtrée (`src/`, `tools/`, `tests/`). Le résultat identifie des candidats réutilisables ; la sélection de fichiers ne prouve ni leur compatibilité runtime ni leur possession effective.
+- **0257** transforme cette carte en registre déclaratif de six surfaces. Le code indique `instantiates_components=False` et `creates_runtime_manager=False`. Les chemins canoniques comprennent aussi des outils CLI de smoke : leur présence dans le registre ne les transforme pas en objets runtime possédés par Scheduler.
+- **0258** attache le payload du registre à un objet Scheduler existant et conserve des index de composants, capacités, dépendances et étapes de cycle de vie. Le rapport et la règle interdisent explicitement instanciation, démarrage et modification de `Scheduler.run()`. L'attachement de métadonnées n'implémente donc pas le cycle `validate → instantiate → start → health → stop` annoncé par 0254.
+
+Conclusion : 0254–0258 ont formalisé une cible, audité et sélectionné des surfaces, puis attaché une description à Scheduler. Ils n'ont pas, dans cette séquence, transféré l'instanciation et le démarrage des composants depuis le Launcher historique vers le Scheduler. Toute affirmation de migration réalisée doit être prouvée par une composition ultérieure qui exécute effectivement ce cycle.
+
+#### 0268–0269 : readiness OpenRC et smoke opérateur, pas preuve d'un runtime Scheduler-owned
+
+- **0268** lit quatre rapports et inspecte les métadonnées d'un fichier SQLite ; il génère un rapport de readiness et un script OpenRC sous forme de texte. Le code du CLI n'installe, n'active ni ne démarre le service. Les neuf tests ciblés consignés dans son rapport valident la construction de cette enveloppe, pas un démarrage OpenRC réel.
+- **0269** compose les outils 0260–0268 dans un plan déterministe et, en mode `--execute`, les lance comme sous-processus depuis son adaptateur CLI. Le rapport de phase indique dix tests ciblés réussis. Il précise également que cette composition n'appelle pas `rc-service`/`rc-update` et ne modifie pas `Scheduler.run()`.
+- Le mode d'exécution de 0269 exige une décision opérateur et une sélection explicite du mode Qdrant démo ou réel. Le chemin documenté de smoke peut utiliser le Qdrant démo ; cela ne prouve pas une composition de production entièrement connectée au backend réel.
+
+Il faut donc distinguer trois niveaux de preuve : **modèle déclaratif** (0254–0258), **readiness/rendering** (0268), **composition de validations par sous-processus** (0269). Aucun de ces niveaux ne suffit seul à établir que le Scheduler canonique instancie, démarre, surveille et arrête les six composants du registre.
+
+#### Conséquence pour la suite B–F
+
+- B peut établir la chronologie normative et les frontières promises, mais doit conserver comme non démontrée la migration effective du cycle de vie historique `Launcher`/`ComponentProxy` vers Scheduler.
+- D doit séparer les registres de description/source map des objets réellement instanciés, et distinguer les composants runtime des outils de validation CLI.
+- F devra rechercher une composition d'exécution qui possède effectivement chaque objet, et vérifier les transitions start/stop, l'échec partiel, le redémarrage et la libération des ressources. Les seuls rapports 0254–0258/0268–0269 ne peuvent servir de preuve pour ces comportements.
+- Les résultats `9 passed` (0268) et `10 passed` (0269) sont ceux consignés dans leurs rapports historiques de construction ; ils ne sont ni une exécution actuelle ni une validation complète du dépôt.
+
+Inspection statique des modèles, règles, rapports de phase et adaptateurs CLI ; aucun test exécuté et aucun code/configuration modifié.
