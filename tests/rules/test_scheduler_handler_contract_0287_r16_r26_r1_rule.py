@@ -7,6 +7,7 @@ from typing import cast
 import pytest
 
 from kernel.scheduler_handler_contract import (
+    HandlerDescriptor,
     HandlerExecutionPolicy,
     HandlerIdempotencyKind,
     HandlerInformation,
@@ -156,6 +157,38 @@ def test_concrete_handler_cannot_bypass_declaration_with_abstract_flag() -> None
                 context: object,
             ) -> ExampleResult:
                 return ExampleResult()
+
+
+def test_advanced_policy_rejects_untyped_values() -> None:
+    with pytest.raises(TypeError, match="idempotency doit être"):
+        HandlerExecutionPolicy(
+            idempotency="idempotent",  # type: ignore[arg-type]
+            timeout_policy_ref="timeout-policy:example",
+            retry_policy_ref="retry-policy:example",
+            resource_profile_ref="resource-profile:example",
+        )
+    with pytest.raises(TypeError, match="laboratory_compatibility doit être"):
+        HandlerExecutionPolicy(
+            idempotency=HandlerIdempotencyKind.IDEMPOTENT,
+            timeout_policy_ref="timeout-policy:example",
+            retry_policy_ref="retry-policy:example",
+            resource_profile_ref="resource-profile:example",
+            laboratory_compatibility="laboratory-kind:local",  # type: ignore[arg-type]
+        )
+
+
+def test_handler_descriptor_rejects_boolean_contract_version() -> None:
+    descriptor = ExampleHandler.descriptor()
+    with pytest.raises(TypeError, match="entier strictement positif"):
+        HandlerDescriptor(
+            handler_ref=descriptor.handler_ref,
+            capability_ref=descriptor.capability_ref,
+            command_type=descriptor.command_type,
+            result_type=descriptor.result_type,
+            contract_version=True,  # type: ignore[arg-type]
+            execution_policy=descriptor.execution_policy,
+            information=descriptor.information,
+        )
 
 
 def test_information_templates_refuse_unknown_dynamic_fields() -> None:
