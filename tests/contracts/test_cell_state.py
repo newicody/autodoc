@@ -49,6 +49,43 @@ def test_cell_state_copies_and_freezes_top_level_load_mapping() -> None:
         state.load["active_jobs"] = 3  # type: ignore[index]
 
 
+def test_cell_state_recursively_freezes_nested_json_values_and_thaws_exports() -> None:
+    source = {
+        "nested": {
+            "items": [{"value": 1}],
+        },
+    }
+    interactions = ({"kind": "request", "details": {"targets": ["component:a"]}},)
+    state = CellState(
+        cell_id="cell:nested",
+        component_id="component:a",
+        activity_type="research",
+        observed_at="2026-11-30T12:00:00Z",
+        activity=source,
+        load={},
+        interactions=interactions,
+    )
+
+    source["nested"]["items"][0]["value"] = 99
+    source["nested"]["items"].append({"value": 100})
+    assert state.activity["nested"]["items"][0]["value"] == 1
+    assert len(state.activity["nested"]["items"]) == 1
+
+    with pytest.raises(TypeError, match="immutable"):
+        state.activity["nested"]["items"][0]["value"] = 2
+    with pytest.raises(TypeError, match="immutable"):
+        state.activity["nested"]["items"].append({"value": 3})
+    with pytest.raises(TypeError, match="immutable"):
+        state.interactions[0]["details"]["targets"].append("component:b")
+
+    exported = state.to_json_dict()
+    exported["activity"]["nested"]["items"][0]["value"] = 7
+    exported["interactions"][0]["details"]["targets"].append("component:c")
+    assert state.activity["nested"]["items"][0]["value"] == 1
+    assert state.interactions[0]["details"]["targets"] == ["component:a"]
+    assert CellState.from_mapping(exported) != state
+
+
 def test_cell_state_rejects_unknown_schema_and_non_finite_values() -> None:
     payload = _state().to_json_dict()
     payload["schema"] = "missipy.cell_state.v2"
