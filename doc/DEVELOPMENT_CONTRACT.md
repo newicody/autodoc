@@ -2602,3 +2602,121 @@ composition et doivent être traitées ensemble.
 
 Aucun code ni test n'a été modifié et aucun test n'a été exécuté par
 l'assistant.
+
+
+
+### A2 — contrats AST/source et manifestes de phases archivés (2026-12-07)
+
+#### Contrat de couches : un échec runtime réel confirmé
+
+Le rapport pytest identifie un seul échec dans
+`tests/rules/test_code_rule_compliance.py` :
+`test_scheduler_has_no_domain_backend_imports`.
+
+Les trois autres règles de ce fichier ne figurent pas dans la liste des
+échecs du rapport :
+
+- `test_stdlib_first_no_unapproved_external_imports` ;
+- `test_contract_dataclasses_are_frozen` ;
+- `test_openvino_runtime_is_not_imported_before_runtime_phase`.
+
+La cause du test en échec est établie dans le code courant :
+`src/kernel/scheduler.py` importe `KernelTelemetry` depuis
+`observability.telemetry`, puis l'instancie par défaut si aucun
+`TelemetryRecorder` n'est injecté. Le protocole est pourtant défini dans
+`contracts.telemetry`, avec `NullTelemetry` comme implémentation neutre.
+
+**Qualification : violation confirmée de la règle de dépendance du noyau.**
+Le Scheduler ne doit pas connaître l'implémentation observabilité concrète.
+Ce point rejoint l'arbitrage de composition et de cycle de vie déjà ouvert
+pour KernelTelemetry. Il ne faut pas traiter le test en autorisant
+`observability` dans la liste noire : cela neutraliserait précisément la
+frontière que la règle cherche à préserver.
+
+#### Code rule E5 : contenu historique conservé, chemin actif supprimé
+
+Le test
+`tests/rules/test_e5_code_rule_alignment.py::test_code_rule_preserves_kernel_identity_and_adds_only_e5_addendum`
+lit `doc/code-rules/code_rule.md`. Ce chemin n'existe plus sur la branche.
+Le document correspondant est conservé sous
+`doc/history/code-rules/code_rule.md`.
+
+Le test est donc incapable de vérifier le contenu au chemin qu'il impose.
+Le document archivé porte encore des formulations historiques selon
+lesquelles EventBus est un canal d'observation seulement et que les
+interactions transitent exclusivement par les événements interprétés par
+Scheduler. Ces formulations ne peuvent pas être réactivées telles quelles
+dans le contrat courant : la compréhension actuelle du projet fait de
+l'EventBus le transport canonique des cellules/événements cellulaires.
+
+**Qualification : test historique attaché à une règle archivée, avec
+contenu lui-même à ne pas réimporter sans révision architecturale.** La
+référence active doit rester cohérente avec
+`doc/architecture/CELLULAR_AUTOMATON.md` et
+`doc/architecture/CELLULAR_MESSAGE_TRANSPORT.md`, pas avec une copie
+automatique de l'ancien document.
+
+#### Nettoyage DOT : le manifeste de phase est archivé
+
+Le test
+`tests/rules/test_dot_code_rule_cleanup_rule.py` vérifie le manifeste
+`doc/manifests/MANIFEST_PHASE7_10_CHANGED_FILES.md`. Il existe maintenant
+sous `doc/history/manifests/`. Le rapport de nettoyage correspondant est
+également archivé sous `doc/history/maintenance/`.
+
+Le contenu du manifeste historique confirme que l'outil ne modifie que les
+fichiers DOT et que les SVG ne sont pas touchés. Le rapport archivé indique
+106 fichiers vérifiés, 9 fichiers DOT modifiés et 34 lignes retirées.
+L'échec du test sur le chemin du manifeste ne remet donc pas en cause le
+comportement de l'outil ; les autres assertions doivent toutefois rester
+rattachées à un contrat actif si ce nettoyage reste une règle de maintenance.
+
+**Qualification : chemin de preuve historique déplacé**, et non défaut
+fonctionnel de l'outil établi.
+
+#### Manifeste de chaque phase SourceCandidate : même migration, pas de preuve de modification Scheduler
+
+Les tests SourceCandidate des phases 7.1, 7.4 et 7.10 lisent encore les
+manifestes sous `doc/manifests/`. Les fichiers correspondants sont présents
+sous `doc/history/manifests/`.
+
+Vérification directe des manifestes archivés :
+
+- Phase 7.1 — External Projection Contract : la section `Modified` indique
+  `None` ;
+- Phase 7.4 — GitHub Adapter Interface Fake-Only : la section `Modified`
+  indique `None` ;
+- Phase 7.10 — DOT code_rule Reference Cleanup : le manifeste indique
+  l'outil et les fichiers DOT concernés.
+
+Ainsi, les assertions `does_not_modify_scheduler` échouent d'abord parce
+qu'elles tentent de lire l'ancien chemin. Elles ne prouvent pas que ces
+phases ont modifié `src/kernel/scheduler.py`. Il serait incorrect de
+conclure à une fuite d'autorité sur cette seule base.
+
+Les fichiers DOT SourceCandidate (44 à 66) et E5 (66 à 74) sont également
+conservés sous `doc/history/docs/architecture/{context,inference}/`,
+et non sous `doc/docs/architecture/`. Les assertions de présence des
+fichiers source et d'absence de SVG continuent donc à pointer vers l'ancien
+arbre. La migration concerne ici les sources Graphviz elles-mêmes, pas
+seulement les manifestes.
+
+**Qualification : famille de tests de phase non migrés après déplacement
+des manifestes et des graphes.** Ne pas recréer les anciens répertoires
+`doc/manifests/` ou `doc/docs/` uniquement pour faire passer ces tests.
+Les invariants encore utiles (aucune modification Scheduler, DOT source,
+absence de SVG généré/versionné) doivent être vérifiés depuis les artefacts
+actifs ou retirés s'ils ne décrivent plus une règle courante.
+
+#### Découpage confirmé dans cette tranche
+
+| Famille | Diagnostic |
+|---|---|
+| `test_code_rule_compliance` | Un échec réel : import observabilité concret dans Scheduler |
+| `test_e5_code_rule_alignment` | Règle de philosophie archivée et chemin de test obsolète |
+| `test_dot_code_rule_cleanup_rule` | Manifeste déplacé dans l'archive |
+| SourceCandidate phases 7.x | Manifestes et graphes déplacés dans l'archive ; les échecs de chemin ne prouvent pas une modification du noyau |
+
+Aucun code ni test n'a été modifié. Aucun test n'a été exécuté par
+l'assistant ; les noms d'échecs proviennent du rapport fourni et les
+qualifications des chemins proviennent de l'inspection de la branche.
