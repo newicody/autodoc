@@ -66,10 +66,18 @@ class SchedulerHandlerBinding:
         )
 
     def __post_init__(self) -> None:
+        if not isinstance(self.key, HandlerCapabilityKey):
+            raise TypeError("key doit être HandlerCapabilityKey")
         if not isinstance(self.handler_ref, str) or not self.handler_ref.startswith(
             "handler:"
         ):
             raise TypeError("handler_ref doit commencer par handler:")
+        if not isinstance(self.handler_type, type) or not issubclass(
+            self.handler_type, SchedulerHandler
+        ):
+            raise TypeError("handler_type doit hériter de SchedulerHandler")
+        if not isinstance(self.descriptor, HandlerDescriptor):
+            raise TypeError("descriptor doit être HandlerDescriptor")
         if self.handler_type.descriptor() is not self.descriptor:
             raise TypeError("descriptor doit être celui certifié par handler_type")
         if self.descriptor.handler_ref != self.handler_ref:
