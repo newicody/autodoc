@@ -1348,3 +1348,89 @@ Le socle comportemental du cycle de vie des handlers est plus avancé que ne le 
 - Aucun code, test, référence historique, configuration ou dépendance modifié.
 - Aucun test n'a été exécuté ; les tests ont été lus statiquement.
 - La prochaine lecture porte sur les tests kernel/contracts du catalogue et du contrat de handler, puis les tests de fabriques runtime déjà présents. Ensuite seulement, la matrice objet/cycle de vie sera consolidée avec les autres familles de hooks et de proxys.
+
+
+
+## A2 — Contrôle des catalogues, métaclasses et fabriques runtime (2026-12-07)
+
+### Contrat de handler et métaclasse
+
+Les tests de règle `tests/rules/test_scheduler_handler_contract_0287_r16_r26_r1_rule.py` comportent cinq cas ciblés :
+
+- construction du descripteur par la métaclasse sans instancier/lancer le handler ;
+- rendu des notices CREATED/STARTED/SUCCEEDED/CLOSED via un sink injecté ;
+- refus d'une déclaration incomplète ;
+- refus des champs dynamiques inconnus dans les modèles informatifs ;
+- cohérence documentaire de la frontière Scheduler/handler.
+
+Le contrat de production utilise des dataclasses gelées pour `HandlerInformation`, `HandlerDescriptor` et `HandlerLifecycleNotice`. Les attributs structurants du descripteur sont vérifiés à sa construction. La métaclasse valide les champs obligatoires dans le namespace concret et attache `__handler_descriptor__`.
+
+**Réserve d'immuabilité confirmée :** le descripteur lui-même est gelé, mais la classe handler reste mutable après sa création. Le rattachement `__handler_descriptor__` et les attributs de déclaration de classe peuvent donc être réaffectés. Le test actuel vérifie les valeurs et l'absence de lancement implicite, mais ne tente pas ces réaffectations postérieures. Il faut distinguer « descripteur gelé » et « contrat de classe scellé ».
+
+### Catalogue de capacités
+
+Les tests de règle `tests/rules/test_scheduler_handler_catalog_0287_r16_r27_rule.py` comportent cinq cas ciblés :
+
+- résolution exacte par type de commande, capacité et version ;
+- rejet des doublons de clé de capacité ;
+- rejet des doublons de `handler_ref` ;
+- snapshot tuple et absence de méthode `register` ;
+- verrouillage documentaire de la frontière du catalogue.
+
+Le catalogue construit ses index localement puis expose des `MappingProxyType`. Les bindings et clés sont des dataclasses gelées. Cela protège les mappings et les valeurs, mais pas les références d'index elles-mêmes : `SchedulerHandlerCatalog` possède des slots, sans être gelé, et `_by_key` / `_by_handler_ref` peuvent être réaffectés après construction. Le test « immutable » ne vérifie actuellement que l'absence de mutateur public et la lecture du snapshot.
+
+**Anomalie A2 à traiter :** l'immutabilité effective du catalogue et le scellement du contrat de classe ne sont pas prouvés par les tests actuels. Ajouter des assertions de non-réaffectation ciblées est préférable à une règle AST générique sur toutes les propriétés/descripteurs. Choisir ensuite la correction minimale qui préserve l'API explicite.
+
+### Fabriques runtime installées et ports durables
+
+Tests de contexte lus :
+
+| Fichier | Tests | Couverture observée |
+|---|---:|---|
+| `tests/context/test_love_installed_runtime_factory_0287_r7_r15_r3_r1.py` | 5 | Chargement de configuration, erreur opérateur si absente, rejet des marqueurs non réels, composition des ports fournis, refus des ports manquants. |
+| `tests/context/test_love_installed_runtime_factory_0287_r7_r15_r3_r15.py` | 2 | Préservation de l'identité d'un lease possédé par le provider après validation ; sélection d'une collection physique configurée. |
+| `tests/context/test_love_installed_runtime_factory_provider_default_0287_r7_r15_r3_r2_r1.py` | 1 | Sélection du provider manuel canonique quand la référence est vide. |
+| `tests/context/test_github_research_love_externally_managed_durable_port_factory_0287_r16_r61.py` | 1 | Validation du bundle typé et présence des sept ports durables. |
+
+Tests de règle associés lus :
+
+- `test_love_installed_runtime_factory_0287_r7_r15_r3_r1_rule.py` : réutilisation du contrat de ports, absence de construction de Scheduler/backends et absence de fallback factice.
+- `test_github_research_love_externally_managed_durable_port_factory_0287_r16_r61_rule.py` : conservation des autorités et interdiction d'ouvrir des backends ou de construire un Scheduler/Dispatcher dans cette fabrique.
+
+Constats de conception :
+
+- `InstalledRuntimeFactorySettings` porte une configuration validée, et `to_mapping()` fournit une vue protégée.
+- La fabrique installée charge explicitement un provider, ne passe que les arguments acceptés par sa signature, valide les ports et l'attestation contre la configuration.
+- Le chemin lease préserve l'objet provider après validation des ports ; il ne substitue pas un nouvel owner.
+- La fabrique durable R16-R61 reçoit la fondation déjà ouverte et un provider typé. Elle valide les méthodes des sept ports et n'ouvre ni PostgreSQL, ni Qdrant, ni OpenVINO.
+- La flexibilité d'adaptation par signature est une frontière d'intégration explicite. Elle ne constitue pas un besoin de propriétés avancées.
+- La couverture actuelle des fabriques est ciblée : elle ne démontre pas à elle seule un démarrage live de tous les backends.
+
+### Mise à jour de la matrice A2
+
+| Sujet | État de preuve | Suite |
+|---|---|---|
+| Propriétés d'accès et projections calculées | Usages justifiés identifiés ; aucun besoin de conversion systématique. | Conserver les usages utiles. |
+| Hooks Python d'accès aux attributs | Aucun besoin démontré dans le périmètre examiné. | Ne pas introduire de hook générique. |
+| Métaclasse handler | Validation à la déclaration testée ; scellement après création non testé. | Ajouter test ciblé et décider correction minimale. |
+| Descripteur handler | Données gelées ; attachement à la classe réaffectable. | Verrouiller le rattachement et les attributs déclaratifs si nécessaire. |
+| Catalogue handler | Index protégés en lecture ; attributs d'index réaffectables. | Garantir l'immuabilité effective, avec test négatif. |
+| Fabriques runtime | Composition, validation et réutilisation des ports testées. | Conserver l'injection explicite ; pas de nouveau registre/factory manager. |
+| Ports durables R16-R61 | Bundle typé des sept ports et frontière d'autorité testés. | Ajouter si besoin des tests de refus ciblés, pas de tests de style AST. |
+
+### Décision et état des fichiers
+
+- `code_rule_review: done`
+- `code_rule_update_required: pending_global_matrix`
+- `targeted_immutability_gap: confirmed_by_source_review`
+- `factory_architecture_review: done_for_listed_modules`
+- Aucun code ni test n'a été modifié.
+- Aucun test n'a été exécuté ; les nombres indiqués sont ceux des fonctions de test lues dans les fichiers.
+- Ce contrat est le seul fichier modifié pendant cette étape.
+
+### Prochaine étape A2
+
+1. Étendre l'audit des autres familles de proxys et hooks (composants, route/control, contexte, accès aux états) et des autres fabriques déclaratives.
+2. Examiner les tests comportementaux kernel/runtime correspondants pour éviter les assertions redondantes.
+3. Vérifier si l'immuabilité du catalogue et du descripteur est une exigence de contrat déjà documentée ailleurs ou une lacune à corriger localement.
+4. Consolider la matrice finale, puis produire un lot de corrections limité : tests de non-réaffectation, correction de scellement si confirmée, et mise à jour des références normatives seulement si elles expriment encore les anciens invariants.
