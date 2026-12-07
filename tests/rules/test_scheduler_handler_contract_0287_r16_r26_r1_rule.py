@@ -12,6 +12,7 @@ from kernel.scheduler_handler_contract import (
     HandlerIdempotencyKind,
     HandlerInformation,
     HandlerLifecyclePhase,
+    HandlerNoticeLevel,
     SchedulerHandler,
     TextHandlerInformationSink,
 )
@@ -81,6 +82,18 @@ def test_concrete_handler_contract_attributes_cannot_be_reassigned_or_deleted() 
             setattr(ExampleHandler, name, value)
         with pytest.raises(AttributeError, match="sealed"):
             delattr(ExampleHandler, name)
+
+
+def test_descriptor_notice_rejects_untyped_phase_and_level() -> None:
+    descriptor = ExampleHandler.descriptor()
+    with pytest.raises(TypeError, match="phase doit être"):
+        descriptor.notice("started")  # type: ignore[arg-type]
+    with pytest.raises(TypeError, match="level doit être"):
+        descriptor.notice(
+            HandlerLifecyclePhase.STARTED,
+            level="warning",  # type: ignore[arg-type]
+        )
+    assert HandlerNoticeLevel.WARNING.value == "warning"
 
 
 def test_lifecycle_attributes_render_informative_text_through_injected_sink() -> None:
