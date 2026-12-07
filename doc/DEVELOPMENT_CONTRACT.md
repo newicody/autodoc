@@ -5098,3 +5098,43 @@ un chemin de test tant que son rôle opérationnel n'est pas décidé.
 
 Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
 exécuté dans le cadre de cette inspection.
+
+
+
+## 5.42 Vector indexing result frame 0143–0144 — backend réel sous CLI, pas job Scheduler live
+
+Le smoke `tools/run_scheduler_vector_indexing_smoke.py` est une composition
+opérationnelle locale plus avancée que les plans 0126–0128 : il écrit une
+demande via `scheduler_route_handler_minimal` et
+`RouteProxyRuntime`, appelle le smoke local strict qui utilise le chemin
+E5/OpenVINO et Qdrant, puis écrit un frame de résultat par le handler existant.
+Le chemin de démonstration utilise un subprocess/outil opérateur et une racine
+de routes dédiée ; le frame contient notamment `sql_ref`, `point_id`,
+`qdrant_rest_id`, le vecteur et le statut.
+
+Cette preuve est utile : elle démontre un aller-retour local de requête et de
+résultat, avec un backend embedding/projection réel lorsque le smoke strict
+est activé. Elle ne démontre toutefois pas un job lancé par
+`Scheduler.run()`. Le contrat 0144 dit explicitement que Scheduler.run n'est
+pas modifié et que le frame reste un artefact opérateur/smoke jusqu'à son
+raccord à un contrat durable de job/résultat.
+
+Il faut donc conserver trois niveaux distincts :
+1. plan d'indexation déclaratif 0126–0128 ;
+2. smoke CLI 0143–0144, avec backend réel mais déclenché hors boucle Scheduler ;
+3. futur job/résultat durable admis et orchestré par Scheduler, non démontré
+   par ces artefacts.
+
+Le test de règle 0144 échoue sur les chemins documentaires archivés
+(`doc/history/architecture/`, `doc/history/code-rules/`,
+`doc/history/manifests/`) ; les frontières décrites restent pertinentes.
+Aucun worker de résultat ni orchestrateur vectoriel parallèle ne doit être
+ajouté pour combler l'absence de raccord.
+
+Classement A2 : contrat et smoke local cohérents ; **intégration au Scheduler
+vivant et persistance durable du résultat restent non démontrées**. Cette
+lacune est cohérente avec les constats précédents sur le pipeline R16, le
+Qdrant hybride et le chemin PostgreSQL du SQLContextStore.
+
+Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
+exécuté dans le cadre de cette inspection.
