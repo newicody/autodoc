@@ -403,39 +403,180 @@ sera faite après confrontation détaillée à ses règles et aux usages observ�
 
 ## 6. Plan de reprise, d'analyse et de remise en conformité
 
-Ce plan est le fil conducteur de reprise. Il ne s'agit pas d'une simple liste
-de règles : chaque étape doit produire des preuves réutilisables par l'étape
-suivante. Le document est actualisé au fur et à mesure ; une nouvelle session
-doit pouvoir reprendre à partir des sections 6 à 8 sans reconstruire
-l'historique des échanges.
+Ce plan doit relier explicitement trois choses : les règles de développement,
+l'état réel du code et les moyens de contrôle qui permettront de vérifier les
+corrections. Il ne s'agit ni de recopier `code_rule.md`, ni de lancer
+immédiatement des outils sur tout le dépôt sans comprendre leurs résultats.
 
-| Étape | Travail attendu | État au 2026-12-07 | Critère de sortie |
+Le parcours attendu est :
+
+```text
+références normatives
+-> inventaire et arbitrage des règles
+-> audit du code et des tests
+-> matrice de conformité vérifiable
+-> plan de correction ordonné
+-> contrôles automatisés (Ruff, Pyright, tests de règles, pytest)
+-> corrections progressives et non-régression
+```
+
+Le plan distingue les règles normatives, les décisions architecturales récentes,
+les règles de phase encore applicables et les anciennes exigences devenues
+obsolètes. Une directive ne devient pas automatiquement actuelle parce qu'elle
+figure dans un document historique. Toute mise à l'écart doit toutefois être
+justifiée et traçable.
+
+### 6.1 Livrable transversal — matrice de traçabilité des règles
+
+La matrice de règles est un livrable obligatoire de la reprise. Elle commence
+dans A2, est arbitrée dans C, enrichie par D–F et devient l'entrée de G et H.
+Elle ne peut pas être reportée à une phase ultérieure ni remplacée par un simple
+résumé de `code_rule.md`.
+
+Elle couvre :
+- toutes les directives de `doc/history/code-rules/code_rule.md`,
+  y compris la philosophie initiale et les addenda ;
+- les règles de phase et contrats de développement complémentaires, après
+  examen de leur applicabilité ;
+- les décisions plus récentes du mainteneur qui précisent ou remplacent une
+  formulation historique ;
+- les exigences de développement qui ne sont pas directement automatisables,
+  mais qui doivent rester contrôlées par revue et critères d'acceptation.
+
+Chaque entrée de la matrice doit comporter, au minimum :
+
+| Champ | Contenu attendu |
+|---|---|
+| Identifiant | ID stable, unique et référençable |
+| Source | Fichier, section, règle ou décision d'origine |
+| Directive | Sens normatif conservé, sans reformulation qui en change la portée |
+| Applicabilité | Active, conditionnelle, historique, remplacée, contradictoire ou à arbitrer |
+| Surfaces | Modules, classes, fonctions, contrats, outils et documents concernés |
+| Preuve | Fichiers et comportements observés ; commit ou décision si pertinent |
+| État | Conforme, non conforme, partiel, non vérifié ou non applicable |
+| Contrôle existant | Test, règle AST, Ruff, Pyright ou revue qui apporte une preuve |
+| Lacune | Contrôle manquant, trop faible, obsolète ou contradictoire |
+| Suite | Correction ou arbitrage requis, dépendances et critère d'acceptation |
+
+Les statuts ne doivent jamais confondre « règle couverte par un test » et
+« implémentation conforme » : le test lui-même peut être obsolète ou trop étroit.
+Les preuves doivent être assez précises pour retrouver le code et le contrôle
+concernés. Une règle non automatisable reste dans la matrice avec une méthode
+de revue explicite.
+
+La matrice doit notamment couvrir les familles suivantes :
+- architecture du micro-kernel, autorité du Scheduler, EventBus et communication
+  cellulaire, frontières d'import et dépendances ;
+- contrats des composants, commandes, politiques, handlers, résultats et
+  chemins d'exécution vivants ;
+- structures de données, dataclasses, immuabilité superficielle et profonde,
+  validation des entrées, sérialisation et bornes de ressources ;
+- générateurs, coroutines et itérateurs : `yield`, `yield from`,
+  `send`, `asend`, propagation des exceptions, fermeture,
+  annulation et reprise ;
+- modèle objet : propriétés, accesseurs/mutateurs, descripteurs Python, hooks
+  (`__new__`, `__init__`, `__getattribute__`,
+  `__getattr__`, `__setattr__`, etc.), métaclasses, proxys,
+  fabriques, délégation et instrumentation ;
+- typage statique, génériques, Protocol, Optional, Any, retours, annotations
+  et compatibilité Python 3.14 ;
+- style, imports, gestion des erreurs, effets de bord, journalisation,
+  déterminisme, testabilité et rejouabilité ;
+- cycle de vie, propriété des ressources, IO, adaptateurs, persistance,
+  dépendances externes, outils CLI et hygiène Git/documentaire.
+
+### 6.2 Rôle des outils de contrôle
+
+Les décisions d'outillage déjà retenues sont conservées : Ruff et Pyright sont
+les outils de qualité et de typage à intégrer. Elles ne constituent toutefois
+pas une preuve que les outils sont déjà configurés ou exécutés.
+
+| Contrôle | Responsabilité | Limite |
+|---|---|---|
+| Ruff | Lint, imports, erreurs usuelles, modernisation sûre et formatage vérifiable | Ne tranche pas les invariants propres à MissiPy ni la justesse métier |
+| Pyright | Vérification statique des annotations, contrats, génériques, Optional, Protocol et types inconnus ; cible stricte | Ne prouve ni le comportement runtime ni les frontières architecturales à lui seul |
+| Tests AST/contrats | Invariants structurels et architecturaux propres au projet | Ne doivent pas réimplémenter Ruff ou Pyright |
+| Pytest | Comportement, intégration, déterminisme, replay et chemins vivants | Un test vert n'établit pas à lui seul la conformité de toutes les règles |
+| Revue documentée | Décisions d'architecture, applicabilité historique et règles non automatisables | Doit fournir une justification et des critères contrôlables |
+
+État vérifié au HEAD distant `49fa3090c2cfd0abaf51b7125901f917a4ed0fe0` :
+- `pyproject.toml` est absent à la racine ; aucun `ruff.toml`,
+  `ruff.ini` ou `pyrightconfig.json` n'a été trouvé dans
+  l'arborescence racine examinée ;
+- `.github/workflows/` ne contient que son README : aucun workflow de
+  CI ne prouve actuellement l'exécution de Ruff, Pyright ou pytest ;
+- `pytest.ini` reste le point de configuration pytest identifié ;
+- `dependency.txt` n'est pas présent à la racine ; le manifeste
+  Qdrant actuellement visible est `config/requirements-qdrant-client-0271.txt` ;
+- Ruff et Pyright sont donc des choix validés à intégrer, pas des contrôles
+  déjà opérationnels. Les commandes et versions réellement disponibles dans
+  l'environnement local restent à vérifier lors de l'établissement de la
+  baseline.
+
+La mise en place se fera sans précipiter une migration globale :
+1. inventorier les configurations, versions, dépendances et commandes
+   réellement présentes ;
+2. établir une baseline séparée pour `src/`, `tests/` et
+   `tools/`, en distinguant erreurs existantes, faux positifs,
+   stubs manquants et règles applicables ;
+3. définir la configuration Ruff à partir des directives effectives, avec
+   `check` et `format --check` reproductibles, sans
+   double formateur ni exclusions générales ;
+4. définir Pyright avec Python 3.14 et la cible `typeCheckingMode = strict`,
+   mesurer les écarts par périmètre et documenter les exceptions locales ;
+5. exiger le respect des contrôles retenus pour tout code nouveau ou modifié,
+   puis résorber progressivement la dette existante par unités cohérentes ;
+6. fournir un point d'entrée de vérification local unique et documenté, qui
+   réutilise Ruff, Pyright et pytest sans devenir un orchestrateur du runtime ;
+7. envisager ensuite la CI comme exécution reproductible de ces mêmes contrôles,
+   après validation du périmètre et des coûts.
+
+Aucune configuration ni dépendance d'outillage n'est ajoutée pendant la phase
+d'audit sans validation du plan G.
+
+### 6.3 Étapes de reprise
+
+| Étape | Travail attendu | État au 2026-12-07 | Livrable et critère de sortie |
 |---|---|---|---|
-| A — Références et état initial | Identifier dépôt, branche, HEAD, sources normatives, architecture et premiers chemins runtime. | Réalisée pour le périmètre initial ; l'état a ensuite été recalé à plusieurs HEAD. | Références et point de départ traçables. |
-| A2 — Audit transversal et délégations | Confronter les règles au code, aux tests et aux chemins réellement composés ; inventorier les mécanismes natifs et les possibilités de délégation ; classer les écarts et décisions. | En cours. La matrice s'est étendue à l'audit des tests de règles et de la suite complète. Des défauts de code, des tests historiques obsolètes et des écarts documentaires sont distingués ; plusieurs familles restent à examiner. | Matrice complète des règles/tests/surfaces : invariant, preuve, statut, impact, décision et dépendances. Aucun écart majeur non classé. |
-| B — Reconstitution historique du modèle objet | Reconstituer l'évolution de Component, ComponentProxy, loader, Launcher, Scheduler, Registry et des règles de propriété du cycle de vie à partir des commits et documents. | Partiellement documentée au fil d'A2 ; synthèse historique consolidée encore à produire. | Chronologie sourcée et différences entre intention historique, décisions récentes et code actuel. |
-| C — Réconciliation normative et architecturale | Confronter `code_rule.md`, règles de phase, diagrammes et décisions récentes ; distinguer règles actives, historiques, obsolètes et contradictoires. | Partiellement amorcée ; plusieurs familles de contradictions et de chemins documentaires archivés sont classées. | Matrice normative arbitrée ; aucun conflit silencieux. |
-| D — Inventaire du modèle objet | Examiner par classe/fichier les structures, générateurs/itérateurs, `yield`, `yield from`, `send`, `asend`, accès attributaires, propriétés, descripteurs Python, hooks, métaclasses, proxys, fabriques et délégation. | Plusieurs surfaces ont été auditées ; inventaire exhaustif consolidé non clôturé. | Carte complète des mécanismes présents/absents, de leur finalité et des usages requis/superflus. |
-| E — Typage, structures, contrats et qualité | Auditer structures de données, annotations, génériques, Protocol, immuabilité, validation, style, tests AST/contrats et outils de contrôle. | En cours dans A2 ; plusieurs défauts d'immuabilité et de validation stricte sont consignés. | Matrice de conformité et lacunes classées, avec contrôles vérifiables proposés. |
-| F — Instanciation et cycle de vie | Vérifier découverte, construction, injection, enregistrement, démarrage, arrêt, supervision, ownership Scheduler/OpenRC et chemins vivants. | Partiellement audité ; plusieurs compositions et défauts de cycle de vie consignés. | Flux de construction et de possession démontré pour chaque composition active. |
-| G — Plan de correction | Regrouper les écarts confirmés, ordonner les corrections par dépendance et risque, définir tests et critères d'acceptation ; soumettre le plan au mainteneur. | Non clôturé ; dépend de la fermeture des analyses A2 et B–F. | Plan global explicite et validé avant la vague de corrections correspondante. |
-| H — Mise à jour coordonnée du code | Appliquer une unité cohérente à la fois, ajouter/adapter les tests, exécuter les validations convenues, mettre à jour le contrat et les documents impactés. | Des vagues antérieures sont consignées dans l'historique ; la remise en conformité globale reste à planifier/achever. | Corrections acceptées, non-régression démontrée et documentation alignée. |
+| A — Références et état initial | Identifier dépôt, branche, HEAD, sources normatives, architecture, configurations et chemins runtime. | Réalisée pour le périmètre initial ; HEAD recalé à plusieurs reprises. | État de référence daté, reproductible et traçable. |
+| A2 — Audit transversal et inventaire des règles | Inventorier toutes les directives, confronter code/tests/docs, classer les échecs de référence, auditer les surfaces et délégations possibles. | En cours ; plusieurs familles de tests et de code sont classées, mais la matrice exhaustive reste à construire. | Inventaire complet des directives et première matrice de traçabilité ; toutes les familles d'échecs de référence classées ou explicitement bloquées. |
+| B — Reconstitution historique | Reconstituer l'évolution du modèle objet, ComponentProxy, loader, Launcher, Scheduler, Registry, EventBus et propriété du cycle de vie. | Partiellement documentée au fil d'A2 ; synthèse consolidée à produire. | Chronologie sourcée séparant intention initiale, décisions mainteneur, règles remplacées et code courant. |
+| C — Réconciliation normative | Arbitrer chaque règle et contradiction entre `code_rule.md`, règles de phase, architecture et décisions récentes. | Partiellement amorcée ; les contradictions connues sont consignées, mais l'arbitrage complet reste ouvert. | Matrice normative validée : règle active, conditionnelle, remplacée, historique, contradictoire ou non applicable, avec justification. |
+| D — Inventaire du modèle objet et des flux | Auditer structures, générateurs/coroutines, `yield`, `yield from`, `send`, `asend`, attributs, propriétés, descripteurs, hooks, métaclasses, proxys, fabriques et délégation. | Plusieurs surfaces auditées ; inventaire exhaustif non clôturé. | Carte par classe/module des mécanismes présents/absents, de leur responsabilité, des règles liées et des écarts. |
+| E — Contrats, typage et qualité automatisée | Auditer annotations, structures, immuabilité, validation, imports, style, tests AST, configuration Ruff/Pyright et possibilités de contrôle. | En cours ; des défauts de contrats/validation sont consignés ; outils retenus mais non configurés au HEAD vérifié. | Baselines Ruff/Pyright par périmètre, matrice des règles contrôlables, lacunes de tests et proposition de configuration/commandes reproductibles. |
+| F — Instanciation, cycle de vie et exécution | Vérifier découverte, construction, injection, enregistrement, attachement, démarrage/arrêt, supervision, ownership Scheduler/OpenRC et chemins vivants. | Partiellement audité ; plusieurs compositions et défauts consignés. | Flux de possession et d'exécution démontré pour chaque composition active, relié aux règles et tests correspondants. |
+| G — Plan global de correction et d'outillage | Regrouper les écarts confirmés, ordonner par dépendance/risque, définir patchs, contrôles, tests, critères d'acceptation et stratégie de migration ; soumettre au mainteneur. | Non clôturé ; dépend de la consolidation A2 et B–F. | Plan priorisé et validé, comprenant configuration Ruff/Pyright, contrôles de règles, dette existante, séquence de correction et stratégie CI éventuelle. |
+| H — Mise à jour coordonnée | Corriger une unité cohérente à la fois ; appliquer les règles, exécuter les contrôles ciblés et globaux convenus, mettre à jour tests et documentation. | La remise en conformité globale n'a pas commencé selon ce plan ; les vagues antérieures restent des preuves locales à réévaluer. | Chaque unité satisfait ses règles applicables, Ruff/Pyright sur son périmètre, tests pertinents et non-régression ; dette restante explicitement suivie. |
 
-### Règles de passage entre étapes
+### 6.4 Conditions de passage et de clôture
 
-- A2 ne se clôture pas parce qu'un sous-ensemble de tests est vert : chaque famille
-  d'échecs du relevé de référence doit être classée et les surfaces critiques
-  doivent avoir été examinées.
-- B à F peuvent être approfondies en parallèle lorsque les preuves se recoupent,
-  mais leurs conclusions doivent être consolidées avant G.
-- Une correction locale déjà réalisée et documentée ne vaut pas validation du
-  plan global G ; son périmètre, ses tests et son état réel restent traçables.
-- Aucun nouveau gestionnaire, orchestrateur, registre, bus ou protocole ne doit
-  être introduit pour simplifier une correction si les autorités existantes
-  peuvent être réutilisées.
-- Les mises à jour de ce document distinguent toujours inspection statique,
-  test réellement exécuté, résultat rapporté par le mainteneur et hypothèse à
-  vérifier.
+- A2 ne se clôture pas sur la seule base de tests verts : chaque directive doit
+  être inventoriée et chaque famille d'échecs de référence classée.
+- C doit arbitrer les conflits normatifs avant qu'une règle contradictoire soit
+  utilisée comme exigence de correction.
+- D–F enrichissent la même matrice ; ils ne créent pas des inventaires isolés
+  qui perdraient le lien avec les directives sources.
+- E ne peut annoncer Ruff ou Pyright « actifs » qu'après configuration versionnée
+  et exécution réelle. Une baseline d'erreurs n'est pas une validation.
+- La cible Pyright stricte s'applique immédiatement au code nouveau ou modifié
+  une fois le contrôle intégré ; la dette historique est traitée par périmètres
+  documentés, sans neutralisation globale des diagnostics.
+- Ruff doit être vérifié en mode contrôle ; aucune validation ne doit réécrire
+  silencieusement le dépôt.
+- Les contrôles AST/contrats restent réservés aux invariants MissiPy non couverts
+  par Ruff/Pyright. Ils doivent avoir des cas positifs et négatifs.
+- Les tests de comportement restent indispensables, notamment pour le cycle de
+  vie, l'annulation, les flux `yield/asend`, le transport cellulaire,
+  les effets de bord et les chemins vivants.
+- B à F peuvent avancer en parallèle lorsque les preuves se recoupent, mais
+  leurs conclusions et la matrice de règles doivent être consolidées avant G.
+- Aucun manager, orchestrateur, registre, bus ou protocole parallèle ne doit
+  être introduit pour simplifier les corrections.
+- Toute preuve doit préciser s'il s'agit d'une inspection statique, d'un test
+  réellement exécuté, d'un résultat rapporté par le mainteneur ou d'une
+  hypothèse.
+- Aucune correction de code ni changement de configuration d'outillage n'est
+  engagé avant validation de G par le mainteneur.
 
 ## 7. Journal de progression
 
@@ -474,51 +615,59 @@ l'historique des échanges.
 
 ### État consolidé
 
-- La référence de travail reste la branche `docs/unification-027x`.
-- Le document est un contrat opérationnel vivant : il doit guider la reprise
-  de l'analyse et la préparation des corrections, pas seulement accumuler des
-  constats techniques.
-- L'audit A2 est toujours ouvert. La dernière tranche consignée porte sur
-  `CellSnapshot`, `CellObservationEvent` et le lecteur de journal : immuabilité
-  transitive incomplète, validation numérique/énumération insuffisante et
-  validation trop permissive de `limit`, `offset` et `max_lines`.
+- Branche de référence : `docs/unification-027x`.
+- HEAD distant vérifié avant cette actualisation : `49fa3090c2cfd0abaf51b7125901f917a4ed0fe0`.
+- Le présent document est le fil conducteur de l'audit et de la remise en
+  conformité ; il doit permettre de reprendre le travail sans reconstruire les
+  décisions depuis l'historique des conversations.
+- `doc/history/code-rules/code_rule.md` reste la référence normative principale.
+  Le nouveau plan ne la remplace pas : il organise son inventaire, son
+  arbitrage, sa vérification et son application au code.
+- Ruff et Pyright sont des outils retenus. Ils ne sont pas configurés ni
+  intégrés à une CI au HEAD vérifié ; aucune exécution de ces outils n'est
+  revendiquée.
+- La matrice de traçabilité des règles est désormais explicitement un livrable
+  obligatoire d'A2, réconcilié dans C, complété dans D–F et consommé par G–H.
+  Elle doit relier chaque directive aux surfaces de code, aux preuves, à son
+  statut, aux contrôles existants, aux lacunes et aux critères d'acceptation.
+- L'audit A2 reste ouvert. La dernière tranche consignée porte sur
+  `CellSnapshot`, `CellObservationEvent` et le lecteur de journal :
+  immuabilité transitive incomplète, validation numérique/énumération
+  insuffisante et validation trop permissive de `limit`, `offset` et
+  `max_lines`.
 - Le relevé de suite complète communiqué par le mainteneur indiquait
   3740 réussites, 909 échecs et 1 test ignoré : 886 échecs dans
   `tests/rules/` et 23 hors de ce répertoire (9 context/observability,
-  7 tools, 7 visualization). Ces chiffres sont des résultats rapportés par le
-  mainteneur, pas une exécution effectuée par l'assistant.
-- Une grande partie des échecs de règles est liée à des références
-  documentaires historiques déplacées sous `doc/history/`, mais les 886
-  échecs ne sont pas tous assimilés à cette cause : les assertions AST/source,
-  les marqueurs contradictoires et les familles comportementales doivent être
-  classés séparément.
-- Les familles hors règles ne sont pas toutes clôturées. Les audits context/
-  observability sont en cours ; les familles tools et visualization restent à
-  traiter selon le relevé de référence.
-- Les défauts confirmés et les tests historiques incompatibles sont consignés
-  séparément dans les sections A2. Aucune conclusion de conformité globale ne
-  doit être tirée de ces constats partiels.
+  7 tools, 7 visualization). Ces chiffres sont rapportés par le mainteneur,
+  pas une exécution effectuée par l'assistant.
+- Les échecs de règles ne sont pas tous assimilés à des références
+  documentaires déplacées : assertions AST/source, marqueurs contradictoires
+  et familles comportementales doivent être classés séparément.
+- Les familles hors règles restent à terminer : context/observability, puis
+  tools et visualization. Les défauts confirmés et tests historiques
+  incompatibles sont suivis séparément.
 
 ### Prochaine unité de travail
 
-Poursuivre la classification des échecs context/observability, en commençant
-par les contrats et raccords Cell Lens/SSE, l'ingestion d'observations
-enregistrées et le handoff du recorder. Examiner chaque échec à partir de son
-test compagnon et de l'implémentation réelle ; ne pas attribuer une cause à un
-échec sans preuve correspondante.
-
-Après cette famille, traiter les 7 échecs tools puis les 7 échecs
-visualization. Revenir ensuite à la matrice globale A2 pour vérifier les
-familles de règles encore non classées, compléter l'inventaire des structures
-Python et des générateurs (`yield`, `yield from`, `send`, `asend`), puis
-consolider B–F avant de proposer G.
+1. Continuer la classification context/observability, en commençant par les
+   contrats et raccords Cell Lens/SSE, l'ingestion d'observations enregistrées
+   et le handoff du recorder.
+2. Traiter ensuite les 7 échecs tools, puis les 7 échecs visualization.
+3. Revenir à la matrice A2 : inventorier les directives de `code_rule.md`
+   et les règles complémentaires, puis relier chaque règle aux tests et
+   surfaces de code concernés. Ne pas considérer l'inventaire comme achevé
+   tant que les règles non automatisables ne disposent pas elles aussi d'un
+   mode de vérification.
+4. Consolider B–F : historique, arbitrage normatif, modèle objet, typage/qualité
+   et cycle de vie.
+5. Établir dans G le plan ordonné de corrections et d'intégration de Ruff,
+   Pyright, des tests de règles et des commandes reproductibles. Soumettre ce
+   plan au mainteneur avant toute modification du code ou de la configuration.
 
 ### Discipline de reprise
 
-À chaque nouvelle requête, reprendre depuis cette section et le journal de
-progression ; vérifier le HEAD et les dernières modifications du dépôt, puis
-mettre à jour cette section après le travail réellement effectué. Ne pas
-recommencer une tranche déjà documentée sans raison, ne pas annoncer un test
-comme exécuté sans résultat disponible et ne pas engager de nouvelle
-correction de code hors du plan validé.
-
+À chaque nouvelle requête, vérifier le HEAD et les changements distants, relire
+la prochaine unité et les décisions déjà consignées, puis actualiser cette
+section après le travail réellement effectué. Ne pas recommencer une tranche
+sans raison, ne pas annoncer un outil ou un test comme exécuté sans résultat
+disponible et ne pas engager de correction hors du plan validé.
