@@ -3083,3 +3083,34 @@ L'intégrateur `AutonomousSchedulerCellLens0289.start()` démarre le bridge avan
 Les tests couvrent le chemin nominal, la capture requête/réponse corrélée, la conservation de CellState, les métadonnées transport, un échec d'écriture snapshot qui ne remonte pas au producteur, et l'intégration Scheduler 0289. Ils ne couvrent pas start/stop/start, stop répété ou concurrent, tâche consommateur terminée anormalement, blocage d'écriture pendant flush, échec isolé du journal transport, reprise après erreur, croissance de la liste d'erreurs ou saturation de la file.
 
 Aucun code ni test n'a été modifié.
+
+
+### 2026-12-08 — A2 : démarrage partiel et nettoyage de l'intégration Cell Lens 0289
+
+Inspection de `src/context/autonomous_scheduler_cell_lens_0289.py`, de `CellLensLinuxRuntimeObserver` et de `tests/context/test_autonomous_scheduler_cell_lens_0289.py`.
+
+#### Démarrage et rollback
+
+L'intégrateur démarre le bridge avant l'observateur. Il ne positionne `started=True` qu'après le retour des deux démarrages. Si une exception survient, elle est ajoutée à `errors`, puis `stop()` tente systématiquement d'arrêter l'observateur et le bridge dans cet ordre. Cette séquence couvre le cas où le bridge a déjà démarré mais où l'observateur échoue ensuite. Les deux arrêts sont protégés séparément : l'échec du premier n'empêche pas la tentative du second.
+
+Le démarrage absorbe toutefois l'exception initiale au lieu de la propager. L'appelant doit consulter `started` et `errors` pour distinguer un démarrage effectif d'un démarrage avorté. Le contrat public ne rend pas cette convention explicite dans son API.
+
+Qualification : **rollback partiel prévu par conception ; signalement du démarrage échoué à clarifier**. Aucun défaut de démarrage n'a été reproduit.
+
+#### Nettoyage de l'observateur
+
+`CellLensLinuxRuntimeObserver.start()` s'abonne à `CELL_MESSAGE`, crée sa tâche, puis publie le snapshot initial. Si cette publication échoue après création de la tâche, l'intégrateur appelle `stop()` : l'observateur retire l'abonnement, attend la file, annule et joint la tâche. Le chemin nominal est donc nettoyable après un démarrage partiel.
+
+Comme pour le bridge, si la tâche consommateur est déjà terminée de façon inattendue, un nouvel appel à `start()` peut créer une nouvelle file sans retirer l'abonnement précédent. Ce scénario n'est pas couvert ni reproduit ; il reste une hypothèse de robustesse, pas un défaut constaté.
+
+#### Diagnostics
+
+Les listes `errors` de l'intégrateur et de l'observateur, comme `_errors` du bridge, accumulent les messages sans limite. Le risque de croissance mémoire est donc partagé par les trois couches d'observation, même lorsque les erreurs sont correctement isolées du Scheduler et des producteurs.
+
+Qualification : **risque de rétention diagnostique non bornée confirmé par inspection**. G devra définir une politique commune ou cohérente de rétention bornée, sans effacer les compteurs cumulés ni les preuves de perte.
+
+#### Couverture
+
+Les tests 0289 couvrent l'activation nominale, le snapshot initial, la capture des cellules publiées sur l'EventBus Scheduler, l'arrêt propre et une requête/réponse corrélée observée par le bridge. Ils ne couvrent pas l'échec du second démarrage après démarrage du bridge, la publication initiale qui échoue, l'échec de chaque étape d'arrêt, ni le signalement observable d'un démarrage avorté.
+
+Aucun code ni test n'a été modifié.
