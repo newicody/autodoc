@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import json
+
 from context.cell_snapshot import CellSnapshot
+from contracts.cell import CellState
 from visualization.cell_lens_projection import (
     CELL_LENS_PROJECTION_SCHEMA,
     latest_snapshot_by_cell,
@@ -60,3 +63,24 @@ def test_projection_can_keep_latest_snapshot_per_cell() -> None:
 
     assert latest["cell-1"].age == 2.0
     assert len(points) == 2
+
+
+def test_cell_state_projection_exports_nested_values_as_json() -> None:
+    state = CellState(
+        cell_id="cell:nested-projection",
+        component_id="component:hardware",
+        activity_type="hardware.cpu",
+        observed_at="2026-12-07T12:00:00Z",
+        activity={"metrics": [{"metric": "cpu.utilization", "value": 42.0}]},
+        load={"details": {"cores": [1, 2, 3]}},
+        freshness={"details": {"signals": ["fresh", "recent"]}},
+    )
+
+    point = project_cell_snapshot(state)
+    payload = point.to_json_dict()
+    encoded = json.dumps(payload, ensure_ascii=False)
+
+    assert '"cores": [1, 2, 3]' in encoded
+    assert payload["activity"]["metrics"][0]["value"] == 42.0
+    payload["load"]["details"]["cores"].append(4)
+    assert state.load["details"]["cores"] == (1, 2, 3)
