@@ -1489,3 +1489,50 @@ le redémarrage et la fermeture des ressources.
 Cette tranche B est étayée par lecture statique des modules, règles,
 architectures et tests cités ; aucun test n'a été exécuté et aucun code
 applicatif n'a été modifié.
+
+
+#### 5. Entrées OpenRC versionnées : état d'installation réellement démontré
+
+La comparaison des runners et templates OpenRC affine le statut opérationnel
+des deux compositions :
+
+- Le runner 0287
+  `tools/run_github_research_love_openrc_scheduler_0287.py` exige une
+  fabrique `module:function` retournant un
+  `GitHubResearchLoveOpenRcServiceBundle`, ainsi qu'un fichier de
+  configuration runtime existant. Le template OpenRC exige lui aussi une
+  valeur non vide pour `AUTODOC_GITHUB_RESEARCH_OPENRC_SERVICE_FACTORY`.
+- Le fichier versionné
+  `templates/openrc/conf.d/autodoc-github-research-scheduler` laisse cette
+  fabrique vide. L'exemple
+  `config/github_research_love_externally_managed_components.example.env`
+  propose bien la fabrique de composition r16-r58 et la liaison r16-r60,
+  mais laisse également vide
+  `AUTODOC_GITHUB_RESEARCH_EXTERNALLY_MANAGED_DURABLE_PORT_FACTORY`,
+  en indiquant que les adapters PostgreSQL et les fournisseurs des dix
+  handlers restent à raccorder.
+- La composition 0287 échoue donc volontairement fermé dans l'état de
+  configuration versionné par défaut : son architecture et ses tests de
+  contrat existent, mais le dépôt ne fournit pas dans cet exemple une
+  fabrique durable de production entièrement configurée. Il ne faut pas
+  présenter le runtime 0287 comme activable sans configuration/fabriques
+  concrètes hors dépôt.
+- À l'inverse, le template
+  `templates/openrc/autodoc-scheduler-core` appelle directement
+  `tools/run_autonomous_scheduler_openrc_0289.py`. Ce runner construit le
+  Scheduler autonome via `build_autonomous_scheduler()`, puis raccorde
+  séparément Cell Lens et le watcher Git. Le template ne demande ni fabrique
+  applicative ni configuration PostgreSQL/Qdrant/OpenVINO ; il ne dépend que
+  de `localmount`.
+
+**Conclusion d'installation :** parmi ces deux entrées, la seule dont le
+chemin de lancement est directement complet dans les fichiers versionnés est
+le service autonome 0289. La voie 0287 décrit une composition métier plus
+riche et correctement bornée, mais reste conditionnée à des fabriques et
+paramètres installés explicitement. Cette constatation ne prouve pas quel
+service est actuellement activé sur la machine de l'opérateur : cela relève
+de l'état local OpenRC, non du dépôt distant.
+
+Cette précision ne change pas la conclusion de coexistence des modèles ; elle
+distingue la composition démontrée par le code, la configuration d'exemple
+versionnée et l'activation réelle sur une installation.
