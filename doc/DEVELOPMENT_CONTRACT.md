@@ -1628,3 +1628,54 @@ vie des composants résidents reste à démontrer séparément.
 
 Cette tranche est fondée sur l'inspection statique des sources, règles,
 architectures et tests existants ; les tests n'ont pas été réexécutés.
+
+#### 7. Sous-séquence 0287 r7-r15 : runtime CLI tool-bounded, distinct de l'OpenRC r16-r57
+
+La chronologie 0287 comporte aussi une composition antérieure du laboratoire
+« amour » qu'il ne faut pas confondre avec la composition installée r16-r58 :
+
+- **r7-r15-r3-r1/r2** introduit une fabrique de runtime installé et une
+  configuration manuelle des backends. Le provider vérifie/retourne des ports
+  canoniques déjà composés ; il ne crée pas les services backend.
+- **r7-r15-r3-r3** définit une lease process-local pour les ressources
+  construites dans le processus CLI. Les hooks de fermeture sont exécutés en
+  ordre inverse de l'acquisition. En mode `externally-managed`, la CLI emprunte
+  les ports sans effet de cycle de vie Scheduler ; en mode `tool-bounded`,
+  elle démarre et arrête le Scheduler injecté, puis ferme les ressources de la
+  lease.
+- **r7-r15-r3-r5** est un audit de réutilisation : il identifie les adaptateurs
+  PostgreSQL, E5 et Qdrant encore manquants à cette étape. Il interdit un
+  second Scheduler ou un gestionnaire de laboratoire.
+- **r7-r15-r3-r14** décrit un smoke local complet avec deux spécialistes,
+  projection SQL/E5/Qdrant, rappel et prévisualisation de publication. La
+  publication distante n'est pas activée par cette composition.
+- **r7-r15-r3-r15** fournit le composer concret `tool-bounded` : il construit
+  exactement une pile Scheduler canonique dans le processus CLI, avec
+  EventBus, Dispatcher, PriorityQueue et Registry, ouvre les ressources
+  installées, et retourne une lease qui possède les fermetures backend. Le
+  runner CLI est propriétaire du démarrage/arrêt de ce Scheduler pendant
+  l'invocation.
+
+Cette branche r7-r15 correspond donc à un **runtime d'outil borné à une
+invocation**, non à un service OpenRC persistant. Elle construit une pile
+Scheduler unique locale au processus, mais ne démontre pas le transfert du
+cycle de vie des composants experts historiques vers Scheduler.
+
+La branche r16-r57/r58 prend une autre voie : elle reçoit un Scheduler déjà
+possédé par la composition installée et laisse OpenRC posséder son processus
+et son cycle de vie. Le mode `tool-bounded` et le mode
+`externally-managed` sont des contrats de propriété alternatifs, pas deux
+Scheduler simultanés dans un même runtime.
+
+Le provider manuel r7-r15 conserve un emplacement process-local pour enregistrer
+les ports canoniques ; il ne s'agit pas du `kernel.Registry` de
+`ComponentProxy` ni du `SchedulerHandlerCatalog`. Cette différence
+d'identité et de portée devra être conservée dans l'inventaire D, sans
+assimiler tous les objets nommés « registry » ou « provider » à une autorité
+d'orchestration.
+
+**Chronologie B consolidée :** 0287 a d'abord fourni un runtime CLI borné
+pour les compositions live locales, puis un modèle de commandes/tâches
+durables et une voie OpenRC externally-managed dédiée à la recherche GitHub.
+0289 reste le noyau autonome distinct. Aucune de ces étapes ne suffit à
+démontrer la migration générale des composants résidents historiques.
