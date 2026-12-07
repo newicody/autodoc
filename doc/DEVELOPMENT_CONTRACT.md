@@ -5912,3 +5912,62 @@ de `descriptor()` par une classe concrète.
 
 Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
 exécuté dans le cadre de cette inspection.
+
+
+
+## 5.58 Scheduler, télémétrie cellulaire et portée effective de memfd
+
+La relecture conjointe de `Scheduler`, `KernelTelemetry`, `Launcher`,
+`EventBus` et des adaptateurs memfd précise les frontières effectives.
+
+### Couplage Scheduler / KernelTelemetry
+
+- `Scheduler.__init__()` importe directement
+  `observability.telemetry.KernelTelemetry` et l'instancie lorsqu'aucun
+  `TelemetryRecorder` n'est injecté. Le protocole `contracts.telemetry`
+  et son implémentation neutre `NullTelemetry` existent déjà.
+- `KernelTelemetry` n'est pas seulement un enregistreur : il possède aussi
+  une identité cellulaire et des méthodes de publication périodique
+  `start(event_bus, interval_seconds)` / `stop()`. Il combine donc
+  deux responsabilités : implémentation de la télémétrie du Scheduler et
+  producteur d'état cellulaire.
+- `Launcher` construit explicitement `KernelTelemetry` et l'injecte au
+  Scheduler. Cette composition est cohérente, mais ne supprime pas le
+  couplage du chemin de construction direct du Scheduler, qui conserve son
+  import et son défaut concret.
+- Le défaut d'import du Scheduler vers la couche `observability` est donc
+  confirmé. La solution devra garder Scheduler dépendant de
+  `TelemetryRecorder` et faire porter le choix de l'implémentation à la
+  composition/Launcher, sans transformer `KernelTelemetry` en service
+  d'orchestration ou lui donner une autorité de cycle de vie concurrente.
+- Le démarrage/arrêt des publications périodiques reste une décision
+  distincte : le Scheduler documente qu'il ne démarre aucun producteur
+  périodique, tandis que le producteur expose explicitement ce cycle de vie.
+  Il faut décider si le Launcher/composition le possède, si l'observation
+  à la demande suffit, ou si ce producteur périodique est devenu redondant.
+  Ne pas lancer simultanément collecte périodique et observation déclenchée
+  sans définir leur complémentarité et leur coût.
+
+### Portée réelle de memfd
+
+- `DataHandle` est une référence de données externe, sans FD ni propriété
+  de stockage. `MemfdDataBlock` crée un objet Linux memfd, écrit les octets,
+  applique les seals requis, calcule la taille et le hash, puis expose une
+  référence compacte.
+- `EventBus` duplique les blocs pour chaque destinataire cellulaire local,
+  les conserve en attente par événement et destinataire, puis transfère une
+  nouvelle duplication au consommateur lors de `acquire_data_blocks()`.
+  Les chemins d'annulation, de désabonnement et de fermeture libèrent les
+  duplications possédées par le bus.
+- `CellMessageMemfdConsumer` valide les références et crée des FD
+  indépendants. Les modules déclarent explicitement que le transfert
+  inter-processus est hors périmètre : c'est un transport local au
+  processus, pas encore un pont entre processus ou entre Scheduler.
+- Le raccord EventBus/memfd existe donc réellement pour les messages
+  cellulaires locaux. Il ne prouve ni passage de FD entre processus, ni
+  transport réseau, ni mécanisme memfd spécifique aux frontières d'entrée
+  et de sortie du Scheduler. Ces extensions doivent rester des étapes
+  distinctes et ne pas être déduites de la présence de `DataHandle`.
+
+Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
+exécuté dans le cadre de cette inspection.
