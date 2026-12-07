@@ -285,7 +285,7 @@ class SchedulerHandlerMeta(ABCMeta):
     )
 
     def __setattr__(cls, name: str, value: object) -> None:
-        if "__handler_descriptor__" in cls.__dict__ and name in cls._SEALED_ATTRIBUTES:
+        if "__handler_descriptor__" in cls.__dict__ and name in SchedulerHandlerMeta._SEALED_ATTRIBUTES:
             raise AttributeError(f"{cls.__name__}.{name} is sealed")
         super().__setattr__(name, value)
 
