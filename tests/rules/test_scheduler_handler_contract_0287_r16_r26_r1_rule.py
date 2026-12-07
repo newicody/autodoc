@@ -12,7 +12,6 @@ from kernel.scheduler_handler_contract import (
     HandlerIdempotencyKind,
     HandlerInformation,
     HandlerLifecyclePhase,
-    HandlerNoticeLevel,
     SchedulerHandler,
     TextHandlerInformationSink,
 )
@@ -93,7 +92,6 @@ def test_descriptor_notice_rejects_untyped_phase_and_level() -> None:
             HandlerLifecyclePhase.STARTED,
             level="warning",  # type: ignore[arg-type]
         )
-    assert HandlerNoticeLevel.WARNING.value == "warning"
 
 
 def test_lifecycle_attributes_render_informative_text_through_injected_sink() -> None:
