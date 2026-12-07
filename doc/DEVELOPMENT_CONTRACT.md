@@ -6297,3 +6297,60 @@ Inspection de `src/observability/git_operational_report_publisher.py` et de
 Aucun code ni test n'a été modifié ou exécuté. Le chemin racine accepté par
 le publisher est un défaut statique confirmé ; la validation des contrats
 replay reste à consolider au niveau des types et de leurs invariants.
+
+
+## 5.66 Contrats Cell Observation et journaux : validation numérique incomplète
+
+Inspection de `context/cell_observation_event.py`,
+`context/cell_snapshot.py`, `context/cell_transport_event.py` et de leurs
+tests de contrat.
+
+- `CellSnapshot` rejette explicitement les booléens, les nombres non finis,
+  les âges/coûts négatifs et les états de cycle inconnus.
+- `CellObservationEvent` ne reprend pas ces garanties à sa propre frontière :
+  `score`, `age` et `cost` ne sont pas validés comme nombres finis,
+  `age < 0` et `cost < 0` laissent passer NaN, et les booléens passent
+  les comparaisons numériques. Un `lifecycle_state` explicite inconnu est
+  également accepté lors de la construction, puis rejeté seulement lors de
+  `to_cell_snapshot()`. L'événement d'observation peut donc être créé et
+  sérialisé alors qu'il est impossible à projeter en snapshot.
+- La correction devra aligner les invariants de l'événement sur ceux du
+  snapshot dès la construction, sans convertir silencieusement les valeurs
+  invalides en valeurs par défaut. La conversion JSON actuelle transforme
+  aussi les champs numériques avec `float(...)`, ce qui peut masquer le type
+  d'origine (notamment booléen) avant validation.
+- `CellTransportEvent` valide mieux ses champs de compte et de taille, mais
+  `issue_number` et `cycle_ordinal` vérifient surtout l'ordre numérique :
+  un type incorrect peut lever un `TypeError` au lieu du `ValueError`
+  contractuel. Son lecteur `from_mapping` convertit en outre les entiers avec
+  `int(...)`, acceptant des booléens et tronquant des flottants avant la
+  validation. Ces frontières de désérialisation méritent la même politique
+  stricte.
+- Les tests consultés couvrent schémas, états, valeurs négatives, sérialisation
+  et lecture incrémentale, mais pas les booléens, NaN/inf, état explicite
+  inconnu dans l'événement, ni les types invalides des références Git.
+- Les lecteurs JSONL incrémentaux utilisent des offsets de flux texte. Leur
+  contrat doit préciser que l'offset est un cookie de position du même mode
+  d'ouverture, ou passer à des offsets binaires en octets si les consommateurs
+  fournissent des tailles de fichier/offsets externes. Les tests existants
+  utilisent essentiellement du contenu ASCII et ne caractérisent pas ce cas.
+
+### Limites confirmées du pont Cell Lens
+
+- Le pont observe le flux EventBus complet, sépare les publications
+  `CellState` des événements de transport et n'écrit les états de cellules
+  qu'à partir des messages `CELL_MESSAGE` portant le schéma canonique.
+- Son abonnement est retiré avant le drainage final, puis la tâche est arrêtée ;
+  le chemin normal ne conserve donc pas l'abonnement après `stop()`.
+- Les erreurs d'écriture du journal transport sont isolées du producteur, mais
+  elles font échouer les statistiques du pont et incrémentent les pertes.
+  C'est cohérent avec le rôle passif : le pont ne doit pas faire échouer
+  `EventBus.publish()`.
+- Aucun défaut de routage ou de création d'un bus secondaire n'a été établi
+  dans cette tranche. Les anciens tests qui exigent un abonnement limité à
+  `CELL_MESSAGE` restent incompatibles avec l'observation des événements
+  opérationnels et ne doivent pas rétrécir le pont.
+
+Aucun code ni test n'a été modifié ou exécuté. Les écarts de validation à la
+frontière des contrats d'observation et de transport sont confirmés
+statiquement ; le détail du mode d'offset reste un contrat à clarifier.
