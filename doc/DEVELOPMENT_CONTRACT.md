@@ -1990,3 +1990,15 @@ Ces contrôles restent des validations de contrat ; ils ne déplacent aucune
 décision d'exécution vers le catalogue ou le sink. Les tests ajoutés ne sont
 pas exécutés dans cet environnement.
 
+
+
+### A2 — références déclaratives non vides (2026-12-07)
+
+La validation des préfixes ne suffisait pas : des valeurs comme
+`handler: `, `capability:` ou `timeout-policy:` satisfaisaient le contrôle
+de préfixe tout en ne désignant aucune ressource. Le validateur commun des
+références handler exige maintenant un suffixe non vide après le préfixe
+typé ; les clés et bindings du catalogue appliquent la même exigence à leurs
+références capability et handler. Des tests couvrent les suffixes vides ou
+composés d'espaces. Les tests ne sont pas exécutés dans cet environnement.
+
