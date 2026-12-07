@@ -997,6 +997,49 @@ des collecteurs Linux et des tests associés.
   `bd4a70195baf9a27d11085d68096071470d04dbd`. Aucun test n'a été exécuté
   pendant cette tranche et aucun code n'a été modifié.
 
+
+### 2026-12-07 — A2 tools : contrats d'acceptation et provenance des surfaces
+
+Inspection statique ciblée de `accept_controlled_sql_qdrant_projection.py`,
+`accept_controlled_context_recall_integration.py`, du post-audit
+`accept_controlled_dev_routeproxy_smoke_post_execution.py` et de leurs
+contrats/tests associés.
+
+- **Frontière d'exécution :** les outils 0212 et 0215 lisent un plan, vérifient
+  ses invariants et écrivent un artefact d'acceptation. Ils ne réalisent pas
+  de lecture/écriture SQL, de requête/écriture Qdrant, d'exécution Scheduler,
+  de manipulation RouteProxy/ControlProxy ni d'appel réseau. Les champs
+  `execution_allowed_by_0212/0215` signifient donc un déverrouillage de
+  l'acceptation contrôlée de phase, pas l'autorisation d'exécuter les opérations
+  backend explicitement interdites ; cette distinction doit rester visible
+  dans les rapports et leur interprétation.
+- **Autorité SQL / projection Qdrant :** les contrats maintiennent SQL comme
+  autorité durable, Qdrant comme projection/rappel et `sql_ref` comme clé de
+  réhydratation. Aucun backend, bus, scheduler, handler ou chemin d'inférence
+  parallèle n'est introduit par ces outils.
+- **Validation des surfaces sélectionnées :** `_surface_mapping()` convertit
+  `use_before_new_code` avec `bool(...)` avant validation. Une valeur
+  mal typée mais truthy (par exemple une chaîne non vide) devient donc
+  `True` et peut passer le contrôle strict ultérieur. La validation perd
+  l'information sur le type réellement fourni par le plan.
+- **Confinement des chemins :** `_audit_selected_surfaces()` refuse les chemins
+  absolus et les segments `..`, mais vérifie ensuite seulement
+  `(root / path).exists()`. Un chemin relatif traversant un lien symbolique
+  vers l'extérieur du dépôt n'est pas rejeté par cette vérification. Il s'agit
+  d'une lacune de confinement/provenance à confirmer et à traiter dans le plan
+  de correction, pas d'une preuve d'exploitation ou d'un échec de test.
+- **Qualification :** ces constats portent sur la robustesse des outils
+  d'acceptation et la fiabilité des métadonnées de provenance. Ils ne
+  justifient ni un nouveau composant runtime ni une modification de la
+  doctrine Scheduler/EventBus. Les sept échecs tools rapportés par le
+  mainteneur ne peuvent pas encore être associés individuellement à ces
+  constats sans leurs noms et traces exactes.
+- **Preuve et limite :** inspection statique des sources et tests présents sur
+  `docs/unification-027x`, HEAD vérifié
+  `1762400e30285b56d0b328b5542064f1bd0e9e0c`. Aucun test n'a été exécuté
+  pendant cette tranche ; aucun code ni test n'a été modifié.
+
+
 ## 8. Prochaine étape — état de reprise au 2026-12-07
 
 ### État consolidé
@@ -1035,8 +1078,12 @@ des collecteurs Linux et des tests associés.
 - Les échecs de règles ne sont pas tous assimilés à des références
   documentaires déplacées : assertions AST/source, marqueurs contradictoires
   et familles comportementales doivent être classés séparément.
-- Les familles hors règles restent à terminer : context/observability, puis
-  tools et visualization. Les défauts confirmés et tests historiques
+- Les familles hors règles restent à terminer : les surfaces context/observability
+  ont été inspectées, la tranche statique tools est consignée, et visualization
+  reste à auditer. Les neuf échecs hors règles rapportés ne sont toutefois pas
+  tous classés individuellement : les sept échecs tools et les sept visualization
+  exigent encore leurs identifiants/traces exacts pour établir la correspondance
+  avec les constats statiques. Les défauts confirmés et tests historiques
   incompatibles sont suivis séparément.
 
 ### Prochaine unité de travail
@@ -1045,7 +1092,9 @@ des collecteurs Linux et des tests associés.
    tests ciblés, puis vérifier les cycles stop/restart et la libération des
    abonnements. Les producteurs/observateurs et leur indépendance vis-à-vis de
    KernelTelemetry ont été examinés ; le défaut EventRecorder est consigné.
-2. Traiter ensuite les 7 échecs tools, puis les 7 échecs visualization.
+2. La première inspection statique des outils d'acceptation est consignée ;
+   confronter les sept échecs tools rapportés à leurs traces exactes dès qu'elles
+   sont disponibles, puis auditer les sept échecs visualization.
 3. Ne pas engager de dépouillement documentaire général supplémentaire.
    Consulter une règle ou un document précis uniquement lorsqu'un test, un
    contrat ou un défaut rencontré dans l'étape en cours le nécessite ; ajouter
