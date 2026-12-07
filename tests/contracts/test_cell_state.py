@@ -82,7 +82,7 @@ def test_cell_state_recursively_freezes_nested_json_values_and_thaws_exports() -
     exported["activity"]["nested"]["items"][0]["value"] = 7
     exported["interactions"][0]["details"]["targets"].append("component:c")
     assert state.activity["nested"]["items"][0]["value"] == 1
-    assert state.interactions[0]["details"]["targets"] == ["component:a"]
+    assert state.interactions[0]["details"]["targets"] == ("component:a",)
     assert CellState.from_mapping(exported) != state
 
 
