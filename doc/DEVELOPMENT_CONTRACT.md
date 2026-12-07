@@ -3411,3 +3411,70 @@ le changelog n'a pas encore été localisé.
 
 Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
 exécuté dans le cadre de cette inspection.
+
+
+## 5.20 Baby Fork / ControlFS / SHM — périmètre des phases 0071–0079 et 12.1
+
+### Les sources sont des outils de projection et de test, pas un runtime parallèle
+
+Les modules actifs examinés confirment les limites annoncées :
+
+- `baby_fork_controlfs.py` écrit des manifestes ControlFS désirés et produit un
+  plan RouteProxy dry-run ; il ne crée ni SHM, ni sémaphores, ni routes actives,
+  ne démarre pas RouteProxy ou Scheduler et ne décide pas de la sécurité.
+- `baby_fork_runtime_projection.py` convertit un rapport existant vers les
+  schémas `DataHandle`, `EventBusMessage`, `ContextBusMessage` et
+  `RouteMessage`. Il ne crée pas de SHM, ne démarre pas RouteProxy, n'appelle
+  pas Scheduler et ne modifie pas ControlFS.
+- `baby_fork_runtime_flow.py` orchestre uniquement un flux local de validation :
+  rapport → projection → fake runtime → journal recorder, avec manifestes
+  désirés et plan dry-run optionnels. Il ne lance pas le Scheduler réel, ne
+  démarre pas RouteProxy et ne matérialise pas de transport réel. Le terme
+  « orchestrator » dans cette phase désigne donc un helper de workflow local,
+  pas une autorité d'orchestration du runtime MissiPy.
+- `baby_fork_smoke_project.py` implémente le smoke project à domaine unique :
+  retrieval stdlib de démonstration, deux variantes stub, ContextGate et journal
+  Cell Lens. Le manifeste 12.1 confirme qu'aucune dépendance Qdrant n'est ajoutée.
+
+Les documents de ces phases ont été retrouvés sous
+`doc/history/architecture/`, `doc/history/smoke/` et
+`doc/history/manifests/`. Les tests continuent de viser les chemins actifs
+`doc/architecture/`, `doc/smoke/` et `doc/manifests/`. Les échecs de ces
+familles sont donc principalement des dérives de chemins, pas des preuves que
+les outils ou contrats ont disparu.
+
+### SHM — document de conception, pas implémentation active
+
+Le document 0073 archivé décrit un futur ring buffer local, les schémas logiques
+déjà définis et la séparation notification/payload. Il dit explicitement que
+l'implémentation réelle mmap, eventfd/futex/sémaphore, le daemon RouteProxy et le
+raccord Scheduler ne sont pas réalisés dans cette phase. Cela reste une
+conception historique, pas une autorisation de développer maintenant une
+deuxième voie de transport.
+
+Cette limite rejoint la décision actuelle : memfd sert les gros blocs de
+données aux frontières prévues ; les messages cellulaires ordinaires restent
+sur le transport EventBus canonique. Les anciens noms de routes/SHM ne doivent
+pas créer une architecture parallèle sans décision du mainteneur.
+
+### Projection de variantes — compatibilité réelle présente
+
+Le module de projection contient les mécanismes attendus par les tests :
+`hashlib`, digest SHA-256 déterministe, recherche de variantes dans plusieurs
+emplacements de rapport et extraction des `variant_ids`. Le défaut historique
+`variant_count = 0` malgré un variant sélectionné est précisément la raison
+de l'adaptateur de compatibilité. Les tests de source n'indiquent pas un défaut
+actuel sur ce point ; leurs échecs de règle viennent du guide archivé.
+
+### Classement A2
+
+| Famille | Diagnostic | Nature |
+|---|---|---|
+| ControlFS desired manifests / RouteProxy dry-run | Outils limités aux états désirés et plans, sans matérialisation | Dérive documentaire |
+| SHM ring buffer 0073 | Conception seulement ; aucune implémentation réelle dans cette phase | Historique, non applicable comme runtime actuel |
+| Runtime flow CLI 0074 | Workflow de test local sur fake runtime, pas un second Scheduler | Dérive documentaire ; terme « orchestrator » à lire dans son périmètre |
+| Projection runtime 0066/compat | Adaptateur de schémas et fallback de variantes présent ; hash déterministe | Dérive documentaire, défaut historique déjà adressé |
+| Smoke project 12.1 | Retrieval stdlib + variantes stub ; pas de Qdrant | Dérive documentaire ; périmètre volontairement limité |
+
+Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
+exécuté dans le cadre de cette inspection.
