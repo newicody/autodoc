@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from abc import abstractmethod
 from pathlib import Path
 
 import pytest
@@ -116,6 +117,24 @@ def test_capability_key_rejects_boolean_contract_version() -> None:
             capability_ref="capability:test.a",
             contract_version=True,  # type: ignore[arg-type]
         )
+
+
+def test_catalog_rejects_abstract_handler_even_with_inherited_descriptor() -> None:
+    class AbstractHandler(HandlerA1):
+        HANDLER_REF = "handler:test-a-abstract"
+        CAPABILITY_REF = "capability:test.a.abstract"
+        COMMAND_TYPE = CommandA
+        RESULT_TYPE = ResultA
+        CONTRACT_VERSION = 1
+        EXECUTION_POLICY = _POLICY
+        INFORMATION = HandlerInformation(title="Abstract", summary="Non instanciable")
+
+        @abstractmethod
+        def unfinished(self) -> None:
+            ...
+
+    with pytest.raises(TypeError, match="handler_type doit être concret"):
+        SchedulerHandlerCatalog((AbstractHandler,))
 
 
 def test_catalog_rejects_duplicate_capability_key() -> None:
