@@ -62,6 +62,24 @@ def test_metaclass_builds_immutable_descriptor_without_launching_handler(capsys)
     assert capsys.readouterr().out == ""
 
 
+def test_concrete_handler_contract_attributes_cannot_be_reassigned_or_deleted() -> None:
+    descriptor = ExampleHandler.descriptor()
+    for name, value in (
+        ("HANDLER_REF", "handler:replacement"),
+        ("CAPABILITY_REF", "capability:replacement"),
+        ("COMMAND_TYPE", str),
+        ("RESULT_TYPE", str),
+        ("CONTRACT_VERSION", 2),
+        ("EXECUTION_POLICY", descriptor.execution_policy),
+        ("INFORMATION", descriptor.information),
+        ("__handler_descriptor__", descriptor),
+    ):
+        with pytest.raises(AttributeError, match="sealed"):
+            setattr(ExampleHandler, name, value)
+        with pytest.raises(AttributeError, match="sealed"):
+            delattr(ExampleHandler, name)
+
+
 def test_lifecycle_attributes_render_informative_text_through_injected_sink() -> None:
     lines: list[str] = []
     sink = TextHandlerInformationSink(lines.append)
