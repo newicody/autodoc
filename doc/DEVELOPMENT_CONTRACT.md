@@ -4091,3 +4091,87 @@ opérationnels ; il ne s'agit pas d'un artefact à réintroduire dans
 
 Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
 exécuté dans le cadre de cette inspection.
+
+
+## 5.29 Runtime Love installé — PostgreSQL live, E5 asynchrone et propriété Scheduler
+
+### PostgreSQL — liaison live explicite à l'autorité existante
+
+`love_postgresql_authority_binding_0287.py` est une frontière I/O concrète :
+elle réutilise `DbApiContextRevisionAuthorityStore`, les transactions de
+commandes Scheduler/tâches/handlers existantes et le port SQL partagé. Le
+driver psycopg v3 est chargé paresseusement ; les tests peuvent injecter un
+connecteur DB-API. Les secrets proviennent de l'environnement et ne sont pas
+sérialisés dans les reçus. Aucun Scheduler, Dispatcher, QdrantClient ou runtime
+OpenVINO n'est créé dans cette liaison.
+
+Le seed SQL r11-r2 construit un objet autoritatif et une révision enfant de
+`context-revision:love-base`, avec digest de plan et gate d'écriture dédiée
+dans l'outil opérateur. Le module cœur reçoit le store injecté ; la CLI est la
+frontière d'ouverture de la connexion. Cette étape est une transition
+opérateur contrôlée, pas une nouvelle autorité de persistance.
+
+### E5 query asynchrone — adaptation, pas réimplémentation
+
+L'adaptateur `love_openvino_e5_async_query_adapter_0287.py` reçoit le pipeline
+asynchrone existant et expose `embed_query`. Il applique le préfixe `query:`,
+attend directement `embed_text`, et produit le contrat `DenseQueryEmbedding`
+de dimension 384. Il ne construit ni pipeline OpenVINO, ni Scheduler, ni client
+Qdrant/SQL ; il ne crée pas de boucle événementielle imbriquée.
+
+Le module `love_async_hybrid_retrieval_execution_0287.py` attend cet embedder
+puis délègue à `execute_hybrid_retrieval`, qui reste l'unique propriétaire
+des filtres, fusion dense/sparse et réhydratation SQL. Le vecteur brut n'est pas
+sérialisé dans le reçu.
+
+### Qdrant hybride — port présent, adaptateur concret encore séquencé
+
+Le contrat de recherche hybride définit `QdrantHybridQueryExecutor` comme
+port injecté. Le wrapper asynchrone r8 ne réimplémente ni fusion, ni requête
+lexicale, ni réhydratation ; il attend le futur adaptateur Qdrant dense/sparse.
+Le test r8 indique explicitement que l'adaptateur Qdrant hybride est l'unité
+suivante. Il ne faut donc pas présenter la recherche hybride live comme
+entièrement installée avant la fermeture de cette frontière.
+
+L'exécuteur Qdrant concret de projection/recall existant ne suffit pas à lui
+seul à prouver la prise en charge complète de l'API hybride dense+sparse/RRF.
+Le port et la composition existent ; l'adaptateur spécifique reste un jalon
+séparé à auditer.
+
+### Propriété du Scheduler — cycle tool-bounded ou externe
+
+`love_tool_bounded_scheduler_owner_0287.py` reçoit l'unique Scheduler déjà
+construit. En mode `tool-bounded`, il démarre ce même objet, attend
+l'opération, appelle `shutdown()` et joint exactement la tâche qu'il a créée.
+En mode `externally-managed`, il réutilise le Scheduler déjà actif, ne le
+redémarre pas et le laisse actif après l'opération. Le dispatch métier exige
+explicitement que le Scheduler existe déjà et refuse de démarrer un second
+Scheduler.
+
+Cette distinction est cohérente avec l'architecture : le propriétaire de cycle
+de vie peut être un outil de test borné, tandis que le processus de production
+reste géré par OpenRC et son Scheduler canonique. Aucun wrapper ne devient
+autorité de sélection ou d'ordonnancement concurrente.
+
+### Audit de composition — readiness avant activation
+
+L'audit passif r5 énumère les surfaces déjà présentes et les adaptateurs encore
+nécessaires : liaison PostgreSQL, embedder dense, adaptateurs Qdrant hybrides,
+projection et seed de révision. Les phases r6–r8 apportent respectivement la
+liaison SQL, l'adaptateur E5 asynchrone et l'exécution hybride déléguée.
+L'adaptateur Qdrant hybride reste le prochain jalon explicite ; le compositeur
+live et la prévisualisation d'actions importées restent des étapes ultérieures.
+
+### Classement A2
+
+| Famille | Diagnostic | Nature |
+|---|---|---|
+| PostgreSQL Love r6 | Store SQL existant, driver psycopg lazy, connecteur injectable | Frontière live cohérente |
+| Seed SQL r11-r2 | Révision enfant immuable, gate opérateur, store injecté | Transition contrôlée cohérente |
+| E5 query r7 | Pipeline async injecté, préfixe query, 384 dimensions, pas de boucle imbriquée | Adaptateur cohérent |
+| Hybrid retrieval r8 | Réutilise la composition existante, vecteur non sérialisé | Wrapper cohérent |
+| Qdrant hybrid executor | Port dense/sparse présent, adaptateur spécifique annoncé comme jalon suivant | Intégration live incomplète, explicitement séquencée |
+| Scheduler owner r16-r42 | Cycle borné sur l'objet injecté ou réutilisation externe sans arrêt | Propriété cohérente, pas de Scheduler bis |
+
+Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
+exécuté dans le cadre de cette inspection.
