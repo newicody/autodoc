@@ -6571,3 +6571,14 @@ Relecture du contrat `CellTransportEvent` utilisé par le journal de transport C
 - La validation de `component_refs` contrôle le préfixe mais pas le type de conteneur, et la validation de doublons ne remplace pas une copie défensive. Il faut normaliser les séquences en tuples avant validation, puis appliquer les validations de types strictes sur les valeurs normalisées.
 
 **Classification :** défaut de validation typée et défaut d'immuabilité superficielle confirmés sur le contrat public. Ce contrat reste une projection d'observation de métadonnées ; il ne transporte ni payload ni autorité d'exécution. Aucun code ni test n'a été modifié ou exécuté.
+
+
+## 5.79 CellSnapshot et CellObservationEvent — immuabilité transitive et nombres finis
+
+Relecture des contrats d'observation Cell Lens et de leur lecteur JSONL.
+
+- `CellSnapshot` vérifie correctement que `score`, `age` et `cost` sont numériques finis (en rejetant bool), ainsi que les bornes non négatives de l'âge et du coût. En revanche, ses mappings `activity`, `load`, `freshness`, `provenance` sont conservés sans copie défensive ; les tuples annotés `capabilities`, `needs` et `interactions` ne sont pas normalisés. Des dictionnaires/listes fournis par l'appelant peuvent donc modifier après construction un snapshot pourtant déclaré gelé.
+- `CellObservationEvent` vérifie les bornes de `age` et `cost` par simple comparaison, mais ne valide pas les types numériques ni leur finitude ; `score` n'est pas validé. Booléens, NaN et infinis peuvent donc passer la construction (ou produire des résultats incohérents lors de la conversion). Le champ facultatif `lifecycle_state` n'est pas validé à la création ; une valeur invalide ne sera rejetée qu'au moment de `to_cell_snapshot()`.
+- Le lecteur JSONL accepte `limit`, `offset` et `max_lines` via des comparaisons de bornes seulement. Les booléens et les flottants positifs ne sont pas rejetés comme types inappropriés ; un flottant de limite peut en outre conduire à lire un nombre de lignes inattendu. La validation doit imposer les entiers stricts avant tout accès fichier/seek.
+
+**Classification :** immuabilité transitive défectueuse pour `CellSnapshot`, validation numérique incomplète pour `CellObservationEvent`, et validation de paramètres de lecture trop permissive. Le journal reste une projection de lecture/visualisation, sans autorité d'orchestration. Aucun code ni test n'a été modifié ou exécuté.
