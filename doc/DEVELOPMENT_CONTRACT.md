@@ -3576,3 +3576,99 @@ destinataire. Il ne faut pas simplement ajouter `MappingProxyType` en surface
 si des payloads typés ou objets de réponse doivent rester supportés. Prévoir des
 tests de mutation après construction et après publication, ainsi qu'un test
 d'isolation entre deux abonnés. Aucun changement n'est appliqué pendant A2.
+
+
+## 5.23 Supervision passive, topologie cellulaire et vues locales — audit 0234 / 0225 / phases 9–11
+
+### Superviseur passif 0234 — smoke de sink, pas preuve d'intégration EventBus
+
+`tools/run_all_surfaces_passive_supervisor_smoke_0234.py` est présent. Il
+construit onze familles d'événements via les helpers de
+`passive_bus_supervisor_cellular_snapshot.py`, instancie
+`PassiveSupervisorSink`, lui transmet directement les objets avec
+`accept` puis construit un snapshot. Le smoke n'instancie pas EventBus et ne
+s'abonne pas à un EventBus réel. C'est cohérent avec son interdiction de créer
+un bus, mais sa portée réelle est un test fonctionnel du sink et de la
+normalisation des familles, pas une preuve de bout en bout de la publication
+et de la consommation sur le bus canonique.
+
+Le document 0234 archivé décrit bien la chaîne conceptuelle via EventBus. La
+formulation doit être comprise comme contrat d'intégration visé ; le smoke
+exécutable ne valide que le tronçon événements normalisés → sink → snapshot.
+Il ne faut pas élargir artificiellement ce smoke ni lui faire créer un EventBus
+de substitution.
+
+### Superviseur et cellules de projection — nouvelle immutabilité superficielle
+
+`BusSupervisorEvent` est `frozen=True`, mais son champ `payload` est
+reconstruit en dictionnaire mutable. `CellularBusCell.refs`,
+`PassiveBusSupervisorSnapshot.authority_boundary` et
+`metadata` sont des mappings conservés tels quels, sans gel/copie défensive
+systématique. Ces objets sont des projections de supervision déclarées comme
+valeurs, mais leurs données internes peuvent être modifiées après construction.
+
+Ce point prolonge le défaut d'immutabilité déjà établi pour `Event` et
+`CellSnapshot`. Il ne s'agit pas de rendre toute la télémétrie profondément
+immuable par principe : il faut définir un contrat cohérent pour les valeurs
+partagées entre producteurs, consommateurs, journaux et vues. Le défaut de
+supervision est confirmé statiquement ; aucun patch n'est appliqué.
+
+### Topologie 0225 — contrat historique aligné sur l'EventBus canonique
+
+Le contrat 0225 décrit explicitement EventBus comme transport canonique,
+`PassiveSupervisorSink` comme projection aval, `CellularState` comme état
+en mémoire, et snapshots/audit comme sorties facultatives. Il interdit au
+superviseur de créer des identités d'autorité, d'exécuter des déplacements,
+de planifier, de contrôler les proxies/SHM ou de prendre des décisions.
+
+Ce modèle est compatible avec l'architecture actuelle. Les expressions
+historiques « EventBus observation only » dans les documents 0093-r2 ou Cell
+Lens décrivent la fonction de lecture de ces adaptateurs, mais ne définissent
+pas la sémantique globale d'EventBus. Elles ne doivent pas être reprises comme
+contrat général : EventBus transporte aussi les messages et états cellulaires
+canoniques.
+
+Le test de règle 0225 exige six artefacts sous leurs chemins historiques actifs.
+Architecture, règle, DOT et manifeste ont été retrouvés sous `doc/history/`.
+Le changelog au chemin attendu n'a pas été retrouvé. Le module
+`passive_bus_supervisor_cellular_snapshot.py` est présent ; la recherche d'un
+module autonome `cellular_topology.py` n'a pas abouti et ne prouve pas qu'une
+projection topologique distincte existe actuellement.
+
+### Vues Cell Lens phases 9–11 — surfaces actives, documentation dispersée
+
+Les sources actives des adaptateurs d'observation, de l'ingestion enregistrée,
+du contrat SSE, du serveur SSE, des deux serveurs Canvas et des profils de
+lancement sont présentes. Les guides de démo des profils locaux et du bundle
+sont aussi présents sous `doc/demo/`, et le runbook UI est présent sous
+`doc/runbooks/`.
+
+Les tests de règles continuent toutefois de référencer des livrables de phase
+sous `doc/contracts/`, `doc/server/`, `doc/maintenance/`,
+`doc/reports/phase9/`, `doc/reports/phase10/` et `doc/manifests/`.
+Les manifests correspondants ont été retrouvés sous `doc/history/manifests/`.
+Plusieurs guides précis demandés par les tests n'existent pas aux chemins
+actifs vérifiés ; les rapports de fermeture et handoff Phase 9/10 ne sont pas
+tous localisés sous leur nom attendu. Le runbook actuel couvre bien les
+commandes de démo, VisPy, SSE et browser Canvas.
+
+Les tests de règle des profils, vues browser et SSE vérifient surtout des
+artefacts documentaires. Les sources serveur observées sont des outils locaux
+read-only, liés au journal `missipy.cell.v1`, avec bind par défaut sur
+`127.0.0.1`, sans chemin POST/commande ni dépendance au Scheduler/EventBus.
+La présence de `ThreadingHTTPServer` dans les outils de bordure n'en fait pas
+un service d'orchestration résident.
+
+### Classement A2
+
+| Famille | Diagnostic | Nature |
+|---|---|---|
+| Smoke 0234 | Appelle directement le sink ; ne traverse pas EventBus | Portée du smoke à expliciter, pas un bus parallèle |
+| Projections du superviseur | Mappings mutables conservés dans des dataclasses gelées | Défaut d'immutabilité confirmé |
+| Topologie 0225 | Contrat aval aligné sur EventBus canonique ; artefacts historiques déplacés | Dérive documentaire |
+| Bus adapter 0093-r2 | « observation only » local à la vue, formulation globale obsolète | Dette de vocabulaire contractuel |
+| Cell Lens phases 9–11 | Sources et runbook présents ; plusieurs guides/rapports/manifests attendus absents ou archivés | Dérive documentaire partiellement non résolue |
+| Serveurs SSE/Canvas | Outils de consultation locale read-only du même journal | Frontière cohérente à préserver |
+
+Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
+exécuté dans le cadre de cette inspection.
