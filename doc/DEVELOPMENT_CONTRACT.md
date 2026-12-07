@@ -3114,3 +3114,34 @@ Qualification : **risque de rétention diagnostique non bornée confirmé par in
 Les tests 0289 couvrent l'activation nominale, le snapshot initial, la capture des cellules publiées sur l'EventBus Scheduler, l'arrêt propre et une requête/réponse corrélée observée par le bridge. Ils ne couvrent pas l'échec du second démarrage après démarrage du bridge, la publication initiale qui échoue, l'échec de chaque étape d'arrêt, ni le signalement observable d'un démarrage avorté.
 
 Aucun code ni test n'a été modifié.
+
+
+### 2026-12-08 — A2 : cohérence des écritures et reconstructibilité des journaux
+
+Inspection de `CellSnapshotJournalWriter`, `CellTransportJournalWriter`, du bridge EventBus et de leurs tests.
+
+#### Deux journaux, deux finalités
+
+Le journal snapshots conserve les `CellState` publiés et les `CellSnapshot` historiques. Le journal transport ne conserve que des métadonnées d'enveloppe (identifiants, source/destination, type, corrélation, métadonnées de handles) ; il n'enregistre volontairement ni payload ni URI des handles. Les `CELL_MESSAGE` portant un `CellState` sont exclus du journal transport et conservés comme états dans le journal snapshots.
+
+Conséquence : le journal transport ne permet pas à lui seul de reconstruire les payloads cellulaires ni le journal snapshots. La reconstruction intégrale depuis ces deux journaux n'est donc pas un contrat actuellement fourni. Ce n'est pas une perte accidentelle du lecteur : c'est une limite fonctionnelle cohérente avec la projection metadata-only, à arbitrer selon le besoin réel de replay.
+
+#### Écritures et compteurs
+
+Le writer snapshots écrit séquentiellement et renvoie un résultat best-effort. En cas d'exception globale, il rapporte zéro ligne écrite et toutes les entrées comme abandonnées, même si une écriture partielle a pu atteindre le fichier avant l'erreur. Le bridge comptabilise le résultat retourné ; il ne possède pas de mécanisme de reprise des entrées abandonnées.
+
+Le writer transport effectue un append par événement et ne renvoie aucun résultat détaillé. Le bridge incrémente `transport_written_count` si l'appel append se termine sans exception. Il n'existe ni écriture transactionnelle multi-lignes, ni flush/fsync explicite, ni identifiant de lot permettant de reprendre une écriture interrompue. Une erreur après écriture partielle peut laisser une dernière ligne incomplète ; le lecteur transport attend le newline et conserve alors l'offset de début de ligne, mais le replay bloqué par ligne invalide reste le défaut déjà documenté.
+
+Qualification : **garantie d'append nominale, pas de garantie de durabilité après crash ni de reprise transactionnelle**. Ne pas assimiler un retour sans exception à une garantie fsync.
+
+#### Déduplication et ordre
+
+Le bridge conserve l'identifiant EventBus `event.id` dans le journal transport, mais ni le writer ni le lecteur n'imposent son unicité et aucun index de déduplication n'est appliqué. Un redémarrage du bridge ne relit pas l'historique EventBus ; il reprend les événements reçus après son nouvel abonnement. La déduplication lors d'une reconstruction externe n'est donc pas garantie par l'implémentation.
+
+L'ordre append reflète l'ordre de consommation de la file d'observation du bridge, pas une garantie d'ordre global entre producteurs concurrents au-delà de l'ordre déjà établi par EventBus. `timestamp_ns` est conservé comme horodatage monotone local, tandis que `observed_at` est produit au moment de la projection.
+
+#### Couverture
+
+Les tests vérifient l'ordre d'append nominal, les écritures best-effort en erreur, le round-trip des métadonnées de transport et la conservation des identifiants de corrélation. Ils ne couvrent pas les écritures partielles/crash, la durabilité fsync, la déduplication après replay, ni la reconstruction croisée des deux journaux.
+
+Aucun code ni test n'a été modifié.
