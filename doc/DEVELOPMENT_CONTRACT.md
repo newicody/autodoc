@@ -6455,3 +6455,37 @@ utilisés comme offsets octet.
 
 Défaut de contrat confirmé par inspection ; impact concret dépend des
 caractères et des offsets utilisés. Aucun code ni test modifié ou exécuté.
+
+
+## 5.71 R16-R28 à R16-R30 : tests de règles restés sur les anciens chemins documentaires
+
+Inspection des tests :
+- `tests/rules/test_scheduler_task_model_0287_r16_r28_rule.py` ;
+- `tests/rules/test_scheduler_task_graph_0287_r16_r29_rule.py` ;
+- `tests/rules/test_scheduler_task_admission_0287_r16_r30_rule.py`.
+
+Les trois tests lisent d'abord les documents sous `doc/architecture/` et
+`doc/code-rules/`. Ces six documents ne sont plus présents à ces chemins
+actifs : les trois architectures sont conservées sous
+`doc/history/architecture/` et les trois règles sous
+`doc/history/code-rules/`. Les lectures historiques confirment que les
+contenus attendus par les assertions existent bien dans l'archive.
+
+Les modules Python correspondants existent toujours :
+`src/kernel/scheduler_task_model.py`,
+`src/kernel/scheduler_task_graph.py` et
+`src/kernel/scheduler_task_admission.py`. Les assertions de pureté et de
+structure source ne sont toutefois pas atteintes par ces tests lorsque la
+lecture du premier document actif lève `FileNotFoundError`.
+
+**Classement A2 : dérive de tests documentaires après archivage**, et non
+preuve d'une absence des modules ni, à elle seule, d'un défaut de leur
+implémentation. Ces tests vérifient des chemins documentaires historiques
+qui ne correspondent plus à l'organisation active. La correction éventuelle
+devra respecter la politique de consolidation documentaire : adapter les
+tests à l'emplacement d'archive ou à un contrat documentaire actif, sans
+restaurer automatiquement six fichiers historiques à la racine active.
+
+Cette tranche couvre trois fonctions de test explicitement inspectées
+(une dans r16-r30, deux dans r16-r29 et trois dans r16-r28). Aucun code ni
+test n'a été modifié ou exécuté.
