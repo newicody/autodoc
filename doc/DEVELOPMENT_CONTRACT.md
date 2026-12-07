@@ -3,7 +3,7 @@
 > **Statut :** version initiale — audit en cours  
 > **Référence normative principale :** `doc/history/code-rules/code_rule.md`  
 > **Branche de référence examinée :** `docs/unification-027x`  
-> **Dernier HEAD distant vérifié avant cette mise à jour :** `e3cfc8c71d99c5a50da75bdde65f3ea04effe804`  
+> **Dernier HEAD distant vérifié :** `c2eee07e657baca0ae0c1b7359cbe33b551ada67`  
 > **Dernière vérification de l'état distant :** 2026-12-07
 
 Ce document est le contrat opérationnel de suivi des travaux de remise en conformité.
@@ -748,6 +748,10 @@ d'audit sans validation du plan G.
 
 ### 2026-12-07 — Élargissement du périmètre documentaire A2
 
+- Mise à jour documentaire enregistrée dans le commit
+  `c2eee07e657baca0ae0c1b7359cbe33b551ada67` ; le HEAD distant a été relu
+  après écriture et correspond à ce commit.
+
 - Le périmètre de la matrice a été étendu au-delà de `code_rule.md` et du
   seul répertoire `history/code-rules`.
 - Relevé distant de `doc/history/code-rules/` : 255 fichiers Markdown,
@@ -774,7 +778,7 @@ d'audit sans validation du plan G.
 ### État consolidé
 
 - Branche de référence : `docs/unification-027x`.
-- HEAD distant vérifié avant cette actualisation : `49fa3090c2cfd0abaf51b7125901f917a4ed0fe0`.
+- HEAD distant vérifié après cette actualisation documentaire : `c2eee07e657baca0ae0c1b7359cbe33b551ada67`.
 - Le présent document est le fil conducteur de l'audit et de la remise en
   conformité ; il doit permettre de reprendre le travail sans reconstruire les
   décisions depuis l'historique des conversations. Le relevé documentaire A2
