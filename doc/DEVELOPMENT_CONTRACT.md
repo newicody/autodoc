@@ -975,11 +975,14 @@ leurs tests associés, avec consultation des alignements PART10.1 et PART11.1.
   générales intégrées et les règles spécialisées réellement mobilisées pendant
   les étapes A2–F, puis alimente G–H. Elle n'exige pas l'inventaire exhaustif
   de toutes les directives et variantes historiques.
-- L'audit A2 reste ouvert. La dernière tranche consignée porte sur
-  `CellSnapshot`, `CellObservationEvent` et le lecteur de journal :
-  immuabilité transitive incomplète, validation numérique/énumération
-  insuffisante et validation trop permissive de `limit`, `offset` et
-  `max_lines`.
+- L'audit A2 reste ouvert. Les dernières tranches context/observability
+  couvrent `CellSnapshot`, `CellObservationEvent`, le lecteur de journal,
+  le contrat SSE, l'ingestion d'observations enregistrées et le handoff du
+  recorder. Les défauts statiques identifiés incluent l'immuabilité transitive
+  et la validation des valeurs/limites, le rejet incomplet des séparateurs SSE,
+  l'avancement du curseur d'ingestion malgré un échec d'écriture et la perte
+  des diagnostics best-effort dans le handoff. Ces derniers constats restent
+  à confronter aux résultats des tests ciblés.
 - Le relevé de suite complète communiqué par le mainteneur indiquait
   3740 réussites, 909 échecs et 1 test ignoré : 886 échecs dans
   `tests/rules/` et 23 hors de ce répertoire (9 context/observability,
@@ -994,9 +997,10 @@ leurs tests associés, avec consultation des alignements PART10.1 et PART11.1.
 
 ### Prochaine unité de travail
 
-1. Continuer la classification context/observability, en commençant par les
-   contrats et raccords Cell Lens/SSE, l'ingestion d'observations enregistrées
-   et le handoff du recorder.
+1. Terminer context/observability en examinant les raccords Cell Lens/SSE,
+   les producteurs/observateurs et les échecs ciblés restants. Les modules SSE,
+   ingestion et handoff viennent d'être inspectés statiquement ; leurs défauts
+   doivent être confrontés aux tests ciblés, sans correction à ce stade.
 2. Traiter ensuite les 7 échecs tools, puis les 7 échecs visualization.
 3. Ne pas engager de dépouillement documentaire général supplémentaire.
    Consulter une règle ou un document précis uniquement lorsqu'un test, un
