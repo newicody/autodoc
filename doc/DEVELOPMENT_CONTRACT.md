@@ -1739,3 +1739,83 @@ Ajouter à la liste des propriétés justifiées :
 - `lifecycle_manager_is_canonical_scheduler_authority: false`
 
 Aucun code ni test n'a été modifié. Aucun test n'a été exécuté ; les trois et trois cas cités ont été lus statiquement. Le présent contrat reste le seul fichier modifié.
+
+
+
+## A2 — Vérification finale des accès au registre, de CellState et des tests de possession (2026-12-07)
+
+### Correction : propriété InferenceAdapter.registry
+
+Le bootstrap historique `kernel.Launcher` construit un `BackendRegistry` et le conserve dans `self.inference_registry`, puis injecte cette même instance dans `InferenceAdapter`. Dans le code consulté, aucun consommateur ne lit `InferenceAdapter.registry` : les handlers utilisent l'adapter, et le bootstrap garde déjà sa référence au registre.
+
+Conclusion : la propriété est redondante dans le chemin Launcher actuel, mais elle peut être conservée comme surface d'inspection/intégration si son contrat est intentionnel. Il ne faut surtout pas la transformer en copie, snapshot ou registre séparé : l'identité de la composition injectée doit rester la même. Sa suppression n'est pas prioritaire et nécessiterait de vérifier les usages externes au dépôt.
+
+### CellState : immuabilité récursive réellement absente
+
+La lecture complète de `contracts/cell.py` confirme que `_freeze_mapping()` effectue une copie JSON profonde, puis enveloppe uniquement le dictionnaire externe dans `MappingProxyType`. Les valeurs imbriquées restent des dictionnaires et listes Python modifiables. `interactions` gèle chaque mapping externe, mais pas ses enfants imbriqués. `to_json_dict()` effectue également des copies superficielles.
+
+Ce n'est pas seulement une question théorique de style : `Event` est une dataclass gelée mais son champ `payload` est de type `Any`. Le bridge cellulaire reçoit un `CellState` dans le payload de `CELL_MESSAGE`, puis le journalise et le projette. Les consommateurs peuvent donc partager le même objet Event/CellState. Un consommateur qui modifie un dictionnaire ou une liste imbriquée peut modifier les données observées par les autres consommateurs, malgré le contrat apparent de données immuables.
+
+**Décision recommandée pour le lot de correction :** rendre récursivement immuables les valeurs JSON contenues dans `activity`, `load`, `freshness`, `provenance` et `interactions`, puis fournir une conversion récursive vers dict/list JSON dans `to_json_dict()`. Préserver le format JSON sur le fil et les clés/valeurs existantes. Ajouter des tests ciblés sur dict imbriqué, liste imbriquée, interactions et copie indépendante du payload source. Avant modification, vérifier les consommateurs qui attendent des instances concrètes de `dict` ou `list` plutôt que les interfaces `Mapping` / `Sequence`.
+
+Le contrat historique `CellSnapshot` mérite une distinction : il est gelé au niveau dataclass mais ne copie ni ne protège actuellement ses mappings. Il ne doit pas être silencieusement confondu avec le contrat canonique `CellState`. Son statut de compatibilité et ses usages doivent être réconciliés séparément ; ne pas élargir automatiquement le correctif à tous les snapshots historiques.
+
+### Consumer memfd : couverture déjà présente
+
+Correction du relevé précédent : `tests/runtime/test_cell_message_memfd.py` existe et contient six tests directs. Ils couvrent duplication, propriété des descripteurs, fermeture idempotente, événements non cellulaires, références absentes/incohérentes, doublons et rollback de duplication partielle. `tests/runtime/test_memfd_data_block.py` ajoute cinq tests du bloc lui-même et `tests/runtime/test_route_generation_memfd.py` couvre trois scénarios d'intégration avec le cycle de génération de route.
+
+Conclusion : aucune suite supplémentaire du consumer memfd n'est requise dans le plan A2 actuel. Les scénarios essentiels existent déjà. Ne pas ajouter de tests redondants.
+
+### Provider manuel : lacune ciblée confirmée
+
+`tests/context/test_love_manual_installed_runtime_provider_0287_r7_r15_r3_r2.py` ne contient qu'un test, qui vérifie le refus de lecture en l'absence de ports enregistrés. La source possède pourtant trois transitions distinctes : enregistrement unique, refus de remplacement par une autre composition, nettoyage réservé au propriétaire exact, puis lecture/validation de la composition enregistrée.
+
+Le cycle de possession n'est donc pas entièrement couvert par ce fichier. Prévoir des tests ciblés :
+- première inscription et conservation de l'identité ;
+- réinscription de la même composition acceptée ;
+- remplacement par une autre composition refusé ;
+- nettoyage par un propriétaire différent refusé sans effacer l'inscription ;
+- nettoyage par le propriétaire exact, puis lecture refusée ;
+- nouvelle inscription après nettoyage.
+
+Les tests doivent isoler le singleton process-wide avec monkeypatch ou fixture et restaurer l'état même en cas d'échec. Ne pas ajouter un gestionnaire de cycle de vie : le provider et le propriétaire du runtime restent les seules autorités de cette liaison.
+
+### Matrice A2 — état des décisions
+
+| Sujet | Conclusion consolidée | Action |
+|---|---|---|
+| Propriétés Python | Justifiées pour vues, projections pures et contrôle d'accès aux ressources. | Garder les usages ciblés. |
+| Hooks génériques d'attributs | Aucun besoin démontré. | Ne pas en introduire. |
+| Métaclasse / descripteur handler | Validations présentes ; classe hôte et rattachement réaffectables après création. | Sceller uniquement les champs contractuels, avec tests négatifs. |
+| Catalogue handler | Mappings en lecture seule, mais attributs d'index réaffectables. | Immuabilité effective à garantir. |
+| InferenceAdapter.registry | Redondant dans le Launcher actuel ; peut servir à l'intégration externe. | Pas de changement sans besoin externe confirmé. |
+| CellState | Copie profonde initiale, gel superficiel seulement ; payload Event partagé. | Gel récursif + export JSON récursif. |
+| CellSnapshot historique | Dataclass gelée mais mappings mutables. | Traiter dans la réconciliation de compatibilité, pas par extension implicite. |
+| Provider manuel | Tests du cycle de possession insuffisants. | Ajouter les six scénarios ciblés. |
+| Consumer memfd | Tests directs et intégration déjà présents. | Aucun test redondant. |
+| LifecycleManager | Utilisé par Launcher historique, absent du bootstrap OpenRC autonome 0289. | Documenter la frontière ; pas de remplacement d'autorité. |
+| Fabriques OpenVINO/Qdrant/runtime | Injection et gates d'effets déjà testés. | Conserver les frontières actuelles. |
+
+### Clôture de l'audit A2 et préparation des corrections
+
+L'inventaire des principales familles runtime, proxys, factories, handlers, registres, contrats cellulaires, EventBus et memfd est maintenant suffisamment étayé pour arrêter la phase de découverte générale.
+
+- `code_rule_review: complete`
+- `property_and_hook_review: complete`
+- `targeted_immutability_gaps: confirmed`
+- `cell_state_recursive_freeze: correction_recommended`
+- `handler_catalog_and_descriptor_sealing: correction_recommended`
+- `manual_provider_ownership_tests: correction_recommended`
+- `memfd_consumer_tests: existing_no_action`
+- `inference_adapter_registry: retain_pending_external_api_confirmation`
+- `code_rule_update_required: yes_after_implementation`
+
+Aucun code ni test n'a été modifié dans cette étape. Aucun test, Ruff ou Pyright n'a été exécuté ; les conclusions proviennent de la lecture statique des sources et tests. Le présent fichier est le seul fichier modifié.
+
+### Ordre du prochain lot
+
+1. Ajouter les tests de possession du provider manuel et les tests négatifs de réaffectation du catalogue/descripteur.
+2. Implémenter le scellement minimal des déclarations handler/catalogue sans introduire de métaclasse générique supplémentaire.
+3. Implémenter le gel récursif de CellState avec sérialisation JSON récursive et vérifier les consommateurs.
+4. Mettre à jour les contrats et règles de développement qui décrivent ces garanties.
+5. Exécuter les suites ciblées puis les contrats/kernel concernés ; Ruff et Pyright selon la portée modifiée.
