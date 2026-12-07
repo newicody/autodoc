@@ -109,6 +109,25 @@ def test_lifecycle_attributes_render_informative_text_through_injected_sink() ->
     ]
 
 
+def test_lifecycle_notice_recursively_freezes_nested_attributes() -> None:
+    source = {"labels": ["initial"], "metadata": {"attempt": 1}}
+    notice = ExampleHandler.lifecycle_notice(
+        HandlerLifecyclePhase.STARTED,
+        nested=source,
+    )
+
+    source["labels"].append("mutated")
+    source["metadata"]["attempt"] = 2
+
+    nested = notice.attributes["nested"]
+    assert nested["labels"] == ("initial",)
+    assert nested["metadata"]["attempt"] == 1
+    with pytest.raises(TypeError):
+        nested["metadata"]["attempt"] = 3
+    with pytest.raises(AttributeError):
+        nested["labels"].append("mutated")
+
+
 def test_metaclass_rejects_implicit_or_incomplete_handler_declarations() -> None:
     with pytest.raises(TypeError, match="doit déclarer explicitement"):
 
