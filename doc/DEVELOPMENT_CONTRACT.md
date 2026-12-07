@@ -3756,3 +3756,91 @@ les autres assertions à leur contrat actuel.
 
 Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
 exécuté dans le cadre de cette inspection.
+
+
+## 5.25 Contrats de supervision 0224–0229 et laboratoire fictif 0273–0274
+
+### Contrats 0224–0229 — intention alignée, artefacts de phase archivés
+
+Les contrats 0224, 0227, 0228 et 0229 convergent sur la même règle :
+`EventBus -> PassiveSupervisorSink -> CellularState` est le chemin live ;
+snapshots et audit JSONL sont facultatifs ; le superviseur ne commande ni le
+Scheduler, ni les proxies, ni SHM, ni policy, ni SQL/Qdrant/GitHub. Le Scheduler
+reste l'autorité amont. Cette intention est compatible avec le modèle cellulaire
+actuel.
+
+Le contrat 0224 confirme que GitHub artifacts, SourceCandidate, SQL, Qdrant,
+rehydration et pushback sont des surfaces amont observables et que le superviseur
+ne fait que porter leurs références et états. Les documents 0224, 0227–0229
+examinés sont sous `doc/history/architecture/` et les tests les cherchent dans
+les anciens chemins actifs. Il s'agit de dérive documentaire.
+
+Le triage 0229 est un outil d'analyse d'un rapport JSON, pas un gate runtime
+ni un nouveau superviseur. Le smoke 0234 reste limité au sink comme précisé en
+5.23 ; il ne valide pas à lui seul la traversée du véritable EventBus.
+
+### Laboratoire fictif 0273–0274 — composition réutilisant les autorités existantes
+
+Les sources actives confirment les frontières attendues :
+
+- Le provider déterministe 0273 est une membrane synchrone, locale, réseau fermé,
+  sans persistance, rappel vectoriel, publication d'événements ou orchestration.
+  Il est lié à l'enregistrement de composant runtime déjà défini.
+- La délibération 0274-r2 reçoit le Scheduler existant et passe par le binding
+  `submit_laboratory_visit`. Elle compose les contrats d'orientation, opinions,
+  tours, synthèse et enveloppe finale ; elle ne crée pas de Scheduler, queue,
+  EventBus, Registry ou orchestrateur laboratoire.
+- Le handoff 0274-r3 reçoit le store SQL et l'EventBus existants, réutilise les
+  chemins SQL → E5/OpenVINO et embedding → Qdrant existants, publie des faits
+  sans Request et prépare une prévisualisation GitHub qui reste soumise à la
+  gate de publication.
+- Le rappel 0274-r4 sépare les embeddings query et passage tout en exigeant le
+  même espace vectoriel ; il réutilise Qdrant recall, SQL rehydration, ResultFrame
+  fermé et publication des faits.
+- Le smoke 0274-r5 injecte le Scheduler, le store SQL, l'EventBus et les
+  executors Qdrant déjà existants. Il compose les phases précédentes sans
+  posséder leur cycle de vie.
+
+Ces composants de composition sont des helpers de scénario et de workflow
+local, pas un Scheduler bis. Leur présence de noms comme « smoke », «
+composition » ou « handoff » ne constitue pas une nouvelle autorité.
+
+### Événements laboratoire — faits sans commande
+
+Le handoff et la clôture ResultFrame publient des événements EventBus avec
+`request=None`, des métadonnées d'observation et `command=False`. Ils ne
+transforment pas les faits en ordres. La prévisualisation de publication GitHub
+reste séparée de l'exécution de mutation, qui exige une décision explicite et
+le chemin de publication existant.
+
+La frontière est cohérente avec l'architecture : l'EventBus transporte les
+messages cellulaires et les faits opérationnels ; l'observation seule caractérise
+ces publications particulières, pas le bus dans son ensemble.
+
+### Faux transport local et recorder — uniquement fixtures de développement
+
+`FakeLocalRouteTransport` stocke des `RouteMessage` validés en JSONL sous
+un répertoire fourni ; il n'est ni concurrent, ni SHM, ni ring buffer, ni
+RouteProxy. `FakeRuntimeRecorder` lit les surfaces JSONL fake et produit un
+journal déterministe. Ils servent aux tests et aux scénarios de validation
+pré-runtime. Ils ne doivent pas être considérés comme la voie de transport
+ordinaire de MissiPy ni comme un remplacement du memfd/mmap/EventBus selon la
+frontière concernée.
+
+La règle de remplacement des routes fake (`replace_routes=True` par défaut,
+`--append-routes` explicite) correspond à la reproductibilité du scénario.
+Elle ne doit pas être transposée aux journaux runtime canoniques.
+
+### Classement A2
+
+| Famille | Diagnostic | Nature |
+|---|---|---|
+| Data Surface 0224 | Sources amont observables, sink strictement aval ; documents archivés | Dérive documentaire |
+| Reprise supervision 0227–0229 | Gate et triage documentaires ; EventBus direct, snapshots/audit optionnels | Contrat architectural cohérent, documents archivés |
+| Fake provider 0273 | Provider déterministe réutilisant le registre typé existant | Contrat cohérent |
+| Laboratoire 0274-r2 à r5 | Scheduler/SQL/EventBus/Qdrant injectés ; pas d'autorité parallèle | Contrat cohérent |
+| Publication des faits laboratoire | Événements sans Request/commande ; publication GitHub séparée et gated | Contrat cohérent |
+| Fake route transport / recorder | JSONL local pour tests, sans SHM/RouteProxy réel | Fixture de développement, non canonique |
+
+Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
+exécuté dans le cadre de cette inspection.
