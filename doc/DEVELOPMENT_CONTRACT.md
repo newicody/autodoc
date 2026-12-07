@@ -3145,3 +3145,32 @@ L'ordre append reflète l'ordre de consommation de la file d'observation du brid
 Les tests vérifient l'ordre d'append nominal, les écritures best-effort en erreur, le round-trip des métadonnées de transport et la conservation des identifiants de corrélation. Ils ne couvrent pas les écritures partielles/crash, la durabilité fsync, la déduplication après replay, ni la reconstruction croisée des deux journaux.
 
 Aucun code ni test n'a été modifié.
+
+
+### 2026-12-08 — A2 : contrat DataHandle et durée de vie des blocs memfd
+
+Inspection de `DataHandle`, `MemfdDataBlock`, `CellMessageMemfdConsumer` et de la remise de blocs dans `EventBus`.
+
+#### Séparation référence / ressource
+
+`DataHandle` est une référence immuable et transport-neutral : elle décrit stockage, URI, schéma, taille, empreinte, producteur, zone, date et TTL éventuel. Elle ne possède aucun descripteur et ne crée, ne transfère ni ne libère la ressource. Le payload EventBus transporte les références ; les objets `MemfdDataBlock` sont remis séparément au bus.
+
+La création memfd écrit les octets, applique les seals WRITE/GROW/SHRINK/SEAL et calcule taille et SHA-256. `read_bytes()` vérifie l'empreinte ; `from_fd()` vérifie type fichier, taille et seals, mais l'empreinte n'est vérifiée qu'à la lecture. La duplication produit des descripteurs indépendants. Le consommateur vérifie l'identité complète des handles, duplique les FD, puis le bus ferme ses propres duplicatas après acquisition réussie.
+
+Qualification : **cycle nominal cohérent et protégé par ownership explicite**. Le transfert reste process-local ; aucun passage de FD inter-processus n'est implémenté ici, conformément à la limite documentée du module.
+
+#### Rétention des remises en attente
+
+EventBus conserve ses duplicatas par `event.id` et destinataire jusqu'à acquisition, annulation explicite, désabonnement du composant ou fermeture du bus. Si un destinataire reçoit le message mais n'appelle jamais `acquire_data_blocks()` ni `cancel_data_delivery()`, ses duplicatas restent retenus jusqu'à l'une de ces opérations de nettoyage.
+
+Le champ `ttl_seconds` est validé comme entier positif, mais aucune expiration automatique ne l'applique dans `EventBus` ou `MemfdDataBlock`. Ce champ est donc une métadonnée déclarative, pas une garantie de libération à échéance. De même, `created_at` vérifie seulement une forme minimale contenant `T` et terminée par `Z`.
+
+Qualification : **rétention potentiellement non bornée confirmée pour les destinataires qui n'acquièrent/annulent jamais ; TTL non appliqué confirmé**. G devra décider d'une politique d'expiration et d'un nettoyage déterministe, en respectant les références FD indépendantes déjà acquises par les consommateurs. Ne pas fermer un FD consommateur au nom de l'expiration d'une remise appartenant au bus.
+
+#### Cas de diffusion et timeout
+
+La préparation memfd du bus calcule les destinataires effectivement abonnés au moment de la publication et crée une copie par destinataire. Une diffusion sans destinataire provoque un refus avant publication. Le timeout/annulation de `EventBus.request()` annule la remise pour `dest`; ce nettoyage est adapté à une destination unique. Si l'API est utilisée avec une destination de diffusion, les duplicatas créés pour les autres destinataires ne sont pas annulés par ce chemin et dépendent alors de leur acquisition, désabonnement ou de `EventBus.close()`.
+
+Ce dernier cas est une **limite de cohérence API à arbitrer**, pas une preuve de fuite sur le chemin courant à destinataire unique. Les tests consommateurs couvrent duplication, indépendance de fermeture, références manquantes/incompatibles, IDs dupliqués et rollback d'une duplication partielle ; ils ne couvrent pas le TTL, le destinataire qui n'acquiert jamais, le timeout sur diffusion ni le nettoyage d'un bus fermé avec livraisons en attente.
+
+Aucun code ni test n'a été modifié.
