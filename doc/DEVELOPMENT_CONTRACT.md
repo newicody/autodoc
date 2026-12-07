@@ -5367,3 +5367,76 @@ inférence et projection restent classables de façon déterministe.
 
 Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
 exécuté dans le cadre de cette inspection.
+
+
+
+## 5.49 Cell Lens VisPy — géométrie confirmée, contrats historiques et import non résolu
+
+L'audit des 14 échecs de visualisation (7 outils + 7 tests
+`tests/visualization`) distingue trois défauts de code, plusieurs attentes
+historiques et un problème d'import qui masque une partie des vérifications.
+
+### Défauts de géométrie confirmés
+
+1. `_transport_component_positions()` crée un ancrage synthétique pour tout
+   endpoint absent des cellules observées. `_transport_geometry()` retrouve
+   ensuite cet ancrage comme destination et trace un tunnel vers un composant
+   qui n'existe pas dans la population observée. Le comportement contredit le
+   commentaire et le test : destination inconnue = impulsion à l'origine,
+   sans nœud ni tunnel inventé.
+2. `_process_satellite_geometry()` appelle `_unit_hash()`, absent du module
+   VisPy et non importé. Le helper existe dans
+   `visualization.cell_lens_layout`. C'est un NameError confirmé dès qu'un
+   processus lié doit être placé en satellite.
+3. `_identity()` transforme `host:bareaux` en slug `host-bareaux` au lieu
+   de `bareaux`. Les deux tests de regroupement qui attendent
+   `component:linux-process-collector:bareaux` échouent donc sur l'identité
+   du collecteur ; la classification applications reste bien celle du groupe
+   calculé. Corriger l'identité sans fusionner les hôtes distincts.
+
+### Tests historiques incompatibles avec la topologie actuelle
+
+- `test_relationship_geometry_uses_only_explicit_visible_references`
+  appelle la fonction avec `virtual_only=False` (valeur par défaut) et
+  attend des liens `host-resource-association` et
+  `explicit-component-process-binding`. Le code courant ne dessine que les
+  liens explicitement typés `virtual-process-component-binding` lorsque
+  `virtual_only=True`. Les nouvelles règles de propriété interdisent de
+  convertir les simples associations/provenances en tunnels. Ne pas rétablir
+  les deux anciens types sans décision architecturale.
+- `test_kernel_node_is_connected_to_its_real_scheduler_components` attend
+  des arêtes statiques Scheduler→composants et Dispatcher→handlers.
+  `_architecture_relationship_geometry()` retourne intentionnellement
+  trois listes vides : une dépendance déclarée n'est pas un échange observé.
+  Cette attente contredit le test plus récent qui interdit les tunnels issus
+  des dépendances déclaratives. Les composants déclarés restent visibles,
+  mais les liens actifs doivent venir des événements observés.
+- Les tests récents sur observateurs passifs, liaisons processus explicites,
+  broadcast vers seuls destinataires observés, et échanges GitHub utilisent
+  le bon modèle conceptuel, mais leurs imports du module VisPy échouent avant
+  l'exécution des assertions : Python ne trouve pas
+  `SCHEDULER_RUNTIME_COMPONENT_SPECS` dans le module `kernel.scheduler`
+  chargé comme namespace « unknown location ». Le symbole est pourtant
+  défini au niveau module dans `src/kernel/scheduler.py`. L'origine
+  (ordre de `sys.path`, package `kernel` homonyme ou contexte d'import)
+  reste à reproduire ; ne pas conclure que le symbole source manque.
+
+### Classement des échecs
+
+| Famille | Diagnostic | Classement |
+|---|---|---|
+| Endpoint transport inconnu | Ancrage synthétique transformé en tunnel | Défaut confirmé |
+| Satellite processus | `_unit_hash` non défini/importé | Défaut confirmé |
+| Identité collecteur processus | Préfixe `host-` conservé dans le slug | Défaut confirmé |
+| Relations historiques | Types d'association anciens et appel sans `virtual_only` | Tests à réaligner |
+| Liens statiques du noyau | Attente d'arêtes malgré la règle « déclaratif ≠ transport » | Test obsolète |
+| Cinq tests géométrie récents | Import `kernel.scheduler` non résolu dans le contexte pytest | Diagnostic d'environnement/import encore ouvert |
+
+La règle de topologie à conserver est : un graphe unique, des groupes
+visuels dérivés (Scheduler, applications, matériel), des nœuds déclarés
+distingués des cellules observées, et des tunnels uniquement pour les
+échanges réellement publiés. Les publications d'état et les relations
+déclaratives ne deviennent pas artificiellement du transport.
+
+Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
+exécuté dans le cadre de cette inspection.
