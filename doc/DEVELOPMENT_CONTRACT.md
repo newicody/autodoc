@@ -1107,10 +1107,10 @@ placement et géométrie VisPy.
   l'autorité d'orchestration/admission ; EventBus transporte les messages
   cellulaires ciblés/diffusés, les réponses corrélées et les événements
   observables ; Cell Lens et le superviseur restent passifs.
-- Le HEAD inscrit dans l'état consolidé a été corrigé : la référence réelle
-  après la dernière mise à jour est
-  `24cfd46c3c64ab0e07994ff23447473fcb145ceb`, et le blob du document est
-  `778077518c29445534691a923f0f526cc678953d`.
+- Le HEAD de référence avant cette actualisation était
+  `24cfd46c3c64ab0e07994ff23447473fcb145ceb`. Cette mise à jour du document
+  directeur est enregistrée dans le commit `3b6be0245556dee20fca8724ddc34ee2b1cab5af`
+  (blob `d35ebff6f5124b9632ef813e92379271c9d850f0`).
 - Aucun test n'a été exécuté et aucun code n'a été modifié. La prochaine
   activité peut consolider B–F en parallèle, mais A2 ne sera clos qu'après
   classification des échecs rapportés et vérifications comportementales
@@ -1121,7 +1121,7 @@ placement et géométrie VisPy.
 ### État consolidé
 
 - Branche de référence : `docs/unification-027x`.
-- HEAD documentaire vérifié après les dernières mises à jour A2 : `24cfd46c3c64ab0e07994ff23447473fcb145ceb` (blob du présent document : `778077518c29445534691a923f0f526cc678953d`).
+- HEAD de référence vérifié avant la présente actualisation : `24cfd46c3c64ab0e07994ff23447473fcb145ceb`.
 - Le présent document est le fil conducteur de l'audit et de la remise en
   conformité. Il rassemble la synthèse des règles générales, les décisions
   validées, l'état des étapes, les preuves et la prochaine unité de travail.
