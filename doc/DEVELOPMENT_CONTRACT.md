@@ -1091,12 +1091,37 @@ placement et géométrie VisPy.
   pendant cette inspection ; aucun code ni test n'a été modifié.
 
 
+
+
+### 2026-12-07 — Consolidation intermédiaire A2 et recalage du HEAD
+
+- Les trois familles hors règles ont maintenant une inspection statique
+  consignée : context/observability, tools et visualization. Cette étape ne
+  classe pas encore les 23 échecs individuels faute de leurs noms et traces.
+- Les constats transversaux actuellement documentés portent sur les contrats
+  d'observation et leur immuabilité/validation, la fiabilité des offsets et
+  diagnostics, le cycle de vie des abonnements EventBus, la validation et le
+  confinement des outils d'acceptation, ainsi que les paramètres de santé et
+  l'ordre des historiques Cell Lens.
+- La doctrine architecturale reste inchangée : Scheduler seul détient
+  l'autorité d'orchestration/admission ; EventBus transporte les messages
+  cellulaires ciblés/diffusés, les réponses corrélées et les événements
+  observables ; Cell Lens et le superviseur restent passifs.
+- Le HEAD inscrit dans l'état consolidé a été corrigé : la référence réelle
+  après la dernière mise à jour est
+  `24cfd46c3c64ab0e07994ff23447473fcb145ceb`, et le blob du document est
+  `778077518c29445534691a923f0f526cc678953d`.
+- Aucun test n'a été exécuté et aucun code n'a été modifié. La prochaine
+  activité peut consolider B–F en parallèle, mais A2 ne sera clos qu'après
+  classification des échecs rapportés et vérifications comportementales
+  ciblées.
+
 ## 8. Prochaine étape — état de reprise au 2026-12-07
 
 ### État consolidé
 
 - Branche de référence : `docs/unification-027x`.
-- HEAD documentaire vérifié après les dernières mises à jour A2 : `bd4a70195baf9a27d11085d68096071470d04dbd`.
+- HEAD documentaire vérifié après les dernières mises à jour A2 : `24cfd46c3c64ab0e07994ff23447473fcb145ceb` (blob du présent document : `778077518c29445534691a923f0f526cc678953d`).
 - Le présent document est le fil conducteur de l'audit et de la remise en
   conformité. Il rassemble la synthèse des règles générales, les décisions
   validées, l'état des étapes, les preuves et la prochaine unité de travail.
@@ -1138,23 +1163,27 @@ placement et géométrie VisPy.
 
 ### Prochaine unité de travail
 
-1. Terminer context/observability en confrontant les constats statiques aux
-   tests ciblés, puis vérifier les cycles stop/restart et la libération des
-   abonnements. Les producteurs/observateurs et leur indépendance vis-à-vis de
-   KernelTelemetry ont été examinés ; le défaut EventRecorder est consigné.
-2. Les inspections statiques tools et visualization sont consignées. Obtenir
-   les identifiants et traces des échecs rapportés pour classer chaque échec,
-   confronter les constats aux contrats et décider lesquels sont des défauts,
-   des tests obsolètes ou des incompatibilités d'environnement.
+1. **A2 — confrontation aux résultats d'exécution :** récupérer le rapport
+   détaillé des 23 échecs hors `tests/rules` (9 context/observability,
+   7 tools, 7 visualization), avec identifiants de tests et traces. Les
+   inspections statiques sont consignées, mais elles ne suffisent pas à
+   classer les échecs. Vérifier en priorité les tests stop/restart et le
+   désabonnement de `EventRecorder`.
+2. **B–F — consolidation préparatoire :** poursuivre la chronologie historique
+   (B), conserver l'arbitrage EventBus comme décision acquise et qualifier les
+   autres règles au besoin (C), compléter l'inventaire des mécanismes objet et
+   des flux (D), consolider les contrats/immuabilité/validation et l'état des
+   contrôles Ruff/Pyright (E), puis établir les flux de possession et de cycle
+   de vie (F). Les éléments déjà prouvés peuvent être consolidés sans attendre
+   la clôture A2 ; les conclusions dépendant des 23 échecs restent provisoires.
 3. Ne pas engager de dépouillement documentaire général supplémentaire.
    Consulter une règle ou un document précis uniquement lorsqu'un test, un
    contrat ou un défaut rencontré dans l'étape en cours le nécessite ; ajouter
    alors sa conclusion utile à la matrice synthétique.
-4. Consolider B–F : historique, arbitrage normatif, modèle objet, typage/qualité
-   et cycle de vie.
-5. Établir dans G le plan ordonné de corrections et d'intégration de Ruff,
-   Pyright, des tests de règles et des commandes reproductibles. Soumettre ce
-   plan au mainteneur avant toute modification du code ou de la configuration.
+4. **G — plan global :** après clôture A2 et consolidation B–F, établir le plan
+   ordonné de corrections et d'intégration de Ruff, Pyright, des tests de
+   règles et des commandes reproductibles. Le soumettre au mainteneur avant
+   toute modification du code ou de la configuration.
 
 ### Discipline de reprise
 
