@@ -1040,6 +1040,57 @@ contrats/tests associés.
   pendant cette tranche ; aucun code ni test n'a été modifié.
 
 
+
+### 2026-12-07 — A2 visualization : projection, santé et placement Cell Lens
+
+Inspection statique de `cell_lens_health.py`, `cell_lens_projection.py`,
+`cell_lens_layout.py` et des tests de projection, cycle de vie, santé,
+placement et géométrie VisPy.
+
+- **Frontière renderer-neutral :** la projection transforme `CellSnapshot`
+  et `CellState` en `CellRenderPoint` sans importer VisPy. Les états
+  cellulaires observés conservent leurs identifiants, activité, charge,
+  fraîcheur, provenance, capacités, besoins et interactions. Les calculs de
+  placement et de santé restent des lectures ; ils ne commandent pas le
+  Scheduler et n'ajoutent pas de relation active.
+- **Cycle de vie :** les vocabulaires connus des producteurs sont normalisés
+  vers les états visuels ; un statut inconnu reste `observed` au lieu d'être
+  deviné comme actif ou terminal. Les tests couvrent les principaux alias,
+  y compris les phases des handlers Scheduler.
+- **Santé :** `estimate_cell_health()` vérifie qu'une durée attendue est
+  positive, mais ne rejette pas explicitement les valeurs non finies ni les
+  booléens avant conversion. Une durée `NaN` ou infinie peut donc produire
+  un score/statut sans signification plutôt qu'une erreur de contrat. Les
+  tests consultés couvrent les durées usuelles et personnalisées, pas ces
+  valeurs limites.
+- **Sélection du dernier état :** `latest_snapshot_by_cell()` remplace chaque
+  entrée par la suivante dans l'itérable ; il ne compare pas `observed_at`.
+  La notion de « latest » dépend donc de l'ordre d'entrée. Les tests vérifient
+  un historique déjà ordonné, sans expliciter cette précondition ni tester
+  un historique désordonné.
+- **Placement et groupes :** les cellules observées sont regroupées par
+  identité de composant, puis réparties en trois groupes d'affichage :
+  composants du Scheduler, processus/applications et ressources matérielles.
+  Les identités de processus/ressources historiques sont normalisées vers
+  leurs collecteurs ; les liens processus-composant restent des relations
+  explicites et ne transfèrent pas la propriété de la cellule. Les positions
+  sont déterministes et indépendantes de l'arrivée d'autres composants.
+- **Déclaration sans cellule :** `cluster_cell_points()` ne peut produire
+  une zone qu'à partir de points observés. L'affichage des composants
+  simplement déclarés doit donc rester assuré par la voie distincte des
+  déclarations architecturales ; il ne faut pas le déduire de cette projection
+  ni fabriquer un `CellState` pour les rendre visibles.
+- **Qualification :** la séparation entre projection, placement et rendu
+  correspond à la frontière passive attendue. Les écarts identifiés concernent
+  la validation des paramètres de santé et l'hypothèse implicite d'ordre des
+  historiques ; ils ne justifient pas de déplacer une responsabilité dans le
+  Scheduler ou d'ajouter un service de visualisation.
+- **Preuve et limite :** inspection statique des sources et tests présents sur
+  `docs/unification-027x`, HEAD vérifié avant cette tranche
+  `1329416529993ad7d23a0d283361fa34dc92fda3`. Aucun test n'a été exécuté
+  pendant cette inspection ; aucun code ni test n'a été modifié.
+
+
 ## 8. Prochaine étape — état de reprise au 2026-12-07
 
 ### État consolidé
@@ -1078,13 +1129,12 @@ contrats/tests associés.
 - Les échecs de règles ne sont pas tous assimilés à des références
   documentaires déplacées : assertions AST/source, marqueurs contradictoires
   et familles comportementales doivent être classés séparément.
-- Les familles hors règles restent à terminer : les surfaces context/observability
-  ont été inspectées, la tranche statique tools est consignée, et visualization
-  reste à auditer. Les neuf échecs hors règles rapportés ne sont toutefois pas
-  tous classés individuellement : les sept échecs tools et les sept visualization
-  exigent encore leurs identifiants/traces exacts pour établir la correspondance
-  avec les constats statiques. Les défauts confirmés et tests historiques
-  incompatibles sont suivis séparément.
+- Les trois familles hors règles (context/observability, tools et visualization)
+  ont fait l'objet d'une inspection statique consignée. Les neuf échecs
+  context/observability et les quatorze échecs tools/visualization rapportés
+  restent à confronter individuellement aux identifiants et traces exactes ;
+  les constats statiques ne sont pas assimilés à leurs causes. Les défauts
+  confirmés et tests historiques incompatibles sont suivis séparément.
 
 ### Prochaine unité de travail
 
@@ -1092,9 +1142,10 @@ contrats/tests associés.
    tests ciblés, puis vérifier les cycles stop/restart et la libération des
    abonnements. Les producteurs/observateurs et leur indépendance vis-à-vis de
    KernelTelemetry ont été examinés ; le défaut EventRecorder est consigné.
-2. La première inspection statique des outils d'acceptation est consignée ;
-   confronter les sept échecs tools rapportés à leurs traces exactes dès qu'elles
-   sont disponibles, puis auditer les sept échecs visualization.
+2. Les inspections statiques tools et visualization sont consignées. Obtenir
+   les identifiants et traces des échecs rapportés pour classer chaque échec,
+   confronter les constats aux contrats et décider lesquels sont des défauts,
+   des tests obsolètes ou des incompatibilités d'environnement.
 3. Ne pas engager de dépouillement documentaire général supplémentaire.
    Consulter une règle ou un document précis uniquement lorsqu'un test, un
    contrat ou un défaut rencontré dans l'étape en cours le nécessite ; ajouter
