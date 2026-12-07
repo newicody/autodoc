@@ -12,6 +12,14 @@ from .scheduler_handler_contract import HandlerDescriptor, SchedulerHandler
 SchedulerHandlerType: TypeAlias = type[SchedulerHandler[Any, Any]]
 
 
+def _require_typed_ref(name: str, value: object, prefix: str) -> str:
+    if not isinstance(value, str) or not value.startswith(prefix):
+        raise TypeError(f"{name} doit être une référence {prefix[:-1]} non vide")
+    if not value[len(prefix) :].strip():
+        raise TypeError(f"{name} doit être une référence {prefix[:-1]} non vide")
+    return value
+
+
 @dataclass(frozen=True, slots=True)
 class HandlerCapabilityKey:
     """Clé exacte de résolution d'une capacité de handler Scheduler."""
@@ -23,12 +31,7 @@ class HandlerCapabilityKey:
     def __post_init__(self) -> None:
         if not isinstance(self.command_type, type):
             raise TypeError("command_type doit être une classe")
-        if (
-            not isinstance(self.capability_ref, str)
-            or not self.capability_ref.startswith("capability:")
-            or not self.capability_ref[len("capability:") :].strip()
-        ):
-            raise TypeError("capability_ref doit être une référence capability non vide")
+        _require_typed_ref("capability_ref", self.capability_ref, "capability:")
         if (
             isinstance(self.contract_version, bool)
             or not isinstance(self.contract_version, int)
@@ -73,12 +76,7 @@ class SchedulerHandlerBinding:
     def __post_init__(self) -> None:
         if not isinstance(self.key, HandlerCapabilityKey):
             raise TypeError("key doit être HandlerCapabilityKey")
-        if (
-            not isinstance(self.handler_ref, str)
-            or not self.handler_ref.startswith("handler:")
-            or not self.handler_ref[len("handler:") :].strip()
-        ):
-            raise TypeError("handler_ref doit être une référence handler non vide")
+        _require_typed_ref("handler_ref", self.handler_ref, "handler:")
         if not isinstance(self.handler_type, type) or not issubclass(
             self.handler_type, SchedulerHandler
         ):
@@ -191,6 +189,7 @@ class SchedulerHandlerCatalog:
         )
 
     def by_handler_ref(self, handler_ref: str) -> SchedulerHandlerBinding:
+        _require_typed_ref("handler_ref", handler_ref, "handler:")
         try:
             return self._by_handler_ref[handler_ref]
         except KeyError as exc:
