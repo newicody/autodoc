@@ -5518,3 +5518,69 @@ reste l'unique propriétaire du cycle de vie.
 
 Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
 exécuté dans le cadre de cette inspection.
+
+
+
+## 5.51 SourceCandidate — contrat projection 7.1, adaptateur GitHub fake 7.4 et nettoyage DOT 7.10
+
+### Phase 7.1 : projection externe neutre
+
+`source_candidate_external_projection_contract.py` lit trois artefacts
+locaux de handoff (manifest, preview, gate report), vérifie le passage de
+gate, borne le nombre d'items, construit un contrat générique et écrit le
+résultat JSON de façon atomique. Il n'appelle aucun backend, réseau,
+Scheduler, Qdrant ou OpenVINO. La cible par défaut est
+`generic_project_surface`, sans liaison GitHub. Le manifeste 7.1 indique
+`Modified: None` : Scheduler n'a pas été modifié dans cette phase.
+
+Le test de règle vérifie correctement le caractère local, neutre et
+l'absence de SVG, mais lit le manifeste et le DOT sous leurs anciens chemins
+`doc/manifests/` et `doc/docs/architecture/`. Le manifeste réel est dans
+`doc/history/manifests/`; le DOT a été archivé dans
+`doc/history/docs/architecture/context/`. Les assertions de chemins
+expliquent l'échec de présence ; elles ne révèlent pas un défaut de contrat.
+
+### Phase 7.4 : adaptateur GitHub fake-only
+
+`source_candidate_github_adapter.py` définit un Protocol et une
+implémentation `FakeSourceCandidateGithubProjectionAdapter`. Elle sépare
+plan, dry-run et apply ; le dry-run passe par
+`run_source_candidate_remote_mutation_gate`. L'apply simule uniquement une
+mutation en ajoutant un plan à `applied_payloads` en mémoire et retourne
+`fake_only=True`. Aucune API GitHub, requête réseau, gestion de token ou
+mutation distante n'est présente. C'est une membrane de test/revue, pas
+l'adaptateur distant de production.
+
+Le manifeste 7.4 confirme `Modified: None` et la règle historique
+`fake-only`. Là encore, le test de règle lit le manifeste et le DOT aux
+anciens chemins actifs ; les artefacts correspondants sont archivés sous
+`doc/history/`. Ne pas transformer le fake en client GitHub pour faire
+passer le test : le passage à un adaptateur réel doit rester une phase
+distincte, avec gate d'effet et autorisation explicite.
+
+### Phase 7.10 : nettoyage des graphes DOT
+
+`tools/dot_remove_code_rule_references.py` parcourt uniquement les fichiers
+`*.dot` du répertoire d'architecture, retire les lignes correspondant à
+`code_rule`, et produit un rapport local. Il ne modifie pas les SVG. Le
+manifeste historique indique que seuls les DOT ont été modifiés ; le rapport
+d'audit conservé indique 106 fichiers inspectés, 9 DOT modifiés et 34 lignes
+retirées. Le test de règle utilise cependant le chemin actif
+`doc/manifests/MANIFEST_PHASE7_10_CHANGED_FILES.md`, alors que le manifeste
+est sous `doc/history/manifests/`.
+
+### Classement
+
+| Phase | Contrat/source | Cause de l'échec de règle |
+|---|---|---|
+| 7.1 | Projection locale neutre, gate explicite, écriture atomique | Manifeste/DOT archivés, chemins de test obsolètes |
+| 7.4 | Protocol GitHub et faux adaptateur en mémoire uniquement | Manifeste/DOT archivés, chemins de test obsolètes |
+| 7.10 | Nettoyage local des seuls DOT | Manifeste archivé, chemin de test obsolète |
+
+Ces trois phases ne prouvent ni un chemin SourceCandidate connecté au
+Scheduler vivant, ni une mutation GitHub réelle. Elles restent des contrats
+et outils locaux. La migration documentaire doit conserver l'historique sans
+réintroduire les anciens répertoires actifs.
+
+Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
+exécuté dans le cadre de cette inspection.
