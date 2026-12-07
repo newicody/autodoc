@@ -6548,3 +6548,15 @@ Relecture de `AutonomousSchedulerOpenRcService.run()` et de son reçu.
 - Les tests actuels couvrent le démarrage/arrêt nominal et l'absence de polling ; ils ne couvrent pas l'annulation externe pendant l'attente, la terminaison prématurée avec tâche auxiliaire active, ni la mutation imbriquée du reçu.
 
 **Classification :** défaut de nettoyage asynchrone confirmé ; défaut d'immuabilité superficielle confirmé. La correction doit rester locale au service et au contrat du reçu, sans nouveau gestionnaire de cycle de vie. Aucun code ni test n'a été modifié ou exécuté.
+
+
+## 5.77 Télémétrie Scheduler — dénominateur des latences
+
+Relecture croisée de `KernelTelemetry` et de la boucle `Scheduler.run()`.
+
+- `record_dispatch_success()` et `record_dispatch_error()` ajoutent tous deux les latences de file et de dispatch aux totaux correspondants.
+- Les propriétés `average_queue_latency_ns` et `average_dispatch_latency_ns` divisent pourtant ces totaux par `events_dispatched` uniquement. Les événements en échec contribuent donc au numérateur mais pas au dénominateur : dès qu'un dispatch échoue, les moyennes publiées ne représentent plus la moyenne des opérations mesurées.
+- Le contrat doit choisir explicitement son périmètre : soit moyenne de toutes les tentatives (succès + échecs), soit moyenne des seuls succès avec des totaux séparés. Le choix doit être identique pour latence de file et latence de dispatch, et documenté dans `TelemetrySnapshot`.
+- Ce point ne remet pas en cause la distinction entre compteurs Scheduler et métriques physiques ; `KernelTelemetry` reste un composant de télémétrie du noyau, sans déduction de capacité matérielle.
+
+**Classification :** défaut de calcul confirmé lorsque des dispatchs échouent. Aucun code ni test n'a été modifié ou exécuté.
