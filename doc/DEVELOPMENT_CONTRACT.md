@@ -4941,3 +4941,89 @@ automatiquement le branchement de ce store contextuel.
 
 Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
 exécuté dans le cadre de cette inspection.
+
+
+
+## 5.40 Plans vectoriels 0126–0136 et population synthétique — contrats de plan, pas runtime
+
+### Plans 0126–0128
+
+Les modules actifs `vector_contract_indexing_plan.py`,
+`vector_collection_registry.py` et `vector_indexing_job_plan.py` sont des
+contrats purs. Ils décrivent les rôles de collections, le routage de points,
+les jobs d'embedding/projection et les commandes que Scheduler pourrait
+admettre. Ils n'importent pas les clients OpenVINO/Qdrant, ne créent pas
+Scheduler/Dispatcher/PolicyEngine et n'effectuent aucune E/S. La registry
+0127 n'est pas une autorité d'exécution concurrente : elle décrit une
+réconciliation à effectuer plus tard par un adaptateur.
+
+Le modèle « une instance Qdrant, plusieurs collections orientées rôles » est
+cohérent avec Qdrant comme projection/rappel et SQL comme autorité. Les rôles
+context_chunks, contracts, specialist_outputs, deliberation_signals et
+synthesis_candidates sont des catégories de projection, pas cinq autorités
+ni cinq bases par spécialiste.
+
+La phrase 0128 « route /dev/shm remains the multitask data-plane interface
+and future grid seam » est une hypothèse historique de transport portée par
+un plan déclaratif. Elle ne démontre aucun transport actif. Elle ne doit pas
+être interprétée comme une exigence de revenir à un ring /dev/shm : la
+direction actuelle privilégie memfd pour les gros blocs aux entrées/sorties
+du Scheduler, sans l'imposer au transport ordinaire interne. Le chemin memfd
+réel reste à évaluer dans son propre contrat/runtime ; les plans 0126–0128 ne
+le mettent pas en œuvre.
+
+### Intégration OpenVINO 0135
+
+La phase 0135 relie par test le `VectorEmbeddingJob` à la membrane existante
+`OpenVINOEmbeddingText` / `build_embedding_vector`. Le test ne crée pas
+d'adaptateur OpenVINO parallèle et n'importe pas le runtime OpenVINO. Le
+module `openvino_embedding_adapter.py` consomme un executor injecté et
+valide les vecteurs ; l'import du runtime réel reste isolé dans
+`openvino_runtime.py`.
+
+Cette preuve établit la compatibilité des contrats embedding, pas un job
+d'indexation automatiquement dispatché par Scheduler, ni une projection
+Qdrant déjà exécutée. Le code de règle et les manifestes des phases sont
+archivés ; les tests qui les cherchent dans `doc/architecture/`,
+`doc/code-rules/` ou `doc/manifests/` reflètent l'ancienne arborescence.
+
+### Plan global historique 0058 / MVTC / context
+
+Le document `UPDATED_GLOBAL_ARCHITECTURE_PLAN_AFTER_CONTEXT_QDRANT_MVTC`
+et ses exemples sont archivés sous `doc/history/architecture/`. Ils
+contiennent des concepts encore utiles (pas de raccourci event→action,
+validation de commandes typées, Qdrant non autoritaire, MVTC comme moteur de
+variation de contexte), mais leur schéma d'EventBus comme flux d'observation
+vers VolumeFilter/Recorder/Journal ne définit plus le transport courant.
+EventBus transporte maintenant les états et messages cellulaires canoniques ;
+les vues et projections passives consomment ce flux sans devenir autorités.
+
+Le manifeste 11.2 R2 indique explicitement « Runtime changes: None ». Les
+fichiers décrivent une proposition et une feuille de route, pas un runtime
+installé. Les marqueurs sur `TaskContext`, `ContextGate`, MVTC et
+`LanguageModelWorker` ne doivent pas être réintroduits comme dépendances
+obligatoires de l'architecture actuelle sans décision explicite.
+
+### Population cellulaire synthétique
+
+`cell_snapshot_synthetic.py` génère de façon déterministe des
+`CellSnapshot` au format `missipy.cell.v1`. Le générateur et son CLI
+n'importent ni VisPy, ni Scheduler, ni EventBus, et écrivent un journal
+JSONL de démonstration. Le contrat archivé le décrit explicitement comme
+source remplaçable avant le consommateur réel du bus. Il reste adapté aux
+tests, démos et validations de rendu, mais ne doit jamais être confondu avec
+une publication cellulaire réelle ni devenir une seconde source d'autorité.
+
+### Classement A2
+
+| Famille | Diagnostic | Nature |
+|---|---|---|
+| 0126–0128 | Plans purs, registry de rôles et jobs descriptifs | Contrats déclaratifs, pas runtime |
+| Qdrant | Une instance, collections par rôle ; SQL reste autorité | Frontière cohérente |
+| /dev/shm 0128 | Futur seam décrit, aucune matérialisation démontrée | Hypothèse historique, à ne pas confondre avec memfd |
+| 0135 OpenVINO | Compatibilité par test avec membrane E5/OpenVINO injectée | Intégration contractuelle, pas dispatch automatique |
+| Plan global MVTC | Artefacts archivés, manifeste sans runtime change ; EventBus décrit selon ancienne sémantique | Dérive documentaire et sémantique historique |
+| Population synthétique | Générateur déterministe JSONL, sans bus ni renderer | Fixture/demo remplaçable |
+
+Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
+exécuté dans le cadre de cette inspection.
