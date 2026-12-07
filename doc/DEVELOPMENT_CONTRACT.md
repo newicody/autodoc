@@ -1510,3 +1510,68 @@ Aucun code ni test n'a été modifié dans ce balayage. Aucun test, Ruff ou Pyri
 2. Lire les tests compagnons des providers et compositions encore non recoupés, notamment le cycle complet d'enregistrement du provider manuel.
 3. Vérifier la portée exacte de `LifecycleManager` dans les chemins de bootstrap actuels et décider si son état est une projection de compatibilité ou une duplication à retirer.
 4. Puis arrêter l'audit et préparer un plan de corrections minimal couvrant scellement du catalogue/descripteur, tests du provider, et alignement des règles historiques.
+
+
+
+## A2 — Audit des registres d'inférence, télémétrie et contrats cellulaires (2026-12-07)
+
+### Propriétés réellement utiles identifiées
+
+Le balayage des modules EventBus, Dispatcher, Registry kernel, PriorityQueue, inférence, télémétrie et CellState confirme qu'aucun hook générique d'accès aux attributs ou descripteur custom n'est nécessaire dans ces familles. Quelques propriétés existantes ont en revanche une justification fonctionnelle précise :
+
+| Propriété | Rôle | Évaluation |
+|---|---|---|
+| `BackendRegistry.default_backend_name` | Lecture du backend par défaut courant. | Accès stable et sans effet de bord ; justifié. |
+| `BackendRegistry.backends` | Vue `MappingProxyType` des backends enregistrés. | Vue en lecture seule ; justifiée pour inspection et sélection. |
+| `InferenceAdapter.registry` | Retourne le registre exact utilisé par l'adapter. | Propriété de composition ; elle expose volontairement le registre mutable et ses opérations explicites. À garder seulement si cette surface d'accès fait partie du contrat d'assemblage. |
+| `InferenceAdapter.default_backend_name` | Projection du nom par défaut du registre. | Accès calculé simple ; justifié. |
+| `InferenceRequestHandler.observation_errors` | Snapshot tuple des erreurs de publication accumulées. | Vue immuable en lecture ; justifiée. |
+| `KernelTelemetry.publication_errors` | Snapshot tuple des erreurs de publication cellulaire. | Vue immuable en lecture ; justifiée. |
+| `TelemetrySnapshot.average_queue_latency_ns` | Moyenne calculée depuis les compteurs et durées cumulées, zéro si aucun dispatch. | Propriété calculée pure ; bon usage de `@property`. |
+| `TelemetrySnapshot.average_dispatch_latency_ns` | Même principe pour la durée de dispatch. | Propriété calculée pure ; bon usage de `@property`. |
+
+Ces exemples confirment la règle de conception : une propriété est utile quand elle exprime un état dérivé stable ou une vue contrôlée. Une opération asynchrone ou une mutation doit rester une méthode explicite.
+
+### Tests compagnons lus
+
+| Fichier | Tests | Couverture observée |
+|---|---:|---|
+| `tests/inference/test_backend_registry.py` | 4 | Enregistrement, backend par défaut, refus de doublon/inconnu, ordre stable des noms. |
+| `tests/inference/test_inference_handler_cell_state.py` | 1 | Publication de l'état cellulaire d'inférence sans fuite de texte de requête ni de vecteur. |
+| `tests/observability/test_kernel_telemetry.py` | 2 | Round-trip du noyau et refus de politique, compteurs et latences. |
+| `tests/contracts/test_cell_state.py` | 4 | Round-trip, copie/protection du mapping externe, schéma/valeurs non finies, conservation des valeurs inconnues absentes. |
+| `tests/kernel/test_event_and_dispatcher.py` | 16 | Routage, corrélation request/reply, diffusion, délais, handles memfd et libération des livraisons. |
+
+Le test d'inférence confirme que la cellule publiée contient la dimension E5 et les métadonnées d'activité attendues, mais ni le texte privé de requête ni les vecteurs. Le test de télémétrie vérifie les moyennes calculées à travers le snapshot. Le bus EventBus est exercé en profondeur sur les chemins cellulaires et memfd ; aucune propriété ou magie d'accès objet n'est utilisée pour le transport.
+
+### Réserve sur l'immuabilité de CellState
+
+`CellState` est une dataclass gelée et ses mappings sont copiés à la construction puis enveloppés dans `MappingProxyType`. Cette protection est toutefois de premier niveau : les valeurs imbriquées issues du JSON (dict/list) restent des objets Python mutables accessibles sous les clés. Le test actuel vérifie explicitement le mapping externe `load`, pas une immuabilité récursive.
+
+Il faut donc décrire précisément le contrat comme une copie défensive avec mapping externe en lecture seule, et non comme une structure profondément immuable. Si la stabilité récursive est nécessaire pour le replay ou la publication cellulaire, ajouter un test ciblé sur une valeur imbriquée puis décider entre gel récursif et copie récursive à la sérialisation. Ne pas imposer cette correction sans vérifier les consommateurs qui attendent des listes/dictionnaires JSON ordinaires.
+
+### Registres et autorité
+
+- Le `BackendRegistry` d'inférence est distinct du Registry des composants du kernel ; il ne constitue pas un second Scheduler.
+- EventBus, Dispatcher et PriorityQueue utilisent des méthodes explicites ; aucun hook d'accès aux attributs n'a été relevé.
+- Le `CellState` est un contrat de données versionné, pas une autorité d'exécution.
+- `KernelTelemetry` publie un état cellulaire à partir de compteurs ; ses propriétés ne déclenchent pas de publication.
+- Les chemins Qdrant/OpenVINO restent derrière les adapters et factories déjà présents ; ce lot n'identifie aucun besoin de nouveau manager ou de nouvelle fabrique.
+
+### État consolidé après ce lot
+
+- `useful_properties_confirmed: yes` pour les projections et vues listées.
+- `generic_attribute_hooks_required: no`.
+- `cell_state_recursive_immutability: not_guaranteed_by_current_contract`.
+- `inference_adapter_registry_exposure: explicit_mutable_composition_surface`.
+- `eventbus_and_memfd_behavioral_coverage: existing`.
+- `code_rule_update_required: pending_global_matrix`.
+
+Aucun code, test ou configuration n'a été modifié. Aucun test, Ruff ou Pyright n'a été exécuté ; les cas ont été identifiés par lecture des sources. Le présent contrat est le seul fichier modifié.
+
+### Prochaine étape A2
+
+1. Lire les tests du provider manuel dans son cycle complet et les tests des adapters/factories Qdrant/OpenVINO non encore recoupés.
+2. Examiner les classes de données de transport cellulaire et memfd pour confirmer les garanties de copie/immutabilité.
+3. Vérifier les usages concrets de `InferenceAdapter.registry` et de `CellState` imbriqué avant de proposer une modification d'API.
+4. Clore ensuite l'inventaire et rédiger le plan final de correction, en séparant anomalies prouvées, choix de contrat et simple amélioration facultative.
