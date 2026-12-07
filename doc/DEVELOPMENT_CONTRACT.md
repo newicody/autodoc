@@ -3844,3 +3844,93 @@ Elle ne doit pas être transposée aux journaux runtime canoniques.
 
 Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
 exécuté dans le cadre de cette inspection.
+
+
+## 5.26 E5 / Qdrant / recherche hybride — audit des contrats d'inférence et de rappel
+
+### E5 — CLI unifiée et politiques typées présentes
+
+Les modules actifs `e5_corpus_cli.py`, `e5_rebuild_cli.py`,
+`e5_cli_contracts.py` et `e5_tool_cli.py` confirment les contrats attendus
+par les règles E5 : commandes et politiques dataclass, factories de pipeline
+injectables, écriture des rapports centralisée via
+`write_json_report_atomic`, dispatch unifié `tools/e5.py` et wrappers de
+compatibilité conservés. Le bundle de contexte enrichit le corpus/search
+existant sans ajouter un nouveau script `context_e5.py`.
+
+Le test `test_e5_code_rule_alignment.py` échoue notamment parce qu'il exige
+`doc/code-rules/code_rule.md`. Le code rule historique a été retrouvé sous
+`doc/history/code-rules/code_rule.md`. Les marqueurs E5 de cet ancien addendum
+sont des exigences de phase, pas une preuve que les modules CLI actuels ont
+disparu. Le contenu archivé décrit un modèle de composant plus ancien
+(`tick()/context()`, appels exclusivement via événements) qui ne doit pas
+écraser le contrat Scheduler/EventBus cellulaire actuel.
+
+### Qdrant 0271 — audit de réutilisation et exécuteur concret déjà présents
+
+L'audit source 0271 réutilise le protocole `QdrantProjectionExecutor` et
+inspecte les surfaces existantes sans importer ni exécuter les modules audités.
+L'exécuteur réel `src/inference/qdrant_client_projection_executor.py` existe
+désormais comme membrane concrète du SDK officiel. Il traduit les opérations
+projection/recherche vers le protocole existant, vérifie la distribution et sa
+version, et exige un `QdrantClientEffectGate` avec identifiant de décision
+`policy:` et permissions explicites. Le client réel reste à la frontière
+d'outil/CLI ; le cœur de composition n'importe pas le SDK.
+
+Le test de règle 0271 échoue sur le chemin du manifeste, retrouvé sous
+`doc/history/manifests/`. La règle archivée interdit bien la création d'un
+RuntimeManager/Orchestrator/Scheduler/service supplémentaire et maintient SQL
+comme autorité durable.
+
+### Projection SourceCandidate 0272-r9 — profil vectoriel verrouillé
+
+La composition r9 réutilise les chemins 0261 SQL → OpenVINO/E5 et 0262
+embedding → Qdrant, ajoute un `EmbeddingSpaceProfile` explicite et vérifie
+modèle, révision, tokenizer, pooling, normalisation, dimension, distance,
+rôle/préfixe, longueur, padding, troncature et collection avant projection.
+Le profil courant est dimension 384, vecteurs normalisés, mean pooling et
+Cosine, conforme à E5 small. Les rôles query/passage sont distincts et
+doivent partager le même espace.
+
+Le cœur r9 ne possède pas de client Qdrant ; l'outil opérateur construit
+l'exécuteur réel uniquement en mode `--execute`, avec une gate d'effet explicite.
+SQL reste l'autorité ; Qdrant ne porte que la projection et les références.
+Architecture et manifeste r9 ont été retrouvés sous `doc/history/`, ce qui
+explique les échecs de chemin du test de règle.
+
+### Rappel hybride 0287 — fusion locale, contenu réhydraté depuis SQL
+
+Le module `hybrid_retrieval_sql_rehydration_0287.py` injecte l'embedder E5,
+l'exécuteur Qdrant dense/sparse et le lecteur SQL. Il applique les filtres
+d'autorité, la fusion reciprocal-rank, le regroupement et la réhydratation SQL
+localement. Les candidats Qdrant sont des références ; les contenus autoritatifs
+ne sont pas copiés dans Qdrant. Le module n'importe ni qdrant-client ni
+OpenVINO, et ne modifie pas Scheduler/ControlProxy.
+
+Le test r8-r4 attend également `doc/README_CURRENT.md`, qui n'a pas été
+retrouvé au chemin actif ni dans les emplacements historiques vérifiés ; le
+rapport, l'architecture et le manifeste de phase sont des artefacts historiques.
+Ne pas recréer un README_CURRENT de phase sans décider s'il a encore un rôle
+dans la documentation racine consolidée.
+
+### Runner vectoriel 0145 — enveloppe opérateur, pas nouvel orchestrateur
+
+Le runner 0145 réutilise les outils de smoke Scheduler/RouteProxy/E5/Qdrant,
+produit des artefacts locaux et ne construit aucun nouvel orchestrateur ni
+adaptateur. Son document, sa règle et son manifeste sont archivés sous
+`doc/history/`. Cette phase est cohérente comme outil opérateur historique ;
+elle ne doit pas être interprétée comme le runtime canonique de la projection
+SourceCandidate 0272 ou de la recherche hybride 0287.
+
+### Classement A2
+
+| Famille | Diagnostic | Nature |
+|---|---|---|
+| E5 CLI | Commandes/politiques typées, dispatch unifié, wrappers compatibles, rapport atomique | Code cohérent ; code rule historique archivé |
+| Qdrant 0271 | Audit source + exécuteur concret SDK existant, gate explicite | Contrat de réutilisation cohérent ; manifeste archivé |
+| SourceCandidate 0272-r9 | Profil d'espace vectoriel explicite, SQL autorité, Qdrant projection | Code cohérent ; architecture/manifeste archivés |
+| Hybrid retrieval 0287 | Dense+sparse, fusion locale, références filtrées, SQL rehydrate | Code cohérent ; README_CURRENT attendu absent, docs de phase archivées |
+| Runner 0145 | Runner opérateur autour des outils existants | Dérive documentaire, pas d'orchestrateur parallèle |
+
+Aucun défaut fonctionnel n'a été confirmé dans ces surfaces pendant cette
+inspection. Aucun code ni test n'a été modifié ou exécuté.
