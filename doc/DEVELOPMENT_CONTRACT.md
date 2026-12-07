@@ -1778,3 +1778,200 @@ plusieurs registres ou cycles de vie. La cible 0254 demeure le seul point
 architectural majeur non démontré : le transfert effectif du cycle de vie des
 composants résidents vers Scheduler. Aucun code applicatif ni test n'a été
 modifié ou exécuté pendant cette étape.
+
+
+## D — Inventaire du modèle objet et des flux (première consolidation)
+
+**Méthode.** Inventaire ciblé des implémentations canoniques actuellement
+présentes dans `src/kernel/`, `src/runtime/` et les compositions 0287–0289.
+Il distingue la nature des objets, leur autorité, leur durée de vie et les
+frontières de transport. Il ne prétend pas décrire l'état d'un processus déjà
+installé ou actif sur la machine.
+
+### D.1 Objets du noyau et composition historique
+
+| Objet | Nature / identité | Responsabilité effective | Possession et durée de vie |
+|---|---|---|---|
+| `Component` concret (`experts/*.py`) | Composant métier résident | Initialise ses dépendances, expose contexte et boucle coopérative `tick()`, peut traiter `on_cell_message()` | Instance chargée par le Loader ; durée de vie du runtime historique |
+| `Loader.load_components()` | Chargeur/bootstrap | Importe les modules experts et récupère leur attribut `component` s'il respecte le contrat | Ne possède pas le cycle d'exécution après chargement |
+| `ComponentProxy` | Adaptateur runtime d'un composant concret | Isole le composant, possède inbox cellulaire, initialise le composant, exécute sa boucle `tick()`, traduit événements en demandes Scheduler et expose contexte/statistiques | Construit par Launcher ; démarre et arrête le composant concret dans la composition historique |
+| `kernel.Registry` | Index des proxies actifs | Associe nom de composant à `ComponentProxy` ; fournit les proxies au contexte et aux décisions de politique | Créé au bootstrap ; ne construit pas les proxies |
+| `Launcher` | Composition historique du kernel | Construit EventBus, Dispatcher, PriorityQueue, Registry, Scheduler et services associés ; charge, proxyfie, enregistre, démarre et arrête les composants | Possède le bootstrap et, historiquement, le cycle de vie des proxies |
+| `Scheduler` | Autorité d'orchestration du kernel | Applique politique d'admission, place les événements dans PriorityQueue, dépile, publie, délègue au Dispatcher, gère contexte et arrêt | Boucle coopérative du processus ; ne construit pas les composants experts dans cette composition |
+| `Dispatcher` | Routeur d'événements | Associe un type d'événement à un handler et invoque celui-ci | Objet composé par Launcher ou bootstrap autonome ; pas autorité d'admission |
+| `PriorityQueue` | File d'ordonnancement | Conserve les événements admis selon leur priorité | Composant du Scheduler ; ne décide pas des politiques |
+| `LifecycleManager` | Registre de handlers de cycle de vie | Enregistre les handlers LOAD/START/STOP/ERROR dans Dispatcher | Composition historique ; ne doit pas être confondu avec le cycle de vie des composants |
+| `KernelTelemetry` / `EventRecorder` | Composants d'information et d'observation | Mesures d'exécution et capture d'événements | Ne deviennent pas autorités d'orchestration ; le défaut EventRecorder de désabonnement reste suivi en A2 |
+
+La composition historique observée dans `Launcher.boot()` est :
+
+```text
+Launcher
+  ├─ construit EventBus / Dispatcher / PriorityQueue / Registry / Scheduler
+  ├─ Loader → Component concret
+  ├─ Component concret → ComponentProxy
+  ├─ Registry[name] = ComponentProxy
+  ├─ démarre Scheduler.run()
+  └─ démarre chaque ComponentProxy → initialize() → tick()
+```
+
+Cette implémentation confirme la séparation entre le Scheduler qui ordonne
+les événements et le Launcher historique qui démarre/arrête les proxies.
+Elle ne satisfait donc pas, à elle seule, la cible de transfert général du
+cycle de vie 0254.
+
+### D.2 Transport cellulaire canonique
+
+`EventBus` porte deux surfaces sur la même infrastructure :
+
+- **Observation :** abonnements génériques par type d'événement ou tous
+  événements ; `publish()` remet une copie aux observateurs.
+- **Transport cellulaire :** abonnements nommés par identité de composant ;
+  seuls les événements `CELL_MESSAGE` sont remis aux cellules destinataires.
+  Une destination ciblée reçoit le message ; `*`, `all` ou `broadcast`
+  diffuse aux cellules abonnées sauf la source.
+- **Réponse corrélée :** un message peut porter un `Request` ; le composant
+  destinataire répond par `EventBus.reply()`, qui conserve la corrélation.
+  Une requête cellulaire sans handler Dispatcher attend la réponse du
+  destinataire, ou expire.
+- **Blocs volumineux :** un `CELL_MESSAGE` peut transporter des références
+  `DataHandle` et des duplications locales de blocs memfd par destinataire.
+  Le bus conserve les références FD jusqu'à attachement ou annulation, puis
+  ferme ses propres duplications. Ce chemin est un transport de données
+  volumineuses, pas le transport ordinaire de chaque événement.
+
+Flux logique :
+
+```text
+Producteur / ComponentProxy / Scheduler
+                 │
+                 ▼
+          EventBus.publish
+             ┌───┴────────────┐
+             ▼                ▼
+      Observateurs       Cellule ciblée
+      passifs            ou diffusion
+                              │
+                              ▼
+                       on_cell_message()
+                              │
+                              ▼
+                       EventBus.reply()
+                       (corrélation)
+```
+
+Le Scheduler conserve l'admission, la sélection de priorité, le dépilage et
+l'appel au Dispatcher. EventBus ne fait aucune de ces opérations. Les
+observateurs Cell Lens et superviseur ne commandent pas le runtime. Les
+publications de cellules d'état restent sur ce même bus : aucun canal
+d'observation concurrent n'est requis.
+
+### D.3 Objets des tâches durables 0287
+
+| Objet | Nature | Fonction / frontière |
+|---|---|---|
+| `SchedulerCommand` et variantes typées | Commande durable racine | Porte référence, schéma, date, priorité et, selon variante, preuve d'autorisation/corrélation/budget |
+| `SchedulerTask` | Unité de travail durable | Porte état, dépendances, références de commande, capacité, budget et politique de tentative |
+| `SchedulerTaskDependency` | Arête typée du graphe | Exprime une dépendance et sa condition de satisfaction ; ne déclenche pas l'exécution |
+| `SchedulerTaskTransition` / tentative | Historique d'état | Rend les transitions et tentatives explicites, versionnées et vérifiables |
+| Graphe durable / snapshot de continuation | Vue reconstruite | Relit l'état persistant PostgreSQL pour fournir le graphe au Scheduler |
+| Admission / launch transaction | Frontière de décision et de commit | Le Scheduler décide l'admission ; la transaction durable applique l'admission et produit le ticket de lancement |
+| `SchedulerHandlerCatalog` | Catalogue statique immuable | Résout exactement classe de commande, capacité et version de contrat ; ne crée pas d'instance |
+| `SchedulerHandlerFactory` / lifecycle service | Fabrique et cycle d'instance temporaire | Crée et arme le handler correspondant à une tentative |
+| `SchedulerHandlerExecutionService` | Exécuteur borné | Exécute sous deadline/annulation, classe le résultat, ferme l'instance et produit l'outcome |
+| Transaction de completion | Frontière terminale durable | Commit le résultat/état terminal après exécution |
+| Step runner applicatif 0287 | Adaptateur de pipeline | Reçoit un snapshot et une tâche déjà sélectionnée ; orchestre les services typés de lancement, cycle handler, exécution et commit sans sélectionner lui-même la prochaine tâche |
+
+Flux d'une tâche :
+
+```text
+PostgreSQL (commandes + graphe + états)
+          │ réhydratation
+          ▼
+Scheduler canonique
+  ├─ sélection / admission / claim atomique
+  ├─ résolution exacte via SchedulerHandlerCatalog
+  ├─ transaction de lancement
+  ├─ fabrique → instance temporaire de handler
+  ├─ exécution bornée / outcome / fermeture
+  └─ transaction terminale → PostgreSQL
+```
+
+Une tâche peut survivre à un redémarrage parce que son état est durable.
+Une instance de handler correspond à une tentative d'exécution et est fermée
+à la fin de celle-ci. Ni la tâche ni le handler temporaire ne sont un
+composant résident du kernel.
+
+PostgreSQL demeure l'autorité durable. Qdrant est projection/rappel ; le port
+OpenVINO/E5 produit les embeddings. Le provider manuel CLI renvoie les ports
+canoniques déjà composés et validés ; il ne crée ni Scheduler, ni backend, ni
+autorité durable.
+
+### D.4 Trois frontières de possession du Scheduler
+
+| Composition | Qui construit le Scheduler ? | Qui possède son cycle de vie ? | Portée |
+|---|---|---|---|
+| Historique Launcher | Launcher | Launcher démarre et arrête Scheduler et proxies | Kernel historique avec composants experts |
+| 0287 `tool-bounded` | Fabrique de composition CLI construit une pile canonique unique | Adaptateur outil démarre/arrête exactement le Scheduler injecté s'il était arrêté, puis rejoint sa tâche | Invocation locale bornée ; ferme ensuite la lease de ressources |
+| 0287 `externally-managed` | Fondation/fabrique applicative fournit Scheduler et ports | Service OpenRC démarre/arrête Scheduler injecté ; bundle ferme les backends après arrêt | Runtime applicatif durable spécialisé |
+| 0289 autonome | `build_autonomous_scheduler()` construit EventBus, Dispatcher, PriorityQueue, Registry et Scheduler | `AutonomousSchedulerOpenRcService` démarre/arrête et rejoint la tâche Scheduler | Noyau minimal, sans runtime métier ni services gérés requis |
+
+Dans la voie 0287 externally-managed, le service démarre le runtime applicatif
+composé, puis la tâche Scheduler ; les ticks bornés sont délégués au runtime
+déjà préparé. À l'arrêt, il demande l'arrêt du Scheduler, rejoint sa tâche,
+puis arrête le runtime ; le bundle ferme les backends en ordre inverse.
+Dans 0289, le service ne démarre aucun runtime métier et le noyau autonome
+peut fonctionner sans PostgreSQL, Qdrant ou OpenVINO.
+
+### D.5 Objets qui ne doivent pas être confondus
+
+- Un **composant résident** possède une identité métier et peut avoir une
+  boucle coopérative et une inbox cellulaire.
+- Un **ComponentProxy** est l'enveloppe d'isolation/lifecycle du composant
+  historique ; ce n'est pas le handler d'une tâche.
+- Un **handler Scheduler** est une classe cataloguée, instanciée pour une
+  tentative de tâche puis fermée.
+- Une **commande** décrit le travail demandé ; une **tâche** est une unité
+  exécutable durable dans un graphe ; une **tentative** est une exécution
+  concrète.
+- Un **registre** peut indexer des proxies actifs ; un **catalogue** résout
+  des classes/contrats ; un **registre déclaratif** décrit des surfaces ; un
+  **provider** retourne des ports déjà composés. Le mot seul ne détermine
+  jamais l'autorité.
+- Le **Scheduler** décide et orchestre ; **Dispatcher** route ; **EventBus**
+  transporte et expose ; **PriorityQueue** ordonne les événements admis ;
+  **OpenRC** possède le processus.
+- **Cell Lens** projette des observations. Ses groupes d'affichage (composants
+  Scheduler, processus/apps, ressources matérielles) ne sont pas trois
+  runtimes indépendants et ne prouvent pas à eux seuls des liens actifs.
+
+### D.6 Lacunes de preuve et suite
+
+1. La composition Launcher historique est directement visible dans le code ;
+   elle prouve que le cycle de vie des proxies est encore porté par Launcher
+   dans cette voie.
+2. Les contrats et services 0287 prouvent le cycle des tâches et handlers,
+   pas le transfert du cycle de vie des composants résidents.
+3. Les sources 0287 et 0289 décrivent des compositions différentes. La
+   présence d'un runner ou d'un template ne prouve pas lequel est activé
+   localement, ni quelle fabrique est effectivement chargée.
+4. L'inventaire déclaratif 0257 et son attachement 0258 ne créent pas des
+   instances. L'affichage « déclaré / instancié / en fonctionnement » doit
+   conserver trois preuves distinctes ; une déclaration ne doit jamais être
+   convertie en état vivant supposé.
+5. Les flux processus/matériel vers Cell Lens sont des observations de
+   producteurs/collecteurs ; ils ne sont pas automatiquement des tunnels
+   d'exécution Scheduler. Les liens de transport EventBus doivent être
+   distingués des relations de dépendance déclarées et des échanges memfd.
+6. La fermeture complète des ressources et le comportement en échec partiel
+   restent à vérifier dans F sur les chemins de lancement réellement utilisés.
+7. Le défaut de désabonnement EventRecorder reste une lacune A2 indépendante
+   du transport cellulaire de EventBus.
+
+**Bilan D (première consolidation) :** le modèle objet et les flux peuvent
+être décrits sans introduire de nouvelle autorité. Le noyau historique,
+le pipeline de tâches 0287 et le service autonome 0289 ont des frontières de
+possession différentes. Le transfert général des composants résidents vers
+Scheduler n'est pas démontré ; l'état d'installation réel reste une question
+de F. Aucun code applicatif ni test n'a été modifié ou exécuté pendant cette
+étape.
