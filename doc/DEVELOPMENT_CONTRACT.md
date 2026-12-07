@@ -3268,3 +3268,90 @@ message d'erreur.
 
 Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
 exécuté dans le cadre de cette inspection.
+
+
+## 5.18 Context Bus 0178, Context Recall 0213–0214 et export de graphe 0122
+
+### Context Bus 0178 — lecteur de faits existant, pas de bus parallèle
+
+Le module actif `src/context/github_artifact_context_bus_scheduler_intake.py`
+et son outil existent. Le lecteur valide les messages via
+`runtime.shm_runtime_schema.ContextBusMessage.from_mapping`, filtre le topic
+`github.artifact_dataset.context` et le schéma
+`missipy.github_artifact.dataset_context.v1`, puis réutilise le builder
+d'intake 0177. Il ne construit pas d'EventBus, ne modifie pas
+`Scheduler.run()`, ne déclenche pas le handler de route et ne contacte pas
+GitHub.
+
+Les trois échecs de règle 0178 concernent uniquement les chemins du document,
+de la règle et du manifeste, retrouvés sous `doc/history/`. Le contrat
+d'intake reste cohérent avec l'autorité Scheduler/policy : le fait contextuel
+est une entrée contrôlée, pas une permission implicite. La mention historique
+« Scheduler/policy/zone » doit être relue avec le vocabulaire d'autorité actuel,
+sans déplacer la décision hors du Scheduler.
+
+### Context Recall 0213–0214 — audit et plan, pas exécution
+
+Les outils actifs `tools/audit_context_recall_integration.py` et
+`tools/plan_context_recall_integration.py` sont des outils de lecture/planification.
+Le premier lit une acceptation SQL/Qdrant et inventorie les surfaces existantes ;
+le second lit cet audit et sélectionne les surfaces context/query, recall/Qdrant,
+`sql_ref`/rehydratation et réponse. Leurs contrats interdisent explicitement
+l'exécution de recall, les requêtes Qdrant, les lectures/écritures SQL, les
+écritures Qdrant, les nouveaux backends, le nouveau chemin d'inférence et les
+mutations de Scheduler/ControlProxy/RouteProxy.
+
+Les tests de règle 0213 et 0214 échouent sur les chemins des documents, règles
+et manifests, tous retrouvés sous `doc/history/`. Les outils restent présents.
+Leurs docstrings mentionnent encore `doc/code-rules/code_rule.md` comme règle
+principale ; le document normatif est désormais sous
+`doc/history/code-rules/code_rule.md`. C'est une référence textuelle historique
+à actualiser dans une future correction documentaire, pas une exécution
+inappropriée.
+
+Le flux cible documenté reste conforme aux frontières du projet :
+`context/query -> Qdrant recall -> sql_ref -> SQL rehydrate -> response artifact`.
+PostgreSQL/SQL conserve l'autorité durable ; Qdrant fournit la projection et le
+rappel. Aucun nouveau chemin d'exécution n'est justifié par ces tests.
+
+### Export de graphe 0122 — export contractuel passif
+
+`src/context/context_graph_export.py` est toujours présent. Il transforme un
+`GitHubProjectScenarioPacket` en snapshot et DOT déterministes, à partir de
+contrats/références. Il n'observe pas le flux live, ne s'abonne pas à EventBus,
+ne construit pas Scheduler/Dispatcher/PolicyEngine et n'importe ni renderer ni
+backend. La séparation entre export documentaire et runtime est donc réelle.
+
+Les trois tests de règle 0122 qui échouent lisent document, manifeste et DOT à
+leurs anciens chemins ; les trois artefacts ont été retrouvés sous
+`doc/history/architecture/`, `doc/history/manifests/` et
+`doc/history/docs/architecture/runtime/`. L'export reste une surface
+documentaire, pas une alternative à Cell Lens live.
+
+### ResultFrame 0265 — événements factuels sur EventBus existant
+
+Le module `src/context/closed_result_frame_eventbus_observation_0265.py`
+construit des faits immuables depuis un ResultFrame fermé et fournit
+`publish_closed_result_frame_observation_facts(event_bus, facts)`, qui reçoit
+un EventBus existant. Son helper de démonstration crée explicitement un bus
+local en mémoire pour un smoke isolé ; ce helper ne constitue pas un bus runtime
+parallèle. Les événements sont sans Request ni réponse et ne sont pas des
+commandes. Le module n'exécute ni SQL, ni OpenVINO, ni Qdrant, ni Scheduler.
+
+La formulation locale « EventBus observation only » décrit ce producteur de
+faits 0265 ; elle ne doit pas être généralisée à la sémantique du bus MissiPy,
+qui transporte également les messages cellulaires canoniques. Le test de règle
+0265 qui échoue attend uniquement son document d'architecture à l'ancien chemin,
+retrouvé sous `doc/history/architecture/`.
+
+### Classement A2
+
+| Famille | Diagnostic | Nature |
+|---|---|---|
+| Context Bus 0178 | Lecteur strict de `context.bus.jsonl` présent ; docs/règle/manifest archivés | Dérive documentaire |
+| Context Recall 0213–0214 | Outils d'audit et de plan présents ; aucune exécution recall/SQL/Qdrant ; références normatives textuelles anciennes | Dérive documentaire, références à actualiser |
+| Export graphe 0122 | Export DOT passif actif, sans EventBus ni autorité runtime | Chemins documentaires historiques |
+| ResultFrame 0265 | Publication de faits sans Request sur EventBus injecté ; bus local uniquement dans le helper de démonstration | Frontière locale valide ; vocabulaire global « observation-only » obsolète |
+
+Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
+exécuté dans le cadre de cette inspection.
