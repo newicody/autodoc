@@ -1653,3 +1653,38 @@ L'inventaire des propriétés, hooks, factories et tests des principaux chemins 
 2. décider si les tests directs du consumer memfd et du cycle complet register/clear du provider manuel sont requis ;
 3. classer l'immuabilité du catalogue/descripteur et la profondeur de gel de `CellState` comme exigences ou améliorations facultatives ;
 4. produire la matrice finale et le plan de correction minimal, avant toute modification normative.
+
+
+
+## A2 — Complément : propriétés d'observation et portée du bootstrap Launcher (2026-12-07)
+
+### Propriétés de l'observabilité cellulaire et des graphes
+
+Le relevé des modules restants a identifié trois familles supplémentaires de propriétés pertinentes :
+
+- `CellLensLinuxRuntimeObserver.snapshot_count` et `published_cell_count` exposent des compteurs d'observation ; `errors` retourne un tuple. Ce sont des lectures de télémétrie sans action cachée.
+- `GitHubResearchLoveTaskGraphBuild.first_task_ref` projette la référence de la première étape depuis `stage_task_refs`. Le mapping est copié puis enveloppé dans `MappingProxyType` à la construction. La propriété est un raccourci de lecture stable et justifié.
+- `TelemetrySnapshot.average_queue_latency_ns` et `average_dispatch_latency_ns` restent des projections arithmétiques pures.
+
+Ces usages renforcent les critères validés : état observable, snapshot ou projection stable ; aucune propriété ne doit démarrer une tâche, publier une cellule, ouvrir une ressource ou muter un registre.
+
+### Portée exacte du LifecycleManager
+
+Correction de qualification : `src/kernel/launcher.py` construit explicitement `LifecycleManager`, appelle `register_handlers()` au bootstrap et enregistre ses handlers dans le Dispatcher. Le module n'est donc pas simplement inutilisé. Dans ce chemin Launcher, il maintient une projection mémoire des événements LOAD/START/STOP/ERROR/TICK et produit des traces texte.
+
+Cette responsabilité reste distincte de l'orchestration des tâches : le module ne planifie pas les tâches et ne crée pas un Scheduler. La question à trancher n'est pas son existence en soi, mais la coexistence de sa projection `states/errors` avec les CellState canoniques et les rapports du Scheduler. Il faut vérifier si le Launcher concerné est encore le chemin de bootstrap actif du service OpenRC avant toute dépréciation ou modification.
+
+### Complément de couverture memfd
+
+Les tests EventBus `tests/kernel/test_event_and_dispatcher.py` couvrent directement les duplications par destinataire, les livraisons request/reply et le nettoyage des blocs non réclamés. Le wrapper `CellMessageMemfdConsumer` ajoute une couche de possession indépendante et de fermeture context manager ; aucun test direct de ce wrapper n'a été identifié dans l'arbre parcouru. Le test direct est une amélioration candidate, pas une preuve d'absence de couverture du transport memfd lui-même.
+
+### État
+
+- `cell_lens_observer_properties: justified`
+- `task_graph_first_task_ref: justified`
+- `lifecycle_manager_bootstrap_usage: confirmed_in_launcher_path`
+- `openrc_bootstrap_path_alignment: still_to_verify`
+- `memfd_transport_coverage: existing_at_eventbus_level`
+- `memfd_consumer_wrapper_direct_coverage: candidate`
+
+Aucun code ni test n'a été modifié. Aucun test ni analyse statique n'a été exécuté. Le présent contrat reste le seul fichier modifié pendant A2.
