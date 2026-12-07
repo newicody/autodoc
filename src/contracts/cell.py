@@ -9,49 +9,13 @@ from typing import Any, Mapping
 CELL_STATE_SCHEMA = "missipy.cell_state.v1"
 
 
-class _FrozenDict(dict[str, Any]):
-    """JSON-compatible dictionary that rejects ordinary mutation."""
-
-    def _immutable(self, *_args: object, **_kwargs: object) -> None:
-        raise TypeError("nested CellState values are immutable")
-
-    __setitem__ = _immutable
-    __delitem__ = _immutable
-    clear = _immutable
-    pop = _immutable
-    popitem = _immutable
-    setdefault = _immutable
-    update = _immutable
-    __ior__ = _immutable
-
-
-class _FrozenList(list[Any]):
-    """JSON-compatible list that rejects ordinary mutation."""
-
-    def _immutable(self, *_args: object, **_kwargs: object) -> None:
-        raise TypeError("nested CellState values are immutable")
-
-    __setitem__ = _immutable
-    __delitem__ = _immutable
-    append = _immutable
-    clear = _immutable
-    extend = _immutable
-    insert = _immutable
-    pop = _immutable
-    remove = _immutable
-    reverse = _immutable
-    sort = _immutable
-    __iadd__ = _immutable
-    __imul__ = _immutable
-
-
 def _freeze_json_value(value: Any) -> Any:
     if isinstance(value, dict):
-        return _FrozenDict(
+        return MappingProxyType(
             {key: _freeze_json_value(item) for key, item in value.items()}
         )
     if isinstance(value, list):
-        return _FrozenList(_freeze_json_value(item) for item in value)
+        return tuple(_freeze_json_value(item) for item in value)
     return value
 
 
