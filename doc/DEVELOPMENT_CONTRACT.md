@@ -2950,3 +2950,42 @@ Qualification : **limite de robustesse confirmée par inspection**, dépendante 
 Les tests présents couvrent l'ingestion initiale, l'absence de doublon sur une seconde lecture sans nouvel append, l'append de lignes complètes, le rejet best-effort d'une ligne mal formée et la remise à zéro lors d'un changement de chemin. Ils ne couvrent pas l'échec du writer avec progression de l'offset, l'écriture partielle, la ligne finale incomplète, ni la troncature/remplacement au même chemin.
 
 Ces constats concernent le chemin d'ingestion historique `CellObservationEvent → CellSnapshot → journal JSONL`. Ils ne démontrent pas une défaillance de l'autorité durable PostgreSQL et ne doivent pas être extrapolés au chemin EventBus direct. Aucun code ni test n'a été modifié.
+
+
+### 2026-12-08 — A2 : replay du journal de transport et files d'observation
+
+Inspection de CellTransportJournalWriter, read_cell_transport_jsonl(), du bridge EventBus→Cell Lens et des deux points d'entrée du visualiseur VisPy (chargement initial et poll_tail()).
+
+#### Défaut confirmé : une ligne transport invalide bloque le replay
+
+read_cell_transport_jsonl() décode chaque ligne terminée par un saut de ligne directement avec CellTransportEvent.from_json_line(). Il ne possède ni mode best-effort, ni résultat d'erreurs/rejets, ni numéro de ligne fautive. Une ligne JSON complète invalide — y compris une ligne blanche — lève une exception et interrompt la lecture au lieu de permettre de poursuivre sur les enregistrements suivants.
+
+Le visualiseur appelle ce lecteur en boucle au démarrage pour charger l'historique, puis dans poll_tail() à chaque rafraîchissement live. Au démarrage, l'exception remonte dans l'initialisation du visualiseur ; en live, elle interrompt le callback avant mise à jour du curseur et du graphe. Comme le curseur reste au début de la ligne fautive, les lectures suivantes rencontrent le même enregistrement et ne peuvent pas atteindre les événements valides ajoutés après lui.
+
+Qualification : **défaut de robustesse du replay confirmé par inspection**. G doit décider une politique explicite : résultat best-effort avec offset de progression et erreurs visibles, mode strict configurable, ou arrêt signalé avec moyen de reprise/contournement. Il ne faut pas ignorer silencieusement les événements rejetés.
+
+#### Limite confirmée : absence du fichier et journal vide sont confondus
+
+Si le chemin n'existe pas, read_cell_transport_jsonl() retourne un tuple vide et conserve l'offset demandé. Le même résultat représente donc un journal réellement vide ou un fichier absent. Cela peut être un choix acceptable pour un journal transport optionnel créé à la première publication, mais le résultat ne permet pas de diagnostiquer une suppression ou un mauvais chemin.
+
+Qualification : **ambiguïté de diagnostic**, pas preuve à elle seule d'une perte de données. G doit décider si l'absence du journal est un état normal de démarrage ou une erreur selon le mode d'exécution.
+
+#### Limite confirmée : troncature ou rotation au même chemin non détectée
+
+Le lecteur effectue seek(offset) sans comparer l'offset à la taille courante du fichier ni identifier sa génération. Si un journal déjà suivi est tronqué ou remplacé au même chemin avec une taille inférieure au curseur, la lecture repart après la nouvelle fin et retourne aucun événement ; les nouveaux octets ajoutés avant l'ancien offset ne seront pas relus. C'est le même défaut de détection de rotation que celui observé dans l'ingestion incrémentale historique, mais sur le chemin de lecture du transport.
+
+Qualification : **limite de robustesse confirmée par inspection**, sous réserve du contrat de rotation des journaux. Le visualiseur n'implémente pas de politique de rotation/repositionnement.
+
+#### Files EventBus : passivité sans backpressure ni borne mémoire
+
+EventBus.subscribe() crée une asyncio.Queue() sans maxsize. Le bridge s'abonne à tous les événements, puis traite sa file séquentiellement, avec un append disque via asyncio.to_thread() pour chaque événement. Si le débit de publication dépasse durablement le débit d'écriture, la file peut croître sans borne. publish() ne subit pas de backpressure de cette file non bornée ; le bridge ne définit ni plafond, ni politique de rejet, ni compteur de profondeur/retard.
+
+Cela ne contredit pas la passivité du bridge et ne prouve pas une perte actuelle : c'est un **risque de croissance mémoire confirmé par construction**. G devra arbitrer une capacité bornée et une politique de débordement/diagnostic compatible avec le rôle passif de l'observateur. Ne pas faire de l'observateur une autorité de contrôle ni modifier le transport cellulaire pour contourner ce problème.
+
+#### Couverture et portée
+
+Les tests transport couvrent le round-trip d'un événement, la conservation d'une ligne finale incomplète jusqu'à l'arrivée du saut de ligne, un CELL_MESSAGE ciblé avec métadonnées DataHandle et un rapport opérationnel Git. Ils ne couvrent pas les lignes complètes invalides ou blanches, les erreurs d'accès au fichier, la troncature/rotation pendant le tail, ni la saturation d'une file d'observation.
+
+Le bridge exclut actuellement du journal transport les CELL_MESSAGE dont le payload est un CellState, tout en écrivant leur état dans le journal snapshots. Ce choix de projection est déjà identifié comme arbitrage G face aux traces pytest et à la doctrine du bus canonique ; cette inspection ne le requalifie pas en défaut interne du lecteur.
+
+Aucun code ni test n'a été modifié.
