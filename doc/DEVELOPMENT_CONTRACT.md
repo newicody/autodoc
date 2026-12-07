@@ -1261,7 +1261,7 @@ et `EventBus`.
 | Surface | Responsabilité effectivement portée | Limite ou distinction |
 |---|---|---|
 | `runtime.Loader.load_components()` | Parcourt `src/experts/*.py`, importe les modules et récupère leur attribut `component` s'il s'agit d'un `Component`. | Il découvre et collecte des objets déjà exposés par les modules ; il ne construit pas lui-même les proxies ni le Scheduler. |
-| Experts | Certains modules exposent une instance `component` créée au niveau module. | L'import déclenche donc la construction de l'instance experte ; ce n'est pas une fabrique contrôlée par le Scheduler. |
+| Experts | Exemple vérifié : `src/experts/dummy.py` expose une instance `component` construite au niveau module. | L'import déclenche donc la construction de cette instance experte ; ce n'est pas une fabrique contrôlée par le Scheduler. |
 | `ComponentProxy` | Encapsule le composant concret ; initialise, démarre et arrête sa boucle coopérative ; transforme les événements émis en demandes au Scheduler ; fournit le contexte et traite la boîte de réception cellulaire ciblée. | Il porte aujourd'hui une part substantielle du cycle de vie local du composant. Aucun hook générique de délégation d'attributs n'est visible dans la classe consultée. |
 | `kernel.Registry` | Stocke une association identité → `ComponentProxy` et expose une copie de la map. | Il ne crée, ne valide, ne démarre ni n'arrête les proxies. Il est distinct du catalogue immuable de handlers. |
 | `Launcher` | Construit les objets du noyau, le Scheduler et les dépendances ; charge les composants, construit les proxies, les enregistre, démarre le recorder et la tâche Scheduler, puis appelle `proxy.start()` et `proxy.stop()`. | Son comportement actuel dépasse le bootstrap-only exigé par 0254–0258 : il pilote directement le cycle de vie des proxies. |
@@ -1272,10 +1272,11 @@ et `EventBus`.
 
 Le contrat historique 0254–0258 attribue au Scheduler la propriété du cycle
 de vie runtime et limite le Launcher au bootstrap. Le code actuellement
-versionné fait encore l'inverse pour une partie concrète de ce cycle : le
-Launcher construit les proxies et appelle leurs méthodes `start()` et
-`stop()`, tandis que `ComponentProxy` exécute leur cycle de vie et que le
-Scheduler reste responsable de l'admission et du dispatch.
+versionné conserve au Launcher une responsabilité active de démarrage et
+d'arrêt que ce contrat réserve au Scheduler : le Launcher construit les
+proxies et appelle leurs méthodes `start()` et `stop()`. `ComponentProxy`
+exécute le cycle de vie local, tandis que le Scheduler reste responsable de
+l'admission et du dispatch.
 
 Cet écart est établi par lecture des sources, mais sa qualification finale
 nécessite de rapprocher les rapports 0254–0258 et les compositions installées
