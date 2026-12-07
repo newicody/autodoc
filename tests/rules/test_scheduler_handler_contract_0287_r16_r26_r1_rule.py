@@ -17,7 +17,7 @@ from kernel.scheduler_handler_contract import (
 ROOT = Path(__file__).resolve().parents[2]
 ARCH = ROOT / "doc/history/architecture/SCHEDULER_HANDLER_STRUCTURE_LOCK_0287_R16_R26_R1.md"
 RULE = ROOT / "doc/history/code-rules/0287_r16_r26_r1_scheduler_handler_contract_rule.md"
-ROADMAP = ROOT / "doc/architecture/SCHEDULER_HANDLER_ROADMAP_0287_R16_R26_R1.md"
+ROADMAP = ROOT / "doc/history/architecture/SCHEDULER_HANDLER_ROADMAP_0287_R16_R26_R1.md"
 
 
 class ExampleCommand:
