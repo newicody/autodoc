@@ -1959,3 +1959,11 @@ silencieusement normalisées.
 Des tests ciblés couvrent ces cas. Ils sont ajoutés mais non exécutés ici ;
 Ruff, Pyright et les suites pytest restent à valider dans le worktree local.
 
+
+
+La même vérification a été étendue à `HandlerCapabilityKey` dans le catalogue :
+une version booléenne ne peut pas être utilisée comme version de capacité, et
+`SchedulerHandlerBinding` rejette maintenant une référence handler qui n'est
+pas une chaîne valide. Le test du catalogue couvre explicitement le cas
+`contract_version=True`.
+
