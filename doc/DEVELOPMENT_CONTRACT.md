@@ -913,6 +913,46 @@ d'audit sans validation du plan G.
   secondaires et les documents hors corpus principal restent à examiner.
 - Aucun code, test ni configuration d'outillage n'a été modifié ou exécuté.
 
+
+### 2026-12-07 — A2 context/observability : SSE, ingestion et handoff du recorder
+
+Inspection statique ciblée de `cell_snapshot_sse.py`,
+`cell_recorded_observation_ingest.py`, `cell_recorder_handoff.py` et de
+leurs tests associés, avec consultation des alignements PART10.1 et PART11.1.
+
+- **SSE / PART10.1 :** le convertisseur produit un flux texte renderer-neutral
+  à partir du journal local. Aucun serveur, socket, abonnement vivant, chemin
+  de commande ou mutation du Scheduler/EventBus n'est introduit. Cette
+  frontière correspond à l'alignement spécialisé (`code_rule_review: done`,
+  `code_rule_update_required: false`). Écart de validation repéré :
+  `format_sse_event()` rejette LF mais pas CR dans `event_name` et
+  `event_id`, alors que CR est également un séparateur de ligne SSE. Les
+  tests couvrent LF, pas CR.
+- **Ingestion enregistrée / PART11.1 :** la source est un fichier local
+  d'observations et la destination un journal de snapshots ; le chemin reste
+  hors rendu, réseau, API externe et commande runtime. L'alignement spécialisé
+  confirme cette portée locale. Défaut potentiel de perte de données confirmé
+  par inspection : `ingest_recorded_observation_events_to_cell_journal()`
+  sauvegarde le nouvel offset même si l'écriture du journal retourne un
+  résultat en erreur ou incomplet. Une reprise peut donc sauter des événements
+  qui n'ont pas été persistés.
+- **Handoff du recorder :** le chemin de compatibilité relit les événements,
+  dérive les snapshots puis vérifie leur relecture. En mode best-effort, les
+  erreurs de parsing sont accumulées dans `read_recorded_cell_observation_events()`
+  mais jamais retournées ; les erreurs d'ouverture sont également absorbées.
+  Le résultat final peut ainsi annoncer `ok = true` malgré des lignes invalides
+  ou une source illisible. Le test d'entrée invalide vérifie les compteurs,
+  mais pas le statut `ok` ni la conservation des diagnostics.
+- **Qualification :** ces constats sont des écarts d'implémentation/validation
+  à confirmer par les tests ciblés ; ils ne révèlent pas de contradiction avec
+  la doctrine EventBus/Scheduler ni avec les alignements PART10.1/PART11.1.
+  Aucun besoin de rouvrir le corpus général de règles n'a été identifié.
+- **Preuve et limite :** inspection statique des sources et tests sur la branche
+  distante `docs/unification-027x`, HEAD observé
+  `1573406f5ce4b2ff7a5f5d3c78f3e87d6c0715f3`. Aucun test n'a été exécuté
+  pendant cette inspection ; aucun code ni test n'a été modifié.
+
+
 ## 8. Prochaine étape — état de reprise au 2026-12-07
 
 ### État consolidé
