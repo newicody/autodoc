@@ -6501,3 +6501,15 @@ Inspection de `GitOperationalReportPublisher` et de ses tests.
 - Les tests actuels vérifient la publication nominale, le refus de changements déjà indexés et la reprise d'un push échoué. Ils ne couvrent ni les chemins vides/racine, ni l'évasion par lien symbolique, ni la préservation exacte de l'index après un rejet post-stage.
 
 **Classement A2 : défaut confirmé de validation du chemin racine**, avec risques complémentaires de confinement symbolique et de concurrence sur l'index. Le publisher ne doit jamais pouvoir transformer un chemin de rapport en racine du worktree ; le rejet doit intervenir avant création de fichier, écriture ou staging. Aucun code ni test n'a été modifié ou exécuté.
+
+
+## 5.73 Producteurs cellulaires : validation incomplète des intervalles
+
+Inspection de `KernelTelemetry`, `LinuxHardwareCollector` et des tests de producteurs.
+
+- Les deux méthodes `start(..., interval_seconds=...)` vérifient seulement `interval_seconds <= 0`. En Python, `True` est accepté comme 1 seconde, tandis que NaN et l'infini positif passent également ce contrôle. Un intervalle NaN peut entraîner une boucle de publication sans temporisation effective selon le comportement du loop asyncio ; l'infini peut immobiliser le cycle de publication. Les valeurs doivent être des nombres réels finis, strictement positifs, en excluant explicitement les booléens.
+- `KernelTelemetry.to_cell_state()` et `publish_cell_state()` acceptent aussi un intervalle sans validation, puis l'exposent comme `sample_interval_seconds`. La garantie doit donc être portée par le contrat commun, pas seulement par `start()`.
+- Les tests vérifient la publication d'un état et le cycle nominal start/stop attendu par une ancienne composition Scheduler. Ce dernier test est déjà classé comme incompatible avec la composition passive actuelle 0289 ; il ne justifie pas de transférer la gestion périodique au Scheduler. Les tests consultés ne couvrent pas les intervalles booléens, NaN ou infinis.
+- Le collecteur matériel conserve explicitement l'état de capacité Scheduler à `unknown` et ne déduit pas la capacité d'exécution des métriques physiques. L'observateur Linux reste déclenché par l'activité cellulaire et ne doit pas être transformé en polling permanent pour satisfaire le test historique.
+
+**Classement A2 : défaut confirmé de validation numérique des paramètres de publication**, distinct de la décision d'architecture sur la propriété du cycle de vie. Aucun code ni test n'a été modifié ou exécuté.
