@@ -6176,3 +6176,42 @@ Inspection de `src/observability/recorder.py` et de
 
 Aucun code ni test n'a été modifié ou exécuté. Défaut de cycle de vie
 d'abonnement confirmé statiquement.
+
+
+
+## 5.63 Immutabilité des journaux de replay : métadonnées superficielles
+
+Inspection de `contracts/replay.py`, `observability/recorder.py`,
+`observability/replay_reader.py` et des tests reader/sandbox/scenario/export.
+
+- `EventRecord` et `ReplayEvent` sont des dataclasses gelées, mais leurs
+  champs `metadata` acceptent directement n'importe quel Mapping. Aucune
+  copie défensive ni conversion en `MappingProxyType` n'est faite dans leurs
+  `__post_init__` (qui n'existent pas).
+- `EventRecorder._to_record()` et `ReplayReader._to_replay_event()`
+  fabriquent une copie superficielle puis un `MappingProxyType`. La clé ne
+  peut donc pas être remplacée via cette vue, mais une valeur imbriquée mutable
+  reste modifiable. Les constructions directes de `EventRecord`/`ReplayEvent`
+  peuvent en outre conserver le dictionnaire mutable d'origine.
+- Le même risque concerne `ReplayScenario.allowed_types` et
+  `denied_types` si un appelant fournit des ensembles mutables malgré les
+  annotations, et les séquences de tags si elles ne sont pas normalisées.
+  À ce stade, le défaut clairement établi et central est la frontière
+  `metadata` des records/événements de replay ; les autres conteneurs
+  nécessitent une décision de normalisation globale plutôt qu'une correction
+  isolée.
+- Les tests actuels vérifient l'immutabilité du conteneur `ReplayPlan`, pas
+  l'immutabilité transitive des records et de leurs métadonnées. Le terme
+  « immuable » dans les docstrings est donc plus fort que la garantie réelle.
+- Il faut définir une politique cohérente de gel/copie des métadonnées de
+  replay, sans tenter de sérialiser ou de reconstruire le payload vivant :
+  `payload_repr` reste une chaîne opaque et le replay reste un sandbox sans
+  publication dans l'EventBus ni exécution Scheduler.
+
+La chaîne reader → sandbox → scénario → export reste une projection passive :
+elle ne réinjecte aucun événement vivant. Le writer de bundle écrit ses exports
+séquentiellement et place le manifeste en dernier ; aucune garantie atomique
+de bundle n'est documentée ou testée, donc ne pas lui attribuer cette propriété.
+
+Aucun code ni test n'a été modifié ou exécuté. L'écart entre immutabilité
+annoncée et garantie réelle des métadonnées est confirmé statiquement.
