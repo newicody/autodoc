@@ -5184,3 +5184,100 @@ PostgreSQL de production.
 
 Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
 exécuté dans le cadre de cette inspection.
+
+
+
+## 5.44 Artifact intake 0146 et runner dynamique 0147
+
+Le contrat `src/context/artifact_intake_contract.py` est une enveloppe typée
+pure : références d'artefact/SQL/job, type de texte, collection, dimension,
+chemins et texte. Il valide les préfixes et les valeurs autorisées, normalise
+le préfixe E5 query/passage et ne crée ni client, ni Scheduler, ni route.
+Le runner `tools/run_local_artifact_vector_indexing_runner.py` a depuis
+évolué pour dériver des références dynamiques via
+`src/context/artifact_route_refs.py` et réutiliser le smoke existant.
+Le test de règle 0146 exige encore dans ce runner des marqueurs de l'étape
+0146 (par exemple l'absence de dérivation dynamique et les références
+statiques) alors que le code annonce explicitement la transition 0147.
+Cette partie de l'échec est une assertion cumulative devenue obsolète, pas
+une régression du contrat 0146. Les documents 0146 sont conservés sous
+`doc/history/architecture/`, pas dans l'ancien chemin actif
+`doc/architecture/`.
+
+Classement : **contrat pur valide ; test runner 0146 à réviser comme test
+historique de phase ; chemins documentaires archivés**. Cela ne démontre
+toujours pas un job d'indexation durable admis par le Scheduler vivant :
+le runner reste une surface opérateur qui appelle la chaîne smoke existante.
+
+## 5.45 Intake GitHub via context.bus 0178 — chemin historique, non preuve du bus canonique
+
+Le module 0178 lit des lignes JSONL et les valide avec
+`runtime.shm_runtime_schema.ContextBusMessage`, puis filtre strictement le
+topic `github.artifact_dataset.context` et le schéma
+`missipy.github_artifact.dataset_context.v1`. Il construit ensuite un plan
+d'intake via le builder 0177. Il ne crée pas EventBus, n'appelle pas le
+handler de route et ne modifie pas Scheduler.run ; le script associé est un
+lecteur local/opérateur, sans client réseau.
+
+La nuance importante est que le contrat 0178 nomme `context.bus.jsonl` comme
+source opérationnelle. Ce fichier et `ContextBusMessage` appartiennent au
+chemin historique SHM/context-bus, pas à une preuve d'abonnement ou de
+publication sur l'EventBus cellulaire canonique actuel. Le lecteur ne raccorde
+pas lui-même les faits à Scheduler : il produit des plans d'intake, dont
+l'autorisation et l'exécution doivent rester sous l'autorité Scheduler/policy.
+Ne pas restaurer une seconde autorité de bus ni assimiler ce JSONL à
+l'EventBus canonique. Les docs et règles 0178 sont archivés sous
+`doc/history/architecture/` ; les assertions de chemins actifs expliquent
+les échecs correspondants.
+
+Classement : **lecteur typé et borné valide dans son contexte historique ;
+raccord au transport cellulaire canonique et à l'admission Scheduler non
+démontré**. Le devenir opérationnel de cette voie historique reste à décider
+dans le plan global de correction.
+
+## 5.46 Export de graphe contextuel 0122 — export passif
+
+`src/context/context_graph_export.py` construit un snapshot depuis un
+`GitHubProjectScenarioPacket` et le rend en DOT. Le contrat exclut
+explicitement watcher, service, EventBus, clients SQL/Qdrant/OpenVINO,
+Scheduler, Dispatcher, PolicyEngine et bibliothèques de rendu importées dans
+le module. C'est un export documentaire passif, pas une vue live de l'état
+cellulaire ni un observateur de l'EventBus. La séparation SQL autorité durable
+/ Qdrant projection et la place de Scheduler comme orchestrateur restent
+compatibles avec les invariants actuels ; la mention historique d'absence
+d'observation live décrit seulement cet export local.
+
+Les documents 0122 et le DOT référencé sont archivés sous
+`doc/history/architecture/` et `doc/history/docs/`. Les échecs sur
+`doc/architecture/` et `doc/docs/architecture/` sont donc des références
+de test non migrées. Le contrôle AST du module est une vraie vérification
+source indépendante de ces chemins ; elle doit rester évaluée séparément.
+
+Classement : **export passif cohérent ; dérive de chemins documentaires pour
+les assertions de présence**. Ne pas transformer cet export en observateur
+ou en service.
+
+## 5.47 Rappel contextuel 0213–0214 — audit et plan, sans exécution
+
+Les outils 0213 et 0214 sont strictement des étapes de lecture/planification.
+0213 lit l'acceptation contrôlée du bloc précédent, inventorie les surfaces
+context/query, rappel Qdrant, réhydratation SQL par `sql_ref` et artefact
+résultat ; il ne fait ni requête Qdrant, ni lecture SQL, ni écriture, ni
+exécution Scheduler. 0214 relit cet audit, sélectionne les surfaces et
+produit un plan ; ses indicateurs d'autorisation d'exécution restent faux.
+Aucun des deux ne crée un backend ou une voie d'inférence parallèle.
+
+Les contrats, règles et manifestes attendus sous `doc/architecture/`,
+`doc/code-rules/` et `doc/manifests/` sont archivés sous
+`doc/history/`. Les échecs documentaires de 0213–0214 relèvent donc des
+anciens chemins, pas d'une preuve que l'audit ou le plan exécutent le rappel.
+Il reste toutefois à distinguer clairement ces plans des intégrations
+d'exécution postérieures : leur existence ne prouve ni rappel hybride live,
+ni réhydratation PostgreSQL de production, ni orchestration par Scheduler.
+
+Classement : **audit et plan purs, cohérents avec la séparation SQL/Qdrant ;
+échecs de chemins archivés ; exécution réelle à prouver par les phases
+d'acceptation ultérieures**.
+
+Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
+exécuté dans le cadre de cette inspection.
