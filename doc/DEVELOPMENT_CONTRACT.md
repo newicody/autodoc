@@ -1,10 +1,10 @@
 # Document directeur de reprise — développement Autodoc / MissiPy
 
-> **Statut :** document directeur de reprise — audit A2 en cours  
+> **Statut :** document directeur de reprise — audit A2 en cours, consolidation B–F engagée  
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
-> **HEAD vérifié avant cette réorganisation :** `f99d94d068d07d3d23c9c19f2c8fb02e2e925ea4`  
+> **HEAD de la version de travail précédente :** `8b9d1f63e0f96bfc63c12b20da101b139ce4cfed`  
 > **Mise à jour :** 2026-12-07
 
 Ce document est le **document directeur de reprise** : il rassemble les décisions
@@ -1121,7 +1121,7 @@ placement et géométrie VisPy.
 ### État consolidé
 
 - Branche de référence : `docs/unification-027x`.
-- HEAD de référence vérifié avant la présente actualisation : `24cfd46c3c64ab0e07994ff23447473fcb145ceb`.
+- HEAD de référence vérifié avant la présente actualisation : `8b9d1f63e0f96bfc63c12b20da101b139ce4cfed`.
 - Le présent document est le fil conducteur de l'audit et de la remise en
   conformité. Il rassemble la synthèse des règles générales, les décisions
   validées, l'état des étapes, les preuves et la prochaine unité de travail.
@@ -1211,3 +1211,95 @@ disponible et ne pas engager de correction hors du plan validé.
   superviseur passifs.
 - Mise à jour documentaire uniquement ; aucun code, test ou outil n'a été
   modifié ni exécuté.
+
+
+### 2026-12-07 — B : première reconstitution historique des responsabilités du noyau
+
+Sources rapprochées : historique Git des surfaces initiales, documents
+d'architecture 0222/0243/0244/0254–0258/0268, règles 0254–0258 et
+0287 r16-r27/r16-r57-r16-r60, puis implémentations actuellement versionnées
+de `ComponentProxy`, `Loader`, `Launcher`, `Scheduler`, `Registry`
+et `EventBus`.
+
+#### Chronologie documentaire reconstituée
+
+1. **0222 — Scheduler en amont, supervision passive en aval :** le Scheduler
+   est déjà posé comme autorité d'orchestration et EventBus comme surface
+   canonique de remontée des faits vers la supervision. La formulation
+   « observation-only » d'EventBus appartient à cette doctrine historique ;
+   elle est remplacée pour le contrat actuel par la décision mainteneur du
+   2026-12-07 : messages cellulaires ciblés/diffusés, réponses corrélées et
+   observation sur le même bus, sans admission ni ordonnanceur secondaire.
+2. **0243–0244 — séparation processus/runtime :** OpenRC supervise le processus
+   et le lanceur prépare le Scheduler. Le Scheduler reste l'autorité runtime ;
+   le lanceur doit devenir une surface minimale de bootstrap, pas un deuxième
+   moteur de cycle de vie.
+3. **0254 — pivot explicite vers la propriété Scheduler :** le Scheduler doit
+   posséder les composants runtime et leur cycle de vie (validation,
+   instanciation, démarrage, santé et arrêt). OpenRC reste propriétaire du
+   processus ; le lanceur est limité au bootstrap.
+4. **0255–0256 — audit avant adaptation :** les surfaces existantes doivent
+   être inventoriées puis réutilisées. Ces étapes interdisent d'ajouter un
+   RuntimeManager, un orchestrateur ou un bus parallèle.
+5. **0257–0258 — registre puis attachement :** le registre de composants
+   runtime est construit à partir de la cartographie existante ; son
+   attachement au bootstrap Scheduler est distinct de l'instanciation et du
+   démarrage. La règle 0258 précise qu'elle n'implémente pas ces opérations
+   et ne modifie pas `Scheduler.run()`.
+6. **0287 r16-r27 — séparation des catalogues :** `kernel.Registry` reste
+   réservé aux instances actives de `ComponentProxy`. Le catalogue de
+   handlers est une valeur de composition immuable, construite explicitement
+   au bootstrap ; il ne crée ni instances ni effets de bord.
+7. **0287 r16-r57 à r16-r60 — composition installée :** OpenRC possède le
+   processus et les ressources externes ; une composition réutilise un seul
+   Scheduler canonique injecté et ne construit pas de Scheduler, Dispatcher
+   ou EventBus parallèle. Le noyau possède les objets runtime Autodoc, pas les
+   démons PostgreSQL, Qdrant ou OpenVINO.
+
+#### Répartition réellement observée dans le code versionné
+
+| Surface | Responsabilité effectivement portée | Limite ou distinction |
+|---|---|---|
+| `runtime.Loader.load_components()` | Parcourt `src/experts/*.py`, importe les modules et récupère leur attribut `component` s'il s'agit d'un `Component`. | Il découvre et collecte des objets déjà exposés par les modules ; il ne construit pas lui-même les proxies ni le Scheduler. |
+| Experts | Certains modules exposent une instance `component` créée au niveau module. | L'import déclenche donc la construction de l'instance experte ; ce n'est pas une fabrique contrôlée par le Scheduler. |
+| `ComponentProxy` | Encapsule le composant concret ; initialise, démarre et arrête sa boucle coopérative ; transforme les événements émis en demandes au Scheduler ; fournit le contexte et traite la boîte de réception cellulaire ciblée. | Il porte aujourd'hui une part substantielle du cycle de vie local du composant. Aucun hook générique de délégation d'attributs n'est visible dans la classe consultée. |
+| `kernel.Registry` | Stocke une association identité → `ComponentProxy` et expose une copie de la map. | Il ne crée, ne valide, ne démarre ni n'arrête les proxies. Il est distinct du catalogue immuable de handlers. |
+| `Launcher` | Construit les objets du noyau, le Scheduler et les dépendances ; charge les composants, construit les proxies, les enregistre, démarre le recorder et la tâche Scheduler, puis appelle `proxy.start()` et `proxy.stop()`. | Son comportement actuel dépasse le bootstrap-only exigé par 0254–0258 : il pilote directement le cycle de vie des proxies. |
+| `Scheduler` | Possède la politique d'admission, la file, le dispatch, le contexte et les décisions d'exécution des événements ; `emit()` admet ou refuse et `run()` dépile puis dispatche. | Dans l'implémentation consultée, il reçoit le registre mais ne prend pas en charge l'instanciation, le démarrage ou l'arrêt des `ComponentProxy`. |
+| `EventBus` | Transporte les `CELL_MESSAGE` ciblés/diffusés vers les boîtes de réception, expose les publications aux observateurs, et fournit requêtes/réponses corrélées et transfert memfd local. | Il ne décide ni admission, ni priorité, ni sélection de handler, ni orchestration. |
+
+#### Écart architectural à conserver ouvert
+
+Le contrat historique 0254–0258 attribue au Scheduler la propriété du cycle
+de vie runtime et limite le Launcher au bootstrap. Le code actuellement
+versionné fait encore l'inverse pour une partie concrète de ce cycle : le
+Launcher construit les proxies et appelle leurs méthodes `start()` et
+`stop()`, tandis que `ComponentProxy` exécute leur cycle de vie et que le
+Scheduler reste responsable de l'admission et du dispatch.
+
+Cet écart est établi par lecture des sources, mais sa qualification finale
+nécessite de rapprocher les rapports 0254–0258 et les compositions installées
+plus récentes du code réellement utilisé par le service OpenRC. Il ne faut ni
+le masquer en affirmant que le Scheduler possède déjà tout le cycle de vie,
+ni corriger le code pendant B. Il constitue un point prioritaire pour la
+suite de B puis F (possession et cycle de vie).
+
+Autre distinction à maintenir : `ComponentProxy` est le proxy d'une instance
+runtime active ; `SchedulerHandlerCatalog` décrit des capacités/handlers
+immuables. Ils ne doivent pas être fusionnés dans `kernel.Registry`.
+
+#### Preuves et limites
+
+- Historique Git des six surfaces initiales consulté : les premiers commits
+  de `component.py`, `loader.py`, `launcher.py`, `scheduler.py`,
+  `registry.py` et `event_bus.py` datent du 2026-06-29 ; les sources
+  actuellement examinées sont celles de la branche `docs/unification-027x`.
+- Documents et règles historiques consultés de façon ciblée, sans dépouillement
+  exhaustif du corpus.
+- Inspection statique uniquement : aucun test n'a été exécuté et aucun code
+  n'a été modifié.
+- Cette première tranche B ne clôt pas la reconstitution : il reste à
+  confronter les rapports de phases 0254–0258/0268–0269 et les compositions
+  0287 effectivement installées, puis à vérifier les transitions successives
+  du modèle `ComponentProxy` et la portée exacte du registre runtime.
+
