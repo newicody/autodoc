@@ -1936,3 +1936,26 @@ abstraction de sérialisation ni aucun mécanisme générique d'immutabilité n'
 introduit. Le test ajouté n'a pas été exécuté dans cet environnement ; les
 suites ciblées et les contrôles Ruff/Pyright restent à valider localement.
 
+
+
+### A2 — validation stricte des attributs avancés des handlers (2026-12-07)
+
+La relecture des contrats a relevé trois coercitions ou acceptations trop permissives :
+- une chaîne ressemblant à une valeur d'enum pouvait être fournie à
+  `HandlerExecutionPolicy.idempotency` sans être un membre de
+  `HandlerIdempotencyKind` ;
+- une chaîne passée à `laboratory_compatibility` était parcourue caractère
+  par caractère au lieu d'être refusée comme valeur de mauvais type ;
+- `bool` était accepté comme version de contrat, car Python le considère
+  comme une sous-classe de `int`.
+
+La validation exige maintenant le type enum exact attendu, un tuple pour les
+compatibilités de laboratoire, et un entier positif qui n'est pas un booléen.
+Le descripteur valide également les types de sa politique et de ses
+informations. Enfin, la métaclasse ne convertit plus les références handler et
+capability en chaînes : les valeurs mal typées sont rejetées au lieu d'être
+silencieusement normalisées.
+
+Des tests ciblés couvrent ces cas. Ils sont ajoutés mais non exécutés ici ;
+Ruff, Pyright et les suites pytest restent à valider dans le worktree local.
+
