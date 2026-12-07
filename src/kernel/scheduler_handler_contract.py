@@ -265,8 +265,34 @@ class SchedulerHandlerMeta(ABCMeta):
             execution_policy=policy,
             information=information,
         )
-        setattr(cls, "__handler_descriptor__", descriptor)
+        # The descriptor is attached only after every declaration has been
+        # validated.  Once present in the concrete class dictionary, the
+        # metaclass prevents later replacement or deletion of contract fields.
+        type.__setattr__(cls, "__handler_descriptor__", descriptor)
         return cls
+
+    _SEALED_ATTRIBUTES = frozenset(
+        {
+            "HANDLER_REF",
+            "CAPABILITY_REF",
+            "COMMAND_TYPE",
+            "RESULT_TYPE",
+            "CONTRACT_VERSION",
+            "EXECUTION_POLICY",
+            "INFORMATION",
+            "__handler_descriptor__",
+        }
+    )
+
+    def __setattr__(cls, name: str, value: object) -> None:
+        if "__handler_descriptor__" in cls.__dict__ and name in cls._SEALED_ATTRIBUTES:
+            raise AttributeError(f"{cls.__name__}.{name} is sealed")
+        super().__setattr__(name, value)
+
+    def __delattr__(cls, name: str) -> None:
+        if "__handler_descriptor__" in cls.__dict__ and name in cls._SEALED_ATTRIBUTES:
+            raise AttributeError(f"{cls.__name__}.{name} is sealed")
+        super().__delattr__(name)
 
 
 class SchedulerHandler(
