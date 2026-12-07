@@ -1434,3 +1434,79 @@ Constats de conception :
 2. Examiner les tests comportementaux kernel/runtime correspondants pour éviter les assertions redondantes.
 3. Vérifier si l'immuabilité du catalogue et du descripteur est une exigence de contrat déjà documentée ailleurs ou une lacune à corriger localement.
 4. Consolider la matrice finale, puis produire un lot de corrections limité : tests de non-réaffectation, correction de scellement si confirmée, et mise à jour des références normatives seulement si elles expriment encore les anciens invariants.
+
+
+
+## A2 — Audit des proxys, transitions de composants et compositions externes (2026-12-07)
+
+### ComponentProxy et contrat Component
+
+Lecture de `src/runtime/component.py`, `src/contracts/component.py`, `src/runtime/loader.py`, `src/kernel/lifecycle.py` et de leurs tests :
+
+- `ComponentProxy` expose directement `name`, `scheduler`, `state` et `last_error`, et conserve ses compteurs d'utilisation dans des attributs privés.
+- `context()` est une méthode asynchrone explicite : elle interroge le composant réel et compose l'état du proxy, les statistiques et l'erreur éventuelle. Ce n'est pas une propriété, et cela ne doit pas le devenir : l'accès est asynchrone et peut effectuer un appel au composant.
+- Le proxy contrôle explicitement start/wait/stop, initialise le composant, pilote son générateur asynchrone `tick()`, distribue les événements et reçoit les messages cellulaires via l'EventBus canonique.
+- Le contrat `Component` ne définit aucun hook d'accès aux attributs ; il définit les points d'extension métier `initialize()`, `tick()` et `context()`.
+- Aucun `__getattribute__`, `__getattr__`, `__setattr__`, `__delattr__` ou descripteur custom n'a été trouvé dans ces modules.
+
+Le test `tests/runtime/test_component_proxy.py` exerce six scénarios asynchrones : round-trip, événement non géré, erreur de composant, contexte cellulaire corrélé, échec d'initialisation et diffusion. La couverture est comportementale ; elle ne prétend pas déléguer automatiquement les attributs du composant réel.
+
+### LifecycleManager : distinction entre état historique et autorité d'exécution
+
+`src/kernel/lifecycle.py` contient un `LifecycleManager` minimal qui maintient des dictionnaires publics `states` et `errors`, alimentés par des handlers d'événements. Il expose `state_of()`, mais aucun property ni hook d'attribut. Les handlers écrivent cette projection et impriment les événements.
+
+Ce module doit être classé avec prudence : il ne pilote pas le lancement des composants et ne remplace pas le Scheduler, mais il maintient une projection d'état en mémoire distincte des cellules EventBus. Les nouvelles règles ne doivent pas en faire une autorité de cycle de vie ou une source durable. Son maintien, son adaptation ou sa dépréciation doit être décidé lors de la réconciliation des modèles d'état, sans introduire un autre manager.
+
+### Proxys de contrôle et routes
+
+Lecture de `controlproxy_scheduler_adapter.py`, `controlproxy_scheduler_handler.py`, `route_proxy_runtime_minimal.py` et `routeproxy_reconciler.py` :
+
+- Les adaptateurs ControlProxy sont des fonctions et handlers explicites ; aucun hook de délégation d'attribut n'est utilisé.
+- Le runtime RouteProxy expose des contrats de données et des fonctions explicites de préparation, permis, écriture, lecture et marquage stale.
+- Le reconciler produit un plan descriptif ; il ne constitue pas un nouveau scheduler et ne lance pas implicitement les actions de réconciliation.
+- Aucun property ou hook Python custom n'a été relevé dans ce lot.
+
+Tests lus :
+
+- `tests/runtime/test_route_generation_lifecycle.py` : cinq scénarios couvrent le cycle candidate → active → draining → closed, les transitions interdites, l'obligation de drainer avant une nouvelle génération active et le blocage de fermeture tant que des consommateurs détiennent une référence.
+- `tests/test_routeproxy_reconciler.py` : six scénarios couvrent create/delete/update/noop et les manifests invalides ou incohérents.
+- `tests/runtime/test_component_proxy.py` : six scénarios asynchrones décrits plus haut.
+
+Les transitions de génération sont déjà vérifiées par des fonctions explicites et des tests d'état ; il n'y a pas de raison d'ajouter un descripteur ou une propriété calculée pour ces transitions.
+
+### Provider manuel et composition de ports externes
+
+Le provider `love_manual_installed_runtime_provider_0287.py` maintient une référence process-wide aux ports déjà composés, protégée par `RLock`. L'enregistrement refuse le remplacement par une autre composition ; le nettoyage exige l'identité exacte de la composition détenue par le propriétaire ; la lecture revalide les ports. Il ne crée ni Scheduler, ni backend, ni runtime parallèle.
+
+Le test compagnon `tests/context/test_love_manual_installed_runtime_provider_0287_r7_r15_r3_r2.py` couvre le refus de lecture lorsque les ports ne sont pas enregistrés, mais ne couvre pas encore les séquences complètes register → duplicate-register refusé → owner-clear → re-register. Cette lacune mérite un test de contrat ciblé si le provider reste le point d'entrée canonique.
+
+Les compositions externes R16-R60/R16-R63 utilisent des bundles typés, valident l'alignement des références, réutilisent la fondation existante et ferment les ressources en ordre inverse en cas d'échec. Les tests de contexte couvrent le succès, le défaut d'alignement, l'absence de factory et la fermeture de la fondation. Le contrôle d'immutabilité des bundles dépend des dataclasses utilisées ; aucun mécanisme de property/hook n'est requis pour leur API.
+
+### Résultats de ce balayage
+
+- Pas de besoin démontré pour `__getattribute__`, `__getattr__`, `__setattr__`, `__delattr__` ou descripteurs personnalisés dans les proxys et adaptateurs lus.
+- Les méthodes asynchrones `context()` restent des méthodes : elles ne sont pas des accès synchrones et purs.
+- Les états de ComponentProxy sont des données d'exécution explicites ; les exposer sous forme de propriétés n'ajouterait pas de contrôle en soi.
+- Les transitions de route sont déjà modélisées comme opérations nommées avec préconditions et tests.
+- Le provider manuel est une liaison process-wide stricte de ports existants, pas un nouveau gestionnaire d'exécution.
+- `LifecycleManager.states` est une projection mémoire historique à réconcilier avec la représentation cellulaire ; ne pas en faire une nouvelle autorité.
+
+### État consolidé A2
+
+- `property_review: no_generic_property_or_hook_needed`
+- `handler_catalog_immutability_gap: confirmed`
+- `handler_class_descriptor_sealing_gap: confirmed`
+- `manual_provider_lifecycle_test_gap: candidate`
+- `component_proxy_behavior_coverage: existing`
+- `route_generation_transition_coverage: existing`
+- `lifecycle_manager_state_projection: legacy_alignment_review_required`
+- `code_rule_update_required: pending_global_matrix`
+
+Aucun code ni test n'a été modifié dans ce balayage. Aucun test, Ruff ou Pyright n'a été exécuté ; les cas listés ont été comptés à partir des fonctions de test lues. Le seul fichier modifié est le présent contrat.
+
+### Prochaine étape A2
+
+1. Terminer l'inventaire des classes de données et factories dans les familles restantes (inférence, bus/cell lens, stockage et ports) pour repérer les hooks/propriétés réellement utilisés.
+2. Lire les tests compagnons des providers et compositions encore non recoupés, notamment le cycle complet d'enregistrement du provider manuel.
+3. Vérifier la portée exacte de `LifecycleManager` dans les chemins de bootstrap actuels et décider si son état est une projection de compatibilité ou une duplication à retirer.
+4. Puis arrêter l'audit et préparer un plan de corrections minimal couvrant scellement du catalogue/descripteur, tests du provider, et alignement des règles historiques.
