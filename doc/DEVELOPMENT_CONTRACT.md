@@ -2080,3 +2080,193 @@ vérifiés. Aucun résultat de lint ou de typage n'est donc revendiqué.
 Cette étape repose sur des inspections statiques ciblées des sources,
 configurations et tests versionnés. Aucun code applicatif, test ou
 configuration d'outillage n'a été modifié ou exécuté.
+
+
+## F — Instanciation, cycle de vie et exécution (première consolidation)
+
+**Périmètre et méthode.** Inspection statique des compositions historiques
+`Loader/Launcher/ComponentProxy`, du noyau autonome 0289, du service
+applicatif 0287 externally-managed, de ses fabriques et de ses tests de
+cycle de vie. La présence d'un template OpenRC est distinguée de l'activation
+effective d'un service sur une machine.
+
+### F.1 Composition historique : Loader, Launcher et ComponentProxy
+
+Le chemin observé est concret et directement exécutable dans le code :
+
+1. `load_components()` importe chaque module expert et récupère son attribut
+   de module `component` lorsqu'il satisfait le contrat `Component`.
+2. `Launcher.boot()` construit les `ComponentProxy`, les inscrit dans
+   `kernel.Registry`, puis démarre `EventRecorder` et la tâche
+   `Scheduler.run()`.
+3. Le Launcher appelle ensuite `start()` sur chaque proxy.
+4. À la fin du chemin normal ou lors d'une sortie par exception, le bloc
+   `finally` appelle `stop()` sur les proxies et arrête EventRecorder ;
+   si la tâche Scheduler n'est pas terminée, elle est annulée.
+
+Le cycle de vie des composants résidents demeure donc porté par Launcher et
+ComponentProxy dans cette composition. Le Scheduler reçoit les événements
+et applique ses décisions ; il ne construit pas les experts et ne possède
+pas leur cycle de vie dans ce chemin.
+
+`ComponentProxy.start()` souscrit l'inbox cellulaire, lance sa tâche de
+réception, émet LOAD, initialise le composant concret, puis lance la boucle
+`tick()` et émet START. Un échec d'initialisation est local au composant :
+l'état devient ERROR, un événement ERROR est émis et l'inbox reste disponible
+pour les requêtes de contexte jusqu'à l'arrêt. `stop()` annule la boucle,
+désabonne l'inbox et émet STOP une seule fois.
+
+**Limite de cycle :** `start()` retourne immédiatement si `_started` est
+déjà vrai ; `_stopped` n'est pas réinitialisé par `start()`. Une même
+instance de proxy n'offre donc pas de contrat stop → restart. Le redémarrage
+du processus OpenRC, qui reconstruit le processus, ne prouve pas un
+redémarrage d'une instance ComponentProxy en place.
+
+Tests présents dans `tests/runtime/test_component_proxy.py` :
+round-trip tick, événement inconnu, erreur d'exécution, requête de contexte
+corrélée, échec d'initialisation local et diffusion cellulaire. Aucun des six
+tests repérés ne couvre un cycle stop/restart du même proxy, ni un second
+`Launcher.boot()` sur la même instance.
+
+### F.2 Noyau autonome 0289
+
+La fabrique `build_autonomous_scheduler()` construit explicitement une pile
+canonique unique : EventBus, Dispatcher, PriorityQueue, Registry, collecteur
+matériel et Scheduler. `AutonomousSchedulerOpenRcService` reçoit ce Scheduler,
+refuse un Scheduler déjà actif, lance `Scheduler.run()`, attend le signal
+d'arrêt, appelle `shutdown()`, joint la tâche et vérifie que le Scheduler
+n'est plus actif.
+
+Le runner `tools/run_autonomous_scheduler_openrc_0289.py` compose cette
+frontière avec :
+- le service de cycle de vie du Scheduler ;
+- Cell Lens passif, branché au même EventBus ;
+- le watcher Git et ses processeurs d'artefacts, lancés comme tâches sœurs
+  dans le runner, hors de la classe propriétaire du cycle Scheduler.
+
+Le `finally` du runner demande l'arrêt, arrête Cell Lens, annule et joint le
+watcher s'il est encore actif, puis attend la tâche du service. Le template
+`templates/openrc/autodoc-scheduler-core` lance directement ce runner,
+définit `command_user=eric` et ne demande que `localmount`.
+
+Tests repérés dans
+`tests/context/test_autonomous_scheduler_openrc_service_0289.py` :
+démarrage sans services gérés et arrêt propre, rejet d'un Scheduler non
+canonique, absence de polling opérationnel/cellulaire arrière-plan. Ils
+couvrent le chemin nominal et des frontières de composition, mais pas les
+échecs internes de `Scheduler.run()`, de `shutdown()` ou l'échec de jointure.
+
+Cette voie est directement représentée par le template versionné ; cela ne
+prouve pas que le service est activé ou actuellement en fonctionnement sur
+l'installation locale.
+
+### F.3 Runtime applicatif 0287 externally-managed
+
+La chaîne de composition statique est la suivante :
+
+1. La fondation installée construit une seule pile Scheduler/Dispatcher et
+   ouvre les ressources PostgreSQL, Qdrant et OpenVINO/E5 ; elle conserve les
+   callbacks de fermeture des ressources.
+2. La fabrique de liaison reçoit cette fondation, charge la fabrique de ports
+   durables configurée et vérifie l'alignement Scheduler, révision PostgreSQL,
+   collection Qdrant et dimension E5/Qdrant 384. En cas d'erreur à cette
+   étape, elle ferme la fondation en ordre inverse.
+3. La composition applicative vérifie le mode `externally-managed`, l'identité
+   du Scheduler, construit le bootstrap des dix handlers, les services de
+   continuation et le runtime applicatif, puis crée le service OpenRC autour
+   du Scheduler déjà fourni.
+4. Le service démarre le runtime applicatif, lance le Scheduler injecté,
+   exécute des ticks bornés, puis, dans son `finally`, arrête le Scheduler,
+   joint sa tâche et arrête le runtime. Le bundle ferme ensuite les ressources
+   backend en ordre inverse.
+
+La séparation de possession est donc réelle dans le code : la fondation
+possède les ressources backend ; le service OpenRC possède le processus et
+le Scheduler injecté ; le runtime applicatif exécute les cycles bornés ; le
+bundle porte les callbacks de fermeture.
+
+**Défauts/lacunes de fermeture confirmés par inspection statique :**
+
+- Dans `tools/run_github_research_love_openrc_scheduler_0287.py`,
+  `_run()` appelle `bundle.close()` seulement après le retour normal de
+  `bundle.service.run()` (ou après le chemin `--check`). Aucun `finally`
+  ne protège cette fermeture. Si le service lève une exception après la
+  construction du bundle, les callbacks PostgreSQL/Qdrant ne sont pas
+  appelés par ce runner avant sa sortie.
+- Dans `GitHubResearchLoveOpenRcSchedulerService.run()`,
+  `runtime.start()` est exécuté avant le bloc `try/finally` qui protège le
+  Scheduler et `runtime.stop()`. Une erreur de démarrage du runtime contourne
+  donc cette fermeture locale.
+- Dans `compose_github_research_love_externally_managed_service()`, après
+  réception du bundle de composants et de ses callbacks, plusieurs étapes
+  peuvent encore échouer (configuration du rapport, bootstrap, initialisation
+  du store d'observation, fabrique du step runner, construction du service).
+  Cette fonction ne possède pas de bloc de rollback qui ferme les callbacks
+  des composants en cas d'échec à ces étapes. La fermeture de fondation
+  démontrée dans la fabrique r16-r60 couvre ses propres erreurs d'alignement,
+  pas toutes les erreurs ultérieures de composition.
+
+Ces constats sont des défauts de chemin d'échec visibles dans le flux de
+contrôle ; ils n'affirment pas qu'une fuite s'est produite sur une installation
+réelle. Le chemin nominal ferme bien les ressources. Les correctifs devront
+être planifiés dans G et validés avant toute modification applicative.
+
+### F.4 Tests de cycle de vie 0287 et limites de preuve
+
+Les tests présents couvrent :
+- `tests/context/test_github_research_love_openrc_scheduler_service_0287_r16_r57.py` :
+  propriété d'un Scheduler unique, refus d'un Scheduler déjà actif et
+  encadrement du cycle runtime.start/stop sur le chemin nominal ;
+- `tests/context/test_github_research_love_externally_managed_component_binding_0287_r16_r60.py` :
+  réutilisation de la fondation, fermeture en ordre inverse lors d'une erreur
+  d'alignement et échec fermé si la fabrique durable est absente ;
+- `tests/context/test_github_research_love_externally_managed_installed_composition_0287_r16_r58.py` :
+  composition des dix handlers, réutilisation du bus canonique, refus du
+  mode tool-bounded et rejet d'une identité Scheduler divergente.
+
+Les tests de service r16-r57 ne couvrent pas les exceptions de
+`runtime.start()`, `run_tick()`, `scheduler.shutdown()` ou
+`runtime.stop()`, ni la fermeture du bundle par le runner lorsque le service
+échoue. Les tests de composition r16-r58 ne couvrent pas toutes les erreurs
+intermédiaires après réception du bundle de ressources. Les tests r16-r60
+prouvent le rollback de la fondation sur les erreurs propres à cette fabrique,
+pas le rollback de toute la composition qui suit.
+
+### F.5 État de déploiement et conclusion
+
+- Le template 0289 est directement raccordé à son runner et ne demande pas
+  de fabrique applicative métier.
+- Le template de configuration 0287 laisse
+  `AUTODOC_GITHUB_RESEARCH_OPENRC_SERVICE_FACTORY` vide.
+- L'exemple de configuration 0287 renseigne la fabrique de composition et la
+  fabrique de liaison des composants, mais laisse
+  `AUTODOC_GITHUB_RESEARCH_EXTERNALLY_MANAGED_DURABLE_PORT_FACTORY` vide.
+  La voie 0287 échoue donc volontairement fermé avec la configuration
+  versionnée par défaut ; elle n'est pas une installation de production
+  complète sans raccord local supplémentaire.
+- Aucun fichier du dépôt distant ne permet de connaître le service réellement
+  activé, la configuration privée chargée ou le processus actuellement actif
+  sur la machine.
+
+**Bilan F (première consolidation) :** trois frontières de possession
+coexistent. La voie historique laisse Launcher posséder les proxies ; 0289
+possède le Scheduler autonome et délègue les tâches annexes au runner ; 0287
+possède un Scheduler déjà composé, le runtime applicatif et les fermetures
+backend via des objets distincts. La migration générale 0254 des composants
+résidents vers Scheduler reste non démontrée. Deux chemins de fermeture 0287
+et les erreurs intermédiaires de composition doivent être ajoutés au plan
+G. Le redémarrage d'un processus OpenRC ne doit pas être confondu avec le
+redémarrage d'une instance ComponentProxy.
+
+**Statut du plan :**
+- **A2 — ouvert :** les 23 échecs hors `tests/rules` restent à confronter à
+  leurs traces individuelles.
+- **B, C, D et E — consolidations préparatoires réalisées.**
+- **F — première consolidation réalisée ;** la preuve de déploiement local
+  et la validation complète des chemins d'échec restent à obtenir.
+- **G — non engagé :** attendre la clôture A2 et la consolidation B–F avant
+  de présenter le plan global de correction et d'outillage au mainteneur.
+
+Cette étape repose sur des inspections statiques ciblées des sources,
+templates et tests versionnés. Aucun code applicatif, test ou fichier
+d'installation n'a été modifié ou exécuté.
