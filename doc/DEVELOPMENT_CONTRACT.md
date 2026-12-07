@@ -6526,3 +6526,14 @@ Inspection des contrats `contracts.replay`, du lecteur, du sandbox et des tests 
 - Le sandbox demeure une simulation synchrone et isolée : handlers explicites, représentation textuelle des payloads, aucun Event vivant reconstruit, aucune publication EventBus ni réinjection Scheduler. Ces frontières sont cohérentes et ne doivent pas être élargies par un correctif d'immutabilité.
 
 **Classement A2 : défaut confirmé d'immuabilité transitive des contrats Replay et validation incomplète du budget.** Définir une politique cohérente de copie/freeze des conteneurs à la construction, sans prétendre rendre arbitrairement immuables les objets opaques imbriqués ; valider le budget comme entier strictement positif. Aucun code ni test n'a été modifié ou exécuté.
+
+
+## 5.75 Correctif de portée — coercition PID avant validation
+
+Relecture ciblée du chemin statique de `LinuxProcessCollector` après le constat 5.72.
+
+- Le constructeur construit `component_refs_by_pid` avec `int(pid)` avant d'exécuter le contrôle `isinstance(pid, bool)`. La conversion transforme donc `True` en `1` et `False` en `0` : le contrôle booléen ultérieur ne peut plus reconnaître la valeur d'origine. Le chemin statique accepte ainsi `True` comme PID 1, contrairement à la conclusion initiale de 5.72.
+- La coercition accepte aussi des clés chaînes numériques et tronque les flottants convertibles, au lieu d'exiger un PID entier strict. Le chemin dynamique `component_refs_provider` répète la conversion `int(pid)` sans validation préalable, puis omet aussi la validation des références typées déjà appliquée au constructeur.
+- La validation doit porter sur les valeurs originales avant toute normalisation : type entier strict (booléen exclu), PID strictement positif, séquences de références textuelles et préfixes autorisés identiques pour les deux sources statique et dynamique.
+
+**Rectification A2 : le défaut touche les deux chemins, statique et dynamique.** Le diagnostic précédent qui présentait le constructeur statique comme correctement protégé était erroné, car il ne tenait pas compte de l'ordre coercition/validation. Aucun code ni test n'a été modifié ou exécuté.
