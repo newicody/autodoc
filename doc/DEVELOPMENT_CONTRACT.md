@@ -6409,3 +6409,49 @@ Inspection de `CellSnapshotJournalWriter.append_many()`.
 
 Défaut confirmé par inspection statique ; aucun code ni test modifié ou
 exécuté.
+
+
+## 5.69 CellSnapshot : immutabilité superficielle des métadonnées
+
+Inspection de `context/cell_snapshot.py`.
+
+- Le dataclass est gelé, mais `activity`, `load`, `freshness` et
+  `provenance` conservent les mappings fournis par l'appelant. Aucun
+  `MappingProxyType`, copie défensive ou gel récursif n'est appliqué.
+- Les tuples `capabilities` et `needs` ne sont pas normalisés à la
+  construction ; `interactions` peut contenir des mappings mutables.
+- Un appelant peut donc modifier après construction les métadonnées d'un
+  snapshot pourtant présenté comme immuable. `to_json_dict()` ne fait que
+  copier superficiellement les mappings et ne neutralise pas les mutations
+  imbriquées.
+- C'est une frontière de contrat distincte de l'immutabilité d'`Event`,
+  `EventRecord` et `ReplayEvent` déjà relevée : le gel du dataclass ne
+  garantit pas celui de son graphe de données.
+- Les tests consultés vérifient le gel de l'instance et les conversions
+  JSONL, mais pas la mutation des mappings après construction.
+
+Défaut confirmé statiquement ; aucun code ni test modifié ou exécuté.
+
+## 5.70 Journaux Cell Lens : offsets texte présentés comme offsets octet
+
+Les lecteurs `tail_cell_snapshot_jsonl()` et
+`read_cell_transport_jsonl()` ouvrent les journaux en mode texte UTF-8,
+puis exposent `tell()`/ `seek()` sous forme d'offsets documentés ou
+utilisés comme offsets octet.
+
+- En mode texte, `tell()` retourne un cookie de position opaque pour le
+  flux, pas un contrat général d'offset octet portable.
+- Les tests actuels utilisent des données dont les caractères sont
+  essentiellement ASCII ; ils ne couvrent pas les titres ou métadonnées
+  non-ASCII, pourtant autorisés et sérialisés avec `ensure_ascii=False`.
+- Un offset issu de `Path.stat().st_size` est, lui, un nombre d'octets.
+  Le mélanger à un cookie de flux texte n'est pas un contrat fiable.
+- Le lecteur snapshot absorbe l'exception en best-effort et retourne une
+  erreur ; le lecteur transport peut la propager directement. Une divergence
+  de comportement existe donc aussi entre les deux surfaces.
+- Le contrat doit choisir explicitement des offsets octet (lecture binaire,
+  découpage des lignes puis décodage UTF-8) ou des cookies texte persistés
+  sans les appeler offsets octet ni les mélanger à la taille fichier.
+
+Défaut de contrat confirmé par inspection ; impact concret dépend des
+caractères et des offsets utilisés. Aucun code ni test modifié ou exécuté.
