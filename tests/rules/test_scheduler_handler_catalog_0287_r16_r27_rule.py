@@ -100,6 +100,15 @@ def test_catalog_internal_indexes_cannot_be_reassigned_or_deleted() -> None:
             delattr(catalog, name)
 
 
+def test_capability_key_rejects_empty_reference_suffix() -> None:
+    with pytest.raises(TypeError, match="capability_ref doit être"):
+        HandlerCapabilityKey(
+            command_type=CommandA,
+            capability_ref="capability: ",
+            contract_version=1,
+        )
+
+
 def test_capability_key_rejects_boolean_contract_version() -> None:
     with pytest.raises(TypeError, match="entier strictement positif"):
         HandlerCapabilityKey(
