@@ -6537,3 +6537,14 @@ Relecture ciblée du chemin statique de `LinuxProcessCollector` après le consta
 - La validation doit porter sur les valeurs originales avant toute normalisation : type entier strict (booléen exclu), PID strictement positif, séquences de références textuelles et préfixes autorisés identiques pour les deux sources statique et dynamique.
 
 **Rectification A2 : le défaut touche les deux chemins, statique et dynamique.** Le diagnostic précédent qui présentait le constructeur statique comme correctement protégé était erroné, car il ne tenait pas compte de l'ordre coercition/validation. Aucun code ni test n'a été modifié ou exécuté.
+
+
+## 5.76 Service OpenRC — attente auxiliaire et enveloppe de reçu
+
+Relecture de `AutonomousSchedulerOpenRcService.run()` et de son reçu.
+
+- Le service crée une tâche auxiliaire `stop_task = create_task(stop_event.wait())` avant d'attendre la première fin entre cette tâche et `scheduler_task`. Le nettoyage de `stop_task` est placé uniquement sur le chemin nominal après `asyncio.wait()`. Une annulation externe pendant l'attente, ou une terminaison prématurée du Scheduler qui déclenche une exception, passe dans `finally` sans annuler ni joindre la tâche auxiliaire. Cela laisse une tâche d'attente orpheline. Le nettoyage doit couvrir tous les chemins de sortie, sans transférer à OpenRC l'autorité d'orchestration des composants.
+- `AutonomousSchedulerReceipt` est une dataclass gelée et sa fabrique normale enveloppe `boundaries` dans `MappingProxyType`. Toutefois, le constructeur public accepte toute Mapping sans copie défensive, et `to_mapping()` retourne une vue externe gelée dont la valeur `boundaries` est un dictionnaire mutable. L'immuabilité annoncée n'est donc pas transitive, tant à la construction directe qu'à la conversion.
+- Les tests actuels couvrent le démarrage/arrêt nominal et l'absence de polling ; ils ne couvrent pas l'annulation externe pendant l'attente, la terminaison prématurée avec tâche auxiliaire active, ni la mutation imbriquée du reçu.
+
+**Classification :** défaut de nettoyage asynchrone confirmé ; défaut d'immuabilité superficielle confirmé. La correction doit rester locale au service et au contrat du reçu, sans nouveau gestionnaire de cycle de vie. Aucun code ni test n'a été modifié ou exécuté.
