@@ -2011,3 +2011,19 @@ non vides. Cette validation intervient à l'entrée de
 celle-ci est construite directement. Les tests couvrent un conteneur non
 mapping et une clé non textuelle ; ils restent à exécuter localement.
 
+
+
+### A2 — exclusion des handlers abstraits du catalogue (2026-12-07)
+
+La relecture du chemin de résolution a révélé qu'une sous-classe abstraite
+pouvait hériter d'un descripteur valide d'un handler concret. Le contrôle
+d'héritage seul ne suffisait donc pas à garantir qu'une entrée du catalogue
+était instanciable : le catalogue pouvait accepter une classe abstraite qui
+ne pourrait jamais être construite pour exécuter la capacité.
+
+La méthode from_handler_type() vérifie maintenant que la classe est concrète
+avant d'extraire son descripteur. Un test crée une sous-classe abstraite qui
+possède son propre descripteur certifié et vérifie son rejet explicite. Cette
+règle reste localisée à la frontière du catalogue ; elle ne modifie ni le cycle
+de vie des handlers ni l'autorité du Scheduler. Le test ajouté n'a pas été
+exécuté dans cet environnement.
