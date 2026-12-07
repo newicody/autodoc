@@ -1967,3 +1967,26 @@ une version booléenne ne peut pas être utilisée comme version de capacité, e
 pas une chaîne valide. Le test du catalogue couvre explicitement le cas
 `contract_version=True`.
 
+
+
+### A2 — validation des bindings et notices de cycle de vie (2026-12-07)
+
+La construction directe d'un `SchedulerHandlerBinding` vérifiait les relations
+entre ses champs, mais déréférençait `key`, `handler_type` et `descriptor`
+avant de garantir leurs types. Une entrée mal formée pouvait donc provoquer
+une erreur indirecte (`AttributeError`) au lieu d'un rejet contractuel clair.
+Le binding vérifie désormais d'abord les trois types, puis contrôle la
+cohérence avec le descripteur certifié du handler. Des tests couvrent les
+trois composants mal typés.
+
+Le même principe est appliqué aux notices de cycle de vie : `phase` et
+`level` doivent être leurs enums respectives, aussi bien à l'entrée de
+`HandlerDescriptor.notice()` qu'à la construction directe d'une notice.
+Cela évite qu'une valeur textuelle ressemblante ne passe la frontière puis
+échoue plus tard dans le rendu ou le sink. Des tests ciblés couvrent les
+entrées non typées.
+
+Ces contrôles restent des validations de contrat ; ils ne déplacent aucune
+décision d'exécution vers le catalogue ou le sink. Les tests ajoutés ne sont
+pas exécutés dans cet environnement.
+
