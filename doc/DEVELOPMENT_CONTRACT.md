@@ -2042,3 +2042,53 @@ est rejetée avant l'accès à l'index. Un test couvre le suffixe vide, le suffi
 blanc et une valeur non textuelle. Cette validation ne change pas la résolution
 exacte par identité de classe, capacité et version. Le test ajouté n'a pas été
 exécuté dans cet environnement.
+
+
+### 2026-12-07 — A2 : confrontation avec la suite complète exécutée localement
+
+Le mainteneur a exécuté les validations sur le HEAD local `133772838a0cbc2cb1a1050d632544fd153d2d8a` (branche `docs/unification-027x`). Le `git status --short` communiqué est vide.
+
+Résultats rapportés :
+
+- tests A2 ciblés : **25 passed** ;
+- `tests/contracts/` et `tests/kernel/` : **115 passed** ;
+- suite complète : **3740 passed, 909 failed, 1 skipped**.
+
+Ces résultats sont ceux de l'exécution locale rapportée par le mainteneur. Ils ne constituent pas une exécution dans l'environnement de l'audit.
+
+#### Répartition générale des échecs
+
+- **886 échecs dans `tests/rules/`** ;
+- **23 échecs hors de `tests/rules/`** : 9 dans `tests/context/` et `tests/observability/`, 7 dans `tests/tools/`, 7 dans `tests/visualization/`.
+
+L'analyse des traces relève au moins **656 échecs terminés par `FileNotFoundError`**. Le rapport contient 685 occurrences de chemins manquants, correspondant à 590 chemins distincts ; les chemins concernés sont dans l'arborescence documentaire `doc/`. Une part importante des tests de règles continue donc à ouvrir les anciens emplacements alors que les ressources ont été déplacées sous `doc/history/`. Ce constat prolonge le balayage A2 précédent, mais ne permet pas de classer automatiquement les 886 échecs comme de simples chemins morts : le rapport contient aussi des assertions textuelles ou structurelles en désaccord avec l'état documentaire courant.
+
+Les autres échecs des règles doivent être regroupés par contrat et par famille avant toute correction. Les tests qui verrouillent des formulations historiques, des manifestes ou des fichiers d'archive ne doivent pas être réparés un par un sans stratégie cohérente de compatibilité historique et de réconciliation documentaire (étape C).
+
+#### Écarts fonctionnels hors tests de règles
+
+| Surface / tests | Constat établi dans le code ou la trace | Qualification provisoire |
+|---|---|---|
+| Bridge EventBus / Cell Lens — tests 0289 et composition 0287 r16-r58 | Le bridge écrit dans le journal de transport les événements non reconnus comme publications `CellState`, puis exclut explicitement les publications `CELL_MESSAGE` portant un `CellState`. Les tests attendent pourtant une entrée de transport pour ces publications. Le journal de cellules et le journal de transport sont donc incomplets par rapport à cette attente. | Écart réel entre implémentation et contrat de test. À arbitrer en conservant le fait qu'un `CELL_MESSAGE` est à la fois un message EventBus et, si son payload est un état, une cellule projetée dans le journal d'états ; ne pas recopier le payload dans le journal de transport. |
+| Composition OpenRC — test du nombre de `passive_observers` | La composition installe deux consommateurs distincts : `EventBusCellLensLiveBridge` et `CellLensLinuxRuntimeObserver`. Le test attend un seul consommateur. | Le test semble conserver une cardinalité antérieure ; vérifier la responsabilité distincte des deux consommateurs avant de modifier le runtime. |
+| Notices handler, adaptateurs E5 et projection Qdrant | Les tests exigent `activity.cell_lens.zone_id` (`scheduler-handlers`, `inference`, `vector-projection`). Les producteurs actuels publient `component_name`, sans `zone_id`. Le regroupement courant est dérivé par la projection/layout des cellules et non par trois zones déclarées dans chaque producteur. | Attente de test vraisemblablement héritée d'un ancien modèle de zones. Ne pas réintroduire de `zone_id` par défaut : le modèle courant distingue les groupes d'affichage et les relations observées. |
+| Collecteur matériel Linux | `to_cell_states()` construit actuellement un `component_id` suffixé par le nom d'hôte, tandis que le test attend exactement `LinuxHardwareCollector.COMPONENT_ID`. L'hôte est également déjà présent dans la provenance et les références de ressources. | Question d'identité à trancher : identité stable du composant versus instance par hôte. Le contrat de cellule doit être cohérent avec les autres producteurs et le regroupement multi-hôte. |
+| Scheduler / producteurs cellulaires | Le test fournit `operational_interval` au constructeur et attend le démarrage/arrêt des publishers `KernelTelemetry` et `LinuxHardwareCollector`. Le constructeur Scheduler actuel n'accepte pas cet argument et `run()`/`_finalize()` ne démarrent ni n'arrêtent ces publishers. La composition installée exige par ailleurs les attributs opérationnels du Scheduler. | Lacune d'intégration potentielle importante. Examiner le cycle de vie des producteurs et le double rôle du collecteur matériel dans le Scheduler et l'observateur Linux avant de choisir un branchement ; ne pas ajouter un deuxième propriétaire du cycle de vie. |
+| Copilot advisory / workflow — tests 0277, 0279 et 0275 | Les fixtures de tests fournissent quatre champs de première opinion. Le script courant exige exactement dix champs, dont les représentations scientifiques, besoins de données/analyse/visualisation, preuves et plan de rapport. | Fixtures de tests obsolètes par rapport au contrat courant du script ; conserver le schéma strict si celui-ci est bien le contrat retenu. |
+| VisPy — satellites de processus | `_process_satellite_geometry()` appelle `_unit_hash()`, nom non défini/importé dans le module. | Défaut d'exécution direct confirmé par `NameError`. |
+| VisPy — extrémités de transport inconnues | `_transport_component_positions()` crée une ancre synthétique pour chaque endpoint observé, même si aucune cellule ni déclaration connue ne l'identifie. `_transport_geometry()` traite ensuite cette ancre comme une destination connue et dessine un segment. | Défaut de sémantique probable : un endpoint inconnu ne doit pas devenir un composant réel. Les ancres doivent être limitées aux composants déclarés/connus ; aucun destinataire caché ne doit être inventé. |
+| VisPy — liens d'architecture | Le code actuel retourne volontairement zéro lien dans `_architecture_relationship_geometry()`, car une dépendance déclarée n'est pas un tunnel observé. Un test ancien exige au contraire des liens Scheduler→composants. | Contradiction de générations de tests. Conserver la séparation validée entre déclaration architecturale et trafic observé ; réconcilier le test ancien plutôt que fabriquer des tunnels. |
+| VisPy — relations processus/ressources | Un test ancien attend des relations issues de `host-resource-association` et `explicit-component-process-binding`; le code courant ne dessine que les `virtual-process-component-binding` dans le mode explicite. Un test plus récent sépare justement les liens virtuels des relations observées. | Sémantique à clarifier dans la matrice des interactions avant modification ; ne pas fusionner association de provenance, liaison virtuelle et transport EventBus. |
+| Layout Cell Lens | Le slug hôte est calculé à partir de `host:bareaux` sans retirer le préfixe `host:`, alors que les tests attendent `bareaux`. | Défaut de normalisation local confirmé. |
+| Import du visualiseur VisPy | Plusieurs tests échouent à importer `SCHEDULER_RUNTIME_COMPONENT_SPECS` depuis `kernel.scheduler`, alors que la constante est présente dans le fichier source de la branche. | Anomalie d'import à reproduire et diagnostiquer (résolution de module, environnement pytest ou ordre d'import) avant toute modification du symbole. |
+| Dispatch de recherche autorisée | Un test d'intégration attend un `SCHEDULER_ROUTE_REQUEST` sur l'EventBus, mais n'en reçoit aucun dans son délai d'une seconde. | Échec comportemental non diagnostiqué ; suivre la commande, l'admission Scheduler, la mise en queue, le dispatch et la publication avant de conclure. |
+
+#### Conséquence pour la suite A2
+
+1. Terminer l'inventaire des 23 échecs hors `tests/rules/`, en séparant les défauts directs, les attentes historiques et les problèmes d'environnement/import.
+2. Cartographier les 590 chemins documentaires manquants par destination réelle : archive existante, document supprimé, ressource renommée ou assertion obsolète.
+3. Regrouper les 886 échecs de règles par famille et par nature de preuve (présence documentaire, inspection de source, AST, comportement) ; ne pas assimiler un marqueur absent à une régression runtime.
+4. Mettre à jour la matrice A2 et le présent journal avec les preuves avant de proposer un plan de correction.
+5. Conformément au contrat de développement, aucune correction de code ni réparation ponctuelle des tests ne commence avant la clôture de l'audit et la validation du plan ordonné.
+
+Aucune modification de code n'est faite dans ce relevé. La seule actualisation porte sur le contrat de suivi A2 ; les tests ne sont pas déclarés réexécutés par l'assistant.
