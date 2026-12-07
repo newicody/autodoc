@@ -3038,3 +3038,74 @@ modifiées par cette inspection ; les documents de phase restent historiques.
 
 Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
 exécuté dans le cadre de cette inspection.
+
+
+## 5.15 Échecs d'intégration Cell Lens / publications cellulaires — composition et transport
+
+### Composition installée : deux observateurs distincts, test de cardinalité obsolète
+
+Le rapport complet montre que
+`test_composition_builds_one_service_with_ten_handlers` et
+`test_composition_bridge_observes_cellular_messages_on_the_scheduler_bus`
+attendent exactement un élément dans `runtime.passive_observers`. La composition
+actuelle en expose deux : `EventBusCellLensLiveBridge` et
+`CellLensLinuxRuntimeObserver`. Ce sont deux rôles différents : le premier
+projette le flux EventBus et son transport ; le second observe les ressources
+Linux/processus et publie des CellState.
+
+La cardinalité attendue par le test ne suffit donc pas à établir un défaut
+d'architecture. Il faut vérifier que les deux observateurs ont des responsabilités
+distinctes, un cycle de vie coordonné et qu'ils ne dupliquent pas la même collecte
+hôte. La composition doit rester sous l'autorité du Scheduler/runtime existant ;
+aucun superviseur ou manager supplémentaire n'est justifié.
+
+### CellTransportJournal : désaccord entre test et filtre du pont
+
+Le test 0289 publie un `CELL_MESSAGE` dont le payload est un `CellState`, puis
+attend la création de `transport.jsonl`. Le test de composition R16-r58 fait de
+même avec un mapping `missipy.cell_state.v1`, puis lit
+`cell-transport.jsonl`.
+
+Le pont actif reconnaît explicitement ces publications comme des données d'état
+cellulaire et les exclut de `CellTransportJournalWriter` :
+`is_cell_state_publication` vaut vrai et le bloc d'écriture transport est sauté.
+Le même pont écrit néanmoins le CellState dans le journal de cellules. Si aucun
+autre événement opérationnel n'a été émis, le journal de transport n'est donc
+jamais créé, ce qui explique les `FileNotFoundError` du rapport.
+
+Il s'agit d'un désaccord réel entre l'attente de tests et la politique de
+projection du pont, pas d'un problème de chemin documentaire. L'arbitrage doit
+respecter la distinction demandée par le mainteneur : les publications d'état
+sont des cellules ; les communications/tunnels sont des relations de transport
+EventBus. Il reste à décider si un même `CELL_MESSAGE` porteur de CellState
+doit produire à la fois une cellule d'état et un enregistrement de transport,
+ou si seuls les messages de commande/données non-CellState alimentent le tunnel.
+Aucune des deux politiques ne doit être introduite implicitement pendant l'audit.
+
+### Métadonnées `zone_id` : attentes héritées des anciennes zones
+
+Trois tests exigent des identifiants fixes :
+`scheduler-handlers`, `inference` et `vector-projection`, dans
+`activity["cell_lens"]["zone_id"]`. Le rapport montre des `KeyError` sur ce
+champ. Ces attentes reprennent un modèle de zones sémantiques statiques. Elles
+ne correspondent pas automatiquement au graphe unifié actuel ni aux trois
+groupes d'affichage extraits (processus/apps, composants Scheduler, ressources
+matérielles). Le classement visuel doit être dérivé des identités et types de
+cellules réels, pas réintroduire des zones d'autorité d'architecture.
+
+Ce point est à traiter comme contrat de présentation à réconcilier : vérifier
+quels attributs d'identité/groupe sont désormais canoniques, puis remplacer les
+assertions `zone_id` seulement si elles ne représentent plus le modèle accepté.
+Ne pas ajouter les trois anciennes zones pour faire passer les tests.
+
+### Cell Lens 0289 et service R16-r58 — état de l'audit
+
+| Échec | Cause constatée | Classement |
+|---|---|---|
+| 0289, transport journal absent | CellState publié comme `CELL_MESSAGE` est volontairement filtré du journal de transport ; aucun autre événement transport n'a créé le fichier dans le scénario | Désaccord contrat/test ↔ implémentation, arbitrage requis |
+| R16-r58, observateurs attendus = 1, réels = 2 | Bridge EventBus + observateur Linux/processus présents dans la composition | Test de cardinalité probablement périmé ; vérifier non-duplication et cycle de vie |
+| R16-r58, transport journal absent | Même filtre explicite du pont sur les publications CellState | Même arbitrage transport |
+| Runtime handler lifecycle, OpenVINO et Qdrant, `zone_id` absent | Assertions sur des identifiants de zones fixes absents des CellState publiés | Contrat de présentation historique à réconcilier avec le graphe unifié |
+
+Aucune correction n'a été appliquée. Les décisions sur la représentation du
+transport CellState et les attributs de groupement restent ouvertes.
