@@ -166,7 +166,7 @@ Pour chaque nouvelle demande de travail :
 | `src/kernel/scheduler.py` | Possède la queue, le dispatcher, l'EventBus, le registre, le moteur de contexte et les décisions d'admission/dispatch. | Vérifié partiellement ; audit de composition à poursuivre |
 | `tests/runtime/test_component_proxy.py` | Couvre le round-trip `yield/asend`, les événements inconnus, les erreurs, les requêtes de contexte et les messages cellulaires. Les tests consultés ne couvrent pas l'interception générique d'attributs ni le contrat de fabrique/instanciation. | Couverture partielle identifiée |
 
-### 5.3 Règles et tensions à réconcilier
+### 5.3 Règles de contexte et points encore à vérifier
 
 - `code_rule.md` décrit les hooks d'introspection comme infrastructure de contrôle
   et d'observabilité, et indique que chaque composant est exposé au système via
@@ -175,9 +175,9 @@ Pour chaque nouvelle demande de travail :
   les composants runtime et leur cycle de vie, tandis que le Launcher reste
   limité au bootstrap. Le rôle observé de `Launcher.boot()` doit être confronté
   à ces règles et à toute décision ultérieure.
-- Les formulations historiques qui qualifient l'EventBus de canal
-  « observation-only » doivent être rapprochées du modèle cellulaire plus récent
-  validé par le mainteneur.
+- Les formulations historiques qui qualifient globalement EventBus de canal
+  « observation-only » sont remplacées par l'arbitrage du mainteneur du
+  2026-12-07. Elles sont conservées comme historique, sans rouvrir ce point.
 - Le patch `0287-r7-r9-love-study-contracts-specialist-descriptors` porte sur
   des descripteurs métier de spécialistes ; il ne démontre pas à lui seul
   l'usage du protocole descriptor Python.
@@ -434,7 +434,7 @@ obsolètes. Une directive ne devient pas automatiquement actuelle parce qu'elle
 figure dans un document historique. Toute mise à l'écart doit toutefois être
 justifiée et traçable.
 
-### 6.1 Livrable transversal — matrice de traçabilité des règles
+### 6.1 Livrable transversal — matrice synthétique des règles mobilisées
 
 La matrice de traçabilité est un livrable progressif : elle rassemble les règles
 qui ont effectivement influencé les audits et les décisions, puis s'enrichit
@@ -918,14 +918,12 @@ d'audit sans validation du plan G.
 ### État consolidé
 
 - Branche de référence : `docs/unification-027x`.
-- HEAD parent vérifié avant la dernière actualisation documentaire : `db225b1ac1059b509e7b58d4f1c967fba9b11b38`.
+- HEAD de référence avant cette réorganisation : `f99d94d068d07d3d23c9c19f2c8fb02e2e925ea4`.
 - Le présent document est le fil conducteur de l'audit et de la remise en
-  conformité ; il doit permettre de reprendre le travail sans reconstruire les
-  décisions depuis l'historique des conversations. Le relevé documentaire A2
-  a été élargi à l'ensemble des corpus de règles, d'architecture, de contrats,
-  de maintenance et d'exploitation de `doc/`. Le corpus code-rules a été
-  réparti en familles sans chevauchement et les premières contradictions
-  EventBus/Scheduler ont été consignées comme points d'arbitrage C.
+  conformité. Il rassemble la synthèse des règles générales, les décisions
+  validées, l'état des étapes, les preuves et la prochaine unité de travail.
+  La cartographie de `doc/` est conservée comme index de provenance, non comme
+  programme de lecture exhaustive.
 - `code_rule.md` est intégré au présent document par synthèse des principes
   retenus et par conservation de la provenance des règles spécialisées. Il
   demeure consultable comme source d'origine, sans imposer une relecture
