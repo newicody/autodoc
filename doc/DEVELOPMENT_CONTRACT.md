@@ -1575,3 +1575,81 @@ Aucun code, test ou configuration n'a été modifié. Aucun test, Ruff ou Pyrigh
 2. Examiner les classes de données de transport cellulaire et memfd pour confirmer les garanties de copie/immutabilité.
 3. Vérifier les usages concrets de `InferenceAdapter.registry` et de `CellState` imbriqué avant de proposer une modification d'API.
 4. Clore ensuite l'inventaire et rédiger le plan final de correction, en séparant anomalies prouvées, choix de contrat et simple amélioration facultative.
+
+
+
+## A2 — Audit des factories d'inférence, des ports Qdrant et des blocs memfd (2026-12-07)
+
+### Propriétés et méthodes de contrôle du transport memfd
+
+Deux classes exposent des propriétés qui ont une fonction de contrôle explicite :
+
+| Classe/propriété | Garantie | Évaluation |
+|---|---|---|
+| `MemfdDataBlock.fd` | Refuse l'accès au descripteur après fermeture. | Propriété de contrôle d'accès justifiée : elle protège le cycle de vie de la ressource. |
+| `CellMessageMemfdConsumer.blocks` | Refuse l'accès aux blocs après fermeture. | Propriété de contrôle justifiée. |
+| `CellMessageMemfdConsumer.data_handles` | Retourne les références associées à la livraison, en passant par `blocks`. | Projection utile, soumise au même contrôle de fermeture. |
+| `CellMessageMemfdConsumer.closed` | Expose l'état de fermeture. | État booléen simple, sans effet de bord. |
+
+Les deux classes fournissent aussi `__enter__`/`__exit__` pour garantir une fermeture explicite par contexte. Il s'agit de hooks du protocole context manager, justifiés par la propriété des descripteurs, et non de hooks d'interception d'attributs. Aucun `__getattribute__`, `__getattr__`, `__setattr__`, `__delattr__` ou descripteur custom n'a été relevé.
+
+Le consumer du message cellulaire valide le type d'événement, les DataHandles, l'unicité et la correspondance des références, puis duplique les descripteurs pour isoler la durée de vie de chaque consommateur. La fermeture du consumer ne ferme pas les descripteurs du producteur. Cette API illustre bien l'intérêt des propriétés : rendre explicite l'accès conditionné par l'état de ressource.
+
+### Factories OpenVINO/E5
+
+`OpenVINOBackendFactory` et `MultilingualE5SmallPipelineFactory` utilisent des méthodes explicites `build`, `build_and_register`, `build_selected_and_register` et `build_all_for_task`. Aucun property ou hook custom n'est nécessaire.
+
+Tests lus :
+
+- `tests/inference/test_openvino_backend_factory.py` : 6 tests couvrant construction depuis profil, enregistrement pour sélection via adapter, sélection explicite, refus d'un profil absent, ordre stable des profils et immuabilité du résultat de build.
+- `tests/inference/test_e5_pipeline_factory.py` : 3 tests couvrant composition de registries sans chargement des dépendances par défaut, embedding via runtime/tokenizer injectés et exigence optionnelle de présence locale du modèle.
+
+Les tests vérifient que les dépendances sont injectées et que les factories ne chargent pas de dépendances non demandées. Le résultat OpenVINO expose des métadonnées protégées et validées.
+
+### Factory Qdrant scoped executor
+
+`QdrantScopedExecutorFactoryPolicy` et `QdrantScopedExecutorFactoryReport` sont des contrats gelés. `QdrantScopedExecutorBinding.close()` délègue explicitement la fermeture au client déjà construit. L'inspection peut être effectuée en lecture seule avant construction.
+
+`tests/inference/test_qdrant_scoped_executor_factory_0283.py` contient 11 tests ciblés :
+
+- inspection sans construction de client ;
+- réutilisation du builder concret et du scope SQL ;
+- fermeture déléguée au client existant ;
+- refus des opérations vides et dépendances invalides avant construction ;
+- résolution du secret d'environnement sans sérialisation ;
+- refus d'un secret absent ou d'une résolution interdite ;
+- rapport sans secret en cas d'échec du builder ;
+- maintien du gate d'effet existant ;
+- contrats policy/report gelés.
+
+Cette couverture verrouille la séparation inspection/construction, l'absence de fuite de secret et le contrôle des effets. Aucun besoin de propriété avancée supplémentaire n'a été identifié dans cette factory.
+
+### Résultats de ce lot
+
+- Les propriétés memfd sont justifiées par la protection d'une ressource et par son cycle de vie.
+- Les context managers sont des hooks légitimes de gestion de ressources ; ils ne doivent pas être confondus avec les hooks d'accès aux attributs.
+- Les factories OpenVINO/E5/Qdrant privilégient les méthodes explicites et l'injection ; aucun nouveau registre ou manager n'est nécessaire.
+- Les tests des factories couvrent déjà les refus, la composition, la sélection, la fermeture et les gates d'effets.
+- Les tests EventBus kernel couvrent la livraison, la duplication et la libération des blocs memfd. Le wrapper `CellMessageMemfdConsumer` n'a pas de fichier de test direct identifié dans l'arbre consulté ; ses validations et son idempotence de fermeture pourraient être testées directement si ce wrapper est utilisé en production.
+- La réserve d'immuabilité récursive de `CellState` demeure ouverte et distincte de ces contrats gelés.
+
+### État consolidé A2
+
+- `property_usefulness: confirmed_for_state_projection_and_resource_guards`
+- `context_manager_hooks: justified_for_owned_resource_lifecycle`
+- `generic_attribute_hooks_required: no`
+- `inference_factory_coverage: existing`
+- `qdrant_factory_effect_and_secret_gates: existing`
+- `memfd_consumer_direct_test: candidate`
+- `code_rule_update_required: pending_global_matrix`
+
+Aucun code, test, dépendance ou configuration n'a été modifié. Aucun test, Ruff ou Pyright n'a été exécuté ; les cas ont été identifiés par lecture des sources. Le présent contrat est le seul fichier modifié.
+
+### Prochaine étape A2
+
+L'inventaire des propriétés, hooks, factories et tests des principaux chemins runtime est désormais suffisamment large pour passer à la consolidation. Il reste à :
+
+1. vérifier les usages de `InferenceAdapter.registry` et la portée du `LifecycleManager` dans les bootstraps actuels ;
+2. décider si les tests directs du consumer memfd et du cycle complet register/clear du provider manuel sont requis ;
+3. classer l'immuabilité du catalogue/descripteur et la profondeur de gel de `CellState` comme exigences ou améliorations facultatives ;
+4. produire la matrice finale et le plan de correction minimal, avant toute modification normative.
