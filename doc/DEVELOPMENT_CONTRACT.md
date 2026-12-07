@@ -3032,3 +3032,54 @@ Qualification : **défaut de cycle de vie et risque de croissance mémoire confi
 Les tests couvrent la réponse normale, le transport des DataHandle, les demandes simultanées avec réponses inversées, le maintien d'une demande Scheduler jusqu'au timeout du Future, et la capture d'événements par EventRecorder. Ils ne couvrent pas les réponses tardives après expiration, la validation de valeurs `Request.timeout`, la réutilisation de correlation_id dans des événements construits manuellement, ni le stop/restart et l'absence de réception par EventRecorder arrêté.
 
 Aucun code ni test n'a été modifié.
+
+
+### 2026-12-08 — A2 : cycle de vie du bridge EventBus / Cell Lens
+
+Inspection de `src/context/event_bus_cell_lens_live_bridge_0284.py`, de ses writers JSONL, de `AutonomousSchedulerCellLens0289`, de l'EventBus canonique et des tests de bridge et d'intégration 0289.
+
+#### Séquence normale start / flush / stop
+
+`start()` s'abonne à la file générale de l'EventBus puis lance le consommateur asynchrone. `flush()` attend `queue.join()`. `stop()` retire d'abord l'abonnement, attend le vidage de la file, annule et joint ensuite le consommateur, puis remet tâche et file à `None`. Le retrait préalable de l'abonnement ferme la fenêtre d'arrivée de nouveaux événements pendant le drainage. Le consommateur appelle `task_done()` dans un `finally` pour chaque événement qu'il a retiré.
+
+Qualification : **séquence nominale cohérente à l'inspection**. Le bridge est passif : il ne publie pas sur l'EventBus et n'intervient pas dans le chemin de décision Scheduler. L'intégrateur 0289 arrête l'observateur runtime avant le bridge, conformément au commentaire et au test d'intégration.
+
+#### Reprise après arrêt et idempotence : couverture incomplète
+
+Un appel à `start()` lorsque la tâche est active est ignoré. Après un `stop()` normal, tâche et file sont remises à `None`, donc un nouveau démarrage crée un nouvel abonnement et une nouvelle tâche. Les compteurs et la liste d'erreurs restent cumulatifs sur la durée de vie de l'objet. Les tests couvrent le démarrage, le drainage et l'arrêt nominal, mais pas un cycle start/stop/start, les appels répétés, ni les appels concurrents à stop.
+
+Le code ne prévoit pas de chemin de récupération explicite si la tâche consommateur se termine de manière inattendue alors que sa file reste abonnée. Dans ce cas, un nouvel appel à start pourrait remplacer la référence de file sans retirer l'ancien abonnement ; ce scénario n'est pas reproduit par les tests et ne doit pas être qualifié de panne constatée.
+
+Qualification : **hypothèse de robustesse non reproduite et couverture manquante**. G devra ajouter des tests de cycle de vie et décider du comportement si le consommateur s'arrête anormalement. Ne pas affirmer qu'un défaut survient sur le chemin nominal.
+
+#### Arrêt et drainage : attente sans borne temporelle
+
+`stop()` attend `queue.join()` sans délai maximal. Le consommateur traite chaque événement séquentiellement et attend les écritures synchrones déportées dans `asyncio.to_thread()`. Si une opération d'écriture reste bloquée, le drainage et donc l'arrêt restent en attente. Le retrait de l'abonnement empêche la file de continuer à grossir pendant cet arrêt, mais ne borne ni la durée du drainage ni celle d'une écriture déjà engagée.
+
+Qualification : **limite de disponibilité confirmée par construction**, pas preuve qu'une écriture se bloque dans l'environnement courant. G devra arbitrer entre arrêt drainant sans perte, délai configurable avec diagnostic et arrêt forcé explicitement comptabilisé. Ne pas abandonner silencieusement les événements en attente.
+
+#### Erreurs d'écriture : isolation correcte, diagnostic cumulatif non borné
+
+L'écriture du journal transport est protégée par un `try/except` local : une erreur augmente `dropped_count` et ajoute un message à `errors`, sans empêcher la tentative d'écriture d'un éventuel `CellState` dans le journal de snapshots. Le writer de snapshots retourne un résultat best-effort avec compteurs et erreurs ; le bridge agrège ces résultats. Les erreurs ne remontent donc pas au producteur EventBus, conformément au rôle passif et au test d'échec d'écriture.
+
+En revanche, `_errors` conserve tous les messages sans plafond ni mécanisme de purge, alors que `max_records` n'existe pas pour cette liste et ne concerne pas ce bridge. Une défaillance disque répétée peut donc faire croître la mémoire du diagnostic même si la file est drainée. Les compteurs sont cumulatifs ; `stats.ok` reste faux dès qu'une erreur ou une perte a été enregistrée.
+
+Qualification : **isolation du producteur confirmée ; risque de croissance de la mémoire diagnostique confirmé par inspection**. G devra choisir une rétention bornée des erreurs (avec compteurs cumulatifs et éventuellement dernier message) sans masquer les pertes.
+
+#### Écritures et compteurs
+
+Le journal transport utilise `CellTransportJournalWriter.append()`, qui ouvre le fichier en mode append et écrit une ligne JSONL par événement. Le bridge incrémente `transport_written_count` après retour normal de cet append ; les exceptions sont comptées comme pertes. Le journal de snapshots retourne un résultat détaillé permettant de comptabiliser écritures, pertes et erreurs. Il n'y a pas de transaction atomique commune entre les deux journaux, ni de batch commun : ce sont deux projections indépendantes. Une réussite de l'un ne garantit donc pas la réussite de l'autre.
+
+Le test de défaillance fourni provoque un échec du journal de snapshots, mais ne teste pas séparément un échec du seul journal transport, une erreur intermittente suivie d'une reprise, ni une interruption pendant l'écriture d'une ligne. Ne pas déduire une garantie de transaction ou de reprise entre les deux journaux.
+
+#### File d'observation et intégration 0289
+
+L'EventBus crée les files d'observation par `asyncio.Queue()` sans `maxsize`. Le bridge lit une file générale et effectue séquentiellement une écriture transport puis, si applicable, une écriture snapshot. Il n'existe ni politique d'overflow, ni mesure de profondeur/retard de file. Le drainage à l'arrêt ne limite pas la croissance pendant le fonctionnement si le débit de publication dépasse durablement le débit d'écriture. Ce risque est déjà relevé dans la section A2 sur replay et files d'observation ; cette inspection confirme le mécanisme côté consommateur sans le requalifier en perte déjà observée.
+
+L'intégrateur `AutonomousSchedulerCellLens0289.start()` démarre le bridge avant l'observateur runtime et, en cas d'erreur, tente le nettoyage via `stop()`. Son `stop()` arrête l'observateur puis le bridge et consigne séparément les exceptions. L'intégration reste optionnelle et passive ; aucune autorité de gestion de composants n'est ajoutée.
+
+#### Couverture constatée
+
+Les tests couvrent le chemin nominal, la capture requête/réponse corrélée, la conservation de CellState, les métadonnées transport, un échec d'écriture snapshot qui ne remonte pas au producteur, et l'intégration Scheduler 0289. Ils ne couvrent pas start/stop/start, stop répété ou concurrent, tâche consommateur terminée anormalement, blocage d'écriture pendant flush, échec isolé du journal transport, reprise après erreur, croissance de la liste d'erreurs ou saturation de la file.
+
+Aucun code ni test n'a été modifié.
