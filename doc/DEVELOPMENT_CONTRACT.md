@@ -6020,3 +6020,62 @@ des descripteurs.
 
 Ces constats sont des défauts de robustesse à traiter dans le plan de
 correction. Aucun code ni test n'a été modifié ou exécuté.
+
+
+
+## 5.60 Composition OpenRC 0289 et fermeture du périmètre 0264
+
+La relecture du code actif distingue désormais trois surfaces qui ne doivent
+pas être confondues.
+
+### 0264 : ResultFrame de rapports, pas runtime géré
+
+- `compose_scheduler_managed_closed_result_frame_0264.py` lit quatre rapports
+  déjà produits (écriture SQL, embedding E5/OpenVINO, projection Qdrant,
+  rappel/réhydratation SQL), les corrèle et valide les références.
+- Le module indique explicitement qu'il n'exécute ni SQL, ni OpenVINO, ni
+  Qdrant, ne démarre aucun service et ne modifie pas `Scheduler.run()`.
+- La valeur `scheduler_owned=True` signifie que le contrat de composition
+  appartient au parcours Scheduler-managed ; elle ne prouve pas qu'un
+  Scheduler est lancé ni que les quatre opérations sont exécutées par lui.
+- Le CLI par défaut lit les chemins de rapports locaux puis imprime le cadre.
+  Son mode `summary` est une validation/présentation de rapports, pas un
+  point d'entrée de service permanent.
+- Toute attente de test qui interprète 0264 comme démarrage effectif d'un
+  runtime ou comme intégration de bout en bout au Scheduler est donc
+  contractuellement excessive.
+
+### 0289 : service autonome du Scheduler canonique
+
+- `build_autonomous_scheduler()` compose EventBus, Dispatcher, PriorityQueue,
+  Registry, Scheduler et LinuxHardwareCollector. Le Registry est neuf et
+  aucun composant métier n'est chargé.
+- Le reçu fixe explicitement `managed_services_loaded=False` et
+  `managed_service_runtime_required=False`. C'est un démarrage autonome du
+  noyau, pas le bootstrap général de tous les experts.
+- Le runner compose séparément le pont Cell Lens passif et la surveillance
+  GitHub. OpenRC ne possède que le processus Scheduler ; le watcher Git est
+  une tâche applicative sœur et Cell Lens un observateur raccordé à l'EventBus
+  canonique. Cela respecte la frontière OpenRC/Scheduler et n'ajoute pas
+  d'orchestrateur parallèle.
+- L'absence de chargement des experts est explicite et ne doit pas être
+  « corrigée » en réintroduisant implicitement `load_components()` dans le
+  service autonome. Si le déploiement doit activer des composants métier,
+  cette composition doit être définie comme profil/application explicite,
+  tout en conservant Scheduler comme autorité d'exécution.
+
+### Défaut de nettoyage dans le service 0289
+
+- `AutonomousSchedulerOpenRcService.run()` crée une tâche `stop_event.wait()`.
+  Si `scheduler_task` se termine prématurément, le code lève
+  `AutonomousSchedulerServiceError` sans annuler ni joindre cette tâche
+  d'attente. La branche normale annule et joint bien `stop_task`.
+- C'est une fuite potentielle de tâche asyncio sur le chemin d'échec
+  inattendu, distincte du cycle de vie des composants. Le `finally` actuel
+  joint le Scheduler mais ne possède pas de référence de nettoyage générale
+  pour `stop_task`.
+- La correction devra garantir l'annulation/jointure de la tâche d'attente
+  dans tous les chemins, sans modifier la propriété du Scheduler par OpenRC.
+
+Aucun code ni test n'a été modifié ou exécuté. Les constats ci-dessus sont
+une inspection statique des compositions et de leurs chemins de sortie.
