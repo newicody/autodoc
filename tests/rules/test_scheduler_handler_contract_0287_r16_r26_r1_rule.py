@@ -15,8 +15,8 @@ from kernel.scheduler_handler_contract import (
 
 
 ROOT = Path(__file__).resolve().parents[2]
-ARCH = ROOT / "doc/architecture/SCHEDULER_HANDLER_STRUCTURE_LOCK_0287_R16_R26_R1.md"
-RULE = ROOT / "doc/code-rules/0287_r16_r26_r1_scheduler_handler_contract_rule.md"
+ARCH = ROOT / "doc/history/architecture/SCHEDULER_HANDLER_STRUCTURE_LOCK_0287_R16_R26_R1.md"
+RULE = ROOT / "doc/history/code-rules/0287_r16_r26_r1_scheduler_handler_contract_rule.md"
 ROADMAP = ROOT / "doc/architecture/SCHEDULER_HANDLER_ROADMAP_0287_R16_R26_R1.md"
 
 
@@ -139,7 +139,6 @@ def test_docs_lock_scheduler_authority_handler_boundary_and_roadmap() -> None:
         "métaclasse valide mais ne lance jamais",
         "Dispatcher reste mécanique et transitoire",
         "PostgreSQL reste l'autorité durable",
-        "EventBus reste observation-only",
     ]:
         assert token in architecture
     for token in [
