@@ -3545,3 +3545,34 @@ Le test r16-r24 est devenu obsolète sur deux points :
 
 Aucune correction de code ou de test n'a été effectuée. Aucun test n'a été
 exécuté dans le cadre de cette inspection.
+
+
+## 5.22 Immutabilité des événements — écart de contrat confirmé
+
+`contracts.event.Event` est une dataclass `frozen=True, slots=True` et sa
+docstring le décrit comme un message immuable. Cependant, son champ `payload`
+est de type `Any` et n'est ni copié ni figé dans `__post_init__`. Le champ
+`metadata` accepte n'importe quel `Mapping` sans copie défensive ; les appels
+`EventBus.request()` lui transmettent notamment un dictionnaire ordinaire via
+`metadata or {}`.
+
+`EventBus.publish()` place ensuite exactement la même instance `Event` dans
+les queues d'observation et les inbox cellulaires. Le commentaire de classe
+indique que les observateurs reçoivent une copie, mais le code ne clone pas
+l'événement. Un consommateur qui reçoit un payload dict/list ou un metadata
+mutable peut donc modifier les données vues par les autres consommateurs, et
+l'appelant peut modifier le payload après publication.
+
+À comparer avec `contracts.cell.CellState`, qui sérialise/copie puis fige
+récursivement ses mappings/listes en `MappingProxyType`/tuples. Le contrat
+CellState protège donc ses données, mais le contrat générique Event ne garantit
+pas la même propriété.
+
+Il s'agit d'un écart d'immutabilité confirmé au niveau du contrat objet et du
+transport partagé. La correction devra choisir explicitement une stratégie
+compatible avec les payloads autorisés : payloads typés profondément immuables,
+normalisation JSON défensive lorsque c'est le contrat, ou copie isolée par
+destinataire. Il ne faut pas simplement ajouter `MappingProxyType` en surface
+si des payloads typés ou objets de réponse doivent rester supportés. Prévoir des
+tests de mutation après construction et après publication, ainsi qu'un test
+d'isolation entre deux abonnés. Aucun changement n'est appliqué pendant A2.
