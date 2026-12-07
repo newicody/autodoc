@@ -2092,3 +2092,71 @@ Les autres échecs des règles doivent être regroupés par contrat et par famil
 5. Conformément au contrat de développement, aucune correction de code ni réparation ponctuelle des tests ne commence avant la clôture de l'audit et la validation du plan ordonné.
 
 Aucune modification de code n'est faite dans ce relevé. La seule actualisation porte sur le contrat de suivi A2 ; les tests ne sont pas déclarés réexécutés par l'assistant.
+
+
+
+### A2 — diagnostic du dispatch autorisé et frontière des producteurs (2026-12-07)
+
+#### Dispatch de recherche autorisée : cause racine identifiée
+
+Le timeout de `test_authorized_research_is_emitted_through_real_scheduler_objects`
+est maintenant expliqué par un conflit d'enregistrement, et non par une
+défaillance de la queue ou de la publication EventBus :
+
+1. `Scheduler.__init__()` enregistre systématiquement
+   `_SchedulerRouteRequestHandler` pour `SCHEDULER_ROUTE_REQUEST`.
+   Ce handler conserve l'événement dans `received_route_requests` et renvoie
+   seulement un accusé générique.
+2. `register_existing_scheduler_route_handler()` cherche ensuite à installer
+   `ControlProxySchedulerRouteRequestHandler`, mais refuse tout handler déjà
+   présent qui n'est pas une instance de cette classe.
+3. Dans le test d'intégration, la commande retourne donc avant
+   `scheduler.emit(event)` avec `handler-registration-failed`. Le test attend
+   malgré tout un événement sur l'abonnement EventBus ; aucun événement de
+   route n'a été émis et l'attente finit en timeout.
+
+Le chemin est démontré par les sources de
+`src/kernel/scheduler.py`,
+`src/context/github_research_scheduler_dispatch_0287.py`,
+`src/kernel/dispatcher.py` et
+`tests/rules/test_github_research_scheduler_dispatch_0287_rule.py`.
+Le défaut se situe à la jonction entre le handler générique préinstallé par le
+Scheduler et le handler métier ControlProxy exigé par le dispatch autorisé.
+Il faudra choisir une seule stratégie de composition qui conserve Scheduler
+comme autorité : soit le Scheduler ne préenregistre pas ce handler générique
+lorsqu'un binding métier est attendu, soit le binding métier remplace ce
+handler selon une règle explicite et contrôlée. Il ne faut ni créer un second
+Scheduler, ni contourner la validation d'identité des handlers sans contrat.
+Aucune de ces corrections n'est appliquée pendant l'audit.
+
+#### Producteurs cellulaires : responsabilités actuellement distinctes
+
+Les producteurs `KernelTelemetry` et `LinuxHardwareCollector` exposent chacun
+`start(event_bus, interval_seconds=...)` et `stop()`. En revanche, le
+`Scheduler` actuel ne les démarre ni ne les arrête : sa documentation de
+classe indique explicitement qu'aucun producteur cellulaire périodique n'est
+lancé au démarrage.
+
+Le collecteur matériel est aussi utilisé par
+`CellLensLinuxRuntimeObserver`, qui est décrit comme propriétaire côté
+application-runtime. Cet observateur effectue un instantané au démarrage et
+après une activité cellulaire observée ; il ne crée pas de timer et ne
+déclenche pas de scan sur ses propres publications. Cette voie est distincte
+du publisher périodique autonome de `LinuxHardwareCollector`.
+
+La divergence du test `test_scheduler_starts_and_stops_both_cellular_producers`
+est donc réelle au niveau du contrat de cycle de vie, mais son verdict
+architectural reste ouvert : le test impose au Scheduler la propriété des deux
+publishers, alors que le chemin Linux runtime documente un observateur possédé
+par l'application. Avant toute correction, il faut établir si le producteur
+périodique est un composant du runtime Scheduler, un mode alternatif à
+l'observateur événementiel, ou un doublon à supprimer. Ne pas démarrer les deux
+voies simultanément sans définir explicitement leur exclusivité et leur
+propriétaire ; éviter en particulier deux collectes concurrentes du même hôte.
+
+#### Statut
+
+- Cause racine du timeout de dispatch : **conflit de handler confirmé**.
+- Cycle de vie des producteurs : **écart de contrat confirmé, arbitrage d'architecture requis**.
+- Aucun code ni test n'a été modifié.
+- Aucun test n'a été exécuté par l'assistant dans cet environnement.
