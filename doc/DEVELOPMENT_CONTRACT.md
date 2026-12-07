@@ -1915,3 +1915,24 @@ cycle de vie d'exécution. Le test a été ajouté mais n'a pas été exécuté 
 cet environnement ; la validation pytest/Ruff/Pyright reste à effectuer dans
 le worktree local.
 
+
+
+### A2 — gel récursif des attributs de notices handler (2026-12-07)
+
+La relecture de `HandlerLifecycleNotice` a confirmé que la dataclass gelée et
+le `MappingProxyType` initial ne protégeaient que la table externe :
+les dictionnaires et listes imbriqués restaient modifiables, y compris via une
+référence conservée par le producteur après publication.
+
+Le constructeur copie maintenant récursivement les mappings et transforme
+les listes/tuples en tuples, les ensembles en frozensets et les bytearrays en
+bytes. La copie détache donc aussi la notice de ses conteneurs source ; les
+feuilles non conteneurs sont conservées telles quelles. Un test couvre la
+mutation de la source après publication et les tentatives de mutation des
+conteneurs imbriqués.
+
+La portée est volontairement limitée aux attributs de notice : aucune nouvelle
+abstraction de sérialisation ni aucun mécanisme générique d'immutabilité n'est
+introduit. Le test ajouté n'a pas été exécuté dans cet environnement ; les
+suites ciblées et les contrôles Ruff/Pyright restent à valider localement.
+
