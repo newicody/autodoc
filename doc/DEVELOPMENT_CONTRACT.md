@@ -3200,3 +3200,99 @@ Qualification : **capacité locale implémentée et testée, raccordement au flu
 - Les tests prouvent l'API EventBus en isolation, pas son raccordement à un flux métier E5/OpenVINO/Qdrant ou à une frontière d'entrée/sortie Scheduler.
 
 Aucun code ni test n'a été modifié.
+
+
+### 2026-12-08 — A2 : frontières E5/OpenVINO/Qdrant et raccordement des données
+
+Inspection croisée des pipelines E5, des handlers d'inférence, des adaptateurs
+OpenVINO/Qdrant, des usages SQL 0261/0262/0272 et des exécuteurs réels.
+
+#### Trois chemins distincts à ne pas confondre
+
+1. **Pipeline E5 local mono-texte.** `MultilingualE5SmallPipelineFactory`
+   assemble tokenizer, `InferenceAdapter`, backend OpenVINO et extraction du
+   vecteur. `OpenVINOEmbeddingPipeline.embed_request()` refuse les batches
+   supérieurs à un texte ; le résultat est un vecteur immuable et ses
+   métadonnées. Ce pipeline appelle directement l'adapter d'inférence : sa
+   propre documentation précise qu'il ne passe pas par le Scheduler, ne publie
+   pas d'événement et ne connaît pas Qdrant.
+2. **Chemin d'inférence EventBus existant.** `InferenceRequestHandler` reçoit
+   un `Event` portant un `InferenceRequest`, appelle `InferenceAdapter`,
+   puis publie `INFERENCE_RESULT` sur EventBus et des cellules d'état
+   `CELL_MESSAGE`. Le runtime OpenVINO place actuellement les sorties brutes
+   (`raw_outputs`) directement dans `InferenceResult.metadata`. Le résultat
+   publié transporte donc l'objet de sortie en mémoire dans le payload
+   d'événement ; aucun `data_blocks`, `DataHandle` ou acquisition memfd n'est
+   fourni sur ce chemin. C'est un **raccordement EventBus réel**, mais pas un
+   raccordement memfd.
+3. **Projection SQL → E5 → Qdrant.** Les usages 0261/0262 et la composition
+   0272 réhydratent un `sql_ref` via `SQLContextStore`, exécutent le pipeline
+   E5 existant, vérifient le profil du vecteur puis appellent un exécuteur
+   Qdrant injecté. Le chemin conserve SQL comme autorité durable ; Qdrant ne
+   reçoit que le vecteur et des références/payloads de projection. Le code 0272
+   indique explicitement qu'il ne modifie pas `Scheduler.run` et ne touche pas
+   SHM. Le terme « Scheduler-managed » de ces usages décrit leur politique
+   d'appel/contrôle ; il ne prouve pas qu'ils sont déjà dispatchés comme handler
+   du Scheduler dans le runtime général.
+
+#### Points d'intégration déjà réutilisables
+
+- La frontière de données existe déjà : `InferenceRequest.context` et
+  `InferenceRequest.metadata` transportent les entrées OpenVINO ; le runtime
+  renvoie les sorties via `InferenceResult.metadata`. Le handler existant
+  transporte le résultat sur EventBus. C'est le point concret à examiner pour
+  attacher des blocs externes, sans créer un autre bus.
+- `OpenVINOEmbeddingOutputAdapter` transforme les sorties brutes en vecteur
+  Python immuable ; le pipeline E5 courant produit un vecteur de dimension
+  384. Le chemin 0261 convertit ce vecteur en mapping, et 0262 le reconstruit
+  en `OpenVINOEmbeddingBatch` avant projection.
+- `OpenVINOEmbeddingAdapter` fournit aussi une frontière indépendante fondée
+  sur des fragments SQL hydratés : politique bornée à 64 fragments et
+  8 192 caractères par texte, vecteurs validés à 384 dimensions. Son exécuteur
+  est injecté ; ce composant ne câble pas lui-même EventBus ou memfd.
+- `QdrantProjectionAdapter` reçoit un batch de vecteurs, construit des points
+  de projection et délègue `upsert_points` ou `search_vector` à un exécuteur
+  injecté. `QdrantClientProjectionExecutor` est l'adaptateur SDK réel
+  disponible ; il convertit les vecteurs en listes numériques pour le client
+  Qdrant. Ces interfaces constituent des points de raccordement existants,
+  pas une preuve d'un flux EventBus → Qdrant en production.
+- Les points de projection conservent `sql_context_ref`, `source_ref` et
+  `embedding_ref`. Le rappel Qdrant est donc une projection/référence ; le
+  contenu durable doit être réhydraté depuis SQL.
+
+#### Qualification memfd et taille des données
+
+Le transport EventBus memfd examiné dans la tranche précédente pourrait être
+réutilisé à la frontière Scheduler pour les sorties brutes volumineuses ou des
+lots de tenseurs/vecteurs. Cependant, le pipeline E5 local actuel traite un
+texte à la fois et le vecteur final de 384 valeurs est un bloc relativement
+petit ; il n'est pas justifié d'imposer memfd à chaque embedding. Le chemin
+d'adaptateur SQL hydraté borne déjà ses entrées, et Qdrant consomme les vecteurs
+par l'interface d'exécuteur. Le choix doit donc dépendre de la taille réelle des
+sorties brutes et des lots au point de passage Scheduler, pas du seul fait
+qu'une donnée est numérique.
+
+Qualification consolidée :
+
+- **Capacités locales présentes :** exécution E5/OpenVINO, conversion en vecteur,
+  projection Qdrant et exécuteur SDK sont déjà séparés par des interfaces
+  réutilisables.
+- **Raccordement partiel présent :** le handler d'inférence transporte des
+  résultats OpenVINO via EventBus, mais les sorties brutes restent dans le
+  payload Python et ne passent pas par `data_blocks`.
+- **Raccordement manquant :** aucun chemin général producteur → publication
+  Scheduler avec `data_blocks` → acquisition par composant consommateur n'a
+  été identifié ; la composition SQL/E5/Qdrant 0261/0262/0272 n'est pas, à elle
+  seule, la preuve d'une intégration dans le cycle d'exécution Scheduler.
+- **Pas de défaut interne démontré :** les adaptateurs E5 et Qdrant remplissent
+  leurs rôles locaux. Leur absence de branchement memfd au runtime général est
+  une intégration non câblée, pas une panne de ces composants.
+- **Aucun transport inter-processus ajouté ou présumé :** les points existants
+  restent des appels Python et le transport memfd EventBus demeure process-local.
+
+Les tests présents couvrent séparément pipeline/factory E5, handler
+d'inférence, runtime OpenVINO, adaptateurs et exécuteurs Qdrant, ainsi que les
+compositions 0261/0262 et 0272. Cette couverture démontre des frontières locales
+et des compositions explicites ; elle ne démontre pas un flux métier complet
+Scheduler/EventBus/memfd jusqu'à Qdrant ni une acquisition memfd par un
+composant. Aucun code ni test n'a été modifié.
