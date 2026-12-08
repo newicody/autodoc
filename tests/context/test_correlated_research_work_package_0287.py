@@ -9,7 +9,6 @@ from context.correlated_research_work_package_0287 import (
     build_correlated_research_work_package,
 )
 
-
 REQUEST_SHA = "1" * 64
 ADVISORY_SHA = "2" * 64
 ATTACHMENT_SHA = "3" * 64
