@@ -8058,3 +8058,40 @@ que le bloc producteur reste valide.
 - Pyright : **0 errors, 0 warnings, 0 informations**.
 
 **Statut :** G4.2.16 validé et clôturé.
+
+
+### G4.2.17 — Préservation de l'erreur primaire lors du nettoyage d'une création memfd
+
+L'examen de `MemfdDataBlock.create()` a révélé que si la construction du
+`DataHandle` ou une autre étape de création échouait, l'appel direct à
+`os.close(fd)` dans le bloc de nettoyage pouvait lui-même échouer et remplacer
+l'erreur initiale. Le diagnostic présenté à l'appelant ne décrivait alors plus
+la cause réelle de l'échec de création.
+
+Correction dans `src/runtime/memfd_data_block.py` :
+- capturer l'erreur primaire de création ;
+- tenter la fermeture du descripteur nouvellement créé ;
+- ajouter toute erreur de fermeture comme note diagnostique à l'erreur primaire ;
+- relancer l'erreur primaire sans la remplacer.
+
+Régression dans `tests/runtime/test_memfd_data_block.py` : une création avec
+un producteur invalide déclenche une erreur de validation après création du
+memfd ; la fermeture est ensuite simulée en échec. Le test vérifie que
+`DataHandleValidationError` reste l'erreur levée et que l'échec de fermeture
+est présent dans ses notes.
+
+**Fichiers modifiés :**
+- `src/runtime/memfd_data_block.py` ;
+- `tests/runtime/test_memfd_data_block.py`.
+
+**Commits :**
+- `0b3be39daaba3d32d008546a081688839978f095` — préservation de l'erreur primaire ;
+- `2c1e5db84f28ad5bad5b6a89be3f60f06e769c7f` — test de régression.
+
+**Validation locale attendue après synchronisation :**
+- `python -m pytest -q tests/runtime/test_memfd_data_block.py tests/runtime/test_cell_message_memfd.py tests/kernel/test_event_and_dispatcher.py` ;
+- `ruff check src/runtime/memfd_data_block.py tests/runtime/test_memfd_data_block.py` ;
+- `pyright src/runtime/memfd_data_block.py`.
+
+**Statut :** correction publiée ; G4.2.17 reste ouvert jusqu'à réception
+des résultats de validation locale.
