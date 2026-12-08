@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -1616,6 +1617,83 @@ def test_memfd_consumer_accepts_generator_and_preserves_block_order(
             "component:generated-lease"
         ]
 
+        consumer.close()
+        assert manager.load_table("route-a").payload["generations"][0]["active_consumers"] == []
+    finally:
+        if consumer is not None and not consumer.closed:
+            consumer.close()
+        for producer in producers:
+            producer.close()
+
+
+def test_memfd_consumer_materializes_single_pass_iterable_before_lease(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    manager = _active_manager(tmp_path)
+    producers = (_block("block:single-pass-first"), _block("block:single-pass-second"))
+    events: list[str] = []
+    iteration_count = 0
+    original_acquire = RouteRuntimeManager.acquire_consumer
+    original_duplicate = MemfdDataBlock.duplicate
+
+    class SinglePassBlocks:
+        def __iter__(self) -> Iterator[MemfdDataBlock]:
+            nonlocal iteration_count
+            iteration_count += 1
+            events.append("iteration-start")
+            yield producers[0]
+            events.append("yielded-first")
+            yield producers[1]
+            events.append("yielded-second")
+            events.append("iteration-complete")
+
+    def track_acquire(
+        runtime_manager: RouteRuntimeManager,
+        *,
+        route_id: str,
+        generation: int,
+        consumer_id: str,
+    ) -> None:
+        events.append("lease-acquire")
+        original_acquire(
+            runtime_manager,
+            route_id=route_id,
+            generation=generation,
+            consumer_id=consumer_id,
+        )
+
+    def track_duplicate(block: MemfdDataBlock) -> MemfdDataBlock:
+        events.append(f"duplicate:{block.handle.handle_id}")
+        return original_duplicate(block)
+
+    monkeypatch.setattr(RouteRuntimeManager, "acquire_consumer", track_acquire)
+    monkeypatch.setattr(MemfdDataBlock, "duplicate", track_duplicate)
+    consumer: RouteGenerationMemfdConsumer | None = None
+    try:
+        consumer = RouteGenerationMemfdConsumer.acquire(
+            manager=manager,
+            route_id="route-a",
+            generation=1,
+            consumer_id="component:single-pass-lease",
+            blocks=SinglePassBlocks(),
+        )
+
+        assert iteration_count == 1
+        assert events == [
+            "iteration-start",
+            "yielded-first",
+            "yielded-second",
+            "iteration-complete",
+            "lease-acquire",
+            "duplicate:block:single-pass-first",
+            "duplicate:block:single-pass-second",
+        ]
+        assert consumer.data_handles == tuple(block.handle for block in producers)
+        assert tuple(block.read_bytes() for block in consumer.blocks) == (
+            b"payload for consumer",
+            b"payload for consumer",
+        )
         consumer.close()
         assert manager.load_table("route-a").payload["generations"][0]["active_consumers"] == []
     finally:
