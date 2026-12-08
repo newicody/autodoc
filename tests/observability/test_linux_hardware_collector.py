@@ -1,5 +1,9 @@
+import asyncio
 from pathlib import Path
 
+from contracts.cell import CellState
+from contracts.event import EventType
+from kernel.event_bus import EventBus
 from observability.linux_hardware_collector import LinuxHardwareCollector
 
 
@@ -62,3 +66,48 @@ def test_hardware_cell_ids_and_component_refs_are_stable_across_samples(tmp_path
         state.provenance["scheduler_capacity_inferred"] is False
         for state in second
     )
+
+
+def test_to_cell_states_uses_typed_snapshot_without_serialized_roundtrip(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    (tmp_path / "stat").write_text("cpu 100 0 50 850 0 0 0 0 0 0\\n", encoding="ascii")
+    (tmp_path / "meminfo").write_text(
+        "MemTotal: 1000 kB\\nMemAvailable: 250 kB\\n", encoding="ascii"
+    )
+    collector = LinuxHardwareCollector(proc_root=tmp_path)
+    collector.collect()
+
+    monkeypatch.setattr(collector, "snapshot", lambda: {})
+    states = collector.to_cell_states()
+
+    assert len(states) == 2
+    assert all(isinstance(state, CellState) for state in states)
+
+
+async def test_linux_collector_publishes_cell_states_on_canonical_event_bus(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "stat").write_text("cpu 100 0 50 850 0 0 0 0 0 0\\n", encoding="ascii")
+    (tmp_path / "meminfo").write_text(
+        "MemTotal: 1000 kB\\nMemAvailable: 250 kB\\n", encoding="ascii"
+    )
+    collector = LinuxHardwareCollector(proc_root=tmp_path)
+    collector.collect()
+    (tmp_path / "stat").write_text("cpu 150 0 75 1275 0 0 0 0 0 0\\n", encoding="ascii")
+    collector.collect()
+
+    event_bus = EventBus()
+    inbox = event_bus.subscribe(EventType.CELL_MESSAGE)
+    await collector.publish_cell_states(event_bus)
+    events = [
+        await asyncio.wait_for(inbox.get(), timeout=0.2)
+        for _ in range(2)
+    ]
+
+    assert all(isinstance(event.payload, CellState) for event in events)
+    assert {event.payload.activity_type for event in events} == {
+        "hardware.cpu", "hardware.memory"
+    }
+    assert all(event.dest == "*" for event in events)
