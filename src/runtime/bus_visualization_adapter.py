@@ -42,7 +42,7 @@ from dataclasses import dataclass
 from enum import Enum
 from queue import Empty
 from types import MappingProxyType
-from typing import Any, Protocol
+from typing import Any, Protocol, TypedDict
 
 from contracts.context import GlobalContextSnapshot
 from contracts.event import Event, EventType
