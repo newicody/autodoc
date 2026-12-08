@@ -7153,3 +7153,75 @@ Le tri d'import exact a été intégré dans le commit
 `1577231eea1c6f13d7b4a16dfc9c17c84354dbac`. La tranche G4.2.5 est
 validée sur ses fichiers et tests ciblés. Une nouvelle analyse globale reste
 nécessaire pour mesurer l'effet cumulé sur la baseline Pyright.
+
+
+### G4.2.6 — Conservation des snapshots matériels typés
+
+La revue de `LinuxHardwareCollector` a confirmé une frontière de données trop
+opaque : le collecteur construisait déjà les modèles canoniques
+`HardwareSample`, `HardwareCell` et `HardwareMetric`, les sérialisait
+immédiatement dans `_last_result: dict[str, object]`, puis relisait les
+dictionnaires par indexation dynamique dans `to_cell_states()`. Le même
+composant déclarait son EventBus en `object` malgré l'existence du bus
+canonique.
+
+Corrections engagées :
+
+- conservation de `HardwareSample` et des `HardwareCell` dans des attributs
+  internes explicitement typés ;
+- `to_cell_states()` construit les `CellState` directement depuis les
+  modèles métier, sans relire un snapshot sérialisé ;
+- `snapshot()` et le retour de `collect()` conservent leur forme sérialisée
+  existante pour ne pas modifier la frontière publique ;
+- `publish_cell_states()`, `start()` et la boucle de publication utilisent
+  `kernel.event_bus.EventBus` ;
+- horodatage modernisé avec `datetime.UTC` ;
+- deux tests de régression ajoutés : indépendance de `to_cell_states()`
+  vis-à-vis de la sérialisation publique et publication des deux cellules
+  matérielles sur l'EventBus canonique.
+
+Aucun nouveau Protocol, bus, manager ou chemin d'orchestration n'est ajouté.
+La capacité Scheduler reste inconnue tant qu'elle n'est pas fournie par son
+autorité ; le collecteur physique ne l'infère pas.
+
+Commits :
+- `7ac78a5f990678e14342e77a3a36cd2d4299f25a` — modèles internes typés ;
+- `e39946c3685a26eb18503f9f75f3e34a0dde6de3`,
+  `eae0cfb2bd6cc119b25305e4c57c93a9b39428dd` et
+  `d7bf36403f25b9b504eb5f8b49b263adeaef664b` — tests et ajustements ;
+- `6993e315ba3faeec036877b653d6f43ac91339b3` et
+  `b47540d201840f7789041c8c01a328d0c70bca3d` — organisation des imports.
+
+**Validation locale en attente :** le module
+`tests/observability/test_linux_hardware_collector.py`, le module
+`tests/observability/test_cellular_producers.py`, Ruff sur les deux sources
+et les deux tests concernés, puis Pyright sur ces quatre fichiers. G4.2.6
+n'est pas clôturé avant réception des résultats.
+
+
+### État de couverture des Code Rules — réserve explicite
+
+La question de couverture ne doit pas être confondue avec le nombre de tests
+verts. Au relevé documentaire du 2026-12-07 :
+
+- `doc/history/code-rules/` contenait 255 fichiers Markdown, répartis en
+  familles de provenance ; **les 255 fichiers n'ont pas tous été lus ni
+  arbitrés** ;
+- dix sources représentatives avaient été lues lors de la première
+  classification, qui était explicitement un échantillonnage ;
+- `tests/rules/` contenait 501 fichiers de règles, mais ce nombre ne mesure
+  pas le nombre de règles atomiques ni leur couverture ;
+- le contrôle AST transversal `tests/rules/test_code_rule_compliance.py`
+  couvrait quatre invariants, pas l'ensemble des règles de développement ;
+- les **1 866 tests** de `tests/rules` rapportés lors d'une exécution
+  antérieure prouvent le succès de ces tests à cette exécution, pas que
+  chaque règle est reliée à un contrôle ni que chaque fichier du dépôt a été
+  confronté à chaque règle.
+
+La matrice exhaustive « règle applicable → source normative → surface/fichier
+→ contrôle existant (test spécialisé, AST, Ruff, Pyright ou revue
+comportementale) → preuve → statut » reste donc à construire et à valider.
+Les règles non applicables, remplacées ou historiques doivent être identifiées
+avec leur justification, sans dépouiller aveuglément tous les artefacts
+historiques. **Le volet Code Rules n'est pas terminé** et ne doit pas être
+déclaré clos par G4.2 ni par une baseline statique.
