@@ -5355,3 +5355,66 @@ Le rapport JSON contient **170 diagnostics** `reportIndexIssue`. Le regroupement
 - Les deux écritures par index sont de nature différente : fixture insuffisamment typée d'un côté, tentative volontaire de mutation interdite de l'autre.
 - Aucun code source, test ou configuration n'a été modifié pendant cette classification ; les corrections restent différées jusqu'à la fin du tri Pyright.
 - `reportIndexIssue` : **première classification par familles réalisée ; revue individuelle des 170 sites non close**.
+
+
+#### G3.4 — Quatrième tranche : reportCallIssue (62)
+
+Le rapport JSON contient **62 diagnostics** reportCallIssue. Ils se répartissent ainsi :
+
+- **45 diagnostics** dans tools/visualize_cell_population_vispy.py, tous sur le mot-clé parent transmis aux constructeurs de visuels VisPy ;
+- **4 diagnostics** dans tests/runtime/test_bus_visualization_adapter.py, sur les indexations imbriquées de la projection JSON ;
+- **2 diagnostics** dans tests/observability/test_cellular_producers.py, sur le mot-clé operational_interval passé au Scheduler ;
+- **7 diagnostics** d'appels de constructeur sans surcharge compatible ;
+- **1 diagnostic** sur Mapping.get() dans le collecteur de processus ;
+- **1 diagnostic** sur l'absence de ready_task_input_provider dans un test négatif ;
+- **1 diagnostic** sur l'appel de numpy.isfinite avec un attribut de fake initialisé à None ;
+- **1 diagnostic** sur str.join() avec une valeur de mapping typée object.
+
+**1. VisPy : mot-clé parent (45)**
+
+- Les 45 sites concernent les constructeurs scene.visuals.Text, Line et Markers, utilisés pour rattacher les visuels au graphe de scène (view.scene ou canvas.scene). Le mot-clé est répété sur les couches de géométrie, labels, contrôles et overlays.
+- Le diagnostic Pyright dit uniquement que le paramètre nommé parent n'existe pas dans la signature exposée au vérificateur. Le rapport ne prouve pas que le runtime VisPy installé refuse ce paramètre ; les constructeurs de visuels de scène s'appuient sur la hiérarchie de nœuds, mais les signatures/stubs réellement chargés pour la baseline n'ont pas été collectés avec le JSON.
+- **Classement : suspicion forte de décalage entre API dynamique VisPy et signatures/stubs analysés ; non confirmé comme défaut runtime.** Vérifier la version exacte de VisPy et la signature runtime des classes de scène dans l'environnement de baseline, puis comparer aux stubs utilisés par Pyright. Ne pas supprimer parent à l'aveugle : cela détacherait potentiellement les visuels du graphe et casserait leur rendu.
+
+**2. Scheduler : operational_interval absent (2)**
+
+- Les deux appels se trouvent dans tests/observability/test_cellular_producers.py. Ils construisent Scheduler(..., operational_interval=60.0, hardware_collector=hardware).
+- Dans la branche auditée, le constructeur réel de src/kernel/scheduler.py accepte context_interval, telemetry et hardware_collector, mais pas operational_interval. Le Scheduler conserve le collecteur dans self.hardware_collector et le publie dans l'inventaire runtime ; sa boucle run() ne planifie toutefois aucune collecte périodique ni publication des états du collecteur matériel.
+- Les tests attendent trois publications cellulaires traversant le bus, dont les états matériels. Ils ne sont pas sous pytest.raises : à l'exécution, le constructeur échoue immédiatement avec TypeError avant même que le Scheduler démarre.
+- **Classement : défaut confirmé de cohérence test/API et wiring opérationnel absent**, pas simple diagnostic de typing. Le contrat de test attend une capacité opérationnelle qui n'est pas implémentée dans le Scheduler courant. À la correction, garder Scheduler comme seule autorité d'orchestration et faire planifier le collecteur par sa boucle existante ; ne pas créer un orchestrateur ou un manager parallèle.
+
+**3. Projections JSON et mappings imbriqués (4)**
+
+- Les quatre appels proviennent des assertions de tests/runtime/test_bus_visualization_adapter.py sur mapping["events"][...] et mapping["components"][...]. Ils recoupent les quatre diagnostics reportIndexIssue déjà classés en G3.3 : le type récursif JsonValue contient des scalaires non indexables et Pyright ne peut pas prouver le type du niveau suivant.
+- **Classement : même cause de contrat JSON générique que G3.3**, sans nouveau défaut runtime. Traiter conjointement avec les assertions et helpers de narrowing de cette tranche précédente ; ne pas compter ces diagnostics comme quatre causes indépendantes supplémentaires.
+
+**4. Constructeurs de commandes dans les tests négatifs (3 sur 7)**
+
+- tests/rules/test_github_ready_run_research_admissibility_assembly_0287_rule.py retire volontairement run_manifest d'un mapping ready_run, puis vérifie que l'assemblage échoue proprement et ne déclenche aucune exécution.
+- tests/rules/test_github_research_love_final_deliverable_sql_0287_rule.py altère volontairement la référence SQL d'un reçu pour vérifier le rejet d'une incohérence de lineage.
+- tests/rules/test_github_research_love_publication_evidence_sql_0287_rule.py injecte volontairement une publication en mode preview pour vérifier qu'elle ne clôture pas le cycle.
+- Dans les trois cas, les données invalides sont précisément le sujet du test. Le modèle d'entrée typé est plus strict que le payload corrompu fabriqué pour tester la validation.
+- **Classement : test négatif franchissant une frontière de validation avec une donnée volontairement invalide** ; pas défaut de comportement confirmé. Préserver la capacité de tester les entrées mal formées. À terme, représenter explicitement le payload externe non fiable (mapping/JSON) et laisser le validateur de domaine le convertir ou le rejeter, plutôt que de prétendre que le payload corrompu satisfait déjà le type métier.
+
+**5. Autres appels de constructeur et méthodes**
+
+- src/observability/linux_hardware_collector.py : _last_result est déclaré dict[str, object], puis snapshot() passe les valeurs sample et cells à dict(...). À l'écriture, ces valeurs sont construites comme dictionnaire de sample et liste de cellules ; l'annotation efface leur forme. **Classement : contrat de stockage interne trop large**, à typer avec un résultat structuré/TypedDict ; aucun défaut runtime démontré.
+- tools/plan_prototype_live_execution.py : requirements est obtenu par une expression conditionnelle qui appelle deux fois audit.get("live_requirements"). Le premier appel est testé avec isinstance(..., Mapping), mais le second n'est pas la même valeur pour le narrowing statique. **Classement : perte de narrowing évitable** ; stocker une fois le résultat, puis le vérifier avant de l'utiliser ou de le convertir en dict.
+- src/observability/linux_process_collector.py : _read_process() retourne dict[str, int | str], puis parsed["pid"] est réutilisé comme clé de bindings, dont les clés sont des entiers. La donnée est effectivement parsée comme entier, mais le type du dictionnaire autorise aussi une chaîne. **Classement : contrat de parsing trop large** ; utiliser un type de résultat précis pour le processus, plutôt que convertir ou caster la clé au point d'appel.
+- tools/run_specialist_capability_growth_reuse_audit_0285.py : _summary() reçoit dict[str, object] et transmet mapping["completed_patch_ids"] à str.join(). La structure de rapport est connue, mais sa valeur est opaque au point d'usage. **Classement : contrat de rapport trop large**, à typer précisément ; ne pas convertir arbitrairement chaque élément avec str().
+- tests/visualization/test_cell_lens_vispy_geometry.py : le fake initialise self.data = None, puis lui affecte un tableau NumPy dans set_data(). Le test appelle ensuite np.isfinite(visual.data). **Classement : état du fake insuffisamment annoté** ; déclarer le type comme tableau optionnel et vérifier/narrower sa présence avant l'appel NumPy.
+- tests/context/test_projects_bundle_views_and_copilot_projection_0284.py : le faux transport déclare payload=None sans type de payload, puis le traite comme mapping dans les branches POST (dict(payload), payload["name"]). **Classement : fake de transport sous-typé** ; typer la frontière REST avec un mapping optionnel ou des surcharges par méthode, puis vérifier le payload avant accès.
+
+**6. Appels volontairement incomplets et signature VisPy de test**
+
+- tests/context/test_github_research_love_transactional_step_runner_0287.py omet volontairement ready_task_input_provider dans un appel placé sous pytest.raises(TypeError). Le constructeur et la fabrique exigent explicitement ce fournisseur. **Classement : diagnostic attendu d'un test négatif** ; conserver le test qui vérifie l'échec fermé, sans rendre le fournisseur optionnel.
+- tests/visualization/test_cell_lens_vispy_geometry.py : le fake _FakeLine initialise data à None et le test passe ensuite cette valeur à np.isfinite. **Classement : fake à typer/narrower**, pas défaut de la géométrie de production.
+
+**Décision de cette tranche**
+
+- **Défaut/wiring confirmé :** les tests de production du collecteur matériel passent un argument operational_interval absent du Scheduler actuel ; la boucle du Scheduler n'exécute pas la collecte matérielle attendue.
+- **À confirmer dans l'environnement :** les 45 signatures VisPy parent ; ne pas les déclarer faux positifs de stubs sans comparer les versions et signatures runtime.
+- **Dette de typage dominante :** mappings JSON, résultats de collecteurs, données de parsing, rapports d'audit et fakes de tests insuffisamment structurés.
+- Les tests négatifs qui injectent volontairement des données invalides ou omettent une dépendance obligatoire doivent rester des tests négatifs ; leur contrat de données non fiables doit être séparé du modèle métier validé.
+- Aucun code source, test ou configuration n'a été modifié pendant cette classification ; les corrections restent différées jusqu'à la fin du tri Pyright.
+- reportCallIssue : **première classification par familles réalisée ; revue individuelle des 62 sites non close**.
