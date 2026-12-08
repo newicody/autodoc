@@ -8019,3 +8019,38 @@ le descripteur restant et retire l'entrée sans invalider les blocs producteurs.
 - Pyright : **0 errors, 0 warnings, 0 informations**.
 
 **Statut :** G4.2.15 validé et clôturé.
+
+
+### G4.2.16 — Préservation du timeout et de l'annulation pendant le nettoyage memfd
+
+L'examen de `EventBus.request()` a révélé que l'échec de
+`cancel_data_delivery()` dans les branches timeout ou annulation pouvait
+remplacer l'exception de terminaison initiale par une erreur de nettoyage.
+Cela masquait notamment un `TimeoutError` ou un `CancelledError` au code appelant.
+
+Correction dans `src/kernel/event_bus.py` :
+- conserver l'exception de timeout ou d'annulation comme erreur principale ;
+- tenter le nettoyage de la livraison memfd ;
+- ajouter l'échec éventuel du nettoyage comme note diagnostique ;
+- relancer l'exception de terminaison initiale.
+
+Régression paramétrée dans `tests/kernel/test_event_and_dispatcher.py` :
+les scénarios timeout et annulation injectent une erreur de fermeture du bloc.
+Ils vérifient que l'appelant reçoit toujours le type de terminaison attendu et
+que le bloc producteur reste valide.
+
+**Fichiers modifiés :**
+- `src/kernel/event_bus.py` ;
+- `tests/kernel/test_event_and_dispatcher.py`.
+
+**Commits :**
+- `8f58eff8233e2672a73404f76e70de1277c624b2` — préservation de la terminaison ;
+- `04a2256adc312504bd1f56ffbe6296f7ea876c5c` — tests timeout/annulation.
+
+**Validation locale attendue après synchronisation :**
+- `python -m pytest -q tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py` ;
+- `ruff check src/kernel/event_bus.py tests/kernel/test_event_and_dispatcher.py` ;
+- `pyright src/kernel/event_bus.py`.
+
+**Statut :** correction publiée ; G4.2.16 reste ouvert jusqu'à réception
+des résultats de validation locale.
