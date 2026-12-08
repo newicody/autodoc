@@ -95,7 +95,7 @@ class CellLensLinuxRuntimeObserver:
                 await self._publish_snapshot()
             except asyncio.CancelledError:
                 raise
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 — isolate observer failures from the EventBus consumer.
                 self._errors.append(f"{type(exc).__name__}: {exc}")
             finally:
                 queue.task_done()
@@ -122,9 +122,10 @@ class CellLensLinuxRuntimeObserver:
             return False
         # Sample host/process usage once after an operation, not both when it
         # starts and when it completes. The operation's own cells remain live.
-        if source_class in {"openvino", "inference", "qdrant"} and activity.get("status") == "running":
-            return False
-        return True
+        return not (
+            source_class in {"openvino", "inference", "qdrant"}
+            and activity.get("status") == "running"
+        )
 
     @staticmethod
     def _is_observer_output(event: Event) -> bool:
@@ -142,13 +143,13 @@ class CellLensLinuxRuntimeObserver:
     async def _publish_snapshot(self) -> None:
         try:
             process_states = await asyncio.to_thread(self._processes.collect)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 — collector failures must not stop the other collector.
             process_states = ()
             self._errors.append(f"process collection {type(exc).__name__}: {exc}")
         try:
             await asyncio.to_thread(self._hardware.collect)
             hardware_states = self._hardware.to_cell_states()
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 — collector failures must not stop publication.
             hardware_states = ()
             self._errors.append(f"hardware collection {type(exc).__name__}: {exc}")
         states = (*process_states, *hardware_states)
