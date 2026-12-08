@@ -12000,3 +12000,11 @@ Commits de correction :
 `code_rule_reason: correction de références obsolètes et alignement d'une formulation de documentation/test sur un invariant architectural déjà arbitré ; aucune nouvelle règle de programmation n'est introduite.`
 
 Statut B : **correction publiée, validation locale complète encore attendue**. Les résultats Pyright et Ruff précédents restent valides pour les fichiers qu'ils ont contrôlés, mais les deux tests de règle doivent être rejoués après les corrections.
+
+
+Complément de revalidation G4.3.3-B :
+- Après les corrections précédentes, Ruff passe, Pyright reste à zéro diagnostic et 10/11 tests ciblés passent.
+- L'unique échec restant était une assertion du test de rapport qui attendait deux phrases absentes du rapport ; celui-ci expose le même périmètre sous forme de champs d'état (scheduler_modified, network_added, qdrant_added, llm_or_openvino_added).
+- Assertion corrigée pour vérifier les champs effectivement présents, sans imposer de formulation non documentée.
+- Commit : 7b344cf2f201dba6a8e559a75c530974d23780de.
+- Statut : correction publiée ; validation locale finale requise avant clôture.
