@@ -89,10 +89,8 @@ class CellMessageMemfdConsumer:
                 # No consumer instance is returned on acquisition failure.
                 # Attach ownership to the primary exception so its caller can
                 # retry closing these descriptors without a global registry.
-                setattr(
-                    primary_error,
-                    "_missipy_pending_memfd_blocks",
-                    tuple(failed_cleanup),
+                primary_error.__dict__["_missipy_pending_memfd_blocks"] = tuple(
+                    failed_cleanup
                 )
             raise
 
