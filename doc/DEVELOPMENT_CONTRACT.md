@@ -10739,3 +10739,52 @@ couche de gestion des itérateurs.
 
 **Statut :** test publié ; G4.2.81 reste ouverte jusqu'à validation locale.
 
+
+**Validation locale reçue le 2026-12-08 — G4.2.81 :**
+- pytest ciblés : **104 passed** ;
+- Ruff sur les huit fichiers concernés : **All checks passed** ;
+- Pyright sur les quatre modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+L'interruption pendant le parcours est propagée avec la même instance de
+`KeyboardInterrupt`, sans acquisition ni duplication ; le bloc déjà livré
+reste intact. **G4.2.81 est validée et clôturée.**
+
+
+### G4.2.82 — Rejeter les métadonnées de stockage incompatibles avant la lease
+
+La matérialisation d'un générateur peut contenir plusieurs blocs. Tous les
+DataHandle doivent être vérifiés avant tout engagement : si l'un d'eux déclare
+un stockage autre que `memfd`, l'ensemble doit être rejeté avant l'acquisition
+de la référence logique et avant la duplication du premier bloc, même si les
+blocs précédents sont valides.
+
+Le test transmet par générateur un bloc valide suivi d'un bloc dont le
+DataHandle déclare `shm`. Il vérifie :
+- le rejet par `RouteGenerationMemfdConsumerError` ;
+- l'absence d'appel à `RouteRuntimeManager.acquire_consumer()` ;
+- l'absence d'appel à `MemfdDataBlock.duplicate()` pour le bloc valide comme
+  pour le bloc invalide ;
+- la lisibilité des deux blocs producteurs ;
+- l'absence de consommateur actif dans la génération.
+
+Ne modifier le runtime que si la validation est partielle ou intervient après
+un engagement de ressource. Ne pas ajouter de validation parallèle au
+contrôle déjà porté par les DataHandle.
+
+**Fichiers concernés :**
+- `src/runtime/route_generation_memfd.py` ;
+- `tests/runtime/test_route_generation_memfd.py`.
+
+**Validation locale attendue :**
+- `python -m pytest -q tests/runtime/test_route_generation_memfd.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py` ;
+- `ruff check src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py` ;
+- `pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py`.
+
+**Test ciblé publié — G4.2.82 :**
+- un générateur fournit un bloc valide puis un bloc au stockage déclaré `shm` ;
+- le test exige le rejet global avant toute lease ou duplication, sans
+  altération des deux producteurs ;
+- aucune modification runtime n'est anticipée.
+
+**Statut :** test publié ; G4.2.82 reste ouverte jusqu'à validation locale.
+
