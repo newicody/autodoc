@@ -180,9 +180,8 @@ def _stable_transport_anchor(component_id: str) -> tuple[float, float]:
     if component_id.startswith(("resource:", "hardware:")):
         center = (0.0, -32.0)
     elif (
-        component_id.startswith(("scheduler:", "handler:"))
+        component_id.startswith(("scheduler:", "handler:", "component:linux-hardware-collector:"))
         or component_id in _SCHEDULER_TRANSPORT_ENDPOINTS
-        or component_id.startswith("component:linux-hardware-collector:")
     ):
         center = (-31.0, 11.0)
     else:
@@ -1380,7 +1379,7 @@ def run_vispy_viewer(
             }
         ):
             return "Composants du Scheduler"
-        if ref.startswith("resource:") or ref.startswith("hardware:"):
+        if ref.startswith(("resource:", "hardware:")):
             return "Ressources matérielles"
         return "Processus et applications"
 
