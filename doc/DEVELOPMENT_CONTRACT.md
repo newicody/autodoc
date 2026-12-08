@@ -7083,10 +7083,9 @@ test renvoient désormais de vrais `CompletedProcess[str]` plutôt que des
 Aucun nouveau gestionnaire ni protocole d'exécution n'est introduit :
 le contrat décrit simplement le callable déjà injecté.
 
-**Première validation locale :** le module de test passe (**5 passed en
-0,13 s**), mais Ruff relève huit diagnostics et Pyright quatre. La revue a
-identifié trois frontières asynchrones dynamiques (`EventBus.publish`, le
-publisher matériel et `EventBus.request`) à typer explicitement, un dernier
-fake `run_process` à aligner sur `CompletedProcess[str]`, ainsi que les
-imports et exceptions à préciser. Les corrections sont poussées dans la
-tranche suivante ; la validation finale de G4.2.4 reste en attente.
+**Validation locale finale confirmée par l'utilisateur :**
+`tests/context/test_git_exchange_server_processor.py` : **5 passed en
+0,13 s** ; Ruff sur la source et le test : **All checks passed** ; Pyright
+sur les deux fichiers : **0 erreur, 0 warning, 0 information**. Les trois
+frontières asynchrones et le runner injecté sont donc validés statiquement
+et par le test ciblé.
