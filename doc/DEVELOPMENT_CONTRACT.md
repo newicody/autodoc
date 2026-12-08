@@ -10970,3 +10970,42 @@ suffire. Ne pas ajouter de couche de gestion de ressources.
 - `pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py`.
 
 **Statut :** test publié ; G4.2.86 reste ouverte jusqu'à validation locale.
+
+### G4.2.87 — Préserver un lease préexistant lors d'un identifiant consommateur déjà actif
+
+Un appel à `RouteGenerationMemfdConsumer.acquire()` peut recevoir un
+`consumer_id` déjà enregistré sur la génération. Le refus du gestionnaire
+ne doit ni dupliquer les blocs ni libérer le lease détenu par le consommateur
+déjà actif. Ce cas distingue explicitement l'échec d'acquisition d'un échec
+survenant après acquisition, qui seul déclenche le rollback local.
+
+Le test acquiert d'abord directement un lease pour un identifiant, puis
+appelle l'adaptateur memfd avec le même identifiant. Il vérifie :
+- le rejet par `RouteGenerationLifecycleError` ;
+- l'absence d'appel à `MemfdDataBlock.duplicate()` ;
+- la lisibilité du producteur ;
+- le maintien exact de l'identifiant préexistant dans
+  `active_consumers` après le rejet ;
+- la libération explicite du lease de préparation à la fin du test.
+
+Ne modifier le runtime que si l'échec d'acquisition déclenche à tort une
+duplication ou un rollback du lease préexistant. Le lease n'appartient pas à
+l'appel qui a échoué ; aucun mécanisme de gestion supplémentaire ne doit être
+introduit.
+
+**Fichiers concernés :**
+- `tests/runtime/test_route_generation_memfd.py` ;
+- `src/runtime/route_generation_memfd.py` uniquement si le test révèle un défaut.
+
+**Validation locale attendue :**
+- `python -m pytest -q tests/runtime/test_route_generation_memfd.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py` ;
+- `ruff check src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py` ;
+- `pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py`.
+
+**Test ciblé publié — G4.2.87 :**
+- un lease existant est établi pour un `consumer_id`, puis l'adaptateur
+  tente d'acquérir le même identifiant ;
+- le test exige le rejet sans duplication et sans libération du lease
+  préexistant ; le producteur doit rester lisible.
+
+**Statut :** test publié ; G4.2.87 reste ouverte jusqu'à validation locale.
