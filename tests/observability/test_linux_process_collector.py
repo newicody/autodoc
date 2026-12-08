@@ -59,9 +59,9 @@ def test_procfs_record_keeps_numeric_counters_and_optional_memory_typed(tmp_path
         "100", "20", "0", "0", "0", "0", "3", "0", "9000",
     ]
     (process / "stat").write_text(
-        f"123 (worker process) {' '.join(fields)}\\n", encoding="ascii"
+        f"123 (worker process) {' '.join(fields)}\n", encoding="ascii"
     )
-    (process / "status").write_text("Name:\\tworker process\\n", encoding="ascii")
+    (process / "status").write_text("Name:\tworker process\n", encoding="ascii")
 
     parsed = LinuxProcessCollector(proc_root=tmp_path)._read_process(process)
 
