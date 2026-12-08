@@ -8893,3 +8893,32 @@ y compris la fermeture de sa référence propriétaire.
 - pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
 
 **Statut :** G4.2.39 reste ouvert jusqu'à réception des résultats de validation locale.
+
+
+**Validation locale reçue le 2026-12-08 :**
+- pytest ciblés : **59 passed** ;
+- Ruff : **All checks passed** ;
+- Pyright sur les deux modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+**Statut :** G4.2.39 est **validé et clôturé**.
+
+### G4.2.40 — Lecture complète malgré les lectures partielles
+
+os.pread() peut renvoyer moins d'octets que demandé sans signaler une
+fin de fichier. read_bytes() doit donc poursuivre à partir de l'offset
+effectivement lu jusqu'à atteindre la taille déclarée, puis vérifier
+l'empreinte du contenu complet.
+
+Un test injecte des lectures partielles successives et vérifie que
+plusieurs appels sont effectués et que le contenu reconstitué est
+strictement identique au contenu initial.
+
+**Fichier modifié :**
+- tests/runtime/test_memfd_data_block.py.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+**Statut :** G4.2.40 reste ouvert jusqu'à réception des résultats de validation locale.
