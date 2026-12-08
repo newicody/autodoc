@@ -162,7 +162,11 @@ class EventBus:
         deliveries = self._memfd_deliveries.get(event.id)
         if deliveries is None:
             return
-        self._close_blocks(deliveries.pop(consumer_id, ()))
+        blocks = deliveries.get(consumer_id)
+        if blocks is None:
+            return
+        self._close_blocks(blocks)
+        deliveries.pop(consumer_id)
         if not deliveries:
             self._memfd_deliveries.pop(event.id, None)
 
