@@ -10503,3 +10503,52 @@ garde-fou d'entrée déjà présent, sans ajouter de mécanisme parallèle.
 - aucune modification runtime n'est anticipée.
 
 **Statut :** test publié ; G4.2.76 reste ouverte jusqu'à validation locale.
+
+
+**Validation locale reçue le 2026-12-08 — G4.2.76 :**
+- pytest ciblés : **99 passed** ;
+- Ruff sur les huit fichiers concernés : **All checks passed** ;
+- Pyright sur les quatre modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+L'itérateur vide est rejeté avant toute acquisition de lease ou duplication,
+sans consommateur actif résiduel. **G4.2.76 est validée et clôturée.**
+
+
+### G4.2.77 — Accepter un générateur valide et préserver l'ordre des blocs
+
+Après vérification des erreurs de matérialisation et du rejet d'un itérable
+vide, le chemin nominal d'un itérable paresseux doit être confirmé. Un
+générateur non vide doit être entièrement consommé, puis ses blocs doivent
+être dupliqués dans le même ordre, sans dissocier les DataHandle de leurs
+payloads.
+
+Le test fournit deux blocs distincts par un générateur et vérifie :
+- une duplication par bloc, dans l'ordre de production ;
+- l'ordre des DataHandle exposés par le consommateur ;
+- l'identifiant et le payload correspondant à chaque duplication ;
+- l'indépendance des descripteurs du consommateur par rapport aux producteurs ;
+- l'acquisition puis la libération de la référence logique ;
+- le nettoyage des duplications et des producteurs.
+
+Ne modifier le runtime que si le générateur valide n'est pas accepté ou si
+l'ordre/la correspondance est altéré. Ne pas ajouter de couche de gestion
+des itérables ni de mécanisme parallèle.
+
+**Fichiers concernés :**
+- `src/runtime/route_generation_memfd.py` ;
+- `tests/runtime/test_route_generation_memfd.py`.
+
+**Validation locale attendue :**
+- `python -m pytest -q tests/runtime/test_route_generation_memfd.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py` ;
+- `ruff check src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py` ;
+- `pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py`.
+
+**Test ciblé publié — G4.2.77 :**
+- deux blocs aux identifiants et payloads distincts sont fournis par un
+générateur ;
+- le test vérifie l'ordre de duplication, des handles et des payloads,
+  ainsi que l'indépendance des descripteurs et la libération de la lease ;
+- aucune modification runtime n'est anticipée.
+
+**Statut :** test publié ; G4.2.77 reste ouverte jusqu'à validation locale.
+
