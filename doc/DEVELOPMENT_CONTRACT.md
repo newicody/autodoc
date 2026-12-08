@@ -8302,3 +8302,42 @@ descripteurs peuvent être fermés lors de nouvelles tentatives.
 - Pyright sur `src/kernel/event_bus.py` : **0 erreur, 0 avertissement, 0 information**.
 
 **Statut :** G4.2.22 est **validé et clôturé**.
+
+
+### G4.2.23 — Conservation du descripteur après échec du nettoyage de duplicate()
+
+`MemfdDataBlock.duplicate()` crée un descripteur avec `os.dup()`, puis
+le valide et le transfère à `from_fd()`. Si cette validation échouait,
+la fermeture de secours était tentée. Lorsque cette fermeture échouait
+également, elle remplaçait l'erreur primaire et le descripteur dupliqué
+n'était plus référencé par un objet accessible.
+
+Correction publiée dans `src/runtime/memfd_data_block.py` :
+- préserver l'exception primaire de validation ;
+- ajouter l'échec de fermeture en note ;
+- conserver le numéro du descripteur encore ouvert sous
+  `_missipy_pending_memfd_fd` sur l'exception, pour permettre à l'appelant
+  de retenter explicitement sa fermeture ;
+- ne pas introduire de registre de descripteurs.
+
+La régression injecte un échec de validation après duplication et un échec
+de fermeture de secours. Elle vérifie l'identité de l'erreur primaire,
+l'accessibilité du descripteur restant et sa fermeture possible après
+restauration de l'appel système.
+
+**Fichiers modifiés :**
+- `src/runtime/memfd_data_block.py` ;
+- `tests/runtime/test_memfd_data_block.py`.
+
+**Commits :**
+- `60d7c98b7a5fc95a79f97b72a6343a53acaf8fe2` — conservation du descripteur ;
+- `fb25bf0c2c24256efbbb9c08ff8d21fb3e75ffca` — test de régression ;
+- `5e795ea789b18351243c9640f5033f7a25a7ba82` — annotation du test.
+
+**Validation locale attendue :**
+- `python -m pytest -q tests/runtime/test_memfd_data_block.py tests/runtime/test_cell_message_memfd.py tests/kernel/test_event_and_dispatcher.py` ;
+- `ruff check src/runtime/memfd_data_block.py tests/runtime/test_memfd_data_block.py` ;
+- `pyright src/runtime/memfd_data_block.py`.
+
+**Statut :** correction publiée ; G4.2.23 reste ouvert jusqu'à réception
+des résultats de validation locale.
