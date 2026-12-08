@@ -44,7 +44,6 @@ class AsyncDenseQueryEmbedder(Protocol):
         query_ref: str,
         vector_name: str,
     ) -> DenseQueryEmbedding:
-        """Produce one normalized dense query embedding."""
         ...
 
 
