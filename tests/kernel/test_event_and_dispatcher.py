@@ -9,7 +9,11 @@ from contracts.event import Event, EventType, Request
 from kernel.dispatcher import Dispatcher
 from kernel.event_bus import EventBus
 from kernel.queue import PriorityQueue
-from runtime.memfd_data_block import MemfdDataBlock, MemfdDataBlockError, memfd_available
+from runtime.memfd_data_block import (
+    MemfdDataBlock,
+    MemfdDataBlockError,
+    memfd_available,
+)
 
 
 @pytest.mark.asyncio
@@ -609,7 +613,10 @@ async def test_event_bus_request_timeout_releases_unclaimed_memfd_delivery() -> 
         producer.close()
 
 @pytest.mark.asyncio
-@pytest.mark.skipif(not memfd_available(), reason="Linux sealable memfd support is unavailable")
+@pytest.mark.skipif(
+    not memfd_available(),
+    reason="Linux sealable memfd support is unavailable",
+)
 async def test_event_bus_memfd_rollback_preserves_primary_error_and_closes_all(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
