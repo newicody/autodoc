@@ -171,15 +171,29 @@ class EventBus:
             self._memfd_deliveries.pop(event.id, None)
 
     def close(self) -> None:
-        """Close every pending bus-owned memfd reference."""
-        pending = tuple(
-            block
-            for deliveries in self._memfd_deliveries.values()
-            for blocks in deliveries.values()
-            for block in blocks
-        )
-        self._memfd_deliveries.clear()
-        self._close_blocks(pending)
+        """Close pending descriptors and retain failed closes for a later retry."""
+        remaining: dict[str, dict[str, tuple[MemfdDataBlock, ...]]] = {}
+        errors: list[Exception] = []
+        for event_id, deliveries in self._memfd_deliveries.items():
+            failed_deliveries: dict[str, tuple[MemfdDataBlock, ...]] = {}
+            for consumer_id, blocks in deliveries.items():
+                failed_blocks: list[MemfdDataBlock] = []
+                for block in blocks:
+                    try:
+                        block.close()
+                    except Exception as exc:  # noqa: BLE001 - retain ownership and continue closing
+                        errors.append(exc)
+                        failed_blocks.append(block)
+                if failed_blocks:
+                    failed_deliveries[consumer_id] = tuple(failed_blocks)
+            if failed_deliveries:
+                remaining[event_id] = failed_deliveries
+        self._memfd_deliveries = remaining
+        if errors:
+            raise ExceptionGroup(
+                "one or more pending EventBus memfd descriptors could not be closed",
+                errors,
+            )
 
     @staticmethod
     def _close_blocks(blocks: tuple[MemfdDataBlock, ...]) -> None:
