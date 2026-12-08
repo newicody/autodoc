@@ -2973,16 +2973,16 @@ def run_vispy_viewer(
             else (bounds[1] if bounds is not None else datetime.now(UTC))
         )
         if timeline_state["playing"] and not timeline_state["live"] and bounds is not None:
-                cursor = timeline_state["cursor"] or bounds[0]
-                stop_at = timeline_state.get("playback_stop")
-                playback_limit = stop_at if stop_at is not None else bounds[1]
-                cursor = min(playback_limit, cursor + timedelta(seconds=1.0 / 30.0 * timeline_state["speed"]))
-                timeline_state["cursor"] = cursor
-                if cursor >= playback_limit:
-                    timeline_state["playing"] = False
-                    timeline_state["playback_stop"] = None
-                _rebuild_at_cursor()
-                redraw()
+            cursor = timeline_state["cursor"] or bounds[0]
+            stop_at = timeline_state.get("playback_stop")
+            playback_limit = stop_at if stop_at is not None else bounds[1]
+            cursor = min(playback_limit, cursor + timedelta(seconds=1.0 / 30.0 * timeline_state["speed"]))
+            timeline_state["cursor"] = cursor
+            if cursor >= playback_limit:
+                timeline_state["playing"] = False
+                timeline_state["playback_stop"] = None
+            _rebuild_at_cursor()
+            redraw()
         # Camera motion is event-driven: while the user is in the global view,
         # never overwrite manual orbit/pan/zoom with a stale remembered pose.
         now_mono = time.monotonic()
