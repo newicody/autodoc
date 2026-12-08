@@ -10031,3 +10031,18 @@ aucune modification runtime n'est nécessaire.
 
 **Statut :** G4.2.67 est définie ; elle reste à examiner, tester et valider
 localement.
+
+
+**Test ciblé publié — G4.2.67 :**
+- le test ferme un consommateur puis rappelle `close()` et vérifie que la
+  libération logique n'est exécutée qu'une fois ;
+- il vérifie que le descripteur dupliqué est fermé, que `blocks` et
+  `data_handles` refusent l'accès après libération et que `__enter__()`
+  refuse un consommateur déjà libéré ;
+- il vérifie enfin que la génération ne conserve aucun consommateur actif ;
+- le comportement runtime existant satisfait déjà ces invariants ; aucune
+  modification de production n'est nécessaire.
+
+**Commit du test :** 030dc13c.
+
+**Statut :** test publié ; G4.2.67 reste ouverte jusqu'à validation locale.
