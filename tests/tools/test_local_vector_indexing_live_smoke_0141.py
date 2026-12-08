@@ -118,6 +118,30 @@ def test_0141_cli_dry_run_returns_zero_when_surfaces_exist(tmp_path: Path, capsy
     assert "ready_for_local_vector_indexing_smoke: `true`" in out
 
 
+
+def test_0141_cli_shell_dry_run_prints_existing_commands(tmp_path: Path, capsys) -> None:
+    _create_all_surfaces(tmp_path)
+    plan = build_local_vector_indexing_smoke_plan(
+        tmp_path,
+        model_dir=tmp_path / "model",
+        qdrant_url="http://127.0.0.1:6333",
+        collection="autodoc_smoke_e5_384",
+        dimension=384,
+        sql_ref="sql:smoke/vector-indexing/0141",
+        text="local vector indexing smoke",
+        execute=False,
+        strict_vector_handoff=False,
+        vector_json=None,
+    )
+
+    rc = main((str(tmp_path), "--model-dir", str(tmp_path / "model"), "--format", "shell"))
+
+    assert rc == 0
+    assert capsys.readouterr().out.splitlines() == [
+        command.shell_preview() for command in plan.commands
+    ]
+
+
 def test_0141_vector_validation_requires_positive_norm() -> None:
     try:
         validate_vector((0.0,) * 384, expected_dimension=384)
