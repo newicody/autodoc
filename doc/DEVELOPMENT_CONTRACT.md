@@ -10316,3 +10316,53 @@ vie parallèle : la propriété doit découler de la duplication FD existante.
 - `pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py`.
 
 **Statut :** test publié ; G4.2.72 reste ouverte jusqu'à validation locale.
+
+
+
+**Validation locale reçue le 2026-12-08 — G4.2.72 :**
+- pytest ciblés : **95 passed** ;
+- Ruff sur les huit fichiers concernés : **All checks passed** ;
+- Pyright sur les quatre modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+La fermeture du producteur n'invalide pas le duplicata : le consommateur
+continue à lire le payload et conserve sa référence logique jusqu'à sa
+propre fermeture. **G4.2.72 est validée et clôturée.**
+
+
+### G4.2.73 — Préserver l'ordre des blocs et des DataHandles du consommateur
+
+Lorsque plusieurs blocs sont transmis à l'acquisition, le consommateur doit
+conserver leur correspondance et leur ordre. Les métadonnées exposées dans
+`data_handles` doivent suivre exactement l'ordre des blocs détenus dans
+`blocks`, sans permutation ni association croisée entre un handle et son
+contenu.
+
+Le test utilise trois blocs distincts, avec des identifiants et payloads
+différents. Il vérifie :
+- l'ordre des handles dans `data_handles`, identique à celui des blocs
+  producteurs transmis ;
+- l'ordre et l'identité des handles dans les duplications détenues ;
+- la lecture de chaque payload correspondant à son handle ;
+- l'indépendance des descripteurs du consommateur par rapport aux producteurs ;
+- le nettoyage du consommateur et des producteurs, même en cas d'échec
+  d'assertion.
+
+Ne modifier le runtime que si la correspondance ou l'ordre est altéré.
+Aucun mécanisme parallèle de transport ou de registre n'est requis.
+
+**Fichiers concernés :**
+- `src/runtime/route_generation_memfd.py` ;
+- `tests/runtime/test_route_generation_memfd.py`.
+
+**Test ciblé publié — G4.2.73 :**
+- trois blocs avec identifiants et contenus distincts sont acquis ensemble ;
+- le test vérifie l'ordre des `DataHandle`, la lecture des payloads associés
+  et la distinction des descripteurs ;
+- aucune modification runtime n'est anticipée.
+
+**Validation locale attendue :**
+- `python -m pytest -q tests/runtime/test_route_generation_memfd.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py` ;
+- `ruff check src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py` ;
+- `pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py`.
+
+**Statut :** test publié ; G4.2.73 reste ouverte jusqu'à validation locale.
