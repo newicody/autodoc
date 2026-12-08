@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from copy import deepcopy
 from typing import TypedDict, Unpack
 
@@ -206,8 +206,8 @@ class _CommandOverrides(TypedDict, total=False):
     conversation_ref: str
     return_route_ref: str
     context_generation: int
-    context_refs: tuple[str, ...]
-    evidence_refs: tuple[str, ...]
+    context_refs: Sequence[str]
+    evidence_refs: Sequence[str]
     require_advisory: bool
     require_fetched_attachments: bool
     copilot_refined_request: Mapping[str, object]
@@ -389,7 +389,7 @@ def test_command_is_read_only_and_rejects_string_reference_collections() -> None
         raise AssertionError("execute=True must fail")
 
     try:
-        _command(context_refs="context:not-a-sequence")  # type: ignore[reportArgumentType]
+        _command(context_refs="context:not-a-sequence")
     except ValueError as exc:
         assert "sequence of strings" in str(exc)
     else:
