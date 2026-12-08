@@ -10831,5 +10831,51 @@ lieu de l'identifiant contractuel du DataHandle. Ne pas introduire de registre.
   deux producteurs ;
 - aucune modification runtime n'est anticipée.
 
-**Statut :** test publié ; G4.2.83 reste ouverte jusqu'à validation locale.
+**Validation locale reçue le 2026-12-08 — G4.2.83 :**
+- pytest ciblés : **105 passed** ;
+- Ruff sur les huit fichiers concernés : **All checks passed** ;
+- Pyright sur les quatre modules runtime : **0 erreur, 0 avertissement, 0 information**.
 
+Deux blocs producteurs distincts portant le même `handle_id` sont rejetés
+avant acquisition et duplication ; les deux producteurs restent lisibles.
+Le test est déjà présent dans la suite validée à 105 tests.
+**G4.2.83 est validée et clôturée.**
+
+
+### G4.2.84 — Rejeter un objet qui n'expose pas un DataHandle
+
+La vérification du stockage `memfd` doit d'abord garantir que la métadonnée
+exposée est réellement une instance de `DataHandle`. Un bloc valide suivi
+d'un bloc dont l'attribut `handle` a été remplacé par un objet arbitraire doit
+être rejeté avant toute acquisition de lease ou duplication du premier bloc.
+
+Le test fournit les deux blocs via un générateur et vérifie :
+- le rejet par `RouteGenerationMemfdConsumerError` avec le motif de
+  métadonnées DataHandle attendu ;
+- l'absence d'appel à `RouteRuntimeManager.acquire_consumer()` ;
+- l'absence d'appel à `MemfdDataBlock.duplicate()` ;
+- la lisibilité des deux producteurs après restauration de la métadonnée
+  originale du second bloc ;
+- l'absence de consommateur actif dans la génération.
+
+Ne modifier le runtime que si le contrôle `isinstance(handle, DataHandle)`
+est absent ou intervient après un engagement de ressource. Ne pas ajouter de
+validation parallèle.
+
+**Fichiers concernés :**
+- `src/runtime/route_generation_memfd.py` ;
+- `tests/runtime/test_route_generation_memfd.py`.
+
+**Validation locale attendue :**
+- `python -m pytest -q tests/runtime/test_route_generation_memfd.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py` ;
+- `ruff check src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py` ;
+- `pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py`.
+
+**Test ciblé publié — G4.2.84 :**
+- un générateur fournit un bloc valide puis un bloc dont `handle` n'est pas
+  un `DataHandle` ;
+- le test exige le rejet global avant lease/duplication et vérifie que les
+  deux producteurs restent lisibles après restauration du handle ;
+- aucune modification runtime n'est anticipée.
+
+**Statut :** test publié ; G4.2.84 reste ouverte jusqu'à validation locale.
