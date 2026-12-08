@@ -169,9 +169,6 @@ class EventBus:
                     f"consumer descriptor cleanup also failed: {cleanup_error!r}"
                 )
             raise primary_error
-        
-        if not deliveries:
-            self._memfd_deliveries.pop(event.id, None)
         return consumer
 
     def cancel_data_delivery(self, event: Event, *, consumer_id: str) -> None:
