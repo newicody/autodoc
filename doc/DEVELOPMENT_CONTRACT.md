@@ -8711,3 +8711,27 @@ ouvert, accessible et lisible par son propriétaire initial.
 - Pyright sur les deux modules runtime : **0 erreur, 0 avertissement, 0 information**.
 
 **Statut :** G4.2.33 est **validé et clôturé**.
+
+### G4.2.34 — Normalisation de l'échec de duplication dans duplicate()
+
+MemfdDataBlock.duplicate() exposait directement l'OSError de os.dup(),
+alors que from_fd() normalise déjà cette défaillance en
+MemfdDataBlockError. Cette différence rendait le contrat d'erreur
+incohérent entre les deux API de duplication.
+
+La duplication initiale est maintenant protégée et convertit l'OSError
+en MemfdDataBlockError tout en conservant l'exception système comme cause.
+Le test injecte l'échec de os.dup(), vérifie la chaîne d'exception et
+confirme que le bloc source reste lisible.
+
+**Fichiers modifiés :**
+- src/runtime/memfd_data_block.py ;
+- tests/runtime/test_memfd_data_block.py.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+**Statut :** correction et test publiés ; G4.2.34 reste ouvert jusqu'à
+réception des résultats de validation locale.
