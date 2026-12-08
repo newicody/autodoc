@@ -12610,3 +12610,25 @@ code_rule_reason: le point Pyright était une frontière entre séquence
                   nécessite encore le diff de l'outil ; aucune règle nouvelle
                   ni exception locale n'est introduite.
 ```
+
+
+**Dernier ajustement Ruff C-3 — 2026-12-09**
+
+Le diff Ruff fourni par le mainteneur a établi que le dernier diagnostic
+`I001` du test runtime ne concernait pas l'ordre des imports : une ligne
+vide supplémentaire séparait le bloc d'import de `REQUEST_SHA`. Elle a été
+supprimée sans autre changement.
+
+Commit : `f29983e6d79a4ccc17a5e710db6456ca1ee626ce`.
+
+La validation finale Ruff, Pytest et Pyright doit maintenant être relancée
+après récupération de ce commit. **C-3 reste ouverte** jusqu'à confirmation
+des trois résultats sur ce même état.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: correction purement locale d'espacement d'import, prescrite
+                  par le diff Ruff exact ; aucun changement fonctionnel,
+                  aucune nouvelle règle et aucune exception.
+```
