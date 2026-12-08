@@ -132,9 +132,13 @@ class CellMessageMemfdConsumer:
             # Successful closes are no longer owned; only failed descriptors
             # remain available for a subsequent close() attempt.
             self._blocks = tuple(failed_blocks)
+            cleanup_errors = ExceptionGroup(
+                "received memfd descriptor cleanup failures",
+                errors,
+            )
             raise CellMessageMemfdConsumerError(
                 f"could not close every received memfd descriptor ({len(errors)} failure(s))"
-            ) from errors[0]
+            ) from cleanup_errors
         self._blocks = ()
         self._closed = True
 
