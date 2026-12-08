@@ -12,10 +12,10 @@ real handler instance exists and the durable launch commit succeeded.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from datetime import datetime, timezone
 import hashlib
 import re
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, timezone
 from typing import Generic, Protocol, TypeVar, runtime_checkable
 
 from .scheduler_handler_catalog import (
@@ -640,7 +640,7 @@ def _ticket_digest(
 def _length_prefixed_digest(fields: tuple[tuple[str, object], ...]) -> str:
     digest = hashlib.sha256()
     for name, value in fields:
-        raw = f"{name}={value}".encode("utf-8")
+        raw = f"{name}={value}".encode()
         digest.update(len(raw).to_bytes(8, "big"))
         digest.update(raw)
     return f"sha256:{digest.hexdigest()}"
@@ -657,7 +657,7 @@ def _parse_utc(name: str, value: object) -> datetime:
         parsed = datetime.fromisoformat(value[:-1] + "+00:00")
     except ValueError as exc:
         raise SchedulerTaskLaunchPreparationError(f"{name} est invalide") from exc
-    if parsed.tzinfo != timezone.utc:
+    if parsed.tzinfo != UTC:
         raise SchedulerTaskLaunchPreparationError(f"{name} doit être UTC")
     return parsed
 
