@@ -19,7 +19,6 @@ from typing import Protocol, runtime_checkable
 from context.scheduler_approved_specialist_revision_selection_0285 import (
     SchedulerApprovedSpecialistRevisionSelectionResult,
 )
-
 from contracts.event import Event, EventType
 
 SPECIALIST_CAPABILITY_GROWTH_OBSERVATION_FACT_SCHEMA = (
