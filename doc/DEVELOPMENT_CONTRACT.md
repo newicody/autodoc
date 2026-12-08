@@ -9063,3 +9063,27 @@ close() répété reste idempotent.
 - pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
 
 **Statut :** G4.2.45 reste ouvert jusqu'à réception des résultats de validation locale.
+
+**Validation locale reçue le 2026-12-08 :**
+- pytest ciblés : **65 passed** ;
+- Ruff : **All checks passed** ;
+- Pyright sur les deux modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+**Statut :** G4.2.45 est **validé et clôturé**.
+
+### G4.2.46 — Fermeture après exception du corps du contexte
+
+Une sortie exceptionnelle du bloc with doit également fermer la référence
+memfd lorsque le nettoyage réussit, tout en laissant remonter sans altération
+l'exception produite par le corps. Le test vérifie l'identité de l'exception,
+la fermeture effective du descripteur et l'idempotence d'un close() ultérieur.
+
+**Fichier modifié :**
+- tests/runtime/test_memfd_data_block.py.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+**Statut :** G4.2.46 reste ouvert jusqu'à réception des résultats de validation locale.
