@@ -3802,3 +3802,88 @@ lancement, création/armement, exécution et commit terminal. Pas de second
 ordonnanceur ni de gestionnaire autonome de ressources.
 
 Aucun code ni test n'a été modifié.
+
+
+
+### 2026-12-08 — A2 : exécution des handlers et commit terminal SQL
+
+Inspection de `SchedulerHandlerExecutionService`, de son contrat de commit,
+de `DbApiSchedulerHandlerExecutionTransaction` et des tests associés.
+
+#### Exécution contrôlée en mémoire
+
+- Le service consomme une lease déjà armée ; il ne choisit pas de handler,
+  n'admet aucune tâche et ne persiste pas l'issue.
+- Il calcule le temps restant à partir de la deadline UTC, lance une seule
+  invocation de `handler.execute()`, puis attend soit sa fin, soit le signal
+  coopératif d'annulation, soit l'expiration. Une fin observée à ou après la
+  deadline est convertie en timeout.
+- Le résultat doit correspondre au type déclaré par le descripteur et passer
+  par un projecteur explicite avant de construire le résultat Scheduler.
+  Une erreur d'exécution ou de projection est classée par la politique
+  injectée ; le retry éventuel vient de cette classification et du modèle
+  de tâche, pas d'une politique inventée par l'exécuteur.
+- Annulation et timeout produisent des transitions terminales distinctes.
+  La fermeture du handler est tentée dans tous les cas et son reçu est
+  conservé séparément : un échec de fermeture ne réécrit pas le succès métier.
+  Les notices de fin/fermeture sont best-effort et ne déterminent pas l'issue.
+- La cancellation asyncio du service est convertie en annulation métier après
+  tentative d'annulation/jointure de la tâche handler. Les erreurs du
+  classificateur sont ramenées à une classification non retryable explicite.
+
+#### Commit terminal et libération des ressources
+
+- `DbApiSchedulerHandlerExecutionTransaction.commit_outcome()` vérifie que
+  le ticket correspond au reçu SQL de lancement déjà engagé. Il regroupe dans
+  une transaction la persistance du résultat, de l'échec ou de l'interruption,
+  la clôture de la tentative, la transition CAS de la tâche, la transition
+  d'état, la libération des quantités réservées, le passage de la réservation
+  à `released`, la mise à jour de la commande possédée et l'insertion du reçu
+  terminal.
+- La tâche et les ressources sont protégées par état/version/valeurs attendues.
+  Une réservation absente ou non active, un inventaire incohérent, un conflit
+  CAS ou une commande qui n'est plus possédée annule la transaction.
+  L'autocommit est refusé. Un reçu rejoué à l'identique est retourné sans
+  réappliquer les mutations ; une collision de reçu est refusée.
+- Le reçu terminal inclut l'identité Scheduler/commande/tâche/tentative/
+  réservation, l'issue, l'état final/version et l'instant de libération.
+  Il ne constitue pas à lui seul un mécanisme de reprise de handler après crash.
+
+#### Couverture et limites
+
+- Le test d'exécution couvre succès, échec retryable, annulation pré-demandée,
+  deadline déjà expirée, résultat de mauvais type, échec de fermeture et
+  échec du sink informatif. Il ne démontre pas à lui seul les courses entre
+  annulation et fin simultanées, le timeout d'un handler qui ignore
+  l'annulation, ni la reprise après interruption du processus.
+- Le test SQL d'autorité observé couvre le commit nominal de succès, la
+  libération des ressources et le rejeu exact sur la même connexion SQLite.
+  Il ne couvre pas directement les variantes failure/retry-wait/cancelled/
+  timed-out, les conflits CAS concurrents multi-connexions, ni le crash entre
+  exécution mémoire et commit terminal.
+- Le binding PostgreSQL vérifie que l'autorité terminale est construite sur
+  la même connexion possédée que les autres autorités SQL et que sa fermeture
+  est idempotente. Ce test de binding ne démontre pas un scénario PostgreSQL
+  transactionnel de clôture réelle.
+- Le commit terminal est appelé par un port injecté ; aucun raccordement de
+  bout en bout entre admission, lancement, création/armement, exécution et
+  commit terminal dans `Scheduler.run()` / OpenRC n'a été établi par les
+  compositions examinées.
+
+Qualification : **mécanismes d'exécution et de commit terminal implémentés** ;
+**couverture transactionnelle terminale partielle** ; **raccordement au cycle
+Scheduler de production non démontré**. Les lacunes de tests et de composition
+ne suffisent pas à conclure à un défaut interne du service d'exécution ou de
+l'autorité SQL.
+
+#### Conséquence pour G
+
+Le plan G devra raccorder ces frontières sous l'autorité du Scheduler existant
+et définir la reprise idempotente autour de la frontière exécution mémoire /
+commit terminal : si le processus tombe après l'effet métier mais avant le
+commit, la politique dépendra du contrat d'idempotence du handler et ne pourra
+pas être déduite du seul reçu SQL. Ajouter des tests de clôture pour chaque
+issue, de rollback et de concurrence réelle avant d'affirmer la robustesse
+transactionnelle complète.
+
+Aucun code ni test n'a été modifié.
