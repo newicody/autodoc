@@ -9647,3 +9647,39 @@ Le test de reprise confirme que l'échec transitoire de
 `release_consumer()` ne provoque aucune nouvelle fermeture de descripteur,
 que la référence reste active jusqu'à la reprise, puis qu'elle est libérée
 une seule fois. **G4.2.60 est validée et clôturée.**
+
+ 
+### G4.2.61 — Récupération d'une référence logique après échec du rollback d'acquisition
+
+Le rollback de `RouteGenerationMemfdConsumer.acquire()` peut lui-même échouer
+lors de `release_consumer()`, après qu'une duplication de bloc a échoué.
+L'exception de duplication doit rester l'exception primaire, mais la
+référence logique ne doit pas devenir irrécupérable simplement parce que
+l'acquisition n'a pas pu retourner son consommateur.
+
+Lorsque la libération de rollback échoue, l'exception primaire reçoit un
+consommateur de reprise accessible par
+`RouteGenerationMemfdConsumer.recovery_from(error)`. Cet objet ne possède
+aucun descripteur : les duplications partielles ont déjà fait l'objet de
+leur tentative de fermeture et il ne doit jamais les retenter. Il conserve
+uniquement l'identité de la référence logique et permet de retenter sa
+libération avec `close()`. La reprise n'est créée que si la libération de
+rollback échoue ; l'exception de duplication originale reste propagée sans
+être enveloppée.
+
+Le test injecte une duplication partielle en échec, puis un échec transitoire
+de libération. Il vérifie l'accès à l'objet de reprise depuis l'exception
+primaire, la persistance temporaire de la référence active, puis sa
+libération lors d'une reprise explicite, sans nouvelle fermeture de
+descripteur.
+
+**Fichiers modifiés :**
+- src/runtime/route_generation_memfd.py ;
+- tests/runtime/test_route_generation_memfd.py.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_route_generation_memfd.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+**Statut :** G4.2.61 reste ouverte jusqu'à réception de la validation locale.
