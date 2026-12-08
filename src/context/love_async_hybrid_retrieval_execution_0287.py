@@ -45,6 +45,7 @@ class AsyncDenseQueryEmbedder(Protocol):
         vector_name: str,
     ) -> DenseQueryEmbedding:
         """Produce one normalized dense query embedding."""
+        ...
 
 
 @dataclass(frozen=True, slots=True)
