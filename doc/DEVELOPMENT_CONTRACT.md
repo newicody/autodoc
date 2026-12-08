@@ -9149,3 +9149,34 @@ de la méthode close().
 - pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
 
 **Statut :** test renforcé publié ; G4.2.48 reste ouvert jusqu'à réception des résultats de validation locale.
+
+**Validation locale reçue le 2026-12-08 :**
+- pytest ciblés : **67 passed** ;
+- Ruff : **All checks passed** ;
+- Pyright sur les deux modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+**Statut :** G4.2.48 est **validé et clôturé**.
+
+### G4.2.49 — Préservation d'une exception de contrôle pendant le nettoyage
+
+Le gestionnaire de contexte doit préserver une exception du corps qui dérive
+directement de BaseException, et non uniquement de Exception, lorsque le
+nettoyage échoue. Cette distinction couvre les signaux de contrôle tels que
+SystemExit et KeyboardInterrupt : l'échec de fermeture ne doit pas les
+remplacer. La note de nettoyage doit être ajoutée et le descripteur doit
+rester récupérable.
+
+Un test utilise une sous-classe dédiée de BaseException, injecte un échec
+de fermeture, vérifie l'identité de l'exception primaire, la note, la
+conservation du descripteur, puis ferme explicitement la référence après
+restauration de close().
+
+**Fichier modifié :**
+- tests/runtime/test_memfd_data_block.py.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+**Statut :** test publié ; G4.2.49 reste ouvert jusqu'à réception des résultats de validation locale.
