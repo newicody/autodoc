@@ -4095,3 +4095,242 @@ associés.
   d'intégration, et ne sont pas requalifiés en pannes.
 
 Aucun code ni test n'a été modifié.
+
+
+
+## 2026-12-08 — Clôture de l'audit A2 et proposition de plan G
+
+Cette section consolide les constats A2 et fixe l'ordre de reprise. Elle ne
+vaut pas autorisation de modifier le code : le plan G est soumis à validation
+du mainteneur avant toute correction.
+
+### Rectification de portée — cycle de commande
+
+La tranche « revendication durable des commandes et reprise du propriétaire »
+décrivait l'interface de l'adaptateur de commande prise isolément. Sa formule
+selon laquelle aucune transition claimed→running ou clôture de commande
+n'existait était trop large lorsqu'on la rapporte à l'ensemble des autorités
+SQL.
+
+La passe transversale a établi que :
+- l'autorité SQL de lancement vérifie le propriétaire et l'état de commande
+  `claimed` ou `running`, puis fait passer/maintient la commande à
+  `running` dans la transaction du lancement ;
+- l'autorité SQL terminale met à jour la commande possédée lors du commit
+  terminal de la tâche ;
+- cela ne démontre toujours pas le cycle complet d'une commande multi-tâches,
+  la règle de clôture globale, ni la récupération d'un claim abandonné avant
+  lancement durable.
+
+Il faut donc lire la limite précédente comme une absence de transitions dans
+le store de revendication isolé, et non comme une absence de transitions dans
+toutes les autorités SQL. La qualification consolidée est : **chemin nominal
+claim → lancement → issue terminale partiellement raccordé par autorités
+transactionnelles distinctes ; agrégation multi-tâches et récupération après
+crash non démontrées**.
+
+### Bilan A2
+
+A2 a inspecté les contrats cellulaires, les flux EventBus et journaux, les
+frontières memfd, les intégrations E5/OpenVINO/Qdrant, les compositions
+Scheduler/OpenRC, les handlers, l'admission, les réservations, les claims,
+les tentatives, les retries et les commits terminales.
+
+Les constats sont désormais classés en quatre catégories qui ne doivent pas
+être confondues :
+
+1. **Défauts confirmés par inspection du chemin raccordé ou par échec
+   reproductible dans les éléments disponibles** :
+   - le replay du journal transport est interrompu par une ligne invalide ou
+     empoisonnée ; une erreur de lecture peut bloquer le traitement des lignes
+     suivantes ;
+   - la géométrie transport Cell Lens matérialise des endpoints inconnus
+     comme points/ancres synthétiques ;
+   - la géométrie satellite processus appelle `_unit_hash`, symbole absent
+     de ce module ;
+   - l'arrêt d'`EventRecorder` ne désabonne pas sa file EventBus, laissant
+     une file orpheline alimentée et réutilisée au redémarrage ;
+   - le service OpenRC conserve une tâche d'attente `stop_event.wait()`
+     lorsque la tâche Scheduler termine la première ;
+   - le writer de snapshots peut rapporter zéro écriture et abandonner le
+     lot entier après une exception globale, même si une partie du lot a déjà
+     été écrite. La granularité de l'écriture partielle n'est pas rapportée.
+
+2. **Raccordements manquants ou incomplets, sans défaut interne démontré** :
+   - cycle de vie des producteurs KernelTelemetry et LinuxHardwareCollector
+     dans le Scheduler (start/stop périodiques) ;
+   - intégration générale des handlers catalogués et des services
+     d'instance/exécution au cycle Scheduler OpenRC ;
+   - pipeline borné de continuation au Scheduler de production ;
+   - raccordement général des blocs memfd entre publication Scheduler et
+     acquisition par les composants ; le chemin spécialisé de génération
+     de route reste distinct ;
+   - démarrage du vrai backend E5/OpenVINO dans la composition standard,
+     SQL/E5/Qdrant dans un flux de dispatch général, et branchement du sink
+     de superviseur passif ;
+   - intégration de certains outils/intakes GitHub au dispatch canonique.
+     Le watcher GitHub 0289 et Cell Lens restent des tâches sœurs optionnelles,
+     pas des gestionnaires d'orchestration concurrents.
+
+3. **Contrats, fixtures ou attentes de tests désalignés** :
+   - exigences `eventbus_observation_only` incompatibles avec la doctrine
+     mainteneur du 2026-12-07 : le même EventBus porte messages ciblés/diffusés,
+     réponses corrélées et observation ; Scheduler reste l'autorité admission,
+     sélection et exécution ;
+   - fixtures Copilot anciennes à quatre champs face au schéma courant à
+     dix champs ;
+   - fixtures de normalisation processus sans `host_ref` face au contrat
+     actuel d'identité hôte ;
+   - assertions Cell Lens `zone_id` et relations d'architecture/processus
+     qui mélangent dépendances déclaratives, composition et tunnels actifs ;
+   - assertion `operational_interval` empêchant la construction du Scheduler
+     avant le scénario visé ;
+   - import de `SCHEDULER_RUNTIME_COMPONENT_SPECS` échouant dans
+     l'environnement des tests : collision/ordre de résolution reste une
+     hypothèse, non une cause établie.
+
+4. **Limites de preuve et décisions d'architecture à prendre** :
+   - concurrence réelle multi-connexions PostgreSQL et récupération des
+     claims/réservations orphelins ;
+   - reprise après crash entre commit de lancement, création/armement,
+     exécution en mémoire et commit terminal ;
+   - persistance/reconstruction de `retry_not_before` ;
+   - clôture d'une commande GitHub parent pouvant produire plusieurs tâches ;
+   - expiration effective des DataHandle TTL et nettoyage des remises memfd
+     diffusées sans acquisition ;
+   - rotation/troncature des journaux, déduplication, fsync, batch et
+     reconstruction croisée snapshots/transport ;
+   - courses annulation/fin, handler ignorant l'annulation, et rollback des
+     issues terminales non nominales ;
+   - mutabilité des métadonnées/payloads Event, validation stricte de
+     `Request.timeout`, timestamps et contrats historiques
+     `CellObservationEvent`/`CellTransportEvent`.
+
+Les cinq premiers défauts listés sont des cibles de correction candidates ;
+les autres points ne doivent pas être promus au rang de panne sans
+reproduction ou arbitrage contractuel. Les défauts Cell Lens de géométrie
+restent distincts des désalignements des tests de relations.
+
+### Plan G proposé — ordre d'exécution
+
+#### G0 — Préconditions et protection de la doctrine
+
+- Geler le périmètre et conserver une seule branche de travail
+  `docs/unification-027x`.
+- Traduire la doctrine du 2026-12-07 en critères de revue : Scheduler seul
+  ordonnanceur ; EventBus transport cellulaire et observation ; Cell Lens et
+  superviseur passifs ; PostgreSQL autorité durable ; Qdrant projection ;
+  pas de manager, registre, bus ou protocole parallèle.
+- Pour chaque intervention, préciser si elle corrige un défaut, câble une
+  capacité existante ou réaligne un contrat/test.
+- Maintenir les chemins optionnels indépendants : l'indisponibilité de
+  Cell Lens, GitHub Exchange ou d'un backend ne doit pas empêcher le
+  démarrage du Scheduler si le contrat le prévoit.
+
+#### G1 — Corrections localisées des défauts confirmés
+
+1. **EventRecorder** : désabonnement effectif à l'arrêt, comportement
+   stop/start idempotent et test garantissant qu'aucun message n'est ajouté
+   après stop.
+2. **Replay transport** : isoler les enregistrements invalides, conserver
+   diagnostic et progression du curseur sans masquer les erreurs ; décider
+   explicitement du traitement d'une ligne partielle et de la reprise après
+   poison record.
+3. **Géométrie Cell Lens** : ne créer aucun point pour un endpoint non observé ;
+   ignorer ou représenter comme référence non résolue sans tunnel actif.
+4. **Satellites processus** : utiliser la primitive d'identité stable déjà
+   existante dans `cell_lens_layout.py`, avec tests de stabilité.
+5. **Arrêt OpenRC** : annuler/join toutes les tâches auxiliaires dans un
+   finally robuste ; une erreur d'arrêt d'un service optionnel ne doit pas
+   empêcher le nettoyage des autres tâches.
+6. **Writer snapshots** : rendre le résultat d'écriture fidèle aux lignes
+   effectivement persistées et expliciter la politique de reprise d'un lot
+   partiellement écrit.
+
+Valider chaque défaut par un test de régression ciblé avant d'enchaîner ; ne
+pas regrouper les six corrections dans une modification opaque.
+
+#### G2 — Réalignement des contrats et tests
+
+- Remplacer les hypothèses `eventbus_observation_only` par le contrat
+  cellulaire décidé, dans les déclarations, validateurs et tests concernés.
+- Réconcilier fixtures Copilot avec le schéma versionné courant sans affaiblir
+  le validateur.
+- Corriger les fixtures processus pour fournir l'identité hôte canonique ;
+  n'inférer jamais l'hôte depuis PID, nom de processus ou machine locale.
+- Séparer dans Cell Lens : composition déclarative, état déclaré/instancié/
+  actif, relations de dépendance et tunnels de transport réellement observés.
+- Corriger les fixtures/conditions `operational_interval` et diagnostiquer
+  l'import VisPy dans un processus propre avant tout changement d'export.
+- Ne pas réintroduire `zone_id` comme contrat CellState uniquement pour
+  satisfaire un test de présentation.
+
+#### G3 — Raccordement du cycle de vie sous Scheduler
+
+- Partir de la composition OpenRC 0289 et intégrer les primitives existantes
+  au cycle Scheduler : claim, admission, lancement, binding catalogue,
+  création/armement, exécution et commit terminal.
+- Faire du Scheduler le seul propriétaire des décisions et des transitions ;
+  garder EventBus comme transport, jamais comme ordonnanceur.
+- Définir explicitement les composants qui nécessitent start/stop, notamment
+  KernelTelemetry et LinuxHardwareCollector, sans imposer ces méthodes à
+  toute implémentation de TelemetryRecorder.
+- Câbler les services SQL/E5/OpenVINO/Qdrant et les handlers existants par
+  injection/composition ; remplacer le backend factice uniquement dans la
+  composition qui doit réellement fournir l'inférence.
+- Préserver GitHub watcher et Cell Lens comme services optionnels/tâches
+  sœurs, avec arrêt complet et isolation des erreurs.
+- Câbler le sink de superviseur seulement comme consommateur passif des
+  événements/cellules.
+
+#### G4 — Durabilité, idempotence et récupération
+
+- Établir la politique d'idempotence de chaque handler et la frontière entre
+  effet métier et commit terminal ; ne jamais promettre une exécution
+  exactement une fois si un crash peut survenir entre les deux.
+- Définir la reprise des tâches/tentatives RUNNING, des claims de commande
+  et des réservations actives/échues, avec CAS, ownership et reçus durables.
+- Définir la source de vérité de `retry_not_before` : recalcul déterministe
+  depuis échec + politique versionnée, ou persistance explicite.
+- Définir la clôture d'une commande parent en tenant compte de toutes ses
+  tâches et de leurs résultats, sans fermer la commande au premier succès
+  si d'autres tâches sont attendues.
+- Définir TTL et nettoyage des DataHandle/memfd, notamment diffusion avec
+  destinataire qui n'acquiert pas, sans imposer memfd aux petits vecteurs.
+- Ajouter les garanties de journalisation choisies : rotation, poison record,
+  déduplication, batch, flush/fsync et limites de reconstruction.
+
+#### G5 — Validation intégrée et critères de sortie
+
+- Tests unitaires ciblés de chaque défaut corrigé et de chaque contrat réaligné.
+- Tests transactionnels SQLite pour rollback/replay, puis PostgreSQL réel
+  multi-connexions pour claim, lancement, commit terminal et concurrence CAS.
+- Tests de crash/reprise aux frontières claim, lancement, instance, exécution,
+  commit terminal et arrêt OpenRC.
+- Test d'intégration du service OpenRC prouvant le cycle complet d'une tâche
+  et l'isolation des services optionnels.
+- Test EventBus prouvant ciblage, diffusion, réponse corrélée et observation
+  sans admission ni ordonnanceur dans le bus.
+- Test Cell Lens prouvant que seuls endpoints/relations effectivement connus
+  deviennent tunnels et que les trois groupes d'affichage restent des
+  projections du graphe unifié.
+- Relancer les suites ciblées puis la suite complète ; publier le bilan exact,
+  sans assimiler absence de test à preuve de panne.
+
+### Critères d'acceptation de G
+
+G est terminé lorsque :
+- les défauts confirmés ont chacun un test de régression et une correction
+  isolée ;
+- les contrats et fixtures reflètent la doctrine mainteneur sans compromis
+  de façade ;
+- le Scheduler OpenRC orchestre le cycle complet avec reprise idempotente
+  explicitement définie ;
+- les états commande/tâche/tentative/réservation restent cohérents après
+  succès, échec, retry, annulation, timeout et crash simulé ;
+- les composants optionnels ne bloquent ni ne remplacent l'autorité Scheduler ;
+- les tests PostgreSQL concurrents et l'intégration complète valident les
+  garanties annoncées.
+
+**Statut : A2 clôturé sur le plan d'audit documentaire ; G proposé, en attente
+de validation du mainteneur. Aucun code ni test n'a été modifié.**
