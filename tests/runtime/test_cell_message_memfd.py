@@ -362,3 +362,47 @@ def test_cell_message_consumer_context_preserves_body_error_on_close_failure(
         monkeypatch.setattr(MemfdDataBlock, "close", original_close)
         consumer.close()
         producer.close()
+
+
+def test_cell_message_consumer_close_reports_every_failed_descriptor(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    producers = (
+        _block("block:consumer-close-errors-1"),
+        _block("block:consumer-close-errors-2"),
+    )
+    consumer = CellMessageMemfdConsumer.acquire(
+        event=_event(*producers),
+        consumer_id="component:consumer",
+        blocks=producers,
+    )
+    received = consumer.blocks
+    original_close = MemfdDataBlock.close
+    failures = (
+        MemfdDataBlockError("first consumer close failure"),
+        MemfdDataBlockError("second consumer close failure"),
+    )
+    attempts: list[MemfdDataBlock] = []
+
+    def fail_both(block: MemfdDataBlock) -> None:
+        attempts.append(block)
+        raise failures[received.index(block)]
+
+    monkeypatch.setattr(MemfdDataBlock, "close", fail_both)
+    try:
+        with pytest.raises(
+            CellMessageMemfdConsumerError,
+            match="2 failure",
+        ) as raised:
+            consumer.close()
+
+        assert attempts == list(received)
+        assert consumer.closed is False
+        assert consumer.blocks == received
+        assert isinstance(raised.value.__cause__, ExceptionGroup)
+        assert raised.value.__cause__.exceptions == failures
+    finally:
+        monkeypatch.setattr(MemfdDataBlock, "close", original_close)
+        consumer.close()
+        for block in producers:
+            original_close(block)
