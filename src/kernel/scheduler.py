@@ -12,6 +12,7 @@ from contracts.event import Event, EventType
 from contracts.policy import Decision
 from contracts.scheduler import SchedulerContract
 from contracts.telemetry import TelemetryRecorder
+from observability.linux_hardware_collector import LinuxHardwareCollector
 from observability.telemetry import KernelTelemetry
 from policy.engine import PolicyEngine
 
@@ -55,14 +56,19 @@ class Scheduler(SchedulerContract):
         context_interval: float = 1.0,
         policy_engine: PolicyEngine | None = None,
         telemetry: TelemetryRecorder | None = None,
-        hardware_collector: object | None = None,
+        hardware_collector: LinuxHardwareCollector | None = None,
+        cellular_interval: float = 30.0,
     ) -> None:
         self.queue = queue
         self.dispatcher = dispatcher
         self.event_bus = event_bus
         self.registry = registry
         self.context_interval = context_interval
+        if cellular_interval <= 0:
+            raise ValueError("cellular_interval must be positive")
         self.hardware_collector = hardware_collector
+        self.cellular_interval = cellular_interval
+        self._cellular_telemetry = self.telemetry if isinstance(self.telemetry, KernelTelemetry) else None
         self.policy_engine = policy_engine or PolicyEngine()
         self.telemetry: TelemetryRecorder = telemetry if telemetry is not None else KernelTelemetry()
         if EventType.CONTEXT_REQUEST not in self.dispatcher.handlers:
@@ -101,6 +107,7 @@ class Scheduler(SchedulerContract):
         await self._publish_cell_state("running")
         await self._publish_runtime_inventory()
         try:
+            await self._start_cellular_producers()
             self._clock_task = asyncio.create_task(
                 self._clock(),
                 name="missipy-context-clock",
@@ -335,6 +342,28 @@ class Scheduler(SchedulerContract):
             self._clock_task.cancel()
             with suppress(asyncio.CancelledError):
                 await self._clock_task
+        for producer in (self.hardware_collector, self._cellular_telemetry):
+            if producer is None:
+                continue
+            try:
+                await producer.stop()
+            except Exception as exc:
+                self._observation_errors.append(
+                    f"cellular producer stop {type(producer).__name__}: {type(exc).__name__}: {exc}"
+                )
+
+    async def _start_cellular_producers(self) -> None:
+        """Start periodic cell publishers under Scheduler lifecycle authority."""
+        if self._cellular_telemetry is not None:
+            await self._cellular_telemetry.start(
+                self.event_bus,
+                interval_seconds=self.cellular_interval,
+            )
+        if self.hardware_collector is not None:
+            await self.hardware_collector.start(
+                self.event_bus,
+                interval_seconds=self.cellular_interval,
+            )
 
     async def _deny_event(self, event: Event, decision: Decision) -> None:
         self.telemetry.record_policy_denied(event, decision, self.queue.qsize())
