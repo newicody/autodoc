@@ -257,7 +257,7 @@ def build_love_openvino_e5_async_query_embedder(
     *,
     pipeline: AsyncEmbeddingPipeline,
     settings: LoveOpenVinoE5AsyncQueryAdapterSettings,
-    event_bus: object | None = None,
+    event_bus: EventBus | None = None,
 ) -> LoveOpenVinoE5AsyncQueryEmbedder:
     """Build the narrow adapter around an already-composed E5 pipeline."""
 
