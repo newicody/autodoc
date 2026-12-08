@@ -43,6 +43,100 @@ def test_memfd_block_is_sealed_and_round_trips() -> None:
             os.write(block.fd, b"mutation")
 
 
+def test_memfd_create_wraps_write_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    original_write = os.write
+    original_close = os.close
+    created_fds: list[int] = []
+
+    def record_memfd_create(name: str, flags: int) -> int:
+        fd = os.memfd_create(name, flags)
+        created_fds.append(fd)
+        return fd
+
+    def fail_write(fd: int, data: bytes | memoryview) -> int:
+        assert fd in created_fds
+        raise OSError("injected memfd write failure")
+
+    monkeypatch.setattr(os, "memfd_create", record_memfd_create)
+    monkeypatch.setattr(os, "write", fail_write)
+    try:
+        with pytest.raises(
+            MemfdDataBlockError,
+            match="could not write memfd data block",
+        ) as raised:
+            MemfdDataBlock.create(
+                b"write failure payload",
+                handle_id="block:write-failure",
+                content_schema="missipy.test.payload.v1",
+                producer="component:test",
+                zone="workers",
+            )
+
+        assert isinstance(raised.value.__cause__, OSError)
+        assert "injected memfd write failure" in str(raised.value.__cause__)
+        assert len(created_fds) == 1
+        with pytest.raises(OSError):
+            os.fstat(created_fds[0])
+    finally:
+        monkeypatch.setattr(os.write, "__call__", original_write) if False else None
+        monkeypatch.setattr(os, "write", original_write)
+        for fd in created_fds:
+            try:
+                original_close(fd)
+            except OSError:
+                pass
+
+
+def test_memfd_create_wraps_sealing_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import fcntl
+
+    original_fcntl = fcntl.fcntl
+    original_close = os.close
+    created_fds: list[int] = []
+
+    def record_memfd_create(name: str, flags: int) -> int:
+        fd = os.memfd_create(name, flags)
+        created_fds.append(fd)
+        return fd
+
+    def fail_sealing(fd: int, command: int, argument: int = 0) -> int:
+        if command == fcntl.F_ADD_SEALS:
+            raise OSError("injected memfd sealing failure")
+        return original_fcntl(fd, command, argument)
+
+    monkeypatch.setattr(os, "memfd_create", record_memfd_create)
+    monkeypatch.setattr(fcntl, "fcntl", fail_sealing)
+    try:
+        with pytest.raises(
+            MemfdDataBlockError,
+            match="could not seal memfd data block",
+        ) as raised:
+            MemfdDataBlock.create(
+                b"sealing failure payload",
+                handle_id="block:sealing-failure",
+                content_schema="missipy.test.payload.v1",
+                producer="component:test",
+                zone="workers",
+            )
+
+        assert isinstance(raised.value.__cause__, OSError)
+        assert "injected memfd sealing failure" in str(raised.value.__cause__)
+        assert len(created_fds) == 1
+        with pytest.raises(OSError):
+            os.fstat(created_fds[0])
+    finally:
+        monkeypatch.setattr(fcntl, "fcntl", original_fcntl)
+        for fd in created_fds:
+            try:
+                original_close(fd)
+            except OSError:
+                pass
+
+
 def test_memfd_block_can_be_shared_with_multiple_in_process_consumers() -> None:
     producer = _block()
     consumer_a = producer.duplicate()
