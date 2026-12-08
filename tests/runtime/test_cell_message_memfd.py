@@ -326,3 +326,40 @@ def test_cell_message_consumer_close_retains_only_failed_descriptors(
         consumer.close()
         for block in producers:
             original_close(block)
+
+
+def test_cell_message_consumer_context_preserves_body_error_on_close_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    producer = _block("block:consumer-context-cleanup")
+    consumer = CellMessageMemfdConsumer.acquire(
+        event=_event(producer),
+        consumer_id="component:consumer",
+        blocks=(producer,),
+    )
+    received = consumer.blocks[0]
+    original_close = MemfdDataBlock.close
+    primary_error = RuntimeError("consumer body failed")
+
+    def fail_close(block: MemfdDataBlock) -> None:
+        if block is received:
+            raise MemfdDataBlockError("injected context close failure")
+        original_close(block)
+
+    monkeypatch.setattr(MemfdDataBlock, "close", fail_close)
+    try:
+        with pytest.raises(RuntimeError, match="consumer body failed") as raised:
+            with consumer:
+                raise primary_error
+
+        assert raised.value is primary_error
+        assert any(
+            "consumer context cleanup also failed" in note
+            for note in primary_error.__notes__
+        )
+        assert consumer.blocks == (received,)
+        assert received.fd >= 0
+    finally:
+        monkeypatch.setattr(MemfdDataBlock, "close", original_close)
+        consumer.close()
+        producer.close()
