@@ -172,6 +172,9 @@ class EventBus:
                 primary_error.add_note(
                     f"consumer descriptor cleanup also failed: {cleanup_error!r}"
                 )
+                # The consumer is not returned on this path. Preserve its
+                # ownership on the primary error so the caller can retry close.
+                primary_error.__dict__["_missipy_pending_memfd_consumer"] = consumer
             raise
         deliveries.pop(consumer_id, None)
         if not deliveries:
