@@ -5113,3 +5113,21 @@ Le relevé Ruff compte **1 199 diagnostics I001** répartis sur 1 146 fichiers e
 - RUF100 : différer le nettoyage jusqu'à stabilisation de la configuration de règles ; les occurrences observées sont principalement dues à des codes non activés dans le relevé.
 - Aucun autofix, déplacement d'import, suppression de `noqa` ou changement de configuration n'a été effectué.
 
+### G2 — F821 : noms non définis
+
+Le rapport Ruff compte **2 diagnostics F821**. Les deux sites ont été revérifiés dans les fichiers actuels de `docs/unification-027x` ; le défaut est confirmé par le code visible, indépendamment de la réserve générale sur les numéros de ligne du rapport.
+
+1. **`tools/run_local_vector_indexing_live_smoke.py` — `active_plan` dans `main()`.**
+   - `active_plan` est construit localement dans `run_local_vector_indexing_smoke()`, donc ce nom n'existe pas dans la portée de `main()`.
+   - Dans le chemin de rendu `--format shell`, la boucle lit `active_plan.commands`, alors que `main()` a construit le plan local `plan`.
+   - **Classement : défaut d'exécution confirmé sur le chemin shell** ; le chemin markdown utilise déjà `plan`. Correction candidate : utiliser `plan.commands` dans `main()`, puis ajouter un test ciblé du rendu shell sans exécution des commandes.
+2. **`tools/visualize_cell_population_vispy.py` — `_unit_hash` dans le placement des satellites de processus.**
+   - Le placement calcule `angle, radial = _unit_hash(...)`, mais le symbole n'est ni défini dans le module ni importé ; la recherche dans le fichier ne trouve aucune autre définition ou occurrence de ce helper.
+   - Le chemin est utilisé pour positionner les satellites associés aux processus ; dès qu'un point atteint ce chemin, l'appel provoque un `NameError`.
+   - **Classement : défaut d'exécution confirmé pour le placement concerné.** Correction candidate : réutiliser un helper déterministe existant si son contrat correspond, ou définir un calcul stable local ; ajouter un test de placement ciblé sans dépendre d'un rendu graphique complet.
+
+**Décision**
+- Ces deux cas sont des défauts de code et non des faux positifs de stubs ou de configuration.
+- Les corrections sont différées jusqu'à la fin de la phase de classification ; elles devront être accompagnées de tests de régression ciblés.
+- Aucun code source ni test n'a été modifié pendant cet audit.
+
