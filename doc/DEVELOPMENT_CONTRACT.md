@@ -11801,10 +11801,15 @@ trois modules. La conversion `value[:-1] + "+00:00"` utilisée avant
 correspondante était explicitement signalée comme risquée et n'a pas été
 appliquée sans preuve d'équivalence.
 
-**Validation Ruff finale en attente.** Les tests et Pyright sont déjà verts ;
-il reste à relancer Ruff sur les trois modules après la suppression des lignes
-vides superflues. Le lot ne sera clôturé qu'après confirmation de Ruff sans
-erreur ; `FURB162` reste à examiner séparément si Ruff le maintient.
+**Validation Ruff finale en attente.** Après la suppression des lignes
+vides superflues, le contrôle local a révélé une régression syntaxique dans
+l'affectation de `_SHA256_RE` de `scheduler_task_model.py`. Elle a été
+réparée immédiatement (commit `1826aca8`). Le contrôle Ruff reste à relancer
+sur les trois modules pour confirmer cette réparation. Le seul diagnostic
+attendu à examiner séparément est `FURB162`, dont le correctif proposé est
+signalé comme risqué ; aucune modification de parsing ne sera faite sans
+preuve d'équivalence. Le lot ne sera clôturé qu'après validation locale des
+tests, de Pyright et de Ruff.
 
 Les tests de contrat déjà présents et directement concernés sont :
 
