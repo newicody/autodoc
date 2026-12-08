@@ -436,8 +436,8 @@ def run_vispy_viewer(
     transport_journal: Path | None = None,
 ) -> int:
     try:
-        from vispy import app, scene
         import numpy as np
+        from vispy import app, scene
     except ImportError as exc:
         raise SystemExit(
             "VisPy is required for the desktop viewer. Install it in the active environment before running this tool."
