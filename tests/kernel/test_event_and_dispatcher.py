@@ -1118,13 +1118,15 @@ async def test_event_bus_request_preserves_termination_when_memfd_cleanup_fails(
         assert len(duplicates) == 1
         assert duplicates[0].fd >= 0
         assert producer.read_bytes() == b"request termination payload"
-        assert any(
-            "request cleanup failure" in note
-            for note in getattr(
-                task.exception() if task.done() and not task.cancelled() else None,
-                "__notes__",
+        if termination == "timeout":
+            timeout_error = task.exception()
+            assert isinstance(timeout_error, TimeoutError)
+            assert any(
+                "request cleanup failure" in note
+                for note in timeout_error.__notes__
             )
-        ) if termination == "timeout" else task.cancelled()
+        else:
+            assert task.cancelled()
     finally:
         monkeypatch.setattr(MemfdDataBlock, "close", original_close)
         bus.close()
