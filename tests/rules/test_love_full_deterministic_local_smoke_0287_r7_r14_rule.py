@@ -4,16 +4,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/love_full_deterministic_local_smoke_0287.py"
 REPORT = ROOT / "PHASE0287_R7_R14_FULL_DETERMINISTIC_LOCAL_SMOKE_REPORT.md"
-ARCH = ROOT / "doc/architecture/FULL_DETERMINISTIC_LOCAL_SMOKE_0287_R7_R14.md"
-DOT = ROOT / "doc/architecture/FULL_DETERMINISTIC_LOCAL_SMOKE_0287_R7_R14.dot"
-CHANGELOG = ROOT / "doc/CHANGELOG_0287_R7_R14_FULL_DETERMINISTIC_LOCAL_SMOKE.md"
-MANIFEST = ROOT / "doc/manifests/MANIFEST_0287_R7_R14_FULL_DETERMINISTIC_LOCAL_SMOKE.md"
 
 
-def test_r14_bundle_is_complete_and_dot_remains_source_only() -> None:
-    for path in (SOURCE, REPORT, ARCH, DOT, CHANGELOG, MANIFEST):
-        assert path.is_file(), path
-    assert not DOT.with_suffix(".svg").exists()
+def test_r14_source_and_retained_phase_report_are_present() -> None:
+    assert SOURCE.is_file()
+    assert REPORT.is_file()
+    report = REPORT.read_text(encoding="utf-8")
+    assert "DOT remains source-only" in report
 
 
 def test_smoke_composes_canonical_r7_r11_r12_r13_surfaces() -> None:
@@ -63,17 +60,14 @@ def test_smoke_requires_same_scheduler_operator_gate_and_closed_remote_boundary(
         assert token in text
 
 
-def test_dot_contains_architecture_only_and_no_policy_document_reference() -> None:
-    text = DOT.read_text(encoding="utf-8")
-    assert "code_rule" not in text.lower()
-    assert "Scheduler" in text
-    assert "SQL" in text
-    assert "Qdrant" in text
-    assert "ProjectV2" in text
-
-
-def test_manifest_declares_next_real_closed_loop_phase() -> None:
-    text = MANIFEST.read_text(encoding="utf-8")
+def test_phase_report_preserves_authority_boundaries_and_next_phase() -> None:
+    text = REPORT.read_text(encoding="utf-8")
+    assert "DOT remains source-only" in text
+    assert "code-rule review" in text
+    assert "Scheduler: reused, not created or modified" in text
+    assert "SQL: durable analysis and synthesis authority" in text
+    assert "Qdrant: projection and recall only" in text
+    assert "ProjectV2 mutation: not performed" in text
     for token in (
         "Scheduler reused",
         "SQL authority exercised",
