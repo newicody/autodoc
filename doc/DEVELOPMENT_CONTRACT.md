@@ -11061,4 +11061,11 @@ l'adaptateur.
 - le test exige le refus avant duplication, sans altération du producteur
   ni apparition d'un consommateur actif.
 
-**Statut :** test publié ; G4.2.88 reste ouverte jusqu'à validation locale.
+**Validation locale reçue le 2026-12-08 — G4.2.88 :**
+- pytest ciblés : **111 passed** ;
+- Ruff sur les huit fichiers concernés : **All checks passed** ;
+- Pyright sur les quatre modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+L'adaptateur refuse un nouveau consommateur lorsque la génération est en
+drainage, avant duplication ; le producteur reste lisible et aucun lease
+n'est créé. **G4.2.88 est validée et clôturée.**
