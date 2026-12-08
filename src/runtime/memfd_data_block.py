@@ -141,8 +141,14 @@ class MemfdDataBlock:
         duplicate_fd = os.dup(self.fd)
         try:
             return self.from_fd(duplicate_fd, self.handle, take_ownership=True)
-        except Exception:
-            os.close(duplicate_fd)
+        except Exception as primary_error:
+            try:
+                os.close(duplicate_fd)
+            except OSError as cleanup_error:
+                primary_error.add_note(
+                    f"memfd duplicate cleanup also failed: {cleanup_error!r}"
+                )
+                primary_error.__dict__["_missipy_pending_memfd_fd"] = duplicate_fd
             raise
 
     def read_bytes(self) -> bytes:
