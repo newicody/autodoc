@@ -816,6 +816,7 @@ async def test_event_bus_unsubscribe_closes_all_pending_deliveries_after_failure
     original_close = MemfdDataBlock.close
     duplicates: list[MemfdDataBlock] = []
     close_attempts: list[MemfdDataBlock] = []
+    events: list[Event] = []
 
     def duplicate(block: MemfdDataBlock) -> MemfdDataBlock:
         received = original_duplicate(block)
@@ -838,6 +839,7 @@ async def test_event_bus_unsubscribe_closes_all_pending_deliveries_after_failure
                 payload={"sequence": index},
                 data_handles=(producer.handle,),
             )
+            events.append(event)
             await bus.publish(event, data_blocks=(producer,))
 
         monkeypatch.setattr(MemfdDataBlock, "close", close)
@@ -848,17 +850,28 @@ async def test_event_bus_unsubscribe_closes_all_pending_deliveries_after_failure
         assert duplicates[0].fd >= 0
         with pytest.raises(MemfdDataBlockError, match="closed"):
             _ = duplicates[2].fd
-        assert all(
-            "component:b" not in deliveries
-            for deliveries in bus._memfd_deliveries.values()
+        assert "component:b" not in bus._cells
+        assert bus._memfd_deliveries[events[0].id]["component:b"] == (
+            duplicates[0],
         )
+        assert events[1].id not in bus._memfd_deliveries
         assert all(
             "component:c" in deliveries
             for deliveries in bus._memfd_deliveries.values()
         )
 
+        monkeypatch.setattr(MemfdDataBlock, "close", original_close)
         bus.close()
-        assert close_attempts == [duplicates[0], duplicates[2], duplicates[1], duplicates[3]]
+        assert close_attempts == [
+            duplicates[0],
+            duplicates[2],
+            duplicates[0],
+            duplicates[1],
+            duplicates[3],
+        ]
+        with pytest.raises(MemfdDataBlockError, match="closed"):
+            _ = duplicates[0].fd
+        assert bus._memfd_deliveries == {}
     finally:
         for block in duplicates:
             original_close(block)
