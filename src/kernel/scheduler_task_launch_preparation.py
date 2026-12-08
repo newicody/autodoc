@@ -114,22 +114,28 @@ class SchedulerCommandBudgetMutation:
             raise SchedulerTaskLaunchPreparationError(
                 f"budget de commande insuffisant: {refusal.value}"
             )
-        values = dict(
+        scheduler_steps_before = budget.consumed_scheduler_steps
+        scheduler_steps_after = scheduler_steps_before + charge.scheduler_steps
+        specialist_visits_before = budget.consumed_specialist_visits
+        specialist_visits_after = specialist_visits_before + charge.specialist_visits
+        mutation_digest = _budget_mutation_digest(
             budget_ref=budget.budget_ref,
             command_ref=budget.command_ref,
-            scheduler_steps_before=budget.consumed_scheduler_steps,
-            scheduler_steps_after=(
-                budget.consumed_scheduler_steps + charge.scheduler_steps
-            ),
-            specialist_visits_before=budget.consumed_specialist_visits,
-            specialist_visits_after=(
-                budget.consumed_specialist_visits + charge.specialist_visits
-            ),
+            scheduler_steps_before=scheduler_steps_before,
+            scheduler_steps_after=scheduler_steps_after,
+            specialist_visits_before=specialist_visits_before,
+            specialist_visits_after=specialist_visits_after,
             charge=charge,
         )
         return cls(
-            **values,
-            mutation_digest=_budget_mutation_digest(**values),
+            budget_ref=budget.budget_ref,
+            command_ref=budget.command_ref,
+            scheduler_steps_before=scheduler_steps_before,
+            scheduler_steps_after=scheduler_steps_after,
+            specialist_visits_before=specialist_visits_before,
+            specialist_visits_after=specialist_visits_after,
+            charge=charge,
+            mutation_digest=mutation_digest,
         )
 
 
