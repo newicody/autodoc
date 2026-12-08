@@ -150,7 +150,11 @@ def test_analysis_contribution_preserves_detail_for_later_synthesis() -> None:
     mapping = contribution.to_mapping()
     assert mapping["analysis_preserved_for_later_synthesis"] is True
     assert mapping["global_synthesis_performed"] is False
-    assert mapping["findings"][0]["status"] == "observed"
+    findings = mapping["findings"]
+    assert isinstance(findings, list)
+    first_finding = findings[0]
+    assert isinstance(first_finding, dict)
+    assert first_finding["status"] == "observed"
     assert mapping["contradictions"] == []
     assert mapping["requested_specialist_refs"] == [
         "specialist:love-relational-dynamics-analyst"
