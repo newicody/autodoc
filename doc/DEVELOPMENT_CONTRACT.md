@@ -12561,3 +12561,52 @@ code_rule_reason: le premier contrôle a mis en évidence des écarts Ruff,
 
 **Statut C-3 :** corrections de suivi publiées ; validation locale finale
 toujours requise. Ne pas clôturer avant le nouveau retour Ruff/Pytest/Pyright.
+
+
+**Retour de validation locale complémentaire C-3 — 2026-12-09**
+
+Le mainteneur a interrompu le `git pull --ff-only` avant son terme ; les
+résultats transmis proviennent donc de l'arbre local antérieur aux derniers
+commits publiés. Ils montrent :
+
+- Ruff : deux diagnostics `I001`, dans le module smoke et le test runtime
+  du work package ;
+- Pytest : 42 réussites et un échec, limité à une assertion du test de règle
+  qui attendait des formulations absentes du rapport r7-r14 conservé ;
+- Pyright : deux erreurs `reportArgumentType` à la construction du work
+  package, car les références de commande sont des `Sequence[str]` alors
+  que le work package immuable exige des `tuple[str, ...]`.
+
+Correctifs publiés après ce retour :
+
+- conversion explicite en tuples au seul point de construction du work
+  package, sans modifier l'API de commande qui accepte des séquences ;
+- assertions du test de règle réalignées sur les formulations exactes du
+  rapport conservé, y compris les frontières Scheduler, SQL, Qdrant et
+  mutation GitHub ;
+- import du contrat Scheduler replacé dans le groupe first-party trié du
+  module smoke.
+
+Commits :
+- tuple de références : `ad38dcbc9c6c35c344d64b9aea7a9cc81ebd9d34` ;
+- assertions du rapport : `d222789f932409525acb73e2a22e0b79a26e28ef` ;
+- tri des imports du smoke : `a7cb1f3859edf89d0702283595e5111fb8cc03c5`.
+
+Le diagnostic Ruff du test runtime reste à confirmer par `ruff check --diff`
+ou `ruff check --fix --diff` sur l'arbre actualisé : aucun ordre d'import
+supplémentaire n'est présumé sans le diff effectif de Ruff. La validation
+Pytest et Pyright de ces nouveaux commits reste également à effectuer.
+
+**Statut C-3 : ouvert.** Ne pas clôturer avant validation locale sur une même
+révision intégrant tous les commits ci-dessus.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: le point Pyright était une frontière entre séquence
+                  d'entrée et tuple immuable de sortie ; la conversion est
+                  explicite au constructeur. Le test de règle a été réaligné
+                  sur le rapport réellement conservé. Le reliquat Ruff
+                  nécessite encore le diff de l'outil ; aucune règle nouvelle
+                  ni exception locale n'est introduite.
+```
