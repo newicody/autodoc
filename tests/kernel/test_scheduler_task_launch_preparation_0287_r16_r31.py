@@ -32,7 +32,6 @@ from kernel.scheduler_task_launch_preparation import (
 )
 from kernel.scheduler_task_model import SchedulerTask, SchedulerTaskState
 
-
 NOW = "2026-07-19T12:00:00Z"
 APPLIED_AT = "2026-07-19T12:00:01Z"
 
