@@ -304,7 +304,10 @@ def test_memfd_create_retains_owned_block_when_cleanup_fails(
     monkeypatch.setattr(fcntl, "fcntl", fail_sealing)
     monkeypatch.setattr(os, "close", close)
     try:
-        with pytest.raises(OSError, match="sealing failure") as raised:
+        with pytest.raises(
+            MemfdDataBlockError,
+            match="could not seal memfd data block",
+        ) as raised:
             MemfdDataBlock.create(
                 b"recoverable payload",
                 handle_id="block:cleanup-failure",
@@ -313,6 +316,8 @@ def test_memfd_create_retains_owned_block_when_cleanup_fails(
                 zone="workers",
             )
 
+        assert isinstance(raised.value.__cause__, OSError)
+        assert "injected memfd sealing failure" in str(raised.value.__cause__)
         assert len(created_fds) == 1
         pending_block = raised.value.__dict__["_missipy_pending_memfd_block"]
         assert isinstance(pending_block, MemfdDataBlock)
