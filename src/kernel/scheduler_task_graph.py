@@ -12,7 +12,6 @@ from kernel.scheduler_task_model import (
     SchedulerTaskState,
 )
 
-
 _SHA256_RE = re.compile(r"^(?:sha256:)?[0-9a-f]{64}$")
 _TYPED_REF_RE = re.compile(r"^[a-z][a-z0-9-]*:[^\s].*$")
 _READY_SOURCE_STATES = frozenset(
