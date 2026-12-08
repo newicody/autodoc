@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 import hashlib
 import math
 import re
-from typing import Iterable, Mapping
 
 from visualization.cell_lens_projection import CellRenderPoint
 
