@@ -7119,3 +7119,21 @@ continuent d'exclure les processus disparus ou inaccessibles.
 `tests/observability/test_linux_process_collector.py`, Ruff sur la source et
 le test, puis Pyright sur les deux fichiers. G4.2.5 reste ouvert jusqu'à
 réception des résultats.
+
+
+#### G4.2.5 — retour Ruff et ajustements
+
+La première validation locale a confirmé **5 tests passés** et Pyright à
+**0 erreur, 0 warning, 0 information**. Ruff a toutefois relevé deux points
+sur la source : le test des préfixes de références pouvait utiliser une
+unique invocation de `startswith` avec un tuple, et l'horodatage UTC devait
+utiliser l'alias `datetime.UTC`.
+
+Corrections intégrées dans le commit
+`4ed9f69e746395c2c60d1b12ede92203cd71f8cc`. La modification de
+`startswith` conserve le même ensemble de préfixes acceptés ; le changement
+UTC conserve le format ISO avec suffixe `Z`.
+
+**Validation restante :** après synchronisation, relancer Ruff sur les deux
+fichiers, puis le module de tests et Pyright pour confirmer la tranche après
+ces ajustements. G4.2.5 reste ouvert jusque-là.
