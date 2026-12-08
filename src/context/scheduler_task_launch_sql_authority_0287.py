@@ -299,7 +299,7 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
             for statement in statements:
                 self._execute(statement)
             self._connection.commit()
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - rollback any DB-API transaction failure
             self._rollback_quietly()
             raise SchedulerTaskLaunchSqlAuthorityError(
                 "initialisation SQL des lancements Scheduler impossible "
@@ -1106,7 +1106,7 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
     def _rollback_quietly(self) -> None:
         try:
             self._connection.rollback()
-        except Exception:  # noqa: BLE001 - preserve sanitized primary failure
+        except Exception:  # noqa: BLE001, S110 - rollback is best-effort; preserve primary failure
             pass
 
 
