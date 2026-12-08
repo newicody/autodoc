@@ -413,3 +413,59 @@ def test_draining_generation_stays_open_until_all_consumers_release(
         generation=1,
     )
     assert closed.record.state == "closed"
+
+
+
+def test_generation_consumer_release_is_rejected_after_close_without_mutation(
+    tmp_path: Path,
+) -> None:
+    controlfs_root = tmp_path / "controlfs"
+    runtime_root = tmp_path / "runtime"
+    materialize_route_generation_candidate(
+        controlfs_root=controlfs_root,
+        runtime_root=runtime_root,
+        decision=_decision(),
+    )
+    activate_route_generation(controlfs_root=controlfs_root, route_id="route-a", generation=1)
+    acquire_route_generation_consumer(
+        controlfs_root=controlfs_root,
+        route_id="route-a",
+        generation=1,
+        consumer_id="component:reader-a",
+    )
+    mark_route_generation_draining(
+        controlfs_root=controlfs_root,
+        route_id="route-a",
+        generation=1,
+    )
+    release_route_generation_consumer(
+        controlfs_root=controlfs_root,
+        route_id="route-a",
+        generation=1,
+        consumer_id="component:reader-a",
+    )
+    mark_route_generation_closed(
+        controlfs_root=controlfs_root,
+        route_id="route-a",
+        generation=1,
+    )
+
+    with pytest.raises(
+        RouteGenerationLifecycleError,
+        match="consumer release requires an active or draining generation",
+    ):
+        release_route_generation_consumer(
+            controlfs_root=controlfs_root,
+            route_id="route-a",
+            generation=1,
+            consumer_id="component:reader-a",
+        )
+
+    loaded = load_route_generation_table(controlfs_root, "route-a")
+    assert loaded.generations[0].state == "closed"
+    assert loaded.generations[0].active_consumers == ()
+    status = json.loads(
+        route_generation_status_path(controlfs_root, "route-a", 1).read_text(encoding="utf-8")
+    )
+    assert status["state"] == "closed"
+    assert status["active_consumers"] == []
