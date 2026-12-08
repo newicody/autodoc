@@ -1555,3 +1555,72 @@ def test_memfd_consumer_rejects_empty_iterable_before_acquiring_lease(
     assert acquire_calls == []
     assert duplicate_calls == []
     assert manager.load_table("route-a").payload["generations"][0]["active_consumers"] == []
+
+
+def test_memfd_consumer_accepts_generator_and_preserves_block_order(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    manager = _active_manager(tmp_path)
+    producers = (
+        MemfdDataBlock.create(
+            b"first generated payload",
+            handle_id="block:generated-first",
+            content_schema="missipy.test.raw_bytes.v1",
+            producer="component:producer",
+            zone="workers",
+            created_at="2026-12-01T00:00:00Z",
+        ),
+        MemfdDataBlock.create(
+            b"second generated payload",
+            handle_id="block:generated-second",
+            content_schema="missipy.test.raw_bytes.v1",
+            producer="component:producer",
+            zone="workers",
+            created_at="2026-12-01T00:00:00Z",
+        ),
+    )
+    original_duplicate = MemfdDataBlock.duplicate
+    duplicate_calls: list[MemfdDataBlock] = []
+
+    def track_duplicate(block: MemfdDataBlock) -> MemfdDataBlock:
+        duplicate_calls.append(block)
+        return original_duplicate(block)
+
+    monkeypatch.setattr(MemfdDataBlock, "duplicate", track_duplicate)
+    consumer: RouteGenerationMemfdConsumer | None = None
+    try:
+        consumer = RouteGenerationMemfdConsumer.acquire(
+            manager=manager,
+            route_id="route-a",
+            generation=1,
+            consumer_id="component:generated-lease",
+            blocks=(block for block in producers),
+        )
+
+        assert duplicate_calls == list(producers)
+        assert consumer.data_handles == tuple(block.handle for block in producers)
+        assert tuple(block.handle.handle_id for block in consumer.blocks) == (
+            "block:generated-first",
+            "block:generated-second",
+        )
+        assert tuple(block.read_bytes() for block in consumer.blocks) == (
+            b"first generated payload",
+            b"second generated payload",
+        )
+        assert all(
+            duplicate.fd != producer.fd
+            for duplicate, producer in zip(consumer.blocks, producers, strict=True)
+        )
+        assert manager.load_table("route-a").payload["generations"][0]["active_consumers"] == [
+            "component:generated-lease"
+        ]
+
+        consumer.close()
+        assert manager.load_table("route-a").payload["generations"][0]["active_consumers"] == []
+    finally:
+        if consumer is not None and not consumer.closed:
+            consumer.close()
+        for producer in producers:
+            producer.close()
+
