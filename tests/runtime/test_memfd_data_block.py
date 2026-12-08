@@ -226,3 +226,36 @@ def test_memfd_block_context_preserves_body_error_on_close_failure(
     finally:
         monkeypatch.setattr(MemfdDataBlock, "close", original_close)
         block.close()
+
+
+def test_memfd_close_failure_retains_descriptor_for_retry(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    block = _block()
+    original_close = os.close
+    close_attempts: list[int] = []
+    descriptor = block.fd
+
+    def fail_once(fd: int) -> None:
+        close_attempts.append(fd)
+        if len(close_attempts) == 1:
+            raise OSError("injected first close failure")
+        original_close(fd)
+
+    monkeypatch.setattr(os, "close", fail_once)
+    try:
+        with pytest.raises(OSError, match="first close failure"):
+            block.close()
+
+        assert close_attempts == [descriptor]
+        assert block.fd == descriptor
+        assert os.fstat(descriptor).st_size == block.handle.size_bytes
+
+        block.close()
+        assert close_attempts == [descriptor, descriptor]
+        with pytest.raises(MemfdDataBlockError, match="closed"):
+            _ = block.fd
+        block.close()
+    finally:
+        monkeypatch.setattr(os, "close", original_close)
+        block.close()
