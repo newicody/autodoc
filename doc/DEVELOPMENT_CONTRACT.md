@@ -6002,3 +6002,69 @@ Aucun code source, test ou fichier de configuration n'a été modifié.
 statique ; aucun module manquant réel n'a été confirmé.** La revue individuelle
 des 16 imports est couverte par la vérification d'existence et de chemin
 ci-dessus, sous réserve de la validation Pyright après correction.
+
+## G3.11 — `reportIncompatibleMethodOverride` (13) — classification
+
+La baseline contient **13 diagnostics** `reportIncompatibleMethodOverride`.
+Le groupe dominant concerne les implémentations de `Component.tick`, dont
+les signatures ne correspondent pas au contrat abstrait déclaré dans
+`src/contracts/component.py`.
+
+### 1. Contrat async-generator de `Component.tick`
+
+Le contrat de base est actuellement écrit :
+
+```python
+async def tick(self) -> AsyncGenerator[Event, Any]:
+    ...
+```
+
+Une fonction `async def` annotée `AsyncGenerator` produit en réalité un
+coroutine dont le résultat est un générateur asynchrone. Les implémentations
+des composants, elles, utilisent `async def` avec `yield` et produisent
+directement un `AsyncGenerator`. Pyright signale donc une incompatibilité
+de retour lors de la redéfinition.
+
+Le comportement attendu dans le code est bien celui d'un générateur
+asynchrone consommé par `ComponentProxy` (notamment via
+`__anext__` / `asend`). La signature de base devrait donc être une
+méthode ordinaire annotée `def tick(...) -> AsyncGenerator[Event, Any]`,
+avec son corps abstrait, et non une coroutine qui retourne un générateur.
+
+Les diagnostics se retrouvent dans les composants et fakes de plusieurs
+domaines : `src/experts/dummy.py`, les tests contextuels et d'inférence,
+le test de politique Scheduler, la télémétrie et les nombreux composants
+de `tests/runtime/test_component_proxy.py`. Ils partagent une même cause
+contractuelle ; il ne faut pas corriger chaque override séparément.
+
+**Classement : défaut confirmé du contrat abstrait de production**, avec
+propagation aux implémentations et fakes. La correction devra aligner
+l'interface et vérifier le cycle complet `yield` / `asend`, l'arrêt,
+l'annulation et les erreurs dans `ComponentProxy`.
+
+### 2. Portée et limites de la classification
+
+Les diagnostics de cette règle doivent rester distincts des erreurs
+voisines de la baseline, notamment les incompatibilités de fakes E5 ou les
+accès d'attributs dans les tests : ils relèvent d'autres règles Pyright et
+ne sont pas comptés ici.
+
+La correction du contrat `tick` devra être suivie d'une revue de toutes
+les implémentations de `Component`, y compris celles hors des fichiers
+cités ci-dessus, afin d'éviter qu'un composant conserve une signature
+coroutine incompatible ou un faux générateur.
+
+### 3. Décision de cette tranche
+
+- Le défaut central est localisé dans `src/contracts/component.py` :
+  `tick` est un générateur asynchrone, pas une coroutine qui renvoie un
+  générateur.
+- Les overrides des composants et des fakes sont principalement des
+  conséquences de cette déclaration de base incorrecte.
+- La correction doit être centralisée dans le contrat, puis validée par
+  les tests de proxy et de cycle de vie ; aucun cast ni élargissement de
+  type n'est justifié.
+- Aucun code source, test ou fichier de configuration n'a été modifié
+  pendant cette classification.
+- La revue exhaustive des 13 sites et la validation comportementale
+  restent à effectuer avant de fermer définitivement cette règle.
