@@ -997,8 +997,7 @@ des collecteurs Linux et des tests associés.
   `bd4a70195baf9a27d11085d68096071470d04dbd`. Aucun test n'a été exécuté
   pendant cette tranche et aucun code n'a été modifié.
 
-### 2026-12-07 — A2 tools : contrats d'acceptation et provenance des surfacesInspection statique ciblée de `accept_controlled_sql_qdrant_projection.py`,`accept_controlled_context_recall_integration.py`, du post-audit
-`accept_controlled_dev_routeproxy_smoke_post_execution.py` et de leurs
+### 2026-12-07 — A2 tools : contrats d'acceptation et provenance des surfacesInspection statique ciblée de `accept_controlled_sql_qdrant_projection.py`,`accept_controlled_context_recall_integration.py`, du post-audit`accept_controlled_dev_routeproxy_smoke_post_execution.py` et de leurs
 contrats/tests associés.
 
 - **Frontière d'exécution :** les outils 0212 et 0215 lisent un plan, vérifient
@@ -1997,7 +1996,6 @@ autorité durable.
 Dans la voie 0287 externally-managed, le service démarre le runtime applicatifcomposé, puis la tâche Scheduler ; les ticks bornés sont délégués au runtime
 déjà préparé. À l'arrêt, il demande l'arrêt du Scheduler, rejoint sa tâche,puis arrête le runtime ; le bundle ferme les backends en ordre inverse.
 Dans 0289, le service ne démarre aucun runtime métier et le noyau autonomepeut fonctionner sans PostgreSQL, Qdrant ou OpenVINO.
-
 ### D.5 Objets qui ne doivent pas être confondus
 
 - Un **composant résident** possède une identité métier et peut avoir une
@@ -2998,7 +2996,6 @@ Le dataclass `Request` accepte tout `timeout: float` sans validation. `EventBus.
 Qualification : **désalignement de contrat confirmé par inspection** entre le champ `Request.timeout` et le contrôle du chemin utilitaire `EventBus.request()`. G devra décider si le timeout appartient au contrat Request (validation finie, numérique, strictement positive et usage uniforme) ou s'il n'est qu'une indication portée par certains appelants. Ne pas supposer que le Scheduler expire automatiquement toutes les demandes à partir de ce champ.
 
 #### Limite de cycle de vie : réponse tardive après expiration
-
 Sur le chemin `EventBus.request()`, expiration ou annulation annule le Future et annule la livraison memfd encore détenue par le bus. Si le composant répond ensuite avec l'objet demande original, `EventBus.reply()` constate que le Future est déjà résolu/annulé et lève `RuntimeError` avant de publier la réponse. Cette protection évite une seconde résolution, mais le comportement de la réponse tardive n'est pas documenté comme contrat observable et n'a pas de test dédié. Le test Scheduler existant vérifie l'expiration du Future côté appelant, pas l'arrivée ultérieure d'une réponse.
 
 Qualification : **garde-fou présent, politique de réponse tardive non spécifiée et non testée**. G devra décider si cette réponse doit être rejetée avec diagnostic, publiée comme événement tardif sans résoudre le demandeur, ou traitée autrement. Ne pas confondre cela avec une collision de corrélation.
@@ -3998,7 +3995,6 @@ Qualification : **persistance et revendication atomique disponibles** ;**cycle d
 non démontrés dans l'autorité examinée** ; **raccordement au Scheduler de
 production non établi**. C'est une lacune de cycle de vie/raccordement à
 arbitrer, pas une preuve que la requête SQL de revendication est défectueuse.
-
 #### Conséquence pour G
 
 Le plan G devra décider si la commande GitHub est un agrégat durable qui doit
@@ -4997,8 +4993,7 @@ Le relevé initial contient **6 SIM115**, **11 PLW1510** et **72 UP022**. La cor
 Le relevé Ruff initial compte **122 EXE001** et **1 EXE002**. La correspondance des chemins a été vérifiée sur HEAD `9326c0fafbf6e083dfb9d5f708108889f9a77c6e` ; les 122 chemins EXE001 existent encore dans l'arbre Git courant.
 
 **EXE001 — 122 scripts avec shebang, sans bit exécutable**
-- Les 122 fichiers sont tous sous `tools/` et leur mode Git actuel est `100644` (aucun n'est suivi en `100755`). Le contrôle de l'arbre Git a porté sur les 122 chemins exacts du relevé.
-- Ils portent un shebang Python et correspondent à des scripts CLI/outillage, mais cela ne suffit pas à prouver que chaque script est destiné à être invoqué directement par le shell. La convention d'appel doit être vérifiée pour chaque groupe : `python tools/script.py` est une invocation valide même si le fichier n'a pas le bit exécutable.
+- Les 122 fichiers sont tous sous `tools/` et leur mode Git actuel est `100644` (aucun n'est suivi en `100755`). Le contrôle de l'arbre Git a porté sur les 122 chemins exacts du relevé.- Ils portent un shebang Python et correspondent à des scripts CLI/outillage, mais cela ne suffit pas à prouver que chaque script est destiné à être invoqué directement par le shell. La convention d'appel doit être vérifiée pour chaque groupe : `python tools/script.py` est une invocation valide même si le fichier n'a pas le bit exécutable.
 - Exemple de frontière de production vérifiée : `contrib/openrc/init.d/autodoc` lance `tools/run_autonomous_scheduler_openrc_0289.py` en passant le chemin du script après `--` à l'interpréteur `${AUTODOC_PYTHON}` via `start-stop-daemon --exec`. Ce chemin ne dépend donc pas du bit exécutable du script Python.
 - La documentation stable nomme certains outils sans établir systématiquement une convention d'appel directe (`./tools/...`) ou via l'interpréteur. Le contrat historique `code_rule.md` impose une CLI fine et typée, mais ne fixe pas de politique de permissions Unix pour les scripts.
 - **Classement : incohérence Ruff confirmée, défaut d'exécution non démontré.** Aucun chmod global n'est justifié à ce stade. Il faut d'abord identifier les scripts qui sont des points d'entrée opérateur/documentés ou appelés directement depuis un shell, puis décider pour les autres si le shebang doit être conservé ou supprimé. La règle de dépôt devra être explicite et uniforme.
@@ -5997,8 +5992,7 @@ async def tick(self) -> AsyncGenerator[Event, Any]:    ...
 
 Une fonction `async def` annotée `AsyncGenerator` produit en réalité un
 coroutine dont le résultat est un générateur asynchrone. Les implémentations
-des composants, elles, utilisent `async def` avec `yield` et produisent
-directement un `AsyncGenerator`. Pyright signale donc une incompatibilité
+des composants, elles, utilisent `async def` avec `yield` et produisentdirectement un `AsyncGenerator`. Pyright signale donc une incompatibilité
 de retour lors de la redéfinition.
 
 Le comportement attendu dans le code est bien celui d'un générateur
@@ -6998,7 +6992,6 @@ Commits de correction :
 - Ruff `--select I --fix` a corrigé un bloc d'import ;
 - Ruff sur les six fichiers : **All checks passed** ;
 - Pyright sur les trois sources : **0 erreur, 0 warning, 0 information**.
-
 Les modifications locales de tri Ruff ont été intégrées à la branche dans
 les quatre fichiers concernés (runtime externe, autorité SQL et son test,
 test de l'observateur Linux). Elles ne changent aucun comportement.
@@ -7997,8 +7990,7 @@ remplacer l'exception de terminaison initiale par une erreur de nettoyage.
 Cela masquait notamment un `TimeoutError` ou un `CancelledError` au code appelant.
 
 Correction dans `src/kernel/event_bus.py` :
-- conserver l'exception de timeout ou d'annulation comme erreur principale ;
-- tenter le nettoyage de la livraison memfd ;
+- conserver l'exception de timeout ou d'annulation comme erreur principale ;- tenter le nettoyage de la livraison memfd ;
 - ajouter l'échec éventuel du nettoyage comme note diagnostique ;
 - relancer l'exception de terminaison initiale.
 
@@ -8217,4 +8209,49 @@ de la nouvelle tentative.
 - `pyright src/kernel/event_bus.py`.
 
 **Statut :** correction publiée ; G4.2.20 reste ouvert jusqu'à réception
+des résultats de validation locale.
+
+**Validation locale communiquée le 2026-12-08 :**
+- tests ciblés : **31 passed** ;
+- Ruff : **All checks passed** ;
+- Pyright sur `src/kernel/event_bus.py` : **0 erreur, 0 avertissement, 0 information**.
+
+**Statut :** G4.2.20 est **validé et clôturé**.
+
+
+### G4.2.21 — Conservation des descripteurs après échec du rollback côté consommateur
+
+L'acquisition d'un message cellulaire dupliquait les blocs memfd pour donner
+au consommateur une durée de vie indépendante. Si une duplication échouait
+et qu'une fermeture de rollback échouait aussi, le descripteur restant ouvert
+était seulement mentionné dans une note de l'erreur primaire ; l'instance
+consommateur n'étant jamais construite, aucune référence de reprise n'était
+accessible à l'appelant.
+
+Correction publiée dans `src/runtime/cell_message_memfd.py` :
+- tenter la fermeture de toutes les duplications déjà obtenues ;
+- conserver les objets dont la fermeture a échoué ;
+- attacher ces objets à l'exception primaire sous
+  `_missipy_pending_memfd_blocks`, sans remplacer l'exception initiale ;
+- permettre à l'appelant de retenter explicitement leur fermeture, sans
+  introduire de registre global ou de nouvel orchestrateur.
+
+La régression injecte un échec de duplication et un échec de fermeture,
+vérifie l'identité de l'erreur primaire et récupère le bloc restant depuis
+l'exception pour terminer son nettoyage.
+
+**Fichiers modifiés :**
+- `src/runtime/cell_message_memfd.py` ;
+- `tests/runtime/test_cell_message_memfd.py`.
+
+**Commits :**
+- `7820b8e1a588f3fb611b004affe5a4302e1330e5` — conservation de la propriété du bloc ;
+- `847078358800ccbdf047d000df875744b03949f0` — test de régression.
+
+**Validation locale attendue :**
+- `python -m pytest -q tests/runtime/test_cell_message_memfd.py tests/kernel/test_event_and_dispatcher.py` ;
+- `ruff check src/runtime/cell_message_memfd.py tests/runtime/test_cell_message_memfd.py` ;
+- `pyright src/runtime/cell_message_memfd.py`.
+
+**Statut :** correction publiée ; G4.2.21 reste ouvert jusqu'à réception
 des résultats de validation locale.
