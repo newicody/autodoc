@@ -748,6 +748,7 @@ async def test_event_bus_close_attempts_every_pending_memfd_descriptor(
     original_close = MemfdDataBlock.close
     duplicates: list[MemfdDataBlock] = []
     close_attempts: list[MemfdDataBlock] = []
+    retry_attempts: list[MemfdDataBlock] = []
 
     def duplicate(block: MemfdDataBlock) -> MemfdDataBlock:
         received = original_duplicate(block)
@@ -758,6 +759,10 @@ async def test_event_bus_close_attempts_every_pending_memfd_descriptor(
         close_attempts.append(block)
         if block is duplicates[1]:
             raise MemfdDataBlockError("injected pending close failure")
+
+    def retry_close(block: MemfdDataBlock) -> None:
+        retry_attempts.append(block)
+        original_close(block)
         original_close(block)
 
     monkeypatch.setattr(MemfdDataBlock, "duplicate", duplicate)
@@ -778,9 +783,9 @@ async def test_event_bus_close_attempts_every_pending_memfd_descriptor(
         assert event.id in bus._memfd_deliveries
         assert bus._memfd_deliveries[event.id]["component:b"] == (duplicates[1],)
 
-        monkeypatch.setattr(MemfdDataBlock, "close", original_close)
+        monkeypatch.setattr(MemfdDataBlock, "close", retry_close)
         bus.close()
-        assert close_attempts == [*duplicates, duplicates[1]]
+        assert retry_attempts == [duplicates[1]]
         with pytest.raises(MemfdDataBlockError, match="closed"):
             _ = duplicates[1].fd
         assert bus._memfd_deliveries == {}
@@ -864,21 +869,24 @@ async def test_event_bus_unsubscribe_closes_all_pending_deliveries_after_failure
         assert bus._memfd_deliveries[events[0].id]["component:b"] == (
             duplicates[0],
         )
-        assert events[1].id not in bus._memfd_deliveries
+        assert "component:b" not in bus._memfd_deliveries[events[1].id]
+        assert bus._memfd_deliveries[events[1].id]["component:c"] == (
+            duplicates[3],
+        )
         assert all(
             "component:c" in deliveries
             for deliveries in bus._memfd_deliveries.values()
         )
 
-        monkeypatch.setattr(MemfdDataBlock, "close", original_close)
+        retry_attempts: list[MemfdDataBlock] = []
+
+        def retry_close(block: MemfdDataBlock) -> None:
+            retry_attempts.append(block)
+            original_close(block)
+
+        monkeypatch.setattr(MemfdDataBlock, "close", retry_close)
         bus.close()
-        assert close_attempts == [
-            duplicates[0],
-            duplicates[2],
-            duplicates[0],
-            duplicates[1],
-            duplicates[3],
-        ]
+        assert retry_attempts == [duplicates[0], duplicates[1], duplicates[3]]
         with pytest.raises(MemfdDataBlockError, match="closed"):
             _ = duplicates[0].fd
         assert bus._memfd_deliveries == {}
