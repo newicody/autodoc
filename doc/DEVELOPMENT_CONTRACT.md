@@ -8259,3 +8259,42 @@ l'exception pour terminer son nettoyage.
 - Pyright sur `src/runtime/cell_message_memfd.py` : **0 erreur, 0 avertissement, 0 information**.
 
 **Statut :** G4.2.21 est **validé et clôturé**.
+
+
+### G4.2.22 — Conservation du consommateur après un double échec de nettoyage à l'acquisition
+
+L'acquisition via `EventBus.acquire_data_blocks()` crée une copie propre au
+consommateur, puis ferme les copies détenues par le bus. Si cette fermeture
+échoue, le bus tente de fermer la copie du consommateur avant de propager
+l'erreur primaire. Lorsque cette seconde fermeture échoue également,
+l'objet consommateur n'était ni retourné ni conservé : son descripteur restait
+ouvert sans référence accessible pour une nouvelle tentative.
+
+Correction publiée dans `src/kernel/event_bus.py` :
+- conserver l'erreur primaire de fermeture des copies du bus ;
+- si la fermeture de secours du consommateur échoue, attacher l'objet
+  consommateur à cette erreur sous
+  `_missipy_pending_memfd_consumer` ;
+- permettre à l'appelant de reprendre explicitement le nettoyage via
+  `consumer.close()`, sans registre global ni mécanisme parallèle.
+
+La régression injecte un échec de fermeture sur la copie du bus puis sur
+la copie du consommateur. Elle vérifie que les deux propriétaires restent
+accessibles, que l'erreur primaire est préservée, puis que les deux
+descripteurs peuvent être fermés lors de nouvelles tentatives.
+
+**Fichiers modifiés :**
+- `src/kernel/event_bus.py` ;
+- `tests/kernel/test_event_and_dispatcher.py`.
+
+**Commits :**
+- `5daf1188fa6b9c93e53526d78c74096e101af27d` — conservation du consommateur ; 
+- `df2a44f8b84e0cdf3b1b376cd24803e245736cfc` — test de régression.
+
+**Validation locale attendue :**
+- `python -m pytest -q tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py` ;
+- `ruff check src/kernel/event_bus.py tests/kernel/test_event_and_dispatcher.py` ;
+- `pyright src/kernel/event_bus.py`.
+
+**Statut :** correction publiée ; G4.2.22 reste ouvert jusqu'à réception
+des résultats de validation locale.
