@@ -31,7 +31,6 @@ from kernel.scheduler_task_model import (
     SchedulerTaskState,
 )
 
-
 SCHEDULER_TASK_LAUNCH_SQL_AUTHORITY_VERSION = "0287.r16.r31.r1"
 DEFAULT_SCHEDULER_TASK_LAUNCH_AUTHORITY_REF = (
     "sql-authority:scheduler-task-launches"
