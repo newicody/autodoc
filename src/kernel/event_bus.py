@@ -140,7 +140,7 @@ class EventBus:
         )
         try:
             self._close_blocks(blocks)
-        except Exception as primary_error:
+        except Exception as primary_error:  # noqa: BLE001 - preserve and re-raise the EventBus cleanup failure
             try:
                 consumer.close()
             except Exception as cleanup_error:  # noqa: BLE001 - preserve the bus-owned close failure
