@@ -18,8 +18,6 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
-from contracts.server_component_state import ServerComponentStateSnapshot
-
 from context.github_research_scheduler_command_claim_0287 import (
     RunningSchedulerView,
     SchedulerCommandClaimStore,
@@ -30,6 +28,7 @@ from context.server_scientific_framing_assessment_0287 import (
 )
 from contracts.cell import CellState
 from contracts.event import Event, EventType
+from contracts.server_component_state import ServerComponentStateSnapshot
 from kernel.event_bus import EventBus
 from kernel.scheduler_canonical_continuation import (
     SchedulerCanonicalBoundedCycle,
