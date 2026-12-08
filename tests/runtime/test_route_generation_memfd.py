@@ -225,3 +225,46 @@ def test_memfd_consumer_rollback_preserves_duplication_error_when_close_fails(
         monkeypatch.setattr(MemfdDataBlock, "duplicate", original_duplicate)
         monkeypatch.setattr(MemfdDataBlock, "close", original_close)
         first.close()
+
+
+
+def test_memfd_consumer_context_preserves_body_error_when_close_fails(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    manager = _active_manager(tmp_path)
+    producer = _block("block:context-close-error")
+    consumer = RouteGenerationMemfdConsumer.acquire(
+        manager=manager,
+        route_id="route-a",
+        generation=1,
+        consumer_id="component:context-close-error",
+        blocks=(producer,),
+    )
+    duplicate = consumer.blocks[0]
+    original_close = MemfdDataBlock.close
+
+    def close_then_fail(block: MemfdDataBlock) -> None:
+        original_close(block)
+        if block is duplicate:
+            raise OSError("injected context post-close failure")
+
+    monkeypatch.setattr(MemfdDataBlock, "close", close_then_fail)
+    body_error = RuntimeError("primary context failure")
+    try:
+        with pytest.raises(RuntimeError, match="primary context failure") as raised:
+            with consumer:
+                raise body_error
+
+        assert raised.value is body_error
+        assert any(
+            "route-generation memfd consumer cleanup also failed" in note
+            for note in body_error.__notes__
+        )
+        assert consumer.closed is True
+        assert manager.load_table("route-a").payload["generations"][0]["active_consumers"] == []
+        with pytest.raises(MemfdDataBlockError, match="closed"):
+            _ = duplicate.fd
+    finally:
+        monkeypatch.setattr(MemfdDataBlock, "close", original_close)
+        producer.close()
