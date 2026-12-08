@@ -9,6 +9,7 @@ import sys
 import shutil
 import tempfile
 from datetime import datetime, timezone
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Mapping
 
@@ -44,12 +45,22 @@ def _string_tuple(value: object) -> tuple[str, ...]:
     return tuple(item.strip() for item in value if isinstance(item, str) and item.strip())
 
 
+ProcessRunner = Callable[..., subprocess.CompletedProcess[str]]
+
+
 class GitExchangeServerProcessor:
     """Respond to one initial artifact using existing component inboxes."""
 
-    def __init__(self, *, scheduler: Any, repository: str, branch: str,
-                 work_dir: Path | None = None, request_timeout: float = 5.0,
-                 run_process=subprocess.run) -> None:
+    def __init__(
+        self,
+        *,
+        scheduler: Any,
+        repository: str,
+        branch: str,
+        work_dir: Path | None = None,
+        request_timeout: float = 5.0,
+        run_process: ProcessRunner = subprocess.run,
+    ) -> None:
         self.scheduler = scheduler
         self.repository = repository
         self.branch = branch
