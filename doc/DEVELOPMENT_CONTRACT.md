@@ -8013,5 +8013,9 @@ le descripteur restant et retire l'entrée sans invalider les blocs producteurs.
 - `ruff check src/kernel/event_bus.py tests/kernel/test_event_and_dispatcher.py` ;
 - `pyright src/kernel/event_bus.py`.
 
-**Statut :** correction publiée ; G4.2.15 reste ouvert jusqu'à réception
-des résultats de validation locale.
+**Validation locale reçue :**
+- tests ciblés : **29 passed** ;
+- Ruff : **All checks passed** ;
+- Pyright : **0 errors, 0 warnings, 0 informations**.
+
+**Statut :** G4.2.15 validé et clôturé.
