@@ -152,14 +152,12 @@ async def test_scheduler_cellular_producers_reach_cell_lens_journal(tmp_path: Pa
         # KernelTelemetry emits one state and the hardware collector emits CPU
         # and memory states. All three must traverse the same EventBus bridge.
         observed = []
-        producer_sources: set[str] = set()
         while len(observed) < 3:
             event = await asyncio.wait_for(events.get(), timeout=2.0)
             if event.source == KernelTelemetry.COMPONENT_ID or event.source.startswith(
                 f"{hardware.COMPONENT_ID}:"
             ):
                 observed.append(event)
-                producer_sources.add(event.source)
     finally:
         await bridge.flush()
         await bridge.stop()
