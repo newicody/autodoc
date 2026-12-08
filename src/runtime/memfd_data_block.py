@@ -8,12 +8,13 @@ process boundary.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import datetime, timezone
 import fcntl
 import hashlib
 import os
 import stat
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Self
 
 from contracts.data_handle import DATA_HANDLE_SCHEMA, DataHandle
 
@@ -59,7 +60,7 @@ class MemfdDataBlock:
         zone: str,
         ttl_seconds: int | None = None,
         created_at: str | None = None,
-    ) -> "MemfdDataBlock":
+    ) -> MemfdDataBlock:
         """Create, populate, seal and describe one immutable memfd block."""
         if not memfd_available():
             raise MemfdDataBlockError("Linux sealable memfd support is unavailable")
@@ -135,7 +136,7 @@ class MemfdDataBlock:
             raise MemfdDataBlockError("memfd data block is closed")
         return self._fd
 
-    def duplicate(self) -> "MemfdDataBlock":
+    def duplicate(self) -> MemfdDataBlock:
         """Give another in-process consumer an independently owned FD."""
         duplicate_fd = os.dup(self.fd)
         try:
@@ -168,8 +169,9 @@ class MemfdDataBlock:
             os.close(self._fd)
             self._fd = -1
 
-    def __enter__(self) -> "MemfdDataBlock":
-        self.fd
+    def __enter__(self) -> Self:
+        if self._fd < 0:
+            raise MemfdDataBlockError("memfd data block is closed")
         return self
 
     def __exit__(self, exc_type, exc, tb) -> None:
@@ -177,6 +179,6 @@ class MemfdDataBlock:
 
 
 def _utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="microseconds").replace(
+    return datetime.now(UTC).isoformat(timespec="microseconds").replace(
         "+00:00", "Z"
     )
