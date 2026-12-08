@@ -185,9 +185,9 @@ def test_cell_message_consumer_rollback_preserves_primary_error_and_closes_all(
 
     def close(block: MemfdDataBlock) -> None:
         close_attempts.append(block)
-        if block is duplicates[0]:
-            raise MemfdDataBlockError("rollback close failure")
         original_close(block)
+        if block is duplicates[0]:
+            raise OSError("rollback close reported post-close failure")
 
     monkeypatch.setattr(MemfdDataBlock, "duplicate", duplicate)
     monkeypatch.setattr(MemfdDataBlock, "close", close)
@@ -202,21 +202,23 @@ def test_cell_message_consumer_rollback_preserves_primary_error_and_closes_all(
         assert raised.value is primary_error
         assert close_attempts == duplicates
         assert len(duplicates) == 2
-        with pytest.raises(MemfdDataBlockError, match="closed"):
-            _ = duplicates[1].fd
-        assert duplicates[0].fd >= 0
+        assert "_missipy_pending_memfd_blocks" not in primary_error.__dict__
         assert any(
-            "rollback close failure" in note
-            for note in getattr(primary_error, "__notes__", [])
+            "rollback close reported post-close failure" in note
+            for note in primary_error.__notes__
         )
+        for block in duplicates:
+            with pytest.raises(MemfdDataBlockError, match="closed"):
+                _ = block.fd
     finally:
+        monkeypatch.setattr(MemfdDataBlock, "close", original_close)
         for block in duplicates:
             original_close(block)
         for block in producers:
             original_close(block)
 
 
-def test_cell_message_consumer_rollback_exposes_failed_cleanup_for_retry(
+def test_cell_message_consumer_rollback_does_not_retain_failed_close_reference(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     producers = (
@@ -242,9 +244,9 @@ def test_cell_message_consumer_rollback_exposes_failed_cleanup_for_retry(
 
     def close(block: MemfdDataBlock) -> None:
         close_attempts.append(block)
-        if block is duplicates[0]:
-            raise MemfdDataBlockError("rollback close failure")
         original_close(block)
+        if block is duplicates[0]:
+            raise OSError("rollback close reported post-close failure")
 
     monkeypatch.setattr(MemfdDataBlock, "duplicate", duplicate)
     monkeypatch.setattr(MemfdDataBlock, "close", close)
@@ -258,17 +260,14 @@ def test_cell_message_consumer_rollback_exposes_failed_cleanup_for_retry(
 
         assert raised.value is primary_error
         assert close_attempts == duplicates
-        pending = primary_error.__dict__["_missipy_pending_memfd_blocks"]
-        assert pending == (duplicates[0],)
-        assert duplicates[0].fd >= 0
-        with pytest.raises(MemfdDataBlockError, match="closed"):
-            _ = duplicates[1].fd
-
-        monkeypatch.setattr(MemfdDataBlock, "close", original_close)
-        for block in pending:
-            block.close()
-        with pytest.raises(MemfdDataBlockError, match="closed"):
-            _ = duplicates[0].fd
+        assert "_missipy_pending_memfd_blocks" not in primary_error.__dict__
+        assert any(
+            "rollback close reported post-close failure" in note
+            for note in primary_error.__notes__
+        )
+        for block in duplicates:
+            with pytest.raises(MemfdDataBlockError, match="closed"):
+                _ = block.fd
     finally:
         monkeypatch.setattr(MemfdDataBlock, "close", original_close)
         for block in duplicates:
@@ -277,8 +276,7 @@ def test_cell_message_consumer_rollback_exposes_failed_cleanup_for_retry(
             original_close(block)
 
 
-
-def test_cell_message_consumer_close_retains_only_failed_descriptors(
+def test_cell_message_consumer_close_relinquishes_all_descriptors_after_errors(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     producers = (
@@ -296,9 +294,9 @@ def test_cell_message_consumer_close_retains_only_failed_descriptors(
 
     def close(block: MemfdDataBlock) -> None:
         close_attempts.append(block)
-        if block is received[1]:
-            raise MemfdDataBlockError("injected consumer close failure")
         original_close(block)
+        if block is received[1]:
+            raise OSError("injected post-close consumer failure")
 
     monkeypatch.setattr(MemfdDataBlock, "close", close)
     try:
@@ -309,18 +307,14 @@ def test_cell_message_consumer_close_retains_only_failed_descriptors(
             consumer.close()
 
         assert close_attempts == list(received)
-        assert consumer.closed is False
-        assert consumer.blocks == (received[1],)
-        with pytest.raises(MemfdDataBlockError, match="closed"):
-            _ = received[0].fd
-        assert received[1].fd >= 0
-
-        monkeypatch.setattr(MemfdDataBlock, "close", original_close)
-        consumer.close()
         assert consumer.closed is True
         assert consumer._blocks == ()
-        with pytest.raises(MemfdDataBlockError, match="closed"):
-            _ = received[1].fd
+        with pytest.raises(CellMessageMemfdConsumerError, match="closed"):
+            _ = consumer.blocks
+        for block in received:
+            with pytest.raises(MemfdDataBlockError, match="closed"):
+                _ = block.fd
+        assert producers[0].read_bytes() == b"cellular shared payload\\x00binary"
     finally:
         monkeypatch.setattr(MemfdDataBlock, "close", original_close)
         consumer.close()
@@ -342,9 +336,9 @@ def test_cell_message_consumer_context_preserves_body_error_on_close_failure(
     primary_error = RuntimeError("consumer body failed")
 
     def fail_close(block: MemfdDataBlock) -> None:
-        if block is received:
-            raise MemfdDataBlockError("injected context close failure")
         original_close(block)
+        if block is received:
+            raise OSError("injected post-close context failure")
 
     monkeypatch.setattr(MemfdDataBlock, "close", fail_close)
     try:
@@ -356,8 +350,11 @@ def test_cell_message_consumer_context_preserves_body_error_on_close_failure(
             "consumer context cleanup also failed" in note
             for note in primary_error.__notes__
         )
-        assert consumer.blocks == (received,)
-        assert received.fd >= 0
+        assert consumer.closed is True
+        with pytest.raises(CellMessageMemfdConsumerError, match="closed"):
+            _ = consumer.blocks
+        with pytest.raises(MemfdDataBlockError, match="closed"):
+            _ = received.fd
     finally:
         monkeypatch.setattr(MemfdDataBlock, "close", original_close)
         consumer.close()
@@ -379,13 +376,14 @@ def test_cell_message_consumer_close_reports_every_failed_descriptor(
     received = consumer.blocks
     original_close = MemfdDataBlock.close
     failures = (
-        MemfdDataBlockError("first consumer close failure"),
-        MemfdDataBlockError("second consumer close failure"),
+        OSError("first consumer close post-close failure"),
+        OSError("second consumer close post-close failure"),
     )
     attempts: list[MemfdDataBlock] = []
 
     def fail_both(block: MemfdDataBlock) -> None:
         attempts.append(block)
+        original_close(block)
         raise failures[received.index(block)]
 
     monkeypatch.setattr(MemfdDataBlock, "close", fail_both)
@@ -397,12 +395,17 @@ def test_cell_message_consumer_close_reports_every_failed_descriptor(
             consumer.close()
 
         assert attempts == list(received)
-        assert consumer.closed is False
-        assert consumer.blocks == received
+        assert consumer.closed is True
+        assert consumer._blocks == ()
         assert isinstance(raised.value.__cause__, ExceptionGroup)
         assert raised.value.__cause__.exceptions == failures
+        for block in received:
+            with pytest.raises(MemfdDataBlockError, match="closed"):
+                _ = block.fd
     finally:
         monkeypatch.setattr(MemfdDataBlock, "close", original_close)
         consumer.close()
         for block in producers:
             original_close(block)
+
+
