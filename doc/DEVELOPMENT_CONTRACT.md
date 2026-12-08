@@ -10599,3 +10599,49 @@ couche d'adaptation ou de gestionnaire parallèle.
 
 **Statut :** test publié ; G4.2.78 reste ouverte jusqu'à validation locale.
 
+
+**Validation locale reçue le 2026-12-08 — G4.2.78 :**
+- pytest ciblés : **101 passed** ;
+- Ruff sur les huit fichiers concernés : **All checks passed** ;
+- Pyright sur les quatre modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+L'itérable à passage unique est consommé exactement une fois et entièrement
+avant l'acquisition de la lease ; les duplications suivent ensuite l'ordre
+attendu. **G4.2.78 est validée et clôturée.**
+
+
+### G4.2.79 — Rejeter un bloc répété dans un générateur avant la lease
+
+La validation d'unicité des identifiants doit également s'appliquer aux
+itérables paresseux. Si un générateur livre deux fois le même bloc, l'entrée
+doit être rejetée après matérialisation mais avant toute acquisition de
+référence logique ou duplication de descripteur.
+
+Le test fournit deux occurrences du même bloc dans un générateur et vérifie :
+- le rejet par `RouteGenerationMemfdConsumerError` avec le motif d'unicité ;
+- l'absence d'appel à `RouteRuntimeManager.acquire_consumer()` ;
+- l'absence d'appel à `MemfdDataBlock.duplicate()` ;
+- la lisibilité et l'intégrité du bloc producteur ;
+- l'absence de consommateur actif dans la génération.
+
+Ne modifier le runtime que si la validation d'unicité est contournée par
+l'itérable ou si une ressource est engagée avant le rejet. Ne pas ajouter de
+registre ni de prévalidation parallèle.
+
+**Fichiers concernés :**
+- `src/runtime/route_generation_memfd.py` ;
+- `tests/runtime/test_route_generation_memfd.py`.
+
+**Validation locale attendue :**
+- `python -m pytest -q tests/runtime/test_route_generation_memfd.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py` ;
+- `ruff check src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py` ;
+- `pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py`.
+
+**Test ciblé publié — G4.2.79 :**
+- un générateur transmet deux fois le même bloc ;
+- le test vérifie le rejet avant acquisition et duplication, sans lease
+  résiduelle et sans altération du producteur ;
+- aucune modification runtime n'est anticipée.
+
+**Statut :** test publié ; G4.2.79 reste ouverte jusqu'à validation locale.
+
