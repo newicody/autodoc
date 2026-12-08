@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -1869,4 +1870,60 @@ def test_memfd_consumer_preserves_base_exception_during_iterable_materialization
         monkeypatch.setattr(RouteRuntimeManager, "acquire_consumer", original_acquire)
         monkeypatch.setattr(MemfdDataBlock, "duplicate", original_duplicate)
         producer.close()
+
+
+def test_memfd_consumer_rejects_non_memfd_handle_in_generator_before_lease(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    manager = _active_manager(tmp_path)
+    valid_producer = _block("block:valid-before-invalid")
+    invalid_producer = _block("block:non-memfd-metadata")
+    invalid_producer.handle = replace(invalid_producer.handle, storage="shm")
+    original_acquire = RouteRuntimeManager.acquire_consumer
+    original_duplicate = MemfdDataBlock.duplicate
+    acquire_calls: list[tuple[str, int, str]] = []
+    duplicate_calls: list[MemfdDataBlock] = []
+
+    def track_acquire(
+        runtime_manager: RouteRuntimeManager,
+        *,
+        route_id: str,
+        generation: int,
+        consumer_id: str,
+    ) -> None:
+        acquire_calls.append((route_id, generation, consumer_id))
+        original_acquire(
+            runtime_manager,
+            route_id=route_id,
+            generation=generation,
+            consumer_id=consumer_id,
+        )
+
+    def track_duplicate(block: MemfdDataBlock) -> MemfdDataBlock:
+        duplicate_calls.append(block)
+        return original_duplicate(block)
+
+    monkeypatch.setattr(RouteRuntimeManager, "acquire_consumer", track_acquire)
+    monkeypatch.setattr(MemfdDataBlock, "duplicate", track_duplicate)
+    try:
+        with pytest.raises(RouteGenerationMemfdConsumerError, match="memfd DataHandles"):
+            RouteGenerationMemfdConsumer.acquire(
+                manager=manager,
+                route_id="route-a",
+                generation=1,
+                consumer_id="component:non-memfd-metadata",
+                blocks=(block for block in (valid_producer, invalid_producer)),
+            )
+
+        assert acquire_calls == []
+        assert duplicate_calls == []
+        assert valid_producer.read_bytes() == b"payload for consumer"
+        assert invalid_producer.read_bytes() == b"payload for consumer"
+        assert manager.load_table("route-a").payload["generations"][0]["active_consumers"] == []
+    finally:
+        monkeypatch.setattr(RouteRuntimeManager, "acquire_consumer", original_acquire)
+        monkeypatch.setattr(MemfdDataBlock, "duplicate", original_duplicate)
+        valid_producer.close()
+        invalid_producer.close()
 
