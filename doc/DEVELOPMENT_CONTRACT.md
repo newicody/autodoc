@@ -997,8 +997,7 @@ des collecteurs Linux et des tests associés.
   `bd4a70195baf9a27d11085d68096071470d04dbd`. Aucun test n'a été exécuté
   pendant cette tranche et aucun code n'a été modifié.
 
-### 2026-12-07 — A2 tools : contrats d'acceptation et provenance des surfacesInspection statique ciblée de `accept_controlled_sql_qdrant_projection.py`,
-`accept_controlled_context_recall_integration.py`, du post-audit
+### 2026-12-07 — A2 tools : contrats d'acceptation et provenance des surfacesInspection statique ciblée de `accept_controlled_sql_qdrant_projection.py`,`accept_controlled_context_recall_integration.py`, du post-audit
 `accept_controlled_dev_routeproxy_smoke_post_execution.py` et de leurs
 contrats/tests associés.
 
@@ -1997,8 +1996,7 @@ autorité durable.
 | 0289 autonome | `build_autonomous_scheduler()` construit EventBus, Dispatcher, PriorityQueue, Registry et Scheduler | `AutonomousSchedulerOpenRcService` démarre/arrête et rejoint la tâche Scheduler | Noyau minimal, sans runtime métier ni services gérés requis |
 Dans la voie 0287 externally-managed, le service démarre le runtime applicatifcomposé, puis la tâche Scheduler ; les ticks bornés sont délégués au runtime
 déjà préparé. À l'arrêt, il demande l'arrêt du Scheduler, rejoint sa tâche,puis arrête le runtime ; le bundle ferme les backends en ordre inverse.
-Dans 0289, le service ne démarre aucun runtime métier et le noyau autonome
-peut fonctionner sans PostgreSQL, Qdrant ou OpenVINO.
+Dans 0289, le service ne démarre aucun runtime métier et le noyau autonomepeut fonctionner sans PostgreSQL, Qdrant ou OpenVINO.
 
 ### D.5 Objets qui ne doivent pas être confondus
 
@@ -2997,7 +2995,6 @@ Qualification : **mécanisme local cohérent et couvert pour la concurrence et l
 
 #### Limite de contrat : Request.timeout n'est pas validé de façon autonome
 Le dataclass `Request` accepte tout `timeout: float` sans validation. `EventBus.request()` vérifie seulement `timeout <= 0` sur son propre argument avant de créer le Future ; ce contrôle n'est pas partagé par les demandes construites directement puis émises par le Scheduler. Il ne rejette pas explicitement les booléens ni les valeurs non finies. Le timeout effectif de `EventBus.request()` est d'ailleurs appliqué à partir de son argument, tandis que `Request.timeout` est une donnée attachée à l'événement et n'est pas appliquée par `EventBus.reply()`.
-
 Qualification : **désalignement de contrat confirmé par inspection** entre le champ `Request.timeout` et le contrôle du chemin utilitaire `EventBus.request()`. G devra décider si le timeout appartient au contrat Request (validation finie, numérique, strictement positive et usage uniforme) ou s'il n'est qu'une indication portée par certains appelants. Ne pas supposer que le Scheduler expire automatiquement toutes les demandes à partir de ce champ.
 
 #### Limite de cycle de vie : réponse tardive après expiration
@@ -3997,8 +3994,7 @@ du port de revendication canonique et de leurs tests.
   actif, mais son raccordement au cycle `Scheduler.run()` OpenRC et à la  continuation de recherche n'a pas été établi dans les compositions déjà
   examinées.
 
-Qualification : **persistance et revendication atomique disponibles** ;
-**cycle de vie après revendication et récupération d'un propriétaire disparu
+Qualification : **persistance et revendication atomique disponibles** ;**cycle de vie après revendication et récupération d'un propriétaire disparu
 non démontrés dans l'autorité examinée** ; **raccordement au Scheduler de
 production non établi**. C'est une lacune de cycle de vie/raccordement à
 arbitrer, pas une preuve que la requête SQL de revendication est défectueuse.
@@ -4998,7 +4994,6 @@ Le relevé initial contient **6 SIM115**, **11 PLW1510** et **72 UP022**. La cor
 
 
 ### G2 — EXE001 / EXE002 : cohérence shebang et modes Git
-
 Le relevé Ruff initial compte **122 EXE001** et **1 EXE002**. La correspondance des chemins a été vérifiée sur HEAD `9326c0fafbf6e083dfb9d5f708108889f9a77c6e` ; les 122 chemins EXE001 existent encore dans l'arbre Git courant.
 
 **EXE001 — 122 scripts avec shebang, sans bit exécutable**
@@ -5997,8 +5992,7 @@ les signatures ne correspondent pas au contrat abstrait déclaré dans
 Le contrat de base est actuellement écrit :
 
 ```python
-async def tick(self) -> AsyncGenerator[Event, Any]:
-    ...
+async def tick(self) -> AsyncGenerator[Event, Any]:    ...
 ```
 
 Une fonction `async def` annotée `AsyncGenerator` produit en réalité un
@@ -6998,7 +6992,6 @@ mais a révélé des diagnostics Ruff et cinq erreurs Pyright dans le runtimeext
 Commits de correction :
 - `c816d5f28bd13b698a724008c1c9f0a295137a79` — runtime externe ;
 - `487b4a511a91c40cbee86079ee42e5ebfd5af8a5` — adaptateur E5.
-
 **Validation locale confirmée par l'utilisateur après synchronisation :**
 
 - les trois modules de tests ciblés : **10 passed en 0,27 s** ;
@@ -7998,7 +7991,6 @@ vérifie que la livraison reste détenue, puis qu'une seconde annulation fermele
 
 
 ### G4.2.16 — Préservation du timeout et de l'annulation pendant le nettoyage memfd
-
 L'examen de `EventBus.request()` a révélé que l'échec de
 `cancel_data_delivery()` dans les branches timeout ou annulation pouvait
 remplacer l'exception de terminaison initiale par une erreur de nettoyage.
@@ -8146,3 +8138,39 @@ et vide la table.
 - Pyright sur `src/kernel/event_bus.py` : **0 erreur, 0 avertissement, 0 information**.
 
 **Statut :** G4.2.18 est **validé et clôturé**.
+
+### G4.2.19 — Conservation des livraisons memfd après échec de fermeture au désabonnement
+
+L'inspection de `unsubscribe_component()` a montré que les livraisons du
+composant étaient retirées de `_memfd_deliveries` avant la fermeture effective
+de leurs descripteurs. Une fermeture en échec faisait donc perdre au bus la
+référence nécessaire à une nouvelle tentative.
+
+Correction publiée dans `src/kernel/event_bus.py` :
+- retirer immédiatement la boîte de réception du composant ;
+- tenter la fermeture de tous ses blocs en attente ;
+- supprimer les références dont la fermeture a réussi ;
+- conserver, livraison par livraison, uniquement les blocs dont la fermeture
+  a échoué ;
+- agréger les erreurs après les tentatives exhaustives, afin que
+  `EventBus.close()` puisse retenter les fermetures restantes.
+
+La régression dans `tests/kernel/test_event_and_dispatcher.py` couvre deux
+événements diffusés à deux destinataires. Elle vérifie qu'un bloc en échec
+reste détenu pour le composant désabonné, que les autres blocs sont libérés,
+puis qu'un appel à `close()` retente et termine le nettoyage.
+
+**Fichiers modifiés :**
+- `src/kernel/event_bus.py` ;
+- `tests/kernel/test_event_and_dispatcher.py`.
+
+**Commits :**
+- `25b4167540b0ec037ba14929e9abef816a73879c` — correction du désabonnement ;
+- `3e0a1b49869c7902acca1df6c46472333b4256dc` — test de réessai.
+
+**Validation locale attendue :**
+- `python -m pytest -q tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py` ;
+- `ruff check src/kernel/event_bus.py tests/kernel/test_event_and_dispatcher.py` ;
+- `pyright src/kernel/event_bus.py`.
+
+**Statut :** correction publiée ; validation locale en attente.
