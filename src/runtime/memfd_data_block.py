@@ -94,8 +94,13 @@ class MemfdDataBlock:
                 ttl_seconds=ttl_seconds,
             )
             return cls(fd, handle)
-        except Exception:
-            os.close(fd)
+        except Exception as primary_error:
+            try:
+                os.close(fd)
+            except OSError as cleanup_error:
+                primary_error.add_note(
+                    f"memfd creation cleanup also failed: {cleanup_error!r}"
+                )
             raise
 
     @classmethod
