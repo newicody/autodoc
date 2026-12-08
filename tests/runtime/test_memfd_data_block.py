@@ -741,3 +741,22 @@ def test_memfd_context_manager_rejects_closed_reference() -> None:
         pytest.fail("a closed memfd reference must not enter its context")
 
     block.close()
+
+
+
+def test_memfd_context_manager_closes_reference_when_body_raises() -> None:
+    block = _block()
+    descriptor = block.fd
+    primary_error = RuntimeError("context body failed")
+
+    with pytest.raises(RuntimeError, match="context body failed") as raised:
+        with block:
+            raise primary_error
+
+    assert raised.value is primary_error
+    with pytest.raises(MemfdDataBlockError, match="closed"):
+        _ = block.fd
+    with pytest.raises(OSError):
+        os.fstat(descriptor)
+
+    block.close()
