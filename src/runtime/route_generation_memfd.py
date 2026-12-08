@@ -142,7 +142,7 @@ class RouteGenerationMemfdConsumer:
             for block in blocks:
                 try:
                     block.close()
-                except BaseException as exc:
+                except BaseException as exc:  # noqa: BLE001 - close every owned FD before releasing the lease
                     close_errors.append(exc)
         try:
             self.manager.release_consumer(
