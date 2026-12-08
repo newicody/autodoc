@@ -71,27 +71,17 @@ class EventBus:
     def unsubscribe_component(self, component_ref: str) -> None:
         """Retire la boîte de réception et libère ses blocs en attente.
 
-        Les références dont la fermeture échoue restent détenues par le bus
-        afin qu'un appel ultérieur à close() puisse retenter leur libération.
+        Un close(2) Linux en erreur ne permet pas de conserver le numéro pour
+        une nouvelle tentative : toutes les références traitées sont retirées.
         """
 
         self._cells.pop(component_ref, None)
         errors: list[Exception] = []
         for event_id, deliveries in tuple(self._memfd_deliveries.items()):
-            blocks = deliveries.get(component_ref)
+            blocks = deliveries.pop(component_ref, None)
             if blocks is None:
                 continue
-            failed_blocks: list[MemfdDataBlock] = []
-            for block in blocks:
-                try:
-                    block.close()
-                except Exception as exc:  # noqa: BLE001 - retain ownership and continue closing
-                    errors.append(exc)
-                    failed_blocks.append(block)
-            if failed_blocks:
-                deliveries[component_ref] = tuple(failed_blocks)
-            else:
-                deliveries.pop(component_ref, None)
+            errors.extend(self._close_blocks(blocks))
             if not deliveries:
                 self._memfd_deliveries.pop(event_id, None)
         if errors:
@@ -163,28 +153,23 @@ class EventBus:
             consumer_id=consumer_id,
             blocks=blocks,
         )
-        try:
-            failed_blocks, close_errors = self._close_blocks(blocks)
-            if close_errors:
-                # Keep only descriptors whose close actually failed. Successfully
-                # closed descriptors must not be retried as if still owned.
-                deliveries[consumer_id] = failed_blocks
-                raise ExceptionGroup(
-                    "one or more pending EventBus memfd descriptors could not be closed",
-                    list(close_errors),
-                )
-        except Exception as primary_error:
+        close_errors = self._close_blocks(blocks)
+        deliveries.pop(consumer_id, None)
+        if not deliveries:
+            self._memfd_deliveries.pop(event.id, None)
+        if close_errors:
+            primary_error = ExceptionGroup(
+                "one or more pending EventBus memfd descriptors could not be closed",
+                list(close_errors),
+            )
             try:
                 consumer.close()
-            except Exception as cleanup_error:  # noqa: BLE001 - preserve the bus-owned close failure
+            except Exception as cleanup_error:  # noqa: BLE001 - preserve the EventBus close failure
                 primary_error.add_note(
                     f"consumer descriptor cleanup also failed: {cleanup_error!r}"
                 )
-                # The consumer is not returned on this path. Preserve its
-                # ownership on the primary error so the caller can retry close.
-                primary_error.__dict__["_missipy_pending_memfd_consumer"] = consumer
-            raise
-        deliveries.pop(consumer_id, None)
+            raise primary_error
+        
         if not deliveries:
             self._memfd_deliveries.pop(event.id, None)
         return consumer
@@ -194,39 +179,26 @@ class EventBus:
         deliveries = self._memfd_deliveries.get(event.id)
         if deliveries is None:
             return
-        blocks = deliveries.get(consumer_id)
+        blocks = deliveries.pop(consumer_id, None)
         if blocks is None:
             return
-        failed_blocks, close_errors = self._close_blocks(blocks)
+        if not deliveries:
+            self._memfd_deliveries.pop(event.id, None)
+        close_errors = self._close_blocks(blocks)
         if close_errors:
-            deliveries[consumer_id] = failed_blocks
             raise ExceptionGroup(
                 "one or more pending EventBus memfd descriptors could not be closed",
                 list(close_errors),
             )
-        deliveries.pop(consumer_id)
-        if not deliveries:
-            self._memfd_deliveries.pop(event.id, None)
 
     def close(self) -> None:
-        """Close pending descriptors and retain failed closes for a later retry."""
-        remaining: dict[str, dict[str, tuple[MemfdDataBlock, ...]]] = {}
+        """Close all pending descriptors and relinquish every local reference."""
+        deliveries = self._memfd_deliveries
+        self._memfd_deliveries = {}
         errors: list[Exception] = []
-        for event_id, deliveries in self._memfd_deliveries.items():
-            failed_deliveries: dict[str, tuple[MemfdDataBlock, ...]] = {}
-            for consumer_id, blocks in deliveries.items():
-                failed_blocks: list[MemfdDataBlock] = []
-                for block in blocks:
-                    try:
-                        block.close()
-                    except Exception as exc:  # noqa: BLE001 - retain ownership and continue closing
-                        errors.append(exc)
-                        failed_blocks.append(block)
-                if failed_blocks:
-                    failed_deliveries[consumer_id] = tuple(failed_blocks)
-            if failed_deliveries:
-                remaining[event_id] = failed_deliveries
-        self._memfd_deliveries = remaining
+        for recipients in deliveries.values():
+            for blocks in recipients.values():
+                errors.extend(self._close_blocks(blocks))
         if errors:
             raise ExceptionGroup(
                 "one or more pending EventBus memfd descriptors could not be closed",
@@ -236,16 +208,14 @@ class EventBus:
     @staticmethod
     def _close_blocks(
         blocks: tuple[MemfdDataBlock, ...],
-    ) -> tuple[tuple[MemfdDataBlock, ...], tuple[Exception, ...]]:
-        failed_blocks: list[MemfdDataBlock] = []
+    ) -> tuple[Exception, ...]:
         errors: list[Exception] = []
         for block in blocks:
             try:
                 block.close()
             except Exception as exc:  # noqa: BLE001 - attempt every owned descriptor close
                 errors.append(exc)
-                failed_blocks.append(block)
-        return tuple(failed_blocks), tuple(errors)
+        return tuple(errors)
 
     def _prepare_memfd_deliveries(
         self,
@@ -284,7 +254,6 @@ class EventBus:
             raise ValueError("no subscribed cellular recipient for memfd data delivery")
 
         result: dict[str, tuple[MemfdDataBlock, ...]] = {}
-        retained: dict[str, tuple[MemfdDataBlock, ...]] = {}
         try:
             for recipient in recipients:
                 duplicated: list[MemfdDataBlock] = []
@@ -292,22 +261,12 @@ class EventBus:
                     for block in supplied:
                         duplicated.append(block.duplicate())
                 except Exception as primary_error:
-                    failed = self._rollback_memfd_blocks(
-                        tuple(duplicated), primary_error
-                    )
-                    if failed:
-                        retained[recipient] = failed
+                    self._rollback_memfd_blocks(tuple(duplicated), primary_error)
                     raise
                 result[recipient] = tuple(duplicated)
         except Exception as primary_error:
-            for recipient, blocks in result.items():
-                failed = self._rollback_memfd_blocks(blocks, primary_error)
-                if failed:
-                    retained[recipient] = failed
-            if retained:
-                # The event was not published, but the bus still owns every FD
-                # whose rollback close failed and can retry from close().
-                self._memfd_deliveries[event.id] = retained
+            for blocks in result.values():
+                self._rollback_memfd_blocks(blocks, primary_error)
             raise
         return result
 
@@ -315,18 +274,15 @@ class EventBus:
     def _rollback_memfd_blocks(
         blocks: tuple[MemfdDataBlock, ...],
         primary_error: Exception,
-    ) -> tuple[MemfdDataBlock, ...]:
-        """Attempt every rollback close and return descriptors still owned."""
-        failed: list[MemfdDataBlock] = []
+    ) -> None:
+        """Attempt every rollback close without retaining indeterminate FD numbers."""
         for block in blocks:
             try:
                 block.close()
             except Exception as cleanup_error:  # noqa: BLE001 - rollback must continue after any close failure
-                failed.append(block)
                 primary_error.add_note(
                     f"memfd delivery rollback cleanup also failed: {cleanup_error!r}"
                 )
-        return tuple(failed)
 
     async def request(
         self,
