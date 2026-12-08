@@ -9967,3 +9967,21 @@ protocole de transport ni introduire un mécanisme de gestion parallèle.
 
 **Statut :** G4.2.66 est définie ; elle reste à implémenter ou à confirmer
 par le test ciblé, puis à valider localement.
+
+
+**Test ciblé publié — G4.2.66 :**
+- le test provoque deux duplications réussies, puis une interruption de la
+  troisième ;
+- la fermeture du premier duplicata ferme effectivement son descripteur,
+  puis déclenche une interruption ; le rollback doit néanmoins fermer le
+  second duplicata et libérer la référence logique ;
+- le test vérifie la propagation de l'interruption de duplication initiale,
+  la note de nettoyage, l'unicité des tentatives de fermeture et l'absence
+  de référence active résiduelle ;
+- l'inspection confirme que l'implémentation actuelle satisfait déjà ce
+  contrat grâce au traitement indépendant de chaque fermeture dans le
+  rollback ; aucune modification du code runtime n'est nécessaire.
+
+**Commit du test :** 4c52eeff.
+
+**Statut :** test publié ; G4.2.66 reste ouverte jusqu'à validation locale.
