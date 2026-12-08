@@ -928,3 +928,50 @@ async def test_event_bus_acquire_releases_consumer_copy_when_bus_cleanup_fails(
         for block in duplicates:
             original_close(block)
         producer.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.skipif(
+    not memfd_available(),
+    reason="Linux sealable memfd support is unavailable",
+)
+async def test_event_bus_rejects_duplicate_id_while_memfd_delivery_is_pending() -> None:
+    bus = EventBus()
+    receiver = bus.subscribe_component("component:b")
+    producer = MemfdDataBlock.create(
+        b"first publication payload",
+        handle_id="block:eventbus-duplicate-id",
+        content_schema="missipy.test.payload.v1",
+        producer="component:a",
+        zone="workers",
+        created_at="2026-12-01T12:00:00Z",
+    )
+    event = Event(
+        EventType.CELL_MESSAGE,
+        source="component:a",
+        dest="component:b",
+        payload={"sequence": 1},
+        data_handles=(producer.handle,),
+    )
+    duplicate = Event(
+        EventType.CELL_MESSAGE,
+        source="component:a",
+        dest="component:b",
+        payload={"sequence": 2},
+        id=event.id,
+        data_handles=(producer.handle,),
+    )
+
+    try:
+        await bus.publish(event, data_blocks=(producer,))
+        with pytest.raises(ValueError, match="already has pending memfd deliveries"):
+            await bus.publish(duplicate, data_blocks=(producer,))
+
+        assert await receiver.get() == event
+        with bus.acquire_data_blocks(event, consumer_id="component:b") as consumer:
+            assert consumer.blocks[0].read_bytes() == b"first publication payload"
+        assert producer.read_bytes() == b"first publication payload"
+        assert event.id not in bus._memfd_deliveries
+    finally:
+        bus.close()
+        producer.close()
