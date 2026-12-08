@@ -86,7 +86,7 @@ class RouteGenerationMemfdConsumer:
                     _blocks=(),
                     _descriptors_closed=True,
                 )
-                setattr(primary_error, "_route_generation_memfd_recovery", recovery)
+                primary_error.__dict__["_route_generation_memfd_recovery"] = recovery
                 primary_error.add_note(
                     "generation reference rollback also failed; "
                     "recover it with RouteGenerationMemfdConsumer.recovery_from(error)"
@@ -170,7 +170,7 @@ class RouteGenerationMemfdConsumer:
     def __exit__(self, exc_type, exc, tb) -> None:
         try:
             self.close()
-        except BaseException as cleanup_error:  # noqa: BLE001 - preserve any active body exception
+        except BaseException as cleanup_error:
             if exc is None:
                 raise
             exc.add_note(f"route-generation memfd consumer cleanup also failed: {cleanup_error!r}")
