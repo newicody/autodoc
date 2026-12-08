@@ -6722,9 +6722,11 @@ Commits de cette tranche :
 
 Suggestions délibérément conservées pour vérification ou décision ultérieure :
 
-- `FURB162` : garder le remplacement du suffixe ISO `Z` par `+00:00`
+- `FURB162` : conserver la conversion du suffixe ISO `Z` en `+00:00`
   tant que la version minimale Python garantie n'est pas explicitement
-  établie ; ne pas perdre la compatibilité des journaux historiques.
+  établie. La cible de développement Python 3.14 ne prouve pas, à elle seule,
+  que les versions antérieures à 3.11 sont hors du périmètre de compatibilité ;
+  ne pas perdre la compatibilité des journaux historiques.
 - `TRY004` : garder `ValueError` pour un payload JSON de forme invalide ;
   il s'agit d'une valeur sérialisée mal formée, pas d'un appel Python avec
   un argument d'un type incorrect.
@@ -11797,19 +11799,22 @@ fuseau et suppression de l'import `timezone` devenu inutilisé. Le contrôle
 restants correspondaient uniquement à une ligne vide supplémentaire entre les
 imports et les constantes ; cette correction exacte a été appliquée dans les
 trois modules. La conversion `value[:-1] + "+00:00"` utilisée avant
-`datetime.fromisoformat()` est conservée : la suggestion `FURB162`
-correspondante était explicitement signalée comme risquée et n'a pas été
-appliquée sans preuve d'équivalence.
+`datetime.fromisoformat()` est conservée. Bien que Python 3.11+ accepte
+directement le suffixe `Z`, la cible Python 3.14 ne fixe pas explicitement
+la version minimale garantie ; remplacer le parsing pourrait donc exclure
+une version historique encore supportée.
 
 **Validation Ruff finale en attente.** Après la suppression des lignes
 vides superflues, le contrôle local a révélé une régression syntaxique dans
 l'affectation de `_SHA256_RE` de `scheduler_task_model.py`. Elle a été
-réparée immédiatement (commit `1826aca8`). Le contrôle Ruff reste à relancer
-sur les trois modules pour confirmer cette réparation. Le seul diagnostic
-attendu à examiner séparément est `FURB162`, dont le correctif proposé est
-signalé comme risqué ; aucune modification de parsing ne sera faite sans
-preuve d'équivalence. Le lot ne sera clôturé qu'après validation locale des
-tests, de Pyright et de Ruff.
+réparée immédiatement (commit `1826aca8`). Le contrôle Ruff a été relancé sur les trois modules : la régression
+syntaxique est corrigée et seul `FURB162` subsiste. Une tentative de
+simplification du parsing a été immédiatement annulée : l'environnement cible
+Python 3.14 accepte `Z`, mais aucune version minimale de compatibilité n'est
+déclarée, ce qui ne permet pas d'exclure Python antérieur à 3.11. Le parsing
+historique est donc conservé. Le lot ne sera clôturé qu'après validation
+locale des tests, de Pyright et de Ruff ; la résolution de `FURB162` est
+conditionnée à la fixation explicite de la version minimale supportée.
 
 Les tests de contrat déjà présents et directement concernés sont :
 
