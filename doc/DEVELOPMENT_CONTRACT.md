@@ -6705,3 +6705,65 @@ Les diagnostics Ruff restants ne sont pas corrigés à l'aveugle :
 **Validation en attente :** l'utilisateur doit récupérer ces commits, puis
 rejouer Ruff sur les huit fichiers et les cinq modules de tests ciblés. Aucun
 nouveau résultat Ruff ni test n'est revendiqué à ce stade. G4.1.4 reste ouvert.
+
+
+### G4.1.4.2 — Triage de la seconde sortie Ruff et corrections ciblées
+
+La seconde sortie Ruff fournie par l'utilisateur comporte **43 diagnostics**.
+Elle a permis de corriger un défaut introduit lors du précédent tri d'import :
+les imports `CellState`, `EventType` et `EventBus` avaient été dupliqués
+dans le test du runtime externe. Le fichier a été remis dans un ordre unique.
+
+Corrections supplémentaires appliquées :
+
+- imports de `cell_lens_layout.py`, du test du runtime externe et du
+  visualiseur VisPy remis dans l'ordre Ruff ;
+- import local NumPy placé avant l'import VisPy ;
+- `SIM103` dans le prédicat de l'observateur remplacé par le retour booléen
+  équivalent, en conservant exactement la condition métier ;
+- `UP022` dans les deux appels `subprocess.run` remplacé par
+  `capture_output=True` ; le code continue à consommer séparément
+  `stdout` et `stderr` ;
+- `FURB105` remplacé par `print()` ;
+- deux tests de préfixes fusionnés en appels `startswith(tuple)` sans
+  changer les préfixes reconnus ;
+- calculs locaux jamais consommés supprimés du visualiseur
+  (`working_positions`, `marker_positions`, `marker_colors`,
+  `selected_key`, coordonnées de panneau inutilisées et lecture
+  `current_points()` inutile) ;
+- alias `datetime.UTC` utilisé pour les instants UTC ;
+- condition de lecture temporelle combinée sans changer sa garde ;
+- les exceptions larges sont explicitement justifiées par des commentaires
+  Ruff ciblés : l'observateur doit isoler les défaillances d'un collecteur,
+  et le visualiseur doit tolérer l'indisponibilité temporaire des
+  transformations de caméra pour conserver les autres interactions.
+
+Commits de cette tranche :
+- `bbc97febb8962bc5919d8537971bd59061b55a5d` — imports du test corrigés ;
+- `82abcd861249bc8929c6bc4694b2b51854ff9e20` — imports layout ;
+- `87fd93ed8078a88c643edfb97fb2cb675ba97758` — imports visualiseur ;
+- `628ff336a9e33abd52de6a1cc1e19301930bc294` — exceptions et prédicat observateur ;
+- `8fcb20b2acc4fb5028cfbb294d5cdf850fd34c6d` — sous-processus et sortie vide ;
+- `07fa116c8f4ca6f49f8130cf1991f08a8591ef3d` et
+  `bd1dcb6d3aa0b2fed7038d81eb5aa245d246ee02` — imports VisPy ;
+- `6f54bc80aab00192dbb8aa5511f32598ed9cbdcb` et
+  `90e9f99c3920c9cb1de8e73f9d1f5bc2b1a72eb6` — nettoyage des calculs
+  morts et correction d'indentation du bloc de lecture temporelle.
+
+Suggestions délibérément conservées pour vérification ou décision ultérieure :
+
+- `FURB162` : garder le remplacement du suffixe ISO `Z` par `+00:00`
+  tant que la version minimale Python garantie n'est pas explicitement
+  établie ; ne pas perdre la compatibilité des journaux historiques.
+- `TRY004` : garder `ValueError` pour un payload JSON de forme invalide ;
+  il s'agit d'une valeur sérialisée mal formée, pas d'un appel Python avec
+  un argument d'un type incorrect.
+- `EXE001` : le visualiseur conserve son shebang, mais son mode Git n'a pas
+  été modifié dans cette tranche ; le lancement documenté reste via Python.
+- les erreurs de signatures VisPy, les autres diagnostics de types externes
+  et les transformations caméra restent à examiner sur leur contexte exact.
+
+**Validation en attente :** ces modifications n'ont pas été exécutées dans
+l'environnement local. Rejouer Ruff sur les huit fichiers ciblés, puis les
+cinq modules de tests G4.1.4. Ne pas considérer les diagnostics résiduels
+comme corrigés avant réception de cette nouvelle sortie. G4.1.4 reste ouvert.
