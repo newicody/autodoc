@@ -6828,3 +6828,23 @@ L'utilisateur a confirmé après synchronisation des corrections :
 Ces résultats remplacent les mentions d'attente Ruff et tests ciblés des sous-sections précédentes. Ils valident la tranche Ruff et les tests comportementaux ciblés, mais pas encore l'analyse statique globale.
 
 **Validation restante :** relancer Pyright sur l'ensemble du dépôt, comparer les diagnostics à la baseline G3 et examiner les diagnostics nouveaux ou disparus. G4.1.4 reste ouvert jusqu'à cette comparaison.
+
+
+### G4.1.4.5 — Nouvelle analyse Pyright globale
+
+Le nouvel artefact partagé dans `tmp/autodoc-pyright-diagnostics.json` a été lu et analysé. Le fichier `tmp/autodoc-pyright-stderr.txt` est vide.
+
+Résultat Pyright 1.1.414 :
+
+- 1 791 fichiers analysés ;
+- 1 432 erreurs ;
+- 1 warning ;
+- 1 433 diagnostics au total.
+
+La distribution des règles est identique à la précédente exécution connue (1 432 erreurs, 1 warning) : `reportArgumentType` 850, `reportAttributeAccessIssue` 182, `reportIndexIssue` 170, `reportCallIssue` 62, `reportOptionalMemberAccess` 44, `reportReturnType` 37, `reportGeneralTypeIssues` 22, `reportOperatorIssue` 16, `reportMissingImports` 16, `reportOptionalSubscript` 27, `reportAssignmentType` 4, `reportOptionalIterable` 2, `reportInvalidTypeVarUse` 1 warning.
+
+Les cinq fichiers/familles directement corrigés et vérifiés par la tranche G4.1.2 restent sans diagnostic : `src/contracts/component.py`, `src/observability/cell_lens_linux_runtime_observer.py`, `src/visualization/cell_lens_layout.py`, `tools/run_local_vector_indexing_live_smoke.py` et son test CLI. Le fichier du runtime externe ciblé reste également sans diagnostic.
+
+Le visualiseur VisPy conserve 83 diagnostics (23 argument, 45 appels, 11 accès d'attribut, 2 accès optionnels, 1 retour, 1 opérateur), dans les familles de stubs et contrats externes déjà recensées. Le test de l'adaptateur E5 conserve un diagnostic `reportIndexIssue` sur un accès indexé à `object`, déjà identifié comme dette de typage de test.
+
+**Conclusion :** aucun diagnostic Pyright nouveau n'apparaît dans les fichiers corrigés de G4.1.2 ; le total global reste stable. Les erreurs Pyright restantes ne sont donc pas effacées par cette tranche et doivent être traitées par familles, sans abaisser la configuration. G4.1.4 a validé ses corrections comportementales, Ruff et les fichiers corrigés côté Pyright ; la dette globale G3 demeure ouverte.
