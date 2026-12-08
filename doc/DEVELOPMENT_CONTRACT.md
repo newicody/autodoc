@@ -12213,3 +12213,45 @@ code_rule_reason: le candidat C-2 est sélectionné pour investigation selon
                   restent à confirmer par les diagnostics détaillés et
                   l'inventaire des consommateurs.
 ```
+
+
+### Diagnostic détaillé du candidat C-2 — `github_project_push_frame.py`
+
+Le mainteneur a fourni les 13 diagnostics Pyright détaillés du fichier
+`src/context/github_project_push_frame.py`. Ils sont tous de règle
+`reportOptionalMemberAccess`, et concernent exclusivement les appels
+`.get()` dans `build_project_push_frame_from_ticket_payload()` :
+
+- `ticket` : accès à `number`, `kind`, `title` et `url` ;
+- `project` : accès à `url` ;
+- `workflow` : accès à `column_name` et `column` ;
+- `options` : accès aux cinq booléens et à `requested_depth`.
+
+La cause est identifiée dans le motif d'affectation actuel :
+`payload.get("ticket") if isinstance(payload.get("ticket"), Mapping) else {}`
+(et les trois variantes analogues). L'expression appelle deux fois
+`payload.get()`. Le contrôle `isinstance` porte sur le premier résultat,
+mais la valeur réévaluée dans la branche vraie n'est pas celle que Pyright
+peut conserver comme valeur non optionnelle. Les appels `.get()` suivants
+sont donc signalés comme potentiellement effectués sur `None`.
+
+La correction candidate est de lire chaque valeur une seule fois dans une
+variable locale, puis de tester cette même variable avec `isinstance` avant
+de l'affecter à la variable mapping utilisée ensuite. Cette approche conserve
+le comportement de repli sur `{}`, les clés, valeurs par défaut et conversions
+actuelles ; elle n'exige ni cast, ni `Any` supplémentaire, ni modification
+du contrat JSON.
+
+**Statut C-2 : cause technique des 13 diagnostics comprise ; périmètre de
+correction non encore autorisé.** Il reste à identifier les tests et
+consommateurs directs du constructeur et des contrats de ce module, puis à
+confirmer leurs attentes de compatibilité. Aucun fichier de code ou test n'a
+été modifié dans cette étape.
+
+```text
+code_rule_review: pending
+code_rule_update_required: pending
+code_rule_reason: correction locale de narrowing à envisager après inventaire
+                  des tests et consommateurs ; compatibilité des entrées
+                  Mapping et du repli sur mapping vide à confirmer.
+```
