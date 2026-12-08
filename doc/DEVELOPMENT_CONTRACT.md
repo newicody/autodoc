@@ -7757,3 +7757,46 @@ source/test touchés, puis Pyright sur `src/kernel/event_bus.py`.
 
 **Statut :** G4.2.10 validé et clôturé.
 
+### G4.2.11 — Fermeture exhaustive des livraisons memfd en attente à l'arrêt EventBus
+
+L'examen du chemin de fermeture a identifié un défaut distinct du rollback de
+duplication traité en G4.2.10 : `EventBus._close_blocks()` interrompait la
+fermeture au premier descripteur en erreur. De plus, `EventBus.close()`
+pouvait s'arrêter sur une livraison et laisser les autres références en
+attente dans sa table de propriété.
+
+Correction dans `src/kernel/event_bus.py` :
+
+- `_close_blocks()` tente la fermeture de chaque bloc de son lot ;
+- les échecs de fermeture sont remontés ensemble dans un `ExceptionGroup`,
+  sans empêcher les tentatives suivantes ;
+- `EventBus.close()` extrait toutes les références encore détenues, vide la
+  table de livraisons, puis effectue une fermeture exhaustive en une opération ;
+- les descripteurs dont la fermeture a échoué restent signalés dans le groupe
+  d'exceptions, tandis que les autres sont effectivement fermés.
+
+La régression dans `tests/kernel/test_event_and_dispatcher.py` prépare deux
+blocs pour deux destinataires, injecte un échec sur la deuxième fermeture et
+vérifie que les quatre fermetures sont tentées, que les trois autres
+descripteurs sont fermés et que la table de propriété a été vidée.
+
+**Fichiers modifiés :**
+- `src/kernel/event_bus.py` ;
+- `tests/kernel/test_event_and_dispatcher.py`.
+
+**Commits :**
+- `5f7d72d32bd832c9ffe44772a2a9f16c150790dd` — fermeture exhaustive d'un lot ;
+- `69c6fc8aef2b824855c6ab244a97b24b0b37047c` — fermeture globale exhaustive ;
+- `4a4e37d764b9d81ec1ed6782afd2d62ff3275e78` — régression de fermeture ;
+- `1b848f7517dbb613bae5e305b3dc943a91b6a576` — correction du fixture de duplication.
+
+**Validation locale :** en attente de synchronisation et de résultats
+communiqués par le mainteneur. Contrôles attendus : tests
+`tests/kernel/test_event_and_dispatcher.py` et
+`tests/runtime/test_cell_message_memfd.py`, Ruff sur
+`src/kernel/event_bus.py` et `tests/kernel/test_event_and_dispatcher.py`,
+puis Pyright sur `src/kernel/event_bus.py`.
+
+**Statut :** correction et régression publiées ; G4.2.11 reste ouvert jusqu'à
+validation comportementale et statique locale.
+
