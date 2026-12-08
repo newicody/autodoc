@@ -507,8 +507,8 @@ def build_correlated_research_work_package(
         copilot_advisory=advisory,
         copilot_refined_request=refined_request,
         attachments=attachments,
-        context_refs=command.context_refs,
-        evidence_refs=command.evidence_refs,
+        context_refs=tuple(command.context_refs),
+        evidence_refs=tuple(command.evidence_refs),
     )
     return CorrelatedResearchWorkPackageBuildResult(
         valid=True,
