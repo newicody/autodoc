@@ -318,7 +318,7 @@ class EventBus:
                 self.cancel_data_delivery(event, consumer_id=dest)
             except Exception as cleanup_error:  # noqa: BLE001 - preserve the request timeout
                 primary_error.add_note(
-                    f"memfd delivery cleanup after request timeout also failed: {cleanup_error!r}"
+                    f"request cleanup failure after timeout: {cleanup_error!r}"
                 )
             raise
         except asyncio.CancelledError as primary_error:
@@ -328,7 +328,7 @@ class EventBus:
                 self.cancel_data_delivery(event, consumer_id=dest)
             except Exception as cleanup_error:  # noqa: BLE001 - preserve task cancellation
                 primary_error.add_note(
-                    f"memfd delivery cleanup after request cancellation also failed: {cleanup_error!r}"
+                    f"request cleanup failure after cancellation: {cleanup_error!r}"
                 )
             raise
 
