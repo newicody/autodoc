@@ -81,7 +81,7 @@ def test_to_cell_states_uses_typed_snapshot_without_serialized_roundtrip(
     collector = LinuxHardwareCollector(proc_root=tmp_path)
     collector.collect()
 
-    monkeypatch.setattr(collector, "snapshot", lambda: {})
+    monkeypatch.setattr(collector, "snapshot", dict)
     states = collector.to_cell_states()
 
     assert len(states) == 2
