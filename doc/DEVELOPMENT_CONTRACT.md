@@ -8739,3 +8739,32 @@ confirme que le bloc source reste lisible.
 - Pyright sur les deux modules runtime : **0 erreur, 0 avertissement, 0 information**.
 
 **Statut :** G4.2.34 est **validé et clôturé**.
+
+### G4.2.35 — Nettoyage après échec de construction du wrapper from_fd()
+
+Après validation du descripteur, from_fd() doit encore construire le wrapper
+propriétaire. Si cette construction échoue, le chemin sans transfert doit
+fermer la duplication temporaire ; le chemin take_ownership=True doit au
+contraire laisser le descripteur au détenteur initial, puisque le transfert
+n'a pas abouti.
+
+La fermeture de nettoyage d'une duplication est protégée : si elle échoue,
+l'exception primaire conserve un MemfdDataBlock récupérable dans
+_missipy_pending_memfd_block, construit sans rappeler le constructeur qui
+vient précisément d'échouer.
+
+Deux tests injectent un échec de construction : le premier vérifie la
+fermeture du FD dupliqué et la validité du producteur ; le second vérifie
+que le FD original reste ouvert lorsque le transfert n'a pas abouti.
+
+**Fichiers modifiés :**
+- src/runtime/memfd_data_block.py ;
+- tests/runtime/test_memfd_data_block.py.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+**Statut :** correction et tests publiés ; G4.2.35 reste ouvert jusqu'à
+réception des résultats de validation locale.
