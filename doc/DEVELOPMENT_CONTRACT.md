@@ -6906,3 +6906,40 @@ module source et son test, puis Pyright sur ces deux fichiers. Aucun test ni
 analyse statique n'est déclaré exécuté dans cette tranche. G4.2.1 reste ouvert
 jusqu'à réception de ces résultats.
 
+
+
+#### G4.2.1 — retour de validation et ajustements
+
+Première exécution locale après synchronisation :
+
+- 8 tests réussis, 1 échec : le scénario `text_integer` ne provoquait pas
+  l'entrée texte attendue, car SQLite applique l'affinité de colonne
+  `INTEGER` et reconvertit la valeur `"2"` en entier lors de la lecture.
+- Ruff a signalé les deux blocs d'import, trois frontières de rollback
+  `except Exception`, le rollback best-effort et une lecture de fichier de
+  test sans gestionnaire de contexte.
+- Pyright a signalé uniquement l'incompatibilité de stubs entre
+  `sqlite3.Connection` et le Protocol DB-API interne `_Connection`.
+
+Ajustements effectués :
+
+- le faux DB-API injecte désormais directement `("2", reserved, version)`
+  au retour de `_fetchone`, sans passer par le stockage SQLite ; le test
+  exerce ainsi réellement le rejet de type ;
+- le test utilise `cast(_Connection, connection)` pour exprimer le contrat
+  DB-API effectivement utilisé, malgré l'incomplétude/incompatibilité des
+  stubs SQLite sur cette frontière ;
+- lecture du source de test via `Path.read_text()` ;
+- les catches larges sont conservés aux frontières transactionnelles :
+  toute exception DB-API doit déclencher rollback, puis être convertie en
+  erreur métier assainie ; les commentaires Ruff explicitent cette intention.
+  Le rollback best-effort conserve l'exception primaire si rollback échoue.
+
+Commits d'ajustement : `85248ef0890915e87c902bdd4978114adf7cb18e`,
+`b487f479abbb74c892e1eee7d99efe592edecd5a` et
+`908acd4b6d2ead8dd165cff9a21478abddc04f5e`, suivis du commit de
+documentation courant.
+
+**Validation locale toujours en attente :** relancer le module pytest,
+Ruff et Pyright après synchronisation. Les résultats précédents ne sont pas
+considérés comme une validation de cette version corrigée.
