@@ -5418,3 +5418,152 @@ Le rapport JSON contient **62 diagnostics** reportCallIssue. Ils se répartissen
 - Les tests négatifs qui injectent volontairement des données invalides ou omettent une dépendance obligatoire doivent rester des tests négatifs ; leur contrat de données non fiables doit être séparé du modèle métier validé.
 - Aucun code source, test ou configuration n'a été modifié pendant cette classification ; les corrections restent différées jusqu'à la fin du tri Pyright.
 - reportCallIssue : **première classification par familles réalisée ; revue individuelle des 62 sites non close**.
+
+
+## G3.5 — `reportOptionalMemberAccess` (44) — première classification
+
+Baseline : 44 diagnostics, répartis entre 8 fichiers de production/outillage et
+10 fichiers de tests. Aucun code, test ou paramétrage n'a été modifié pendant
+cette classification.
+
+Répartition par surface :
+- `src/context/github_project_push_frame.py` : 13 ;
+- `tools/plan_prototype_live_execution.py` : 6 ;
+- `tests/context/test_scheduler_managed_db_api_sql_context_store_record_adapter_0260.py` : 4 ;
+- `src/context/fake_laboratory_existing_scheduler_closed_loop_smoke_0274.py`,
+  `tests/context/test_context_engine.py`,
+  `tests/context/test_fake_laboratory_deliberation_composition_0274.py`,
+  `tests/test_controlproxy_sizing_prepare.py`,
+  `tools/install_github_projectv2.py`,
+  `tools/visualize_cell_population_vispy.py` : 2 chacun ;
+- un diagnostic chacun dans les autres fichiers listés ci-dessous.
+
+### 1. Narrowing perdu par réévaluation de `Mapping.get` (21)
+
+- `src/context/github_project_push_frame.py` (13) construit `ticket`,
+  `project`, `workflow` et `options` avec une expression conditionnelle qui
+  appelle deux fois `payload.get(...)` : une fois dans `isinstance`, puis
+  une seconde fois pour affecter la valeur. Le contrôle ne garantit donc pas
+  statiquement que la seconde valeur est la même Mapping non nulle.
+- `tools/plan_prototype_live_execution.py` (6) répète le même schéma pour
+  `audit.get("live_requirements")`, puis utilise `requirements` à plusieurs
+  endroits.
+- `tools/install_github_projectv2.py` (2) répète `plan.get("project")`
+  entre le contrôle et l'affectation.
+
+**Classement : défaut de narrowing confirmé ; risque runtime conditionnel, non
+reproduit.** Une interface `Mapping` n'impose pas que deux appels successifs à
+`get` renvoient le même résultat (mapping personnalisé ou mutation concurrente).
+La correction devra capturer chaque valeur une seule fois, la vérifier, puis
+la réutiliser. Ne pas masquer le problème par `Any` ou un cast.
+
+### 2. Dépendances optionnelles après validation (2)
+
+- `src/context/scheduler_managed_embedding_qdrant_projection_usage_0262.py`
+  (1) et `src/context/scheduler_managed_qdrant_recall_sql_rehydrate_usage_0263.py`
+  (1) appellent respectivement `executor.upsert_points(...)` et
+  `executor.search_vector(...)`. La validation ajoute une erreur si
+  `execute` est vrai et `executor` absent, puis la fonction retourne dès que
+  la liste `issues` n'est pas vide. Cette logique rend le chemin d'appel
+  protégé à l'exécution, mais Pyright ne déduit pas la relation entre la liste
+  d'erreurs et la présence de l'exécuteur.
+
+**Classement : flux de validation correct mais narrowing non exprimé.** Après
+le retour sur erreurs, établir explicitement le contrat non nul sur le chemin
+`execute` (garde/assertion justifiée ou validation structurée), sans rendre
+l'exécuteur facultatif au moment de l'appel.
+
+### 3. Cadre de clôture facultatif (2)
+
+- `src/context/fake_laboratory_existing_scheduler_closed_loop_smoke_0274.py`
+  lit `recall.closed_frame.get(...)` pour `final_ref` et `synthesis_ref`
+  alors que `closed_frame` est optionnel dans le résultat de rappel.
+- Le code doit démontrer que la fermeture a effectivement produit un cadre
+  avant de lire ses champs. Vérifier `recall.valid` plus loin dans le calcul
+  de complétude ne protège pas les accès déjà effectués.
+
+**Classement : risque de défaut comportemental réel, non reproduit dans la
+baseline.** Priorité de correction élevée : traiter explicitement l'absence de
+`closed_frame` comme un résultat invalide/incomplet avant toute lecture, en
+préservant les diagnostics de fermeture et sans supposer qu'un résultat
+invalide possède un cadre.
+
+### 4. Contrat optionnel de réponse GitHub (1)
+
+- `tools/publish_git_exchange_artifact.py` récupère `commit` via
+  `write_result.get("commit")`. Le helper `_gh` est typé comme pouvant
+  retourner `None` pour son chemin 404 autorisé, même si cet appel précis
+  utilise le comportement par défaut qui lève sur 404.
+
+**Classement : contrat de retour trop large / narrowing manquant ; défaut
+runtime non établi pour cet appel.** Affiner le contrat selon
+`allow_404`, ou vérifier explicitement le résultat avant accès.
+
+### 5. Transform VisPy optionnel dans un chemin best-effort (2)
+
+- `tools/visualize_cell_population_vispy.py` accède à
+  `view.scene.transform.imap(event.pos)` dans deux traitements d'interaction.
+  La transformation de scène peut être absente. Les accès sont déjà contenus
+  dans un `try/except` qui abandonne le hit-test HUD ou le hover lorsque la
+  conversion échoue ; le commentaire décrit précisément ce comportement
+  best-effort.
+
+**Classement : optionalité prise en charge par le fallback, pas défaut
+comportemental confirmé.** Une garde explicite sur la transformation rendrait
+le contrat plus lisible et éviterait de dépendre d'une exception pour le cas
+normal d'absence. Ne pas supprimer le fallback qui protège le picking 3D.
+
+### 6. Tests : assertions de présence manquantes ou fakes optionnels (16)
+
+- `tests/context/test_scheduler_managed_db_api_sql_context_store_record_adapter_0260.py`
+  (4) : la fabrique retourne un adaptateur optionnel parce que l'entrée store
+  peut être absente ; les tests lui passent un store concret mais ne prouvent
+  pas explicitement le résultat non nul avant d'utiliser
+  `controlled_write` ou `schema_bootstrap_called`.
+- `tests/context/test_context_engine.py` (2) : les tests accèdent à
+  `scheduler.context_engine.collector` alors que le contrat Scheduler expose
+  `context_engine` comme facultatif. Le setup fournit un intervalle de
+  contexte, mais l'invariant doit être établi explicitement dans le test ou
+  dans le contrat de construction.
+- `tests/context/test_fake_laboratory_deliberation_composition_0274.py` (2) :
+  les deux résultats `final_artifact` sont optionnels ; le test de
+  déterminisme doit vérifier leur présence avant `to_mapping()`.
+- `tests/context/test_github_project_v2_source_candidate_durable_consumer_0272.py`
+  (1) : `context_ref` optionnel sur le record avant `startswith`.
+- `tests/context/test_source_candidate_store.py` (1) : le chemin de rapport
+  est optionnel dans la policy ; le test doit établir sa présence avant
+  `read_text()`.
+- `tests/inference/test_qdrant_sql_authority_scope_0271.py` (1) :
+  `search_query` est initialisé à `None` dans le fake puis lu comme requête
+  après l'appel de recherche ; assertion de présence manquante.
+- `tests/kernel/test_event_and_dispatcher.py` (1) : `request.request` est
+  optionnel ; le test doit vérifier la requête avant d'accéder à son timeout.
+- `tests/rules/test_love_qdrant_live_analysis_projection_0287_rule.py` (1) :
+  `result.payload` est optionnel ; le test doit établir sa présence avant
+  l'assertion sur `sql_ref`.
+- `tests/test_controlproxy_sizing_prepare.py` (2) : les champs
+  `desired` et `active` sont optionnels dans les éléments de plan ; le test
+  doit les vérifier avant de comparer leurs tailles.
+- `tests/visualization/test_cell_lens_vispy_geometry.py` (1) : les données du
+  fake visuel sont optionnelles ; vérifier qu'elles existent avant de lire
+  `shape`.
+
+**Classement : contrat de test insuffisamment affirmé, pas défaut de production
+démontré.** Ajouter des assertions de présence explicites ; ne pas supprimer
+l'optionalité des modèles de production uniquement pour satisfaire les tests.
+
+### 7. Décision de cette tranche
+
+- **Risque comportemental prioritaire :** accès à `recall.closed_frame`
+  avant d'avoir établi sa présence.
+- **Défauts de narrowing confirmés :** réévaluation des mêmes `Mapping.get`
+  dans le frame GitHub, le plan prototype et l'installateur ProjectV2.
+- **Contrats optionnels à clarifier :** exécuteurs Qdrant validés par liste
+  d'erreurs, retour de `_gh`, transform VisPy best-effort.
+- **Dette de tests :** assertions de présence manquantes sur dix fichiers ;
+  préserver l'optionalité métier et expliciter les invariants dans les tests.
+- Aucun code source, test ou configuration n'a été modifié pendant cette
+  classification ; les corrections restent différées jusqu'à la fin du tri
+  Pyright.
+- `reportOptionalMemberAccess` : **première classification par familles
+  réalisée ; revue individuelle des 44 sites non close**.
