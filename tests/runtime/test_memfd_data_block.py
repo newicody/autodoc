@@ -311,6 +311,25 @@ def test_memfd_from_fd_wraps_descriptor_duplication_failure(
     finally:
         producer.close()
 
+
+def test_memfd_from_fd_failed_validation_does_not_take_ownership() -> None:
+    producer = _block()
+    original_fd = producer.fd
+    mismatched = replace(producer.handle, size_bytes=producer.handle.size_bytes + 1)
+    try:
+        with pytest.raises(MemfdDataBlockError, match="size"):
+            MemfdDataBlock.from_fd(
+                original_fd,
+                mismatched,
+                take_ownership=True,
+            )
+
+        assert producer.fd == original_fd
+        assert os.fstat(original_fd).st_size == producer.handle.size_bytes
+        assert producer.read_bytes() == b"shared document block\\x00with binary content"
+    finally:
+        producer.close()
+
 def test_memfd_from_fd_with_ownership_takes_original_descriptor() -> None:
     producer = _block()
     original_fd = producer.fd
