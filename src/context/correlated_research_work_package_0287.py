@@ -344,6 +344,16 @@ def build_correlated_research_work_package(
     elif issue_number <= 0:
         issues.append("request issue_number must be > 0")
 
+    validated_issue_number: int = (
+        issue_number
+        if (
+            isinstance(issue_number, int)
+            and not isinstance(issue_number, bool)
+            and issue_number > 0
+        )
+        else 0
+    )
+
     _same(
         "manifest origin_frame_id",
         manifest.get("origin_frame_id"),
@@ -447,7 +457,7 @@ def build_correlated_research_work_package(
         command,
         repository=request_repository,
         run_id=run_id,
-        issue_number=issue_number if isinstance(issue_number, int) else 0,
+        issue_number=validated_issue_number,
         issue_url=issue_url,
         origin_frame_id=origin_frame_id,
         ticket_revision_id=ticket_revision_id,
@@ -463,7 +473,7 @@ def build_correlated_research_work_package(
     stable_payload = {
         "repository": repository,
         "run_id": run_id,
-        "issue_number": issue_number,
+        "issue_number": validated_issue_number,
         "origin_frame_id": origin_frame_id,
         "ticket_revision_id": ticket_revision_id,
         "source_candidate_ref": source_candidate_ref,
@@ -484,7 +494,7 @@ def build_correlated_research_work_package(
         work_package_ref=f"research-work-package:{digest[:24]}",
         repository=repository,
         run_id=run_id,
-        issue_number=issue_number,
+        issue_number=validated_issue_number,
         issue_url=issue_url,
         origin_frame_id=origin_frame_id,
         ticket_revision_id=ticket_revision_id,
