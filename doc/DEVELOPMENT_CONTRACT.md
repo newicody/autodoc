@@ -498,6 +498,7 @@ La matrice doit notamment couvrir les familles suivantes :
 
 
 ### 6.1.1 Périmètre documentaire — règles, évolutions et contrats spécialisés
+
 Cette cartographie est un **repère de provenance**, pas une liste de lecture
 obligatoire. Elle indique où retrouver une règle lorsqu'un audit existant ou
 futur en a besoin. Les volumes ci-dessous sont un relevé de l'arborescence
@@ -995,7 +996,6 @@ des collecteurs Linux et des tests associés.
   branche `docs/unification-027x`, HEAD
   `bd4a70195baf9a27d11085d68096071470d04dbd`. Aucun test n'a été exécuté
   pendant cette tranche et aucun code n'a été modifié.
-
 ### 2026-12-07 — A2 tools : contrats d'acceptation et provenance des surfaces
 
 Inspection statique ciblée de `accept_controlled_sql_qdrant_projection.py`,
@@ -1495,7 +1495,8 @@ autonome 0289 :
   ressources. La composition assemble le cycle borné et le service OpenRC.
   Elle refuse une configuration `tool-bounded`, un Scheduler divergent, un
   catalogue différent des dix handlers attendus ou une fabrique absente.
-- **r16-r59 — fondation backend** : elle possède le Scheduler canonique et  les ressources installées PostgreSQL, Qdrant et OpenVINO/E5, avec les
+- **r16-r59 — fondation backend** : elle possède le Scheduler canonique et
+  les ressources installées PostgreSQL, Qdrant et OpenVINO/E5, avec les
   fermetures associées. Les adapters suivants doivent réutiliser cette
   fondation, et non ouvrir des backends concurrents.
 - **r16-r60 — liaison composants/ports** : la fabrique durable reçoit la
@@ -1995,6 +1996,7 @@ autorité durable.
 | 0287 `tool-bounded` | Fabrique de composition CLI construit une pile canonique unique | Adaptateur outil démarre/arrête exactement le Scheduler injecté s'il était arrêté, puis rejoint sa tâche | Invocation locale bornée ; ferme ensuite la lease de ressources |
 | 0287 `externally-managed` | Fondation/fabrique applicative fournit Scheduler et ports | Service OpenRC démarre/arrête Scheduler injecté ; bundle ferme les backends après arrêt | Runtime applicatif durable spécialisé |
 | 0289 autonome | `build_autonomous_scheduler()` construit EventBus, Dispatcher, PriorityQueue, Registry et Scheduler | `AutonomousSchedulerOpenRcService` démarre/arrête et rejoint la tâche Scheduler | Noyau minimal, sans runtime métier ni services gérés requis |
+
 Dans la voie 0287 externally-managed, le service démarre le runtime applicatif
 composé, puis la tâche Scheduler ; les ticks bornés sont délégués au runtime
 déjà préparé. À l'arrêt, il demande l'arrêt du Scheduler, rejoint sa tâche,
@@ -2494,6 +2496,7 @@ L'inspection de `src/kernel/scheduler.py`, `src/observability/telemetry.py`, `sr
 **Qualification A2 : défaut d'intégration du cycle de vie, avec test/API désalignés.** Les producteurs sont implémentés individuellement mais ne sont pas possédés/démarrés/arrêtés par Scheduler dans le chemin vérifié. Le paramètre `operational_interval` du test est obsolète ou non raccordé ; sa suppression seule ne rendrait pas les tests valides. À G, il faudra décider explicitement si Scheduler prend en charge les producteurs cellulaires optionnels et leur intervalle, puis garantir démarrage, arrêt en `finally`, démarrage partiel et arrêt idempotent. Aucun nouveau gestionnaire/orchestrateur n'est justifié : le cycle de vie doit rester sous l'autorité Scheduler si cette intégration est retenue.
 
 #### Identité du collecteur matériel : portée par hôte
+
 Le test `test_linux_hardware_collector_exposes_cpu_and_memory_cell_states` compare chaque `state.component_id` à la constante `LinuxHardwareCollector.COMPONENT_ID`. L'implémentation retourne cependant `component:linux-hardware-collector:<host>`, en ajoutant le slug de l'hôte à la constante de base ; la source EventBus utilise ensuite cette même identité d'instance. Les cellules CPU et mémoire partagent cette identité hôte, tandis que leurs ressources physiques restent différenciées par `resource_ref`.
 
 La comparaison du test est donc trop stricte si l'identité doit distinguer les instances par hôte ; elle ne prouve pas une incohérence entre publication et payload. Il reste à confirmer dans G le contrat canonique d'identité : type de composant constant et instance hôte qualifiée, ou identité strictement égale à la constante. Ne pas supprimer le suffixe hôte sans arbitrage, car cela fusionnerait les instances de plusieurs machines dans les projections. Aucun code ni test modifié ; aucune exécution locale revendiquée.
@@ -2993,6 +2996,7 @@ Inspection de `src/contracts/event.py`, `src/kernel/event_bus.py`, du dispatcher
 #### Contrat observé : corrélation locale par Future attaché à la demande
 
 `EventBus.request()` crée un `Future`, génère un `correlation_id` UUID, attache les deux à un `Event` et attend directement ce Future avec `asyncio.wait_for()`. `EventBus.reply()` reprend le `correlation_id`, renseigne `metadata["in_reply_to"]` avec l'identifiant de la demande, publie la réponse puis résout le Future attaché à l'objet demande.
+
 Il n'existe pas de table centrale de corrélation ni de routage de réponses par recherche de `correlation_id` : la liaison est portée par le Future présent sur l'événement demande. Cette conception évite de faire de l'EventBus un ordonnanceur ou un gestionnaire global de requêtes. Le test Scheduler de demandes concurrentes répond volontairement dans l'ordre inverse et confirme que les Futures restent associés à leurs demandes respectives.
 
 Qualification : **mécanisme local cohérent et couvert pour la concurrence et le retour normal**. Ne pas introduire un registre de corrélation parallèle sans besoin démontré.
@@ -3491,7 +3495,8 @@ adaptateurs, outils d'exécution et à la composition réelle du service 0289.
 #### Conclusion de cette tranche et portée du registre 0257
 
 Le registre 0257 mélange dans ses six entrées des natures de surfaces
-différentes : transport EventBus, consommateur de supervision, stockage durable,service d'embedding, projection vectorielle et échange GitHub. La présence
+différentes : transport EventBus, consommateur de supervision, stockage durable,
+service d'embedding, projection vectorielle et échange GitHub. La présence
 d'une entrée et de chemins sources ne prouve donc ni une factory runtime, ni
 une instanciation, ni un démarrage.
 
@@ -3990,7 +3995,8 @@ du port de revendication canonique et de leurs tests.
   réattribution à un autre Scheduler n'a été identifiée.
 - Le schéma accepte plusieurs états (`pending`, `claimed`, `running`,
   `completed`, `failed`, `cancelled`), mais l'existence des valeurs
-  autorisées ne prouve pas l'existence des transitions qui les écrivent.  L'horodatage `claimed_at` est persisté sans deadline/lease d'ownership
+  autorisées ne prouve pas l'existence des transitions qui les écrivent.
+  L'horodatage `claimed_at` est persisté sans deadline/lease d'ownership
   ni mécanisme de récupération d'un claim abandonné.
 - Les tâches Scheduler possèdent leur propre machine d'état et leurs
   tentatives/retries ; cela ne clôt pas automatiquement l'état de la
@@ -4489,7 +4495,8 @@ tronqué) :
   qu'aucun workflow actif ne doit être ajouté à ce dépôt ; le workflow de
   recherche contrôlée appartient au bundle du dépôt `newicody/projects`.
 - La recherche GitHub de code pour `ruff` et `pyright` n'a retourné aucun
-  résultat indexé. Ce résultat ne prouve ni l'absence des exécutables dans  l'environnement local, ni l'absence de références non indexées dans les
+  résultat indexé. Ce résultat ne prouve ni l'absence des exécutables dans
+  l'environnement local, ni l'absence de références non indexées dans les
   fichiers.
 
 **Limite de cette première mesure :** l'inventaire distant établit l'absence
@@ -4988,7 +4995,6 @@ Le relevé Ruff initial compte **122 EXE001** et **1 EXE002**. La correspondance
 - Aucun code, mode de fichier ou test n'a été modifié.
 
 **Suite :** poursuivre l'inventaire des règles Ruff à risque de comportement (notamment B009, UP035/UP037, F401/F841, subprocess et exceptions résiduelles), puis compléter l'audit Pyright et la matrice des constructions Python. Les diagnostics ne seront corrigés qu'après classement et vérification des contrats/tests.
-
 
 ### G2 — B009 : accès aux attributs à nom constant (80 occurrences)
 
