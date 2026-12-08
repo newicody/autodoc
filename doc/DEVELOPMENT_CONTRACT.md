@@ -9300,3 +9300,35 @@ et la fermeture effective lors de la reprise.
 - pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
 
 **Statut :** G4.2.53 reste ouvert jusqu'à réception des résultats de validation locale.
+
+
+**Validation locale reçue le 2026-12-08 :**
+- pytest ciblés : **72 passed** ;
+- Ruff : **All checks passed** ;
+- Pyright sur les deux modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+**Statut :** G4.2.53 est **validé et clôturé**.
+
+### G4.2.54 — Préservation de l'exception du corps face à un échec système BaseException
+
+Le chemin de sortie exceptionnelle doit également être vérifié au niveau
+de l'appel système réel. Si le corps du contexte lève une exception métier
+et que os.close() lève une exception dérivée directement de BaseException,
+__exit__ doit préserver l'identité de l'exception du corps et lui ajouter
+une note décrivant l'échec du nettoyage. Le descripteur doit rester détenu,
+valide et lisible afin de permettre une fermeture explicite ultérieure.
+
+Le test injecte une exception de contrôle dans os.close() pendant le
+nettoyage d'un corps qui lève une RuntimeError. Il vérifie la priorité et
+l'identité de l'exception primaire, la note secondaire, la conservation
+du descripteur et la possibilité de fermer après restauration de os.close().
+
+**Fichier modifié :**
+- tests/runtime/test_memfd_data_block.py.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+**Statut :** G4.2.54 reste ouvert jusqu'à réception des résultats de validation locale.
