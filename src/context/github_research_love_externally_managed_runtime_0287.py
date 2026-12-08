@@ -33,6 +33,7 @@ from context.server_scientific_framing_assessment_0287 import (
 )
 from contracts.cell import CellState
 from contracts.event import Event, EventType
+from kernel.event_bus import EventBus
 from kernel.scheduler_handler_contract import (
     HandlerInformationSink,
     HandlerLifecycleNotice,
@@ -214,7 +215,7 @@ class BufferedPersistentHandlerInformationSink(HandlerInformationSink):
     scheduler_ref: str
     clock: Callable[[], str]
     downstream: HandlerInformationSink | None = None
-    event_bus: object | None = None
+    event_bus: EventBus | None = None
     _publication_tasks: set[asyncio.Task[None]] = field(default_factory=set, init=False, repr=False)
     _publication_errors: list[str] = field(default_factory=list, init=False, repr=False)
     _pending: list[SchedulerTemporalObservation] = field(
@@ -279,9 +280,7 @@ class BufferedPersistentHandlerInformationSink(HandlerInformationSink):
         notice: HandlerLifecycleNotice,
         observed_at: str,
     ) -> None:
-        publish = getattr(self.event_bus, "publish", None)
-        if not callable(publish):
-            self._publication_errors.append("canonical EventBus has no publish()")
+        if self.event_bus is None:
             return
         attributes = notice.attributes
         task_ref = str(attributes.get("task_ref", ""))
@@ -321,7 +320,7 @@ class BufferedPersistentHandlerInformationSink(HandlerInformationSink):
             source_class="scheduler-handler",
         )
         try:
-            await publish(Event(
+            await self.event_bus.publish(Event(
                 EventType.CELL_MESSAGE,
                 source=notice.handler_ref,
                 dest="*",
