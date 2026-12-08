@@ -10413,3 +10413,51 @@ prévalidation ou de gestionnaire parallèle.
 - `pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py`.
 
 **Statut :** test publié ; G4.2.74 reste ouverte jusqu'à validation locale.
+
+
+
+**Validation locale reçue le 2026-12-08 — G4.2.74 :**
+- pytest ciblés : **97 passed** ;
+- Ruff sur les huit fichiers concernés : **All checks passed** ;
+- Pyright sur les quatre modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+Le générateur interrompu échoue pendant la matérialisation, avant toute
+duplication et avant toute acquisition de référence logique. Le bloc
+producteur reste lisible et aucune lease consommateur n'est enregistrée.
+**G4.2.74 est validée et clôturée.**
+
+
+### G4.2.75 — Ne pas dupliquer si l'acquisition de la lease est refusée
+
+L'acquisition de la référence de génération précède la duplication des
+descripteurs. Si le gestionnaire de runtime refuse cette acquisition,
+aucune duplication ne doit être tentée et le bloc producteur doit rester
+intact. L'erreur du gestionnaire doit être propagée sans être remplacée.
+
+Le test injecte un refus explicite de `acquire_consumer()` et vérifie :
+- la propagation de la même instance d'exception ;
+- un seul appel à l'acquisition de lease avec les identifiants attendus ;
+- aucun appel à `MemfdDataBlock.duplicate()` ;
+- l'intégrité et la lisibilité du bloc producteur ;
+- l'absence de consommateur actif dans la génération.
+
+Aucune modification runtime n'est anticipée : le test doit confirmer que
+l'ordre actuel acquisition de lease puis duplication protège correctement
+les ressources. Ne pas introduire de mécanisme de réservation parallèle.
+
+**Fichiers concernés :**
+- `src/runtime/route_generation_memfd.py` ;
+- `tests/runtime/test_route_generation_memfd.py`.
+
+**Validation locale attendue :**
+- `python -m pytest -q tests/runtime/test_route_generation_memfd.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py` ;
+- `ruff check src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py` ;
+- `pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py`.
+
+**Test ciblé publié — G4.2.75 :**
+- le test fait échouer `acquire_consumer()` avant toute lease effective ;
+- il vérifie qu'aucune duplication n'est tentée et que le producteur reste
+  lisible ;
+- aucune modification runtime n'est anticipée.
+
+**Statut :** test publié ; G4.2.75 reste ouverte jusqu'à validation locale.
