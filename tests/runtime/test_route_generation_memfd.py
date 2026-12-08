@@ -1368,3 +1368,55 @@ def test_memfd_consumer_duplicate_survives_producer_close(tmp_path: Path) -> Non
     finally:
         consumer.close()
         producer.close()
+
+
+
+def test_memfd_consumer_preserves_block_and_handle_order(tmp_path: Path) -> None:
+    manager = _active_manager(tmp_path)
+    producers = (
+        _block("block:ordered-first"),
+        MemfdDataBlock.create(
+            b"second payload",
+            handle_id="block:ordered-second",
+            content_schema="missipy.test.raw_bytes.v1",
+            producer="component:producer",
+            zone="workers",
+            created_at="2026-12-01T00:00:01Z",
+        ),
+        MemfdDataBlock.create(
+            b"third payload",
+            handle_id="block:ordered-third",
+            content_schema="missipy.test.raw_bytes.v1",
+            producer="component:producer",
+            zone="workers",
+            created_at="2026-12-01T00:00:02Z",
+        ),
+    )
+    consumer = RouteGenerationMemfdConsumer.acquire(
+        manager=manager,
+        route_id="route-a",
+        generation=1,
+        consumer_id="component:ordered-lease",
+        blocks=producers,
+    )
+
+    try:
+        assert consumer.data_handles == tuple(block.handle for block in producers)
+        assert tuple(block.handle.handle_id for block in consumer.data_handles) == (
+            "block:ordered-first",
+            "block:ordered-second",
+            "block:ordered-third",
+        )
+        assert tuple(block.read_bytes() for block in consumer.blocks) == (
+            b"payload for consumer",
+            b"second payload",
+            b"third payload",
+        )
+        assert all(
+            duplicate.fd != producer.fd
+            for duplicate, producer in zip(consumer.blocks, producers, strict=True)
+        )
+    finally:
+        consumer.close()
+        for producer in producers:
+            producer.close()
