@@ -243,7 +243,7 @@ class MemfdDataBlock:
             return
         try:
             self.close()
-        except Exception as cleanup_error:  # noqa: BLE001 - preserve the body exception
+        except BaseException as cleanup_error:  # noqa: BLE001 - preserve the body exception
             exc.add_note(
                 f"memfd data block context cleanup also failed: {cleanup_error!r}"
             )
