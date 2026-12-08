@@ -7557,3 +7557,43 @@ requise avant clôture de G4.2.7.
 - Pyright sur `src/observability/telemetry.py` : **0 erreur, 0 avertissement, 0 information**.
 
 **Statut :** G4.2.7 est **validé et clôturé**. Le contrat de publication de `KernelTelemetry` est aligné sur l'EventBus canonique ; les tests comportementaux et les contrôles statiques ciblés sont propres.
+
+### G4.2.8 — Typage du retour d'acquisition memfd sur EventBus
+
+L'examen de la frontière de transport memfd a relevé une méthode publique
+dont le comportement était déjà explicite et testé, mais dont le contrat
+statique restait incomplet : `EventBus.acquire_data_blocks()` retournait
+un `CellMessageMemfdConsumer` sans l'indiquer dans sa signature.
+
+Correction appliquée dans `src/kernel/event_bus.py` :
+
+- ajout d'une importation sous `TYPE_CHECKING` du type
+  `CellMessageMemfdConsumer` ;
+- annotation du retour de `acquire_data_blocks()` avec ce type concret ;
+- conservation de l'import local à l'exécution, afin de préserver la
+  frontière d'import différé et d'éviter de charger l'adaptateur memfd
+  lorsque l'acquisition n'est pas utilisée.
+
+Aucun comportement de transport, de duplication de descripteur, de transfert
+de propriété ou de fermeture n'est modifié. Aucun nouveau Protocol, bus ou
+registre n'est introduit.
+
+**Couverture existante identifiée :**
+- acquisition d'un bloc ciblé ;
+- duplication et acquisition pour chaque destinataire d'une diffusion ;
+- nettoyage des livraisons non réclamées au désabonnement ;
+- transfert memfd sur requête/réponse corrélée ;
+- libération après expiration d'une requête ;
+- contrat du consommateur dans
+  `tests/runtime/test_cell_message_memfd.py`.
+
+**Fichier source modifié :** `src/kernel/event_bus.py`.
+
+**Validation locale attendue :**
+- `tests/kernel/test_event_and_dispatcher.py` ;
+- `tests/runtime/test_cell_message_memfd.py` ;
+- Ruff sur la source et les tests concernés ;
+- Pyright sur `src/kernel/event_bus.py`.
+
+**Statut :** correction préparée ; G4.2.8 reste ouvert jusqu'à réception
+des résultats de validation locale.
