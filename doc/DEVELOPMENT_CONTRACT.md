@@ -8683,3 +8683,27 @@ du producteur.
 - Pyright sur les deux modules runtime : **0 erreur, 0 avertissement, 0 information**.
 
 **Statut :** G4.2.32 est **validé et clôturé**.
+
+### G4.2.33 — Transfert de propriété conditionné au succès de from_fd()
+
+Le paramètre take_ownership=True ne doit pas faire perdre le descripteur
+au détenteur initial lorsque le rattachement échoue pendant la validation.
+Le transfert de propriété intervient uniquement si from_fd() retourne
+avec succès un MemfdDataBlock.
+
+Le contrat est explicité dans la docstring de from_fd(). Un test de
+régression fournit un DataHandle dont la taille ne correspond pas au
+descripteur avec take_ownership=True, puis vérifie que le FD source reste
+ouvert, accessible et lisible par son propriétaire initial.
+
+**Fichiers modifiés :**
+- src/runtime/memfd_data_block.py ;
+- tests/runtime/test_memfd_data_block.py.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+**Statut :** clarification du contrat et test publiés ; G4.2.33 reste ouvert jusqu'à
+réception des résultats de validation locale.
