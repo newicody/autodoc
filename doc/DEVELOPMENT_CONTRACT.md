@@ -4671,3 +4671,25 @@ Ces deux occurrences ont été confrontées aux fichiers de la branche `docs/uni
 5. Ne modifier ni configuration ni code pendant la poursuite de la classification ; les corrections commenceront dans une tranche distincte, avec tests ciblés et non-régression.
 
 **Limite de preuve conservée :** le rapport fourni ne donne pas le HEAD local qui a servi à son exécution. Le HEAD de branche vérifié ci-dessus correspond aux deux fichiers inspectés, mais la concordance du rapport entier reste à confirmer avant d'utiliser ses numéros de ligne pour une correction globale.
+
+
+### G2 — Revue contextuelle des exceptions silencieuses (`S110`)
+
+Les 13 occurrences `S110` ont été localisées et confrontées au code de la branche. Elles ne justifient pas un remplacement automatique par du logging ni une suppression des blocs `try/except`.
+
+**A. Nettoyage best-effort pendant une erreur primaire — 10 occurrences**
+- fermeture des callbacks de fondation externe ;
+- rollback de transactions PostgreSQL / Scheduler ;
+- fermeture de ressources Qdrant et PostgreSQL lors d'une construction partiellement échouée ;
+- fermeture de connexion PostgreSQL et de session Qdrant.
+Dans ces chemins, l'exception de nettoyage ne doit pas masquer l'erreur primaire et le code poursuit généralement la fermeture des autres ressources. Le silence est donc explicable par la priorité donnée à l'erreur initiale. Il reste à vérifier que les callbacks suivants sont toujours exécutés et que les ressources restantes ne sont pas abandonnées. **Classement provisoire : intentionnel, conformité à confirmer sur le cycle de vie complet**, pas bug démontré.
+
+**B. Publication aval facultative — 1 occurrence**
+- `src/context/github_research_love_externally_managed_runtime_0287.py:263-264` : une exception de `downstream.publish(notice)` est ignorée sans être ajoutée à `_publication_errors`, alors que les erreurs de publication EventBus sont, elles, conservées. Le même chemin tente ensuite la publication cellulaire sur EventBus si celui-ci est configuré. Selon le rôle exact de `downstream`, cette asymétrie peut rendre une perte de publication facultative invisible. **Classement : non-câblage/observabilité à examiner**, pas encore une panne métier démontrée. La doctrine EventBus canonique interdit de traiter ce downstream comme un bus parallèle ; il faut établir s'il s'agit d'un simple observateur optionnel ou d'une dépendance requise.
+
+**C. Tolérance aux échecs de transformation de coordonnées — 2 occurrences**
+- `tools/visualize_cell_population_vispy.py:855-856` : échec de conversion des coordonnées physiques/logiques ; les candidats alternatifs restent disponibles.
+- `tools/visualize_cell_population_vispy.py:3549-3550` : échec de transformation de coordonnées de scène pour le hit-testing HUD ; les coordonnées restent à `None`, ce qui désactive ce test de hit.
+Ces deux blocs relèvent d'un chemin graphique de secours, non du transport cellulaire ni de l'orchestration Scheduler. **Classement provisoire : tolérance locale plausible**, à valider par les tests de géométrie et les interactions UI ; aucune raison de laisser une erreur de rendu interrompre tout le visualiseur sans examiner le fallback.
+
+**Conclusion S110 :** aucune des 13 occurrences ne doit être corrigée mécaniquement. Les 10 nettoyages sont des candidats raisonnables à une suppression d'exception secondaire, les 2 tolérances VisPy ont un fallback identifiable, et la publication aval est le cas le plus important à clarifier car son échec n'est pas comptabilisé. Les tests devront vérifier la poursuite du nettoyage, la préservation de l'erreur primaire et la visibilité des échecs de publication utiles.
