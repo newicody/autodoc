@@ -67,6 +67,19 @@ class MemfdDataBlock:
         if not isinstance(data, (bytes, bytearray, memoryview)):
             raise TypeError("data must be bytes-like")
         raw = bytes(data)
+        handle = DataHandle(
+            schema=DATA_HANDLE_SCHEMA,
+            handle_id=handle_id,
+            storage="memfd",
+            uri=f"memfd://{handle_id}",
+            content_schema=content_schema,
+            size_bytes=len(raw),
+            hash="sha256:" + hashlib.sha256(raw).hexdigest(),
+            producer=producer,
+            zone=zone,
+            created_at=created_at or _utc_now(),
+            ttl_seconds=ttl_seconds,
+        )
         flags = os.MFD_CLOEXEC | os.MFD_ALLOW_SEALING
         try:
             fd = os.memfd_create(f"missipy-{handle_id}", flags)
@@ -81,19 +94,6 @@ class MemfdDataBlock:
                     raise MemfdDataBlockError("memfd write made no progress")
                 written += count
             fcntl.fcntl(fd, fcntl.F_ADD_SEALS, _REQUIRED_SEALS)
-            handle = DataHandle(
-                schema=DATA_HANDLE_SCHEMA,
-                handle_id=handle_id,
-                storage="memfd",
-                uri=f"memfd://{handle_id}",
-                content_schema=content_schema,
-                size_bytes=len(raw),
-                hash="sha256:" + hashlib.sha256(raw).hexdigest(),
-                producer=producer,
-                zone=zone,
-                created_at=created_at or _utc_now(),
-                ttl_seconds=ttl_seconds,
-            )
             return cls(fd, handle)
         except Exception as primary_error:
             try:
@@ -101,6 +101,10 @@ class MemfdDataBlock:
             except OSError as cleanup_error:
                 primary_error.add_note(
                     f"memfd creation cleanup also failed: {cleanup_error!r}"
+                )
+                primary_error.__dict__["_missipy_pending_memfd_block"] = cls(
+                    fd,
+                    handle,
                 )
             raise
 
