@@ -7631,3 +7631,15 @@ la vérification Ruff finale reste en attente.
 La correction exacte produite par `ruff check --fix` a montré que le dernier `I001`
 venait uniquement d'une ligne blanche supplémentaire entre le bloc d'import et
 `pytestmark`. Cette ligne a été retirée ; validation Ruff finale encore attendue.
+
+
+**Validation finale communiquée le 2026-12-08 :**
+- `tests/kernel/test_event_and_dispatcher.py` et
+  `tests/runtime/test_cell_message_memfd.py` : **22 passed** ;
+- Ruff sur les fichiers concernés : **All checks passed** ;
+- Pyright sur `src/kernel/event_bus.py` : **0 erreur, 0 avertissement,
+  0 information**.
+
+**Statut :** G4.2.8 est **validé et clôturé**. Le retour du consommateur
+memfd est désormais explicitement typé, sans modifier le cycle de vie des
+blocs ni introduire de nouveau mécanisme de transport.
