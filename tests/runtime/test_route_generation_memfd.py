@@ -2136,3 +2136,48 @@ def test_memfd_consumer_rolls_back_partial_duplication_when_producer_is_closed(
         monkeypatch.setattr(MemfdDataBlock, "duplicate", original_duplicate)
         valid_producer.close()
         closed_producer.close()
+
+
+def test_memfd_consumer_does_not_release_preexisting_lease_for_duplicate_consumer_id(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    manager = _active_manager(tmp_path)
+    producer = _block("block:preexisting-consumer-lease")
+    consumer_id = "component:already-active"
+    manager.acquire_consumer(
+        route_id="route-a",
+        generation=1,
+        consumer_id=consumer_id,
+    )
+    original_duplicate = MemfdDataBlock.duplicate
+    duplicate_calls: list[MemfdDataBlock] = []
+
+    def track_duplicate(block: MemfdDataBlock) -> MemfdDataBlock:
+        duplicate_calls.append(block)
+        return original_duplicate(block)
+
+    monkeypatch.setattr(MemfdDataBlock, "duplicate", track_duplicate)
+    try:
+        with pytest.raises(RouteGenerationLifecycleError):
+            RouteGenerationMemfdConsumer.acquire(
+                manager=manager,
+                route_id="route-a",
+                generation=1,
+                consumer_id=consumer_id,
+                blocks=(producer,),
+            )
+
+        assert duplicate_calls == []
+        assert producer.read_bytes() == b"payload for consumer"
+        assert manager.load_table("route-a").payload["generations"][0]["active_consumers"] == [
+            consumer_id
+        ]
+    finally:
+        monkeypatch.setattr(MemfdDataBlock, "duplicate", original_duplicate)
+        manager.release_consumer(
+            route_id="route-a",
+            generation=1,
+            consumer_id=consumer_id,
+        )
+        producer.close()
