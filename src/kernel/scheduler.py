@@ -247,7 +247,7 @@ class Scheduler(SchedulerContract):
                     correlation_id=str(correlation),
                 )
             )
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - observation failure must not stop scheduling
             self._observation_errors.append(f"{type(exc).__name__}: {exc}")
 
     @staticmethod
@@ -321,7 +321,7 @@ class Scheduler(SchedulerContract):
                     payload=state,
                 )
             )
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - observation failure must not stop scheduling
             self._observation_errors.append(f"{type(exc).__name__}: {exc}")
 
     async def shutdown(self) -> None:
@@ -352,7 +352,7 @@ class Scheduler(SchedulerContract):
                 continue
             try:
                 await producer.stop()
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - continue stopping remaining producers
                 self._observation_errors.append(
                     "cellular producer stop "
                     f"{type(producer).__name__}: {type(exc).__name__}: {exc}"
