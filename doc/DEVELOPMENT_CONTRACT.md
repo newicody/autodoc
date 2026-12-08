@@ -12167,3 +12167,49 @@ code_rule_reason: à établir après sélection documentée de la prochaine
                   frontière de production dans les diagnostics Pyright
                   courants.
 ```
+
+
+### Cartographie Pyright courante de `src` après C-1 — 2026-12-08
+
+Le mainteneur a exécuté Pyright sur l'arborescence `src` après récupération
+de la clôture C-1. Le relevé courant est de **249 diagnostics**, répartis ainsi :
+
+| Règle | Diagnostics |
+|---|---:|
+| `reportArgumentType` | 167 |
+| `reportReturnType` | 30 |
+| `reportAttributeAccessIssue` | 28 |
+| `reportOptionalMemberAccess` | 17 |
+| `reportGeneralTypeIssues` | 3 |
+| `reportOperatorIssue` | 2 |
+| `reportAssignmentType` | 1 |
+| `reportInvalidTypeVarUse` | 1 |
+
+Le fichier ayant le plus de diagnostics est
+`src/context/github_project_push_frame.py` (**13**), devant
+`src/context/github_research_love_publication_evidence_sql_0287.py`
+(**12**) et plusieurs fichiers à 11 diagnostics. Cette concentration en fait
+un candidat d'investigation, pas encore un défaut confirmé ni un choix
+automatique de correction.
+
+La lecture du module révèle une frontière de construction depuis
+`Mapping[str, Any]`, plusieurs projections JSON en `dict[str, Any]` et des
+validations de données d'opinion Copilot. Il faut vérifier si ces annotations
+sont effectivement à l'origine des 13 diagnostics, puis examiner les
+consommateurs et les tests avant de décider d'un contrat plus précis. Il ne
+faut ni remplacer `Any` à l'aveugle, ni changer la forme JSON, ni transformer
+ce contrat de données en composant actif.
+
+**Étape de diagnostic demandée avant décision C-2 :** extraire les 13
+diagnostics détaillés de ce fichier (règle, ligne, colonne et message), puis
+identifier les tests et consommateurs directs de ses types et fonctions.
+Aucune modification de code n'est encore autorisée.
+
+```text
+code_rule_review: pending
+code_rule_update_required: pending
+code_rule_reason: le candidat C-2 est sélectionné pour investigation selon
+                  la cartographie courante ; la cause et le contrat exact
+                  restent à confirmer par les diagnostics détaillés et
+                  l'inventaire des consommateurs.
+```
