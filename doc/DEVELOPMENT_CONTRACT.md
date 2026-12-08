@@ -4026,3 +4026,72 @@ SQL existante, sous décision du Scheduler ; aucun gestionnaire de claims
 parallèle n'est justifié.
 
 Aucun code ni test n'a été modifié.
+
+
+
+### 2026-12-08 — A2 : passe transversale commandes, tentatives et reprises
+
+Dernière vérification croisée du modèle de tâches, du plan d'admission,
+de la transaction SQL de lancement, de la transaction terminale et des tests
+associés.
+
+#### Cohérence du cycle tâche / tentative
+
+- Le modèle distingue les états de tâche
+  `planned`, `ready`, `running`, `paused`, `retry-wait` et les états
+  terminaux `completed`, `failed`, `cancelled`, `timed-out`.
+  Les tentatives ont leur propre état et leur propre identité.
+- Une tentative réussie clôt la tâche. Un échec ne déclenche
+  `retry-wait` que si l'échec est déclaré retryable et que le budget
+  `max_attempts` n'est pas épuisé ; sinon la tâche devient `failed`.
+  Annulation et timeout sont des transitions terminales distinctes, pas
+  des retries implicites.
+- Le planificateur d'admission reste pur : il refuse une tâche terminale,
+  diffère une tâche non prête, rejette l'épuisement du budget et diffère
+  une reprise avant `retry_not_before`. La politique de backoff est
+  déterministe, entière et plafonnée.
+- La politique de retry calcule `retry_not_before`, mais l'admission reçoit
+  cette date comme donnée de son candidat. Le modèle durable de tâche et la
+  table SQL de tâches examinée ne portent pas de colonne dédiée à cette date.
+  Les tentatives gardent leurs dates de début/fin et leur référence d'échec.
+  La reconstruction du calendrier de retry après redémarrage n'est donc pas
+  démontrée par les interfaces et tests examinés : il faut vérifier si le
+  temps de reprise est recalculé depuis l'échec et la politique versionnée,
+  ou s'il doit être persisté explicitement.
+
+#### Cohérence commande / tâche / budget
+
+- La transaction SQL de lancement vérifie que la commande est revendiquée
+  par le Scheduler appelant, autorise les états `claimed` et `running`,
+  puis passe/maintient la commande à `running` avec CAS de version.
+- Dans la même transaction, elle charge le budget, consomme les unités
+  prévues, réserve les ressources, fait passer la tâche `ready -> running`,
+  écrit la tentative et la transition, puis le reçu de lancement. Toute
+  divergence ou échec provoque rollback.
+- La transaction terminale examinée clôt la tentative, transitionne la tâche,
+  libère la réservation et écrit le reçu terminal atomiquement. Elle ne
+  clôture pas l'agrégat de commande parent. Une commande peut donc rester
+  `running` après la fin d'une tâche, ce qui est compatible avec plusieurs
+  tâches par commande, mais aucun mécanisme de clôture finale de la commande
+  n'a été établi.
+- Les tests couvrent les transitions de modèle (succès, échec retryable,
+  épuisement), le backoff nominal, les écritures de lancement atomiques,
+  le rejeu exact et rollback sur snapshot ressource obsolète. Ils ne
+  démontrent pas la reprise après crash d'une tentative en cours, la
+  reconstruction du backoff depuis SQL, la concurrence PostgreSQL réelle,
+  ni la clôture globale d'une commande multi-tâches.
+
+#### Qualification transversale
+
+- **Mécanismes internes présents** : politique de retry, transitions métier
+  de tâche/tentative, admission bornée, claim SQL, transaction atomique de
+  lancement et transaction terminale.
+- **Raccordements non démontrés** : orchestration complète de ces primitives
+  par le Scheduler OpenRC ; propagation du résultat terminal vers la
+  commande GitHub parent ; reconstruction/reprise après crash des claims,
+  tentatives et calendriers de retry.
+- **Aucun défaut interne supplémentaire reproduit** dans cette passe.
+  Les points non couverts restent des limites de preuve ou des décisions
+  d'intégration, et ne sont pas requalifiés en pannes.
+
+Aucun code ni test n'a été modifié.
