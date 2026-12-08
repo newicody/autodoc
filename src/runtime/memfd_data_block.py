@@ -116,7 +116,7 @@ class MemfdDataBlock:
         *,
         take_ownership: bool = False,
     ) -> MemfdDataBlock:
-        """Attach to an existing sealed memfd descriptor."""
+        """Attach to a sealed memfd; ownership transfers only on success."""
         if not isinstance(handle, DataHandle) or handle.storage != "memfd":
             raise TypeError("a memfd DataHandle is required")
         try:
