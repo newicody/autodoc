@@ -4,8 +4,15 @@ from pathlib import Path
 
 import pytest
 
-from runtime.controlproxy_prepare import ROUTE_PREPARE_STATUS_SCHEMA, RoutePrepareDecision
-from runtime.memfd_data_block import MemfdDataBlock, MemfdDataBlockError, memfd_available
+from runtime.controlproxy_prepare import (
+    ROUTE_PREPARE_STATUS_SCHEMA,
+    RoutePrepareDecision,
+)
+from runtime.memfd_data_block import (
+    MemfdDataBlock,
+    MemfdDataBlockError,
+    memfd_available,
+)
 from runtime.route_generation_lifecycle import RouteGenerationLifecycleError
 from runtime.route_generation_memfd import (
     RouteGenerationMemfdConsumer,
@@ -252,9 +259,11 @@ def test_memfd_consumer_context_preserves_body_error_when_close_fails(
     monkeypatch.setattr(MemfdDataBlock, "close", close_then_fail)
     body_error = RuntimeError("primary context failure")
     try:
-        with pytest.raises(RuntimeError, match="primary context failure") as raised:
-            with consumer:
-                raise body_error
+        with (
+            pytest.raises(RuntimeError, match="primary context failure") as raised,
+            consumer,
+        ):
+            raise body_error
 
         assert raised.value is body_error
         assert any(
