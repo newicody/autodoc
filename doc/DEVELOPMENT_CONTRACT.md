@@ -6655,3 +6655,53 @@ Commit du test : `737a6b46d0841aa54dc6ded2db0fb977b3744c40`.
 La suite complète des cinq modules doit être rejouée une nouvelle fois ; les
 23 tests ne sont pas encore validés. Ruff et Pyright restent également à
 exécuter après stabilisation des tests.
+
+
+### G4.1.4.1 — Première correction Ruff sans changement de comportement
+
+La sortie Ruff fournie par l'utilisateur sur les huit fichiers ciblés contenait
+47 diagnostics. La revue a séparé les corrections de style mécaniques des
+suggestions susceptibles de modifier le comportement.
+
+Corrections appliquées sur `docs/unification-027x` :
+
+- `src/contracts/component.py` : import de `AsyncGenerator` depuis
+  `collections.abc`, conformément à UP035.
+- `src/observability/cell_lens_linux_runtime_observer.py` : tri des imports
+  et suppression de l'import `Path` inutilisé.
+- `src/visualization/cell_lens_layout.py` : import de `Iterable` et
+  `Mapping` depuis `collections.abc`, avec imports réordonnés.
+- `tools/run_local_vector_indexing_live_smoke.py` : import de `Sequence`
+  depuis `collections.abc`, suppression de `Any` inutilisé et tri des imports.
+- `tests/context/test_github_research_love_externally_managed_runtime_0287_r16_r48_r49.py` :
+  réordonnancement des imports.
+
+Ces changements sont limités aux imports et à la suppression d'un import
+inutilisé. Ils ne modifient ni les contrats ni les chemins d'exécution.
+
+Commits successifs :
+- `8c130ec5edd38f1c653e3cf28935a96b036e09ff`
+- `1fd145244cb93b63854acda8b0e325e5ee2f9072`
+- `5d77f3d62195855af68eb27b9c5460cbb83f0852`
+- `2bc7590d998786cd7befd5b40a6c196d85f2ae5f`
+- `d95e88f5e7b3d648352d736fda5878bcbd149e2a`
+
+Les diagnostics Ruff restants ne sont pas corrigés à l'aveugle :
+- `BLE001` / `S110` dans l'observateur et le visualiseur : les exceptions
+  isolent des collectes ou interactions graphiques best-effort ; leur portée
+  doit être examinée avant de les resserrer.
+- `SIM103`, `UP022`, `PIE810` et conversions datetime : propositions
+  signalées comme potentiellement non sûres ou dont l'équivalence doit être
+  confirmée.
+- Les signatures VisPy/NumPy (`parent`, couleurs, tailles, caméra,
+  `EmitterGroup`, timers) relèvent principalement des stubs et contrats
+  externes ; aucune correction d'API n'est présumée.
+- Les variables locales signalées par `F841` / `RUF059` doivent être
+  examinées individuellement pour distinguer calcul devenu inutile et
+  valeur conservée pour une étape graphique ultérieure.
+- Les suggestions `UP022` sur `subprocess.run` sont laissées inchangées :
+  la capture séparée stdout/stderr est consommée par le code appelant.
+
+**Validation en attente :** l'utilisateur doit récupérer ces commits, puis
+rejouer Ruff sur les huit fichiers et les cinq modules de tests ciblés. Aucun
+nouveau résultat Ruff ni test n'est revendiqué à ce stade. G4.1.4 reste ouvert.
