@@ -10059,3 +10059,54 @@ localement.
 **Commit correctif du test :** 5458ec95.
 
 **Statut :** G4.2.67 reste ouverte jusqu'à une nouvelle validation locale.
+
+
+**Validation locale reçue le 2026-12-08 — G4.2.67 :**
+- pytest ciblés : **89 passed** ;
+- Ruff sur les huit fichiers concernés : **All checks passed** ;
+- Pyright sur les quatre modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+La validation après correction confirme l'idempotence de `close()`, l'indisponibilité des propriétés et le refus d'entrée dans un consommateur libéré. **G4.2.67 est validée et clôturée.**
+
+
+### G4.2.68 — Préserver les erreurs du corps lors de la sortie du contexte consommateur
+
+La sortie du contexte `RouteGenerationMemfdConsumer` appelle `close()`.
+Lorsque le corps du contexte a déjà levé une exception et que le nettoyage
+échoue également, `__exit__()` doit préserver l'exception du corps et lui
+ajouter une note décrivant l'échec du nettoyage. En l'absence d'exception
+du corps, l'erreur de nettoyage doit être propagée normalement.
+
+Les tests ciblés doivent couvrir les deux chemins :
+- exception du corps + échec de libération logique : l'exception du corps
+  reste l'objet propagé, l'échec du nettoyage est ajouté à ses notes, les
+  descripteurs sont fermés une seule fois et la référence logique reste
+  active/récupérable ;
+- corps sans erreur + échec de libération logique : l'erreur de nettoyage
+  est propagée sans être masquée et la référence logique reste retentable ;
+- après restauration du gestionnaire, un nouvel appel à `close()` libère
+  la référence logique sans tenter de refermer les descripteurs déjà fermés.
+
+Ne pas changer le contrat de gestionnaire ni introduire un mécanisme
+parallèle. Modifier `__exit__()` uniquement si les tests démontrent un
+écart au comportement attendu.
+
+**Fichiers concernés :**
+- `src/runtime/route_generation_memfd.py` ;
+- `tests/runtime/test_route_generation_memfd.py`.
+
+**Validation locale attendue :**
+- `python -m pytest -q tests/runtime/test_route_generation_memfd.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py` ;
+- `ruff check src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py` ;
+- `pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py`.
+
+**Test ciblé publié — G4.2.68 :**
+- deux tests couvrent la préservation de l'exception du corps et la
+  propagation de l'erreur de nettoyage lorsqu'aucune exception du corps
+  n'existe ;
+- ils vérifient la fermeture unique des descripteurs, le maintien de la
+  référence logique après échec, puis sa libération par reprise explicite ;
+- le comportement runtime existant semble satisfaire le contrat ; la
+  validation locale doit le confirmer avant toute conclusion.
+
+**Statut :** tests publiés ; G4.2.68 reste ouverte jusqu'à validation locale.
