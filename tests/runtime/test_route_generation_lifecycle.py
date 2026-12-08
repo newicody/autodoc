@@ -317,3 +317,40 @@ def test_generation_consumer_release_rejects_repeated_release_without_mutation(
     loaded = load_route_generation_table(controlfs_root, "route-a")
     assert loaded.generations[0].active_consumers == ()
     assert loaded.generations[0].state == "active"
+
+
+def test_generation_consumer_release_preserves_other_active_leases(
+    tmp_path: Path,
+) -> None:
+    controlfs_root = tmp_path / "controlfs"
+    runtime_root = tmp_path / "runtime"
+    materialize_route_generation_candidate(
+        controlfs_root=controlfs_root,
+        runtime_root=runtime_root,
+        decision=_decision(),
+    )
+    activate_route_generation(controlfs_root=controlfs_root, route_id="route-a", generation=1)
+    acquire_route_generation_consumer(
+        controlfs_root=controlfs_root,
+        route_id="route-a",
+        generation=1,
+        consumer_id="component:reader-a",
+    )
+    acquire_route_generation_consumer(
+        controlfs_root=controlfs_root,
+        route_id="route-a",
+        generation=1,
+        consumer_id="component:reader-b",
+    )
+
+    released = release_route_generation_consumer(
+        controlfs_root=controlfs_root,
+        route_id="route-a",
+        generation=1,
+        consumer_id="component:reader-a",
+    )
+
+    assert released.record.active_consumers == ("component:reader-b",)
+    loaded = load_route_generation_table(controlfs_root, "route-a")
+    assert loaded.generations[0].active_consumers == ("component:reader-b",)
+    assert loaded.generations[0].state == "active"
