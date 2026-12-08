@@ -97,14 +97,29 @@ class DeepAnalysisContractError(ValueError):
 
 
 class CorrelatedResearchWorkPackageLike(Protocol):
-    work_package_ref: str
-    conversation_ref: str
-    return_route_ref: str
-    context_refs: Sequence[str]
-    evidence_refs: Sequence[str]
-    attachments: Sequence[Any]
-    authoritative_request: Mapping[str, Any]
-    copilot_advisory: Mapping[str, Any]
+    @property
+    def work_package_ref(self) -> str: ...
+
+    @property
+    def conversation_ref(self) -> str: ...
+
+    @property
+    def return_route_ref(self) -> str: ...
+
+    @property
+    def context_refs(self) -> Sequence[str]: ...
+
+    @property
+    def evidence_refs(self) -> Sequence[str]: ...
+
+    @property
+    def attachments(self) -> Sequence[Any]: ...
+
+    @property
+    def authoritative_request(self) -> Mapping[str, Any]: ...
+
+    @property
+    def copilot_advisory(self) -> Mapping[str, Any]: ...
 
     def to_mapping(self) -> Mapping[str, Any]: ...
 
