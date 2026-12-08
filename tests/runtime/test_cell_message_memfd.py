@@ -1,8 +1,7 @@
 from __future__ import annotations
 
-import pytest
-
 from contracts.event import Event, EventType
+import pytest
 from runtime.cell_message_memfd import (
     CellMessageMemfdConsumer,
     CellMessageMemfdConsumerError,
