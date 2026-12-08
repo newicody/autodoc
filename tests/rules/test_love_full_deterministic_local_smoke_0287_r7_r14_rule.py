@@ -63,7 +63,7 @@ def test_smoke_requires_same_scheduler_operator_gate_and_closed_remote_boundary(
 def test_phase_report_preserves_authority_boundaries_and_next_phase() -> None:
     text = REPORT.read_text(encoding="utf-8")
     assert "DOT remains source-only" in text
-    assert "code-rule review" in text
+    assert "Code-rule review" in text
     assert "Scheduler: reused, not created or modified" in text
     assert "SQL: durable analysis and synthesis authority" in text
     assert "Qdrant: projection and recall only" in text
