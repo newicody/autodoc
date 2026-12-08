@@ -5662,3 +5662,96 @@ d'abord de la précision des types et de leur variance.
   restent différées jusqu'à la fin du tri Pyright.
 - `reportReturnType` : **première classification réalisée ; vérification
   comportementale et revue des 6 retours concrets encore ouvertes**.
+
+
+## G3.7 — `reportOptionalSubscript` (27) — première classification
+
+La baseline Pyright contient **27 diagnostics** `reportOptionalSubscript`.
+Les 27 occurrences sont dans des tests ; aucune ne pointe directement vers
+`src/`. Plusieurs expressions déclenchent en parallèle des diagnostics
+`reportIndexIssue`, `reportArgumentType` ou `reportCallIssue` : elles
+doivent être traitées comme un même problème de contrat de données, et non
+comptées comme des défauts distincts.
+
+### 1. Sérialisations de candidats et résultats de consommation (11)
+
+- `tests/context/test_github_project_v2_source_candidate_durable_consumer_0272.py`
+  (4) : les assertions accèdent à des champs de mapping et à des références
+  optionnelles produites par `to_mapping()`/les résultats du consommateur.
+  Le test doit établir le schéma et la présence du champ avant de l'indexer ;
+  une valeur métier facultative ne doit pas être supposée présente parce que
+  le scénario nominal l'attend.
+- `tests/context/test_source_candidate.py` (6) : les assertions traversent
+  le dictionnaire JSON imbriqué renvoyé par `to_json_dict()`. Le type
+  `dict[str, object]` efface les types des objets imbriqués et des champs
+  optionnels (notamment la décision). Le contrat de sérialisation doit être
+  précisé ou les valeurs vérifiées/narrowées à chaque frontière.
+- `tests/context/test_source_candidate_github_adapter.py` (1) :
+  l'assertion traverse le mapping sérialisé du dry-run et de son plan ; même
+  dette de schéma imbriqué, limitée au test.
+
+**Classement : dette de typage et d'assertions des tests.** Aucun défaut
+d'exécution n'est démontré. Préférer un schéma de sortie précis ou des
+assertions explicites avant accès ; ne pas retirer l'optionalité des modèles
+métier uniquement pour satisfaire Pyright.
+
+### 2. Payloads de fakes externes optionnels (3)
+
+- `tests/context/test_projects_bundle_views_and_copilot_projection_0284.py`
+  (1) : le fake de transport REST accepte `payload=None`, mais certaines
+  branches de test le traitent comme un mapping. Le test doit établir que le
+  payload existe et possède la forme attendue avant de le parcourir.
+- `tests/rules/test_start_clean_github_research_cycle_0287_rule.py` (1) :
+  `stdin_payload` est optionnel dans le fake de commande, alors que le
+  scénario de création d'issue indexe ses champs. Le scénario doit vérifier
+  sa présence et sa structure avant les assertions.
+- `tests/tools/test_execute_prototype_live_execution_0218.py` (1) :
+  le fake HTTP conserve le point Qdrant dans un attribut de classe optionnel,
+  puis le handler de recherche l'indexe sans garde. Il faut traiter
+  explicitement l'absence de point (réponse d'erreur ou assertion de
+  précondition) avant de lire `id` et `payload`.
+
+**Classement : contrats de fakes insuffisamment affirmés.** Le cas du point
+Qdrant peut masquer un ordre d'appel incorrect dans le test ; il faut conserver
+un comportement explicite si la recherche survient avant l'upsert.
+
+### 3. Mapping JSON du bus de visualisation (9)
+
+- `tests/runtime/test_bus_visualization_adapter.py` (9) : les tests
+  indexent `mapping["events"][i]["event_type"]` et
+  `mapping["events"][i]["has_payload"]`. Le mapping est exposé via une
+  valeur JSON récursive dont les éléments peuvent être scalaires ou `None` ;
+  Pyright ne peut donc pas déduire que `events` est une liste de mappings et
+  que chaque entrée est présente.
+
+**Classement : contrat de sérialisation trop générique, déjà recoupé par
+G3.3 (`reportIndexIssue`).** La correction devra typer le schéma de sortie
+ou valider/narrower chaque niveau ; ne pas remplacer le type JSON récursif
+par des casts non vérifiés. Les neuf diagnostics de cette famille ne
+constituent pas neuf défauts runtime indépendants.
+
+### 4. Données de géométrie VisPy dans un fake (2)
+
+- `tests/visualization/test_cell_lens_vispy_geometry.py` (2) : le fake
+  initialise `kwargs` à `None`, puis le test lit ses clés après
+  `set_data()`. Le test prouve la présence de `data`, mais pas celle de
+  `kwargs`. Ajouter une assertion/narrowing sur l'état du fake ou typer son
+  état de manière cohérente avec l'initialisation et l'affectation.
+
+**Classement : contrat de fake incomplet**, sans défaut de la géométrie de
+production démontré.
+
+### 5. Décision de cette tranche
+
+- Les 27 diagnostics sont confinés aux tests ; aucun défaut de production
+  n'est confirmé par cette règle seule.
+- Les familles prioritaires sont les mappings JSON imbriqués (candidats et
+  adaptateur EventBus), puis les fakes REST/HTTP dont les payloads ou points
+  sont facultatifs.
+- Les cas du bus de visualisation recoupent G3.3 et devront être résolus avec
+  un contrat JSON précis commun, sans correction locale contradictoire.
+- Aucun code source, test ou configuration n'a été modifié pendant cette
+  classification ; les corrections restent différées jusqu'à la fin du tri
+  Pyright.
+- `reportOptionalSubscript` : **première classification réalisée ; revue
+  comportementale des préconditions de fakes encore ouverte**.
