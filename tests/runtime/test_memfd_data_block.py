@@ -47,11 +47,12 @@ def test_memfd_create_wraps_write_failure(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     original_write = os.write
+    original_memfd_create = os.memfd_create
     original_close = os.close
     created_fds: list[int] = []
 
     def record_memfd_create(name: str, flags: int) -> int:
-        fd = os.memfd_create(name, flags)
+        fd = original_memfd_create(name, flags)
         created_fds.append(fd)
         return fd
 
@@ -80,7 +81,6 @@ def test_memfd_create_wraps_write_failure(
         with pytest.raises(OSError):
             os.fstat(created_fds[0])
     finally:
-        monkeypatch.setattr(os.write, "__call__", original_write) if False else None
         monkeypatch.setattr(os, "write", original_write)
         for fd in created_fds:
             try:
@@ -95,11 +95,12 @@ def test_memfd_create_wraps_sealing_failure(
     import fcntl
 
     original_fcntl = fcntl.fcntl
+    original_memfd_create = os.memfd_create
     original_close = os.close
     created_fds: list[int] = []
 
     def record_memfd_create(name: str, flags: int) -> int:
-        fd = os.memfd_create(name, flags)
+        fd = original_memfd_create(name, flags)
         created_fds.append(fd)
         return fd
 
