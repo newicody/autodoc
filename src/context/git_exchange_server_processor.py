@@ -8,20 +8,21 @@ import subprocess
 import sys
 import shutil
 import tempfile
-from datetime import datetime, timezone
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable, Mapping
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, cast
 
 from contracts.server_component_state import ServerComponentStateSnapshot
 from contracts.cell import CellState
 from contracts.event import Event, EventType
+from kernel.event_bus import EventBus
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    return datetime.now(UTC).isoformat().replace("+00:00", "Z")
 
 
 def _slug(value: str) -> str:
@@ -121,13 +122,13 @@ class GitExchangeServerProcessor:
             source_class="component",
         )
         try:
-            await publish(Event(
+            await cast(Callable[[Event], Awaitable[None]], publish)(Event(
                 EventType.CELL_MESSAGE,
                 source=component_ref,
                 dest="observer:cell-lens",
                 payload=state,
             ))
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - passive observation must not interrupt the exchange.
             self.observation_errors.append(
                 f"Git component state {type(exc).__name__}: {exc}"
             )
@@ -209,8 +210,8 @@ class GitExchangeServerProcessor:
             },
         )
         try:
-            await publish(event)
-        except Exception as exc:
+            await cast(Callable[[Event], Awaitable[None]], publish)(event)
+        except Exception as exc:  # noqa: BLE001 - Cell Lens failures are isolated from exchange work.
             # Cell Lens is passive: an observation failure must not block
             # collection, publication, or Scheduler operation.
             self.observation_errors.append(f"{stage} {type(exc).__name__}: {exc}")
@@ -338,7 +339,9 @@ class GitExchangeServerProcessor:
                 hardware = await asyncio.to_thread(collector.collect)
                 publish_cells = getattr(collector, "publish_cell_states", None)
                 if callable(publish_cells):
-                    await publish_cells(self.scheduler.event_bus)
+                    await cast(
+                        Callable[[EventBus], Awaitable[None]], publish_cells
+                    )(cast(EventBus, self.scheduler.event_bus))
                 sample = hardware.get("sample", {}) if isinstance(hardware, Mapping) else {}
                 metrics = sample.get("metrics", []) if isinstance(sample, Mapping) else []
                 raw_errors = sample.get("errors", []) if isinstance(sample, Mapping) else []
@@ -370,7 +373,7 @@ class GitExchangeServerProcessor:
                     coherence_status="coherent" if status == "complete" else "partially_coherent",
                     errors=errors if status != "complete" else (),
                 ))
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - hardware collection failure becomes a component snapshot.
                 snapshots.append(ServerComponentStateSnapshot(
                     component_ref="component:linux-hardware",
                     source_ref="component-state-source:linux-procfs-v1",
@@ -387,7 +390,7 @@ class GitExchangeServerProcessor:
             component_ref = "component:" + _slug(component_name)
             source_ref = "component-state-source:" + _slug(component_name) + "-context"
             try:
-                response = await self.scheduler.event_bus.request(
+                response = await cast(EventBus, self.scheduler.event_bus).request(
                     source="server-operational-assessment", dest=component_name,
                     payload={"kind": "component.context.request"},
                     timeout=self.request_timeout,
@@ -397,7 +400,7 @@ class GitExchangeServerProcessor:
                     raise RuntimeError("component returned no valid context")
                 context = payload.get("context", {})
                 if not isinstance(context, Mapping):
-                    raise RuntimeError("component context is not an object")
+                    raise TypeError("component context is not an object")
                 raw = context.get("component", {})
                 if not isinstance(raw, Mapping):
                     raw = {}
@@ -446,7 +449,7 @@ class GitExchangeServerProcessor:
                     coherence_status=coherence,
                     errors=errors,
                 ))
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - component request failure is captured as state.
                 snapshots.append(ServerComponentStateSnapshot(
                     component_ref=component_ref, source_ref=source_ref,
                     observed_at=observed_at, status="error", availability="unavailable",
