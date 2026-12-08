@@ -10788,3 +10788,48 @@ contrôle déjà porté par les DataHandle.
 
 **Statut :** test publié ; G4.2.82 reste ouverte jusqu'à validation locale.
 
+
+**Validation locale reçue le 2026-12-08 — G4.2.82 :**
+- pytest ciblés : **105 passed** ;
+- Ruff sur les huit fichiers concernés : **All checks passed** ;
+- Pyright sur les quatre modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+Un DataHandle déclarant `shm` est rejeté avant acquisition et duplication,
+les deux blocs producteurs restant lisibles. **G4.2.82 est validée et clôturée.**
+
+
+### G4.2.83 — Détecter les identifiants répétés sur des blocs distincts
+
+Le contrôle d'unicité ne doit pas se limiter à détecter deux occurrences du
+même objet Python. Deux objets `MemfdDataBlock` distincts peuvent exposer des
+DataHandle portant le même `handle_id` ; ils doivent être rejetés avant toute
+acquisition de lease ou duplication.
+
+Le test crée deux blocs producteurs indépendants avec le même identifiant et
+les transmet via un générateur. Il vérifie :
+- que les deux objets sont distincts mais exposent le même identifiant ;
+- le rejet par `RouteGenerationMemfdConsumerError` pour violation d'unicité ;
+- l'absence d'appel à `RouteRuntimeManager.acquire_consumer()` ;
+- l'absence d'appel à `MemfdDataBlock.duplicate()` ;
+- la lisibilité des deux producteurs et l'absence de consommateur actif.
+
+Ne modifier le runtime que si l'unicité est contrôlée par identité d'objet au
+lieu de l'identifiant contractuel du DataHandle. Ne pas introduire de registre.
+
+**Fichiers concernés :**
+- `src/runtime/route_generation_memfd.py` ;
+- `tests/runtime/test_route_generation_memfd.py`.
+
+**Validation locale attendue :**
+- `python -m pytest -q tests/runtime/test_route_generation_memfd.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py` ;
+- `ruff check src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py` ;
+- `pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py`.
+
+**Test ciblé publié — G4.2.83 :**
+- deux blocs memfd indépendants partagent le même `handle_id` ;
+- le test exige le rejet avant acquisition/duplication et la préservation des
+  deux producteurs ;
+- aucune modification runtime n'est anticipée.
+
+**Statut :** test publié ; G4.2.83 reste ouverte jusqu'à validation locale.
+
