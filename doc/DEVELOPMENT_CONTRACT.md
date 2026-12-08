@@ -12116,3 +12116,54 @@ confirmés verts sur le même état.
 `code_rule_review: done`
 `code_rule_update_required: false`
 `code_rule_reason: retrait d'une séparation de ligne vide incorrecte entre imports internes ; aucun changement de comportement ni de règle de programmation.
+
+
+### Clôture vérifiée de G4.3.3-C-1 — 2026-12-08
+
+Le mainteneur a récupéré les commits de correction jusqu'à
+`60446a84` et confirmé les trois validations sur le même état :
+
+- Ruff sur le module et son test : **All checks passed** ;
+- pytest ciblé : **12 passed en 0,14 s** ;
+- Pyright sur le module et le test : **0 erreur, 0 avertissement,
+  0 information**.
+
+La construction de l'événement ne dépaquette donc plus un dictionnaire
+hétérogène typé `object`. Le test conserve la vérification de l'identifiant
+généré par défaut, de l'identifiant explicite et du rejet d'une valeur vide.
+Les contraintes Ruff sur le bloc d'import sont également satisfaites.
+G4.3.3-C-1 est clôturée. Ces résultats sont ceux communiqués par le
+mainteneur et ne sont pas présentés comme une exécution locale de l'assistant.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: correction locale d'une frontière de construction Event et
+                  adaptation des tests/imports aux contrats Ruff/Pyright ;
+                  aucune règle nouvelle, exception ou modification
+                  architecturale n'est requise.
+```
+
+### Suite de G4.3.3-C
+
+C-1 est terminée. La prochaine unité C-2 doit être choisie à partir des
+diagnostics Pyright encore présents dans les modules de production, et non
+par simple proximité de fichier ni par remplacement mécanique de `object`.
+La baseline initiale attribuait 261 diagnostics `reportArgumentType` à
+`src`, mais cette répartition ne suffit pas à identifier le prochain
+contrat fautif. Avant toute correction, relever l'état courant des diagnostics
+sur `src`, les regrouper par fichier, règle et ligne, puis sélectionner
+une frontière de production compacte dont les types et consommateurs peuvent
+être examinés ensemble. Le périmètre C-2, ses invariants et ses tests ciblés
+seront consignés avant modification.
+
+Aucun changement de code n'est autorisé sur C-2 tant que ce diagnostic ciblé
+et la revue des règles applicables n'ont pas établi le défaut précis.
+
+```text
+code_rule_review: pending
+code_rule_update_required: pending
+code_rule_reason: à établir après sélection documentée de la prochaine
+                  frontière de production dans les diagnostics Pyright
+                  courants.
+```
