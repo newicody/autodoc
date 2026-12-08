@@ -348,9 +348,8 @@ def test_cell_message_consumer_context_preserves_body_error_on_close_failure(
 
     monkeypatch.setattr(MemfdDataBlock, "close", fail_close)
     try:
-        with pytest.raises(RuntimeError, match="consumer body failed") as raised:
-            with consumer:
-                raise primary_error
+        with pytest.raises(RuntimeError, match="consumer body failed") as raised, consumer:
+            raise primary_error
 
         assert raised.value is primary_error
         assert any(
