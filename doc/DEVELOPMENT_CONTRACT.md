@@ -8798,4 +8798,36 @@ reste intact et lisible.
 - ruff check src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
 - pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
 
-**Statut :** correction et test publiés ; G4.2.36 reste ouvert jusqu'à réception des résultats de validation locale.
+**Validation locale reçue le 2026-12-08 :**
+- pytest ciblés : **55 passed** ;
+- Ruff : **All checks passed** ;
+- Pyright sur les deux modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+**Statut :** G4.2.36 est **validé et clôturé**.
+
+### G4.2.37 — Normalisation des erreurs d'écriture et de scellement
+
+La création d'un MemfdDataBlock normalisait déjà l'échec de memfd_create(),
+mais les erreurs OSError issues de os.write() et de F_ADD_SEALS remontaient
+sans enveloppe métier. Les différents points de défaillance de create()
+exposaient donc des contrats d'exception incohérents.
+
+Les erreurs système d'écriture et de scellement sont maintenant converties
+en MemfdDataBlockError, avec l'OSError originale conservée comme cause.
+Le mécanisme de nettoyage existant continue de fermer le descripteur créé
+et de préserver l'exception primaire si le nettoyage échoue.
+
+Deux tests injectent séparément un échec d'écriture et un échec de scellement.
+Ils vérifient le type d'exception, sa cause et la fermeture du descripteur
+créé.
+
+**Fichiers modifiés :**
+- src/runtime/memfd_data_block.py ;
+- tests/runtime/test_memfd_data_block.py.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+**Statut :** correction et tests publiés ; G4.2.37 reste ouvert jusqu'à réception des résultats de validation locale.
