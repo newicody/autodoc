@@ -6139,3 +6139,55 @@ retourné, sans supposer que toutes les adresses socket sont des paires.
 - Aucun code source, test ou fichier de configuration n'a été modifié.
 - Cette classification est une première passe ; les validations de
   comportement restent à exécuter pendant la phase de corrections.
+
+
+## G3.13 — `reportOptionalIterable` (2) — classification
+
+La baseline contient **2 diagnostics** `reportOptionalIterable`, tous deux
+dans des outils de planification/audit qui sélectionnent une surface à partir
+d'un mapping JSON.
+
+### 1. Sélection de surface dans le plan de rappel contextuel (1)
+
+- `tools/plan_context_recall_integration.py`, dans `_select_surface()` :
+  la seconde passe récupère `matched_tokens` avec un appel à
+  `surface.get()` dans la condition, puis rappelle `surface.get()` pour
+  construire la liste. Pyright ne peut pas conserver le narrowing entre ces
+  deux lectures et considère que la valeur utilisée par la compréhension
+  peut être `None`.
+- La première passe vérifie déjà explicitement que `matched_tokens` est une
+  liste. La seconde passe doit appliquer le même principe en capturant la
+  valeur une seule fois avant le test et la conversion.
+
+**Classement : perte de narrowing par réévaluation d'un accès Mapping.**
+Avec les dictionnaires issus du JSON attendu, aucune défaillance runtime
+n'est établie ; la correction doit néanmoins conserver une validation
+explicite du type au lieu de supposer que la valeur est itérable.
+
+### 2. Sélection de surface dans le plan de projection SQL/Qdrant (1)
+
+- `tools/plan_sql_qdrant_projection.py`, dans `_select_surface()` :
+  la seconde passe reproduit le même motif : test de
+  `surface.get("matched_tokens")`, puis nouvel accès au même champ dans
+  la compréhension de liste. Le diagnostic porte sur cette valeur
+  potentiellement optionnelle.
+- La fonction rejette déjà les entrées `surfaces` qui ne sont pas une
+  liste et ignore les éléments qui ne sont pas des mappings. Le point
+  restant est le narrowing de la valeur imbriquée.
+
+**Classement : même défaut de narrowing statique**, dans un outil distinct
+mais avec une cause identique. Il ne justifie ni cast non vérifié ni
+élargissement du type de sortie.
+
+### 3. Décision de cette tranche
+
+- Les deux diagnostics partagent le même motif de double lecture de
+  `matched_tokens` dans la passe de repli.
+- La correction ultérieure devra capturer une seule fois la valeur,
+  vérifier `isinstance(tokens, list)`, puis construire la liste à partir
+  de cette valeur validée (ou d'une liste vide).
+- Les gardes déjà présentes sur `surfaces` et sur chaque élément doivent
+  être conservées.
+- Aucun code source, test ou fichier de configuration n'a été modifié.
+- Cette classification ne constitue pas une validation comportementale ;
+  les chemins d'entrée JSON devront être couverts lors des corrections.
