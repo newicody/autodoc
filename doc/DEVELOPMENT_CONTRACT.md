@@ -9369,3 +9369,41 @@ après restauration de os.close().
 - pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
 
 **Statut :** G4.2.55 reste ouvert jusqu'à réception des résultats de validation locale.
+
+
+### G4.2.56 — Correction du contrat de fermeture Linux après retour en erreur
+
+La revue des tranches G4.2.47 à G4.2.55 a mis en évidence une hypothèse
+incorrecte : sous Linux, close(2) libère le numéro de descripteur tôt dans
+l'opération, même si l'appel signale ensuite une erreur. Conserver ce numéro
+dans l'objet et retenter close() peut donc fermer un descripteur sans rapport
+qui aurait été réattribué entre-temps. Un retour en erreur de close() ne
+constitue pas une preuve que le descripteur reste ouvert.
+
+MemfdDataBlock.close() transfère désormais son état local vers « fermé »
+avant l'appel système et ne retente jamais une fermeture ayant retourné une
+erreur. L'exception de fermeture reste propagée lors d'une sortie normale ;
+lorsqu'une exception du corps est déjà active, __exit__ la préserve et ajoute
+une note sur l'échec du nettoyage. Dans les chemins de nettoyage de création,
+d'attachement et de duplication, un échec de close() est annoté mais ne crée
+plus de pseudo-référence récupérable à partir d'un numéro dont l'état est
+indéterminé ou déjà libéré.
+
+Les tests d'appel système simulent maintenant le cas Linux pertinent :
+l'appel close réel est exécuté, puis le wrapper injecte l'erreur de retour.
+Ils vérifient que l'objet abandonne le numéro, qu'aucune seconde tentative
+n'est faite et que le numéro n'est plus valide. Les tests qui remplacent
+directement la méthode close() restent limités à la vérification de la
+préservation de l'exception primaire au niveau du gestionnaire de contexte ;
+ils ne prétendent pas reproduire la sémantique du syscall.
+
+**Fichiers modifiés :**
+- src/runtime/memfd_data_block.py ;
+- tests/runtime/test_memfd_data_block.py.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+**Statut :** G4.2.56 reste ouvert jusqu'à réception des résultats de validation locale. Les hypothèses de récupération après erreur système de fermeture formulées dans G4.2.47 à G4.2.55 sont remplacées par le présent contrat Linux.
