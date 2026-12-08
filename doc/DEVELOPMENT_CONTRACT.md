@@ -12687,3 +12687,29 @@ code_rule_reason: déplacement de l'import unique à l'emplacement exact
                   prescrit par Ruff ; correction de conformité sans effet
                   fonctionnel, règle nouvelle ou exception locale.
 ```
+
+
+**Retour de validation locale complémentaire C-3 — 2026-12-09**
+
+Après récupération du commit `519b54d7`, le mainteneur confirme :
+- Pytest ciblé : **43 réussites** ;
+- Pyright ciblé sur les huit fichiers : **0 erreur, 0 avertissement,
+  0 information** ;
+- Ruff : un unique diagnostic `I001` dans le module smoke.
+
+Le diff Ruff montre que l'import `SchedulerContract` est désormais dans le
+bon ordre, mais qu'une ligne vide le sépare encore du dernier import
+`context.*`. Le correctif supprime uniquement cette ligne vide afin que
+l'ensemble des imports first-party forme un bloc continu. Aucun code métier
+n'est modifié.
+
+**Statut C-3 :** Pytest et Pyright restent validés ; la clôture attend le
+résultat Ruff après ce dernier ajustement.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: suppression d'une ligne vide excédentaire exactement
+                  identifiée par Ruff ; aucun changement fonctionnel,
+                  aucune règle nouvelle ni exception locale.
+```
