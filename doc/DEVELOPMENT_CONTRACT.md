@@ -7033,3 +7033,33 @@ test de l'observateur Linux). Elles ne changent aucun comportement.
 
 G4.2.2 est validé. Cette validation porte sur les trois modules et les six
 fichiers ciblés ; elle ne remplace pas une nouvelle analyse Pyright globale.
+
+
+### G4.2.3 — Typage des contrats asynchrones E5 et hybrid retrieval
+
+La revue G4.1.4 avait relevé deux contrats asynchrones trop faibles :
+`AsyncEmbeddingPipeline.embed_text()` retournait `Any`, puis l'adaptateur
+inspectait dynamiquement le résultat et son vecteur ; le Protocol
+`AsyncDenseQueryEmbedder.embed_query()` avait un corps constitué uniquement
+d'une docstring.
+
+Corrections appliquées :
+
+- `AsyncEmbeddingPipeline.embed_text()` retourne désormais le type canonique
+  `OpenVINOEmbeddingPipelineResult` défini par le pipeline d'inférence existant ;
+- l'adaptateur E5 lit directement `result.vector`, `values`, `dimension` et
+  `normalized`, sans `getattr`, valeur par défaut silencieuse ni conversion
+  réflexive ;
+- le fake de test annonce le même contrat et explicite le cast limité à sa
+  fixture, qui ne construit que la partie du résultat consommée par l'adaptateur ;
+- `AsyncDenseQueryEmbedder` déclare explicitement son corps abstrait avec
+  `...`, sans modifier le comportement d'exécution.
+
+Aucun nouveau Scheduler, gestionnaire, registre ou protocole de transport
+n'est ajouté. Le type du résultat est réutilisé depuis
+`src/inference/embedding_pipeline.py`.
+
+**Validation locale en attente :** après synchronisation, exécuter les deux
+modules de tests E5 et hybrid retrieval, Ruff sur les deux sources et leurs
+deux tests, puis Pyright sur les deux sources. G4.2.3 reste ouvert jusqu'à
+réception des résultats.
