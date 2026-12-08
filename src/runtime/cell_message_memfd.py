@@ -76,15 +76,23 @@ class CellMessageMemfdConsumer:
             for handle in expected:
                 duplicated.append(supplied_by_id[handle.handle_id].duplicate())
         except Exception as primary_error:
-            cleanup_errors: list[Exception] = []
+            failed_cleanup: list[MemfdDataBlock] = []
             for block in duplicated:
                 try:
                     block.close()
                 except Exception as cleanup_error:  # noqa: BLE001 - rollback must continue after any close failure
-                    cleanup_errors.append(cleanup_error)
-            for cleanup_error in cleanup_errors:
-                primary_error.add_note(
-                    f"memfd rollback cleanup also failed: {cleanup_error!r}"
+                    failed_cleanup.append(block)
+                    primary_error.add_note(
+                        f"memfd rollback cleanup also failed: {cleanup_error!r}"
+                    )
+            if failed_cleanup:
+                # No consumer instance is returned on acquisition failure.
+                # Attach ownership to the primary exception so its caller can
+                # retry closing these descriptors without a global registry.
+                setattr(
+                    primary_error,
+                    "_missipy_pending_memfd_blocks",
+                    tuple(failed_cleanup),
                 )
             raise
 
