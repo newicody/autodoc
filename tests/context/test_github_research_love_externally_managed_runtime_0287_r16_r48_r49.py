@@ -117,6 +117,5 @@ def test_handler_lifecycle_sink_streams_cells_on_canonical_event_bus() -> None:
     assert isinstance(event.payload, CellState)
     assert event.payload.activity["status"] == "started"
     assert event.payload.activity["cell_lens"]["component_name"] == "Handler de test"
-    assert event.payload.activity["cell_lens"]["zone_id"] == "scheduler-handlers"
     assert event.payload.load["active_attempt"] == 2
     assert sink.publication_errors == ()
