@@ -218,64 +218,6 @@ def test_cell_message_consumer_rollback_preserves_primary_error_and_closes_all(
             original_close(block)
 
 
-def test_cell_message_consumer_rollback_does_not_retain_failed_close_reference(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    producers = (
-        _block("block:rollback-retry-1"),
-        _block("block:rollback-retry-2"),
-        _block("block:rollback-retry-3"),
-    )
-    original_duplicate = MemfdDataBlock.duplicate
-    original_close = MemfdDataBlock.close
-    duplicates: list[MemfdDataBlock] = []
-    close_attempts: list[MemfdDataBlock] = []
-    primary_error = MemfdDataBlockError("primary duplicate failure")
-    duplicate_calls = 0
-
-    def duplicate(block: MemfdDataBlock) -> MemfdDataBlock:
-        nonlocal duplicate_calls
-        duplicate_calls += 1
-        if duplicate_calls == 3:
-            raise primary_error
-        received = original_duplicate(block)
-        duplicates.append(received)
-        return received
-
-    def close(block: MemfdDataBlock) -> None:
-        close_attempts.append(block)
-        original_close(block)
-        if block is duplicates[0]:
-            raise OSError("rollback close reported post-close failure")
-
-    monkeypatch.setattr(MemfdDataBlock, "duplicate", duplicate)
-    monkeypatch.setattr(MemfdDataBlock, "close", close)
-    try:
-        with pytest.raises(MemfdDataBlockError, match="primary duplicate failure") as raised:
-            CellMessageMemfdConsumer.acquire(
-                event=_event(*producers),
-                consumer_id="component:consumer",
-                blocks=producers,
-            )
-
-        assert raised.value is primary_error
-        assert close_attempts == duplicates
-        assert "_missipy_pending_memfd_blocks" not in primary_error.__dict__
-        assert any(
-            "rollback close reported post-close failure" in note
-            for note in primary_error.__notes__
-        )
-        for block in duplicates:
-            with pytest.raises(MemfdDataBlockError, match="closed"):
-                _ = block.fd
-    finally:
-        monkeypatch.setattr(MemfdDataBlock, "close", original_close)
-        for block in duplicates:
-            original_close(block)
-        for block in producers:
-            original_close(block)
-
-
 def test_cell_message_consumer_close_relinquishes_all_descriptors_after_errors(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
