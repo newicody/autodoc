@@ -542,7 +542,10 @@ class SchedulerTask:
         context_refs: Sequence[str] = (),
         evidence_refs: Sequence[str] = (),
     ) -> SchedulerTask:
-        values = dict(
+        dependency_items = tuple(dependencies)
+        context_ref_items = tuple(context_refs)
+        evidence_ref_items = tuple(evidence_refs)
+        digest = _task_digest(
             task_ref=task_ref,
             command_ref=command_ref,
             task_kind_ref=task_kind_ref,
@@ -557,11 +560,30 @@ class SchedulerTask:
             created_at=created_at,
             updated_at=created_at,
             parent_task_ref=parent_task_ref,
-            dependencies=tuple(dependencies),
-            context_refs=tuple(context_refs),
-            evidence_refs=tuple(evidence_refs),
+            dependencies=dependency_items,
+            context_refs=context_ref_items,
+            evidence_refs=evidence_ref_items,
         )
-        return cls(task_digest=_task_digest(**values), **values)
+        return cls(
+            task_ref=task_ref,
+            command_ref=command_ref,
+            task_kind_ref=task_kind_ref,
+            capability_ref=capability_ref,
+            contract_version=contract_version,
+            state=SchedulerTaskState.PLANNED,
+            state_version=1,
+            initial_priority=priority,
+            effective_priority=priority,
+            max_attempts=max_attempts,
+            attempt_count=0,
+            created_at=created_at,
+            updated_at=created_at,
+            parent_task_ref=parent_task_ref,
+            dependencies=dependency_items,
+            context_refs=context_ref_items,
+            evidence_refs=evidence_ref_items,
+            task_digest=digest,
+        )
 
     def dependencies_satisfied(
         self,
