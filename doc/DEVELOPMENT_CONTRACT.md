@@ -12255,3 +12255,48 @@ code_rule_reason: correction locale de narrowing à envisager après inventaire
                   des tests et consommateurs ; compatibilité des entrées
                   Mapping et du repli sur mapping vide à confirmer.
 ```
+
+
+### G4.3.3-C-2 — correction du narrowing des mappings
+
+Le périmètre a été confirmé par l'inventaire local fourni par le mainteneur :
+
+- le constructeur est utilisé directement dans
+  `tests/context/test_github_project_push_frame_config_0165.py` ;
+- `src/context/github_action_ticket_artifact.py` réutilise les dataclasses
+  et la validation de ce module, mais n'appelle pas le constructeur depuis
+  un autre point de production ;
+- les tests 0165 couvrent déjà la construction depuis un payload valide,
+  les options par défaut et la validation d'une opinion Copilot ;
+- les tests 0166 couvrent la réutilisation des contrats par l'artifact GitHub
+  Action et son bundle.
+
+Correction publiée :
+
+- chaque sous-payload (`ticket`, `project`, `workflow`,
+  `context_options`) est lu une seule fois dans une variable `raw_*` ;
+- `isinstance(raw_*, Mapping)` vérifie exactement la valeur ensuite affectée ;
+- le repli sur `{}`, les conversions, les clés, les valeurs par défaut et
+  la forme JSON restent inchangés ;
+- un test couvre les quatre sous-payloads invalides/non-mappings et vérifie
+  les valeurs de repli, notamment le fallback `project_url`.
+
+Fichiers modifiés :
+- `src/context/github_project_push_frame.py`
+- `tests/context/test_github_project_push_frame_config_0165.py`
+
+Commits :
+- code : `669345fd2cb3d4704766faeb0bd649db33a077c3`
+- test : `a63cea82937b45983684dccdef16b9ab4a036cbe`
+
+Le contrôle local reste à effectuer par le mainteneur : Ruff, les tests 0165
+et 0166, puis Pyright ciblé sur le module et les tests concernés.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: correction locale de narrowing par variable intermédiaire
+                  et test de non-régression des fallbacks ; aucun nouvel
+                  invariant, aucune exception et aucune règle de codage
+                  supplémentaire ne sont nécessaires.
+```
