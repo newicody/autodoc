@@ -183,10 +183,14 @@ class UserArtifactDecision:
 
 def build_project_push_frame_from_ticket_payload(payload: Mapping[str, Any]) -> ProjectPushFrame:
     repository = str(payload.get("repository", ""))
-    ticket = payload.get("ticket") if isinstance(payload.get("ticket"), Mapping) else {}
-    project = payload.get("project") if isinstance(payload.get("project"), Mapping) else {}
-    workflow = payload.get("workflow") if isinstance(payload.get("workflow"), Mapping) else {}
-    options = payload.get("context_options") if isinstance(payload.get("context_options"), Mapping) else {}
+    raw_ticket = payload.get("ticket")
+    ticket = raw_ticket if isinstance(raw_ticket, Mapping) else {}
+    raw_project = payload.get("project")
+    project = raw_project if isinstance(raw_project, Mapping) else {}
+    raw_workflow = payload.get("workflow")
+    workflow = raw_workflow if isinstance(raw_workflow, Mapping) else {}
+    raw_options = payload.get("context_options")
+    options = raw_options if isinstance(raw_options, Mapping) else {}
 
     ticket_number = int(ticket.get("number", 0))
     origin_frame_id = str(payload.get("origin_frame_id") or build_origin_frame_id(repository, ticket_number))
