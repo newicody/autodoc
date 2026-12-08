@@ -11016,7 +11016,7 @@ introduit.
   préexistant ; le producteur doit rester lisible.
 
 **Validation locale reçue le 2026-12-08 — G4.2.87 :**
-- pytest ciblés : **110 passed** ;
+- pytest ciblés : **111 passed** ;
 - Ruff sur les huit fichiers concernés : **All checks passed** ;
 - Pyright sur les quatre modules runtime : **0 erreur, 0 avertissement, 0 information**.
 
