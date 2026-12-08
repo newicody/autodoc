@@ -5199,3 +5199,44 @@ Cette tranche classe **231 diagnostics** du rapport Ruff fourni : UP017 (39), RU
 
 Aucun autofix global, changement de compatibilité Python, changement d'ordre d'exports, code source ou test n'a été effectué pendant cette classification.
 
+### G3 — Pyright : baseline et triage des concentrations
+
+La baseline communiquée pour Python 3.14.7 / Pyright 1.1.414 compte **1 441 erreurs, 1 warning et 0 information**. Les catégories dominantes sont :
+
+| Diagnostic | Occurrences |
+|---|---:|
+| `reportArgumentType` | 840 |
+| `reportAttributeAccessIssue` | 185 |
+| `reportIndexIssue` | 170 |
+| `reportCallIssue` | 62 |
+| `reportOptionalMemberAccess` | 44 |
+| `reportReturnType` | 37 |
+| `reportOptionalSubscript` | 27 |
+| Autres | 76 |
+
+Les principales concentrations de fichiers signalées sont le visualiseur VisPy (84), les tests de géométrie (68), les tests de l'adaptateur de visualisation EventBus (48) et `scheduler_task_graph` (32). Ces nombres sont ceux du relevé utilisateur ; le rapport détaillé n'a pas été retrouvé dans les fichiers de la bibliothèque consultables sous son nom ou par ses marqueurs de diagnostic au cours de cette passe. Le relevé n'indique pas non plus le SHA du checkout analysé. Les nombres et concentrations sont donc une baseline de travail, pas une preuve que les mêmes lignes sont encore présentes sur le HEAD actuel.
+
+**Constats de configuration**
+
+- L'inventaire G0 n'a trouvé ni `pyrightconfig.json`, ni configuration Pyright intégrée à `pyproject.toml`, ni manifeste global de dépendances. La sélection des fichiers, les chemins d'import, les stubs et les options de typage ne sont donc pas versionnés comme un contrat reproductible.
+- Pyright 1.1.414 et Python 3.14.7 identifient l'environnement du relevé, mais ne suffisent pas à reconstruire la commande, les options, l'environnement de paquets et le checkout exact.
+- Il faut stabiliser la configuration de référence avant de considérer les variations de compteurs comme une amélioration ou une régression. Cette stabilisation ne doit pas servir à désactiver les diagnostics existants pour faire baisser artificiellement le total.
+
+**Triage des concentrations — statut provisoire**
+
+1. **Visualiseur VisPy — 84 diagnostics.** Le fichier actuel combine calculs de géométrie typés, NumPy et appels au backend graphique. Les stubs/API du backend peuvent produire des diagnostics de type sur les objets dynamiques ; cela ne permet pas de classer les 84 erreurs comme faux positifs. Il faut séparer les valeurs NumPy et géométriques (contrats internes à typer strictement), les objets VisPy externes (vérification des stubs/API installés) et les valeurs optionnelles issues des événements/journaux. Les erreurs ne doivent pas être masquées par un `Any` global.
+2. **Tests de géométrie — 68 diagnostics.** Les tests emploient des fakes minimalistes et des tableaux NumPy. Un fake qui n'implémente qu'une partie du protocole testé peut légitimement échouer au typage si sa surface n'est pas déclarée ; inversement, le test ne doit pas ajouter des attributs fictifs uniquement pour satisfaire Pyright. Préférer des Protocols étroits ou des fakes explicitement annotés, en gardant les assertions runtime.
+3. **Tests de l'adaptateur de visualisation EventBus — 48 diagnostics.** La concentration dans les tests ne constitue pas une exemption. Vérifier les types des événements, des payloads et des doubles de transport ; distinguer un contrat volontairement partiel de test d'une hypothèse de type incompatible avec le vrai EventBus. Le chemin de fichier cité dans le relevé doit être récupéré depuis le rapport détaillé avant d'attribuer des lignes ou de modifier le code.
+4. **`src/kernel/scheduler_task_graph.py` — 32 diagnostics.** C'est du code de production dans la frontière Scheduler ; aucun faux positif de stub graphique ne peut être présumé. Les annotations `Mapping`, `Sequence`, les états d'énumération et les références de tâches doivent être évalués au regard des invariants du graphe. Tant que les expressions exactes du rapport ne sont pas disponibles, classer les diagnostics comme **non triés**, et non comme défauts confirmés ou faux positifs.
+
+**Règle de décision pour la suite**
+
+Chaque diagnostic devra être classé à l'expression précise dans l'une des catégories suivantes : défaut de typage réel pouvant masquer un défaut runtime ; contrat interne insuffisamment exprimé ; fake/test incomplet ; limitation confirmée d'un stub ou d'une API externe ; incompatibilité de configuration/environnement ; diagnostic obsolète lié à un décalage de SHA. Aucun `cast(Any)`, `type: ignore`, `# pyright: ignore` ou assouplissement global ne sera ajouté sans justification locale et vérification du contrat runtime.
+
+**État de cette passe**
+- Baseline et concentrations consignées.
+- Classification ligne par ligne : **en attente du rapport Pyright détaillé**, non déclarée terminée.
+- Aucun changement de code source, test, configuration ou niveau de sévérité n'a été effectué.
+- `code_rule_review: done`
+- `code_rule_update_required: false` — cette passe n'introduit aucune nouvelle technique de programmation ; elle applique les exigences de typage et de vérification déjà existantes.
+
