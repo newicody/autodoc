@@ -7643,3 +7643,34 @@ venait uniquement d'une ligne blanche supplémentaire entre le bloc d'import et
 **Statut :** G4.2.8 est **validé et clôturé**. Le retour du consommateur
 memfd est désormais explicitement typé, sans modifier le cycle de vie des
 blocs ni introduire de nouveau mécanisme de transport.
+
+
+### G4.2.9 — Préservation de l'erreur primaire pendant le rollback memfd
+
+La revue du chemin d'échec de
+`CellMessageMemfdConsumer.acquire()` a identifié un défaut de robustesse :
+si une duplication échouait après plusieurs acquisitions réussies, une
+exception levée pendant la fermeture de rollback interrompait le nettoyage
+des duplicatas restants et remplaçait l'exception primaire de duplication.
+
+Correction dans `src/runtime/cell_message_memfd.py` :
+
+- le rollback tente désormais la fermeture de chaque duplicata acquis ;
+- les erreurs de fermeture sont collectées sans interrompre les tentatives
+  suivantes ;
+- l'exception primaire est relancée et les échecs de nettoyage lui sont
+  ajoutés comme notes diagnostiques ;
+- aucun changement au transfert de propriété ou au cycle de vie normal des
+  descripteurs.
+
+Régression ajoutée dans
+`tests/runtime/test_cell_message_memfd.py` : une troisième duplication
+échoue après deux réussites ; la fermeture du premier duplicata échoue
+également. Le test vérifie que le second duplicata est tout de même fermé,
+que l'exception de duplication reste l'exception principale et que l'échec
+de nettoyage est conservé dans ses notes.
+
+**Validation locale attendue :** tests ciblés memfd, Ruff sur la source et
+le test, puis Pyright sur `src/runtime/cell_message_memfd.py`.
+**Statut :** correction préparée ; G4.2.9 reste ouvert jusqu'à validation
+locale.
