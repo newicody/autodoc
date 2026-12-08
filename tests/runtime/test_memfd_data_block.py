@@ -93,7 +93,7 @@ def test_closed_memfd_reference_rejects_access() -> None:
         _ = block.fd
 
 
-def test_memfd_duplicate_preserves_fd_when_cleanup_fails(
+def test_memfd_duplicate_retains_owned_block_when_cleanup_fails(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     producer = _block()
@@ -133,20 +133,21 @@ def test_memfd_duplicate_preserves_fd_when_cleanup_fails(
 
         assert raised.value is primary_error
         assert close_attempts == duplicated_fds
-        pending_fd = primary_error.__dict__["_missipy_pending_memfd_fd"]
-        assert pending_fd == duplicated_fds[0]
-        assert os.fstat(pending_fd).st_size == producer.handle.size_bytes
+        pending_block = primary_error.__dict__["_missipy_pending_memfd_block"]
+        assert isinstance(pending_block, MemfdDataBlock)
+        assert pending_block.fd == duplicated_fds[0]
+        assert pending_block.read_bytes() == producer.read_bytes()
         assert any(
             "injected duplicate cleanup failure" in note
             for note in primary_error.__notes__
         )
+
+        monkeypatch.setattr(os, "close", original_close)
+        pending_block.close()
+        with pytest.raises(MemfdDataBlockError, match="closed"):
+            _ = pending_block.fd
     finally:
         monkeypatch.setattr(os, "close", original_close)
-        for fd in duplicated_fds:
-            try:
-                original_close(fd)
-            except OSError:
-                pass
         producer.close()
 
 
