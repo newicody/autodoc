@@ -6638,3 +6638,20 @@ Commits de correction des tests :
 Le résultat après correction n'est pas encore connu. Ruff/Pyright restent à
 exécuter après les modifications de cette famille ; aucun résultat vert
 n'est présumé.
+
+
+#### Retour d'exécution complémentaire — correction de l'assertion E5
+
+Après suppression des deux assertions obsolètes `zone_id`, l'utilisateur a
+rejoué les cinq modules ciblés : **22 réussites et 1 échec**. Le seul échec
+restant comparait `adapter._observation_errors` à `()`, alors que
+l'implémentation initialise explicitement ce champ comme une liste
+(`list[str]`, initialisée à `[]`). Le comportement attendu du test est
+l'absence d'erreur, pas une représentation conteneur immuable. L'assertion a
+été remplacée par `assert not adapter._observation_errors`, sans modifier
+l'adaptateur ni son contrat interne.
+
+Commit du test : `737a6b46d0841aa54dc6ded2db0fb977b3744c40`.
+La suite complète des cinq modules doit être rejouée une nouvelle fois ; les
+23 tests ne sont pas encore validés. Ruff et Pyright restent également à
+exécuter après stabilisation des tests.
