@@ -4693,3 +4693,40 @@ Dans ces chemins, l'exception de nettoyage ne doit pas masquer l'erreur primaire
 Ces deux blocs relèvent d'un chemin graphique de secours, non du transport cellulaire ni de l'orchestration Scheduler. **Classement provisoire : tolérance locale plausible**, à valider par les tests de géométrie et les interactions UI ; aucune raison de laisser une erreur de rendu interrompre tout le visualiseur sans examiner le fallback.
 
 **Conclusion S110 :** aucune des 13 occurrences ne doit être corrigée mécaniquement. Les 10 nettoyages sont des candidats raisonnables à une suppression d'exception secondaire, les 2 tolérances VisPy ont un fallback identifiable, et la publication aval est le cas le plus important à clarifier car son échec n'est pas comptabilisé. Les tests devront vérifier la poursuite du nettoyage, la préservation de l'erreur primaire et la visibilité des échecs de publication utiles.
+
+
+### G2 — Première revue des `BLE001` aux frontières Scheduler / EventBus / composants
+
+La revue porte sur les occurrences `BLE001` localisées dans le rapport Ruff et confrontées au code de `docs/unification-027x`. Elle ne constitue pas encore la revue des 99 occurrences : cette tranche couvre les chemins centraux Scheduler, cycle handler, ComponentProxy et ponts d'observation.
+
+**1. Scheduler — publication d'observations (2 occurrences dans `src/kernel/scheduler.py`)**
+Les erreurs de publication des CellState d'inventaire et de dispatch sont capturées puis ajoutées à `_observation_errors`. Le Scheduler conserve son rôle d'autorité d'orchestration ; une défaillance du consommateur Cell Lens ne doit pas faire échouer le dispatch métier. Le défaut n'est pas masqué puisqu'il est conservé dans un canal d'erreurs. **Classement : intentionnel et cohérent avec le contrat passif de Cell Lens**, sous réserve que la consultation de `_observation_errors` soit couverte dans la suite de l'audit.
+
+**2. Exécution de handler — classification, projection, fermeture et publication (5 occurrences dans `src/kernel/scheduler_handler_execution.py`)**
+- Le résultat de la tâche est lu avec `Task.result()` ; les exceptions ordinaires du handler deviennent l'état `failed`, tandis que `CancelledError` est traité explicitement comme annulation.
+- Les erreurs de projection/commit de completion sont converties en issue d'échec typée.
+- Le classificateur, le closer et le sink de notices sont des frontières best-effort : leurs échecs sont convertis en contrats explicites (`FailureClassifierError`, reçu de fermeture non réussi, publication non réussie) au lieu d'effacer l'issue primaire.
+- La cancellation est traitée séparément ; les `except Exception` ne capturent pas `asyncio.CancelledError` dans le modèle Python utilisé.
+**Classement : intentionnel, avec preuve d'un résultat d'erreur structuré**. Garder la distinction entre échec du handler, échec de classification, échec de fermeture et échec de publication.
+
+**3. Cycle d'instance handler (2 occurrences dans `src/kernel/scheduler_handler_instance_lifecycle.py`)**
+L'échec de fabrique est transformé en notice de cycle de vie `FAILED`, puis propagé ; l'échec du sink de notice est retourné dans un résultat de publication typé. **Classement : intentionnel**, pas d'absorption silencieuse démontrée.
+
+**4. ComponentProxy — isolation des composants et requêtes cellulaires**
+- `initialize()` capture `Exception`, place le composant en état `ERROR` et conserve `last_error`, afin qu'un composant défaillant n'arrête pas le Scheduler ni ses pairs. **Classement : intentionnel**, cohérent avec l'isolation des composants.
+- Les handlers de requête de contexte et de message cellulaire convertissent l'échec en réponse corrélée structurée (`ok: false`, code d'erreur et type). **Classement : intentionnel**, l'erreur est retournée à l'émetteur plutôt que perdue.
+- **Écart réel à traiter :** `src/runtime/component.py:123` intercepte `BaseException` dans `_tick_loop`, après avoir déjà traité explicitement `asyncio.CancelledError`. Cette capture inclut aussi des signaux de contrôle hors erreurs applicatives ordinaires (notamment `KeyboardInterrupt`, `SystemExit` et `GeneratorExit`) et les transforme en état composant `ERROR`, au lieu de les laisser remonter. La règle du contrat exige la propagation de l'annulation et la bonne fermeture des générateurs ; la capture trop large contredit également la frontière d'erreurs ordinaires attendue. **Classement : non-conformité probable, correction candidate prioritaire : remplacer ce `except BaseException` par `except Exception`**, en gardant le traitement spécifique de `CancelledError` juste avant. Le `except BaseException` de `_dispatch_event` qui incrémente un compteur puis relance immédiatement l'exception n'est pas une absorption et n'est pas signalé comme défaut dans cette revue.
+
+**5. EventBusCellLensLiveBridge et Cell Lens autonome**
+- Le consommateur passif de `event_bus_cell_lens_live_bridge_0284.py` capture les erreurs de journalisation/normalisation, incrémente le compteur de pertes et conserve le détail dans `_errors`. Cela empêche un défaut de projection visuelle de perturber le producteur canonique ; l'erreur reste visible. **Classement : intentionnel**, à distinguer d'un abandon silencieux.
+- `autonomous_scheduler_cell_lens_0289.py` tente les deux arrêts même si le premier échoue, et mémorise les erreurs de démarrage/arrêt. **Classement : intentionnel**, la propagation de `CancelledError` reste possible puisque seul `Exception` est intercepté.
+
+**6. Runtime de recherche externe**
+- L'écriture transactionnelle PostgreSQL intercepte l'exception pour rollback puis relance ; les erreurs de publication cellulaire et les erreurs des observateurs passifs sont enregistrées.
+- L'échec de `downstream.publish()` à la ligne 263 est ignoré sans trace, contrairement à EventBus. Il reste **non classé** tant que le rôle contractuel de ce downstream optionnel n'est pas établi. Ne pas en faire un bus parallèle ni lui donner autorité sur le transport canonique.
+
+**Décision de cette tranche**
+- Un écart concret ressort : `BaseException` absorbé dans `ComponentProxy._tick_loop`.
+- Les captures `Exception` des frontières Scheduler/handler/ComponentProxy/Cell Lens examinées sont majoritairement motivées, bornées et observables ; elles ne doivent pas être réduites mécaniquement.
+- La correction du `BaseException` est différée à la phase de corrections G, après l'achèvement de la classification et l'ajout d'un test garantissant que les exceptions de contrôle ne sont pas transformées en erreur métier.
+- La suite de G2 poursuit la revue des autres occurrences `BLE001` dans les services OpenRC, les échanges GitHub, les autorités SQL et les adaptateurs OpenVINO/Qdrant.
