@@ -196,7 +196,16 @@ class MemfdDataBlock:
         chunks: list[bytes] = []
         offset = 0
         while offset < expected_size:
-            chunk = os.pread(fd, min(1024 * 1024, expected_size - offset), offset)
+            try:
+                chunk = os.pread(
+                    fd,
+                    min(1024 * 1024, expected_size - offset),
+                    offset,
+                )
+            except OSError as exc:
+                raise MemfdDataBlockError(
+                    f"could not read memfd data block: {exc}"
+                ) from exc
             if not chunk:
                 raise MemfdDataBlockError("memfd ended before the declared size")
             chunks.append(chunk)
