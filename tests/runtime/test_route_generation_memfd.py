@@ -349,3 +349,78 @@ def test_memfd_consumer_retries_logical_release_without_reclosing_descriptors(
         monkeypatch.setattr(MemfdDataBlock, "close", original_close)
         monkeypatch.setattr(RouteRuntimeManager, "release_consumer", original_release)
         producer.close()
+
+ 
+def test_memfd_consumer_exposes_recovery_when_acquisition_rollback_release_fails(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    manager = _active_manager(tmp_path)
+    first = _block("block:rollback-recovery-first")
+    second = _block("block:rollback-recovery-second")
+    second.close()
+    original_release = RouteRuntimeManager.release_consumer
+    original_duplicate = MemfdDataBlock.duplicate
+    duplicate_attempts = 0
+    release_attempts = 0
+
+    def fail_second_duplicate(block: MemfdDataBlock) -> MemfdDataBlock:
+        nonlocal duplicate_attempts
+        duplicate_attempts += 1
+        if duplicate_attempts == 2:
+            raise MemfdDataBlockError("injected duplication failure")
+        return original_duplicate(block)
+
+    def fail_rollback_release(
+        self: RouteRuntimeManager,
+        *,
+        route_id: str,
+        generation: int,
+        consumer_id: str,
+    ):
+        nonlocal release_attempts
+        release_attempts += 1
+        if release_attempts == 1:
+            raise OSError("injected rollback release failure")
+        return original_release(
+            self,
+            route_id=route_id,
+            generation=generation,
+            consumer_id=consumer_id,
+        )
+
+    monkeypatch.setattr(MemfdDataBlock, "duplicate", fail_second_duplicate)
+    monkeypatch.setattr(RouteRuntimeManager, "release_consumer", fail_rollback_release)
+    try:
+        with pytest.raises(MemfdDataBlockError, match="duplication failure") as raised:
+            RouteGenerationMemfdConsumer.acquire(
+                manager=manager,
+                route_id="route-a",
+                generation=1,
+                consumer_id="component:rollback-recovery",
+                blocks=(first, second),
+            )
+
+        recovery = RouteGenerationMemfdConsumer.recovery_from(raised.value)
+        assert recovery is not None
+        assert recovery.closed is False
+        assert recovery.blocks == ()
+        assert recovery._descriptors_closed is True
+        assert manager.load_table("route-a").payload["generations"][0]["active_consumers"] == [
+            "component:rollback-recovery"
+        ]
+        assert any(
+            "RouteGenerationMemfdConsumer.recovery_from(error)" in note
+            for note in raised.value.__notes__
+        )
+
+        recovery.close()
+        assert recovery.closed is True
+        assert release_attempts == 2
+        assert manager.load_table("route-a").payload["generations"][0]["active_consumers"] == []
+        recovery.close()
+        assert release_attempts == 2
+    finally:
+        monkeypatch.setattr(MemfdDataBlock, "duplicate", original_duplicate)
+        monkeypatch.setattr(RouteRuntimeManager, "release_consumer", original_release)
+        first.close()
