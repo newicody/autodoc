@@ -78,6 +78,19 @@ class RouteGenerationMemfdConsumer:
                     consumer_id=consumer_id,
                 )
             except Exception as cleanup_error:  # noqa: BLE001 - preserve duplication failure
+                recovery = cls(
+                    manager=manager,
+                    route_id=route_id,
+                    generation=generation,
+                    consumer_id=consumer_id,
+                    _blocks=(),
+                    _descriptors_closed=True,
+                )
+                setattr(primary_error, "_route_generation_memfd_recovery", recovery)
+                primary_error.add_note(
+                    "generation reference rollback also failed; "
+                    "recover it with RouteGenerationMemfdConsumer.recovery_from(error)"
+                )
                 primary_error.add_note(
                     f"generation reference rollback also failed: {cleanup_error!r}"
                 )
@@ -89,6 +102,17 @@ class RouteGenerationMemfdConsumer:
             consumer_id=consumer_id,
             _blocks=tuple(duplicated),
         )
+
+    @classmethod
+    def recovery_from(
+        cls,
+        error: BaseException,
+    ) -> RouteGenerationMemfdConsumer | None:
+        """Return the pending lease attached after a failed acquisition rollback."""
+        recovery = getattr(error, "_route_generation_memfd_recovery", None)
+        if isinstance(recovery, cls):
+            return recovery
+        return None
 
     @property
     def blocks(self) -> tuple[MemfdDataBlock, ...]:
