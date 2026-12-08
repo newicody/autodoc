@@ -6992,3 +6992,35 @@ et
 `tests/context/test_love_openvino_e5_async_query_adapter_0287_r7_r15_r3_r7.py`,
 puis Ruff et Pyright sur les trois sources et les tests associés.
 G4.2.2 reste ouvert jusqu'à réception des résultats.
+
+
+#### G4.2.2 — retour de validation et correction des frontières typées
+
+La première validation locale des trois modules a confirmé 10 tests passants,
+mais a révélé des diagnostics Ruff et cinq erreurs Pyright dans le runtime
+externe. Les causes ont été séparées :
+
+- les métadonnées de tentative étaient de type `object` et converties
+  directement par `int()` ; elles passent maintenant par une normalisation
+  stricte qui accepte les entiers non booléens et les chaînes décimales ;
+- le fournisseur de snapshots était déclaré `object | None`, puis interrogé
+  par réflexion ; son contrat est désormais explicite et retourne les
+  snapshots canoniques `ServerComponentStateSnapshot` ou leurs mappings ;
+- la publication de la cellule de persistance recherchait dynamiquement un
+  bus sur le Scheduler, alors que le sink possède déjà la référence
+  `EventBus | None` canonique ; la publication réutilise cette référence
+  sans étendre artificiellement le contrat minimal du Scheduler ;
+- les catches des publications et observateurs passifs sont explicitement
+  justifiés : leur défaillance ne doit ni masquer le résultat métier ni
+  interrompre les autres observateurs ;
+- l'adaptateur E5 utilise `datetime.UTC` et son Protocol asynchrone déclare
+  explicitement son corps abstrait.
+
+Commits de correction :
+- `c816d5f28bd13b698a724008c1c9f0a295137a79` — runtime externe ;
+- `487b4a511a91c40cbee86079ee42e5ebfd5af8a5` — adaptateur E5.
+
+**Validation locale en attente :** les 10 tests initiaux ne suffisent pas à
+valider ces changements postérieurs. Rejouer les trois modules de tests,
+Ruff sur les six fichiers et Pyright sur les trois sources. G4.2.2 reste
+ouvert jusqu'à obtention de résultats verts.
