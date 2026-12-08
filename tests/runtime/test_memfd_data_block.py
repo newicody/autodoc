@@ -1054,3 +1054,52 @@ def test_memfd_context_preserves_body_error_when_os_close_raises_base_exception(
         monkeypatch.setattr(os, "close", original_close)
         if block._fd >= 0:
             block.close()
+
+
+
+def test_memfd_context_preserves_base_exception_when_os_close_raises_base_exception(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class StopExecution(BaseException):
+        pass
+
+    class CloseAbort(BaseException):
+        pass
+
+    block = _block()
+    descriptor = block.fd
+    original_close = os.close
+    primary_error = StopExecution("primary control exception remains primary")
+    close_attempts: list[int] = []
+
+    def abort_close(fd: int) -> None:
+        close_attempts.append(fd)
+        raise CloseAbort("system close control exception")
+
+    monkeypatch.setattr(os, "close", abort_close)
+    try:
+        with pytest.raises(
+            StopExecution,
+            match="primary control exception remains primary",
+        ) as raised, block:
+            raise primary_error
+
+        assert raised.value is primary_error
+        assert close_attempts == [descriptor]
+        assert any(
+            "data block context cleanup also failed" in note
+            and "system close control exception" in note
+            for note in primary_error.__notes__
+        )
+        assert block.fd == descriptor
+        assert os.fstat(descriptor).st_size == block.handle.size_bytes
+        assert block.read_bytes() == b"shared document block\\x00with binary content"
+
+        monkeypatch.setattr(os, "close", original_close)
+        block.close()
+        with pytest.raises(MemfdDataBlockError, match="closed"):
+            _ = block.fd
+    finally:
+        monkeypatch.setattr(os, "close", original_close)
+        if block._fd >= 0:
+            block.close()
