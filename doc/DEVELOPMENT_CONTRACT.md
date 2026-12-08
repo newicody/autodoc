@@ -5755,3 +5755,105 @@ production démontré.
   Pyright.
 - `reportOptionalSubscript` : **première classification réalisée ; revue
   comportementale des préconditions de fakes encore ouverte**.
+
+
+## G3.8 — `reportGeneralTypeIssues` (22) — classification
+
+La baseline contient **22 diagnostics** `reportGeneralTypeIssues`, répartis
+entre contrats asynchrones trop larges, valeurs optionnelles non validées,
+Protocol incomplet et frontières dynamiques. Cette règle agrège des erreurs
+de nature différente : elle ne doit pas être corrigée par une stratégie
+uniforme de casts ou d'élargissement des types.
+
+### 1. Contrats asynchrones déclarés comme `object` (6)
+
+- `src/context/git_exchange_server_processor.py` (3) : les appels
+  `asyncio.to_thread`/les fonctions injectées sont vus comme renvoyant
+  `object`, puis awaités. Les trois diagnostics concernent des appels
+  dont le contrat callable perd le type awaitable.
+- `src/context/github_research_love_externally_managed_runtime_0287.py`
+  (2) : mêmes problèmes de contrat autour d'opérations asynchrones et de
+  callbacks injectés.
+- `src/context/love_openvino_e5_async_query_adapter_0287.py` (1) :
+  l'adaptateur attend une opération dont l'annotation disponible est trop
+  générale.
+
+**Classement : défaut de précision des ports/callbacks injectés à confirmer
+contre leurs implémentations réelles.** Les annotations doivent exprimer
+`Awaitable[T]` ou `Coroutine[..., T]` lorsque l'appel est effectivement
+asynchrone ; si l'API accepte volontairement sync et async, la normalisation
+doit être explicite. Ne pas ajouter de `await` ou de `to_thread` sur la
+seule base d'un diagnostic.
+
+### 2. Valeurs optionnelles ou données dynamiques aux frontières (6)
+
+- `src/context/github_controlled_advisory_issue_publication_0281.py` (1) :
+  une valeur `Any | None` est convertie en flottant sans preuve qu'elle
+  existe ; validation métier préalable nécessaire.
+- `src/context/github_project_v2_source_candidate_vector_projection_0272.py`
+  (1) : le store SQL peut être `None` alors qu'un chemin d'exécution exige
+  `ExistingSqlContextStoreReader`. Le prérequis doit être validé avant
+  l'appel, sans fabriquer un store de remplacement.
+- `src/context/human_readable_artifact_identity_0287.py` (1) :
+  une valeur `object` est parcourue comme séquence ; le contrat de
+  configuration doit vérifier qu'il s'agit bien d'une collection itérable
+  de chaînes.
+- `src/observability/linux_hardware_collector.py` (2) :
+  le snapshot public est un mapping `str, object`, mais
+  `to_cell_states()` consomme les sous-structures comme des mappings
+  obligatoires. La méthode doit valider/narrower le schéma produit par
+  `snapshot()`, y compris l'état « pas encore collecté ».
+- `tests/context/test_hybrid_retrieval_sql_rehydration_0287.py` (1) :
+  donnée de test issue d'un mapping opaque ; vérifier la forme réelle avant
+  conversion/itération.
+
+**Classement : frontières insuffisamment validées ou schémas trop opaques.**
+Le cas matériel du collecteur mérite une vérification comportementale
+spécifique : son snapshot « unavailable » n'a pas la même forme que le
+snapshot après collecte.
+
+### 3. Protocol et tuple de cardinalité incorrects (2)
+
+- `src/context/love_async_hybrid_retrieval_execution_0287.py` (1) :
+  `AsyncDenseQueryEmbedder.embed_query` est déclaré dans un Protocol avec
+  un corps docstring sans corps abstrait explicite ; Pyright signale qu'un
+  retour `DenseQueryEmbedding` n'est pas garanti. Le protocole doit utiliser
+  une déclaration abstraite (`...`) et conserver le type de retour attendu.
+- `src/context/github_project_v2_parent_sub_ticket_mutation_plan_0282.py`
+  (1) : un accès à l'index 0 est appliqué à une valeur typée `tuple[()]`,
+  donc à un tuple statiquement vide. Contrairement à un simple mapping
+  dynamique, cette cardinalité est explicitement contradictoire et doit être
+  résolue en examinant le contrat de la collection source.
+
+### 4. Contrat SQL dynamique (2)
+
+- `src/context/love_postgresql_authority_binding_0287.py` (2) :
+  la connexion et/ou son curseur sont typés `object`, alors que
+  `_prepare_postgresql_schema()` appelle `cursor.execute()`. Le code
+  valide déjà dynamiquement certaines capacités (`cursor`, `commit`,
+  `close`) ; le port SQL doit représenter les opérations effectivement
+  requises, sans prétendre qu'un objet arbitraire les expose.
+
+### 5. Diagnostics de tests et outils (6)
+
+Les occurrences restantes touchent les tests d'inférence, de dispatcher,
+de collecte matérielle, de rappel LOVE/Qdrant et les outils d'audit/smoke.
+Elles relèvent principalement de fakes dont les Protocols ne décrivent pas
+la signature réelle, de fixtures optionnelles ou de mappings JSON dont le
+schéma est perdu. Les outils doivent toutefois conserver leurs validations
+d'entrée : un plan JSON externe reste non fiable et ne doit pas être casté
+directement vers un type métier.
+
+### 6. Décision de cette tranche
+
+- Les 22 diagnostics ne sont pas 22 défauts runtime distincts.
+- Les risques à traiter en priorité sont le tuple statiquement vide,
+  l'optionalité du store SQL, le snapshot initial du collecteur matériel,
+  et les ports async/SQL insuffisamment décrits.
+- Le diagnostic du Protocol async est une dette de déclaration du contrat,
+  pas une raison de rendre le résultat métier optionnel.
+- Les tests et outils doivent être alignés sur les contrats de production,
+  sans affaiblir les vérifications de données externes.
+- Aucun code source, test ou configuration n'a été modifié dans cette tranche.
+- La classification G3.8 est enregistrée ; les vérifications comportementales
+  des frontières dynamiques restent ouvertes avant toute correction.
