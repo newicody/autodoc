@@ -734,12 +734,13 @@ async def test_event_bus_close_attempts_every_pending_memfd_descriptor(
         payload={"kind": "close"},
         data_handles=tuple(block.handle for block in producers),
     )
+    original_duplicate = MemfdDataBlock.duplicate
     original_close = MemfdDataBlock.close
     duplicates: list[MemfdDataBlock] = []
     close_attempts: list[MemfdDataBlock] = []
 
     def duplicate(block: MemfdDataBlock) -> MemfdDataBlock:
-        received = block.duplicate()
+        received = original_duplicate(block)
         duplicates.append(received)
         return received
 
@@ -750,10 +751,7 @@ async def test_event_bus_close_attempts_every_pending_memfd_descriptor(
         original_close(block)
 
     monkeypatch.setattr(MemfdDataBlock, "duplicate", duplicate)
-    try:
-        await bus.publish(event, data_blocks=producers)
-    finally:
-        monkeypatch.setattr(MemfdDataBlock, "duplicate", MemfdDataBlock.duplicate)
+    await bus.publish(event, data_blocks=producers)
 
     monkeypatch.setattr(MemfdDataBlock, "close", close)
     try:
