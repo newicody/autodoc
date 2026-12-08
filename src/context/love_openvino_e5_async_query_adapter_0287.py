@@ -12,18 +12,18 @@ Scheduler-owned execution path.
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass
-+from datetime import datetime, timezone
-+import time
-+from typing import Any, Protocol, runtime_checkable
-+
-+from context.hybrid_retrieval_sql_rehydration_0287 import (
-+    DENSE_QUERY_EMBEDDING_SCHEMA,
-+    DenseQueryEmbedding,
-+)
-+from contracts.cell import CellState
-+from contracts.event import Event, EventType
-+from kernel.event_bus import EventBus
+from datetime import datetime, timezone
+from typing import Any, Protocol, runtime_checkable
+
+from context.hybrid_retrieval_sql_rehydration_0287 import (
+    DENSE_QUERY_EMBEDDING_SCHEMA,
+    DenseQueryEmbedding,
+)
+from contracts.cell import CellState
+from contracts.event import Event, EventType
+from kernel.event_bus import EventBus
 
 LOVE_OPENVINO_E5_ASYNC_QUERY_ADAPTER_SCHEMA = (
     "missipy.love.openvino_e5_async_query_adapter.v1"
