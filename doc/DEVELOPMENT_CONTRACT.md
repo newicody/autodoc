@@ -4857,3 +4857,30 @@ Les deux exceptions de fermeture Qdrant/PostgreSQL pendant l'échec de compositi
 - Deux dettes d'observabilité secondaires sont consignées : l'échec de fermeture de session du smoke closed-loop et les replis graphiques qui ne laissent pas de diagnostic visible. Elles ne sont pas assimilées à des bugs métier sans test montrant une dégradation fonctionnelle.
 
 **Statut :** première classification contextuelle des 99 `BLE001` achevée. Les 99 occurrences ne sont pas 99 bugs ; elles se répartissent entre mécanismes justifiés, replis/fallbacks à vérifier, non-câblages potentiels et un écart de propagation `BaseException` à corriger. Aucune source n'a été modifiée pendant cette phase. Étape suivante : vérifier les appels de composition du watcher et du helper de réhydratation, puis passer aux familles Ruff suivantes (`TRY004`, valeurs par défaut, ressources et sous-processus) et à la matrice détaillée Pyright.
+
+
+### G2 — Vérification des deux raccordements restants après BLE001
+
+La composition réelle du watcher GitHub et le contrat du helper Qdrant de réhydratation ont été vérifiés sur `docs/unification-027x`, HEAD `93f4caa6f847b8b144fb9e8629f78eaa990bb423`.
+
+**1. GitExchangeArtifactWatcher — callback d'erreur effectivement raccordé**
+
+- Le constructeur garde `on_error` facultatif, et `run()` n'enregistre pas lui-même l'erreur si le callback est absent.
+- Le point de composition de production `tools/run_autonomous_scheduler_openrc_0289.py` injecte explicitement `on_error`, qui journalise l'exception avec le dépôt et la branche via le logger `missipy.git_exchange`.
+- Le même point de composition injecte `on_scan` pour journaliser les scans ayant détecté ou distribué des artefacts.
+- **Classement révisé : callback câblé en production.** Le risque d'absence d'observabilité ne concerne que les compositions alternatives qui omettraient volontairement ce callback ; aucun défaut de câblage du runner OpenRC n'est confirmé. Pas de modification nécessaire et pas de nouveau superviseur à introduire.
+
+**2. Réhydratation Qdrant → SQL — fallback local utilisé systématiquement pour le payload JSON**
+
+- `tools/run_qdrant_recall_sql_rehydrate_smoke.py` charge un `Mapping[str, Any]` JSON puis passe ce mapping à `unique_sql_context_refs_from_recall()`.
+- Le helper existant dans `src/inference/qdrant_projection_adapter.py` est typé pour recevoir un `QdrantRecallResult` et parcourt `recall.hits`. Un mapping JSON ne porte pas cet attribut : l'appel lève donc normalement une exception d'attribut, capturée par `_extract_with_existing_qdrant_helper()`.
+- L'extraction réelle retombe alors sur `_walk_sql_refs()`, qui parcourt récursivement les mappings/listes et extrait les champs `sql_ref` et `context_ref` commençant par `sql:`, avant déduplication en ordre d'apparition.
+- Le fallback n'est donc pas seulement une compatibilité rare en cas d'indisponibilité : **c'est le chemin effectif attendu pour l'entrée JSON actuelle**. Le helper objet Qdrant et l'extracteur JSON n'ont pas le même contrat d'entrée.
+- **Classement : écart de contrat/documentation et dette d'observabilité, pas panne démontrée de réhydratation.** La documentation du plan annonce « helper existant quand compatible », mais le code n'effectue aucune conversion du mapping vers `QdrantRecallResult`. Il faut conserver le fallback local tant que l'entrée reste un artefact JSON ; ne pas masquer cette distinction par un nouvel adaptateur ou orchestrateur. Une correction ultérieure pourra clarifier le contrat et rendre la dégradation explicite, après vérification des formes JSON réellement produites et des tests associés.
+
+**Décision de clôture complémentaire BLE001**
+- Le point `GitExchangeArtifactWatcher.on_error` est classé « raccordé dans le runner de production ».
+- Le point Qdrant est reclassé « fallback local nominal pour payload JSON ; helper objet incompatible avec cette entrée ». L'absence de diagnostic du fallback reste une dette secondaire.
+- Aucun changement de source n'est réalisé pendant la classification.
+
+**Suite de l'audit G2 :** commencer la famille Ruff `TRY004` (140 occurrences dans le relevé initial), classer les validations de type/contrats par fichier et distinguer les contrôles réellement nécessaires des erreurs de type qui devraient être exprimées par les annotations ou les contrats. Le rapport Ruff détaillé ne portant pas de SHA de checkout, toute correspondance ligne/fichier reste à confirmer contre le HEAD du dépôt avant correction.
