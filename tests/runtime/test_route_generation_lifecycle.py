@@ -212,3 +212,35 @@ def test_generation_consumer_release_rejects_unknown_reference(tmp_path: Path) -
         release_route_generation_consumer(
             controlfs_root=controlfs_root, route_id="route-a", generation=1, consumer_id="component:unknown"
         )
+
+
+@pytest.mark.parametrize("invalid_consumer_id", ["", "invalid/consumer", "x" * 129])
+def test_generation_consumer_release_rejects_invalid_id_without_releasing_lease(
+    tmp_path: Path,
+    invalid_consumer_id: str,
+) -> None:
+    controlfs_root = tmp_path / "controlfs"
+    runtime_root = tmp_path / "runtime"
+    materialize_route_generation_candidate(
+        controlfs_root=controlfs_root,
+        runtime_root=runtime_root,
+        decision=_decision(),
+    )
+    activate_route_generation(controlfs_root=controlfs_root, route_id="route-a", generation=1)
+    acquire_route_generation_consumer(
+        controlfs_root=controlfs_root,
+        route_id="route-a",
+        generation=1,
+        consumer_id="component:reader-preserved",
+    )
+
+    with pytest.raises(RouteGenerationLifecycleError, match="consumer_id"):
+        release_route_generation_consumer(
+            controlfs_root=controlfs_root,
+            route_id="route-a",
+            generation=1,
+            consumer_id=invalid_consumer_id,
+        )
+
+    loaded = load_route_generation_table(controlfs_root, "route-a")
+    assert loaded.generations[0].active_consumers == ("component:reader-preserved",)
