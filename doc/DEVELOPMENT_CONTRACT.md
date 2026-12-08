@@ -7674,3 +7674,23 @@ de nettoyage est conservé dans ses notes.
 le test, puis Pyright sur `src/runtime/cell_message_memfd.py`.
 **Statut :** correction préparée ; G4.2.9 reste ouvert jusqu'à validation
 locale.
+
+
+#### Ajustements Ruff après première validation locale
+
+Les sept tests ciblés passent et Pyright ne signale aucun diagnostic. Ruff a
+identifié six points dans `src/runtime/cell_message_memfd.py` : import de
+`Iterable` à moderniser, annotations forward inutilement citées, usage du
+type `Self` pour `__enter__`, et deux captures larges dans les chemins de
+fermeture.
+
+Corrections publiées :
+- import de `Iterable` depuis `collections.abc` ;
+- annotations de retour modernisées grâce à `from __future__ import annotations`
+et au type `Self` ;
+- exemptions `BLE001` locales et commentées : le rollback et la fermeture
+doivent continuer à traiter tous les descripteurs même si une fermeture
+individuelle échoue, puis conserver les erreurs pour diagnostic.
+
+**Validation après ces ajustements :** en attente de relecture locale.
+G4.2.9 reste ouvert jusqu'à confirmation des tests, de Ruff et de Pyright.
