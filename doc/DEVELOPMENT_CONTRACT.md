@@ -5199,44 +5199,79 @@ Cette tranche classe **231 diagnostics** du rapport Ruff fourni : UP017 (39), RU
 
 Aucun autofix global, changement de compatibilité Python, changement d'ordre d'exports, code source ou test n'a été effectué pendant cette classification.
 
-### G3 — Pyright : baseline et triage des concentrations
+### G3 — Pyright : baseline détaillée et classification progressive
 
-La baseline communiquée pour Python 3.14.7 / Pyright 1.1.414 compte **1 441 erreurs, 1 warning et 0 information**. Les catégories dominantes sont :
+La baseline détaillée fournie correspond au checkout **`ddd65e152a601433d9c198c1cb269e4c9f1b4fb2`**, avec Python **3.14.7** et Pyright **1.1.414**. Le JSON contient 1 791 fichiers analysés, **1 450 erreurs**, **1 warning** et 0 information. Il expose 1 451 diagnostics dans 337 fichiers. Le précédent relevé de 1 441 erreurs / 840 `reportArgumentType` était incomplet de neuf erreurs et est remplacé par cette baseline JSON.
 
 | Diagnostic | Occurrences |
 |---|---:|
-| `reportArgumentType` | 840 |
+| `reportArgumentType` | 850 |
 | `reportAttributeAccessIssue` | 185 |
 | `reportIndexIssue` | 170 |
 | `reportCallIssue` | 62 |
 | `reportOptionalMemberAccess` | 44 |
 | `reportReturnType` | 37 |
 | `reportOptionalSubscript` | 27 |
-| Autres | 76 |
+| `reportGeneralTypeIssues` | 22 |
+| `reportOperatorIssue` | 16 |
+| `reportMissingImports` | 16 |
+| `reportIncompatibleMethodOverride` | 13 |
+| `reportAssignmentType` | 4 |
+| `reportOptionalIterable` | 2 |
+| `reportUndefinedVariable` | 2 |
+| `reportInvalidTypeVarUse` | 1 |
+| **Total** | **1 450 erreurs + 1 warning** |
 
-Les principales concentrations de fichiers signalées sont le visualiseur VisPy (84), les tests de géométrie (68), les tests de l'adaptateur de visualisation EventBus (48) et `scheduler_task_graph` (32). Ces nombres sont ceux du relevé utilisateur ; le rapport détaillé n'a pas été retrouvé dans les fichiers de la bibliothèque consultables sous son nom ou par ses marqueurs de diagnostic au cours de cette passe. Le relevé n'indique pas non plus le SHA du checkout analysé. Les nombres et concentrations sont donc une baseline de travail, pas une preuve que les mêmes lignes sont encore présentes sur le HEAD actuel.
+La tranche `reportArgumentType` touche 209 fichiers : tests 503, `src` 261, `tools` 77 et templates 9. Ces nombres indiquent le lieu des appels signalés, pas la responsabilité finale du défaut.
 
-**Constats de configuration**
+**Configuration et reproductibilité**
 
-- L'inventaire G0 n'a trouvé ni `pyrightconfig.json`, ni configuration Pyright intégrée à `pyproject.toml`, ni manifeste global de dépendances. La sélection des fichiers, les chemins d'import, les stubs et les options de typage ne sont donc pas versionnés comme un contrat reproductible.
-- Pyright 1.1.414 et Python 3.14.7 identifient l'environnement du relevé, mais ne suffisent pas à reconstruire la commande, les options, l'environnement de paquets et le checkout exact.
-- Il faut stabiliser la configuration de référence avant de considérer les variations de compteurs comme une amélioration ou une régression. Cette stabilisation ne doit pas servir à désactiver les diagnostics existants pour faire baisser artificiellement le total.
+- L'environnement de la baseline est maintenant connu, mais il reste à versionner la commande exacte, la sélection des fichiers, les chemins d'import, la configuration/stubs et les dépendances nécessaires pour reproduire le résultat.
+- Ne pas réduire le compteur en excluant les tests, outils ou modules dynamiques sans décision explicite de périmètre. Ne pas ajouter de `Any`, cast aveugle, `type: ignore` ou suppression globale.
+- Le warning unique est `src/kernel/scheduler_handler_execution.py:84`, `reportInvalidTypeVarUse` : `ResultT` est utilisé dans `SchedulerHandlerResultProjector` comme paramètre de sortie et Pyright indique qu'il devrait être covariant (et non contravariant). À vérifier avec la variance réelle du Protocol avant correction.
 
-**Triage des concentrations — statut provisoire**
+#### G3.1 — Première tranche : `reportArgumentType` (850)
 
-1. **Visualiseur VisPy — 84 diagnostics.** Le fichier actuel combine calculs de géométrie typés, NumPy et appels au backend graphique. Les stubs/API du backend peuvent produire des diagnostics de type sur les objets dynamiques ; cela ne permet pas de classer les 84 erreurs comme faux positifs. Il faut séparer les valeurs NumPy et géométriques (contrats internes à typer strictement), les objets VisPy externes (vérification des stubs/API installés) et les valeurs optionnelles issues des événements/journaux. Les erreurs ne doivent pas être masquées par un `Any` global.
-2. **Tests de géométrie — 68 diagnostics.** Les tests emploient des fakes minimalistes et des tableaux NumPy. Un fake qui n'implémente qu'une partie du protocole testé peut légitimement échouer au typage si sa surface n'est pas déclarée ; inversement, le test ne doit pas ajouter des attributs fictifs uniquement pour satisfaire Pyright. Préférer des Protocols étroits ou des fakes explicitement annotés, en gardant les assertions runtime.
-3. **Tests de l'adaptateur de visualisation EventBus — 48 diagnostics.** La concentration dans les tests ne constitue pas une exemption. Vérifier les types des événements, des payloads et des doubles de transport ; distinguer un contrat volontairement partiel de test d'une hypothèse de type incompatible avec le vrai EventBus. Le chemin de fichier cité dans le relevé doit être récupéré depuis le rapport détaillé avant d'attribuer des lignes ou de modifier le code.
-4. **`src/kernel/scheduler_task_graph.py` — 32 diagnostics.** C'est du code de production dans la frontière Scheduler ; aucun faux positif de stub graphique ne peut être présumé. Les annotations `Mapping`, `Sequence`, les états d'énumération et les références de tâches doivent être évalués au regard des invariants du graphe. Tant que les expressions exactes du rapport ne sont pas disponibles, classer les diagnostics comme **non triés**, et non comme défauts confirmés ou faux positifs.
+Le tri du JSON et la lecture des principaux fichiers de la branche actuelle permettent de dégager les familles suivantes. Les catégories ci-dessous décrivent des motifs observés ; elles ne sont pas un classement exhaustif de chacun des 850 diagnostics et ne doivent pas être additionnées comme s'il s'agissait de causes indépendantes.
 
-**Règle de décision pour la suite**
+**1. Fakes et contrats de tests**
 
-Chaque diagnostic devra être classé à l'expression précise dans l'une des catégories suivantes : défaut de typage réel pouvant masquer un défaut runtime ; contrat interne insuffisamment exprimé ; fake/test incomplet ; limitation confirmée d'un stub ou d'une API externe ; incompatibilité de configuration/environnement ; diagnostic obsolète lié à un décalage de SHA. Aucun `cast(Any)`, `type: ignore`, `# pyright: ignore` ou assouplissement global ne sera ajouté sans justification locale et vérification du contrat runtime.
+- **76 diagnostics de mismatch de signature de callable** sont dans les tests. Exemple : `tests/inference/test_e5_corpus_cli.py` injecte des builders dont le paramètre s'appelle `_config` au lieu de `config`, et qui retournent `FakeBundle` plutôt que `MultilingualE5SmallPipelineBundle`. Le protocole `E5CorpusPipelineBuilder` impose actuellement les deux. Ce n'est pas une preuve d'échec runtime ; c'est un fake qui ne respecte pas le contrat typé, ou une frontière d'injection trop concrète par rapport à la surface réellement consommée. Avant correction, choisir entre un fake fidèle au contrat complet et un Protocol d'injection plus étroit représentant précisément les opérations utilisées.
+- Plusieurs tests construisent des fakes de pipeline dont `embed_text` retourne `object` au lieu de `OpenVINOEmbeddingPipelineResult`. Même décision : conserver le contrat de production strict et compléter le fake, ou introduire une interface minimale si le consommateur n'a réellement besoin que d'un sous-ensemble.
+- **45 diagnostics concernent la mutabilité des attributs de Protocol** ; 38 sont dans les tests et 7 dans `src`. Les Protocols déclarent des attributs simples, donc mutables du point de vue du typage, alors que les objets fournis sont des dataclasses gelées. Le cas le plus net est `specialist_laboratory_message_contract_0284.py` : `LaboratoryVisitRequestLike`, `SpecialistDemandFrameLike` et les Protocols voisins exposent des attributs en écriture alors que les objets de test sont immuables. Si ces interfaces ne font que lire les valeurs, les déclarer en propriétés en lecture seule exprimerait le vrai contrat. Ce n'est pas à résoudre en rendant les modèles mutables.
+- Les autres incompatibilités structurelles de Protocol doivent être vérifiées individuellement : certaines concernent des fakes incomplets, d'autres des signatures ou des types de retour de production. Le seul mot « Protocol » dans le message ne suffit pas à conclure à un faux positif.
 
-**État de cette passe**
-- Baseline et concentrations consignées.
-- Classification ligne par ligne : **en attente du rapport Pyright détaillé**, non déclarée terminée.
-- Aucun changement de code source, test, configuration ou niveau de sévérité n'a été effectué.
-- `code_rule_review: done`
-- `code_rule_update_required: false` — cette passe n'introduit aucune nouvelle technique de programmation ; elle applique les exigences de typage et de vérification déjà existantes.
+**2. Frontières dynamiques et données SQL**
+
+- Des appels à `int(...)` reçoivent des éléments typés `object` provenant de lignes SQL. Exemple : `src/context/scheduler_task_launch_sql_authority_0287.py` convertit les champs d'une ligne renvoyée par `_fetchone`. Le schéma SQL peut garantir que ces colonnes sont numériques, mais l'annotation actuelle de la ligne ne le dit pas. **Classement : contrat de frontière DB insuffisamment exprimé**, avec une conversion runtime qui peut aussi échouer si la donnée est invalide. Définir un type de ligne adapté ou un parseur de colonne qui valide et convertit explicitement ; ne pas masquer par un cast non vérifié.
+- D'autres diagnostics passent des valeurs `object` à `len`, à des constructeurs numériques ou à des fonctions métier. Il faut distinguer le mapping JSON/SQL à valider, le type métier qui devrait être conservé plus tôt, et le cas où une valeur a été volontairement laissée opaque. Ces occurrences restent à classer expression par expression.
+
+**3. Dictionnaires hétérogènes utilisés avec `**kwargs`**
+
+- **63 diagnostics concentrés dans trois fichiers Scheduler** viennent de dictionnaires locaux construits avec des valeurs de types différents, puis dépaquetés avec `**values` :
+  - `src/kernel/scheduler_task_graph.py` : 32 diagnostics sur les constructions de graphe ;
+  - `src/kernel/scheduler_task_model.py` : 17 diagnostics sur la construction de tâche ;
+  - `src/kernel/scheduler_task_launch_preparation.py` : 14 diagnostics sur la mutation de budget.
+- Pyright infère pour chaque valeur une union de tous les types du dictionnaire, puis ne peut plus associer chaque clé à son type précis lors de `_graph_digest(**values)`, `_task_digest(**values)` et des constructeurs. Le code visible construit pourtant chaque valeur depuis un paramètre/champ déjà typé.
+- **Classement : perte de corrélation clé/valeur due à la construction du mapping**, pas défaut fonctionnel établi. Préférer des appels explicites par mots-clés ou un `TypedDict` précis ; ne pas introduire de cast global. Conserver les tests de digest et d'égalité lors de la correction.
+
+**4. Géométrie NumPy / Cell Lens**
+
+- `tests/visualization/test_cell_lens_vispy_geometry.py` concentre 64 des 850 diagnostics. Plusieurs appels utilisent `**common` avec un dictionnaire hétérogène de champs de `CellRenderPoint` ; Pyright propage l'union de ses valeurs à chaque argument du constructeur. C'est le même motif de perte de corrélation que les dictionnaires Scheduler, dans un fake de test.
+- Les diagnostics NumPy restants doivent être séparés des erreurs de construction du fake : vérifier les tableaux optionnels avant opérations, conserver les formes/dtypes attendus, et ne pas convertir une absence en tableau arbitraire sans règle géométrique.
+- `tools/visualize_cell_population_vispy.py` présente aussi des diagnostics de signature graphique et de géométrie. Les types des couleurs, positions, marqueurs et objets VisPy doivent être comparés aux stubs et à l'API réellement installée ; aucune de ces erreurs n'est classée automatiquement comme limitation de stub.
+
+**5. Invariance des conteneurs et types métier**
+
+- Plusieurs diagnostics dans les outils proviennent de l'invariance de `list` (par exemple `list[dict[str, Any]]` transmis à `list[Mapping[str, Any]]`). Quand le consommateur ne fait que lire, `Sequence[Mapping[str, Any]]` ou `Iterable[Mapping[str, Any]]` peut exprimer un contrat covariant adapté. Ne remplacer le type qu'après vérification des mutations effectuées.
+- Des valeurs `str` sont transmises à des paramètres enum/Literal, et des objets métier distincts sont interchangés (`CellRecord` / `CellSnapshot`, décisions ou états de contexte). **Classement : contrat de domaine potentiellement réel**, pas simple bruit de typage. Vérifier si une conversion explicite existe et si les invariants des deux modèles sont réellement équivalents ; ne pas élargir les types métier à `str` ou `object` pour faire taire Pyright.
+
+**Décision de cette tranche**
+
+- Les faux contrats de fakes, Protocols mutables, mappings hétérogènes, frontières SQL dynamiques, invariance de conteneurs et incompatibilités de modèles sont suivis séparément.
+- Les 63 expansions `**kwargs` et les 64 diagnostics du test de géométrie sont des groupes de causes répétées, pas 127 défauts fonctionnels indépendants.
+- Aucun code source, test ou configuration n'a été modifié pendant cette classification. Les corrections restent différées jusqu'à la fin du tri des diagnostics Pyright.
+- `reportArgumentType` : **première classification par familles réalisée ; revue individuelle et autres règles encore en cours**.
+- `code_rule_review: in_progress`
+- `code_rule_update_required: false` — cette passe n'introduit aucune nouvelle technique ; elle précise l'application des contrats de typage existants.
 
