@@ -7462,9 +7462,25 @@ de télémétrie qui ne le fournissent pas.
 - Contrôles attendus : tests des deux modules observabilité, Ruff sur les
   sources/tests touchés, Pyright sur les sources touchées.
 
-**Validation :** en attente du retour local après synchronisation. Les
-modifications de code et de tests sont intégrées à la branche, mais G4.2.6
-n'est pas déclaré validé avant les résultats réels.
+**Validation locale communiquée :**
+- tests ciblés : **9 passed** (`test_linux_hardware_collector.py` et
+  `test_cellular_producers.py`) ;
+- Pyright sur les fichiers ciblés : **0 erreur, 0 avertissement,
+  0 information** ;
+- Ruff : 8 diagnostics initiaux : trois imports non triés, trois captures
+  larges d'exception, une simplification de monkeypatch et un formatage
+  du bloc d'imports matériel.
+
+**Traitement des diagnostics Ruff :** imports remis en ordre, imports du
+contrat matériel formatés, monkeypatch remplacé par `dict`. Les trois
+captures de `Exception` sont intentionnelles : elles isolent les erreurs
+d'observation afin qu'elles ne bloquent ni l'ordonnancement, ni l'arrêt des
+autres producteurs, ni les cycles de publication suivants. Des exemptions
+`BLE001` locales et commentées documentent cette frontière de résilience.
+
+**Statut :** les corrections Ruff sont poussées ; validation locale finale
+Ruff, tests et Pyright après synchronisation encore attendue. G4.2.6 reste
+ouvert jusqu'à cette confirmation.
 
 
 **Précision de portée pour la future architecture de générateurs :** le
