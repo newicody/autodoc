@@ -867,7 +867,10 @@ def test_memfd_context_preserves_body_exception_when_cleanup_raises_base_excepti
 
     monkeypatch.setattr(MemfdDataBlock, "close", abort_close)
     try:
-        with pytest.raises(StopExecution, match="primary control exception") as raised, block:
+        with (
+            pytest.raises(StopExecution, match="primary control exception") as raised,
+            block,
+        ):
             raise primary_error
 
         assert raised.value is primary_error
