@@ -11099,10 +11099,12 @@ de contrôle d'état parallèle dans l'adaptateur.
 - le test exige le refus avant duplication, sans altération du producteur
   ni apparition d'un consommateur actif.
 
-**Validation locale attendue :**
-- `python -m pytest -q tests/runtime/test_route_generation_memfd.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py` ;
-- `ruff check src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py` ;
-- `pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py`.
+**Validation locale reçue le 2026-12-08 — G4.2.89 :**
+- pytest ciblés : **112 passed** ;
+- Ruff sur les huit fichiers concernés : **All checks passed** ;
+- Pyright sur les quatre modules runtime : **0 erreur, 0 avertissement, 0 information**.
 
-**Statut :** test publié ; G4.2.89 reste ouverte jusqu'à validation locale.
+Une génération candidate non activée refuse l'acquisition avant duplication,
+sans altération du producteur ni lease résiduel.
+**G4.2.89 est validée et clôturée.**
 
