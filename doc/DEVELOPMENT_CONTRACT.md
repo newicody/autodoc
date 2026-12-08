@@ -7930,3 +7930,43 @@ que les deux fichiers sont propres.
 EventBus après acquisition ne laisse plus de duplicatas consommateur ouverts
 sans propriétaire ; l'erreur primaire et la possibilité de nettoyage
 ultérieur sont préservées.
+
+
+### G4.2.14 — Refus des identifiants d'événement déjà associés à une livraison memfd
+
+L'examen de `EventBus.publish()` a révélé qu'une seconde publication pouvait
+réutiliser l'identifiant d'un événement dont une livraison memfd était encore
+en attente. La table `_memfd_deliveries`, indexée par cet identifiant, était
+alors remplacée par les nouveaux duplicatas : les références de la première
+publication perdaient leur propriétaire et ne pouvaient plus être acquises
+ni nettoyées par les chemins normaux.
+
+Ce cas est possible même si `Event` est immuable : ses méthodes de copie,
+notamment `with_request()` et `with_source()`, conservent l'identifiant.
+
+Correction dans `src/kernel/event_bus.py` :
+- avant toute nouvelle préparation de livraison, refuser une publication
+  lorsque le même identifiant possède encore des livraisons memfd en attente ;
+- ne pas modifier la table existante et ne pas créer de nouveaux duplicatas
+  en cas de collision.
+
+Régression dans `tests/kernel/test_event_and_dispatcher.py` : la première
+publication est conservée ; une seconde publication avec le même identifiant
+est refusée ; le destinataire acquiert toujours le contenu initial et le
+producteur reste valide.
+
+**Fichiers modifiés :**
+- `src/kernel/event_bus.py` ;
+- `tests/kernel/test_event_and_dispatcher.py`.
+
+**Commits :**
+- `3da701c94b379d7202909b335d87b2f37eaba9f0` — protection contre la collision ;
+- `7e33d527e13a4ac917fd1dc508a963dc81f48036` — test de régression.
+
+**Validation locale attendue après synchronisation :**
+- `python -m pytest -q tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py` ;
+- `ruff check src/kernel/event_bus.py tests/kernel/test_event_and_dispatcher.py` ;
+- `pyright src/kernel/event_bus.py`.
+
+**Statut :** correction publiée ; G4.2.14 reste ouvert jusqu'à réception
+des résultats de validation locale.
