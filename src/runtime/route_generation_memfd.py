@@ -63,7 +63,7 @@ class RouteGenerationMemfdConsumer:
         try:
             for block in producers:
                 duplicated.append(block.duplicate())
-        except Exception as primary_error:
+        except BaseException as primary_error:  # noqa: BLE001 - rollback must also run for process-level interruptions
             for duplicate in duplicated:
                 try:
                     duplicate.close()
