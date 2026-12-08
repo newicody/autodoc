@@ -153,10 +153,14 @@ class EventBus:
 
     def close(self) -> None:
         """Close every pending bus-owned memfd reference."""
-        for deliveries in self._memfd_deliveries.values():
-            for blocks in deliveries.values():
-                self._close_blocks(blocks)
+        pending = tuple(
+            block
+            for deliveries in self._memfd_deliveries.values()
+            for blocks in deliveries.values()
+            for block in blocks
+        )
         self._memfd_deliveries.clear()
+        self._close_blocks(pending)
 
     @staticmethod
     def _close_blocks(blocks: tuple[MemfdDataBlock, ...]) -> None:
