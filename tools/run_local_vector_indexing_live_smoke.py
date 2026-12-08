@@ -490,7 +490,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.format == "markdown":
         print(plan.to_markdown(), end="")
     else:
-        for command in active_plan.commands:
+        for command in plan.commands:
             print(command.shell_preview())
     if args.execute:
         return run_local_vector_indexing_smoke(plan)
