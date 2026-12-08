@@ -4334,3 +4334,35 @@ G est terminé lorsque :
 
 **Statut : A2 clôturé sur le plan d'audit documentaire ; G proposé, en attente
 de validation du mainteneur. Aucun code ni test n'a été modifié.**
+
+
+
+### Prise en compte de `code_rule.md` dans G
+
+Le document `code_rule.md` n'est ni abandonné ni réputé intégralement audité
+par la clôture A2. Il reste la source historique des règles de code et de leur
+provenance. `DEVELOPMENT_CONTRACT.md` en est la synthèse opérationnelle
+courante, complétée par les décisions mainteneur et les constats A2 ; en cas
+de divergence, une règle historique ne doit pas écraser une décision
+mainteneur plus récente sans arbitrage explicite.
+
+Avant toute correction de code, G0 inclut donc une passe de réconciliation
+ciblée de `code_rule.md` :
+- relever les règles encore normatives et leur portée ;
+- identifier les règles déjà synthétisées dans le présent contrat, sans les
+  recopier inutilement ;
+- marquer les règles dépassées ou contradictoires avec les décisions
+  mainteneur datées, en conservant leur provenance et leur historique ;
+- repérer les règles qui ne sont pas encore couvertes par A2/G et décider
+  si elles sont applicables au périmètre de reprise ;
+- relier chaque règle applicable aux phases G et à des critères vérifiables.
+
+Cette passe ne signifie pas une relecture aveugle des 255 fichiers ni une
+réécriture globale de `code_rule.md`. Elle doit être exhaustive sur les
+règles applicables au périmètre G, mais ciblée sur les domaines concernés.
+Toute modification de `code_rule.md` sera proposée/documentée avant
+d'altérer le code ; le fichier source ne sera pas remplacé par le contrat
+directeur.
+
+Le démarrage de G1 reste conditionné à cette réconciliation et à la validation
+du plan G par le mainteneur.
