@@ -11655,7 +11655,7 @@ distincte et ne fait pas partie de cette étape.
   dette restante, démontrer l'effectivité des règles sur les périmètres
   traités et définir la suite sans déclarer une conformité globale non prouvée.
 
-**Prochaine unité : G4.3.2 — cartographie des diagnostics et des causes communes.**
+**Cartographie G4.3.2 détaillée ci-dessous ; prochaine unité candidate : G4.3.3-A — fabriques Scheduler.**
 
 
 
