@@ -11751,7 +11751,48 @@ L'ordre de traitement proposé, à confirmer avant modification du code, est :
 - **Lot G4.3.3-E — diagnostics résiduels :** traiter les erreurs restantes
   par familles cohérentes, puis refaire une mesure globale.
 
-Aucun code n'est modifié par cette cartographie. Le contrat interdit toute
-correction avant que le périmètre et les critères du lot soient établis et
-validés. La première unité candidate est G4.3.3-A ; elle ne doit pas introduire
-de nouveau protocole ou registre, ni modifier la responsabilité du Scheduler.
+Le lot G4.3.3-A a été appliqué sur la branche unique
+`docs/unification-027x`, dans les trois fabriques ciblées :
+
+- `src/kernel/scheduler_task_graph.py` : normalisation des séquences en tuples,
+  calcul du digest avec arguments nommés, puis construction explicite du graphe ;
+- `src/kernel/scheduler_task_model.py` : normalisation des dépendances et
+  références en tuples, calcul du digest et construction explicite de la tâche ;
+- `src/kernel/scheduler_task_launch_preparation.py` : calcul explicite des
+  valeurs avant/après, digest et construction explicite de la mutation de budget.
+
+La modification supprime le déballage des dictionnaires hétérogènes tout en
+conservant les champs, l'ordre des valeurs digestées, les tuples immuables et
+les validations de construction. Aucun type permissif, cast ou suppression
+Pyright n'a été ajouté. Aucun nouveau mécanisme Scheduler n'a été introduit.
+
+**Revue des règles de codage — G4.3.3-A**
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: correction locale de précision des types ; règles existantes
+                   respectées, aucun changement de doctrine requis
+```
+
+Preuves de conformité : les trois fabriques utilisent désormais des arguments
+nommés explicitement ; les collections restent normalisées en tuples ; les
+dataclasses gelées et leurs validations restent inchangées ; les digests
+reçoivent les mêmes valeurs et dans le même ordre logique ; aucune suppression
+de diagnostic ni conversion artificielle n'est introduite.
+
+**Validation locale en attente du mainteneur.** Les tests de contrat déjà
+présents et directement concernés sont :
+
+- `tests/kernel/test_scheduler_task_graph_0287_r16_r29.py`
+- `tests/kernel/test_scheduler_task_model_0287_r16_r28.py`
+- `tests/kernel/test_scheduler_task_launch_preparation_0287_r16_r31.py`
+
+Le contrôle Pyright ciblé doit être effectué sur les trois modules de
+production ci-dessus. La cible de ce lot est la disparition des 63 diagnostics
+attribués aux trois fabriques dans la baseline ; cette disparition ne sera
+déclarée acquise qu'après réception du résultat réel. Les tests et le contrôle
+Pyright doivent être verts avant clôture du lot.
+
+Le lot n'introduit aucun protocole ou registre et ne modifie pas la
+responsabilité du Scheduler.
