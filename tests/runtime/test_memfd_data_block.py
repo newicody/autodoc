@@ -817,7 +817,7 @@ def test_memfd_context_preserves_base_exception_when_cleanup_fails(
     original_close = MemfdDataBlock.close
     descriptor = block.fd
     primary_error = StopExecution("stop execution")
-    
+
     def fail_close(candidate: MemfdDataBlock) -> None:
         if candidate is block:
             raise MemfdDataBlockError("injected cleanup failure")
