@@ -215,7 +215,7 @@ def test_closed_memfd_reference_rejects_access() -> None:
         _ = block.fd
 
 
-def test_memfd_duplicate_retains_owned_block_when_cleanup_fails(
+def test_memfd_duplicate_does_not_retain_fd_after_cleanup_close_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     producer = _block()
@@ -234,18 +234,14 @@ def test_memfd_duplicate_retains_owned_block_when_cleanup_fails(
         duplicated_fds.append(fd)
         raise primary_error
 
-    def close(fd: int) -> None:
+    def close_then_report_error(fd: int) -> None:
         close_attempts.append(fd)
+        original_close(fd)
         if fd in duplicated_fds:
             raise OSError("injected duplicate cleanup failure")
-        original_close(fd)
 
-    monkeypatch.setattr(
-        MemfdDataBlock,
-        "from_fd",
-        classmethod(fail_from_fd),
-    )
-    monkeypatch.setattr(os, "close", close)
+    monkeypatch.setattr(MemfdDataBlock, "from_fd", classmethod(fail_from_fd))
+    monkeypatch.setattr(os, "close", close_then_report_error)
     try:
         with pytest.raises(
             MemfdDataBlockError,
@@ -255,25 +251,20 @@ def test_memfd_duplicate_retains_owned_block_when_cleanup_fails(
 
         assert raised.value is primary_error
         assert close_attempts == duplicated_fds
-        pending_block = primary_error.__dict__["_missipy_pending_memfd_block"]
-        assert isinstance(pending_block, MemfdDataBlock)
-        assert pending_block.fd == duplicated_fds[0]
-        assert pending_block.read_bytes() == producer.read_bytes()
+        assert "_missipy_pending_memfd_block" not in primary_error.__dict__
         assert any(
             "injected duplicate cleanup failure" in note
             for note in primary_error.__notes__
         )
-
-        monkeypatch.setattr(os, "close", original_close)
-        pending_block.close()
-        with pytest.raises(MemfdDataBlockError, match="closed"):
-            _ = pending_block.fd
+        with pytest.raises(OSError):
+            os.fstat(duplicated_fds[0])
+        assert producer.read_bytes() == b"shared document block\\x00with binary content"
     finally:
         monkeypatch.setattr(os, "close", original_close)
         producer.close()
 
 
-def test_memfd_create_retains_owned_block_when_cleanup_fails(
+def test_memfd_create_does_not_retain_fd_after_cleanup_close_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     original_memfd_create = os.memfd_create
@@ -288,10 +279,10 @@ def test_memfd_create_retains_owned_block_when_cleanup_fails(
             raise OSError("injected memfd sealing failure")
         return original_fcntl(fd, command, argument)
 
-    def close(fd: int) -> None:
+    def close_then_report_error(fd: int) -> None:
+        original_close(fd)
         if fd in created_fds:
             raise OSError("injected memfd cleanup failure")
-        original_close(fd)
 
     def memfd_create(name: str, flags: int) -> int:
         fd = original_memfd_create(name, flags)
@@ -302,7 +293,7 @@ def test_memfd_create_retains_owned_block_when_cleanup_fails(
 
     monkeypatch.setattr(os, "memfd_create", memfd_create)
     monkeypatch.setattr(fcntl, "fcntl", fail_sealing)
-    monkeypatch.setattr(os, "close", close)
+    monkeypatch.setattr(os, "close", close_then_report_error)
     try:
         with pytest.raises(
             MemfdDataBlockError,
@@ -319,26 +310,15 @@ def test_memfd_create_retains_owned_block_when_cleanup_fails(
         assert isinstance(raised.value.__cause__, OSError)
         assert "injected memfd sealing failure" in str(raised.value.__cause__)
         assert len(created_fds) == 1
-        pending_block = raised.value.__dict__["_missipy_pending_memfd_block"]
-        assert isinstance(pending_block, MemfdDataBlock)
-        assert pending_block.fd == created_fds[0]
-        assert pending_block.read_bytes() == b"recoverable payload"
+        assert "_missipy_pending_memfd_block" not in raised.value.__dict__
         assert any(
             "injected memfd cleanup failure" in note
             for note in raised.value.__notes__
         )
-
-        monkeypatch.setattr(os, "close", original_close)
-        pending_block.close()
-        with pytest.raises(MemfdDataBlockError, match="closed"):
-            _ = pending_block.fd
+        with pytest.raises(OSError):
+            os.fstat(created_fds[0])
     finally:
         monkeypatch.setattr(os, "close", original_close)
-        for fd in created_fds:
-            try:
-                original_close(fd)
-            except OSError:
-                pass
 
 
 def test_memfd_block_context_preserves_body_error_and_recovers_after_close_failure(
@@ -382,7 +362,7 @@ def test_memfd_block_context_preserves_body_error_and_recovers_after_close_failu
         block.close()
 
 
-def test_memfd_close_failure_retains_descriptor_for_retry(
+def test_memfd_close_does_not_retry_after_os_close_reports_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     block = _block()
@@ -390,31 +370,26 @@ def test_memfd_close_failure_retains_descriptor_for_retry(
     close_attempts: list[int] = []
     descriptor = block.fd
 
-    def fail_once(fd: int) -> None:
+    def close_then_fail(fd: int) -> None:
         close_attempts.append(fd)
-        if len(close_attempts) == 1:
-            raise OSError("injected first close failure")
         original_close(fd)
+        raise OSError("injected post-close failure")
 
-    monkeypatch.setattr(os, "close", fail_once)
+    monkeypatch.setattr(os, "close", close_then_fail)
     try:
-        with pytest.raises(OSError, match="first close failure"):
+        with pytest.raises(OSError, match="post-close failure"):
             block.close()
 
         assert close_attempts == [descriptor]
-        assert block.fd == descriptor
-        assert os.fstat(descriptor).st_size == block.handle.size_bytes
-
-        block.close()
-        assert close_attempts == [descriptor, descriptor]
         with pytest.raises(MemfdDataBlockError, match="closed"):
             _ = block.fd
+        with pytest.raises(OSError):
+            os.fstat(descriptor)
         block.close()
+        assert close_attempts == [descriptor]
     finally:
         monkeypatch.setattr(os, "close", original_close)
         block.close()
-
-
 
 
 def test_memfd_duplicate_wraps_descriptor_duplication_failure(
@@ -775,7 +750,7 @@ def test_memfd_context_manager_closes_reference_when_body_raises() -> None:
 
 
 
-def test_memfd_context_manager_propagates_normal_exit_close_failure(
+def test_memfd_context_manager_relinquishes_fd_when_close_reports_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     block = _block()
@@ -783,29 +758,27 @@ def test_memfd_context_manager_propagates_normal_exit_close_failure(
     descriptor = block.fd
     close_attempts: list[int] = []
 
-    def fail_once(fd: int) -> None:
+    def close_then_fail(fd: int) -> None:
         close_attempts.append(fd)
-        if len(close_attempts) == 1:
-            raise OSError("injected context close failure")
         original_close(fd)
+        raise OSError("injected context post-close failure")
 
-    monkeypatch.setattr(os, "close", fail_once)
+    monkeypatch.setattr(os, "close", close_then_fail)
     try:
-        with pytest.raises(OSError, match="context close failure"), block:
+        with pytest.raises(OSError, match="context post-close failure"), block:
             assert block.read_bytes() == b"shared document block\\x00with binary content"
 
         assert close_attempts == [descriptor]
-        assert block.fd == descriptor
-        assert os.fstat(descriptor).st_size == block.handle.size_bytes
-        assert block.read_bytes() == b"shared document block\\x00with binary content"
-
-        block.close()
-        assert close_attempts == [descriptor, descriptor]
         with pytest.raises(MemfdDataBlockError, match="closed"):
             _ = block.fd
+        with pytest.raises(OSError):
+            os.fstat(descriptor)
+        block.close()
+        assert close_attempts == [descriptor]
     finally:
         monkeypatch.setattr(os, "close", original_close)
         block.close()
+
 
 def test_memfd_context_preserves_base_exception_when_cleanup_fails(
     monkeypatch: pytest.MonkeyPatch,
@@ -892,86 +865,41 @@ def test_memfd_context_preserves_body_exception_when_cleanup_raises_base_excepti
 
 
 
-def test_memfd_context_propagates_base_exception_on_normal_cleanup_failure(
+def test_memfd_context_propagates_base_exception_after_os_close_releases_fd(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     class CleanupAbort(BaseException):
         pass
 
     block = _block()
-    original_close = MemfdDataBlock.close
-    descriptor = block.fd
-    close_attempts: list[int] = []
-
-    def abort_close(candidate: MemfdDataBlock) -> None:
-        if candidate is block:
-            close_attempts.append(candidate.fd)
-            raise CleanupAbort("normal cleanup control exception")
-        original_close(candidate)
-
-    monkeypatch.setattr(MemfdDataBlock, "close", abort_close)
-    try:
-        with (
-            pytest.raises(
-                CleanupAbort,
-                match="normal cleanup control exception",
-            ),
-            block,
-        ):
-            assert block.fd == descriptor
-
-        assert close_attempts == [descriptor]
-        assert block.fd == descriptor
-        assert os.fstat(descriptor).st_size == block.handle.size_bytes
-        assert block.read_bytes() == b"shared document block\\x00with binary content"
-
-        monkeypatch.setattr(MemfdDataBlock, "close", original_close)
-        block.close()
-        with pytest.raises(MemfdDataBlockError, match="closed"):
-            _ = block.fd
-    finally:
-        monkeypatch.setattr(MemfdDataBlock, "close", original_close)
-        block.close()
-
-
-def test_memfd_close_retains_descriptor_when_base_exception_is_raised(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    class CloseAbort(BaseException):
-        pass
-
-    block = _block()
     descriptor = block.fd
     original_close = os.close
     close_attempts: list[int] = []
 
-    def abort_close(fd: int) -> None:
-        if fd == descriptor:
-            close_attempts.append(fd)
-            raise CloseAbort("injected close control exception")
+    def close_then_abort(fd: int) -> None:
+        close_attempts.append(fd)
         original_close(fd)
+        raise CleanupAbort("normal cleanup control exception")
 
-    monkeypatch.setattr(os, "close", abort_close)
+    monkeypatch.setattr(os, "close", close_then_abort)
     try:
-        with pytest.raises(CloseAbort, match="injected close control exception"):
-            block.close()
+        with pytest.raises(
+            CleanupAbort,
+            match="normal cleanup control exception",
+        ), block:
+            assert block.fd == descriptor
 
         assert close_attempts == [descriptor]
-        assert block.fd == descriptor
-        assert block.read_bytes() == b"shared document block\\x00with binary content"
-
-        monkeypatch.setattr(os, "close", original_close)
-        block.close()
+        with pytest.raises(MemfdDataBlockError, match="closed"):
+            _ = block.fd
         with pytest.raises(OSError):
             os.fstat(descriptor)
     finally:
         monkeypatch.setattr(os, "close", original_close)
-        if block._fd >= 0:
-            block.close()
+        block.close()
 
 
-
-def test_memfd_context_propagates_base_exception_from_os_close(
+def test_memfd_close_relinquishes_fd_when_os_close_raises_base_exception(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     class CloseAbort(BaseException):
@@ -982,13 +910,45 @@ def test_memfd_context_propagates_base_exception_from_os_close(
     original_close = os.close
     close_attempts: list[int] = []
 
-    def abort_once(fd: int) -> None:
+    def close_then_abort(fd: int) -> None:
         close_attempts.append(fd)
-        if len(close_attempts) == 1:
-            raise CloseAbort("context os.close control exception")
         original_close(fd)
+        raise CloseAbort("injected post-close control exception")
 
-    monkeypatch.setattr(os, "close", abort_once)
+    monkeypatch.setattr(os, "close", close_then_abort)
+    try:
+        with pytest.raises(CloseAbort, match="post-close control exception"):
+            block.close()
+
+        assert close_attempts == [descriptor]
+        with pytest.raises(MemfdDataBlockError, match="closed"):
+            _ = block.fd
+        with pytest.raises(OSError):
+            os.fstat(descriptor)
+        block.close()
+        assert close_attempts == [descriptor]
+    finally:
+        monkeypatch.setattr(os, "close", original_close)
+        block.close()
+
+
+def test_memfd_context_propagates_base_exception_from_os_close_without_retry(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class CloseAbort(BaseException):
+        pass
+
+    block = _block()
+    descriptor = block.fd
+    original_close = os.close
+    close_attempts: list[int] = []
+
+    def close_then_abort(fd: int) -> None:
+        close_attempts.append(fd)
+        original_close(fd)
+        raise CloseAbort("context os.close control exception")
+
+    monkeypatch.setattr(os, "close", close_then_abort)
     try:
         with pytest.raises(
             CloseAbort,
@@ -997,18 +957,13 @@ def test_memfd_context_propagates_base_exception_from_os_close(
             assert block.read_bytes() == b"shared document block\\x00with binary content"
 
         assert close_attempts == [descriptor]
-        assert block.fd == descriptor
-        assert os.fstat(descriptor).st_size == block.handle.size_bytes
-        assert block.read_bytes() == b"shared document block\\x00with binary content"
-
-        block.close()
-        assert close_attempts == [descriptor, descriptor]
         with pytest.raises(MemfdDataBlockError, match="closed"):
             _ = block.fd
+        with pytest.raises(OSError):
+            os.fstat(descriptor)
     finally:
         monkeypatch.setattr(os, "close", original_close)
-        if block._fd >= 0:
-            block.close()
+        block.close()
 
 
 def test_memfd_context_preserves_body_error_when_os_close_raises_base_exception(
@@ -1023,11 +978,12 @@ def test_memfd_context_preserves_body_error_when_os_close_raises_base_exception(
     primary_error = RuntimeError("context body remains primary")
     close_attempts: list[int] = []
 
-    def abort_close(fd: int) -> None:
+    def close_then_abort(fd: int) -> None:
         close_attempts.append(fd)
+        original_close(fd)
         raise CloseAbort("context os.close control exception")
 
-    monkeypatch.setattr(os, "close", abort_close)
+    monkeypatch.setattr(os, "close", close_then_abort)
     try:
         with pytest.raises(
             RuntimeError,
@@ -1042,19 +998,13 @@ def test_memfd_context_preserves_body_error_when_os_close_raises_base_exception(
             and "context os.close control exception" in note
             for note in primary_error.__notes__
         )
-        assert block.fd == descriptor
-        assert os.fstat(descriptor).st_size == block.handle.size_bytes
-        assert block.read_bytes() == b"shared document block\\x00with binary content"
-
-        monkeypatch.setattr(os, "close", original_close)
-        block.close()
         with pytest.raises(MemfdDataBlockError, match="closed"):
             _ = block.fd
+        with pytest.raises(OSError):
+            os.fstat(descriptor)
     finally:
         monkeypatch.setattr(os, "close", original_close)
-        if block._fd >= 0:
-            block.close()
-
+        block.close()
 
 
 def test_memfd_context_preserves_base_exception_when_os_close_raises_base_exception(
@@ -1072,11 +1022,12 @@ def test_memfd_context_preserves_base_exception_when_os_close_raises_base_except
     primary_error = StopExecution("primary control exception remains primary")
     close_attempts: list[int] = []
 
-    def abort_close(fd: int) -> None:
+    def close_then_abort(fd: int) -> None:
         close_attempts.append(fd)
+        original_close(fd)
         raise CloseAbort("system close control exception")
 
-    monkeypatch.setattr(os, "close", abort_close)
+    monkeypatch.setattr(os, "close", close_then_abort)
     try:
         with pytest.raises(
             StopExecution,
@@ -1091,15 +1042,12 @@ def test_memfd_context_preserves_base_exception_when_os_close_raises_base_except
             and "system close control exception" in note
             for note in primary_error.__notes__
         )
-        assert block.fd == descriptor
-        assert os.fstat(descriptor).st_size == block.handle.size_bytes
-        assert block.read_bytes() == b"shared document block\\x00with binary content"
-
-        monkeypatch.setattr(os, "close", original_close)
-        block.close()
         with pytest.raises(MemfdDataBlockError, match="closed"):
             _ = block.fd
+        with pytest.raises(OSError):
+            os.fstat(descriptor)
     finally:
         monkeypatch.setattr(os, "close", original_close)
-        if block._fd >= 0:
-            block.close()
+        block.close()
+
+
