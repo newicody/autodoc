@@ -1457,3 +1457,55 @@ def test_memfd_consumer_materializes_iterable_before_acquiring_lease(
     finally:
         monkeypatch.setattr(MemfdDataBlock, "duplicate", original_duplicate)
         producer.close()
+
+
+
+def test_memfd_consumer_does_not_duplicate_when_lease_acquisition_fails(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    manager = _active_manager(tmp_path)
+    producer = _block("block:lease-acquisition-failure")
+    original_acquire = RouteRuntimeManager.acquire_consumer
+    original_duplicate = MemfdDataBlock.duplicate
+    acquire_error = RuntimeError("injected generation lease acquisition failure")
+    acquire_calls: list[tuple[str, int, str]] = []
+    duplicate_calls: list[MemfdDataBlock] = []
+
+    def fail_acquire(
+        runtime_manager: RouteRuntimeManager,
+        *,
+        route_id: str,
+        generation: int,
+        consumer_id: str,
+    ) -> None:
+        acquire_calls.append((route_id, generation, consumer_id))
+        raise acquire_error
+
+    def track_duplicate(block: MemfdDataBlock) -> MemfdDataBlock:
+        duplicate_calls.append(block)
+        return original_duplicate(block)
+
+    monkeypatch.setattr(RouteRuntimeManager, "acquire_consumer", fail_acquire)
+    monkeypatch.setattr(MemfdDataBlock, "duplicate", track_duplicate)
+    try:
+        with pytest.raises(RuntimeError, match="generation lease acquisition failure") as raised:
+            RouteGenerationMemfdConsumer.acquire(
+                manager=manager,
+                route_id="route-a",
+                generation=1,
+                consumer_id="component:lease-acquisition-failure",
+                blocks=(producer,),
+            )
+
+        assert raised.value is acquire_error
+        assert acquire_calls == [
+            ("route-a", 1, "component:lease-acquisition-failure")
+        ]
+        assert duplicate_calls == []
+        assert producer.read_bytes() == b"payload for consumer"
+        assert manager.load_table("route-a").payload["generations"][0]["active_consumers"] == []
+    finally:
+        monkeypatch.setattr(RouteRuntimeManager, "acquire_consumer", original_acquire)
+        monkeypatch.setattr(MemfdDataBlock, "duplicate", original_duplicate)
+        producer.close()
