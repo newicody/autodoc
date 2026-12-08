@@ -1057,3 +1057,77 @@ async def test_event_bus_cancel_retains_delivery_when_descriptor_close_fails(
             original_close(block)
         for block in producers:
             original_close(block)
+
+
+@pytest.mark.asyncio
+@pytest.mark.skipif(
+    not memfd_available(),
+    reason="Linux sealable memfd support is unavailable",
+)
+@pytest.mark.parametrize("termination", ["timeout", "cancel"])
+async def test_event_bus_request_preserves_termination_when_memfd_cleanup_fails(
+    monkeypatch: pytest.MonkeyPatch,
+    termination: str,
+) -> None:
+    bus = EventBus()
+    inbox = bus.subscribe_component("component:b")
+    producer = MemfdDataBlock.create(
+        b"request termination payload",
+        handle_id=f"block:eventbus-request-{termination}-cleanup",
+        content_schema="missipy.test.payload.v1",
+        producer="component:a",
+        zone="workers",
+        created_at="2026-12-01T12:00:00Z",
+    )
+    original_duplicate = MemfdDataBlock.duplicate
+    original_close = MemfdDataBlock.close
+    duplicates: list[MemfdDataBlock] = []
+
+    def duplicate(block: MemfdDataBlock) -> MemfdDataBlock:
+        received = original_duplicate(block)
+        duplicates.append(received)
+        return received
+
+    def close(block: MemfdDataBlock) -> None:
+        if block in duplicates:
+            raise MemfdDataBlockError("injected request cleanup failure")
+        original_close(block)
+
+    monkeypatch.setattr(MemfdDataBlock, "duplicate", duplicate)
+    task = asyncio.create_task(
+        bus.request(
+            source="component:a",
+            dest="component:b",
+            payload={"kind": "termination-cleanup"},
+            data_handles=(producer.handle,),
+            data_blocks=(producer,),
+            timeout=0.02 if termination == "timeout" else 5.0,
+        )
+    )
+    try:
+        await inbox.get()
+        monkeypatch.setattr(MemfdDataBlock, "close", close)
+        if termination == "cancel":
+            task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await task
+        else:
+            with pytest.raises(TimeoutError):
+                await task
+
+        assert len(duplicates) == 1
+        assert duplicates[0].fd >= 0
+        assert producer.read_bytes() == b"request termination payload"
+        assert any(
+            "request cleanup failure" in note
+            for note in getattr(
+                task.exception() if task.done() and not task.cancelled() else None,
+                "__notes__",
+            )
+        ) if termination == "timeout" else task.cancelled()
+    finally:
+        monkeypatch.setattr(MemfdDataBlock, "close", original_close)
+        bus.close()
+        for block in duplicates:
+            original_close(block)
+        producer.close()
