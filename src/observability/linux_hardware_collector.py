@@ -2,11 +2,11 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import UTC, datetime
-from pathlib import Path
 import re
 import socket
 import uuid
+from datetime import UTC, datetime
+from pathlib import Path
 
 from contracts.cell import CellState
 from contracts.event import Event, EventType
