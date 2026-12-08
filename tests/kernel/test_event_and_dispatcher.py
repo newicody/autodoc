@@ -770,7 +770,7 @@ async def test_event_bus_close_attempts_every_pending_memfd_descriptor(
 
         monkeypatch.setattr(MemfdDataBlock, "close", original_close)
         bus.close()
-        assert close_attempts == duplicates
+        assert close_attempts == [*duplicates, duplicates[1]]
         with pytest.raises(MemfdDataBlockError, match="closed"):
             _ = duplicates[1].fd
         assert bus._memfd_deliveries == {}
