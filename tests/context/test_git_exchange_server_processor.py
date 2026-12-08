@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import asyncio
 import json
 import subprocess
 from pathlib import Path
@@ -209,9 +208,13 @@ async def test_observation_failure_does_not_block_server_response_publication(tm
 
     calls = []
 
-    def run_process(command, **kwargs):
+    def run_process(
+        command: list[str], **kwargs: object
+    ) -> subprocess.CompletedProcess[str]:
         calls.append(command)
-        return SimpleNamespace(returncode=0, stdout="published", stderr="")
+        return subprocess.CompletedProcess(
+            args=command, returncode=0, stdout="published", stderr=""
+        )
 
     processor = GitExchangeServerProcessor(
         scheduler=_scheduler(bus=_BrokenObserverBus({"ok": True, "context": {}})),
