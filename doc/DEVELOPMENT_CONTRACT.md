@@ -7626,3 +7626,8 @@ La dernière vérification Ruff sur ce fichier reste à effectuer avant clôture
 La première tentative de réordonnancement n'a pas satisfait Ruff : le module tiers
 `pytest` doit précéder les imports du projet. Le bloc a été corrigé dans cet ordre ;
 la vérification Ruff finale reste en attente.
+
+
+La correction exacte produite par `ruff check --fix` a montré que le dernier `I001`
+venait uniquement d'une ligne blanche supplémentaire entre le bloc d'import et
+`pytestmark`. Cette ligne a été retirée ; validation Ruff finale encore attendue.
