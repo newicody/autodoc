@@ -21,6 +21,8 @@ class _EventBusObserverPort(Protocol):
         event_type: EventType | None = None,
     ) -> None: ...
 
+    async def publish(self, event: Event) -> None: ...
+
 
 class CellLensLinuxRuntimeObserver:
     """Publish read-only host/process cells on startup and real cellular activity.
