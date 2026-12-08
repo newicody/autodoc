@@ -3610,3 +3610,95 @@ arbitrer, pas comme des composants manquants à réinventer. Aucun nouveau
 manager, orchestrateur ou bus n'est justifié.
 
 Aucun code ni test n'a été modifié.
+
+
+### 2026-12-08 — A2 : catalogue des handlers et arrêt du service OpenRC
+
+Inspection du catalogue statique des handlers, du Dispatcher, du constructeur
+0289 et de la frontière de service OpenRC.
+
+#### Catalogue, enregistrement et exécution : trois niveaux distincts
+
+- `SchedulerHandlerCatalog` valide les bindings (type de commande, capacité,
+  version, référence et descripteur) et fournit une résolution immuable. Son
+  contrat précise qu'il ne possède aucun lifecycle, n'instancie aucun handler
+  et ne s'enregistre pas par effet d'import.
+- `SchedulerHandlerInstanceLifecycleService` consomme un ticket déjà engagé
+  et une factory injectée pour créer puis armer une instance. La primitive
+  reste distincte de l'exécution métier ; `SchedulerHandlerExecution` est une
+  frontière suivante qui consomme une lease.
+- Le `Dispatcher` conserve un dictionnaire explicite
+  `EventType -> Handler`. Il publie l'événement sur l'EventBus, puis appelle
+  le handler déjà enregistré. Il ne consulte pas le catalogue, ne résout pas
+  une capacité et ne crée pas d'instance.
+- Le constructeur OpenRC 0289 appelle `Dispatcher(event_bus)`, puis construit
+  le Scheduler. Celui-ci ajoute seulement ses handlers intégrés
+  `CONTEXT_REQUEST` et `SCHEDULER_ROUTE_REQUEST` s'ils ne sont pas déjà
+  présents. Aucun catalogue `SchedulerHandlerCatalog`, factory de handler,
+  ticket de lancement ou service d'instance/exécution 0287 n'est injecté dans
+  cette composition.
+- L'inventaire de `Scheduler.run()` énumère donc les handlers effectivement
+  présents dans `dispatcher.handlers`, pas les capacités du catalogue. Un
+  handler déclaré/catalogué n'est pas pour autant enregistré ; un handler
+  enregistré n'est pas la preuve qu'une instance 0287 a été construite ou
+  qu'une capacité métier a été exécutée.
+
+Qualification : **catalogue et primitives de lancement/exécution disponibles** ;
+**raccordement de ces primitives à la composition OpenRC et au dispatch général
+non câblé dans le chemin examiné**. Ce constat ne démontre pas une panne du
+catalogue, du Dispatcher ou des primitives 0287. Le plan G devra choisir
+explicitement le flux métier qui relie admission Scheduler, binding catalogué,
+ticket engagé, instance, lease et exécution, sans déléguer sélection ou priorité
+au catalogue ni créer un orchestrateur parallèle.
+
+#### Arrêt OpenRC : tâches sœurs et chemin d'échec
+
+- `AutonomousSchedulerOpenRcService.run()` crée et attend la tâche
+  `Scheduler.run()`. À la demande d'arrêt, il appelle
+  `scheduler.shutdown()`, attend la fin de la tâche Scheduler et produit un
+  reçu d'arrêt. Le service OpenRC ne charge pas de services gérés et n'ajoute
+  pas de lifecycle manager.
+- Le point d'entrée compose séparément la tâche du watcher GitHub et
+  l'intégrateur Cell Lens. À la sortie, il positionne le signal d'arrêt,
+  arrête Cell Lens, annule et joint le watcher s'il est encore actif, puis
+  attend la tâche service. La séparation des responsabilités est explicite :
+  le service OpenRC possède le processus Scheduler ; watcher et Cell Lens
+  restent des tâches sœurs composées par le point d'entrée.
+- **Cas d'échec confirmé par inspection statique :** le service crée une tâche
+  `stop_event.wait()` pour attendre en concurrence l'arrêt demandé et la fin
+  de `Scheduler.run()`. Si la tâche Scheduler termine en premier sans que
+  `stop_event` soit positionné, la branche d'erreur lève avant d'annuler la
+  tâche d'attente. Le `finally` joint la tâche Scheduler mais ne conserve pas
+  ni n'annule la tâche `stop_event.wait()`. Cette attente peut donc rester
+  pendante après la sortie anormale du service. Le cas est un défaut de
+  nettoyage de tâche sur chemin d'échec, pas un défaut d'orchestration nominale.
+- Le point d'entrée annule explicitement le watcher mais pas la tâche service
+  en cours d'exécution : il l'attend dans son `finally`. C'est cohérent avec
+  l'ordre d'arrêt du service. Cell Lens est arrêtée avant le watcher, tandis
+  que le service Scheduler est ensuite joint ; les erreurs de `cell_lens.stop()`
+  ne sont pas isolées dans un `try/finally` local et peuvent interrompre les
+  étapes de nettoyage suivantes. Ce dernier point est une fragilité de
+  séquencement statiquement visible ; son impact opérationnel exact dépend des
+  exceptions de stop et n'est pas qualifié comme incident reproduit.
+- La méthode `run()` du service contrôle que le Scheduler devient actif,
+  refuse une instance déjà active, puis vérifie après jointure qu'il est arrêté.
+  Le reçu indique explicitement que les services gérés et le runtime de
+  composants ne sont pas démarrés par cette frontière.
+
+Qualification de la tranche : **défaut de nettoyage confirmé sur la tâche
+d'attente d'arrêt lors d'une fin prématurée du Scheduler** ; **fragilité
+conditionnelle du nettoyage global si l'arrêt Cell Lens lève** ; **composition
+nominale des tâches sœurs explicitement câblée**. Aucun défaut interne des
+composants Git Exchange ou Cell Lens n'est déduit de ces chemins.
+
+#### Conséquence pour G
+
+Le plan G devra conserver le watcher GitHub et Cell Lens comme tâches sœurs
+tant qu'aucune décision explicite ne les intègre autrement au Scheduler,
+rendre chaque chemin d'arrêt idempotent et garantir l'annulation/jointure de
+toutes les tâches auxiliaires même si une étape de nettoyage échoue. Le
+raccordement du catalogue 0287 doit rester une étape sous décision Scheduler,
+avec une distinction vérifiable entre catalogue, handler enregistré, instance
+créée, lease armée et exécution achevée.
+
+Aucun code ni test n'a été modifié.
