@@ -9917,3 +9917,53 @@ la référence sans nouvelle fermeture de descripteur.
 
 **Statut :** implémentation publiée ; G4.2.65 reste ouverte jusqu'à
 validation locale.
+
+
+**Validation locale reçue le 2026-12-08 — G4.2.65 :**
+- pytest ciblés : **87 passed** ;
+- Ruff sur les huit fichiers concernés : **All checks passed** ;
+- Pyright sur les quatre modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+La validation confirme que l'interruption pendant une duplication déclenche
+le rollback, que l'interruption primaire est conservée et que les erreurs
+survenant pendant le nettoyage n'empêchent pas la tentative de libération
+logique. Lorsque cette libération échoue, la référence reste récupérable
+sans descripteur à refermer. **G4.2.65 est validée et clôturée.**
+
+### G4.2.66 — Continuité du rollback sur plusieurs duplications partielles
+
+Les tests de G4.2.65 couvrent l'interruption du nettoyage d'une duplication
+partielle, mais pas encore le cas où plusieurs duplications ont réussi avant
+l'interruption de la duplication suivante. Le rollback parcourt alors
+plusieurs descripteurs : une interruption pendant la fermeture du premier
+ne doit pas empêcher la tentative de fermeture des suivants ni la libération
+logique de la génération.
+
+La tranche doit vérifier précisément ce chemin :
+- au moins deux blocs sont dupliqués avec succès, puis une interruption
+  survient pendant la duplication d'un bloc ultérieur ;
+- la fermeture du premier duplicata déclenche une sous-classe de
+  `BaseException`, après avoir réellement fermé son descripteur ;
+- le rollback poursuit la fermeture du second duplicata et tente ensuite
+  la libération logique ;
+- l'interruption de duplication initiale reste l'exception propagée ;
+  l'interruption de fermeture est ajoutée comme note ;
+- chaque duplicata partiel ne fait l'objet que d'une seule tentative de
+  fermeture et aucun descripteur ne reste ouvert ;
+- la référence logique n'est plus active après un rollback réussi.
+
+Si le test révèle que l'implémentation actuelle ne respecte pas ce contrat,
+corriger uniquement le chemin de rollback concerné. Ne pas modifier le
+protocole de transport ni introduire un mécanisme de gestion parallèle.
+
+**Fichiers concernés :**
+- `src/runtime/route_generation_memfd.py` ;
+- `tests/runtime/test_route_generation_memfd.py`.
+
+**Validation locale attendue :**
+- `python -m pytest -q tests/runtime/test_route_generation_memfd.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py` ;
+- `ruff check src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py` ;
+- `pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py`.
+
+**Statut :** G4.2.66 est définie ; elle reste à implémenter ou à confirmer
+par le test ciblé, puis à valider localement.
