@@ -6808,3 +6808,11 @@ de l'ordre entre imports directs et imports `from`. Le bloc a été réordonné
 sans changement fonctionnel dans le commit
 `c2bd28108112390f677a0acef2e4650d2eb2d7fc`. Une nouvelle exécution Ruff
 reste nécessaire pour confirmer zéro diagnostic.
+
+
+Dernière correction I001 : le `ruff check --select I --fix` exécuté
+localement par l'utilisateur n'a pas réordonné les imports ; il a supprimé
+une ligne vide excédentaire entre le bloc d'import et `FAMILY_COLORS`.
+Cette modification exacte est reportée dans
+`bd73943c9d2f3d520c2431cf8365f34bb0715b82`. Le résultat Ruff complet
+après synchronisation reste à confirmer.
