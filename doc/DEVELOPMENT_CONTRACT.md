@@ -9891,3 +9891,29 @@ la référence sans nouvelle fermeture de descripteur.
 
 **Statut :** G4.2.65 est définie ; l'implémentation et les tests restent
 à réaliser et à valider localement.
+
+
+**Implémentation publiée — G4.2.65 :**
+- le rollback de acquire() intercepte désormais BaseException afin que
+  les interruptions pendant la duplication déclenchent elles aussi le
+  nettoyage des duplications partielles et la libération logique ;
+- l'interruption initiale reste propagée telle quelle ; les interruptions
+  de fermeture partielle sont ajoutées comme notes et n'empêchent pas les
+  fermetures suivantes ni la tentative de libération ;
+- si la libération logique échoue, le consommateur de reprise est attaché
+  à l'exception primaire et ne détient aucun descripteur ; close() permet
+  de retenter uniquement cette libération ;
+- deux tests couvrent l'interruption de duplication avec rollback réussi,
+  puis l'interruption combinée à un échec de fermeture partielle et de
+  libération, avec reprise explicite de la référence.
+
+**Fichiers modifiés :**
+- src/runtime/route_generation_memfd.py ;
+- tests/runtime/test_route_generation_memfd.py.
+
+**Commits d'implémentation :**
+- source : 6a061218 ;
+- tests : c3c3ae6e.
+
+**Statut :** implémentation publiée ; G4.2.65 reste ouverte jusqu'à
+validation locale.
