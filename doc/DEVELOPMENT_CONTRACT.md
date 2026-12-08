@@ -11194,3 +11194,51 @@ la recopier dans l'adaptateur.
 - `pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py`.
 
 **Statut :** test publié ; G4.2.91 reste ouverte jusqu'à validation locale.
+
+
+**Validation locale reçue le 2026-12-08 — G4.2.91 :**
+- pytest ciblés : **114 passed** ;
+- Ruff sur les huit fichiers concernés : **All checks passed** ;
+- Pyright sur les quatre modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+Un identifiant consommateur de 129 caractères est rejeté par le gestionnaire
+avant duplication ; le producteur reste lisible et aucun lease résiduel
+n'est créé. **G4.2.91 est validée et clôturée.**
+
+
+### G4.2.92 — Rejeter un identifiant consommateur vide avant duplication
+
+Le gestionnaire de cycle de vie exige un consumer_id non vide. L'adaptateur
+memfd doit conserver ce contrôle centralisé : une chaîne vide doit être
+rejetée avant toute duplication et sans lease résiduel.
+
+Le test appelle l'adaptateur sur une génération active avec consumer_id vide.
+Il vérifie :
+- le rejet par RouteGenerationLifecycleError indiquant qu'un identifiant
+  non vide est requis ;
+- l'absence d'appel à MemfdDataBlock.duplicate() ;
+- la lisibilité du producteur original ;
+- l'absence de consommateur actif après le rejet.
+
+Ne modifier le runtime que si la validation de chaîne vide est absente,
+intervient après duplication ou laisse une référence partielle. La règle
+reste dans _validate_consumer_id() du module de cycle de vie ; ne pas
+la recopier dans l'adaptateur.
+
+**Fichiers concernés :**
+- tests/runtime/test_route_generation_memfd.py ;
+- src/runtime/route_generation_memfd.py ou
+  src/runtime/route_generation_lifecycle.py uniquement si le test révèle
+  un défaut.
+
+**Test ciblé publié — G4.2.92 :**
+- une chaîne vide est présentée comme consumer_id à l'adaptateur ;
+- le test exige le rejet par le gestionnaire avant duplication, sans
+  altération du producteur ni apparition d'un consommateur actif.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_route_generation_memfd.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+**Statut :** test publié ; G4.2.92 reste ouverte jusqu'à validation locale.
