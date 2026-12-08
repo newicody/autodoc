@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+from pathlib import Path
 
 import pytest
 
@@ -90,18 +91,18 @@ class RecordingTransaction:
         assert hasattr(budget_mutation, "scheduler_steps_after")
         assert hasattr(reservation, "reservation_ref")
         assert hasattr(plan, "plan_digest")
-        values = dict(
-            scheduler_ref=str(kwargs["scheduler_ref"]),
-            command_ref=attempt_start.task.command_ref,
-            task_ref=attempt_start.task.task_ref,
-            attempt_ref=attempt_start.attempt.attempt_ref,
-            reservation_ref=reservation.reservation_ref,
-            admission_plan_digest=plan.plan_digest,
-            task_state_version=attempt_start.task.state_version,
-            scheduler_steps_after=budget_mutation.scheduler_steps_after,
-            specialist_visits_after=budget_mutation.specialist_visits_after,
-            committed_at=str(kwargs["committed_at"]),
-        )
+        values = {
+            "scheduler_ref": str(kwargs["scheduler_ref"]),
+            "command_ref": attempt_start.task.command_ref,
+            "task_ref": attempt_start.task.task_ref,
+            "attempt_ref": attempt_start.attempt.attempt_ref,
+            "reservation_ref": reservation.reservation_ref,
+            "admission_plan_digest": plan.plan_digest,
+            "task_state_version": attempt_start.task.state_version,
+            "scheduler_steps_after": budget_mutation.scheduler_steps_after,
+            "specialist_visits_after": budget_mutation.specialist_visits_after,
+            "committed_at": str(kwargs["committed_at"]),
+        }
         if self.corrupt_field:
             if self.corrupt_field == "scheduler_steps_after":
                 values[self.corrupt_field] = int(values[self.corrupt_field]) + 1
@@ -296,7 +297,7 @@ def test_corrupt_transaction_receipt_is_rejected() -> None:
 def test_source_has_no_handler_execution_or_json_storage() -> None:
     import kernel.scheduler_task_launch_preparation as module
 
-    source = open(module.__file__, encoding="utf-8").read()
+    source = Path(module.__file__).read_text(encoding="utf-8")
     for forbidden in (
         ".execute(",
         "Dispatcher",
