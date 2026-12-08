@@ -895,3 +895,93 @@ def test_memfd_consumer_acquire_recovers_reference_after_interrupted_rollback(
         monkeypatch.setattr(RouteRuntimeManager, "release_consumer", original_release)
         first.close()
         second.close()
+
+
+
+def test_memfd_consumer_acquire_continues_rollback_after_partial_close_interruption(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    manager = _active_manager(tmp_path)
+    producers = (
+        _block("block:rollback-multiple-first"),
+        _block("block:rollback-multiple-second"),
+        _block("block:rollback-multiple-third"),
+    )
+    original_duplicate = MemfdDataBlock.duplicate
+    original_close = MemfdDataBlock.close
+    original_release = RouteRuntimeManager.release_consumer
+    duplicates: list[MemfdDataBlock] = []
+    duplicate_attempts = 0
+    close_attempts: list[MemfdDataBlock] = []
+    release_attempts = 0
+    primary_interruption = KeyboardInterrupt("primary third duplication interruption")
+    close_interruption = KeyboardInterrupt("first partial close interruption")
+
+    def interrupt_third_duplicate(block: MemfdDataBlock) -> MemfdDataBlock:
+        nonlocal duplicate_attempts
+        duplicate_attempts += 1
+        if duplicate_attempts == 3:
+            raise primary_interruption
+        duplicate = original_duplicate(block)
+        duplicates.append(duplicate)
+        return duplicate
+
+    def close_first_then_interrupt(block: MemfdDataBlock) -> None:
+        if block in duplicates:
+            close_attempts.append(block)
+        original_close(block)
+        if block is duplicates[0]:
+            raise close_interruption
+
+    def release_and_count(
+        self: RouteRuntimeManager,
+        *,
+        route_id: str,
+        generation: int,
+        consumer_id: str,
+    ):
+        nonlocal release_attempts
+        release_attempts += 1
+        return original_release(
+            self,
+            route_id=route_id,
+            generation=generation,
+            consumer_id=consumer_id,
+        )
+
+    monkeypatch.setattr(MemfdDataBlock, "duplicate", interrupt_third_duplicate)
+    monkeypatch.setattr(MemfdDataBlock, "close", close_first_then_interrupt)
+    monkeypatch.setattr(RouteRuntimeManager, "release_consumer", release_and_count)
+    try:
+        with pytest.raises(
+            KeyboardInterrupt,
+            match="primary third duplication interruption",
+        ) as raised:
+            RouteGenerationMemfdConsumer.acquire(
+                manager=manager,
+                route_id="route-a",
+                generation=1,
+                consumer_id="component:rollback-multiple-partials",
+                blocks=producers,
+            )
+
+        assert raised.value is primary_interruption
+        assert len(duplicates) == 2
+        assert close_attempts == duplicates
+        assert release_attempts == 1
+        assert any(
+            "duplicate rollback cleanup also failed" in note
+            and "first partial close interruption" in note
+            for note in raised.value.__notes__
+        )
+        for duplicate in duplicates:
+            with pytest.raises(MemfdDataBlockError, match="closed"):
+                _ = duplicate.fd
+        assert manager.load_table("route-a").payload["generations"][0]["active_consumers"] == []
+    finally:
+        monkeypatch.setattr(MemfdDataBlock, "duplicate", original_duplicate)
+        monkeypatch.setattr(MemfdDataBlock, "close", original_close)
+        monkeypatch.setattr(RouteRuntimeManager, "release_consumer", original_release)
+        for producer in producers:
+            producer.close()
