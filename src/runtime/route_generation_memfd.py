@@ -67,7 +67,7 @@ class RouteGenerationMemfdConsumer:
             for duplicate in duplicated:
                 try:
                     duplicate.close()
-                except Exception as cleanup_error:  # noqa: BLE001 - preserve duplication failure
+                except BaseException as cleanup_error:  # noqa: BLE001 - preserve duplication failure
                     primary_error.add_note(
                         f"memfd duplicate rollback cleanup also failed: {cleanup_error!r}"
                     )
@@ -77,7 +77,7 @@ class RouteGenerationMemfdConsumer:
                     generation=generation,
                     consumer_id=consumer_id,
                 )
-            except Exception as cleanup_error:  # noqa: BLE001 - preserve duplication failure
+            except BaseException as cleanup_error:  # noqa: BLE001 - preserve duplication failure
                 recovery = cls(
                     manager=manager,
                     route_id=route_id,
