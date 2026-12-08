@@ -7549,3 +7549,11 @@ diagnostic Pyright. Ruff a signalé deux points dans
 
 Ces ajustements ne changent pas le comportement. La revalidation Ruff est
 requise avant clôture de G4.2.7.
+
+
+**Validation finale communiquée le 2026-12-08 :**
+- `tests/observability/test_cellular_producers.py` : **4 passed** ;
+- Ruff sur `src/observability/telemetry.py` et `tests/observability/test_cellular_producers.py` : **All checks passed** ;
+- Pyright sur `src/observability/telemetry.py` : **0 erreur, 0 avertissement, 0 information**.
+
+**Statut :** G4.2.7 est **validé et clôturé**. Le contrat de publication de `KernelTelemetry` est aligné sur l'EventBus canonique ; les tests comportementaux et les contrôles statiques ciblés sont propres.
