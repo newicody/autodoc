@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import time
 from contextlib import suppress
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from context.engine import ContextEngine
 from context.handlers import ContextRequestHandler
@@ -194,7 +194,7 @@ class Scheduler(SchedulerContract):
         receive the publication independently of its cellular destination.
         Publication failures are isolated from Scheduler decisions.
         """
-        observed_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+        observed_at = datetime.now(UTC).isoformat().replace("+00:00", "Z")
         source = "scheduler:main"
         event_type = event.type.name.lower() if event is not None else ""
         event_source = event.source if event is not None else ""
@@ -288,7 +288,7 @@ class Scheduler(SchedulerContract):
         source_class: str,
         status: str,
     ) -> None:
-        observed_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+        observed_at = datetime.now(UTC).isoformat().replace("+00:00", "Z")
         state = CellState(
             cell_id=f"cell:{component_ref}",
             component_id=component_ref,
