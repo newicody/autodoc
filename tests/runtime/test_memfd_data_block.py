@@ -151,47 +151,60 @@ def test_memfd_duplicate_retains_owned_block_when_cleanup_fails(
         producer.close()
 
 
-def test_memfd_create_preserves_primary_error_when_cleanup_fails(
+def test_memfd_create_retains_owned_block_when_cleanup_fails(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from contracts.data_handle import DataHandleValidationError
-
     original_memfd_create = os.memfd_create
     original_close = os.close
+    original_fcntl = __import__("fcntl").fcntl
     created_fds: list[int] = []
-    close_attempts: list[int] = []
+
+    def fail_sealing(fd: int, command: int, argument: int = 0) -> int:
+        import fcntl
+
+        if command == fcntl.F_ADD_SEALS:
+            raise OSError("injected memfd sealing failure")
+        return original_fcntl(fd, command, argument)
+
+    def close(fd: int) -> None:
+        if fd in created_fds:
+            raise OSError("injected memfd cleanup failure")
+        original_close(fd)
 
     def memfd_create(name: str, flags: int) -> int:
         fd = original_memfd_create(name, flags)
         created_fds.append(fd)
         return fd
 
-    def close(fd: int) -> None:
-        close_attempts.append(fd)
-        if fd in created_fds:
-            raise OSError("injected memfd cleanup failure")
-        original_close(fd)
+    import fcntl
 
     monkeypatch.setattr(os, "memfd_create", memfd_create)
+    monkeypatch.setattr(fcntl, "fcntl", fail_sealing)
     monkeypatch.setattr(os, "close", close)
     try:
-        with pytest.raises(
-            DataHandleValidationError,
-            match="producer contains invalid characters",
-        ) as raised:
+        with pytest.raises(OSError, match="sealing failure") as raised:
             MemfdDataBlock.create(
-                b"invalid producer payload",
-                handle_id="block:invalid-producer",
+                b"recoverable payload",
+                handle_id="block:cleanup-failure",
                 content_schema="missipy.test.payload.v1",
-                producer="INVALID PRODUCER",
+                producer="component:test",
                 zone="workers",
             )
 
-        assert close_attempts == created_fds
+        assert len(created_fds) == 1
+        pending_block = raised.value.__dict__["_missipy_pending_memfd_block"]
+        assert isinstance(pending_block, MemfdDataBlock)
+        assert pending_block.fd == created_fds[0]
+        assert pending_block.read_bytes() == b"recoverable payload"
         assert any(
             "injected memfd cleanup failure" in note
             for note in raised.value.__notes__
         )
+
+        monkeypatch.setattr(os, "close", original_close)
+        pending_block.close()
+        with pytest.raises(MemfdDataBlockError, match="closed"):
+            _ = pending_block.fd
     finally:
         monkeypatch.setattr(os, "close", original_close)
         for fd in created_fds:
