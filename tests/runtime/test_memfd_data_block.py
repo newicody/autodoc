@@ -889,3 +889,44 @@ def test_memfd_context_preserves_body_exception_when_cleanup_raises_base_excepti
     finally:
         monkeypatch.setattr(MemfdDataBlock, "close", original_close)
         block.close()
+
+
+
+def test_memfd_context_propagates_base_exception_on_normal_cleanup_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class CleanupAbort(BaseException):
+        pass
+
+    block = _block()
+    original_close = MemfdDataBlock.close
+    descriptor = block.fd
+    close_attempts: list[int] = []
+
+    def abort_close(candidate: MemfdDataBlock) -> None:
+        if candidate is block:
+            close_attempts.append(candidate.fd)
+            raise CleanupAbort("normal cleanup control exception")
+        original_close(candidate)
+
+    monkeypatch.setattr(MemfdDataBlock, "close", abort_close)
+    try:
+        with pytest.raises(
+            CleanupAbort,
+            match="normal cleanup control exception",
+        ):
+            with block:
+                assert block.fd == descriptor
+
+        assert close_attempts == [descriptor]
+        assert block.fd == descriptor
+        assert os.fstat(descriptor).st_size == block.handle.size_bytes
+        assert block.read_bytes() == b"shared document block\\x00with binary content"
+
+        monkeypatch.setattr(MemfdDataBlock, "close", original_close)
+        block.close()
+        with pytest.raises(MemfdDataBlockError, match="closed"):
+            _ = block.fd
+    finally:
+        monkeypatch.setattr(MemfdDataBlock, "close", original_close)
+        block.close()
