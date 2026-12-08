@@ -1,6 +1,8 @@
 import asyncio
 from pathlib import Path
 
+import pytest
+
 from contracts.cell import CellState
 from contracts.event import EventType
 from kernel.event_bus import EventBus
@@ -70,7 +72,7 @@ def test_hardware_cell_ids_and_component_refs_are_stable_across_samples(tmp_path
 
 def test_to_cell_states_uses_typed_snapshot_without_serialized_roundtrip(
     tmp_path: Path,
-    monkeypatch,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     (tmp_path / "stat").write_text("cpu 100 0 50 850 0 0 0 0 0 0\\n", encoding="ascii")
     (tmp_path / "meminfo").write_text(
@@ -86,6 +88,7 @@ def test_to_cell_states_uses_typed_snapshot_without_serialized_roundtrip(
     assert all(isinstance(state, CellState) for state in states)
 
 
+@pytest.mark.asyncio
 async def test_linux_collector_publishes_cell_states_on_canonical_event_bus(
     tmp_path: Path,
 ) -> None:
