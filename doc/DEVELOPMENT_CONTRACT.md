@@ -8650,3 +8650,32 @@ normale après restauration de os.close().
 - Pyright sur les deux modules runtime : **0 erreur, 0 avertissement, 0 information**.
 
 **Statut :** G4.2.31 est **validé et clôturé**.
+
+### G4.2.32 — Normalisation de l'échec de duplication dans from_fd()
+
+Lorsque from_fd() devait créer une référence indépendante, os.dup() pouvait
+échouer et exposer directement une OSError, contrairement aux autres erreurs
+de rattachement de descripteur déjà normalisées en MemfdDataBlockError.
+Le contrat de l'API était donc incohérent selon le point de défaillance.
+
+Correction publiée dans src/runtime/memfd_data_block.py :
+- distinguer explicitement le transfert de propriété de la duplication ;
+- convertir l'échec de os.dup() en MemfdDataBlockError ;
+- conserver l'OSError originale comme cause ;
+- ne modifier ni fermer le descripteur source en cas d'échec.
+
+Le test injecte un échec de duplication et vérifie le type d'exception,
+la conservation de sa cause et la validité persistante du descripteur
+du producteur.
+
+**Fichiers modifiés :**
+- src/runtime/memfd_data_block.py ;
+- tests/runtime/test_memfd_data_block.py.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+**Statut :** correction et test publiés ; G4.2.32 reste ouvert jusqu'à
+réception des résultats de validation locale.
