@@ -10264,3 +10264,55 @@ gestionnaire parallèle.
 - aucune modification runtime n'est anticipée.
 
 **Statut :** test publié ; G4.2.71 reste ouverte jusqu'à validation locale.
+
+
+
+**Validation locale reçue le 2026-12-08 — G4.2.71 :**
+- pytest ciblés : **94 passed** ;
+- Ruff sur les huit fichiers concernés : **All checks passed** ;
+- Pyright sur les quatre modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+Le test confirme que les trois descripteurs sont tous traités, que les deux
+erreurs distinctes sont conservées dans le groupe de cause dans leur ordre
+d'apparition et que la référence logique est libérée. Un nouvel appel à
+`close()` ne répète aucun nettoyage. **G4.2.71 est validée et clôturée.**
+
+
+### G4.2.72 — Indépendance de durée de vie entre producteur et consommateur memfd
+
+La duplication effectuée à l'acquisition doit établir une propriété de
+possession indépendante : fermer le descripteur du producteur ne doit pas
+invalider la duplication détenue par le consommateur. Cette vérification
+complète le cas déjà couvert où la fermeture du consommateur laisse le
+descripteur du producteur utilisable.
+
+Le test doit vérifier :
+- acquisition d'un consommateur à partir d'un bloc producteur valide ;
+- distinction effective entre le FD du producteur et celui du duplicata ;
+- fermeture du producteur après acquisition ;
+- lecture complète du payload depuis le duplicata après fermeture du
+  producteur ;
+- maintien de la référence logique tant que le consommateur est actif ;
+- fermeture du consommateur et libération de sa référence logique ;
+- nettoyage sûr même si une assertion échoue.
+
+Ne modifier le runtime que si la duplication ne garantit pas cette
+indépendance. Ne pas introduire de gestionnaire ou de mécanisme de durée de
+vie parallèle : la propriété doit découler de la duplication FD existante.
+
+**Fichiers concernés :**
+- `src/runtime/route_generation_memfd.py` ;
+- `tests/runtime/test_route_generation_memfd.py`.
+
+**Test ciblé publié — G4.2.72 :**
+- le test ferme le producteur immédiatement après l'acquisition ;
+- il vérifie que le consommateur peut toujours lire le payload via son FD
+  indépendant, puis libère normalement sa référence de génération ;
+- aucune modification runtime n'est anticipée.
+
+**Validation locale attendue :**
+- `python -m pytest -q tests/runtime/test_route_generation_memfd.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py` ;
+- `ruff check src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py` ;
+- `pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py`.
+
+**Statut :** test publié ; G4.2.72 reste ouverte jusqu'à validation locale.
