@@ -7851,5 +7851,14 @@ la fermeture du bus.
 - `ruff check src/kernel/event_bus.py tests/kernel/test_event_and_dispatcher.py` ;
 - `pyright src/kernel/event_bus.py`.
 
-**Statut :** correction et régression publiées ; G4.2.12 reste ouvert
-jusqu'à validation comportementale et statique locale.
+**Validation mainteneur communiquée le 2026-12-08 après synchronisation :**
+- `tests/kernel/test_event_and_dispatcher.py` et
+  `tests/runtime/test_cell_message_memfd.py` : **26 passed** ;
+- Ruff sur `src/kernel/event_bus.py` et
+  `tests/kernel/test_event_and_dispatcher.py` : **All checks passed** ;
+- Pyright sur `src/kernel/event_bus.py` : **0 erreur, 0 avertissement,
+  0 information**.
+
+**Statut :** G4.2.12 est **validé et clôturé**. Le désabonnement extrait
+toutes les livraisons du composant avant la fermeture exhaustive ; les
+livraisons des autres composants restent détenues par l'EventBus.
