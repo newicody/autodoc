@@ -19,6 +19,7 @@ from typing import Any, Protocol, runtime_checkable
 
 from contracts.cell import CellState
 from contracts.event import Event, EventType
+from kernel.event_bus import EventBus
 
 from context.hybrid_retrieval_sql_rehydration_0287 import (
     DENSE_QUERY_EMBEDDING_SCHEMA,
@@ -118,7 +119,7 @@ class LoveOpenVinoE5AsyncQueryEmbedder:
         *,
         pipeline: AsyncEmbeddingPipeline,
         settings: LoveOpenVinoE5AsyncQueryAdapterSettings,
-        event_bus: object | None = None,
+        event_bus: EventBus | None = None,
     ) -> None:
         if not isinstance(pipeline, AsyncEmbeddingPipeline):
             raise LoveOpenVinoE5AsyncQueryAdapterError(
@@ -209,9 +210,7 @@ class LoveOpenVinoE5AsyncQueryEmbedder:
         """Publish E5 activity on the injected canonical EventBus, observation-only."""
         if self._event_bus is None:
             return
-        publish = getattr(self._event_bus, "publish", None)
-        if not callable(publish):
-            self._observation_errors.append("event bus has no publish()")
+        if self._event_bus is None:
             return
         observed_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
         component_id = "openvino:e5-async-query"
@@ -251,7 +250,7 @@ class LoveOpenVinoE5AsyncQueryEmbedder:
             source_class="openvino",
         )
         try:
-            await publish(Event(EventType.CELL_MESSAGE, source=component_id, dest="*", payload=state, correlation_id=query_ref))
+            await self._event_bus.publish(Event(EventType.CELL_MESSAGE, source=component_id, dest="*", payload=state, correlation_id=query_ref))
         except Exception as exc:
             self._observation_errors.append(f"{type(exc).__name__}: {exc}")
 def build_love_openvino_e5_async_query_embedder(
