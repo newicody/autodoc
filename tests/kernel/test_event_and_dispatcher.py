@@ -973,6 +973,81 @@ async def test_event_bus_acquire_releases_consumer_copy_when_bus_cleanup_fails(
     not memfd_available(),
     reason="Linux sealable memfd support is unavailable",
 )
+async def test_event_bus_acquire_preserves_consumer_when_rollback_close_fails(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    bus = EventBus()
+    bus.subscribe_component("component:b")
+    producer = MemfdDataBlock.create(
+        b"acquisition double cleanup failure",
+        handle_id="block:eventbus-acquire-double-cleanup",
+        content_schema="missipy.test.payload.v1",
+        producer="component:a",
+        zone="workers",
+        created_at="2026-12-01T12:00:00Z",
+    )
+    event = Event(
+        EventType.CELL_MESSAGE,
+        source="component:a",
+        dest="component:b",
+        payload={"kind": "acquire-double-cleanup"},
+        data_handles=(producer.handle,),
+    )
+    original_duplicate = MemfdDataBlock.duplicate
+    original_close = MemfdDataBlock.close
+    duplicates: list[MemfdDataBlock] = []
+    close_attempts: list[MemfdDataBlock] = []
+
+    def duplicate(block: MemfdDataBlock) -> MemfdDataBlock:
+        received = original_duplicate(block)
+        duplicates.append(received)
+        return received
+
+    def close(block: MemfdDataBlock) -> None:
+        close_attempts.append(block)
+        if block in duplicates[:2]:
+            raise MemfdDataBlockError("injected acquisition rollback close failure")
+        original_close(block)
+
+    monkeypatch.setattr(MemfdDataBlock, "duplicate", duplicate)
+    try:
+        await bus.publish(event, data_blocks=(producer,))
+        monkeypatch.setattr(MemfdDataBlock, "close", close)
+
+        with pytest.raises(ExceptionGroup, match="pending EventBus memfd") as raised:
+            bus.acquire_data_blocks(event, consumer_id="component:b")
+
+        assert len(duplicates) == 2
+        assert close_attempts == duplicates
+        assert all(block.fd >= 0 for block in duplicates)
+        assert any(
+            "consumer descriptor cleanup also failed" in note
+            for note in raised.value.__notes__
+        )
+        consumer = raised.value.__dict__["_missipy_pending_memfd_consumer"]
+        assert consumer.blocks == (duplicates[1],)
+        assert bus._memfd_deliveries[event.id]["component:b"] == (duplicates[0],)
+
+        monkeypatch.setattr(MemfdDataBlock, "close", original_close)
+        consumer.close()
+        bus.close()
+        for block in duplicates:
+            with pytest.raises(MemfdDataBlockError, match="closed"):
+                _ = block.fd
+        assert producer.read_bytes() == b"acquisition double cleanup failure"
+    finally:
+        monkeypatch.setattr(MemfdDataBlock, "close", original_close)
+        bus.close()
+        for block in duplicates:
+            original_close(block)
+        producer.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.skipif(
+    not memfd_available(),
+    reason="Linux sealable memfd support is unavailable",
+)
 async def test_event_bus_rejects_duplicate_id_while_memfd_delivery_is_pending() -> None:
     bus = EventBus()
     receiver = bus.subscribe_component("component:b")
