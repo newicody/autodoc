@@ -21,7 +21,7 @@ class Component(ABC):
         """
 
     @abstractmethod
-    async def tick(self) -> AsyncGenerator[Event, Any]:
+    def tick(self) -> AsyncGenerator[Event, Any]:
         """Boucle coopérative principale.
 
         Un composant n'appelle pas directement une action. Il émet une intention
