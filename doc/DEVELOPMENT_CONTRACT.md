@@ -11927,3 +11927,45 @@ code_rule_update_required: pending
 code_rule_reason: la stratégie de typage de la projection doit être décidée
                   après inventaire de ses consommateurs
 ```
+
+
+**Avancement de l'implémentation G4.3.3-B — contrat de projection :**
+
+L'analyse de l'artefact `autodoc-pyright-diagnostics.json` confirme que les
+48 diagnostics de `tests/runtime/test_bus_visualization_adapter.py` sont
+exclusivement situés aux lignes 68 à 71. Ils proviennent des indexations
+imbriquées de `snapshot.to_mapping()` : Pyright ne connaît que
+`dict[str, JsonValue]`, donc ne peut déduire ni les clés des événements ni
+celles des composants.
+
+Une première correction a été publiée dans
+`src/runtime/bus_visualization_adapter.py` :
+
+- ajout des contrats `BusEventMapping`,
+  `ContextComponentMapping` et
+  `ExistingBusVisualizationMapping` sous forme de `TypedDict` ;
+- annotation précise des trois méthodes `to_mapping()` concernées ;
+- ajout de `_thaw_json_mapping()` pour exprimer le retour dictionnaire
+  après dégel, tout en conservant la récursion et les valeurs JSON ;
+- aucune modification de la forme des clés, des valeurs, des tuples ou de la
+  sémantique de projection attendue.
+
+Commits publiés :
+- `04c77434` — contrats TypedDict et annotations des projections ;
+- `287ff3ac` — import explicite de TypedDict.
+
+Les fichiers de périmètre directement identifiés sont le module de production,
+le test runtime et le test de règle `tests/rules/test_bus_visualization_adapter_rule.py`.
+La recherche GitHub de références de code n'a pas fourni d'index exploitable ;
+l'absence d'autres consommateurs ne doit donc pas être affirmée sur cette seule
+base. La validation locale du mainteneur doit confirmer Ruff, les tests runtime
+et de règles, ainsi que Pyright sur le module et le test concernés.
+
+**État B : implémentation initiale publiée ; validation locale en attente.**
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: précision statique d'un contrat de projection existant ;
+                  aucune modification de la sémantique ni de la doctrine
+```
