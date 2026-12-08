@@ -31,6 +31,7 @@ class RouteGenerationMemfdConsumer:
     consumer_id: str
     _blocks: tuple[MemfdDataBlock, ...]
     _released: bool = False
+    _descriptors_closed: bool = False
 
     @classmethod
     def acquire(
@@ -106,22 +107,31 @@ class RouteGenerationMemfdConsumer:
         return self._released
 
     def close(self) -> None:
-        """Close all duplicated FDs, then release the generation reference."""
+        """Close owned FDs once, then release the retryable generation reference."""
         if self._released:
             return
-        blocks = self._blocks
-        self._blocks = ()
         close_errors: list[Exception] = []
-        for block in blocks:
-            try:
-                block.close()
-            except Exception as exc:  # noqa: BLE001 - attempt every owned descriptor close
-                close_errors.append(exc)
-        self.manager.release_consumer(
-            route_id=self.route_id,
-            generation=self.generation,
-            consumer_id=self.consumer_id,
-        )
+        if not self._descriptors_closed:
+            blocks = self._blocks
+            self._blocks = ()
+            self._descriptors_closed = True
+            for block in blocks:
+                try:
+                    block.close()
+                except Exception as exc:  # noqa: BLE001 - attempt every owned descriptor close
+                    close_errors.append(exc)
+        try:
+            self.manager.release_consumer(
+                route_id=self.route_id,
+                generation=self.generation,
+                consumer_id=self.consumer_id,
+            )
+        except Exception as release_error:
+            for close_error in close_errors:
+                release_error.add_note(
+                    f"memfd descriptor close also failed: {close_error!r}"
+                )
+            raise
         self._released = True
         if close_errors:
             raise RouteGenerationMemfdConsumerError(
