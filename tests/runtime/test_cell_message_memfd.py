@@ -214,3 +214,64 @@ def test_cell_message_consumer_rollback_preserves_primary_error_and_closes_all(
             original_close(block)
         for block in producers:
             original_close(block)
+
+
+def test_cell_message_consumer_rollback_exposes_failed_cleanup_for_retry(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    producers = (
+        _block("block:rollback-retry-1"),
+        _block("block:rollback-retry-2"),
+        _block("block:rollback-retry-3"),
+    )
+    original_duplicate = MemfdDataBlock.duplicate
+    original_close = MemfdDataBlock.close
+    duplicates: list[MemfdDataBlock] = []
+    close_attempts: list[MemfdDataBlock] = []
+    primary_error = MemfdDataBlockError("primary duplicate failure")
+    duplicate_calls = 0
+
+    def duplicate(block: MemfdDataBlock) -> MemfdDataBlock:
+        nonlocal duplicate_calls
+        duplicate_calls += 1
+        if duplicate_calls == 3:
+            raise primary_error
+        received = original_duplicate(block)
+        duplicates.append(received)
+        return received
+
+    def close(block: MemfdDataBlock) -> None:
+        close_attempts.append(block)
+        if block is duplicates[0]:
+            raise MemfdDataBlockError("rollback close failure")
+        original_close(block)
+
+    monkeypatch.setattr(MemfdDataBlock, "duplicate", duplicate)
+    monkeypatch.setattr(MemfdDataBlock, "close", close)
+    try:
+        with pytest.raises(MemfdDataBlockError, match="primary duplicate failure") as raised:
+            CellMessageMemfdConsumer.acquire(
+                event=_event(*producers),
+                consumer_id="component:consumer",
+                blocks=producers,
+            )
+
+        assert raised.value is primary_error
+        assert close_attempts == duplicates
+        pending = getattr(primary_error, "_missipy_pending_memfd_blocks")
+        assert pending == (duplicates[0],)
+        assert duplicates[0].fd >= 0
+        with pytest.raises(MemfdDataBlockError, match="closed"):
+            _ = duplicates[1].fd
+
+        monkeypatch.setattr(MemfdDataBlock, "close", original_close)
+        for block in pending:
+            block.close()
+        with pytest.raises(MemfdDataBlockError, match="closed"):
+            _ = duplicates[0].fd
+    finally:
+        monkeypatch.setattr(MemfdDataBlock, "close", original_close)
+        for block in duplicates:
+            original_close(block)
+        for block in producers:
+            original_close(block)
