@@ -51,6 +51,29 @@ def test_process_collector_uses_stable_pid_starttime_identity_and_read_only_metr
     assert second.interactions[1]["target"] == "resource:bareaux:memory"
 
 
+def test_procfs_record_keeps_numeric_counters_and_optional_memory_typed(tmp_path: Path) -> None:
+    process = tmp_path / "123"
+    process.mkdir()
+    fields = [
+        "S", "1", "0", "0", "0", "0", "0", "0", "0", "0", "0",
+        "100", "20", "0", "0", "0", "0", "3", "0", "9000",
+    ]
+    (process / "stat").write_text(
+        f"123 (worker process) {' '.join(fields)}\\n", encoding="ascii"
+    )
+    (process / "status").write_text("Name:\\tworker process\\n", encoding="ascii")
+
+    parsed = LinuxProcessCollector(proc_root=tmp_path)._read_process(process)
+
+    assert parsed["pid"] == 123
+    assert parsed["parent_pid"] == 1
+    assert parsed["cpu_ticks"] == 120
+    assert parsed["start_ticks"] == 9000
+    assert parsed["thread_count"] == 3
+    assert parsed["rss_bytes"] is None
+    assert parsed["vms_bytes"] is None
+
+
 def test_process_component_binding_requires_exact_process_reference(tmp_path: Path) -> None:
     (tmp_path / "sys/kernel").mkdir(parents=True)
     (tmp_path / "sys/kernel/hostname").write_text("bareaux\n", encoding="utf-8")
