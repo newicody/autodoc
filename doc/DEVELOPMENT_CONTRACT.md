@@ -7020,7 +7020,16 @@ Commits de correction :
 - `c816d5f28bd13b698a724008c1c9f0a295137a79` — runtime externe ;
 - `487b4a511a91c40cbee86079ee42e5ebfd5af8a5` — adaptateur E5.
 
-**Validation locale en attente :** les 10 tests initiaux ne suffisent pas à
-valider ces changements postérieurs. Rejouer les trois modules de tests,
-Ruff sur les six fichiers et Pyright sur les trois sources. G4.2.2 reste
-ouvert jusqu'à obtention de résultats verts.
+**Validation locale confirmée par l'utilisateur après synchronisation :**
+
+- les trois modules de tests ciblés : **10 passed en 0,27 s** ;
+- Ruff `--select I --fix` a corrigé un bloc d'import ;
+- Ruff sur les six fichiers : **All checks passed** ;
+- Pyright sur les trois sources : **0 erreur, 0 warning, 0 information**.
+
+Les modifications locales de tri Ruff ont été intégrées à la branche dans
+les quatre fichiers concernés (runtime externe, autorité SQL et son test,
+test de l'observateur Linux). Elles ne changent aucun comportement.
+
+G4.2.2 est validé. Cette validation porte sur les trois modules et les six
+fichiers ciblés ; elle ne remplace pas une nouvelle analyse Pyright globale.
