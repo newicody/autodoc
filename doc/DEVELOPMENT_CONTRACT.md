@@ -12300,3 +12300,19 @@ code_rule_reason: correction locale de narrowing par variable intermédiaire
                   invariant, aucune exception et aucune règle de codage
                   supplémentaire ne sont nécessaires.
 ```
+
+
+Complément de validation C-2 : le mainteneur a confirmé les résultats initiaux
+suivants après intégration du correctif fonctionnel :
+
+- tests 0165 + 0166 : 11 réussis ;
+- Pyright ciblé : 0 erreur, 0 avertissement, 0 information ;
+- Ruff : 3 diagnostics dans le module de production (I001, UP035, UP012).
+
+Les trois points Ruff ont été corrigés dans le même module :
+- ordre des imports ;
+- import de `Mapping` depuis `collections.abc` ;
+- retrait de l'encodage UTF-8 explicite redondant sur `str.encode()`.
+
+Commit de mise au propre : `15741887698e9bfda6ee84ee35c5b2a437e250bb`.
+**C-2 reste en attente d'une nouvelle validation Ruff après ce commit.**
