@@ -72,10 +72,12 @@ class EventBus:
         """Retire la boîte de réception et ses blocs en attente."""
 
         self._cells.pop(component_ref, None)
+        pending: list[MemfdDataBlock] = []
         for event_id, deliveries in tuple(self._memfd_deliveries.items()):
-            self._close_blocks(deliveries.pop(component_ref, ()))
+            pending.extend(deliveries.pop(component_ref, ()))
             if not deliveries:
                 self._memfd_deliveries.pop(event_id, None)
+        self._close_blocks(tuple(pending))
 
     async def publish(
         self,
