@@ -12095,3 +12095,24 @@ Le contrôle Pyright et les 12 tests verts précèdent ces deux derniers commits
 `code_rule_review: done`
 `code_rule_update_required: false`
 `code_rule_reason: correction du tri des imports et préservation d'un test d'immuabilité sous contraintes Ruff/Pyright ; aucune règle de programmation nouvelle ni exception locale n'est introduite.
+
+
+
+**Rectification du tri Ruff — G4.3.3-C-1 :**
+
+La validation locale après les commits `38494455` et `02024576` confirme
+toujours **12 tests réussis** et **0 diagnostic Pyright**, mais Ruff signale
+encore I001 dans les deux fichiers. La correction précédente avait séparé
+les imports `context` et `contracts` par une ligne vide, alors que Ruff
+attend un seul bloc d'import interne contigu, trié alphabétiquement par module.
+Cette séparation superflue a été retirée dans :
+- `ed613fce163285447cddcb5bcb45071548b8bf90` — module de production ;
+- `9ca960bfea6ec73e66e06a15388cc56f0a543254` — test ciblé.
+
+La validation locale complète sur ces deux commits reste à recevoir.
+C-1 n'est pas clôturé tant que Ruff, pytest et Pyright ne sont pas tous
+confirmés verts sur le même état.
+
+`code_rule_review: done`
+`code_rule_update_required: false`
+`code_rule_reason: retrait d'une séparation de ligne vide incorrecte entre imports internes ; aucun changement de comportement ni de règle de programmation.
