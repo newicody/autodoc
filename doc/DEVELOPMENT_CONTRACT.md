@@ -5857,3 +5857,86 @@ directement vers un type métier.
 - Aucun code source, test ou configuration n'a été modifié dans cette tranche.
 - La classification G3.8 est enregistrée ; les vérifications comportementales
   des frontières dynamiques restent ouvertes avant toute correction.
+
+
+## G3.9 — `reportOperatorIssue` (16) — première classification
+
+La baseline contient **16 diagnostics** `reportOperatorIssue`. Ils concernent
+des opérations arithmétiques sur des valeurs optionnelles ou insuffisamment
+narrowées, et des tests qui appliquent les opérateurs d'appartenance à des
+valeurs déclarées `object`. Les diagnostics voisins d'autres règles ne sont
+pas recomptés dans cette tranche.
+
+### 1. Invariants numériques optionnels du contrat matériel (2)
+
+- `src/contracts/hardware.py:247,249` : `capacity`, `reserved` et
+  `available` sont déclarés `int | None`. Le constructeur accepte
+  explicitement le cas où les trois sont inconnus et rejette celui où seule
+  une partie est connue ; après ces gardes, il vérifie les relations
+  numériques. L'invariant runtime est donc présent, mais Pyright ne déduit
+  pas que les trois attributs sont simultanément non-None à partir des
+  contrôles effectués sur le tuple.
+
+**Classement : défaut de narrowing statique confirmé, pas défaut runtime
+démontré.** La correction devra établir explicitement les trois valeurs
+localement après validation, sans affaiblir l'invariant métier.
+
+### 2. Valeur CPU issue du parseur / compteur de processus (1)
+
+- `src/observability/linux_process_collector.py:130` : `cpu_ticks` est
+  inféré comme `int | str`, alors que le calcul du delta CPU soustrait deux
+  compteurs. Le parseur de `/proc` produit un mapping hétérogène ; la
+  frontière qui extrait les champs numériques doit garantir et typer leur
+  nature entière avant le calcul. Le diagnostic associé sur l'affectation
+  du tuple historique confirme que le type du compteur se propage aussi
+  dans l'état précédent.
+
+**Classement : contrat de parsing trop large avec risque réel à la frontière.**
+Vérifier la validation du champ `cpu_ticks` et de son type avant de décider
+si le problème est seulement l'annotation du parseur ou une donnée invalide
+qui pourrait atteindre le calcul.
+
+### 3. Date optionnelle dans la visualisation (1)
+
+- `tools/visualize_cell_population_vispy.py:2036` : une date issue de
+  `_journal_datetime()` est soustraite à une autre date alors que le résultat
+  du parseur peut être `None`. La condition appelle le parseur pour vérifier
+  le résultat, puis l'expression le rappelle ; Pyright ne conserve pas le
+  narrowing entre deux appels. Capturer la date une seule fois dans une
+  variable locale et utiliser cette valeur validée évitera aussi une
+  réévaluation inutile.
+
+**Classement : défaut de narrowing par réévaluation confirmé ; risque runtime
+faible mais le chemin doit rester protégé contre les dates invalides.**
+
+### 4. Opérateurs d'appartenance sur des valeurs `object` dans les tests (12)
+
+Les diagnostics restants se concentrent sur des tests de contrats contextuels,
+de projections Qdrant, de rapports de source candidate, de routes Scheduler
+et d'audits EventBus. Les assertions utilisent `in` ou `not in` pour
+rechercher des clés ou des fragments dans une valeur exposée comme `object`.
+Le test connaît la forme attendue, mais son type de retour ou son fixture
+n'expose pas le contrat textuel ou mapping nécessaire à l'opérateur.
+
+**Classement : dette de typage des tests / schéma de sortie insuffisamment
+précis, sans défaut de production établi.** Chaque test doit vérifier la
+forme attendue (`str`, mapping ou séquence selon le cas) avant l'opération,
+ou consommer un contrat de sortie précisément typé. Ne pas convertir
+aveuglément les valeurs externes avec `cast`.
+
+### 5. Décision de cette tranche
+
+- Les deux diagnostics du contrat matériel sont protégés par un invariant
+  runtime existant ; leur correction relève du narrowing explicite.
+- Le compteur CPU du collecteur Linux est le point de frontière à examiner
+  en priorité : le type numérique doit être établi avant soustraction et
+  mémorisation.
+- La date de la Cell Lens doit être capturée une seule fois après parsing.
+- Les tests doivent exprimer le type réel des rapports et payloads avant
+  d'utiliser `in` / `not in`.
+- Aucun code source, test ou configuration n'a été modifié pendant cette
+  classification ; les corrections restent différées jusqu'à la fin du tri
+  Pyright.
+- `reportOperatorIssue` : **première classification par familles réalisée ;
+  validation du parseur CPU et revue individuelle des 16 sites encore
+  ouvertes**.
