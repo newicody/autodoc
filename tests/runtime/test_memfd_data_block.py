@@ -619,3 +619,24 @@ def test_memfd_block_round_trips_empty_payload() -> None:
         assert block.read_bytes() == b""
     finally:
         block.close()
+
+
+def test_memfd_read_handles_partial_reads(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    block = _block()
+    original_pread = os.pread
+    read_sizes: list[int] = []
+
+    def partial_pread(fd: int, size: int, offset: int) -> bytes:
+        chunk = original_pread(fd, max(1, size // 3), offset)
+        read_sizes.append(len(chunk))
+        return chunk
+
+    monkeypatch.setattr(os, "pread", partial_pread)
+    try:
+        assert block.read_bytes() == b"shared document block\\x00with binary content"
+        assert len(read_sizes) > 1
+    finally:
+        monkeypatch.setattr(os, "pread", original_pread)
+        block.close()
