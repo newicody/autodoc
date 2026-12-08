@@ -6372,3 +6372,24 @@ Cette première revue G4.1 a confronté les quatre constats prioritaires aux sou
 - Les tests de régression cités sont à ajouter ou à identifier avant la correction.
 - Les autres familles G3 et les frontières à risque (collecte périodique, parsing CPU, snapshot matériel, composition Scheduler/runtime, SQL, stubs) restent ouvertes.
 - **G4.1 n'est pas terminé** : cette tranche valide les quatre premiers défauts seulement. La prochaine revue doit établir les tests existants et les contrats exacts avant de corriger ces quatre points, puis poursuivre les risques prioritaires.
+
+### G4.1.1 — Inventaire de la couverture de régression existante
+
+Les fichiers de tests de la branche ont été consultés pour les quatre défauts. Cet inventaire décrit la couverture présente dans le dépôt ; aucun test n'a été exécuté dans cet environnement et aucune source/test n'a été modifié.
+
+| Défaut | Couverture existante | Lacune / action nécessaire |
+|---|---|---|
+| `Component.tick` | `tests/runtime/test_component_proxy.py` couvre le round-trip `yield` → dispatch → `asend`, l'événement inconnu, l'échec d'initialisation et la livraison de messages. Les composants de test implémentent eux-mêmes `async def tick` avec `yield`. | Le comportement du proxy est déjà couvert. Ajouter/adapter un contrôle de contrat statique après correction de la signature de base ; vérifier séparément arrêt/annulation et propagation d'exception si la couverture existante ne les couvre pas. |
+| Port EventBus de l'observateur | `tests/observability/test_cell_lens_linux_runtime_observer.py` démarre l'observateur avec le vrai `EventBus`, vérifie les snapshots initiaux et déclenchés par événement, et constate les cellules publiées dans le journal. | Le comportement de publication est déjà couvert. La lacune est le contrat statique du Protocol : s'assurer que le port expose `publish` avec la signature canonique et que Pyright analyse l'injection concrète. Pas besoin d'un faux bus ou d'un second test de transport redondant. |
+| CLI `--format shell` | `tests/tools/test_local_vector_indexing_live_smoke_0141.py` couvre la préparation du plan et le CLI `--format markdown`. `tests/rules/test_local_vector_indexing_live_smoke_0141_rule.py` verrouille les contraintes architecturales, pas l'exécution du rendu shell. | **Test fonctionnel manquant** : ajouter un cas `main(..., "--format", "shell")` sur des surfaces présentes, vérifier les commandes imprimées et le code retour, sans lancer les commandes externes. |
+| Géométrie satellites / `_unit_hash` | `tests/tools/test_visualize_cell_population_vispy.py::test_process_satellites_require_explicit_component_binding` appelle déjà le chemin défectueux et vérifie qu'un processus lié produit un satellite, tandis qu'un processus non lié n'en produit pas. | Le test existe déjà et exerce précisément le chemin cassé ; il doit passer après réutilisation de la primitive commune. Renforcer éventuellement avec une assertion de déterminisme des coordonnées, sans dupliquer l'algorithme de hash. |
+
+#### Décision de préparation
+
+1. Réutiliser les tests runtime existants pour `ComponentProxy` et l'observateur ; compléter leur couverture seulement là où un scénario de cycle de vie ou un contrat statique manque réellement.
+2. Ajouter un unique test CLI shell ciblé, qui aurait détecté le nom hors portée.
+3. Conserver le test de satellites existant comme test de régression principal et lui ajouter une assertion déterministe si utile.
+4. Appliquer les corrections minimales dans une tranche source dédiée, puis exécuter les tests ciblés correspondants avant de relancer Ruff et Pyright.
+5. Ne pas considérer le nombre de tests présents comme preuve que les quatre défauts sont corrigés : le test satellites est actuellement confronté au symbole manquant, et le test shell n'existe pas.
+
+**État G4.1 après inventaire :** les tests de comportement `tick`, EventBus et satellites existent déjà ; la couverture CLI shell manque. Le contrat statique EventBus et le contrat abstrait `Component.tick` nécessitent une validation Pyright ciblée. Les corrections restent à faire.
