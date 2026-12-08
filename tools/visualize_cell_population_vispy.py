@@ -1,15 +1,14 @@
-#!/usr/bin/env python3
 from __future__ import annotations
 
 import argparse
+from collections import Counter
+from datetime import UTC, datetime, timedelta
 import hashlib
 import math
 import os
+from pathlib import Path
 import textwrap
 import time
-from collections import Counter
-from datetime import UTC, datetime, timedelta
-from pathlib import Path
 from typing import Any
 
 from context.cell_snapshot_journal_reader import (
@@ -349,7 +348,7 @@ def _correlated_state_updates(
         if not event.correlation_id:
             continue
         try:
-            sent_at = datetime.fromisoformat(event.observed_at.replace("Z", "+00:00"))
+            sent_at = datetime.fromisoformat(event.observed_at)
         except ValueError:
             continue
         for endpoint in (event.source, event.destination):
@@ -366,7 +365,7 @@ def _correlated_state_updates(
         if sent_at is None:
             continue
         try:
-            state_at = datetime.fromisoformat(point.observed_at.replace("Z", "+00:00"))
+            state_at = datetime.fromisoformat(point.observed_at)
         except ValueError:
             continue
         # A component may timestamp its own state immediately before publishing
@@ -421,7 +420,7 @@ def _process_satellite_geometry(
 
 def _journal_datetime(value: str) -> datetime | None:
     try:
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(value)
     except (TypeError, ValueError):
         return None
     return parsed if parsed.tzinfo is not None else parsed.replace(tzinfo=UTC)
@@ -3553,7 +3552,6 @@ def run_vispy_viewer(
                 event.handled = True
                 return
         # A direct sphere hit takes precedence over its surrounding cluster.
-        points = current_points()
         visible_points = current_points() if filters["groups"] else ()
         nearest_sphere = min(
             visible_points,
