@@ -975,3 +975,85 @@ async def test_event_bus_rejects_duplicate_id_while_memfd_delivery_is_pending() 
     finally:
         bus.close()
         producer.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.skipif(
+    not memfd_available(),
+    reason="Linux sealable memfd support is unavailable",
+)
+async def test_event_bus_cancel_retains_delivery_when_descriptor_close_fails(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    bus = EventBus()
+    bus.subscribe_component("component:b")
+    producers = (
+        MemfdDataBlock.create(
+            b"first cancellation payload",
+            handle_id="block:eventbus-cancel-1",
+            content_schema="missipy.test.payload.v1",
+            producer="component:a",
+            zone="workers",
+            created_at="2026-12-01T12:00:00Z",
+        ),
+        MemfdDataBlock.create(
+            b"second cancellation payload",
+            handle_id="block:eventbus-cancel-2",
+            content_schema="missipy.test.payload.v1",
+            producer="component:a",
+            zone="workers",
+            created_at="2026-12-01T12:00:00Z",
+        ),
+    )
+    event = Event(
+        EventType.CELL_MESSAGE,
+        source="component:a",
+        dest="component:b",
+        payload={"kind": "cancel-cleanup"},
+        data_handles=tuple(block.handle for block in producers),
+    )
+    original_duplicate = MemfdDataBlock.duplicate
+    original_close = MemfdDataBlock.close
+    duplicates: list[MemfdDataBlock] = []
+    close_attempts: list[MemfdDataBlock] = []
+
+    def duplicate(block: MemfdDataBlock) -> MemfdDataBlock:
+        received = original_duplicate(block)
+        duplicates.append(received)
+        return received
+
+    def close(block: MemfdDataBlock) -> None:
+        close_attempts.append(block)
+        if block is duplicates[0]:
+            raise MemfdDataBlockError("injected cancellation close failure")
+        original_close(block)
+
+    monkeypatch.setattr(MemfdDataBlock, "duplicate", duplicate)
+    try:
+        await bus.publish(event, data_blocks=producers)
+        monkeypatch.setattr(MemfdDataBlock, "close", close)
+
+        with pytest.raises(ExceptionGroup, match="pending EventBus memfd"):
+            bus.cancel_data_delivery(event, consumer_id="component:b")
+
+        assert close_attempts == duplicates
+        assert event.id in bus._memfd_deliveries
+        assert bus._memfd_deliveries[event.id]["component:b"] == tuple(duplicates)
+        assert duplicates[0].fd >= 0
+        with pytest.raises(MemfdDataBlockError, match="closed"):
+            _ = duplicates[1].fd
+
+        monkeypatch.setattr(MemfdDataBlock, "close", original_close)
+        bus.cancel_data_delivery(event, consumer_id="component:b")
+        assert event.id not in bus._memfd_deliveries
+        with pytest.raises(MemfdDataBlockError, match="closed"):
+            _ = duplicates[0].fd
+        assert producers[0].read_bytes() == b"first cancellation payload"
+        assert producers[1].read_bytes() == b"second cancellation payload"
+    finally:
+        monkeypatch.setattr(MemfdDataBlock, "close", original_close)
+        bus.close()
+        for block in duplicates:
+            original_close(block)
+        for block in producers:
+            original_close(block)
