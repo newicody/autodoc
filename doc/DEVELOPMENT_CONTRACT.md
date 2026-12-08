@@ -7472,7 +7472,7 @@ de télémétrie qui ne le fournissent pas.
   du bloc d'imports matériel.
 
 **Traitement des diagnostics Ruff :** imports remis en ordre, imports du
-contrat matériel formatés, monkeypatch remplacé par `dict`. Les trois
+contrat matériel formatés, monkeypatch remplacé par `dict`. Les quatre
 captures de `Exception` sont intentionnelles : elles isolent les erreurs
 d'observation afin qu'elles ne bloquent ni l'ordonnancement, ni l'arrêt des
 autres producteurs, ni les cycles de publication suivants. Des exemptions
