@@ -6981,6 +6981,9 @@ Commits :
 - `8ec5afcebf39ca84a9ab2c746abf4012fb60e7ec` — sink des notices Scheduler ;
 - `761d83b6ffa7fc8007b8d78ff69484638643fed7` — publication E5 ;
 - `6c35e8f780f8bb278794980f0956536d07593fee` — annotation de la fabrique E5.
+- `eb65ebce047217d0eb0785d52d4bd541d98687eb` et
+  `98e0b6fa08d9fa22b543a6936d90ceb8863692e1` — correction et tri des blocs
+  d'import après intégration du contrat canonique.
 
 **Validation locale en attente :** exécuter les trois modules de tests
 `tests/observability/test_cell_lens_linux_runtime_observer.py`,
