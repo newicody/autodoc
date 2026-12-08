@@ -8173,4 +8173,9 @@ puis qu'un appel à `close()` retente et termine le nettoyage.
 - `ruff check src/kernel/event_bus.py tests/kernel/test_event_and_dispatcher.py` ;
 - `pyright src/kernel/event_bus.py`.
 
-**Statut :** correction publiée ; validation locale en attente.
+**Validation locale communiquée le 2026-12-08 :**
+- tests ciblés : **31 passed** ;
+- Ruff : **All checks passed** ;
+- Pyright sur `src/kernel/event_bus.py` : **0 erreur, 0 avertissement, 0 information**.
+
+**Statut :** G4.2.19 est **validé et clôturé**.
