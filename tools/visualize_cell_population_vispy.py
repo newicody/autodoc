@@ -2,14 +2,14 @@
 from __future__ import annotations
 
 import argparse
-from collections import Counter
 import hashlib
 import math
 import os
+import textwrap
+import time
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-import time
-import textwrap
 from typing import Any
 
 from context.cell_snapshot_journal_reader import (
@@ -20,16 +20,16 @@ from context.cell_transport_event import (
     CellTransportEvent,
     read_cell_transport_jsonl,
 )
+from context.github_research_love_grouped_publication_closure_0287 import (
+    GITHUB_RESEARCH_LOVE_FULL_GROUPED_HANDLER_TYPES,
+)
+from context.scheduler_owned_runtime_registry_0257 import CANONICAL_COMPONENT_SPECS
+from kernel.scheduler import SCHEDULER_RUNTIME_COMPONENT_SPECS
+from visualization.cell_lens_layout import CellCluster, cluster_cell_points, unit_hash
 from visualization.cell_lens_projection import (
     CellRenderPoint,
     latest_snapshot_by_cell,
     project_cell_snapshots,
-)
-from visualization.cell_lens_layout import CellCluster, cluster_cell_points, unit_hash
-from context.scheduler_owned_runtime_registry_0257 import CANONICAL_COMPONENT_SPECS
-from kernel.scheduler import SCHEDULER_RUNTIME_COMPONENT_SPECS
-from context.github_research_love_grouped_publication_closure_0287 import (
-    GITHUB_RESEARCH_LOVE_FULL_GROUPED_HANDLER_TYPES,
 )
 
 
