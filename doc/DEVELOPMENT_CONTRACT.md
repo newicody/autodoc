@@ -12038,3 +12038,21 @@ Cette unité C-1 est une correction locale d'une frontière de construction, pas
 `code_rule_review: pending`
 `code_rule_update_required: pending`
 `code_rule_reason: à confirmer après revue des tests de règle et des consommateurs directs de la fonction.`
+
+
+**Avancement de G4.3.3-C-1 — frontière de construction Event :**
+
+La première correction ciblée est publiée dans `src/context/specialist_capability_growth_observation_projection_0285.py`. La construction `Event(**kwargs)` via `dict[str, object]` a été remplacée par deux appels `Event` explicites avec arguments nommés : l'un conserve l'identifiant généré par `Event` lorsque `event_id` est absent ; l'autre transmet `id=event_id` après validation stricte de la valeur fournie. Aucun changement n'est apporté à `Event`, au contrat EventBus, aux métadonnées, au payload ou aux règles d'orchestration.
+
+Le test `tests/context/test_specialist_capability_growth_observation_projection_0285.py` couvre désormais aussi l'identifiant généré par défaut et le rejet d'un identifiant explicite vide, en plus du cas d'identifiant fourni déjà couvert.
+
+Commits publiés :
+- `36cbb36bffa159f2d3a485e8fe8a07e7f12ca93f` — construction `Event` explicitement typée ;
+- `51e3d2cc9f9f4120761dc40f89982dc0cdc9846a` — tests de l'identifiant par défaut et de l'identifiant vide.
+
+Revue des règles pour C-1 :
+`code_rule_review: done`
+`code_rule_update_required: false`
+`code_rule_reason: le dictionnaire hétérogène et son déballage ont été supprimés au profit d'appels constructeur explicites ; le contrat Event immuable, la validation des entrées, la génération par défaut de l'identifiant et la séparation des responsabilités sont conservés. Aucun assouplissement de type, cast, Any, protocole ou mécanisme supplémentaire n'est introduit.`
+
+Statut C-1 : correction publiée ; validation locale Ruff, pytest et Pyright requise avant clôture. La baseline de 10 diagnostics est un objectif attendu de cette unité, mais leur disparition n'est pas déclarée avant mesure Pyright réelle.
