@@ -7,9 +7,24 @@ import re
 import socket
 import time
 from collections.abc import Callable, Mapping, Sequence
+from typing import TypedDict
 
 from contracts.cell import CellState
 from contracts.event import Event, EventType
+from kernel.event_bus import EventBus
+
+
+class _ProcessRecord(TypedDict):
+    """Validated values parsed from one Linux /proc process record."""
+
+    pid: int
+    name: str
+    parent_pid: int
+    cpu_ticks: int
+    start_ticks: int
+    thread_count: int
+    rss_bytes: int | None
+    vms_bytes: int | None
 
 
 class LinuxProcessCollector:
@@ -197,7 +212,7 @@ class LinuxProcessCollector:
         self._previous = current
         return tuple(states)
 
-    async def publish_cell_states(self, event_bus: object) -> int:
+    async def publish_cell_states(self, event_bus: EventBus) -> int:
         states = self.collect()
         for state in states:
             await event_bus.publish(
@@ -210,7 +225,7 @@ class LinuxProcessCollector:
             )
         return len(states)
 
-    def _read_process(self, entry: Path) -> dict[str, int | str]:
+    def _read_process(self, entry: Path) -> _ProcessRecord:
         raw = (entry / "stat").read_text(encoding="utf-8")
         closing = raw.rfind(")")
         if closing < 0:
