@@ -7797,6 +7797,17 @@ communiqués par le mainteneur. Contrôles attendus : tests
 `src/kernel/event_bus.py` et `tests/kernel/test_event_and_dispatcher.py`,
 puis Pyright sur `src/kernel/event_bus.py`.
 
-**Statut :** correction et régression publiées ; G4.2.11 reste ouvert jusqu'à
-validation comportementale et statique locale.
+**Correction finale du test :** le commit `2807b1f2f743857aede74bd9cb1499f00fa6f3c3` retire un échappement littéral accidentel en fin de fichier, qui empêchait la collecte du test.
+
+**Validation mainteneur communiquée le 2026-12-08 après synchronisation :**
+- `tests/kernel/test_event_and_dispatcher.py` et
+  `tests/runtime/test_cell_message_memfd.py` : **25 passed** ;
+- Ruff sur `src/kernel/event_bus.py` et
+  `tests/kernel/test_event_and_dispatcher.py` : **All checks passed** ;
+- Pyright sur `src/kernel/event_bus.py` : **0 erreur, 0 avertissement,
+  0 information**.
+
+**Statut :** G4.2.11 est **validé et clôturé**. La fermeture exhaustive
+des livraisons memfd en attente à l'arrêt de l'EventBus est couverte par la
+régression et les contrôles comportementaux et statiques ciblés.
 
