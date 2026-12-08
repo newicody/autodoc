@@ -12008,3 +12008,33 @@ Complément de revalidation G4.3.3-B :
 - Assertion corrigée pour vérifier les champs effectivement présents, sans imposer de formulation non documentée.
 - Commit : 7b344cf2f201dba6a8e559a75c530974d23780de.
 - Statut : correction publiée ; validation locale finale requise avant clôture.
+
+
+### Clôture vérifiée de G4.3.3-B — 2026-12-08
+
+Le mainteneur a confirmé après récupération des corrections :
+- Ruff sur le module, le test runtime et le test de règle : **All checks passed** ;
+- tests runtime et règles ciblés : **11 passed en 0,13 s** ;
+- Pyright sur le module et le test runtime : **0 erreur, 0 avertissement, 0 information**.
+
+G4.3.3-B est clôturé. La projection `to_mapping()` est désormais décrite par les `TypedDict` dédiés, sans changement déclaré de sa forme observable. Les références documentaires obsolètes et l'assertion de règle non alignée sur le rapport ont été corrigées. Les résultats sont ceux fournis par le mainteneur.
+
+`code_rule_review: done`
+`code_rule_update_required: false`
+`code_rule_reason: précision d'un contrat de projection existant et réalignement des tests de règle sur les documents présents ; aucune nouvelle règle de programmation requise.`
+
+### G4.3.3-C — première frontière de production à traiter
+
+La baseline `autodoc-pyright-diagnostics.json` reste la référence de départ (Pyright 1.1.414, 1 432 erreurs et 1 avertissement sur 1 791 fichiers). Après les lots A et B, le périmètre C doit être traité par frontières de production identifiables, sans correction mécanique de tous les `object`.
+
+Une première unité d'analyse est identifiée dans `src/context/specialist_capability_growth_observation_projection_0285.py`, fonction `build_specialist_capability_growth_observation_event()`, autour de la ligne 504. La variable `kwargs` est déclarée `dict[str, object]`, puis déballée dans `Event(**kwargs)` ; cette seule construction concentre 10 diagnostics `reportArgumentType` dans la baseline. Les champs et leurs types sont déjà connus à cet endroit : `EventType`, source/destination textuelles, projection comme payload, corrélation textuelle, métadonnées et identifiant optionnel.
+
+L'objectif de cette première unité est de restaurer le contrat exact de construction de `Event` sans élargir vers `Any`, sans cast, sans modifier `Event`, sans créer de nouvel adaptateur/protocole, et sans changer les valeurs ni les champs publiés. L'option à évaluer en premier est la construction directe avec arguments nommés, en distinguant le cas où `event_id` est absent de celui où il est fourni, afin de préserver le comportement par défaut de l'identifiant.
+
+Test runtime directement concerné identifié : `tests/context/test_specialist_capability_growth_observation_projection_0285.py`, notamment `test_event_uses_reserved_result_type_and_observability_destination` et les tests de publication via le faux EventBus. Les invariants à conserver sont le type d'événement réservé, la destination `observability`, l'identifiant fourni lorsqu'il existe, la corrélation, les métadonnées et la publication unique sur le port EventBus existant. La revue des éventuels tests de règle et des autres consommateurs reste à faire avant modification.
+
+Cette unité C-1 est une correction locale d'une frontière de construction, pas un nettoyage global du module ni une modification de la sémantique du bus. Aucun changement de code n'est déclaré avant la revue complète de ses tests et règles.
+
+`code_rule_review: pending`
+`code_rule_update_required: pending`
+`code_rule_reason: à confirmer après revue des tests de règle et des consommateurs directs de la fonction.`
