@@ -911,12 +911,14 @@ def test_memfd_context_propagates_base_exception_on_normal_cleanup_failure(
 
     monkeypatch.setattr(MemfdDataBlock, "close", abort_close)
     try:
-        with pytest.raises(
-            CleanupAbort,
-            match="normal cleanup control exception",
+        with (
+            pytest.raises(
+                CleanupAbort,
+                match="normal cleanup control exception",
+            ),
+            block,
         ):
-            with block:
-                assert block.fd == descriptor
+            assert block.fd == descriptor
 
         assert close_attempts == [descriptor]
         assert block.fd == descriptor
