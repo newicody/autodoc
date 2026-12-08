@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
+from typing import cast
 
 import pytest
 
@@ -11,6 +12,8 @@ from context.love_openvino_e5_async_query_adapter_0287 import (
     LoveOpenVinoE5AsyncQueryAdapterSettings,
     build_love_openvino_e5_async_query_embedder,
 )
+
+from inference.embedding_pipeline import OpenVINOEmbeddingPipelineResult
 
 
 @dataclass(frozen=True)
@@ -33,9 +36,10 @@ class _Pipeline:
         self.vector = vector
         self.texts: list[str] = []
 
-    async def embed_text(self, text: str) -> _Result:
+    async def embed_text(self, text: str) -> OpenVINOEmbeddingPipelineResult:
         self.texts.append(text)
-        return _Result(self.vector)
+        # The fixture exposes only the immutable result fields consumed here.
+        return cast(OpenVINOEmbeddingPipelineResult, _Result(self.vector))
 
 
 def _settings() -> LoveOpenVinoE5AsyncQueryAdapterSettings:
