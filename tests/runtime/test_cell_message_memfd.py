@@ -202,8 +202,9 @@ def test_cell_message_consumer_rollback_preserves_primary_error_and_closes_all(
         assert raised.value is primary_error
         assert close_attempts == duplicates
         assert len(duplicates) == 2
-        assert duplicates[1]._fd == -1
-        assert duplicates[0]._fd >= 0
+        with pytest.raises(MemfdDataBlockError, match="closed"):
+            _ = duplicates[1].fd
+        assert duplicates[0].fd >= 0
         assert any(
             "rollback close failure" in note
             for note in getattr(primary_error, "__notes__", [])
