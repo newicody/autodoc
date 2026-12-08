@@ -11781,8 +11781,27 @@ dataclasses gelées et leurs validations restent inchangées ; les digests
 reçoivent les mêmes valeurs et dans le même ordre logique ; aucune suppression
 de diagnostic ni conversion artificielle n'est introduite.
 
-**Validation locale en attente du mainteneur.** Les tests de contrat déjà
-présents et directement concernés sont :
+**Validation locale reçue le 2026-12-08 — première passe G4.3.3-A :**
+
+- pytest ciblés : **26 passed en 0,12 s** ;
+- Pyright ciblé sur les trois modules : **0 erreur, 0 avertissement,
+  0 information** ;
+- Ruff : six remarques non bloquantes, limitées au tri des imports, à un
+  encodage UTF-8 redondant, à l'alias UTC et à une suggestion de simplification
+  de parsing signalée comme risquée.
+
+Les corrections Ruff sûres ont été appliquées : tri des trois blocs
+d'importation, retrait de l'argument UTF-8 redondant à `encode()` et usage de
+`datetime.UTC` pour la comparaison de fuseau. La conversion
+`value[:-1] + "+00:00"` utilisée avant `datetime.fromisoformat()` est
+conservée : la suggestion Ruff correspondante était explicitement signalée
+comme risquée et n'a pas été appliquée sans preuve d'équivalence.
+
+**Validation Ruff finale en attente.** Les tests et Pyright sont déjà verts ;
+il reste à relancer Ruff sur les trois modules après ces corrections de style,
+puis à confirmer que G4.3.3-A peut être clôturée.
+
+Les tests de contrat déjà présents et directement concernés sont :
 
 - `tests/kernel/test_scheduler_task_graph_0287_r16_r29.py`
 - `tests/kernel/test_scheduler_task_model_0287_r16_r28.py`
