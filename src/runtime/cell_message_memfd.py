@@ -76,22 +76,13 @@ class CellMessageMemfdConsumer:
             for handle in expected:
                 duplicated.append(supplied_by_id[handle.handle_id].duplicate())
         except Exception as primary_error:
-            failed_cleanup: list[MemfdDataBlock] = []
             for block in duplicated:
                 try:
                     block.close()
                 except Exception as cleanup_error:  # noqa: BLE001 - rollback must continue after any close failure
-                    failed_cleanup.append(block)
                     primary_error.add_note(
                         f"memfd rollback cleanup also failed: {cleanup_error!r}"
                     )
-            if failed_cleanup:
-                # No consumer instance is returned on acquisition failure.
-                # Attach ownership to the primary exception so its caller can
-                # retry closing these descriptors without a global registry.
-                primary_error.__dict__["_missipy_pending_memfd_blocks"] = tuple(
-                    failed_cleanup
-                )
             raise
 
         return cls(
@@ -121,17 +112,16 @@ class CellMessageMemfdConsumer:
         if self._closed:
             return
         errors: list[Exception] = []
-        failed_blocks: list[MemfdDataBlock] = []
         for block in self._blocks:
             try:
                 block.close()
-            except Exception as exc:  # noqa: BLE001 - retain failed descriptors for retry
+            except Exception as exc:  # noqa: BLE001 - continue releasing every owned reference
                 errors.append(exc)
-                failed_blocks.append(block)
+        # MemfdDataBlock relinquishes its descriptor number before close(2).
+        # A reported error cannot make that number safe to retain or retry.
+        self._blocks = ()
+        self._closed = True
         if errors:
-            # Successful closes are no longer owned; only failed descriptors
-            # remain available for a subsequent close() attempt.
-            self._blocks = tuple(failed_blocks)
             cleanup_errors = ExceptionGroup(
                 "received memfd descriptor cleanup failures",
                 errors,
@@ -139,8 +129,6 @@ class CellMessageMemfdConsumer:
             raise CellMessageMemfdConsumerError(
                 f"could not close every received memfd descriptor ({len(errors)} failure(s))"
             ) from cleanup_errors
-        self._blocks = ()
-        self._closed = True
 
     def __enter__(self) -> Self:
         if self._closed:
