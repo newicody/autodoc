@@ -11790,9 +11790,10 @@ de diagnostic ni conversion artificielle n'est introduite.
   encodage UTF-8 redondant, à l'alias UTC et à une suggestion de simplification
   de parsing signalée comme risquée.
 
-Les corrections Ruff sûres ont été appliquées : tri des trois blocs
-d'importation, retrait de l'argument UTF-8 redondant à `encode()` et usage de
-`datetime.UTC` pour la comparaison de fuseau. La conversion
+Les corrections Ruff sûres tentées ont été appliquées : retrait de l'argument
+UTF-8 redondant à `encode()`, usage de `datetime.UTC` pour la comparaison de
+fuseau et suppression de l'import `timezone` devenu inutilisé. Le tri des
+imports reste à ajuster : Ruff signale encore les blocs de trois modules. La conversion
 `value[:-1] + "+00:00"` utilisée avant `datetime.fromisoformat()` est
 conservée : la suggestion Ruff correspondante était explicitement signalée
 comme risquée et n'a pas été appliquée sans preuve d'équivalence.
