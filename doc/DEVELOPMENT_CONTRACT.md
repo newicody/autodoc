@@ -9694,3 +9694,30 @@ La validation confirme que l'échec du rollback conserve l'exception de
 duplication initiale tout en exposant une reprise explicite de la référence
 logique. La reprise libère la référence sans réessayer la fermeture des
 descripteurs partiels. **G4.2.61 est validée et clôturée.**
+
+
+### G4.2.62 — Préservation de l'exception du corps face à une interruption de nettoyage
+
+Le gestionnaire de contexte de `RouteGenerationMemfdConsumer` doit préserver
+l'exception déjà levée dans le corps, même si le nettoyage déclenche une
+sous-classe de `BaseException` qui n'est pas une simple `Exception`
+(par exemple `KeyboardInterrupt`). Dans ce cas, l'interruption de nettoyage
+est ajoutée comme note à l'exception primaire. En l'absence d'exception dans
+le corps, le nettoyage doit continuer à propager normalement son interruption.
+
+Le test injecte une interruption pendant la libération logique déclenchée par
+`__exit__`, vérifie que l'exception du corps reste celle propagée, que la
+note décrit l'interruption et que la référence logique reste récupérable.
+Après restauration de la libération, il vérifie que `close()` termine cette
+libération sans réouvrir ni refermer les descripteurs.
+
+**Fichiers concernés :**
+- src/runtime/route_generation_memfd.py ;
+- tests/runtime/test_route_generation_memfd.py.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_route_generation_memfd.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+**Statut :** G4.2.62 est implémentée et reste ouverte jusqu'à validation locale.
