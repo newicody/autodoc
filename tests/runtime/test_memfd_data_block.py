@@ -1044,7 +1044,7 @@ def test_memfd_context_preserves_body_error_when_os_close_raises_base_exception(
         )
         assert block.fd == descriptor
         assert os.fstat(descriptor).st_size == block.handle.size_bytes
-        assert block.read_bytes() == b"shared document block\x00with binary content"
+        assert block.read_bytes() == b"shared document block\\x00with binary content"
 
         monkeypatch.setattr(os, "close", original_close)
         block.close()
