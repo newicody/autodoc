@@ -300,6 +300,79 @@ def test_memfd_duplicate_wraps_descriptor_duplication_failure(
     finally:
         producer.close()
 
+
+
+def test_memfd_from_fd_closes_duplicate_if_wrapper_construction_fails(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    producer = _block()
+    original_init = MemfdDataBlock.__init__
+    original_dup = os.dup
+    duplicated_fds: list[int] = []
+
+    def record_dup(fd: int) -> int:
+        duplicate_fd = original_dup(fd)
+        duplicated_fds.append(duplicate_fd)
+        return duplicate_fd
+
+    def fail_init(
+        candidate: MemfdDataBlock,
+        fd: int,
+        handle: DataHandle,
+    ) -> None:
+        raise RuntimeError("injected wrapper construction failure")
+
+    monkeypatch.setattr(os, "dup", record_dup)
+    monkeypatch.setattr(MemfdDataBlock, "__init__", fail_init)
+    try:
+        with pytest.raises(
+            RuntimeError,
+            match="wrapper construction failure",
+        ):
+            MemfdDataBlock.from_fd(producer.fd, producer.handle)
+
+        assert len(duplicated_fds) == 1
+        with pytest.raises(OSError):
+            os.fstat(duplicated_fds[0])
+        assert producer.read_bytes() == b"shared document block\\x00with binary content"
+    finally:
+        monkeypatch.setattr(MemfdDataBlock, "__init__", original_init)
+        producer.close()
+
+
+def test_memfd_from_fd_failed_wrapper_construction_keeps_transferred_fd(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    producer = _block()
+    original_fd = producer.fd
+    original_init = MemfdDataBlock.__init__
+
+    def fail_init(
+        candidate: MemfdDataBlock,
+        fd: int,
+        handle: DataHandle,
+    ) -> None:
+        raise RuntimeError("injected wrapper construction failure")
+
+    monkeypatch.setattr(MemfdDataBlock, "__init__", fail_init)
+    try:
+        with pytest.raises(
+            RuntimeError,
+            match="wrapper construction failure",
+        ):
+            MemfdDataBlock.from_fd(
+                original_fd,
+                producer.handle,
+                take_ownership=True,
+            )
+
+        assert producer.fd == original_fd
+        assert os.fstat(original_fd).st_size == producer.handle.size_bytes
+        assert producer.read_bytes() == b"shared document block\\x00with binary content"
+    finally:
+        monkeypatch.setattr(MemfdDataBlock, "__init__", original_init)
+        producer.close()
+
 def test_memfd_from_fd_without_ownership_duplicates_descriptor() -> None:
     producer = _block()
     attached = MemfdDataBlock.from_fd(producer.fd, producer.handle)
