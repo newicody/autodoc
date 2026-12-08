@@ -9498,3 +9498,22 @@ la poursuite du nettoyage, et la préservation des erreurs primaires.
 - pyright src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
 
 **Statut :** G4.2.58 reste ouvert jusqu'à réception des résultats de validation locale.
+
+
+**Retour de validation locale du 2026-12-08 :**
+- pytest ciblés : **72 passed, 1 failed** ;
+- l'échec restant porte uniquement sur l'intitulé de la note attachée au
+  `TimeoutError` : le nettoyage était bien exécuté, les descripteurs étaient
+  fermés et la livraison supprimée, mais le libellé ne satisfaisait pas
+  l'assertion du test ;
+- Ruff : **All checks passed** ;
+- Pyright sur les trois modules : **0 erreur, 0 avertissement, 0 information**.
+
+Le libellé des notes de nettoyage des requêtes a été harmonisé pour
+identifier explicitement une « request cleanup failure » en cas de timeout
+ou d'annulation. Aucun changement de comportement de fermeture ou de
+propagation du timeout n'est introduit. Correction publiée dans
+`97dce1a8`.
+
+**Statut :** G4.2.57 et G4.2.58 restent ouverts jusqu'à validation intégrée
+après cette correction.
