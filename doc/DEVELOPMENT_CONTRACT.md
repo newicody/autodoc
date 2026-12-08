@@ -12342,3 +12342,12 @@ from typing import Any
 
 Commit : `2aabb1daa089766d2d9e9228f3c740ae10be5292`.
 La clôture C-2 reste conditionnée au nouveau contrôle Ruff local.
+
+
+Troisième retour Ruff C-2 : `ruff check --diff` a établi que le problème
+n'était plus l'ordre des imports, mais une ligne vide excédentaire entre le
+bloc d'import et `_FRAME_SCHEMA`. La correction supprime uniquement cette
+ligne ; le bloc d'import lui-même est conservé tel que Ruff le demande.
+
+Commit : `6aa68cb78a132a8b9d7f62cf62b7e42308faaa3a`.
+La clôture C-2 attend le contrôle Ruff final sur la révision mise à jour.
