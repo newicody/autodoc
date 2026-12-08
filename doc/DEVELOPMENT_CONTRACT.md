@@ -9759,3 +9759,60 @@ l'état fermé du descripteur, puis la reprise effective de la référence.
 - pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
 
 **Statut :** G4.2.63 est implémentée et reste ouverte jusqu'à validation locale.
+
+
+**Validation locale reçue le 2026-12-08 — G4.2.63 :**
+- pytest ciblés : **83 passed** ;
+- Ruff : **All checks passed** ;
+- Pyright sur les quatre modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+La validation confirme que les interruptions de fermeture partielle et de
+libération logique n'interrompent pas le rollback et ne masquent pas l'erreur
+de duplication initiale. La référence logique reste récupérable et peut être
+libérée explicitement. **G4.2.63 est validée et clôturée.**
+
+
+### G4.2.64 — Continuité du nettoyage face aux interruptions de fermeture dans close()
+
+La méthode `RouteGenerationMemfdConsumer.close()` doit être examinée pour
+les interruptions qui ne dérivent pas de `Exception`. Le chemin actuel
+agrège les erreurs ordinaires de fermeture des blocs, puis tente la
+libération logique de génération ; une interruption de type
+`KeyboardInterrupt` ou `SystemExit` pendant la fermeture d'un bloc peut
+toutefois interrompre la boucle avant les autres descripteurs et empêcher
+la libération logique.
+
+La tranche doit établir un contrat cohérent avec G4.2.62 et G4.2.63 :
+- chaque descripteur détenu est retiré de l'état du consommateur avant le
+  nettoyage et fait l'objet d'une seule tentative de fermeture ;
+- toute erreur de fermeture, y compris une sous-classe de `BaseException`,
+  est mémorisée sans interrompre la fermeture des autres blocs ;
+- la libération logique de génération est tentée après la boucle, même si
+  une fermeture a été interrompue ;
+- si la libération logique échoue, elle reste retentable et les erreurs
+  de fermeture sont attachées comme notes à l'erreur de libération ;
+- si la libération logique réussit mais qu'une fermeture a échoué, le
+  consommateur est marqué libéré et l'erreur de fermeture est ensuite
+  signalée sans conserver ni retenter les descripteurs ;
+- le type d'agrégat doit préserver la nature des exceptions collectées
+  (`ExceptionGroup` pour les seules `Exception`, `BaseExceptionGroup`
+  si des interruptions non-`Exception` sont présentes), sans envelopper
+  ou perdre l'exception primaire d'une libération échouée.
+
+Les tests doivent injecter une interruption pendant la fermeture d'un
+premier bloc, vérifier que les suivants sont tout de même fermés et que la
+libération logique est tentée, puis couvrir séparément l'échec de cette
+libération et sa reprise. Ils doivent aussi confirmer qu'aucun descripteur
+n'est retenté après une première tentative.
+
+**Fichiers concernés :**
+- `src/runtime/route_generation_memfd.py` ;
+- `tests/runtime/test_route_generation_memfd.py`.
+
+**Validation locale attendue :**
+- `python -m pytest -q tests/runtime/test_route_generation_memfd.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py` ;
+- `ruff check src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py` ;
+- `pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py`.
+
+**Statut :** G4.2.64 est la prochaine tranche ; aucune implémentation ne
+doit être considérée comme validée avant retour des contrôles locaux.
