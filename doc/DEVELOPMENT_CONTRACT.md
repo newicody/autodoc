@@ -4972,3 +4972,28 @@ Le relevé initial contient **6 SIM115**, **11 PLW1510** et **72 UP022**. La cor
 - Aucune source ni aucun test n'a été modifié. La validation locale Ruff et les tests restent à exécuter par le mainteneur sur son checkout.
 
 **Suite :** poursuivre les familles de ressources/processus restantes et les diagnostics Pyright ; puis couvrir les structures Python transversales (yield/générateurs, exceptions, annulation, hooks, propriétés/descripteurs, typage, durée de vie et fermeture) avant d'ordonner les corrections.
+
+
+### G2 — EXE001 / EXE002 : cohérence shebang et modes Git
+
+Le relevé Ruff initial compte **122 EXE001** et **1 EXE002**. La correspondance des chemins a été vérifiée sur HEAD `9326c0fafbf6e083dfb9d5f708108889f9a77c6e` ; les 122 chemins EXE001 existent encore dans l'arbre Git courant.
+
+**EXE001 — 122 scripts avec shebang, sans bit exécutable**
+- Les 122 fichiers sont tous sous `tools/` et leur mode Git actuel est `100644` (aucun n'est suivi en `100755`). Le contrôle de l'arbre Git a porté sur les 122 chemins exacts du relevé.
+- Ils portent un shebang Python et correspondent à des scripts CLI/outillage, mais cela ne suffit pas à prouver que chaque script est destiné à être invoqué directement par le shell. La convention d'appel doit être vérifiée pour chaque groupe : `python tools/script.py` est une invocation valide même si le fichier n'a pas le bit exécutable.
+- Exemple de frontière de production vérifiée : `contrib/openrc/init.d/autodoc` lance `tools/run_autonomous_scheduler_openrc_0289.py` en passant le chemin du script après `--` à l'interpréteur `${AUTODOC_PYTHON}` via `start-stop-daemon --exec`. Ce chemin ne dépend donc pas du bit exécutable du script Python.
+- La documentation stable nomme certains outils sans établir systématiquement une convention d'appel directe (`./tools/...`) ou via l'interpréteur. Le contrat historique `code_rule.md` impose une CLI fine et typée, mais ne fixe pas de politique de permissions Unix pour les scripts.
+- **Classement : incohérence Ruff confirmée, défaut d'exécution non démontré.** Aucun chmod global n'est justifié à ce stade. Il faut d'abord identifier les scripts qui sont des points d'entrée opérateur/documentés ou appelés directement depuis un shell, puis décider pour les autres si le shebang doit être conservé ou supprimé. La règle de dépôt devra être explicite et uniforme.
+
+**EXE002 — un fichier exécutable sans shebang**
+- `tools/github_projectv2_repository_owner_adapter_0287.py` est suivi en mode Git `100755`, mais son contenu est un module d'adaptation importé : il déclare `RepositoryOwnerGitHubCliFinalDeliverablePublicationAdapter` et `normalize_repository_owner_payload`, ne contient ni shebang ni bloc `if __name__ == "__main__"`.
+- Aucun usage comme commande autonome n'est documenté ou démontré ; son rôle visible est celui d'un module Python importable.
+- **Classement : incohérence de mode très probablement réelle.** Correction candidate : ramener le mode Git à `100644`, après vérification des éventuels usages directs hors dépôt. Il ne faut pas ajouter un shebang artificiel à un module qui n'est pas une CLI.
+
+**Décision**
+- EXE001 : conserver comme dette de cohérence de packaging à classifier par convention d'appel ; ne pas transformer automatiquement les 122 modes.
+- EXE002 : candidat clair à la suppression du bit exécutable ; pas de modification pendant la phase de classification.
+- Le décompte d'outils `100755` existants ne doit pas servir de règle implicite : il faut documenter quels scripts sont des points d'entrée directs et lesquels sont invoqués par Python.
+- Aucun code, mode de fichier ou test n'a été modifié.
+
+**Suite :** poursuivre l'inventaire des règles Ruff à risque de comportement (notamment B009, UP035/UP037, F401/F841, subprocess et exceptions résiduelles), puis compléter l'audit Pyright et la matrice des constructions Python. Les diagnostics ne seront corrigés qu'après classement et vérification des contrats/tests.
