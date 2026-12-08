@@ -7264,3 +7264,95 @@ par Ruff, Pyright ou pytest.
 
 **Statut G4.2.6 :** ouvert — synchronisation confirmée ; validation locale post-pull en attente ; raccordement éventuel au cycle de vie du Scheduler non conclu tant que son contrat existant n'a pas été vérifié.
 
+
+
+## 2026-12-08 — Exigence d'extensibilité des producteurs de résultats
+
+### Objectif fonctionnel à intégrer au plan de reprise
+
+Tout élément applicatif capable de produire un résultat exploitable par un
+laboratoire doit pouvoir être déclaré, initialisé et étendu selon un mécanisme
+commun de génération de producteurs. Le périmètre comprend notamment :
+
+- les graphes et visualisations ;
+- les différents types de réponses et sorties structurées ;
+- les modèles et scènes 3D ;
+- les autres objets, représentations ou résultats fournis par les applications
+  et consommables par les laboratoires.
+
+L'objectif est qu'un nouveau moyen de production puisse être ajouté avec un
+coût local et prévisible, sans modifier en cascade le cœur de MissiPy ni les
+laboratoires consommateurs.
+
+### Orientation technique demandée
+
+L'orientation à étudier est un générateur d'objets/producteurs qui :
+
+- s'appuie sur les métaclasses pour déclarer, caractériser ou initialiser les
+  familles de producteurs lorsque cela apporte une valeur réelle ;
+- expose les producteurs construits ou disponibles par une interface
+  itérative, notamment au moyen de `yield`, afin de permettre leur découverte
+  et leur consommation progressive ;
+- repose sur des contrats typés communs décrivant les capacités, les entrées,
+  les résultats, les dépendances et le cycle de vie des producteurs ;
+- permet aux laboratoires de consommer les résultats sans dépendre des détails
+  d'implémentation de l'application productrice ;
+- soumet les classes, extensions et nouveaux producteurs aux Code Rules,
+  contrôles statiques, tests de contrats et validations du
+  `DEVELOPMENT_CONTRACT`.
+
+### Garde-fous architecturaux
+
+Cette exigence fixe le résultat attendu, pas encore le choix définitif de
+l'implémentation. La conception devra comparer métaclasses, fabriques,
+générateurs Python et mécanismes de découverte déjà présents dans le dépôt.
+Les métaclasses ne seront pas imposées à toutes les classes si une solution
+plus simple respecte les mêmes contrats.
+
+Le mécanisme ne doit pas devenir un second Scheduler, un registre parallèle
+ou un nouveau bus. Le Scheduler conserve l'autorité d'orchestration et de
+cycle de vie qui lui appartient ; EventBus reste le transport canonique
+lorsqu'une communication cellulaire est nécessaire. La découverte et la
+construction des producteurs ne doivent pas déclencher implicitement des
+travaux coûteux ou des effets de bord non maîtrisés.
+
+Les Code Rules sont appliquées au développement et à la validation des
+producteurs. Elles ne doivent pas être confondues avec une exécution dynamique
+de l'ensemble des contrôles de développement dans le runtime de production.
+
+### Critères d'acceptation à inscrire dans le plan
+
+1. Un producteur de chaque famille représentative (graphe, réponse, modèle 3D)
+   peut être déclaré et exposé par le mécanisme commun.
+2. Un laboratoire peut découvrir et consommer ces producteurs via les contrats
+   communs, sans importer leurs implémentations concrètes.
+3. L'ajout d'un producteur ne nécessite pas de modification du cœur ni des
+   consommateurs existants, hors évolution explicite d'un contrat partagé.
+4. Les types, erreurs, dépendances, capacités et cycles de vie sont explicites
+   et vérifiés.
+5. Les tests démontrent l'itération `yield`, la découverte, l'initialisation,
+   l'isolation des extensions défaillantes et la compatibilité des producteurs.
+6. Ruff, Pyright, les tests de règles et les tests comportementaux couvrent
+   les nouvelles classes et leur intégration.
+7. Le mécanisme est validé de bout en bout avec au moins une extension ajoutée
+   sans modification du noyau ni du laboratoire consommateur.
+
+**Position dans le plan :** cette exigence est ajoutée au périmètre de
+consolidation des Code Rules et de préparation de la reprise du développement.
+Après la clôture ordonnée de G, elle devient un chantier architectural dédié
+à traiter avant ou au début de la reprise des fonctionnalités qui produisent
+des résultats pour les laboratoires.
+
+**Statut :** exigence fonctionnelle acceptée par le mainteneur ; conception
+technique et audit des mécanismes existants à réaliser. Aucun code de plugin
+ou de métaclasse n'est déclaré implémenté à ce stade.
+
+**Revue Code Rules :**
+- `code_rule_review` : principes de typage explicite, contrats, composition,
+  responsabilités uniques, absence d'abstraction parallèle, tests et
+  validation progressive.
+- `code_rule_update_required` : non à ce stade ; l'exigence applique et
+  précise les principes existants.
+- `code_rule_reason` : le besoin porte sur l'extensibilité des producteurs ;
+  les règles existantes suffisent à cadrer l'étude. Le choix métaclasse /
+  fabrique / générateur sera arbitré après examen du code réel.
