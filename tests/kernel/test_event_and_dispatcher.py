@@ -691,7 +691,7 @@ async def test_event_bus_memfd_rollback_preserves_primary_error_and_closes_all(
                 _ = block.fd
         assert duplicates[2].fd >= 0
         assert bus._memfd_deliveries[event.id] == {
-            "component:b": (duplicates[2],)
+            "component:c": (duplicates[2],)
         }
 
         monkeypatch.setattr(MemfdDataBlock, "close", original_close)
