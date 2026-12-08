@@ -5056,3 +5056,36 @@ Le relevé Ruff transmis compte **266 diagnostics UP035** répartis sur 266 fich
 - Les 339 diagnostics sont classés au niveau de la règle et des motifs. La correspondance ligne par ligne reste limitée par l'absence de SHA dans le rapport.
 - Aucun code source ni test n'a été modifié ; aucune correction automatique n'a été appliquée.
 
+### G2 — F401 / F841 : imports inutilisés et variables locales non utilisées
+
+Le rapport Ruff compte **95 diagnostics F401** (56 dans `src/`, 27 dans `tests/`, 12 dans `tools/`) et **14 diagnostics F841** (3 dans `src/`, 3 dans `tests/`, 8 dans `tools/visualize_cell_population_vispy.py`). Les chemins et motifs ont été comparés à la branche actuelle ; le rapport n'indique toujours pas le SHA du checkout d'origine. Aucun code ni test n'a été modifié.
+
+**F401 — imports déclarés mais non référencés**
+
+- La majorité des occurrences portent sur des imports standards ou de typage (`json`, `math`, `Path`, `Any`, `Mapping`, `Sequence`, `field`, etc.) qui ne sont pas utilisés dans le module. **Classement : imports morts probables**, à retirer après vérification de chaque fichier et de l'éventuel usage indirect par convention.
+- Quelques imports de symboles métier apparaissent dans des modules de façade ou de frontière, notamment `RouteProxyPlan`, `RouteGenerationTable`, `ControlProxyPumpResult` et des types de bail. Ils peuvent être des réexports historiques implicites même si le module ne les référence pas dans son corps. **Classement : ambiguïté d'API publique** ; rechercher les imports consommateurs et, si le réexport est intentionnel, le déclarer explicitement dans `__all__` plutôt que compter sur un import inutilisé.
+- Des imports de symboles métier dans des tests sont également signalés. Sans assertion ou référence, ils ne prouvent pas à eux seuls un test d'importabilité ; ils sont probablement résiduels. Si l'objectif est de vérifier l'API d'un symbole, le test doit l'exprimer par une assertion explicite.
+- Les imports destinés uniquement à produire un effet de bord doivent être rares et documentés. Aucun effet de bord nécessaire n'a été établi pour les occurrences examinées.
+- **Décision :** nettoyage ciblé probable, mais ne pas appliquer `--fix` en bloc avant d'avoir distingué imports morts et réexports contractuels.
+
+**F841 — variables assignées mais jamais lues**
+
+- `src/context/github_project_v2_en_cours_dispatch_0275_r8.py` : `changed` calcule un mapping ensuite ignoré ; la lecture est répétée dans le test de type et dans l'affectation de `changed_items`. **Classement : calcul redondant**, candidat à suppression ou à réutilisation explicite.
+- `src/context/love_manual_runtime_readiness_0287.py` : `sparse_config` est préparé dans les branches dense/sparse, mais seul le statut de présence sparse est ensuite utilisé. **Classement : variable morte probable** ; vérifier séparément que le contrat de readiness n'est pas censé valider d'autres propriétés de la configuration sparse avant de supprimer l'affectation.
+- `src/context/vector_indexing_job_plan.py` : `route_prefix` est construit mais les références de route sont construites séparément à partir de `route_seed`. **Classement : variable morte**, sans effet apparent sur le plan produit.
+- `tools/visualize_cell_population_vispy.py` : huit affectations non lues concernent `selected_key`, deux tableaux `working_positions`, les bornes `panel_right/panel_bottom`, `marker_positions/marker_colors` et une variable `points` dans le traitement de sélection. Les géométries visibles sont construites séparément à partir des objets points. **Classement : reliquats de calcul/variables morts probables** ; la suppression doit être accompagnée d'une vérification visuelle de Cell Lens, en particulier des anneaux d'activité, du rendu des marqueurs et du hit-testing.
+- Trois occurrences concernent les tests :
+  - `first` reçoit le résultat du premier append dans le test de contrôle optimiste, sans assertion sur ce résultat ;
+  - `changelog` lit le changelog dans un test de livrables sans vérifier son contenu ;
+  - `plan` construit un plan de recall dans un test qui valide ensuite le résultat de recall, sans assertion sur le plan.
+  **Classement : lacunes possibles dans les assertions**, pas seulement variables à supprimer. Vérifier si ces appels ont une valeur de couverture propre ; sinon retirer l'affectation et l'appel devenu inutile.
+- **Décision :** les F841 de production sont des candidats de nettoyage, avec réserve fonctionnelle sur la validation sparse et Cell Lens. Les trois F841 de tests doivent être arbitrés comme assertions manquantes ou préparation inutile avant correction.
+
+**Priorité**
+1. Examiner les réexports F401 des façades et fixer explicitement l'API publique.
+2. Corriger les F841 des tests en ajoutant les assertions manquantes lorsque le contrat le justifie.
+3. Nettoyer les imports morts et calculs morts de production, puis vérifier les tests ciblés et le rendu Cell Lens.
+4. Ne pas utiliser d'autofix global : l'intention d'un import ou d'un calcul ne se déduit pas uniquement de son absence de lecture locale.
+
+Aucune correction source ou test n'a été effectuée pendant cette classification.
+
