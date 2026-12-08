@@ -764,9 +764,16 @@ async def test_event_bus_close_attempts_every_pending_memfd_descriptor(
             with pytest.raises(MemfdDataBlockError, match="closed"):
                 _ = block.fd
         assert duplicates[1].fd >= 0
-        # The pending ownership table is cleared even when one close fails.
+        # Successful closes are removed; the failed descriptor remains owned.
+        assert event.id in bus._memfd_deliveries
+        assert bus._memfd_deliveries[event.id]["component:b"] == (duplicates[1],)
+
+        monkeypatch.setattr(MemfdDataBlock, "close", original_close)
         bus.close()
         assert close_attempts == duplicates
+        with pytest.raises(MemfdDataBlockError, match="closed"):
+            _ = duplicates[1].fd
+        assert bus._memfd_deliveries == {}
     finally:
         for block in duplicates:
             original_close(block)
