@@ -4632,3 +4632,42 @@ Concentrations du rapport : visualiseur VisPy (84 diagnostics), test de géomét
 5. Seulement après cette classification, préparer des corrections limitées et des tests de non-régression.
 
 **Limite de preuve :** la sortie transmise inclut le résumé Ruff et le rapport Pyright complet, mais pas le contenu de `/tmp/autodoc-ruff-baseline.txt`. Les occurrences Ruff ne sont donc pas encore localisées. Aucune conclusion de conformité au niveau d'un fichier ou d'une ligne ne peut être tirée de leurs seuls totaux.
+
+
+### G2 — Occurrences Ruff détaillées reçues et première vérification
+
+Le fichier de diagnostics Ruff transmis le 2026-12-08 a été lu intégralement : **2 820 occurrences**, réparties sur **1 282 fichiers**. Il apporte les chemins, lignes, codes de règle et messages qui manquaient à la classification agrégée précédente. La mention antérieure selon laquelle le rapport détaillé n'avait pas été fourni est donc dépassée ; la présente section la remplace.
+
+Répartition par périmètre :
+- `src/` : 997 diagnostics sur 370 fichiers ;
+- `tests/` : 839 diagnostics sur 690 fichiers ;
+- `tools/` : 984 diagnostics sur 222 fichiers.
+
+Les règles les plus fréquentes restent principalement mécaniques (`I001` 1 199, `RUF100` 298, `UP035` 266), mais la sortie détaillée révèle des cas concrets qui doivent être traités séparément :
+
+**Cas potentiellement fonctionnels confirmés par confrontation au code de la branche**
+- `tools/run_local_vector_indexing_live_smoke.py:493` (`F821`) : dans `main()`, la branche `--format shell` parcourt `active_plan.commands`, alors que cette fonction vient de construire la variable `plan` et ne définit pas `active_plan`. Le symbole n'est pas défini dans cette portée. Le chemin `markdown` et le chemin `execute` ne passent pas par cette expression ; le défaut concerne précisément l'affichage shell. **Non-conformité probable/erreur réelle**, à corriger avec un test ciblé après la phase de classification.
+- `tools/visualize_cell_population_vispy.py:412` (`F821`) : `_unit_hash` est appelé pour calculer l'angle et le rayon des satellites, mais aucune définition ni autre occurrence de ce nom n'existe dans le fichier examiné. Le placement des satellites liés aux processus ne peut donc pas suivre ce chemin sans erreur de nom. **Erreur réelle probable**, à confirmer par le test ciblé et l'intention géométrique avant de choisir une implémentation.
+
+Ces deux occurrences ont été confrontées aux fichiers de la branche `docs/unification-027x`, dont le HEAD est toujours `5f1f5a1c6778488a6bbfc4780939a1175a301d9d`. Cela établit que les lignes du rapport correspondent bien à l'état Git consulté pour ces deux fichiers ; cela ne prouve pas que le rapport complet a été produit sur ce même HEAD.
+
+**Familles sémantiques localisées**
+- `BLE001` : 99 occurrences, dont 78 dans `src/`, 21 dans `tools/`, aucune dans `tests/`. Examiner chaque frontière de résilience, en particulier les chemins Scheduler, EventBus, échanges GitHub et Cell Lens ; ne pas remplacer aveuglément `Exception` par une classe arbitraire.
+- `S110` : 13 occurrences, toutes dans `src/` ou `tools/` (12 dans `src/`, 1 dans `tools/`). Chaque bloc silencieux doit être qualifié : nettoyage best-effort, détection d'état facultative, ou erreur opérationnelle masquée.
+- `RUF009` : 13 occurrences dans les valeurs par défaut de dataclasses. Vérifier si les objets de politique sont immuables et partagés intentionnellement ; si leur construction doit être propre à chaque instance, le défaut doit être remplacé par une fabrique.
+- `B008` : 2 occurrences dans une signature de test ; vérifier si les objets construits comme valeurs par défaut sont mutables/partagés et si cela fausse l'isolation du test.
+- `RUF012` : 1 attribut de classe mutable dans un test de règle ; vérifier le partage inter-instances.
+- `PLW1510` : 11 appels à `subprocess.run` sans argument `check` explicite. Le résultat peut être contrôlé manuellement via `returncode` ; décider à partir du code appelant, sans ajouter `check=True` si le flux gère volontairement plusieurs échecs.
+- `SIM115` : 6 ouvertures de fichiers ; vérifier fermeture et durée de vie dans les chemins d'erreur.
+- `F821` : 2 occurrences, toutes deux décrites ci-dessus.
+- `F841` (14) et `RUF059` (7) : variables inutilisées ou dépaquetages partiellement inutilisés. Dans le visualiseur, certaines variables peuvent signaler une géométrie calculée mais non raccordée ; elles ne sont donc pas à supprimer sans examiner le chemin de rendu.
+- `EXE001` (122) et `EXE002` (1) : incohérences shebang/droits. Le classement dépend de la manière prévue d'invoquer chaque outil (appel direct ou `python fichier.py`) ; aucun changement massif de permissions n'est justifié.
+
+**Décision de traitement**
+1. Les deux `F821` sont les premiers candidats à correction, avec tests reproduisant respectivement `--format shell` et le calcul des satellites de Cell Lens.
+2. Examiner ensuite les 13 `S110` et 99 `BLE001` en contexte, puis les valeurs par défaut et la gestion des ressources/sous-processus.
+3. Construire la matrice Pyright par fichier et par règle, en commençant par `src/kernel` et les contrats Scheduler/EventBus comme prévu.
+4. Reporter les lots de formatage/imports et les modernisations jusqu'à ce que les écarts sémantiques soient qualifiés.
+5. Ne modifier ni configuration ni code pendant la poursuite de la classification ; les corrections commenceront dans une tranche distincte, avec tests ciblés et non-régression.
+
+**Limite de preuve conservée :** le rapport fourni ne donne pas le HEAD local qui a servi à son exécution. Le HEAD de branche vérifié ci-dessus correspond aux deux fichiers inspectés, mais la concordance du rapport entier reste à confirmer avant d'utiliser ses numéros de ligne pour une correction globale.
