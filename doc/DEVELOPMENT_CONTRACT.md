@@ -11069,3 +11069,40 @@ l'adaptateur.
 L'adaptateur refuse un nouveau consommateur lorsque la génération est en
 drainage, avant duplication ; le producteur reste lisible et aucun lease
 n'est créé. **G4.2.88 est validée et clôturée.**
+
+### G4.2.89 — Refuser un consommateur sur une génération candidate non activée
+
+Une génération matérialisée mais pas encore activée ne doit pas accepter de
+lease consommateur. L'adaptateur memfd doit transmettre la demande au
+gestionnaire de cycle de vie, qui reste l'autorité sur l'état de génération.
+
+Le test matérialise une génération sans l'activer, puis tente d'acquérir un
+consommateur via `RouteGenerationMemfdConsumer.acquire()`. Il vérifie :
+- le rejet par `RouteGenerationLifecycleError` indiquant qu'une génération
+  active est exigée ;
+- l'absence d'appel à `MemfdDataBlock.duplicate()` ;
+- la lisibilité du producteur original ;
+- l'absence de consommateur actif dans la génération candidate.
+
+Ne modifier le runtime que si l'adaptateur contourne le contrôle du
+gestionnaire, duplique avant le refus ou laisse un lease actif. Ne pas ajouter
+de contrôle d'état parallèle dans l'adaptateur.
+
+**Fichiers concernés :**
+- `tests/runtime/test_route_generation_memfd.py` ;
+- `src/runtime/route_generation_memfd.py` ou
+  `src/runtime/route_generation_lifecycle.py` uniquement si le test révèle
+  un défaut.
+
+**Test ciblé publié — G4.2.89 :**
+- une génération candidate est matérialisée sans activation ;
+- le test exige le refus avant duplication, sans altération du producteur
+  ni apparition d'un consommateur actif.
+
+**Validation locale attendue :**
+- `python -m pytest -q tests/runtime/test_route_generation_memfd.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py` ;
+- `ruff check src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py` ;
+- `pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py`.
+
+**Statut :** test publié ; G4.2.89 reste ouverte jusqu'à validation locale.
+
