@@ -40,9 +40,10 @@ SCHEDULER_RUNTIME_COMPONENT_SPECS: tuple[tuple[str, str, str, str, str], ...] = 
 class Scheduler(SchedulerContract):
     """Interpréteur central du micro-kernel coopératif.
 
-    Le Scheduler orchestre la queue, les autorisations, le contexte et le
-    dispatch. Les états opérationnels sont produits à la demande ; aucun
-    rapport ni producteur cellulaire périodique n'est lancé au démarrage.
+    Le Scheduler orchestre la queue, les autorisations, le contexte, le
+    dispatch et le cycle de vie des producteurs cellulaires qui lui sont
+    confiés. Les producteurs restent des composants passifs hors de cette
+    autorité d'orchestration.
     """
 
     SHUTDOWN_PRIORITY = 1_000_000
@@ -68,9 +69,11 @@ class Scheduler(SchedulerContract):
             raise ValueError("cellular_interval must be positive")
         self.hardware_collector = hardware_collector
         self.cellular_interval = cellular_interval
-        self._cellular_telemetry = self.telemetry if isinstance(self.telemetry, KernelTelemetry) else None
         self.policy_engine = policy_engine or PolicyEngine()
         self.telemetry: TelemetryRecorder = telemetry if telemetry is not None else KernelTelemetry()
+        self._cellular_telemetry = (
+            self.telemetry if isinstance(self.telemetry, KernelTelemetry) else None
+        )
         if EventType.CONTEXT_REQUEST not in self.dispatcher.handlers:
             self.dispatcher.register(
                 EventType.CONTEXT_REQUEST,
