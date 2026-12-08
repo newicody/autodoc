@@ -69,15 +69,36 @@ class EventBus:
         return queue
 
     def unsubscribe_component(self, component_ref: str) -> None:
-        """Retire la boîte de réception et ses blocs en attente."""
+        """Retire la boîte de réception et libère ses blocs en attente.
+
+        Les références dont la fermeture échoue restent détenues par le bus
+        afin qu'un appel ultérieur à close() puisse retenter leur libération.
+        """
 
         self._cells.pop(component_ref, None)
-        pending: list[MemfdDataBlock] = []
+        errors: list[Exception] = []
         for event_id, deliveries in tuple(self._memfd_deliveries.items()):
-            pending.extend(deliveries.pop(component_ref, ()))
+            blocks = deliveries.get(component_ref)
+            if blocks is None:
+                continue
+            failed_blocks: list[MemfdDataBlock] = []
+            for block in blocks:
+                try:
+                    block.close()
+                except Exception as exc:  # noqa: BLE001 - retain ownership and continue closing
+                    errors.append(exc)
+                    failed_blocks.append(block)
+            if failed_blocks:
+                deliveries[component_ref] = tuple(failed_blocks)
+            else:
+                deliveries.pop(component_ref, None)
             if not deliveries:
                 self._memfd_deliveries.pop(event_id, None)
-        self._close_blocks(tuple(pending))
+        if errors:
+            raise ExceptionGroup(
+                "one or more pending EventBus memfd descriptors could not be closed",
+                errors,
+            )
 
     async def publish(
         self,
