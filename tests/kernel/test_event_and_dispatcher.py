@@ -9,7 +9,7 @@ from contracts.event import Event, EventType, Request
 from kernel.dispatcher import Dispatcher
 from kernel.event_bus import EventBus
 from kernel.queue import PriorityQueue
-from runtime.memfd_data_block import MemfdDataBlock, memfd_available
+from runtime.memfd_data_block import MemfdDataBlock, MemfdDataBlockError, memfd_available
 
 
 @pytest.mark.asyncio
@@ -607,3 +607,86 @@ async def test_event_bus_request_timeout_releases_unclaimed_memfd_delivery() -> 
                 await request_task
         bus.close()
         producer.close()
+
+@pytest.mark.asyncio
+@pytest.mark.skipif(not memfd_available(), reason="Linux sealable memfd support is unavailable")
+async def test_event_bus_memfd_rollback_preserves_primary_error_and_closes_all(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    bus = EventBus()
+    bus.subscribe_component("component:a")
+    bus.subscribe_component("component:b")
+    bus.subscribe_component("component:c")
+    producers = (
+        MemfdDataBlock.create(
+            b"first payload",
+            handle_id="block:eventbus-rollback-1",
+            content_schema="missipy.test.payload.v1",
+            producer="component:a",
+            zone="workers",
+            created_at="2026-12-01T12:00:00Z",
+        ),
+        MemfdDataBlock.create(
+            b"second payload",
+            handle_id="block:eventbus-rollback-2",
+            content_schema="missipy.test.payload.v1",
+            producer="component:a",
+            zone="workers",
+            created_at="2026-12-01T12:00:00Z",
+        ),
+    )
+    event = Event(
+        EventType.CELL_MESSAGE,
+        source="component:a",
+        dest="broadcast",
+        payload={"kind": "rollback"},
+        data_handles=tuple(block.handle for block in producers),
+    )
+    original_duplicate = MemfdDataBlock.duplicate
+    original_close = MemfdDataBlock.close
+    duplicates: list[MemfdDataBlock] = []
+    close_attempts: list[MemfdDataBlock] = []
+    primary_error = MemfdDataBlockError("primary recipient duplication failure")
+    duplicate_calls = 0
+
+    def duplicate(block: MemfdDataBlock) -> MemfdDataBlock:
+        nonlocal duplicate_calls
+        duplicate_calls += 1
+        if duplicate_calls == 4:
+            raise primary_error
+        received = original_duplicate(block)
+        duplicates.append(received)
+        return received
+
+    def close(block: MemfdDataBlock) -> None:
+        close_attempts.append(block)
+        if block is duplicates[2]:
+            raise MemfdDataBlockError("recipient rollback close failure")
+        original_close(block)
+
+    monkeypatch.setattr(MemfdDataBlock, "duplicate", duplicate)
+    monkeypatch.setattr(MemfdDataBlock, "close", close)
+    try:
+        with pytest.raises(
+            MemfdDataBlockError,
+            match="primary recipient duplication failure",
+        ) as raised:
+            await bus.publish(event, data_blocks=producers)
+
+        assert raised.value is primary_error
+        assert close_attempts == [duplicates[2], duplicates[0], duplicates[1]]
+        assert any(
+            "recipient rollback close failure" in note
+            for note in getattr(primary_error, "__notes__", [])
+        )
+        for block in duplicates[:2]:
+            with pytest.raises(MemfdDataBlockError, match="closed"):
+                _ = block.fd
+        assert duplicates[2].fd >= 0
+    finally:
+        bus.close()
+        for block in duplicates:
+            original_close(block)
+        for block in producers:
+            original_close(block)
+
