@@ -19,7 +19,6 @@ from context.specialist_capability_growth_observation_projection_0285 import (
     build_specialist_capability_growth_passive_read_model,
     publish_specialist_capability_growth_observation,
 )
-
 from contracts.event import Event, EventType
 
 
