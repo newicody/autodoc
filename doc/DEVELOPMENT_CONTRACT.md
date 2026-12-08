@@ -7192,11 +7192,12 @@ Commits :
 - `6993e315ba3faeec036877b653d6f43ac91339b3` et
   `b47540d201840f7789041c8c01a328d0c70bca3d` — organisation des imports.
 
-**Validation locale en attente :** le module
-`tests/observability/test_linux_hardware_collector.py`, le module
-`tests/observability/test_cellular_producers.py`, Ruff sur les deux sources
-et les deux tests concernés, puis Pyright sur ces quatre fichiers. G4.2.6
-n'est pas clôturé avant réception des résultats.
+**Validation locale en attente :** exécuter les modules
+`tests/observability/test_linux_hardware_collector.py` et
+`tests/observability/test_cellular_producers.py`, Ruff sur
+`src/observability/linux_hardware_collector.py` et ces deux tests, puis
+Pyright sur le collecteur et son test dédié. G4.2.6 n'est pas clôturé avant
+réception des résultats.
 
 
 ### État de couverture des Code Rules — réserve explicite
