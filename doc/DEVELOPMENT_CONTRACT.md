@@ -11332,3 +11332,48 @@ mécanisme parallèle.
 - `pyright src/runtime/route_generation_lifecycle.py src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py`.
 
 **Statut :** test publié ; G4.2.94 reste ouverte jusqu'à validation locale.
+
+
+**Validation locale reçue le 2026-12-08 — G4.2.94 :**
+- pytest ciblés : **124 passed** ;
+- Ruff sur les dix fichiers concernés : **All checks passed** ;
+- Pyright sur les cinq modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+Une seconde acquisition du même consommateur est rejetée sans duplication
+du lease initial. G4.2.94 est validée et clôturée.
+
+
+### G4.2.95 — Refuser une seconde libération du même lease sans mutation
+
+La libération d'un lease est une transition unique. Après une première
+libération réussie, une nouvelle demande avec le même consumer_id doit
+être rejetée comme référence inconnue ; elle ne doit ni modifier l'état de
+la génération ni recréer ou altérer une référence.
+
+Le test crée une génération active, acquiert un lease, le libère une première
+fois, puis répète la libération. Il vérifie :
+- le succès de la première libération et l'absence de consommateur actif ;
+- le rejet de la seconde demande par RouteGenerationLifecycleError ;
+- la conservation de la génération à l'état actif et de la liste des
+  consommateurs vide après le rejet.
+
+Le contrôle reste dans release_route_generation_consumer() sous le verrou
+de cycle de vie existant. Ne pas introduire d'historique parallèle des leases
+ni rendre la libération artificiellement idempotente.
+
+Fichiers concernés :
+- tests/runtime/test_route_generation_lifecycle.py ;
+- src/runtime/route_generation_lifecycle.py uniquement si le test révèle
+  une mutation incorrecte.
+
+Test ciblé publié — G4.2.95 :
+- une première libération supprime le lease ;
+- une seconde libération est rejetée ;
+- l'état actif et l'absence de lease sont conservés.
+
+Validation locale attendue :
+- python -m pytest -q tests/runtime/test_route_generation_lifecycle.py tests/runtime/test_route_generation_memfd.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/route_generation_lifecycle.py tests/runtime/test_route_generation_lifecycle.py src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/route_generation_lifecycle.py src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+Statut : test publié ; G4.2.95 reste ouverte jusqu'à validation locale.
