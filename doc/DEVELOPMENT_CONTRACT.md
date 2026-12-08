@@ -7750,6 +7750,10 @@ communiqués par le mainteneur. Contrôles attendus : tests
 `tests/runtime/test_cell_message_memfd.py`, Ruff sur les deux fichiers
 source/test touchés, puis Pyright sur `src/kernel/event_bus.py`.
 
-**Statut :** correction et régression publiées ; G4.2.10 reste ouvert jusqu'à
-validation comportementale et statique locale.
+**Validation mainteneur :**
+- `python -m pytest -q tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py` : 24 tests réussis ;
+- `ruff check src/kernel/event_bus.py tests/kernel/test_event_and_dispatcher.py` : aucune anomalie ;
+- `pyright src/kernel/event_bus.py` : 0 erreur, 0 avertissement, 0 information.
+
+**Statut :** G4.2.10 validé et clôturé.
 
