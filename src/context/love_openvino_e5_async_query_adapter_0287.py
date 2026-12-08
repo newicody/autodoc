@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any, Protocol, runtime_checkable
 
 from context.hybrid_retrieval_sql_rehydration_0287 import (
@@ -40,6 +40,7 @@ class AsyncEmbeddingPipeline(Protocol):
 
     async def embed_text(self, text: str) -> Any:
         """Return one embedding-pipeline result for the supplied text."""
+        ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -210,7 +211,7 @@ class LoveOpenVinoE5AsyncQueryEmbedder:
             return
         if self._event_bus is None:
             return
-        observed_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+        observed_at = datetime.now(UTC).isoformat().replace("+00:00", "Z")
         component_id = "openvino:e5-async-query"
         state = CellState(
             cell_id=f"cell:task:{query_ref}",
@@ -249,7 +250,7 @@ class LoveOpenVinoE5AsyncQueryEmbedder:
         )
         try:
             await self._event_bus.publish(Event(EventType.CELL_MESSAGE, source=component_id, dest="*", payload=state, correlation_id=query_ref))
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - telemetry is best-effort and must not mask embedding results.
             self._observation_errors.append(f"{type(exc).__name__}: {exc}")
 def build_love_openvino_e5_async_query_embedder(
     *,
