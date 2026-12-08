@@ -6801,3 +6801,10 @@ Commits :
 par une nouvelle exécution Ruff et par les tests ciblés déjà passés avant
 ces modifications. Pyright doit ensuite être rejoué sur l'ensemble du dépôt.
 G4.1.4 reste ouvert jusqu'à réception des résultats.
+
+
+Complément après retour Ruff : le dernier `I001` du visualiseur provenait
+de l'ordre entre imports directs et imports `from`. Le bloc a été réordonné
+sans changement fonctionnel dans le commit
+`c2bd28108112390f677a0acef2e4650d2eb2d7fc`. Une nouvelle exécution Ruff
+reste nécessaire pour confirmer zéro diagnostic.
