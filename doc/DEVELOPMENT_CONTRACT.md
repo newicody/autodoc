@@ -9572,3 +9572,10 @@ d'une duplication partielle et la priorité de l'exception du corps.
 - Ruff : **7 violations**, limitées à l'ordre des imports, aux annotations de retour, à un `noqa` devenu inutile et à un contexte de test imbriqué.
 
 Les corrections Ruff sont publiées ; la tranche reste ouverte jusqu'à confirmation locale de Ruff et à la nouvelle validation intégrée.
+
+**Retour de validation locale complémentaire — G4.2.59 :**
+- pytest ciblés : **79 passed** ;
+- Pyright : **0 erreur, 0 avertissement, 0 information** ;
+- Ruff : une seule violation `I001` subsistait, due à un espacement excédentaire entre le bloc d'import et `pytestmark`.
+
+L'espacement est corrigé ; la tranche attend une dernière validation Ruff intégrée.
