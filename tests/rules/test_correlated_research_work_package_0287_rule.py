@@ -3,12 +3,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/correlated_research_work_package_0287.py"
-CURRENT = ROOT / "doc/README_CURRENT.md"
 REPORT = ROOT / "PHASE0287_R7_R7_CORRELATED_RESEARCH_WORK_PACKAGE_REPORT.md"
-MANIFEST = (
-    ROOT
-    / "doc/manifests/MANIFEST_0287_R7_R7_CORRELATED_RESEARCH_WORK_PACKAGE.md"
-)
 
 
 def test_work_package_reuses_existing_ingress_and_locks_boundaries() -> None:
@@ -34,26 +29,26 @@ def test_work_package_reuses_existing_ingress_and_locks_boundaries() -> None:
     assert "Scheduler(" not in source
 
 
-def test_current_roadmap_records_r7_closure_and_r8_boundary() -> None:
-    text = CURRENT.read_text(encoding="utf-8")
-    assert "0287-r7-r7 — correlated research work package" in text
+def test_phase_report_records_work_package_contract_and_next_boundary() -> None:
+    text = REPORT.read_text(encoding="utf-8")
+    assert "Phase 0287-r7-r7 — correlated research work package" in text
     assert "missipy.research.correlated_work_package.v1" in text
-    assert "preserves the request and" in text
-    assert "excludes raw bytes and local paths" in text
-    assert "0287-r7-r8 — specialist/laboratory message v2" in text
-    assert "There is no phase 0288" in text
+    assert "never embeds attachment bytes" in text
+    assert "Scheduler route" in text
+    assert "GitHub mutation" in text
+    assert "specialist/laboratory message contract" in text
 
 
-def test_phase_evidence_declares_no_installation_or_runtime_mutation() -> None:
+def test_phase_evidence_declares_read_only_contract_status() -> None:
     report = REPORT.read_text(encoding="utf-8")
-    manifest = MANIFEST.read_text(encoding="utf-8")
     for marker in (
         "code_rule_review: done",
         "code_rule_update_required: false",
         "live_path_status: contract_ready",
         "installation_update_required: false",
+        "work-package builder    = pure/read-only",
+        "Scheduler route         = not created in this phase",
+        "SQL/Qdrant writes       = not performed",
+        "GitHub mutation         = not performed",
     ):
         assert marker in report
-    assert "GitHub Actions workflows" in manifest
-    assert "Scheduler, laboratory registry and fake laboratory" in manifest
-    assert "SQL, Qdrant, OpenVINO and EventBus" in manifest
