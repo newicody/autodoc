@@ -10969,7 +10969,14 @@ suffire. Ne pas ajouter de couche de gestion de ressources.
 - `ruff check src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py` ;
 - `pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py`.
 
-**Statut :** test publié ; G4.2.86 reste ouverte jusqu'à validation locale.
+**Validation locale reçue le 2026-12-08 — G4.2.86 :**
+- pytest ciblés : **109 passed** ;
+- Ruff sur les huit fichiers concernés : **All checks passed** ;
+- Pyright sur les quatre modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+Le rollback ferme effectivement le duplicata partiel lorsque la duplication
+d'un producteur déjà fermé échoue ; le producteur valide reste intact et
+aucun consommateur ne demeure actif. **G4.2.86 est validée et clôturée.**
 
 ### G4.2.87 — Préserver un lease préexistant lors d'un identifiant consommateur déjà actif
 
