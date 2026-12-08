@@ -15,7 +15,7 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any, Protocol, runtime_checkable
+from typing import Protocol, runtime_checkable
 
 from context.hybrid_retrieval_sql_rehydration_0287 import (
     DENSE_QUERY_EMBEDDING_SCHEMA,
@@ -23,6 +23,7 @@ from context.hybrid_retrieval_sql_rehydration_0287 import (
 )
 from contracts.cell import CellState
 from contracts.event import Event, EventType
+from inference.embedding_pipeline import OpenVINOEmbeddingPipelineResult
 from kernel.event_bus import EventBus
 
 LOVE_OPENVINO_E5_ASYNC_QUERY_ADAPTER_SCHEMA = (
@@ -38,8 +39,8 @@ class LoveOpenVinoE5AsyncQueryAdapterError(RuntimeError):
 class AsyncEmbeddingPipeline(Protocol):
     """Narrow asynchronous subset of the existing embedding pipeline."""
 
-    async def embed_text(self, text: str) -> Any:
-        """Return one embedding-pipeline result for the supplied text."""
+    async def embed_text(self, text: str) -> OpenVINOEmbeddingPipelineResult:
+        """Return the canonical immutable embedding-pipeline result."""
         ...
 
 
@@ -169,14 +170,10 @@ class LoveOpenVinoE5AsyncQueryEmbedder:
         self._completed_count += 1
         self._last_duration_ns = max(0, time.monotonic_ns() - started_ns)
         self._in_flight = max(0, self._in_flight - 1)
-        vector = getattr(result, "vector", None)
-        if vector is None:
-            raise LoveOpenVinoE5AsyncQueryAdapterError(
-                "embedding pipeline result must expose vector"
-            )
-        values = tuple(getattr(vector, "values", ()))
-        dimension = getattr(vector, "dimension", len(values))
-        normalized = getattr(vector, "normalized", False)
+        vector = result.vector
+        values = vector.values
+        dimension = vector.dimension
+        normalized = vector.normalized
         if dimension != self._settings.dimension or len(values) != dimension:
             raise LoveOpenVinoE5AsyncQueryAdapterError(
                 "E5 query vector dimension differs from configured dimension"
