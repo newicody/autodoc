@@ -130,7 +130,15 @@ class MemfdDataBlock:
             raise MemfdDataBlockError("memfd size does not match DataHandle.size_bytes")
         if seals & _REQUIRED_SEALS != _REQUIRED_SEALS:
             raise MemfdDataBlockError("memfd is not fully sealed against mutation")
-        owned_fd = fd if take_ownership else os.dup(fd)
+        if take_ownership:
+            owned_fd = fd
+        else:
+            try:
+                owned_fd = os.dup(fd)
+            except OSError as exc:
+                raise MemfdDataBlockError(
+                    f"could not duplicate memfd descriptor: {exc}"
+                ) from exc
         return cls(owned_fd, handle)
 
     @property
