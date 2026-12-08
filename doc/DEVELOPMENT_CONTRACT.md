@@ -11108,3 +11108,40 @@ Une génération candidate non activée refuse l'acquisition avant duplication,
 sans altération du producteur ni lease résiduel.
 **G4.2.89 est validée et clôturée.**
 
+### G4.2.90 — Rejeter un identifiant consommateur invalide avant duplication
+
+L'adaptateur memfd doit laisser le gestionnaire de cycle de vie valider
+`consumer_id`. Un identifiant contenant un caractère hors de l'alphabet
+contractuel doit être rejeté sans duplication de bloc et sans création de
+lease.
+
+Le test appelle l'adaptateur sur une génération active avec un identifiant
+contenant une barre oblique. Il vérifie :
+- le rejet par `RouteGenerationLifecycleError` pour caractères invalides ;
+- l'absence d'appel à `MemfdDataBlock.duplicate()` ;
+- la lisibilité du producteur original ;
+- l'absence de consommateur actif après le rejet.
+
+Ne modifier le runtime que si la validation est absente, intervient après
+duplication ou laisse une référence partielle. La validation reste dans
+`_validate_consumer_id()` du module de cycle de vie ; ne pas la recopier
+dans l'adaptateur.
+
+**Fichiers concernés :**
+- `tests/runtime/test_route_generation_memfd.py` ;
+- `src/runtime/route_generation_memfd.py` ou
+  `src/runtime/route_generation_lifecycle.py` uniquement si le test révèle
+  un défaut.
+
+**Test ciblé publié — G4.2.90 :**
+- un identifiant contenant `/` est présenté à l'adaptateur ;
+- le test exige le rejet avant duplication, sans altération du producteur
+  ni apparition d'un consommateur actif.
+
+**Validation locale attendue :**
+- `python -m pytest -q tests/runtime/test_route_generation_memfd.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py` ;
+- `ruff check src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py` ;
+- `pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py`.
+
+**Statut :** test publié ; G4.2.90 reste ouverte jusqu'à validation locale.
+
