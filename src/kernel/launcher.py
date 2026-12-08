@@ -7,8 +7,8 @@ from context.handlers import ContextRequestHandler
 from contracts.event import EventType
 from inference.adapter import InferenceAdapter
 from inference.backend import DummyInferenceBackend
-from inference.registry import BackendRegistry
 from inference.handlers import InferenceRequestHandler
+from inference.registry import BackendRegistry
 from observability.linux_hardware_collector import LinuxHardwareCollector
 from observability.recorder import EventRecorder
 from observability.telemetry import KernelTelemetry
