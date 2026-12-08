@@ -603,3 +603,19 @@ def test_memfd_create_handles_partial_writes(
         assert block.read_bytes() == block_data
     finally:
         block.close()
+
+
+def test_memfd_block_round_trips_empty_payload() -> None:
+    block = MemfdDataBlock.create(
+        b"",
+        handle_id="block:empty-payload",
+        content_schema="missipy.test.payload.v1",
+        producer="component:test",
+        zone="workers",
+    )
+    try:
+        assert block.handle.size_bytes == 0
+        assert block.handle.hash == "sha256:" + hashlib.sha256(b"").hexdigest()
+        assert block.read_bytes() == b""
+    finally:
+        block.close()
