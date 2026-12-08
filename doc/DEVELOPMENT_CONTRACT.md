@@ -7811,3 +7811,45 @@ puis Pyright sur `src/kernel/event_bus.py`.
 des livraisons memfd en attente à l'arrêt de l'EventBus est couverte par la
 régression et les contrôles comportementaux et statiques ciblés.
 
+
+
+### G4.2.12 — Fermeture exhaustive des livraisons memfd au désabonnement d'un composant
+
+L'examen de `EventBus.unsubscribe_component()` a révélé que la méthode
+fermait les livraisons en attente événement par événement. Si la fermeture
+d'un bloc échouait pour un événement, l'exception interrompait la boucle :
+les livraisons du même composant pour les événements suivants restaient
+alors dans la table de propriété et leurs descripteurs n'étaient pas traités.
+
+Correction dans `src/kernel/event_bus.py` :
+
+- extraction de toutes les références memfd détenues pour le composant ;
+- retrait de ces références de chaque entrée de livraison avant toute
+  fermeture ;
+- fermeture du lot complet via `_close_blocks()`, qui tente chaque
+  descripteur et agrège les erreurs ;
+- conservation des livraisons des autres composants, qui restent sous la
+  propriété de l'EventBus.
+
+La régression dans `tests/kernel/test_event_and_dispatcher.py` prépare
+deux événements diffusés à deux destinataires, injecte un échec sur la
+première fermeture du composant désabonné et vérifie que la deuxième
+fermeture est tout de même tentée, que les entrées du composant sont retirées
+et que les livraisons de l'autre destinataire restent disponibles jusqu'à
+la fermeture du bus.
+
+**Fichiers modifiés :**
+- `src/kernel/event_bus.py` ;
+- `tests/kernel/test_event_and_dispatcher.py`.
+
+**Commits :**
+- `206fc1f4cbd3c8c9244b8e8f5c6711b3f9acb2ed` — fermeture exhaustive au désabonnement ;
+- `075f8f9d1c091cf537fd5016431a62b12097d25b` — test de régression.
+
+**Validation locale attendue après synchronisation :**
+- `python -m pytest -q tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py` ;
+- `ruff check src/kernel/event_bus.py tests/kernel/test_event_and_dispatcher.py` ;
+- `pyright src/kernel/event_bus.py`.
+
+**Statut :** correction et régression publiées ; G4.2.12 reste ouvert
+jusqu'à validation comportementale et statique locale.
