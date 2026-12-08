@@ -12327,3 +12327,18 @@ seconde fois, en suivant le tri lexical des modules :
 
 Commit : `037b5d6d029f49ef8a2cb15429fceb9c98e92ebf`.
 La clôture C-2 attend toujours le résultat Ruff exécuté sur ce commit.
+
+
+Second retour Ruff C-2 : le tri attendu par la configuration est celui
+qu'indique explicitement le correctif `--fix` : les imports absolus simples
+précèdent les imports `from`. Le bloc est désormais :
+
+```python
+import hashlib
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from typing import Any
+```
+
+Commit : `2aabb1daa089766d2d9e9228f3c740ae10be5292`.
+La clôture C-2 reste conditionnée au nouveau contrôle Ruff local.
