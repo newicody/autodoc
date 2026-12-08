@@ -108,13 +108,9 @@ class MemfdDataBlock:
         except Exception as primary_error:
             try:
                 os.close(fd)
-            except OSError as cleanup_error:
+            except BaseException as cleanup_error:
                 primary_error.add_note(
                     f"memfd creation cleanup also failed: {cleanup_error!r}"
-                )
-                primary_error.__dict__["_missipy_pending_memfd_block"] = cls(
-                    fd,
-                    handle,
                 )
             raise
 
@@ -157,15 +153,9 @@ class MemfdDataBlock:
                 raise
             try:
                 os.close(owned_fd)
-            except OSError as cleanup_error:
+            except BaseException as cleanup_error:
                 primary_error.add_note(
                     f"memfd attachment cleanup also failed: {cleanup_error!r}"
-                )
-                pending_block = object.__new__(MemfdDataBlock)
-                pending_block._fd = owned_fd
-                pending_block.handle = handle
-                primary_error.__dict__["_missipy_pending_memfd_block"] = (
-                    pending_block
                 )
             raise
 
@@ -189,13 +179,9 @@ class MemfdDataBlock:
         except Exception as primary_error:
             try:
                 os.close(duplicate_fd)
-            except OSError as cleanup_error:
+            except BaseException as cleanup_error:
                 primary_error.add_note(
                     f"memfd duplicate cleanup also failed: {cleanup_error!r}"
-                )
-                primary_error.__dict__["_missipy_pending_memfd_block"] = type(self)(
-                    duplicate_fd,
-                    self.handle,
                 )
             raise
 
@@ -227,10 +213,16 @@ class MemfdDataBlock:
         return data
 
     def close(self) -> None:
-        """Close this descriptor reference; other duplicates remain valid."""
+        """Release this descriptor reference without retrying a failed close.
+
+        Linux releases the descriptor number early in close(), even when the
+        syscall later reports an error. Retrying could close an unrelated,
+        subsequently reused descriptor, so ownership is relinquished first.
+        """
         if self._fd >= 0:
-            os.close(self._fd)
+            fd = self._fd
             self._fd = -1
+            os.close(fd)
 
     def __enter__(self) -> Self:
         if self._fd < 0:
