@@ -8253,5 +8253,9 @@ l'exception pour terminer son nettoyage.
 - `ruff check src/runtime/cell_message_memfd.py tests/runtime/test_cell_message_memfd.py` ;
 - `pyright src/runtime/cell_message_memfd.py`.
 
-**Statut :** correction publiée ; G4.2.21 reste ouvert jusqu'à réception
-des résultats de validation locale.
+**Validation locale communiquée le 2026-12-08 :**
+- tests ciblés : **32 passed** ;
+- Ruff : **All checks passed** ;
+- Pyright sur `src/runtime/cell_message_memfd.py` : **0 erreur, 0 avertissement, 0 information**.
+
+**Statut :** G4.2.21 est **validé et clôturé**.
