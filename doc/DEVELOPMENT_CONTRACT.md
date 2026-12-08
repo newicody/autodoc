@@ -6464,3 +6464,149 @@ Cette tranche confronte trois risques de G3.8/G3.9/G3.5 au code actuel de `docs/
 - Le risque `closed_frame=None` n'est pas confirmé par le contrat courant ; reclasser ce constat comme obsolète à la date de cette revue.
 - Le diagnostic du tuple vide n'est pas confirmé dans le fichier courant ; attendre la nouvelle baseline et le point source exact.
 - Aucun code source, test ou configuration n'a été modifié dans G4.1.3. Les conclusions sont une revue de source, pas un résultat de test exécuté.
+
+
+### G4.1.4 — Revue des contrats asynchrones et des frontières SQL
+
+Cette tranche confronte les diagnostics G3.8 et G3.1 aux implémentations
+concrètes, aux compositions et aux tests de la branche. Elle ne modifie aucun
+code source ni test : les corrections ne sont décidées qu'après vérification
+des contrats réellement consommés.
+
+#### 1. Contrats asynchrones
+
+**Git exchange — exécution de sous-processus**
+
+- Dans `src/context/git_exchange_server_processor.py`, la lecture du titre
+  GitHub utilise bien `await asyncio.to_thread(subprocess.run, ...)` :
+  l'opération bloquante est déportée et son résultat est consommé après
+  l'attente.
+- La publication de la réponse est une fonction synchrone locale exécutée
+  elle aussi par `asyncio.to_thread(publish, run_dir)`. À l'intérieur,
+  `self.run_process` est appelé de manière synchrone ; il n'est pas attendu
+  comme une coroutine.
+- Le paramètre injecté `run_process` n'a cependant pas de contrat callable
+  explicite, alors que le code attend un résultat compatible avec
+  `subprocess.CompletedProcess[str]` (`returncode`, `stdout`, `stderr`).
+  C'est une frontière de typage à préciser, pas la preuve d'un mauvais
+  `await` ni d'un défaut d'exécution asynchrone.
+- Les chemins d'échec du sous-processus sont convertis en erreur de
+  publication et propagés ; les erreurs d'observation Cell Lens restent
+  isolées du traitement métier.
+
+**Runtime externe — observateurs et fournisseur d'état**
+
+- `RuntimePassiveObserver.start()` et `stop()` sont correctement déclarées
+  asynchrones et les appels dans `start()` / `stop()` sont attendus. Aucun
+  décalage async/sync n'est établi pour ce port.
+- `component_state_provider` est déclaré `object | None`, puis interrogé
+  dynamiquement via `collect_component_state_snapshots`. Le code appelle
+  volontairement cette méthode de manière synchrone et rejette un résultat
+  awaitable. Il ne faut donc pas convertir ce fournisseur en coroutine :
+  le défaut est l'absence d'un Protocol synchrone précis, à construire à
+  partir du type de retour de l'implémentation injectée.
+- Le champ `event_bus` du sink est également exposé comme `object | None`,
+  alors que `_publish_cell_state` attend `publish(Event)`. Le contrat
+  devrait réutiliser le type EventBus canonique ou un port étroit qui en
+  reprend exactement la signature ; ne pas conserver `object` et ne pas
+  introduire un transport parallèle.
+
+**Adaptateur E5 asynchrone**
+
+- `AsyncEmbeddingPipeline.embed_text` est correctement asynchrone :
+  l'implémentation concrète `OpenVINOEmbeddingPipeline.embed_text` retourne
+  `OpenVINOEmbeddingPipelineResult` et l'adaptateur attend effectivement
+  cette opération.
+- Le Protocol local dans
+  `src/context/love_openvino_e5_async_query_adapter_0287.py` annonce
+  néanmoins `Any` comme résultat. Il perd donc le contrat concret du
+  pipeline et oblige l'adaptateur à récupérer `vector`, `values`,
+  `dimension` et `normalized` par réflexion. Le retour devrait être
+  exprimé par le type de résultat existant, ou par un Protocol de résultat
+  en lecture seule si le découplage est intentionnel. Les fakes doivent
+  satisfaire cette forme sans élargir le résultat à `Any`.
+- Le test
+  `tests/context/test_love_openvino_e5_async_query_adapter_0287_r7_r15_r3_r7.py`
+  possède déjà un pipeline asynchrone factice et couvre préfixe, dimension,
+  normalisation et publication EventBus. Il devra être réaligné sur le
+  contrat de résultat précis, sans perdre ces scénarios.
+
+**Protocol de l'exécution hybride**
+
+- Dans `src/context/love_async_hybrid_retrieval_execution_0287.py`,
+  `AsyncDenseQueryEmbedder.embed_query` est une méthode de Protocol avec
+  seulement une docstring dans son corps. Le contrat doit être explicitement
+  abstrait avec `...` ; son type de retour `DenseQueryEmbedding` et son
+  caractère asynchrone sont cohérents avec l'adaptateur E5 et l'appelant qui
+  fait `await embedder.embed_query(...)`.
+- Le test
+  `tests/context/test_love_async_hybrid_retrieval_execution_0287_r7_r15_r3_r8.py`
+  est le test de composition à conserver pour vérifier le passage de
+  l'embedding asynchrone à la composition hybride existante.
+
+**Conclusion async :** aucun appel async/sync inversé n'est confirmé dans les
+chemins examinés. Les défauts établis sont des contrats d'injection trop
+opaques (`run_process`, fournisseur d'état, EventBus, résultat E5) et un
+corps de Protocol qui doit être abstrait. Les signatures doivent être
+corrigées à partir des implémentations réelles ; aucun `cast`, `Any`
+supplémentaire ni conversion artificielle en coroutine n'est justifié.
+
+#### 2. Frontières SQL — autorité de lancement Scheduler
+
+- Fichier : `src/context/scheduler_task_launch_sql_authority_0287.py`.
+- Le Protocol DB-API local déclare `fetchone() -> Sequence[object] | None`
+  et `fetchall() -> Sequence[Sequence[object]]`. Cette signature est
+  volontairement générique pour accepter les pilotes DB-API, mais elle ne
+  décrit pas le schéma des lignes SQL.
+- Les tables concernées déclarent explicitement les colonnes de compteurs,
+  versions, capacités et budgets en `INTEGER`. Après lecture, le code
+  convertit les colonnes concernées par `int(row[index])`, notamment dans
+  `_lock_command_for_launch`, `_charge_command_budget`,
+  `_reserve_resources` et `_persist_ready_task`.
+- Les conversions sont donc des validations de frontière implicites :
+  une valeur non convertible ou une ligne de forme incorrecte provoque une
+  exception au lieu d'être acceptée comme compteur. Le chemin transactionnel
+  intercepte l'échec, effectue le rollback et remonte une erreur métier
+  assainie. L'inspection ne démontre pas une corruption acceptée ni une
+  mutation partielle persistée.
+- Le défaut de typage reste réel : Pyright ne peut pas déduire qu'une colonne
+  déclarée SQL `INTEGER` devient un entier Python à travers
+  `Sequence[object]`. La correction doit centraliser le contrôle de forme
+  et la conversion des colonnes attendues, avec erreurs SQL métier explicites,
+  plutôt que multiplier les `int(object)` ou utiliser des casts non vérifiés.
+- La revue doit également préserver la distinction entre `row is None`
+  (absence métier prévue) et ligne présente mais mal formée (erreur de
+  frontière), ainsi que le rollback atomique de l'ensemble du lancement.
+
+#### 3. Couverture de régression existante et lacunes
+
+- `tests/context/test_scheduler_task_launch_sql_authority_0287_r16_r31_r1.py`
+  couvre le commit relationnel atomique, le replay idempotent, le rollback
+  après capacité insuffisante, le rejet d'une commande réclamée par un autre
+  Scheduler et le refus d'une connexion autocommit.
+- Cette suite ne couvre pas explicitement les lignes DB-API mal formées :
+  type texte non numérique dans une colonne compteur, valeur booléenne,
+  ligne trop courte ou résultat de `fetchone()` inattendu. Ajouter des cas
+  ciblés uniquement si le parseur de ligne introduit un contrat de rejet
+  explicite ; chaque cas doit vérifier le rollback et l'absence de mutation
+  partielle.
+- Pour les contrats async, réutiliser les tests Git exchange, runtime externe,
+  adaptateur E5 et exécution hybride existants. Ajouter un test seulement si
+  la nouvelle signature ne peut pas être verrouillée par Pyright et les tests
+  de comportement déjà présents.
+
+#### Décision G4.1.4
+
+1. Préciser le callable synchrone `run_process` et le fournisseur synchrone
+   d'état à partir de leurs implémentations réelles.
+2. Remplacer les frontières `object` EventBus par le contrat canonique
+   existant.
+3. Donner au Protocol E5 le résultat réel du pipeline et rendre explicite
+   le corps abstrait de `AsyncDenseQueryEmbedder`.
+4. Introduire un parseur/contrat de ligne SQL qui valide les champs entiers
+   avant les opérations métier, sans affaiblir les garanties transactionnelles.
+5. Conserver les tests nominaux existants et ajouter des cas de lignes SQL
+   invalides avec vérification du rollback.
+
+Aucun code source, test ou configuration n'a été modifié dans G4.1.4.
+Aucun test, Ruff ou Pyright n'a été exécuté dans cette revue documentaire.
