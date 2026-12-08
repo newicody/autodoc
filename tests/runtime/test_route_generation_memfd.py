@@ -2020,7 +2020,7 @@ def test_memfd_consumer_rejects_non_data_handle_metadata_before_lease(
     monkeypatch.setattr(RouteRuntimeManager, "acquire_consumer", track_acquire)
     monkeypatch.setattr(MemfdDataBlock, "duplicate", track_duplicate)
     try:
-        setattr(invalid_producer, "handle", object())
+        invalid_producer.handle = object()
         with pytest.raises(RouteGenerationMemfdConsumerError, match="memfd DataHandles"):
             RouteGenerationMemfdConsumer.acquire(
                 manager=manager,
@@ -2033,7 +2033,7 @@ def test_memfd_consumer_rejects_non_data_handle_metadata_before_lease(
         assert acquire_calls == []
         assert duplicate_calls == []
         assert valid_producer.read_bytes() == b"payload for consumer"
-        setattr(invalid_producer, "handle", original_handle)
+        invalid_producer.handle = original_handle
         assert invalid_producer.read_bytes() == b"payload for consumer"
         assert manager.load_table("route-a").payload["generations"][0]["active_consumers"] == []
     finally:
