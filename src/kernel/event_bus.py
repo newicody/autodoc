@@ -91,6 +91,10 @@ class EventBus:
         are duplicated per registered recipient and remain owned by this bus
         until that recipient attaches or cancels its delivery.
         """
+        if event.id in self._memfd_deliveries:
+            raise ValueError(
+                f"event {event.id!r} already has pending memfd deliveries"
+            )
         deliveries = self._prepare_memfd_deliveries(event, data_blocks)
         if deliveries:
             self._memfd_deliveries[event.id] = deliveries
