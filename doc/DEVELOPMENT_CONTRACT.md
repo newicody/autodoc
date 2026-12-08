@@ -7415,3 +7415,53 @@ l'absence de tâche orpheline. L'identifiant de composant du collecteur doit
 
 **Statut :** analyse du contrat effectuée ; correction du cycle de vie et
 validation locale encore à réaliser. G4.2.6 reste ouvert.
+
+
+#### G4.2.6 — correction du cycle de vie des producteurs cellulaires
+
+À la suite de l'examen du contrat réel, le Scheduler reprend explicitement
+l'autorité de démarrage et d'arrêt des producteurs cellulaires déjà présents :
+
+- le constructeur accepte désormais un intervalle commun
+  `cellular_interval`, strictement positif, et un
+  `LinuxHardwareCollector | None` précisément typé ;
+- le Scheduler démarre le producteur `KernelTelemetry` lorsqu'il utilise
+  l'implémentation cellulaire canonique, ainsi que le collecteur matériel
+  lorsqu'il lui est fourni ;
+- le démarrage a lieu dans le cycle de vie de `Scheduler.run()` ;
+- `_finalize()` arrête les producteurs, même lorsque la boucle du Scheduler
+  se termine par une erreur ; les erreurs d'arrêt sont isolées et conservées
+  dans les erreurs d'observation ;
+- le Launcher construit le collecteur Linux et le fournit au Scheduler :
+  il reste responsable du bootstrap, tandis que le Scheduler demeure
+  responsable de son exécution et de son arrêt ;
+- les tests n'utilisent plus le paramètre inexistant
+  `operational_interval` et tiennent compte de l'identifiant matériel
+  qualifié par hôte (`component:linux-hardware-collector:<host>`) ;
+- les tests filtrent les publications des producteurs parmi les autres états
+  du Scheduler, puis vérifient leur passage par l'EventBus et le journal
+  Cell Lens.
+
+Aucun nouveau manager ni bus n'est ajouté. Le contrat général
+`TelemetryRecorder` reste limité à l'enregistrement des mesures ; le cycle
+de publication périodique n'est pas artificiellement imposé aux implémentations
+de télémétrie qui ne le fournissent pas.
+
+**Fichiers modifiés :**
+- `src/kernel/scheduler.py` ;
+- `src/kernel/launcher.py` ;
+- `tests/observability/test_cellular_producers.py`.
+
+**Revue Code Rules :**
+- `code_rule_review` : sections 3.1, 3.3 et 3.4 ; propriété du cycle de vie
+  par le Scheduler, bootstrap limité du Launcher, EventBus canonique,
+  typage précis, arrêt propre et tests comportementaux.
+- `code_rule_update_required` : non.
+- `code_rule_reason` : le comportement attendu découle des invariants
+  existants ; aucune règle supplémentaire n'est nécessaire.
+- Contrôles attendus : tests des deux modules observabilité, Ruff sur les
+  sources/tests touchés, Pyright sur les sources touchées.
+
+**Validation :** en attente du retour local après synchronisation. Les
+modifications de code et de tests sont intégrées à la branche, mais G4.2.6
+n'est pas déclaré validé avant les résultats réels.
