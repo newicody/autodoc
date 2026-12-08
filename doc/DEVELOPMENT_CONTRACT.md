@@ -8922,3 +8922,33 @@ strictement identique au contenu initial.
 - pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
 
 **Statut :** G4.2.40 reste ouvert jusqu'à réception des résultats de validation locale.
+
+
+**Validation locale reçue le 2026-12-08 :**
+- pytest ciblés : **60 passed** ;
+- Ruff : **All checks passed** ;
+- Pyright sur les deux modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+**Statut :** G4.2.40 est **validé et clôturé**.
+
+### G4.2.41 — Fin de fichier prématurée après une lecture partielle
+
+La boucle de lecture doit tolérer les lectures courtes, mais ne doit pas
+confondre une lecture partielle avec une fin de fichier. Si os.pread()
+renvoie ensuite b"" avant que la taille déclarée soit atteinte,
+read_bytes() doit lever MemfdDataBlockError plutôt que retourner un
+contenu incomplet ou poursuivre indéfiniment.
+
+Le test simule une première lecture partielle suivie d'une fin de fichier,
+vérifie l'erreur métier et l'offset de reprise, puis restaure la lecture
+réelle pour confirmer que le bloc reste intact.
+
+**Fichier modifié :**
+- tests/runtime/test_memfd_data_block.py.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+**Statut :** G4.2.41 reste ouvert jusqu'à réception des résultats de validation locale.
