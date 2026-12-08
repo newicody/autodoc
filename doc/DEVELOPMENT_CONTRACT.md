@@ -4,7 +4,7 @@
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
-> **HEAD documentaire de référence précédent :** `20fd07df9943d347aae751f255c85d5aceff1822`  
+> **HEAD documentaire de référence précédent :** `da71bfeb63379f24da6b58a69b52a3649bc8a3ba`  
 > **Mise à jour :** 2026-12-08
 
 Ce document est le **document directeur de reprise** : il rassemble les décisions
@@ -3389,5 +3389,134 @@ sous autorité Scheduler ; Cell Lens et superviseur passifs.
   les raccordements manquants doivent être arbitrés dans le plan G.
 - Le contrat « EventBus observation-only » de 0254/0258 est obsolète au regard
   de la doctrine mainteneur actuelle.
+
+Aucun code ni test n'a été modifié.
+
+
+### 2026-12-08 — A2 : raccordements GitHub Exchange, superviseur passif, SQL et E5
+
+Inspection du registre 0257 et confrontation de ses surfaces canoniques aux
+adaptateurs, outils d'exécution et à la composition réelle du service 0289.
+
+#### GitHub Artifact Exchange : chemin de production présent, intake 0177 distinct
+
+- Le service 0289 construit un `GitExchangeArtifactWatcher` sur le dépôt et la
+  branche configurés, puis lance sa tâche à côté de la tâche de service
+  Scheduler. Le watcher interroge l'arbre Git à intervalle configurable
+  (30 secondes par défaut) et transmet les artefacts initiaux au
+  `GitExchangeServerProcessor`, ainsi que les artefacts affinés au
+  `GitExchangeRefinedArtifactReceiver`.
+- Le processeur collecte les compteurs du Scheduler, les données matérielles
+  disponibles et les contextes des composants enregistrés via des requêtes
+  corrélées EventBus. Il publie ses états et observations sur l'EventBus
+  canonique, puis produit la réponse serveur append-only. Le récepteur valide
+  l'artefact affiné et soumet un `SCHEDULER_ROUTE_REQUEST` par
+  `scheduler.emit()` : la décision et le dispatch restent donc au Scheduler.
+- Le constructeur d'intake 0177, ainsi que son lecteur 0178 de
+  `context.bus.jsonl`, sont des projections/plans purs. Ils peuvent produire
+  un candidat et, si une décision de politique est fournie, une représentation
+  `SchedulerRouteRequest`, mais ils ne soumettent pas eux-mêmes cette demande
+  et ne sont pas le watcher de production 0289.
+- Les contrats `github_project_push_frame.py` et
+  `github_action_ticket_artifact.py` restent des structures de données ; ils
+  ne réalisent pas l'appel GitHub. Les appels effectifs du watcher passent par
+  GitHub CLI.
+- Qualification : **échange GitHub actif et raccordé au service 0289** ;
+  **intake 0177/0178 déclaratif et non raccordé directement au dispatch**.
+  Le watcher est actuellement une tâche sœur composée dans le point d'entrée
+  OpenRC, pas un composant instancié par le registre 0257 et démarré par
+  `Scheduler.run()`. Cette différence de composition/lifecycle est à
+  arbitrer dans G, sans supprimer le chemin de production qui fonctionne ni
+  créer un second orchestrateur.
+
+#### Superviseur passif 0220 : projection disponible, abonnement EventBus absent
+
+- `PassiveSupervisorSink` accepte des événements déjà reçus, les normalise,
+  maintient une projection cellulaire en mémoire et peut écrire un journal
+  d'audit. Ses méthodes `accept_*` construisent ou acceptent les événements ;
+  la classe ne possède ni abonnement EventBus, ni boucle de consommation, ni
+  méthode de démarrage/arrêt.
+- L'outil 0220 construit cette projection à partir de mappings ou de fichiers
+  JSONL de rejeu/audit. Sa documentation distingue explicitement ce chemin du
+  sink direct de production.
+- Le chemin réellement abonné dans le service 0289 est celui de
+  `AutonomousSchedulerCellLens0289` et de son observateur. Il ne faut pas
+  confondre cet observateur Cell Lens avec le composant
+  `passive_supervisor_sink` du registre.
+- Qualification : **projection passive locale implémentée** ;
+  **abonnement et lifecycle du sink 0220 non câblés**. Ce n'est pas un défaut
+  de projection. Le raccordement éventuel doit consommer les publications du
+  bus canonique, sans créer de bus ni accorder au superviseur une autorité de
+  contrôle.
+
+#### SQLContextStore : stockage réel et binding contrôlé, dispatch général absent
+
+- `DbApiSqlContextStore` et ses variantes fournissent une surface DB-API
+  concrète : insertion/mise à jour et lecture des enregistrements. Le
+  `SQLContextHydrator` réhydrate des références SQL depuis une interface de
+  lecture injectée. SQL demeure l'autorité durable.
+- L'usage 0259 valide les capacités `sql.context.write` et
+  `sql.context.rehydrate` décrites par l'attachement 0258. Il peut exécuter
+  une écriture uniquement si un objet de store existant lui est injecté et si
+  une décision de politique est fournie.
+- Le binding 0260 découvre et construit une classe
+  `DbApiSqlContextStore` existante, puis l'adapte à l'usage 0259. Il ne crée
+  ni nouveau store ni connexion PostgreSQL gérée par MissiPy.
+- Le smoke 0151 exerce une écriture contrôlée sur une base SQLite locale. Le
+  générateur de rapport 0259, lui, ne reçoit aucun objet store et reste donc un
+  dry-run ; la présence de ce CLI ne prouve pas une route SQL de production.
+- Aucun handler SQL général enregistré dans le Dispatcher, abonnement EventBus
+  ou factory de composant SQL démarrée par le Scheduler n'a été identifié dans
+  les surfaces examinées.
+- Qualification : **store DB-API, réhydratation et binding existants** ;
+  **exécution contrôlée par injection disponible** ; **raccordement au dispatch
+  et au cycle de vie général du Scheduler non câblé**. Ce n'est pas un défaut
+  interne du store ni une absence de capacité SQL.
+
+#### E5/OpenVINO : exécution locale réelle, service Scheduler non sélectionné
+
+- La factory `MultilingualE5SmallPipelineFactory` assemble tokenizer,
+  `RealOpenVINORuntime`, backend et pipeline E5 local. La CLI
+  `tools/embed_e5.py` appelle cette factory ; son chemin `run_async` exécute
+  réellement l'embedding lorsque le modèle et les dépendances locales sont
+  disponibles.
+- Le smoke 0138 reste en dry-run par défaut ; l'option d'exécution lance la CLI
+  existante. Le contrôle 0246 valide la configuration du modèle, du tokenizer,
+  du périphérique, de la dimension et des préfixes, mais il ne charge pas le
+  runtime OpenVINO.
+- Le pipeline E5 mono-texte reste une voie locale autonome. Le handler
+  `InferenceRequestHandler` déjà examiné est un chemin EventBus/Dispatcher
+  distinct ; dans la composition Launcher standard, son backend par défaut
+  est factice. La présence du handler ne sélectionne donc pas la factory E5
+  réelle.
+- Qualification : **exécution E5/OpenVINO réelle disponible par la voie CLI
+  locale** ; **contrôle de configuration disponible** ; **sélection de ce
+  backend et lifecycle du service E5 dans le Scheduler général non câblés**.
+  Ce n'est pas une panne de la factory ou du runtime OpenVINO.
+
+#### Conclusion de cette tranche et portée du registre 0257
+
+Le registre 0257 mélange dans ses six entrées des natures de surfaces
+différentes : transport EventBus, consommateur de supervision, stockage durable,
+service d'embedding, projection vectorielle et échange GitHub. La présence
+d'une entrée et de chemins sources ne prouve donc ni une factory runtime, ni
+une instanciation, ni un démarrage.
+
+- **Déjà raccordé au service :** EventBus canonique et Cell Lens ; échange
+  GitHub 0289, avec son watcher actuellement composé comme tâche sœur.
+- **Capacité disponible mais raccordement à compléter :** sink superviseur
+  0220 ; usage SQL 0259/0260 ; service E5/OpenVINO réel dans le dispatch
+  général. Qdrant contrôlé 0283 reste qualifié dans la tranche précédente.
+- **Contrats/plans qui ne sont pas des chemins d'exécution :** registre 0257,
+  attachement 0258, intake GitHub 0177/0178, readiness 0246 et rapports de
+  smoke à sec.
+- **Aucun défaut interne nouveau confirmé** sur ces quatre surfaces. Les
+  écarts constatés sont des raccordements absents ou des frontières de
+  composition à arbitrer.
+
+Le plan G devra inventorier les composants effectivement démarrés, conserver
+les chemins déjà opérationnels, puis proposer les raccordements manquants
+sous l'autorité du Scheduler existant. Aucun RuntimeManager, bus parallèle ou
+CLI permanent par composant n'est justifié par cette inspection.
 
 Aucun code ni test n'a été modifié.
