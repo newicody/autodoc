@@ -11,6 +11,7 @@ import pytest
 from context.scheduler_task_launch_sql_authority_0287 import (
     DbApiSchedulerTaskLaunchTransaction,
     SchedulerTaskLaunchSqlAuthorityError,
+    _Connection,
 )
 from kernel.scheduler_handler_catalog import SchedulerHandlerCatalog
 from kernel.scheduler_handler_contract import (
@@ -200,7 +201,7 @@ def _database(
     )
     connection.commit()
     transaction = DbApiSchedulerTaskLaunchTransaction(
-        cast(object, connection),
+        cast(_Connection, connection),
         paramstyle="qmark",
     )
     transaction.initialize_schema()
