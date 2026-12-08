@@ -9565,3 +9565,10 @@ d'une duplication partielle et la priorité de l'exception du corps.
 - pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
 
 **Statut :** G4.2.59 reste ouverte jusqu'à réception des résultats de validation locale.
+
+**Retour de validation locale du 2026-12-08 — G4.2.59 :**
+- pytest ciblés : **79 passed** ;
+- Pyright sur les quatre modules : **0 erreur, 0 avertissement, 0 information** ;
+- Ruff : **7 violations**, limitées à l'ordre des imports, aux annotations de retour, à un `noqa` devenu inutile et à un contexte de test imbriqué.
+
+Les corrections Ruff sont publiées ; la tranche reste ouverte jusqu'à confirmation locale de Ruff et à la nouvelle validation intégrée.
