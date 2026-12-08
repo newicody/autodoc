@@ -11377,3 +11377,49 @@ Validation locale attendue :
 - pyright src/runtime/route_generation_lifecycle.py src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
 
 Statut : test publié ; G4.2.95 reste ouverte jusqu'à validation locale.
+
+
+**Validation locale reçue le 2026-12-08 — G4.2.95 :**
+- pytest ciblés : **125 passed** ;
+- Ruff sur les dix fichiers concernés : **All checks passed** ;
+- Pyright sur les cinq modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+Une seconde libération du même consommateur est rejetée sans mutation
+supplémentaire de la génération. **G4.2.95 est validée et clôturée.**
+
+
+### G4.2.96 — Préserver les leases des autres consommateurs lors d'une libération
+
+La libération d'un consommateur ne doit affecter que le lease désigné.
+Lorsqu'une génération active possède plusieurs consommateurs, libérer l'un
+d'eux doit conserver les références de tous les autres.
+
+Le test crée et active une génération, acquiert deux leases distincts
+(component:reader-a et component:reader-b), puis libère uniquement
+component:reader-a. Il vérifie :
+- que le résultat de la libération ne contient plus que
+  component:reader-b ;
+- que la table persistée contient exactement ce lease restant ;
+- que la génération conserve son état active.
+
+Le comportement doit rester assuré par release_route_generation_consumer()
+et le verrou de cycle de vie existant. Ne pas ajouter de registre ou de
+mécanisme parallèle.
+
+Fichier concerné :
+- tests/runtime/test_route_generation_lifecycle.py ;
+- src/runtime/route_generation_lifecycle.py uniquement si le test révèle
+  une suppression trop large.
+
+Test ciblé publié — G4.2.96 :
+- deux consommateurs acquièrent chacun un lease ;
+- la libération du premier préserve le second dans le résultat et dans la
+table persistée ;
+- la génération reste active.
+
+Validation locale attendue :
+- python -m pytest -q tests/runtime/test_route_generation_lifecycle.py tests/runtime/test_route_generation_memfd.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/route_generation_lifecycle.py tests/runtime/test_route_generation_lifecycle.py src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/route_generation_lifecycle.py src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+Statut : test publié ; G4.2.96 reste ouverte jusqu'à validation locale.
