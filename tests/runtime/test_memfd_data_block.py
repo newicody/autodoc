@@ -668,3 +668,30 @@ def test_memfd_read_rejects_early_eof_after_partial_read(
         monkeypatch.setattr(os, "pread", original_pread)
         assert block.read_bytes() == b"shared document block\\x00with binary content"
         block.close()
+
+
+def test_memfd_read_verifies_hash_after_partial_reads(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    with _block() as producer:
+        wrong_hash = replace(producer.handle, hash="sha256:" + ("0" * 64))
+        attached = MemfdDataBlock.from_fd(producer.fd, wrong_hash)
+        original_pread = os.pread
+        read_sizes: list[int] = []
+
+        def partial_pread(fd: int, size: int, offset: int) -> bytes:
+            chunk = original_pread(fd, max(1, size // 3), offset)
+            read_sizes.append(len(chunk))
+            return chunk
+
+        monkeypatch.setattr(os, "pread", partial_pread)
+        try:
+            with pytest.raises(MemfdDataBlockError, match="SHA-256"):
+                attached.read_bytes()
+
+            assert len(read_sizes) > 1
+        finally:
+            monkeypatch.setattr(os, "pread", original_pread)
+            attached.close()
+
+        assert producer.read_bytes() == b"shared document block\\x00with binary content"
