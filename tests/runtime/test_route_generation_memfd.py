@@ -1337,3 +1337,34 @@ def test_memfd_consumer_close_aggregates_multiple_descriptor_errors(
         monkeypatch.setattr(MemfdDataBlock, "close", original_close)
         for producer in producers:
             producer.close()
+
+
+
+def test_memfd_consumer_duplicate_survives_producer_close(tmp_path: Path) -> None:
+    manager = _active_manager(tmp_path)
+    producer = _block("block:producer-lifetime")
+    consumer = RouteGenerationMemfdConsumer.acquire(
+        manager=manager,
+        route_id="route-a",
+        generation=1,
+        consumer_id="component:independent-lease",
+        blocks=(producer,),
+    )
+    duplicate = consumer.blocks[0]
+
+    try:
+        assert duplicate.fd != producer.fd
+        producer.close()
+
+        # The consumer owns an independent descriptor, not the producer's FD.
+        assert duplicate.read_bytes() == b"payload for consumer"
+        assert manager.load_table("route-a").payload["generations"][0]["active_consumers"] == [
+            "component:independent-lease"
+        ]
+
+        consumer.close()
+        assert consumer.closed is True
+        assert manager.load_table("route-a").payload["generations"][0]["active_consumers"] == []
+    finally:
+        consumer.close()
+        producer.close()
