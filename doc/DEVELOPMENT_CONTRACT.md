@@ -11870,3 +11870,60 @@ de `src/context/git_exchange_server_processor.py`, ainsi que les éléments
 non suivis `rapport-ruff.txt` et `tmp/`. Ils sont hors périmètre et ne sont
 ni modifiés ni intégrés. La validation Ruff, pytest et Pyright après réception
 de cette correction reste à confirmer ; G4.3.3-A n'est pas encore clôturée.
+
+
+**Clôture vérifiée de G4.3.3-A — 2026-12-08 :**
+
+Le mainteneur a récupéré le commit `cdbd56aa`, qui supprime la seule ligne
+vide superflue entre le bloc d'import et la constante `NOW` dans
+`tests/kernel/test_scheduler_task_launch_preparation_0287_r16_r31.py`.
+Sur cet état, les validations locales sont toutes vertes :
+
+- Ruff 0.17.6 sur le test : **All checks passed** ;
+- pytest sur les trois tests Scheduler ciblés : **27 passed en 0,11 s** ;
+- Pyright sur les trois modules Scheduler : **0 erreur, 0 avertissement,
+  0 information**.
+
+G4.3.3-A est donc clôturée. Les résultats ont été fournis par le mainteneur ;
+ils ne sont pas présentés comme une exécution locale de l'assistant.
+
+**Préparation de G4.3.3-B — projections et fixtures typées :**
+
+Le premier périmètre à examiner est
+`tests/runtime/test_bus_visualization_adapter.py`, identifié dans la
+cartographie initiale avec 48 diagnostics Pyright. Le test indexe les résultats
+de `ExistingBusVisualizationSnapshot.to_mapping()` comme des structures JSON
+imbriquées. Le contrat de production actuel retourne
+`dict[str, JsonValue]`, où `JsonValue` est une union récursive de scalaires,
+tuples et mappings ; cette annotation ne décrit pas les clés et les types
+spécifiques des projections `events`, `components` et de leurs éléments.
+
+Le module de production associé est
+`src/runtime/bus_visualization_adapter.py`. Il définit déjà des vues
+immuables (`BusEventView`, `ContextComponentView`,
+`ExistingBusVisualizationSnapshot`) et des conversions explicites
+`to_mapping()`. Le travail doit partir de ces contrats réels et de tous leurs
+consommateurs, avant de choisir entre une projection précisément typée
+(`TypedDict` ou autre forme appropriée) et des assertions de test sur les
+objets structurés. Ne pas décider à l'avance d'une nouvelle API, ne pas
+introduire `Any` pour faire taire Pyright et ne pas modifier la sémantique
+JSON observable sans preuve de compatibilité.
+
+Périmètre initial de revue :
+- `src/runtime/bus_visualization_adapter.py` ;
+- `tests/runtime/test_bus_visualization_adapter.py` ;
+- tous les consommateurs de `to_mapping()` et des types de vue concernés,
+  à identifier avant correction.
+
+Critères d'acceptation de B : contrat de projection explicite et cohérent
+avec les consommateurs existants ; aucune conversion permissive ni suppression
+de diagnostic ; tests ciblés et Ruff/Pyright verts sur le périmètre modifié ;
+revue des règles consignée avant clôture. Les fixtures et doubles ne seront
+élargis qu'après identification de leur contrat réellement consommé.
+
+```text
+code_rule_review: pending
+code_rule_update_required: pending
+code_rule_reason: la stratégie de typage de la projection doit être décidée
+                  après inventaire de ses consommateurs
+```
