@@ -501,7 +501,7 @@ def build_specialist_capability_growth_observation_event(
             "lifecycle_state": "completed",
         }
     )
-    kwargs: dict[str, object] = {
+    event_fields = {
         "type": EventType.SPECIALIST_REVISION_SELECTION_RESULT,
         "source": "scheduler-approved-specialist-revision-selection-0285-r6",
         "dest": "observability",
@@ -509,13 +509,13 @@ def build_specialist_capability_growth_observation_event(
         "correlation_id": projection.selection_ref,
         "metadata": metadata,
     }
-    if event_id is not None:
-        if not isinstance(event_id, str) or not event_id.strip():
-            raise SpecialistCapabilityGrowthObservationProjectionError(
-                "event_id must be non-empty when supplied"
-            )
-        kwargs["id"] = event_id
-    return Event(**kwargs)
+    if event_id is None:
+        return Event(**event_fields)
+    if not isinstance(event_id, str) or not event_id.strip():
+        raise SpecialistCapabilityGrowthObservationProjectionError(
+            "event_id must be non-empty when supplied"
+        )
+    return Event(**event_fields, id=event_id)
 
 
 async def publish_specialist_capability_growth_observation(
