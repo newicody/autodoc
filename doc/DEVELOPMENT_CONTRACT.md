@@ -4730,3 +4730,31 @@ L'échec de fabrique est transformé en notice de cycle de vie `FAILED`, puis pr
 - Les captures `Exception` des frontières Scheduler/handler/ComponentProxy/Cell Lens examinées sont majoritairement motivées, bornées et observables ; elles ne doivent pas être réduites mécaniquement.
 - La correction du `BaseException` est différée à la phase de corrections G, après l'achèvement de la classification et l'ajout d'un test garantissant que les exceptions de contrôle ne sont pas transformées en erreur métier.
 - La suite de G2 poursuit la revue des autres occurrences `BLE001` dans les services OpenRC, les échanges GitHub, les autorités SQL et les adaptateurs OpenVINO/Qdrant.
+
+
+### G2 — Revue BLE001 : échanges GitHub, OpenRC, autorités SQL et Qdrant
+
+Cette tranche confronte les occurrences des services GitHub/exchange, de la fermeture OpenRC, des autorités SQL Scheduler et des bindings Qdrant.
+
+**1. Git exchange — surveillance et traitement**
+- `GitExchangeArtifactWatcher.run()` capture l'échec d'un scan et appelle `on_error` si ce callback existe. Le paramètre est facultatif (`None` par défaut) : sans callback, l'échec du scan est absorbé sans trace et la boucle attend le cycle suivant. **Classement : raccordement d'observabilité potentiellement manquant**, pas encore une panne du traitement d'artefact. Il faut vérifier la composition réelle et si tous les appels injectent `on_error`. Ne pas imposer une nouvelle autorité de supervision.
+- Dans `git_exchange_server_processor.py`, les échecs de publication des états/observations Cell Lens sont enregistrés ; le traitement initial publie l'état `failed` puis relance l'erreur ; l'échec de publication de la réponse Git est converti en observation d'échec ; les collectes de composants sont isolées individuellement et donnent un snapshot `error/unavailable`. **Classement : intentionnel et observable**, conforme au maintien du traitement métier indépendant du consommateur passif.
+- Le dispatch de recherche externe transforme l'exception Scheduler/handler en résultat `scheduler-dispatch-failed` avec type et message d'erreur. **Classement : intentionnel**, l'erreur devient un résultat de contrat plutôt qu'un silence.
+
+**2. Fermeture OpenRC**
+- `GitHubResearchLoveOpenRcSchedulerService` parcourt tous les callbacks de fermeture dans l'ordre inverse, collecte le type des exceptions et continue les autres fermetures. **Classement : intentionnel**, la fermeture d'une ressource ne doit pas empêcher les suivantes. Le détail est volontairement assaini ; la vérification de l'exposition de cette liste d'erreurs reste à faire au niveau de l'appelant.
+
+**3. Autorités SQL**
+- Les autorités de commande, d'exécution handler, de lancement Scheduler et de continuation PostgreSQL capturent les exceptions de transaction pour effectuer un rollback, puis relancent ou convertissent en exception métier assainie. **Classement : intentionnel** : l'exception primaire reste propagée sous un contrat stable et le rollback n'est pas une seconde autorité de décision.
+- La recherche de commande concurrente après conflit d'insertion capture son erreur secondaire pour ne pas masquer l'erreur primaire ; si une commande concurrente est retrouvée, le chemin rejoue le contrat d'idempotence. **Classement : intentionnel**, à condition que l'erreur primaire soit conservée lorsqu'aucun concurrent n'existe — ce que fait le chemin examiné.
+- Les helpers `_rollback_quietly()` absorbent une erreur secondaire de rollback. Leur justification est la préservation de l'erreur primaire ; cela ne prouve pas que le rollback a réussi. Le statut transactionnel primaire reste donc à considérer comme échoué même si le rollback échoue.
+
+**4. Bindings Qdrant projection / recall**
+- Les erreurs d'exécution contrôlée sont converties en problèmes de rapport, puis la fermeture du binding est tentée dans `finally`. Une erreur de fermeture est elle-même ajoutée aux problèmes du rapport. **Classement : intentionnel et observable** ; ces adaptateurs ne prennent pas la place du Scheduler et ne transforment pas l'échec en succès.
+- La fermeture du binding est tentée après l'échec de l'exécution, ce qui protège le cycle de vie des ressources.
+
+**Décision de cette tranche**
+- Aucun autre défaut d'absorption d'exception n'est confirmé dans les chemins Git exchange processor, OpenRC close, autorités SQL et bindings Qdrant examinés.
+- Un point reste à qualifier comme **non câblé possible** : le callback `on_error` facultatif du watcher GitHub. Vérifier ses points de composition avant toute modification.
+- Les captures transactionnelles, les erreurs de snapshot isolées et les rapports Qdrant sont conservés comme mécanismes intentionnels, sous réserve de tests ciblés sur propagation de l'erreur primaire, rollback et fermeture.
+- La prochaine tranche examine les exceptions des fondations PostgreSQL/Qdrant externes, publications distantes, adaptateurs OpenVINO/E5, mémoire spécialiste et CLI inference.
