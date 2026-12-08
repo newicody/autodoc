@@ -5029,3 +5029,30 @@ Le rapport Ruff transmis par le mainteneur contient **80 diagnostics B009**. Il 
 - Les diagnostics B009 situés dans les familles de fichiers externes et SDK doivent être revus contre les lignes actuelles lors de la phase de correction ; le rapport seul ne suffit pas à autoriser une modification.
 
 **Décision :** B009 est classé au niveau des familles et des principaux sites ; aucune correction source n'est autorisée à ce stade. La prochaine étape de G2 poursuit les règles Ruff restantes, puis la matrice Pyright et les constructions Python transversales. Le rapport Ruff détaillé est désormais disponible dans la conversation, mais son SHA de checkout reste absent.
+
+### G2 — UP035 / UP037 : imports de types et annotations entre guillemets
+
+Le relevé Ruff transmis compte **266 diagnostics UP035** répartis sur 266 fichiers et **73 diagnostics UP037** répartis sur 35 fichiers. Comme pour les autres familles, le relevé ne contient pas le SHA du checkout qui l'a produit : les lignes restent indicatives. Les fichiers représentatifs et plusieurs familles de contrats ont été confrontés à la branche `docs/unification-027x`. Aucun code source ni test n'a été modifié.
+
+**UP035 — imports de types depuis `typing` à déplacer vers `collections.abc`**
+
+- 265 diagnostics demandent de déplacer des interfaces abstraites (`Mapping`, `Sequence`, `Iterable`, `Iterator`, `Callable`, `MutableMapping`, `AsyncGenerator`) de `typing` vers `collections.abc`.
+- Les usages observés sont des annotations de contrats, de callbacks, de flux et de collections. Ils relèvent des interfaces standard de `collections.abc`, pas des alias spécifiques de `typing`.
+- Le code actuel utilise déjà des annotations modernes (unions avec `|`, génériques intégrés) ; le dépôt n'a pas de configuration déclarant une compatibilité Python antérieure à 3.10. Le déplacement est donc cohérent avec le niveau de langage réellement utilisé, sous réserve de confirmer la version minimale officiellement supportée avant correction globale.
+- Un diagnostic restant vise `typing.DefaultDict` dans `src/kernel/event_bus.py`. Il ne s'agit pas d'une simple interface à déplacer : Ruff recommande le type concret `collections.defaultdict`. Vérifier le rôle exact de l'annotation et ses usages avant de remplacer l'import.
+- **Classement : dette de modernisation typée, correction mécanique probable** pour les interfaces abstraites, avec vérification de la version Python minimale ; cas `DefaultDict` à traiter séparément.
+
+**UP037 — guillemets superflus dans les annotations**
+
+- 73 diagnostics touchent 35 fichiers, principalement des contrats de cellules, de transport, de routes, de mémoire partagée, de Qdrant et de composition runtime.
+- Une partie des modules possède `from __future__ import annotations` : dans ces modules, les annotations sont déjà différées et les guillemets explicites ajoutent une couche de chaîne inutile.
+- Plusieurs modules concernés n'importent pas `annotations` depuis `__future__`. Pour ceux-ci, la suppression des guillemets n'est sûre que lorsque le symbole annoté est déjà défini ou importé au point d'évaluation. Les annotations réellement anticipées doivent conserver une référence différée (ou adopter explicitement `from __future__ import annotations` si cela respecte le contrat runtime du module).
+- La modification peut changer la représentation de `__annotations__` et le moment où les types sont évalués dans les modules sans annotations différées. Les consommateurs éventuels de réflexion, `typing.get_type_hints`, sérialisation ou génération de schémas doivent donc être vérifiés ; ne pas assimiler automatiquement cette règle à une simple correction de mise en forme.
+- **Classement : correction locale généralement sûre**, mais conditionnée à l'ordre de définition/import et à l'absence de dépendance à la représentation runtime des annotations. Pas de suppression en masse des guillemets.
+
+**Décision**
+- UP035 : préparer le déplacement des imports abstraits vers `collections.abc`, après fixation de la version Python minimale ; isoler `DefaultDict` pour examen.
+- UP037 : retirer les guillemets seulement après vérification du symbole et du comportement d'introspection dans chaque module ; conserver les références anticipées qui en ont besoin.
+- Les 339 diagnostics sont classés au niveau de la règle et des motifs. La correspondance ligne par ligne reste limitée par l'absence de SHA dans le rapport.
+- Aucun code source ni test n'a été modifié ; aucune correction automatique n'a été appliquée.
+
