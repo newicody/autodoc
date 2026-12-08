@@ -46,7 +46,7 @@ def test_linux_hardware_collector_exposes_cpu_and_memory_cell_states(tmp_path: P
 
     states = collector.to_cell_states()
     assert {state.activity_type for state in states} == {"hardware.cpu", "hardware.memory"}
-    assert all(state.component_id == collector.COMPONENT_ID for state in states)
+    assert all(state.component_id.startswith(f"{collector.COMPONENT_ID}:") for state in states)
     assert all(state.provenance["scheduler_capacity_inferred"] is False for state in states)
     assert all(state.provenance["scheduler_snapshot"]["availability"] == "unknown" for state in states)
 
@@ -67,19 +67,23 @@ async def test_scheduler_starts_and_stops_both_cellular_producers(tmp_path: Path
         bus,
         Registry(),
         context_interval=60.0,
-        operational_interval=60.0,
+        cellular_interval=60.0,
         telemetry=telemetry,
         hardware_collector=hardware,
     )
     running = asyncio.create_task(scheduler.run())
 
     received = []
-    for _ in range(3):
-        received.append(await asyncio.wait_for(events.get(), timeout=1.0))
-    assert {event.source for event in received} == {
-        KernelTelemetry.COMPONENT_ID,
-        hardware.COMPONENT_ID,
-    }
+    producer_sources: set[str] = set()
+    while len(producer_sources) < 3:
+        event = await asyncio.wait_for(events.get(), timeout=2.0)
+        if event.source == KernelTelemetry.COMPONENT_ID or event.source.startswith(
+            f"{hardware.COMPONENT_ID}:"
+        ):
+            received.append(event)
+            producer_sources.add(event.source)
+    assert KernelTelemetry.COMPONENT_ID in producer_sources
+    assert sum(source.startswith(f"{hardware.COMPONENT_ID}:") for source in producer_sources) == 2
     assert sum(
         isinstance(event.payload, CellState)
         and event.payload.activity_type.startswith("hardware.")
@@ -133,13 +137,14 @@ async def test_scheduler_cellular_producers_reach_cell_lens_journal(tmp_path: Pa
         # KernelTelemetry emits one state and the hardware collector emits CPU
         # and memory states. All three must traverse the same EventBus bridge.
         observed = []
-        for _ in range(3):
-            observed.append(
-                await asyncio.wait_for(
-                    events.get(),
-                    timeout=2.0,
-                )
-            )
+        producer_sources: set[str] = set()
+        while len(producer_sources) < 3:
+            event = await asyncio.wait_for(events.get(), timeout=2.0)
+            if event.source == KernelTelemetry.COMPONENT_ID or event.source.startswith(
+                f"{hardware.COMPONENT_ID}:"
+            ):
+                observed.append(event)
+                producer_sources.add(event.source)
     finally:
         await bridge.flush()
         await bridge.stop()
@@ -150,20 +155,21 @@ async def test_scheduler_cellular_producers_reach_cell_lens_journal(tmp_path: Pa
         json.loads(line)
         for line in journal_path.read_text(encoding="utf-8").splitlines()
     ]
-    assert len(records) == 3
-    assert {event.source for event in observed} == {
-        KernelTelemetry.COMPONENT_ID,
-        hardware.COMPONENT_ID,
-    }
-    assert {record["component_id"] for record in records} == {
-        KernelTelemetry.COMPONENT_ID,
-        hardware.COMPONENT_ID,
-    }
-    assert {record["activity_type"] for record in records} == {
+    producer_records = [
+        record for record in records
+        if record["component_id"] == KernelTelemetry.COMPONENT_ID
+        or record["component_id"].startswith(f"{hardware.COMPONENT_ID}:")
+    ]
+    assert len(producer_records) == 3
+    assert KernelTelemetry.COMPONENT_ID in {event.source for event in observed}
+    assert sum(
+        event.source.startswith(f"{hardware.COMPONENT_ID}:") for event in observed
+    ) == 2
+    assert {record["activity_type"] for record in producer_records} == {
         "kernel.event_processing",
         "hardware.cpu",
         "hardware.memory",
     }
-    assert all(record["schema"] == "missipy.cell_state.v1" for record in records)
-    assert bridge.stats.written_count == 3
+    assert all(record["schema"] == "missipy.cell_state.v1" for record in producer_records)
+    assert bridge.stats.written_count >= 3
     assert bridge.stats.dropped_count == 0
