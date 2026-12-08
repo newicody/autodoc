@@ -9332,3 +9332,40 @@ du descripteur et la possibilité de fermer après restauration de os.close().
 - pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
 
 **Statut :** G4.2.54 reste ouvert jusqu'à réception des résultats de validation locale.
+
+
+**Validation locale reçue le 2026-12-08 :**
+- pytest ciblés : **73 passed** ;
+- Ruff : **All checks passed** ;
+- Pyright sur les deux modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+La première exécution a révélé une divergence entre l'échappement du
+contenu de la fixture et celui de l'assertion ajoutée ; l'attendu a été
+aligné sur les octets réellement stockés avant cette validation.
+**Statut :** G4.2.54 est **validé et clôturé**.
+
+### G4.2.55 — Préservation d'une exception de contrôle primaire face à un échec système BaseException
+
+Le cas G4.2.54 vérifie la priorité d'une RuntimeError du corps sur une
+exception BaseException levée par os.close(). Il reste à couvrir la même
+interaction lorsque l'exception primaire du corps dérive elle-même
+directement de BaseException. __exit__ doit conserver l'identité de cette
+exception primaire, ajouter une note décrivant l'échec système secondaire,
+et laisser le descripteur valide et les données lisibles pour une fermeture
+explicite ultérieure.
+
+Le test injecte une exception BaseException dédiée dans le corps et une
+seconde exception BaseException dans os.close(). Il vérifie l'identité et
+la priorité de l'exception du corps, la note de nettoyage, l'unicité de la
+tentative système, la conservation du descripteur et la reprise de fermeture
+après restauration de os.close().
+
+**Fichier modifié :**
+- tests/runtime/test_memfd_data_block.py.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+**Statut :** G4.2.55 reste ouvert jusqu'à réception des résultats de validation locale.
