@@ -8432,3 +8432,45 @@ lors d'un nouvel appel sans retenter le premier.
 - Pyright sur `src/runtime/cell_message_memfd.py` : **0 erreur, 0 avertissement, 0 information**.
 
 **Statut :** G4.2.25 est **validé et clôturé**.
+
+### G4.2.26 — Préservation de l'exception primaire dans les context managers memfd
+
+Les context managers de MemfdDataBlock et CellMessageMemfdConsumer appelaient
+close() directement depuis __exit__. Si le corps du bloc with levait déjà une
+exception et que la fermeture échouait également, l'exception de nettoyage
+remplaçait l'erreur initiale. Le descripteur restait détenu, mais la cause
+réelle de l'échec du traitement était masquée.
+
+Correction publiée :
+- si le corps du context manager se termine normalement, close() conserve
+  son comportement habituel et son éventuelle erreur remonte ;
+- si le corps a déjà échoué, __exit__ tente toujours la fermeture ;
+- une erreur de fermeture est ajoutée comme note à l'exception primaire,
+  sans la remplacer ;
+- les objets conservent leurs références aux descripteurs dont la fermeture
+  a échoué, afin de permettre une nouvelle tentative explicite.
+
+Tests de régression ajoutés pour les deux context managers : chacun injecte
+une erreur de fermeture pendant qu'une exception du corps est active et
+vérifie que l'exception primaire est celle qui remonte, avec la note de
+nettoyage et le descripteur encore récupérable.
+
+**Fichiers modifiés :**
+- src/runtime/cell_message_memfd.py ;
+- src/runtime/memfd_data_block.py ;
+- tests/runtime/test_cell_message_memfd.py ;
+- tests/runtime/test_memfd_data_block.py.
+
+**Commits :**
+- ecc9d68249f298aac0274cbabdc7004b30e73267 — context manager consumer ;
+- 515d1407aaa147cae9736bfc97647ab0a4a90b04 — context manager data block ;
+- dac26e766bcb7d6ca361880a3eadcdb65450eb4f — test consumer ;
+- 01f5dcf53448dbb2efb66db8c0d1cc5d7fc7edc3 — test data block.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+**Statut :** correction publiée ; G4.2.26 reste ouvert jusqu'à réception
+des résultats de validation locale.
