@@ -89,11 +89,21 @@ class MemfdDataBlock:
             view = memoryview(raw)
             written = 0
             while written < len(view):
-                count = os.write(fd, view[written:])
+                try:
+                    count = os.write(fd, view[written:])
+                except OSError as exc:
+                    raise MemfdDataBlockError(
+                        f"could not write memfd data block: {exc}"
+                    ) from exc
                 if count <= 0:
                     raise MemfdDataBlockError("memfd write made no progress")
                 written += count
-            fcntl.fcntl(fd, fcntl.F_ADD_SEALS, _REQUIRED_SEALS)
+            try:
+                fcntl.fcntl(fd, fcntl.F_ADD_SEALS, _REQUIRED_SEALS)
+            except OSError as exc:
+                raise MemfdDataBlockError(
+                    f"could not seal memfd data block: {exc}"
+                ) from exc
             return cls(fd, handle)
         except Exception as primary_error:
             try:
