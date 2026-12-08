@@ -11583,7 +11583,7 @@ Cette nouvelle mesure confirme un total stable, et non une réduction nette de
 la dette. Les déplacements entre familles de règles ne constituent pas à eux
 seuls une amélioration. La répartition par périmètre communiquée est de
 901 diagnostics dans `tests/`, 359 dans `src/`, 164 dans `tools/` et 9 dans
-`scripts/` ; ces sous-totaux incluent l'avertissement unique et ne doivent
+`templates/` ; ces sous-totaux incluent l'avertissement unique et ne doivent
 pas être présentés comme un décompte d'erreurs seules.
 
 ### G4.3.1 — Inventaire initial de l'effectivité des règles
@@ -11656,3 +11656,102 @@ distincte et ne fait pas partie de cette étape.
   traités et définir la suite sans déclarer une conformité globale non prouvée.
 
 **Prochaine unité : G4.3.2 — cartographie des diagnostics et des causes communes.**
+
+
+
+### G4.3.2 — Cartographie des diagnostics et premières causes communes
+
+L'analyse de l'artefact JSON complet confirme 1 433 diagnostics : 1 432 erreurs
+et un avertissement. La répartition par racine de dépôt est :
+
+| Racine | Diagnostics | Part approximative |
+|---|---:|---:|
+| `tests/` | 901 | 62,9 % |
+| `src/` | 359 | 25,1 % |
+| `tools/` | 164 | 11,4 % |
+| `templates/` | 9 | 0,6 % |
+| **Total** | **1 433** | **100 %** |
+
+Répartition croisée des familles dominantes :
+
+| Famille | tests | src | tools | templates |
+|---|---:|---:|---:|---:|
+| reportArgumentType | 503 | 261 | 77 | 9 |
+| reportIndexIssue | 168 | 0 | 2 | 0 |
+| reportAttributeAccessIssue | 134 | 31 | 17 | 0 |
+| reportCallIssue | 13 | 2 | 47 | 0 |
+| reportReturnType | 0 | 32 | 5 | 0 |
+| reportOptionalSubscript | 27 | 0 | 0 | 0 |
+| reportMissingImports | 16 | 0 | 0 | 0 |
+
+Les autres diagnostics sont répartis entre les accès membres optionnels,
+opérateurs, types généraux, affectations et itérables optionnels. Les nombres
+par famille et par racine incluent l'avertissement unique dans
+`reportInvalidTypeVarUse`.
+
+#### Causes communes déjà identifiées
+
+1. **Propagation d'un type trop large `object` — cause transversale à confirmer
+   par zone.** Parmi les 850 erreurs d'arguments, 206 commencent par un
+   argument de type `object`. Les erreurs d'indexation comprennent 143 cas
+   où `__getitem__` est absent sur `object`. Les erreurs d'accès d'attribut
+   montrent aussi des valeurs `object` utilisées comme contrats plus précis.
+   Il faut remonter à la frontière qui a perdu le type (port, fixture,
+   résultat, projection ou donnée externe) et restaurer le contrat exact ; ne
+   pas remplacer mécaniquement `object` par `Any` ou par un cast.
+2. **Projections de mapping insuffisamment décrites dans les tests.** Le fichier
+   `tests/runtime/test_bus_visualization_adapter.py` concentre 48 diagnostics.
+   Les assertions indexent des structures imbriquées issues de
+   `snapshot.to_mapping()` ; le type exposé ne décrit pas les clés et valeurs
+   attendues à chaque niveau. Le contrat de projection et les assertions
+   doivent être confrontés avant de choisir une structure typée (par exemple
+   TypedDict ou résultat structuré), sans relâcher le type en `Any`.
+3. **Construction par déballage d'un dictionnaire hétérogène dans les
+   fabriques Scheduler.** Trois fichiers de production présentent une série
+   cohérente de diagnostics sur une même ligne de `values = dict(...)`, puis
+   son déballage `**values` :
+   - `src/kernel/scheduler_task_graph.py` : 32 diagnostics ;
+   - `src/kernel/scheduler_task_model.py` : 17 diagnostics ;
+   - `src/kernel/scheduler_task_launch_preparation.py` : 14 diagnostics.
+
+   Le type inféré du dictionnaire devient une union des types de toutes ses
+   valeurs ; le déballage est alors incompatible avec chacun des paramètres
+   nommés. Cette famille représente 63 diagnostics concentrés dans trois
+   fabriques. Le correctif devra préserver les paramètres précis et la
+   construction immuable, en préférant des arguments nommés explicitement ou
+   un contrat de données précisément typé plutôt qu'un dictionnaire élargi.
+4. **API et stubs VisPy dans l'outil Cell Lens.** Le visualiseur
+   `tools/visualize_cell_population_vispy.py` porte 83 diagnostics, dont
+   45 appels signalés pour le paramètre `parent`, plusieurs incompatibilités
+   de signatures/couleurs et des attributs de caméra ou d'`EmitterGroup`
+   inconnus. Cela peut relever d'un décalage entre l'API réellement installée,
+   ses stubs et les appels utilisés. Aucune signature ne doit être changée
+   avant comparaison avec la version runtime et l'API effective.
+5. **Contrats des tests et doubles de test.** Les tests portent 901 diagnostics,
+   notamment 503 erreurs d'arguments, 168 d'indexation et 134 d'accès
+   d'attribut. Les doubles et fixtures doivent être typés selon les protocoles
+   réellement consommés. Les tests ne doivent pas être exclus du contrôle ni
+   rendus artificiellement permissifs.
+
+#### Priorité de correction proposée
+
+L'ordre de traitement proposé, à confirmer avant modification du code, est :
+
+- **Lot G4.3.3-A — fabriques Scheduler :** corriger le déballage des
+  dictionnaires hétérogènes dans les trois modules ci-dessus ; objectif
+  vérifiable : supprimer les 63 diagnostics de cette cause sans changement du
+  contrat fonctionnel.
+- **Lot G4.3.3-B — projections et fixtures typées :** traiter les structures
+  de mapping et les doubles de test à partir des contrats de production.
+- **Lot G4.3.3-C — frontières de production :** traiter les valeurs `object`
+  et les unions trop larges dans `src/`, par frontière et non par annotation
+  cosmétique.
+- **Lot G4.3.3-D — Cell Lens / VisPy :** vérifier l'API et les stubs de la
+  version réellement utilisée avant toute correction.
+- **Lot G4.3.3-E — diagnostics résiduels :** traiter les erreurs restantes
+  par familles cohérentes, puis refaire une mesure globale.
+
+Aucun code n'est modifié par cette cartographie. Le contrat interdit toute
+correction avant que le périmètre et les critères du lot soient établis et
+validés. La première unité candidate est G4.3.3-A ; elle ne doit pas introduire
+de nouveau protocole ou registre, ni modifier la responsabilité du Scheduler.
