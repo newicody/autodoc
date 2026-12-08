@@ -8345,3 +8345,41 @@ restauration de l'appel système.
 - Pyright sur `src/runtime/memfd_data_block.py` : **0 erreur, 0 avertissement, 0 information**.
 
 **Statut :** G4.2.23 est **validé et clôturé**.
+
+### G4.2.24 — Conservation des seules copies memfd encore ouvertes après fermeture partielle
+
+EventBus.acquire_data_blocks() et cancel_data_delivery() fermaient les
+copies détenues pour un destinataire en parcourant toute la collection.
+Si une fermeture échouait après qu'une ou plusieurs autres avaient réussi,
+la livraison conservait encore la collection initiale. Une nouvelle
+tentative pouvait donc réessayer de fermer des descripteurs déjà fermés.
+
+Correction publiée dans src/kernel/event_bus.py :
+- _close_blocks() tente toujours toutes les fermetures ;
+- la méthode retourne séparément les blocs dont la fermeture a échoué et
+  les exceptions correspondantes ;
+- l'acquisition et l'annulation ne conservent que les blocs encore ouverts ;
+- l'acquisition continue de préserver le nettoyage indépendant du
+  consommateur et son transfert à l'exception si ce nettoyage échoue.
+
+La régression paramétrée injecte un échec sur le second descripteur pour
+les chemins d'acquisition et d'annulation. Elle vérifie que le premier
+descripteur est fermé, que seul le second reste détenu, puis que
+EventBus.close() termine le nettoyage sans nouvelle tentative sur le
+descripteur déjà fermé.
+
+**Fichiers modifiés :**
+- src/kernel/event_bus.py ;
+- tests/kernel/test_event_and_dispatcher.py.
+
+**Commits :**
+- a4f03967d5629fbd01d1acf0f7320178e2279b9b — correction ;
+- b3a42dc2489fe601cf7dfeaa53790e47f7ba5fe0 — tests de régression.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- ruff check src/kernel/event_bus.py tests/kernel/test_event_and_dispatcher.py ;
+- pyright src/kernel/event_bus.py.
+
+**Statut :** correction publiée ; G4.2.24 reste ouvert jusqu'à réception
+des résultats de validation locale.
