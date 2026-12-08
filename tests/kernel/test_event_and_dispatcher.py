@@ -1075,9 +1075,9 @@ async def test_event_bus_request_preserves_termination_when_memfd_cleanup_fails(
         return received
 
     def close(block: MemfdDataBlock) -> None:
-        if block in duplicates:
-            raise MemfdDataBlockError("injected request cleanup failure")
         original_close(block)
+        if block in duplicates:
+            raise OSError("injected request post-close failure")
 
     monkeypatch.setattr(MemfdDataBlock, "duplicate", duplicate)
     task = asyncio.create_task(
@@ -1102,7 +1102,9 @@ async def test_event_bus_request_preserves_termination_when_memfd_cleanup_fails(
                 await task
 
         assert len(duplicates) == 1
-        assert duplicates[0].fd >= 0
+        with pytest.raises(MemfdDataBlockError, match="closed"):
+            _ = duplicates[0].fd
+        assert bus._memfd_deliveries == {}
         assert producer.read_bytes() == b"request termination payload"
         if termination == "timeout":
             timeout_error = task.exception()
