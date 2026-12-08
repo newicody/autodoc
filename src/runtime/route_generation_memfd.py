@@ -134,7 +134,7 @@ class RouteGenerationMemfdConsumer:
         """Close owned FDs once, then release the retryable generation reference."""
         if self._released:
             return
-        close_errors: list[Exception] = []
+        close_errors: list[BaseException] = []
         if not self._descriptors_closed:
             blocks = self._blocks
             self._blocks = ()
@@ -142,7 +142,7 @@ class RouteGenerationMemfdConsumer:
             for block in blocks:
                 try:
                     block.close()
-                except Exception as exc:  # noqa: BLE001 - attempt every owned descriptor close
+                except BaseException as exc:
                     close_errors.append(exc)
         try:
             self.manager.release_consumer(
@@ -150,7 +150,7 @@ class RouteGenerationMemfdConsumer:
                 generation=self.generation,
                 consumer_id=self.consumer_id,
             )
-        except Exception as release_error:
+        except BaseException as release_error:
             for close_error in close_errors:
                 release_error.add_note(
                     f"memfd descriptor close also failed: {close_error!r}"
@@ -160,7 +160,7 @@ class RouteGenerationMemfdConsumer:
         if close_errors:
             raise RouteGenerationMemfdConsumerError(
                 f"one or more memfd descriptors reported close failures ({len(close_errors)})"
-            ) from ExceptionGroup("memfd descriptor close failures", close_errors)
+            ) from BaseExceptionGroup("memfd descriptor close failures", close_errors)
 
     def __enter__(self) -> Self:
         if self._released:
