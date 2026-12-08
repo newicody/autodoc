@@ -772,4 +772,4 @@ async def test_event_bus_close_attempts_every_pending_memfd_descriptor(
             original_close(block)
         for block in producers:
             original_close(block)
-\n
+
