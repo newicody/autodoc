@@ -170,7 +170,7 @@ class RouteGenerationMemfdConsumer:
     def __exit__(self, exc_type, exc, tb) -> None:
         try:
             self.close()
-        except Exception as cleanup_error:
+        except BaseException as cleanup_error:  # noqa: BLE001 - preserve any active body exception
             if exc is None:
                 raise
             exc.add_note(f"route-generation memfd consumer cleanup also failed: {cleanup_error!r}")
