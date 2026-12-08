@@ -19,6 +19,7 @@ def test_0093_r2_existing_bus_adapter_locks_operational_intent() -> None:
         "does not instantiate EventBus",
         "does not create a parallel bus",
         "event_bus.subscribe()",
+        "EventBus remains the canonical cellular transport",
         "VisPy/browser",
         "Events/bus facts are facts, not commands",
         "No CLI",
