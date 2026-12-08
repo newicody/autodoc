@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+from dataclasses import replace
+
 import hashlib
 import os
 import tempfile
-from dataclasses import replace
 
 import pytest
 
@@ -22,7 +23,7 @@ pytestmark = pytest.mark.skipif(
 
 def _block():
     return MemfdDataBlock.create(
-        b"shared document block\x00with binary content",
+        b"shared document block\\x00with binary content",
         handle_id="block:document-001",
         content_schema="missipy.document.raw_bytes.v1",
         producer="component:document-parser",
@@ -34,11 +35,11 @@ def _block():
 def test_memfd_block_is_sealed_and_round_trips() -> None:
     with _block() as block:
         assert block.handle.storage == "memfd"
-        assert block.handle.size_bytes == len(b"shared document block\x00with binary content")
+        assert block.handle.size_bytes == len(b"shared document block\\x00with binary content")
         assert block.handle.hash == "sha256:" + hashlib.sha256(
-            b"shared document block\x00with binary content"
+            b"shared document block\\x00with binary content"
         ).hexdigest()
-        assert block.read_bytes() == b"shared document block\x00with binary content"
+        assert block.read_bytes() == b"shared document block\\x00with binary content"
         with pytest.raises(OSError):
             os.write(block.fd, b"mutation")
 
@@ -52,7 +53,7 @@ def test_memfd_block_can_be_shared_with_multiple_in_process_consumers() -> None:
         assert consumer_a.fd != consumer_b.fd
         assert consumer_a.read_bytes() == consumer_b.read_bytes()
         consumer_a.close()
-        assert consumer_b.read_bytes() == b"shared document block\x00with binary content"
+        assert consumer_b.read_bytes() == b"shared document block\\x00with binary content"
     finally:
         consumer_a.close()
         consumer_b.close()
@@ -91,7 +92,6 @@ def test_closed_memfd_reference_rejects_access() -> None:
     block.close()
     with pytest.raises(MemfdDataBlockError, match="closed"):
         _ = block.fd
-
 
 
 def test_memfd_create_preserves_primary_error_when_cleanup_fails(
