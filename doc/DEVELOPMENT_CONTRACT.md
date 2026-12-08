@@ -12056,3 +12056,23 @@ Revue des règles pour C-1 :
 `code_rule_reason: le dictionnaire hétérogène et son déballage ont été supprimés au profit d'appels constructeur explicites ; le contrat Event immuable, la validation des entrées, la génération par défaut de l'identifiant et la séparation des responsabilités sont conservés. Aucun assouplissement de type, cast, Any, protocole ou mécanisme supplémentaire n'est introduit.`
 
 Statut C-1 : correction publiée ; validation locale Ruff, pytest et Pyright requise avant clôture. La baseline de 10 diagnostics est un objectif attendu de cette unité, mais leur disparition n'est pas déclarée avant mesure Pyright réelle.
+
+
+**Retour de validation locale — G4.3.3-C-1 :**
+
+Après récupération de la première correction :
+- pytest ciblé : **12 passed en 0,15 s** ;
+- Ruff : deux diagnostics I001 de tri des imports, un dans le module et un dans le test ;
+- Pyright sur le module et le test : aucun diagnostic dans le module de production, mais deux erreurs dans le test : mutation directe d'un attribut gelé dans le test d'immuabilité, et fixture revision() trop étroitement typée pour le cas volontairement invalide proposal_ref=None.
+
+Corrections publiées :
+- 1a8213fd0274b7a87961e2651cde29f84f905ac4 — tri des imports du module ;
+- 18998d03d1ba6eab0ea2e53535658ba8f78d910c — tri des imports du test, typage explicite de revision(proposal_ref: str | None), et recours à setattr() dans le test pour exercer à l'exécution le garde-fou de dataclass gelée sans demander à Pyright d'accepter une affectation statiquement interdite.
+
+Cette correction ne retire pas le test d'immuabilité : elle conserve l'attente de FrozenInstanceError à l'exécution. La fixture exprime maintenant le cas None déjà testé comme une entrée volontairement possible.
+
+La validation Ruff/Pyright après ces deux commits reste à recevoir. C-1 n'est donc pas clôturé à ce stade.
+
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: correction des imports et amélioration du typage des tests ; aucune règle de programmation nouvelle ni exception locale n'est ajoutée.
