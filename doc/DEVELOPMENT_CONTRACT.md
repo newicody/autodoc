@@ -9211,4 +9211,32 @@ puis restaure close() et ferme explicitement le bloc.
 - ruff check src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
 - pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
 
-**Statut :** G4.2.50 reste ouvert jusqu'à réception des résultats de validation locale.
+**Validation locale reçue le 2026-12-08 :**
+- pytest ciblés : **69 passed** ;
+- Ruff : **All checks passed** ;
+- Pyright sur les deux modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+**Statut :** G4.2.50 est **validé et clôturé**.
+
+### G4.2.51 — Propagation d'une exception BaseException lors d'une sortie normale
+
+À la sortie normale du contexte, une exception levée par close() doit
+remonter à l'appelant, y compris si elle dérive directement de BaseException.
+La référence doit rester détenue et récupérable : le descripteur doit rester
+valide, les données lisibles, et une fermeture ultérieure doit pouvoir réussir.
+Ce comportement complète le cas déjà couvert pour une OSError ordinaire.
+
+Un test injecte une exception de nettoyage dédiée dérivée de BaseException
+pendant une sortie normale. Il vérifie sa propagation, l'unicité de la
+tentative, la conservation du descripteur et la lecture intacte du bloc,
+puis restaure close() et ferme explicitement la référence.
+
+**Fichier modifié :**
+- tests/runtime/test_memfd_data_block.py.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+**Statut :** G4.2.51 reste ouvert jusqu'à réception des résultats de validation locale.
