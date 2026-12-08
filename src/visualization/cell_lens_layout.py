@@ -71,7 +71,7 @@ def _identity(point: CellRenderPoint) -> tuple[str, str, str, str, str]:
     return component_id, label, family, role, description
 
 
-def _unit_hash(value: str) -> tuple[float, float]:
+def unit_hash(value: str) -> tuple[float, float]:
     digest = hashlib.sha256(value.encode("utf-8")).digest()
     angle = int.from_bytes(digest[:8], "big") / float(2**64 - 1) * math.tau
     radius = math.sqrt(int.from_bytes(digest[8:16], "big") / float(2**64 - 1))
@@ -163,13 +163,13 @@ def cluster_cell_points(
             label, family, role, description = metadata[component_id]
             members = sorted(buckets[component_id], key=lambda item: item.cell_id)
             member_count = len(members)
-            angle, radial = _unit_hash("component-layout:" + component_id)
+            angle, radial = unit_hash("component-layout:" + component_id)
             distance = 4.0 + radial * 14.0
             center_x = group_center_x + math.cos(angle) * distance
             center_y = group_center_y + math.sin(angle) * distance
             zone_family = group
             radius = max(0.42, 0.52 * math.sqrt(max(0, member_count - 1)) + 0.30)
-            base_angle = _unit_hash("component-layout:" + component_id)[0]
+            base_angle = unit_hash("component-layout:" + component_id)[0]
             golden_angle = math.pi * (3.0 - math.sqrt(5.0))
             positioned: list[CellRenderPoint] = []
             for index, point in enumerate(members):
