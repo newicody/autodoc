@@ -138,7 +138,16 @@ class EventBus:
             consumer_id=consumer_id,
             blocks=blocks,
         )
-        self._close_blocks(blocks)
+        try:
+            self._close_blocks(blocks)
+        except Exception as primary_error:
+            try:
+                consumer.close()
+            except Exception as cleanup_error:  # noqa: BLE001 - preserve the bus-owned close failure
+                primary_error.add_note(
+                    f"consumer descriptor cleanup also failed: {cleanup_error!r}"
+                )
+            raise
         deliveries.pop(consumer_id, None)
         if not deliveries:
             self._memfd_deliveries.pop(event.id, None)
