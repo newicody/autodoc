@@ -996,6 +996,8 @@ des collecteurs Linux et des tests associés.
   branche `docs/unification-027x`, HEAD
   `bd4a70195baf9a27d11085d68096071470d04dbd`. Aucun test n'a été exécuté
   pendant cette tranche et aucun code n'a été modifié.
+
+
 ### 2026-12-07 — A2 tools : contrats d'acceptation et provenance des surfaces
 
 Inspection statique ciblée de `accept_controlled_sql_qdrant_projection.py`,
