@@ -25,7 +25,7 @@ from visualization.cell_lens_projection import (
     latest_snapshot_by_cell,
     project_cell_snapshots,
 )
-from visualization.cell_lens_layout import CellCluster, cluster_cell_points
+from visualization.cell_lens_layout import CellCluster, cluster_cell_points, unit_hash
 from context.scheduler_owned_runtime_registry_0257 import CANONICAL_COMPONENT_SPECS
 from kernel.scheduler import SCHEDULER_RUNTIME_COMPONENT_SPECS
 from context.github_research_love_grouped_publication_closure_0287 import (
@@ -409,7 +409,7 @@ def _process_satellite_geometry(
                 continue
             index = counters[target]
             counters[target] += 1
-            angle, radial = _unit_hash(point.cell_id + ":" + target)
+            angle, _radial = unit_hash(point.cell_id + ":" + target)
             spread = center[2] + 0.30 + 0.16 * (index // 12)
             position = (
                 center[0] + math.cos(angle) * spread,
