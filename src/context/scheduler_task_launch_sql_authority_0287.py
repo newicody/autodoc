@@ -42,6 +42,49 @@ class SchedulerTaskLaunchSqlAuthorityError(RuntimeError):
     """Raised when a launch transaction cannot fail closed atomically."""
 
 
+def _require_sql_row(
+    row: Sequence[object],
+    *,
+    expected_length: int,
+    source: str,
+) -> Sequence[object]:
+    """Validate the DB-API row shape before reading any column."""
+    if (
+        isinstance(row, (str, bytes, bytearray))
+        or not isinstance(row, Sequence)
+        or len(row) != expected_length
+    ):
+        raise SchedulerTaskLaunchSqlAuthorityError(
+            f"ligne SQL mal formée pour {source}: "
+            f"{expected_length} colonnes attendues"
+        )
+    return row
+
+
+def _sql_text(row: Sequence[object], index: int, *, source: str, column: str) -> str:
+    value = row[index]
+    if not isinstance(value, str):
+        raise SchedulerTaskLaunchSqlAuthorityError(
+            f"ligne SQL mal formée pour {source}: {column} doit être TEXT"
+        )
+    return value
+
+
+def _sql_integer(
+    row: Sequence[object],
+    index: int,
+    *,
+    source: str,
+    column: str,
+) -> int:
+    value = row[index]
+    if type(value) is not int:
+        raise SchedulerTaskLaunchSqlAuthorityError(
+            f"ligne SQL mal formée pour {source}: {column} doit être INTEGER"
+        )
+    return value
+
+
 class _Cursor(Protocol):
     rowcount: int
 
@@ -492,9 +535,11 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
             raise SchedulerTaskLaunchSqlAuthorityError(
                 "commande Scheduler absente de l’autorité SQL"
             )
-        state, version, claimed_by, started_at = (
-            str(row[0]), int(row[1]), str(row[2]), str(row[3])
-        )
+        row = _require_sql_row(row, expected_length=4, source="commande Scheduler")
+        state = _sql_text(row, 0, source="commande Scheduler", column="state")
+        version = _sql_integer(row, 1, source="commande Scheduler", column="state_version")
+        claimed_by = _sql_text(row, 2, source="commande Scheduler", column="claimed_by")
+        started_at = _sql_text(row, 3, source="commande Scheduler", column="started_at")
         if state not in {"claimed", "running"} or claimed_by != scheduler_ref:
             raise SchedulerTaskLaunchSqlAuthorityError(
                 "la commande n’est pas réclamée par ce Scheduler"
@@ -537,9 +582,18 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
             raise SchedulerTaskLaunchSqlAuthorityError(
                 "budget maximal de commande absent"
             )
+        limits = _require_sql_row(
+            limits, expected_length=2, source="budget maximal de commande"
+        )
+        max_scheduler_steps = _sql_integer(
+            limits, 0, source="budget maximal de commande", column="max_scheduler_steps"
+        )
+        max_specialist_visits = _sql_integer(
+            limits, 1, source="budget maximal de commande", column="max_specialist_visits"
+        )
         if (
-            mutation.scheduler_steps_after > int(limits[0])
-            or mutation.specialist_visits_after > int(limits[1])
+            mutation.scheduler_steps_after > max_scheduler_steps
+            or mutation.specialist_visits_after > max_specialist_visits
         ):
             raise SchedulerTaskLaunchSqlAuthorityError(
                 "la mutation dépasse le budget maximal"
@@ -579,8 +633,16 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
                 ),
             )
             row = (mutation.budget_ref, 0, 0, 1)
-        budget_ref, steps_before, visits_before, state_version = (
-            str(row[0]), int(row[1]), int(row[2]), int(row[3])
+        row = _require_sql_row(row, expected_length=4, source="état de budget")
+        budget_ref = _sql_text(row, 0, source="état de budget", column="budget_ref")
+        steps_before = _sql_integer(
+            row, 1, source="état de budget", column="consumed_scheduler_steps"
+        )
+        visits_before = _sql_integer(
+            row, 2, source="état de budget", column="consumed_specialist_visits"
+        )
+        state_version = _sql_integer(
+            row, 3, source="état de budget", column="state_version"
         )
         if budget_ref != mutation.budget_ref:
             raise SchedulerTaskLaunchSqlAuthorityError(
@@ -634,7 +696,18 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
                 raise SchedulerTaskLaunchSqlAuthorityError(
                     f"ressource absente: {requirement.resource_ref}"
                 )
-            capacity, reserved, state_version = int(row[0]), int(row[1]), int(row[2])
+            row = _require_sql_row(
+                row, expected_length=3, source="inventaire de ressource"
+            )
+            capacity = _sql_integer(
+                row, 0, source="inventaire de ressource", column="capacity"
+            )
+            reserved = _sql_integer(
+                row, 1, source="inventaire de ressource", column="reserved"
+            )
+            state_version = _sql_integer(
+                row, 2, source="inventaire de ressource", column="state_version"
+            )
             if requirement.exclusive and reserved != 0:
                 raise SchedulerTaskLaunchSqlAuthorityError(
                     f"ressource exclusive déjà réservée: {requirement.resource_ref}"
@@ -709,10 +782,15 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
             (task.task_ref,),
         )
         if row is not None:
+            row = _require_sql_row(row, expected_length=3, source="tâche Scheduler")
             if (
-                str(row[0]) != task.task_digest
-                or str(row[1]) != task.state.value
-                or int(row[2]) != task.state_version
+                _sql_text(row, 0, source="tâche Scheduler", column="task_digest")
+                != task.task_digest
+                or _sql_text(row, 1, source="tâche Scheduler", column="state")
+                != task.state.value
+                or _sql_integer(
+                    row, 2, source="tâche Scheduler", column="state_version"
+                ) != task.state_version
             ):
                 raise SchedulerTaskLaunchSqlAuthorityError(
                     "collision immuable de la tâche Scheduler"
@@ -935,17 +1013,20 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
         )
         if row is None:
             return None
+        row = _require_sql_row(
+            row, expected_length=10, source="reçu de lancement Scheduler"
+        )
         return SchedulerTaskLaunchCommit.create(
-            scheduler_ref=str(row[0]),
-            command_ref=str(row[1]),
-            task_ref=str(row[2]),
-            attempt_ref=str(row[3]),
-            reservation_ref=str(row[4]),
-            admission_plan_digest=str(row[5]),
-            task_state_version=int(row[6]),
-            scheduler_steps_after=int(row[7]),
-            specialist_visits_after=int(row[8]),
-            committed_at=str(row[9]),
+            scheduler_ref=_sql_text(row, 0, source="reçu de lancement Scheduler", column="scheduler_ref"),
+            command_ref=_sql_text(row, 1, source="reçu de lancement Scheduler", column="command_ref"),
+            task_ref=_sql_text(row, 2, source="reçu de lancement Scheduler", column="task_ref"),
+            attempt_ref=_sql_text(row, 3, source="reçu de lancement Scheduler", column="attempt_ref"),
+            reservation_ref=_sql_text(row, 4, source="reçu de lancement Scheduler", column="reservation_ref"),
+            admission_plan_digest=_sql_text(row, 5, source="reçu de lancement Scheduler", column="admission_plan_digest"),
+            task_state_version=_sql_integer(row, 6, source="reçu de lancement Scheduler", column="task_state_version"),
+            scheduler_steps_after=_sql_integer(row, 7, source="reçu de lancement Scheduler", column="scheduler_steps_after"),
+            specialist_visits_after=_sql_integer(row, 8, source="reçu de lancement Scheduler", column="specialist_visits_after"),
+            committed_at=_sql_text(row, 9, source="reçu de lancement Scheduler", column="committed_at"),
         )
 
     @property
