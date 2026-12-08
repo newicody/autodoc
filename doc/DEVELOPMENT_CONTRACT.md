@@ -9816,3 +9816,21 @@ n'est retenté après une première tentative.
 
 **Statut :** G4.2.64 est la prochaine tranche ; aucune implémentation ne
 doit être considérée comme validée avant retour des contrôles locaux.
+
+
+**Implémentation publiée — G4.2.64 :**
+- `close()` mémorise désormais les erreurs de fermeture sous le type
+  `BaseException` et poursuit toutes les tentatives de fermeture ;
+- la libération logique est tentée après la boucle, même si une fermeture
+  a déclenché une interruption ;
+- une erreur de libération reste prioritaire et retentable, avec les erreurs
+  de fermeture ajoutées à ses notes ;
+- après libération réussie, les erreurs de fermeture sont signalées au moyen
+  d'un `BaseExceptionGroup`, qui se réduit automatiquement en
+  `ExceptionGroup` lorsque toutes ses causes sont des `Exception` ;
+- deux tests couvrent l'interruption d'une fermeture avec libération réussie,
+  puis l'interruption simultanée d'une fermeture et de la libération logique,
+  suivie d'une reprise sans nouvelle fermeture des descripteurs.
+
+**Statut :** implémentation publiée ; G4.2.64 reste ouverte jusqu'à
+validation locale.
