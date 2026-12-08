@@ -148,7 +148,10 @@ class MemfdDataBlock:
                 primary_error.add_note(
                     f"memfd duplicate cleanup also failed: {cleanup_error!r}"
                 )
-                primary_error.__dict__["_missipy_pending_memfd_fd"] = duplicate_fd
+                primary_error.__dict__["_missipy_pending_memfd_block"] = cls(
+                    duplicate_fd,
+                    self.handle,
+                )
             raise
 
     def read_bytes(self) -> bytes:
