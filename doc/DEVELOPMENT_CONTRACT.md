@@ -12316,3 +12316,14 @@ Les trois points Ruff ont été corrigés dans le même module :
 
 Commit de mise au propre : `15741887698e9bfda6ee84ee35c5b2a437e250bb`.
 **C-2 reste en attente d'une nouvelle validation Ruff après ce commit.**
+
+
+Dernier retour Ruff C-2 : le contrôle après le premier ajustement a encore
+signalé `I001` sur le bloc d'import. Le tri précédent n'était donc pas
+conforme à la configuration Ruff effective. Le bloc a été réordonné une
+seconde fois, en suivant le tri lexical des modules :
+
+`collections.abc`, `dataclasses`, `hashlib`, `typing`.
+
+Commit : `037b5d6d029f49ef8a2cb15429fceb9c98e92ebf`.
+La clôture C-2 attend toujours le résultat Ruff exécuté sur ce commit.
