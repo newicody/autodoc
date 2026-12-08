@@ -11145,3 +11145,52 @@ dans l'adaptateur.
 
 **Statut :** test publié ; G4.2.90 reste ouverte jusqu'à validation locale.
 
+
+
+**Validation locale reçue le 2026-12-08 — G4.2.90 :**
+- pytest ciblés : **113 passed** ;
+- Ruff sur les huit fichiers concernés : **All checks passed** ;
+- Pyright sur les quatre modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+Un identifiant consommateur contenant `/` est rejeté par le gestionnaire
+avant duplication ; le producteur reste lisible et aucun lease résiduel
+n'est créé. **G4.2.90 est validée et clôturée.**
+
+
+### G4.2.91 — Rejeter un identifiant consommateur trop long avant duplication
+
+Le gestionnaire de cycle de vie impose une longueur maximale de 128
+caractères à `consumer_id`. L'adaptateur memfd doit conserver ce contrôle
+centralisé : un identifiant de 129 caractères doit être rejeté avant toute
+duplication et sans lease résiduel.
+
+Le test appelle l'adaptateur sur une génération active avec un identifiant
+de 129 caractères. Il vérifie :
+- le rejet par `RouteGenerationLifecycleError` indiquant la limite de
+  128 caractères ;
+- l'absence d'appel à `MemfdDataBlock.duplicate()` ;
+- la lisibilité du producteur original ;
+- l'absence de consommateur actif après le rejet.
+
+Ne modifier le runtime que si la validation de longueur est absente,
+intervient après duplication ou laisse une référence partielle. La règle
+reste dans `_validate_consumer_id()` du module de cycle de vie ; ne pas
+la recopier dans l'adaptateur.
+
+**Fichiers concernés :**
+- `tests/runtime/test_route_generation_memfd.py` ;
+- `src/runtime/route_generation_memfd.py` ou
+  `src/runtime/route_generation_lifecycle.py` uniquement si le test révèle
+  un défaut.
+
+**Test ciblé publié — G4.2.91 :**
+- un identifiant de 129 caractères est présenté à l'adaptateur ;
+- le test exige le rejet par le gestionnaire avant duplication, sans
+  altération du producteur ni apparition d'un consommateur actif.
+
+**Validation locale attendue :**
+- `python -m pytest -q tests/runtime/test_route_generation_memfd.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py` ;
+- `ruff check src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py` ;
+- `pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py`.
+
+**Statut :** test publié ; G4.2.91 reste ouverte jusqu'à validation locale.
