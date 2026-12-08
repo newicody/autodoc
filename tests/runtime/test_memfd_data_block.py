@@ -640,3 +640,31 @@ def test_memfd_read_handles_partial_reads(
     finally:
         monkeypatch.setattr(os, "pread", original_pread)
         block.close()
+
+
+def test_memfd_read_rejects_early_eof_after_partial_read(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    block = _block()
+    original_pread = os.pread
+    calls: list[int] = []
+
+    def truncated_pread(fd: int, size: int, offset: int) -> bytes:
+        calls.append(offset)
+        if len(calls) == 1:
+            return original_pread(fd, max(1, size // 2), offset)
+        return b""
+
+    monkeypatch.setattr(os, "pread", truncated_pread)
+    try:
+        with pytest.raises(
+            MemfdDataBlockError,
+            match="memfd ended before the declared size",
+        ):
+            block.read_bytes()
+
+        assert calls == [0, max(1, block.handle.size_bytes // 2)]
+    finally:
+        monkeypatch.setattr(os, "pread", original_pread)
+        assert block.read_bytes() == b"shared document block\\x00with binary content"
+        block.close()
