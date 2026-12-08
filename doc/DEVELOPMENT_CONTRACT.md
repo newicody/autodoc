@@ -4829,3 +4829,31 @@ Cette tranche couvre les derniers chemins `src/observability`, `src/runtime` et 
 - Deux points restent à qualifier comme dette secondaire/non-câblage : visibilité de l'échec de fermeture dans le smoke closed-loop et visibilité de l'indisponibilité du helper de réhydratation.
 - Aucun nouveau défaut de propagation d'annulation n'est observé dans les collecteurs et télémétries inspectés : ils traitent explicitement `CancelledError` avant `Exception`.
 - Les 4 occurrences `BLE001` du visualiseur VisPy restent à examiner ensemble avec les règles de géométrie et les tests d'interaction ; elles relèvent de replis graphiques, pas de l'autorité Scheduler/EventBus.
+
+
+### G2 — Clôture de la première revue des 99 BLE001
+
+La revue des occurrences du rapport détaillé est maintenant répartie sur les périmètres suivants :
+- `src/` : **78 occurrences** ;
+- `tools/` : **21 occurrences** ;
+- `tests/` : **0 occurrence**.
+
+**VisPy — 4 occurrences dans `tools/visualize_cell_population_vispy.py`**
+- L'échec de projection monde→canvas renvoie `None`, ce qui désactive uniquement le test de hit correspondant.
+- L'échec de lecture des dimensions HiDPI conserve le candidat de coordonnées d'origine.
+- L'échec de transformation de scène au clic laisse les coordonnées HUD à `None` ; le picking 3D des sphères reste indépendant.
+- L'échec de transformation au survol désactive le calcul de tooltip pour ce mouvement.
+**Classement : replis graphiques localisés**, pas d'impact sur le Scheduler/EventBus. Les deux derniers chemins peuvent dégrader une interaction visible ; ils restent à couvrir par les tests de géométrie/UI, mais ne justifient pas de laisser une exception de backend graphique interrompre l'application.
+
+**Composer de runtime externe**
+Les deux exceptions de fermeture Qdrant/PostgreSQL pendant l'échec de composition sont des erreurs secondaires de nettoyage ; le code continue à fermer l'autre ressource puis relance l'erreur primaire. **Classement : intentionnel**, même famille que les autres rollbacks de construction.
+
+**Bilan de classification BLE001**
+- La majorité des captures examinées sont des frontières explicites : isolation d'un composant, conversion en issue Scheduler typée, résultat d'opération partielle, rapport de smoke, fallback graphique, ou nettoyage qui préserve l'erreur primaire.
+- Les erreurs des consommateurs passifs (Cell Lens, télémétrie, snapshots) sont enregistrées dans des collections d'erreurs plutôt que propagées au producteur ; c'est conforme à leur rôle passif.
+- Les erreurs transactionnelles sont suivies d'un rollback et propagées/converties en erreur métier ; les erreurs secondaires de rollback ne doivent pas masquer la cause initiale.
+- Deux raccordements restent à qualifier comme non câblés ou insuffisamment observables : `GitExchangeArtifactWatcher.on_error` facultatif et le fallback silencieux du helper Qdrant de réhydratation.
+- Un écart de code est confirmé comme correction prioritaire : `src/runtime/component.py:123` capture `BaseException` et absorbe des signaux de contrôle hors erreurs applicatives après traitement spécifique de `CancelledError`.
+- Deux dettes d'observabilité secondaires sont consignées : l'échec de fermeture de session du smoke closed-loop et les replis graphiques qui ne laissent pas de diagnostic visible. Elles ne sont pas assimilées à des bugs métier sans test montrant une dégradation fonctionnelle.
+
+**Statut :** première classification contextuelle des 99 `BLE001` achevée. Les 99 occurrences ne sont pas 99 bugs ; elles se répartissent entre mécanismes justifiés, replis/fallbacks à vérifier, non-câblages potentiels et un écart de propagation `BaseException` à corriger. Aucune source n'a été modifiée pendant cette phase. Étape suivante : vérifier les appels de composition du watcher et du helper de réhydratation, puis passer aux familles Ruff suivantes (`TRY004`, valeurs par défaut, ressources et sous-processus) et à la matrice détaillée Pyright.
