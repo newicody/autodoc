@@ -160,8 +160,17 @@ class EventBus:
 
     @staticmethod
     def _close_blocks(blocks: tuple[MemfdDataBlock, ...]) -> None:
+        errors: list[Exception] = []
         for block in blocks:
-            block.close()
+            try:
+                block.close()
+            except Exception as exc:  # noqa: BLE001 - attempt every owned descriptor close
+                errors.append(exc)
+        if errors:
+            raise ExceptionGroup(
+                "one or more pending EventBus memfd descriptors could not be closed",
+                errors,
+            )
 
     def _prepare_memfd_deliveries(
         self,
