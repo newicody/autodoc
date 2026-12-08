@@ -8424,5 +8424,11 @@ lors d'un nouvel appel sans retenter le premier.
 - ruff check src/runtime/cell_message_memfd.py tests/runtime/test_cell_message_memfd.py ;
 - pyright src/runtime/cell_message_memfd.py.
 
-**Statut :** correction publiée ; G4.2.25 reste ouvert jusqu'à réception
-des résultats de validation locale.
+
+
+**Validation locale reçue :**
+- pytest : **43 passed** ;
+- Ruff : **All checks passed** ;
+- Pyright sur `src/runtime/cell_message_memfd.py` : **0 erreur, 0 avertissement, 0 information**.
+
+**Statut :** G4.2.25 est **validé et clôturé**.
