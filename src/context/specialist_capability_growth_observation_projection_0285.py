@@ -501,21 +501,28 @@ def build_specialist_capability_growth_observation_event(
             "lifecycle_state": "completed",
         }
     )
-    event_fields = {
-        "type": EventType.SPECIALIST_REVISION_SELECTION_RESULT,
-        "source": "scheduler-approved-specialist-revision-selection-0285-r6",
-        "dest": "observability",
-        "payload": projection,
-        "correlation_id": projection.selection_ref,
-        "metadata": metadata,
-    }
     if event_id is None:
-        return Event(**event_fields)
+        return Event(
+            type=EventType.SPECIALIST_REVISION_SELECTION_RESULT,
+            source="scheduler-approved-specialist-revision-selection-0285-r6",
+            dest="observability",
+            payload=projection,
+            correlation_id=projection.selection_ref,
+            metadata=metadata,
+        )
     if not isinstance(event_id, str) or not event_id.strip():
         raise SpecialistCapabilityGrowthObservationProjectionError(
             "event_id must be non-empty when supplied"
         )
-    return Event(**event_fields, id=event_id)
+    return Event(
+        type=EventType.SPECIALIST_REVISION_SELECTION_RESULT,
+        source="scheduler-approved-specialist-revision-selection-0285-r6",
+        dest="observability",
+        payload=projection,
+        correlation_id=projection.selection_ref,
+        metadata=metadata,
+        id=event_id,
+    )
 
 
 async def publish_specialist_capability_growth_observation(
