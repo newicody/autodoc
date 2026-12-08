@@ -3,7 +3,6 @@ from dataclasses import FrozenInstanceError, replace
 
 import pytest
 
-from contracts.event import Event, EventType
 from context.portable_specialist_revision_lineage_contract_0285 import (
     PORTABLE_SPECIALIST_REVISION_SCHEMA,
     PortableSpecialistRevision,
@@ -20,6 +19,7 @@ from context.specialist_capability_growth_observation_projection_0285 import (
     build_specialist_capability_growth_passive_read_model,
     publish_specialist_capability_growth_observation,
 )
+from contracts.event import Event, EventType
 
 
 class FakeDescriptor:
@@ -48,7 +48,9 @@ class UnsafeSelectionResult(SchedulerApprovedSpecialistRevisionSelectionResult):
         return mapping
 
 
-def revision(*, proposal_ref="proposal:researcher:add-analysis"):
+def revision(
+    *, proposal_ref: str | None = "proposal:researcher:add-analysis"
+) -> PortableSpecialistRevision:
     value = object.__new__(PortableSpecialistRevision)
     fields = {
         "schema": PORTABLE_SPECIALIST_REVISION_SCHEMA,
@@ -118,7 +120,7 @@ def test_projection_digest_is_deterministic() -> None:
 def test_fact_is_immutable() -> None:
     fact = build_specialist_capability_growth_observation_projection(selection()).facts[0]
     with pytest.raises(FrozenInstanceError):
-        fact.command = True
+        setattr(fact, "command", True)
 
 
 def test_event_uses_reserved_result_type_and_observability_destination() -> None:
