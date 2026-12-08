@@ -74,9 +74,17 @@ class CellMessageMemfdConsumer:
         try:
             for handle in expected:
                 duplicated.append(supplied_by_id[handle.handle_id].duplicate())
-        except Exception:
+        except Exception as primary_error:
+            cleanup_errors: list[Exception] = []
             for block in duplicated:
-                block.close()
+                try:
+                    block.close()
+                except Exception as cleanup_error:
+                    cleanup_errors.append(cleanup_error)
+            for cleanup_error in cleanup_errors:
+                primary_error.add_note(
+                    f"memfd rollback cleanup also failed: {cleanup_error!r}"
+                )
             raise
 
         return cls(
