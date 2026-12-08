@@ -427,6 +427,160 @@ def test_memfd_consumer_exposes_recovery_when_acquisition_rollback_release_fails
 
 
 
+
+
+def test_memfd_consumer_close_continues_after_base_exception_from_descriptor(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    manager = _active_manager(tmp_path)
+    producers = (_block("block:base-close-first"), _block("block:base-close-second"))
+    consumer = RouteGenerationMemfdConsumer.acquire(
+        manager=manager,
+        route_id="route-a",
+        generation=1,
+        consumer_id="component:base-close",
+        blocks=producers,
+    )
+    duplicates = consumer.blocks
+    original_close = MemfdDataBlock.close
+    close_attempts: list[MemfdDataBlock] = []
+    original_release = RouteRuntimeManager.release_consumer
+    release_attempts = 0
+
+    def interrupt_first_close(block: MemfdDataBlock) -> None:
+        original_close(block)
+        if block in duplicates:
+            close_attempts.append(block)
+            if block is duplicates[0]:
+                raise KeyboardInterrupt("injected descriptor close interruption")
+
+    def count_release(
+        self: RouteRuntimeManager,
+        *,
+        route_id: str,
+        generation: int,
+        consumer_id: str,
+    ):
+        nonlocal release_attempts
+        release_attempts += 1
+        return original_release(
+            self,
+            route_id=route_id,
+            generation=generation,
+            consumer_id=consumer_id,
+        )
+
+    monkeypatch.setattr(MemfdDataBlock, "close", interrupt_first_close)
+    monkeypatch.setattr(RouteRuntimeManager, "release_consumer", count_release)
+    try:
+        with pytest.raises(
+            RouteGenerationMemfdConsumerError,
+            match="reported close failures",
+        ) as raised:
+            consumer.close()
+
+        assert consumer.closed is True
+        assert consumer._blocks == ()
+        assert close_attempts == list(duplicates)
+        assert release_attempts == 1
+        assert manager.load_table("route-a").payload["generations"][0]["active_consumers"] == []
+        assert isinstance(raised.value.__cause__, BaseExceptionGroup)
+        assert any(
+            isinstance(error, KeyboardInterrupt)
+            for error in raised.value.__cause__.exceptions
+        )
+        for duplicate in duplicates:
+            with pytest.raises(MemfdDataBlockError, match="closed"):
+                _ = duplicate.fd
+        consumer.close()
+        assert close_attempts == list(duplicates)
+        assert release_attempts == 1
+    finally:
+        monkeypatch.setattr(MemfdDataBlock, "close", original_close)
+        monkeypatch.setattr(RouteRuntimeManager, "release_consumer", original_release)
+        for producer in producers:
+            producer.close()
+
+
+def test_memfd_consumer_close_preserves_release_interruption_and_retries_only_release(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    manager = _active_manager(tmp_path)
+    producers = (_block("block:base-release-first"), _block("block:base-release-second"))
+    consumer = RouteGenerationMemfdConsumer.acquire(
+        manager=manager,
+        route_id="route-a",
+        generation=1,
+        consumer_id="component:base-release",
+        blocks=producers,
+    )
+    duplicates = consumer.blocks
+    original_close = MemfdDataBlock.close
+    original_release = RouteRuntimeManager.release_consumer
+    close_attempts: list[MemfdDataBlock] = []
+    release_attempts = 0
+
+    def interrupt_first_close(block: MemfdDataBlock) -> None:
+        original_close(block)
+        if block in duplicates:
+            close_attempts.append(block)
+            if block is duplicates[0]:
+                raise KeyboardInterrupt("injected descriptor close interruption")
+
+    def interrupt_first_release(
+        self: RouteRuntimeManager,
+        *,
+        route_id: str,
+        generation: int,
+        consumer_id: str,
+    ):
+        nonlocal release_attempts
+        release_attempts += 1
+        if release_attempts == 1:
+            raise KeyboardInterrupt("injected generation release interruption")
+        return original_release(
+            self,
+            route_id=route_id,
+            generation=generation,
+            consumer_id=consumer_id,
+        )
+
+    monkeypatch.setattr(MemfdDataBlock, "close", interrupt_first_close)
+    monkeypatch.setattr(RouteRuntimeManager, "release_consumer", interrupt_first_release)
+    try:
+        with pytest.raises(KeyboardInterrupt, match="generation release interruption") as raised:
+            consumer.close()
+
+        assert consumer.closed is False
+        assert consumer._blocks == ()
+        assert consumer._descriptors_closed is True
+        assert close_attempts == list(duplicates)
+        assert any(
+            "memfd descriptor close also failed" in note
+            and "KeyboardInterrupt" in note
+            for note in raised.value.__notes__
+        )
+        assert release_attempts == 1
+        assert manager.load_table("route-a").payload["generations"][0]["active_consumers"] == [
+            "component:base-release"
+        ]
+        for duplicate in duplicates:
+            with pytest.raises(MemfdDataBlockError, match="closed"):
+                _ = duplicate.fd
+
+        consumer.close()
+        assert consumer.closed is True
+        assert close_attempts == list(duplicates)
+        assert release_attempts == 2
+        assert manager.load_table("route-a").payload["generations"][0]["active_consumers"] == []
+    finally:
+        monkeypatch.setattr(MemfdDataBlock, "close", original_close)
+        monkeypatch.setattr(RouteRuntimeManager, "release_consumer", original_release)
+        for producer in producers:
+            producer.close()
+
 def test_memfd_consumer_context_preserves_body_error_when_cleanup_raises_base_exception(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
