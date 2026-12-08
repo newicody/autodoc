@@ -5,12 +5,15 @@ from pathlib import Path
 
 import pytest
 
-from runtime.controlproxy_prepare import ROUTE_PREPARE_STATUS_SCHEMA, RoutePrepareDecision
+from runtime.controlproxy_prepare import (
+    ROUTE_PREPARE_STATUS_SCHEMA,
+    RoutePrepareDecision,
+)
 from runtime.route_generation_lifecycle import (
     ROUTE_GENERATION_CLEANUP_SCHEMA,
     RouteGenerationLifecycleError,
-    activate_route_generation,
     acquire_route_generation_consumer,
+    activate_route_generation,
     cleanup_closed_route_generation,
     mark_route_generation_closed,
     mark_route_generation_draining,
