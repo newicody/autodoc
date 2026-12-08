@@ -5089,3 +5089,27 @@ Le rapport Ruff compte **95 diagnostics F401** (56 dans `src/`, 27 dans `tests/`
 
 Aucune correction source ou test n'a été effectuée pendant cette classification.
 
+### G2 — I001 / RUF100 : ordre des imports et directives noqa
+
+Le relevé Ruff compte **1 199 diagnostics I001** répartis sur 1 146 fichiers et **298 diagnostics RUF100** répartis sur 142 fichiers. Les chemins ont été confrontés à l'arbre Git actuel ; le rapport n'indique pas le SHA d'origine. Aucun code ni test n'a été modifié.
+
+**I001 — blocs d'import non triés ou non formatés**
+
+- Les diagnostics sont presque tous des blocs d'import Python ordinaires ; ils relèvent du tri et du formatage isort appliqués par Ruff.
+- Le volume est élevé (1 146 fichiers) et ne prouve pas une non-conformité fonctionnelle. Le tri d'un bloc peut toutefois changer l'ordre d'exécution des imports, ce qui compte pour les modules à effets de bord, les imports de compatibilité et les façades qui réexportent des symboles.
+- Les modules CLI qui modifient `sys.path` avant leurs imports applicatifs ont une frontière d'import volontairement tardive. Le tri doit rester à l'intérieur du bloc concerné et ne doit pas déplacer les imports au-dessus du bootstrap de chemin.
+- Les `__init__.py` et façades doivent conserver les réexports et leur éventuelle séquence d'initialisation ; I001 ne justifie pas de supprimer des noms publics.
+- **Classement : dette de cohérence de style à grande échelle**, probablement corrigeable par lots contrôlés après vérification des modules à imports latéraux ; pas de risque architectural démontré par le diagnostic seul.
+
+**RUF100 — directives noqa considérées inutilisées**
+
+- Les 298 diagnostics sont tous associés à des codes explicitement signalés comme non activés par le jeu de règles du relevé : `E402` (239), `SLF001` (37), `N802` (13), `S310` (8) et `A002` (1).
+- La majorité concerne `noqa: E402` autour d'importations effectuées après le bootstrap de `sys.path` ou d'autres instructions. Le code E402 n'étant pas activé dans cette exécution Ruff, la suppression est dite « inutilisée » par rapport à ce seul jeu de règles ; cela ne signifie pas que la directive est inutile si E402 est activé dans un contrôle plus large.
+- Les directives `SLF001`, `N802`, `S310` et `A002` peuvent également protéger contre des règles non sélectionnées dans le relevé. Le dépôt ne fournit pas de configuration Ruff versionnée permettant d'établir que ces règles sont définitivement hors périmètre.
+- **Classement : faux positifs de sélection/configuration probables**, et non preuve de directives superflues. Il faut d'abord fixer et versionner la sélection Ruff de référence, puis recalculer RUF100 avec exactement cette sélection. Ne pas supprimer les 298 directives en bloc ; en particulier, conserver les protections E402 des imports après bootstrap tant que cette règle reste pertinente.
+
+**Décision**
+- I001 : dette de formatage/import-order ; appliquer le tri par lots limités, sans déplacer les frontières d'import ni casser les réexports.
+- RUF100 : différer le nettoyage jusqu'à stabilisation de la configuration de règles ; les occurrences observées sont principalement dues à des codes non activés dans le relevé.
+- Aucun autofix, déplacement d'import, suppression de `noqa` ou changement de configuration n'a été effectué.
+
