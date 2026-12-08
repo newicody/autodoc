@@ -10691,3 +10691,51 @@ itérateurs.
 
 **Statut :** test publié ; G4.2.80 reste ouverte jusqu'à validation locale.
 
+
+**Validation locale reçue le 2026-12-08 — G4.2.80 :**
+- pytest ciblés : **103 passed** ;
+- Ruff sur les huit fichiers concernés : **All checks passed** ;
+- Pyright sur les quatre modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+L'échec immédiat de `__iter__()` est propagé avec la même instance ; aucune
+acquisition ni duplication n'a lieu, et le producteur reste lisible.
+**G4.2.80 est validée et clôturée.**
+
+
+### G4.2.81 — Préserver une interruption pendant la matérialisation
+
+Un itérable peut être interrompu après avoir déjà livré un ou plusieurs blocs.
+Une interruption de type `BaseException` pendant ce parcours doit être
+propagée telle quelle, avant toute acquisition de lease ou duplication ; les
+blocs déjà observés restent la propriété du producteur et doivent rester
+intacts.
+
+Le test fournit un générateur qui livre un bloc puis lève une
+`KeyboardInterrupt` instrumentée. Il vérifie :
+- la propagation de la même instance de `KeyboardInterrupt` ;
+- l'absence d'appel à `RouteRuntimeManager.acquire_consumer()` ;
+- l'absence d'appel à `MemfdDataBlock.duplicate()` ;
+- la lisibilité du bloc déjà livré ;
+- l'absence de consommateur actif dans la génération.
+
+Ne modifier le runtime que si l'interruption est masquée/remplacée ou si une
+ressource est engagée avant la fin de la matérialisation. Ne pas ajouter de
+couche de gestion des itérateurs.
+
+**Fichiers concernés :**
+- `src/runtime/route_generation_memfd.py` ;
+- `tests/runtime/test_route_generation_memfd.py`.
+
+**Validation locale attendue :**
+- `python -m pytest -q tests/runtime/test_route_generation_memfd.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py` ;
+- `ruff check src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py` ;
+- `pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py`.
+
+**Test ciblé publié — G4.2.81 :**
+- un générateur livre un bloc puis lève une `KeyboardInterrupt` déterminée ;
+- le test vérifie la propagation exacte et l'absence de lease/duplication,
+  sans fermeture ni altération du bloc producteur ;
+- aucune modification runtime n'est anticipée.
+
+**Statut :** test publié ; G4.2.81 reste ouverte jusqu'à validation locale.
+
