@@ -4,9 +4,9 @@ import asyncio
 import json
 from pathlib import Path
 
+from context.event_bus_cell_lens_live_bridge_0284 import EventBusCellLensLiveBridge
 from contracts.cell import CellState
 from contracts.event import Event, EventType
-from context.event_bus_cell_lens_live_bridge_0284 import EventBusCellLensLiveBridge
 from kernel.event_bus import EventBus
 from observability.cell_lens_linux_runtime_observer import CellLensLinuxRuntimeObserver
 
