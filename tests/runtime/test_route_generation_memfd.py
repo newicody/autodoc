@@ -1002,15 +1002,26 @@ def test_memfd_consumer_is_idempotently_closed_and_unavailable_after_release(
         blocks=(producer,),
     )
     duplicate = consumer.blocks[0]
-    release_consumer = manager.release_consumer
+    release_consumer = RouteRuntimeManager.release_consumer
     release_calls = 0
 
-    def tracked_release(**kwargs: str) -> None:
+    def tracked_release(
+        runtime_manager: RouteRuntimeManager,
+        *,
+        route_id: str,
+        generation: int,
+        consumer_id: str,
+    ):
         nonlocal release_calls
         release_calls += 1
-        release_consumer(**kwargs)
+        return release_consumer(
+            runtime_manager,
+            route_id=route_id,
+            generation=generation,
+            consumer_id=consumer_id,
+        )
 
-    monkeypatch.setattr(manager, "release_consumer", tracked_release)
+    monkeypatch.setattr(RouteRuntimeManager, "release_consumer", tracked_release)
 
     try:
         consumer.close()
