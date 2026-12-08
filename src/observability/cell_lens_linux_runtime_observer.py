@@ -3,24 +3,12 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Mapping
 from contextlib import suppress
-from typing import Protocol
 
 from contracts.cell import CellState
 from contracts.event import Event, EventType
+from kernel.event_bus import EventBus
 from observability.linux_hardware_collector import LinuxHardwareCollector
 from observability.linux_process_collector import LinuxProcessCollector
-
-
-class _EventBusObserverPort(Protocol):
-    def subscribe(self, event_type: EventType | None = None) -> asyncio.Queue[Event]: ...
-
-    def unsubscribe(
-        self,
-        queue: asyncio.Queue[Event],
-        event_type: EventType | None = None,
-    ) -> None: ...
-
-    async def publish(self, event: Event) -> None: ...
 
 
 class CellLensLinuxRuntimeObserver:
@@ -33,7 +21,7 @@ class CellLensLinuxRuntimeObserver:
 
     def __init__(
         self,
-        event_bus: _EventBusObserverPort,
+        event_bus: EventBus,
         *,
         hardware_collector: LinuxHardwareCollector | None = None,
         process_collector: LinuxProcessCollector | None = None,
