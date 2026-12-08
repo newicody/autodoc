@@ -1,6 +1,6 @@
 # Document directeur de reprise — développement Autodoc / MissiPy
 
-> **Statut :** document directeur de reprise — A2 confronté aux traces, vérifications ciblées restantes ; consolidations B–F réalisées  
+> **Statut :** document directeur de reprise — A2 terminé ; consolidations B–F réalisées ; audit G (Ruff/Pyright) en cours  
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
@@ -5567,3 +5567,98 @@ l'optionalité des modèles de production uniquement pour satisfaire les tests.
   Pyright.
 - `reportOptionalMemberAccess` : **première classification par familles
   réalisée ; revue individuelle des 44 sites non close**.
+
+
+## G3.6 — `reportReturnType` (37) — première classification
+
+La baseline Pyright contient **37 diagnostics** `reportReturnType`. La revue
+les sépare en deux familles : **31 déclarations de Protocol dont le corps ne
+contient qu'une docstring**, et **6 incompatibilités de type sur des valeurs
+réellement retournées**. Aucun code source, test ou paramétrage n'a été modifié
+pendant cette tranche.
+
+### 1. Corps de méthodes Protocol réduits à une docstring (31)
+
+Les déclarations suivantes annoncent un type de retour, mais leur corps ne fait
+qu'exécuter une docstring. Pour Python, cela constitue un corps exécutable qui
+retourne implicitement `None`, même si la méthode est uniquement un contrat
+structurel et n'est pas appelée sur cette classe Protocol.
+
+Les occurrences concernent notamment :
+
+- les ports Scheduler et SQL/context : `context_revision_scheduler_execution_0287.py`,
+  `fake_laboratory_closed_local_handoff_0274.py` ;
+- les contrats de laboratoires et de spécialistes : 
+  `deterministic_fake_laboratory_provider_0273.py`,
+  `native_love_laboratory_first_specialist_0287.py`,
+  `native_love_laboratory_second_specialist_0287.py`,
+  `specialist_multitask_model_0287.py` ;
+- les contrats de projection, historique et publication GitHub :
+  `love_async_hybrid_retrieval_execution_0287.py`,
+  `love_imported_actions_runtime_contract_0287.py`,
+  `love_memory_evidence_liaison_synthesis_0287.py`,
+  `love_specialist_live_projection_binding_0287.py`,
+  `specialist_capability_growth_closed_loop_smoke_0285.py`,
+  `specialist_capability_growth_durable_history_0285.py`,
+  `specialist_capability_growth_projects_operator_authorized_adapter_0286.py`,
+  `specialist_capability_growth_projects_publication_plan_0286.py`,
+  `specialist_capability_growth_projects_review_projection_0286.py` ;
+- les interfaces de pipelines et CLI E5 :
+  `e5_cli.py`, `e5_corpus.py`, `e5_corpus_cli.py`,
+  `e5_rank_cli.py`, `e5_ranker.py`, `e5_rebuild_cli.py`,
+  `e5_tool_cli.py`.
+
+**Classement : défaut de déclaration des contrats statiques confirmé, sans
+preuve d'un défaut d'exécution des implémentations.** Les corps de Protocol
+doivent exprimer explicitement leur caractère abstrait, normalement avec
+`...` (y compris les propriétés de Protocol), plutôt que laisser une
+docstring constituer tout le corps. Ne pas ajouter de retour fictif ni modifier
+les implémentations concrètes pour masquer ces diagnostics. La correction
+devra préserver les signatures, les types de retour et les docstrings utiles.
+
+### 2. Incompatibilités sur des valeurs effectivement retournées (6)
+
+- `src/observability/linux_process_collector.py:236` : le dictionnaire
+  retourné peut contenir des valeurs `None`, alors que le type annoncé limite
+  les valeurs à `int | str`. Il faut déterminer si l'absence est un état
+  métier valide du snapshot processus ou si le parseur doit rejeter/normaliser
+  ces champs ; ne pas élargir le type sans examiner les consommateurs.
+- `tools/assemble_fetched_github_research_admissibility_0287.py:285` :
+  invariance de `list` entre `list[dict[...]]` et
+  `list[Mapping[str, Any]]`. Contrat de collection à préciser, sans cast.
+- `tools/audit_architecture_docs_and_surfaces.py:355` : même famille
+  d'invariance pour un dictionnaire retourné comme `dict[str, object]`.
+  Préférer une structure concrète précisément typée ou une interface en
+  lecture seule adaptée.
+- `tools/run_love_actions_closed_loop_0287.py:674` : une fabrique dynamique
+  est inférée comme retournant `object`, alors que le port attend un bail ou
+  des ports runtime importés. La frontière de chargement doit valider et
+  exposer le contrat réel, sans remplacer la fabrique par un registre parallèle.
+- `tools/run_qdrant_real_closed_loop_smoke_0283.py:708` : le tuple de
+  callbacks peut contenir `None`, contrairement au contrat de retour
+  non-optionnel. Vérifier la garde qui sélectionne ces callbacks et établir
+  explicitement leur présence avant le retour.
+- `tools/visualize_cell_population_vispy.py:773` : un tuple de coordonnées
+  de longueur indéterminée est retourné là où le contrat attend exactement
+  trois coordonnées. Le calcul géométrique doit garantir et typer la dimension
+  3 au point de construction.
+
+**Classement : écarts de contrat de retour confirmés statiquement ; défauts
+runtime non démontrés par le rapport seul.** Les cas Linux process et Qdrant
+méritent une vérification comportementale prioritaire, car l'optionalité
+pourrait traverser une frontière consommée. Les cas de collections relèvent
+d'abord de la précision des types et de leur variance.
+
+### 3. Décision de cette tranche
+
+- Les 31 déclarations Protocol sont une famille homogène : rendre explicite
+  le corps abstrait avec `...`, sans toucher à l'orchestration ou aux
+  implémentations concrètes.
+- Les 6 retours concrets restent à vérifier individuellement contre leurs
+  consommateurs et leurs chemins de validation.
+- Aucun défaut de comportement n'est déclaré confirmé à partir de ces
+  diagnostics seuls.
+- Aucun code source, test ou configuration n'a été modifié ; les corrections
+  restent différées jusqu'à la fin du tri Pyright.
+- `reportReturnType` : **première classification réalisée ; vérification
+  comportementale et revue des 6 retours concrets encore ouvertes**.
