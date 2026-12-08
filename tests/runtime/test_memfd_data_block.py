@@ -92,6 +92,63 @@ def test_closed_memfd_reference_rejects_access() -> None:
         _ = block.fd
 
 
+def test_memfd_duplicate_preserves_fd_when_cleanup_fails(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    producer = _block()
+    original_close = os.close
+    primary_error = MemfdDataBlockError("primary duplicate validation failure")
+    duplicated_fds: list[int] = []
+    close_attempts: list[int] = []
+
+    def fail_from_fd(
+        cls: type[MemfdDataBlock],
+        fd: int,
+        handle,
+        *,
+        take_ownership: bool = False,
+    ) -> MemfdDataBlock:
+        duplicated_fds.append(fd)
+        raise primary_error
+
+    def close(fd: int) -> None:
+        close_attempts.append(fd)
+        if fd in duplicated_fds:
+            raise OSError("injected duplicate cleanup failure")
+        original_close(fd)
+
+    monkeypatch.setattr(
+        MemfdDataBlock,
+        "from_fd",
+        classmethod(fail_from_fd),
+    )
+    monkeypatch.setattr(os, "close", close)
+    try:
+        with pytest.raises(
+            MemfdDataBlockError,
+            match="primary duplicate validation failure",
+        ) as raised:
+            producer.duplicate()
+
+        assert raised.value is primary_error
+        assert close_attempts == duplicated_fds
+        pending_fd = primary_error.__dict__["_missipy_pending_memfd_fd"]
+        assert pending_fd == duplicated_fds[0]
+        assert os.fstat(pending_fd).st_size == producer.handle.size_bytes
+        assert any(
+            "injected duplicate cleanup failure" in note
+            for note in primary_error.__notes__
+        )
+    finally:
+        monkeypatch.setattr(os, "close", original_close)
+        for fd in duplicated_fds:
+            try:
+                original_close(fd)
+            except OSError:
+                pass
+        producer.close()
+
+
 def test_memfd_create_preserves_primary_error_when_cleanup_fails(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
