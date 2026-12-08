@@ -72,6 +72,8 @@ def test_0093_r2_manifest_contains_only_adapter_surface() -> None:
 
 def test_0093_r2_report_declares_existing_bus_scope() -> None:
     report = _read(MANIFEST)
-    assert "existing EventBus" in report
-    assert "does not instantiate EventBus" in report
-    assert "does not create a parallel bus" in report
+    assert "existing event.bus/context.bus" in report
+    assert "scheduler_modified: false" in report
+    assert "network_added: false" in report
+    assert "qdrant_added: false" in report
+    assert "llm_or_openvino_added: false" in report
