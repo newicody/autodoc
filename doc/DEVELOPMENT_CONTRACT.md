@@ -7137,3 +7137,19 @@ UTC conserve le format ISO avec suffixe `Z`.
 **Validation restante :** après synchronisation, relancer Ruff sur les deux
 fichiers, puis le module de tests et Pyright pour confirmer la tranche après
 ces ajustements. G4.2.5 reste ouvert jusque-là.
+
+
+#### G4.2.5 — validation finale
+
+Après synchronisation et application locale du tri Ruff des imports, les
+résultats confirmés par l'utilisateur sont :
+
+- `tests/observability/test_linux_process_collector.py` : **5 passed en
+  0,07 s** ;
+- Ruff sur les deux fichiers : **All checks passed** ;
+- Pyright sur les deux fichiers : **0 erreur, 0 warning, 0 information**.
+
+Le tri d'import exact a été intégré dans le commit
+`1577231eea1c6f13d7b4a16dfc9c17c84354dbac`. La tranche G4.2.5 est
+validée sur ses fichiers et tests ciblés. Une nouvelle analyse globale reste
+nécessaire pour mesurer l'effet cumulé sur la baseline Pyright.
