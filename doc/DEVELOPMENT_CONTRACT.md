@@ -8615,3 +8615,34 @@ bloc avec succès lors d'une seconde tentative.
 - Pyright sur les deux modules runtime : **0 erreur, 0 avertissement, 0 information**.
 
 **Statut :** G4.2.30 est **validé et clôturé**.
+
+### G4.2.31 — Conservation d'une ressource memfd après échec du nettoyage de create()
+
+MemfdDataBlock.create() préservait l'exception primaire si la fermeture du
+descripteur échouait pendant le nettoyage, mais perdait alors la propriété
+de la ressource : seule une note contenant l'erreur secondaire subsistait.
+Le descripteur devenait inaccessible par l'API du bloc.
+
+Correction publiée dans src/runtime/memfd_data_block.py :
+- construire et valider le DataHandle avant de créer le memfd, afin de
+  disposer d'un contrat valide pour représenter toute ressource créée ;
+- si une opération après création échoue et que os.close() échoue aussi,
+  conserver un MemfdDataBlock propriétaire dans
+  _missipy_pending_memfd_block sur l'exception primaire ;
+- préserver l'exception primaire et sa note de nettoyage.
+
+Le test injecte un échec de scellement puis un échec de fermeture. Il vérifie
+que le bloc reste lisible et que sa fermeture peut être retentée avec l'API
+normale après restauration de os.close().
+
+**Fichiers modifiés :**
+- src/runtime/memfd_data_block.py ;
+- tests/runtime/test_memfd_data_block.py.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+**Statut :** correction et test publiés ; G4.2.31 reste ouvert jusqu'à
+réception des résultats de validation locale.
