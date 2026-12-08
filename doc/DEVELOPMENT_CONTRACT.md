@@ -11854,3 +11854,19 @@ minuscule/underscore doivent rester après les noms de classes dans ce bloc.
 Le bloc a été corrigé dans `b627d03f`, en plaçant `_parse_utc` après les trois
 noms de classes. La validation locale après ce commit reste à recevoir ; ne
 pas considérer Ruff vert avant son résultat effectif.
+
+**Diagnostic Ruff résolu — G4.3.3-A :**
+
+La vérification locale du mainteneur sur Ruff 0.17.6 (HEAD local
+`16e589bb`) a montré que le dernier `I001` ne concernait pas l'ordre des
+imports : `ruff check --diff` ne proposait que la suppression d'une ligne
+vide supplémentaire entre le dernier import et la constante `NOW`. Les
+précédentes interprétations centrées sur l'ordre de `_parse_utc` étaient donc
+incorrectes. La correction distante supprime uniquement cette ligne vide,
+sans modifier les imports ni le comportement du test.
+
+Le mainteneur a signalé dans son arbre de travail une modification préexistante
+de `src/context/git_exchange_server_processor.py`, ainsi que les éléments
+non suivis `rapport-ruff.txt` et `tmp/`. Ils sont hors périmètre et ne sont
+ni modifiés ni intégrés. La validation Ruff, pytest et Pyright après réception
+de cette correction reste à confirmer ; G4.3.3-A n'est pas encore clôturée.
