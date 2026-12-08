@@ -2,17 +2,13 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
-from datetime import datetime, timezone
-from typing import Any, Protocol
+from datetime import UTC, datetime
 
 from contracts.cell import CellState
 from contracts.event import Event, EventType
 from contracts.policy import Decision
 from contracts.telemetry import TelemetrySnapshot
-
-
-class CellEventPublisher(Protocol):
-    async def publish(self, event: Event) -> None: ...
+from kernel.event_bus import EventBus
 
 
 @dataclass(slots=True)
@@ -130,7 +126,7 @@ class KernelTelemetry:
             source_class="kernel",
         )
 
-    async def start(self, event_bus: CellEventPublisher, *, interval_seconds: float = 30.0) -> None:
+    async def start(self, event_bus: EventBus, *, interval_seconds: float = 30.0) -> None:
         if interval_seconds <= 0:
             raise ValueError("interval_seconds must be positive")
         if self._publisher_task is not None and not self._publisher_task.done():
@@ -152,7 +148,7 @@ class KernelTelemetry:
             pass
         self._publisher_task = None
 
-    async def publish_cell_state(self, event_bus: CellEventPublisher, *, interval_seconds: float = 30.0) -> None:
+    async def publish_cell_state(self, event_bus: EventBus, *, interval_seconds: float = 30.0) -> None:
         state = self.to_cell_state(interval_seconds=interval_seconds)
         await event_bus.publish(Event(
             type=EventType.CELL_MESSAGE,
@@ -161,7 +157,7 @@ class KernelTelemetry:
             payload=state,
         ))
 
-    async def _publish_loop(self, event_bus: CellEventPublisher, interval_seconds: float) -> None:
+    async def _publish_loop(self, event_bus: EventBus, interval_seconds: float) -> None:
         while True:
             try:
                 await self.publish_cell_state(event_bus, interval_seconds=interval_seconds)
@@ -186,4 +182,4 @@ class KernelTelemetry:
 
 
 def _utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    return datetime.now(UTC).isoformat().replace("+00:00", "Z")
