@@ -163,7 +163,7 @@ class KernelTelemetry:
                 await self.publish_cell_state(event_bus, interval_seconds=interval_seconds)
             except asyncio.CancelledError:
                 raise
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - isolate publication failures per cycle
                 if self._publication_errors is not None:
                     self._publication_errors.append(f"{type(exc).__name__}: {exc}")
             await asyncio.sleep(interval_seconds)
@@ -177,8 +177,7 @@ class KernelTelemetry:
 
     def _record_queue_size(self, queue_size: int) -> None:
         self.current_queue_size = queue_size
-        if queue_size > self.max_queue_size:
-            self.max_queue_size = queue_size
+        self.max_queue_size = max(self.max_queue_size, queue_size)
 
 
 def _utc_now() -> str:
