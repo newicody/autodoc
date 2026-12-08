@@ -1,9 +1,8 @@
 from __future__ import annotations
 
 import asyncio
-from contextlib import suppress
 from collections.abc import Mapping
-from pathlib import Path
+from contextlib import suppress
 from typing import Protocol
 
 from contracts.cell import CellState
