@@ -5313,3 +5313,45 @@ Le tri du JSON et la lecture des principaux fichiers de la branche actuelle perm
 - `code_rule_review: in_progress`
 - `code_rule_update_required: false` — cette passe n'introduit aucune nouvelle technique ; elle précise l'application des contrats de typage existants.
 
+
+
+#### G3.3 — Troisième tranche : `reportIndexIssue` (170)
+
+Le rapport JSON contient **170 diagnostics** `reportIndexIssue`. Le regroupement par chemin et message donne :
+
+- **168 diagnostics dans les tests**, répartis sur de nombreux tests de contrats et de snapshots ;
+- **2 diagnostics dans un outil**, dans `tools/audit_scheduler_owned_runtime_reuse_0255.py` ;
+- **0 diagnostic dans `src/`**.
+- Par motif : 143 accès `__getitem__` sur `object`, 24 accès imbriqués où Pyright propage les scalaires `int` / `float` / `bool`, un accès sur `int` dans un autre test, et deux affectations par index sur `object` ou `Mapping[str, object]`.
+
+**1. Tests de snapshots JSON et mappings volontairement opaques**
+
+- La majorité des diagnostics dans les tests apparaissent lorsque le résultat d'une méthode `to_mapping()` ou `to_json_dict()` est annoté comme `dict[str, object]` / `Mapping[str, object]`, puis que le test indexe plusieurs niveaux (`payload["candidate"]["origin"]["kind"]`, etc.). Pyright ne peut pas déduire le schéma interne à partir de la valeur `object`.
+- Exemples vérifiés : `tests/context/test_source_candidate.py` (assertions sur le snapshot JSON), `tests/observability/test_linux_hardware_collector.py` (assertions sur les champs du rapport collecté), et plusieurs tests de contrats GitHub, Qdrant, SQL et laboratoires qui inspectent les mappings sérialisés.
+- **Classement : contrat de sérialisation trop opaque pour les consommateurs typés des tests**, pas défaut d'indexation runtime confirmé. Le JSON peut être valide à l'exécution, mais l'annotation ne permet pas de vérifier les accès. Préférer un `TypedDict` / type récursif JSON précis lorsque le schéma est stable, ou une fonction de validation/narrowing dans les tests. Ne pas remplacer ces annotations par `Any` et ne pas affaiblir les assertions.
+
+**2. Cas particulier du bus de visualisation**
+
+- `src/runtime/bus_visualization_adapter.py` définit `JsonValue` comme une union récursive de scalaires, tuples et mappings ; `ExistingBusVisualizationSnapshot.to_mapping()` retourne `dict[str, JsonValue]`.
+- Dans `tests/runtime/test_bus_visualization_adapter.py`, les assertions imbriquées sur `mapping["events"][0]["event_type"]` et les composants font perdre à Pyright la corrélation entre une clé du mapping et sa valeur : après indexation, l'union inclut aussi `int`, `float` et `bool`, qui ne sont pas indexables. Les 24 diagnostics du fichier se concentrent sur ces assertions imbriquées.
+- **Classement : limite du schéma récursif générique au point d'usage**, sans défaut runtime établi. Les tests peuvent vérifier les objets typés `BusEventView` / `ContextComponentView` avant la projection, ou utiliser un helper de narrowing qui valide le type attendu à chaque niveau. Conserver le format JSON de sortie et ses invariants.
+
+**3. Accès par index dans l'outil d'audit Scheduler**
+
+- `tools/audit_scheduler_owned_runtime_reuse_0255.py` déclare `run_audit()` avec un retour `dict[str, object]`. Pourtant, `main()` traite ensuite `payload["summary"]` comme un mapping et accède à `surface_counts`, `reuse_audit_passed` et `red_flag_count` sans validation ni contrat de type.
+- Les deux diagnostics sont donc une faiblesse réelle du contrat interne de l'outil : le code connaît la structure produite, mais l'annotation publique la réduit à `object`. Le chemin `--format summary` dépend de cette structure.
+- **Classement : contrat de retour interne insuffisamment typé ; défaut runtime non démontré.** Définir un `TypedDict` imbriqué pour le rapport d'audit (ou un modèle de résultat structuré) et typer `run_audit()` en conséquence. Une validation explicite serait nécessaire si le payload venait d'une source externe ; ici il est construit localement.
+
+**4. Mutations par index dans les tests**
+
+- `tests/context/test_specialists_laboratories_live_path_evidence_0284.py` modifie un dictionnaire de fixture après avoir pris une copie du champ sérialisé `integrated_result`. L'objet source est déclaré trop largement comme `object`, d'où le diagnostic sur l'affectation par index. Le test cherche à prouver que le résultat est un snapshot indépendant ; il faut typer/narrower le dictionnaire source sans changer la mutation testée.
+- `tests/rules/test_scheduler_handler_contract_0287_r16_r26_r1_rule.py` tente volontairement une affectation sur un `Mapping[str, object]` immuable sous `pytest.raises(TypeError)`. **Ce diagnostic est attendu du point de vue du test** : le test démontre précisément qu'une vue en lecture seule refuse l'affectation. Garder l'assertion de comportement et isoler l'opération dans un helper typé ou un bloc local dont l'erreur de typage est intentionnelle et documentée, plutôt que rendre la mapping mutable.
+
+**Décision de cette tranche**
+
+- Aucun défaut de comportement confirmé par ces 170 diagnostics à eux seuls.
+- Le défaut de contrat le plus directement actionnable est le retour `dict[str, object]` de l'outil d'audit, qui devrait décrire sa structure interne connue.
+- Les tests de sérialisation doivent conserver leur couverture des structures JSON tout en introduisant un narrowing vérifiable ; ne pas les convertir en tests moins stricts.
+- Les deux écritures par index sont de nature différente : fixture insuffisamment typée d'un côté, tentative volontaire de mutation interdite de l'autre.
+- Aucun code source, test ou configuration n'a été modifié pendant cette classification ; les corrections restent différées jusqu'à la fin du tri Pyright.
+- `reportIndexIssue` : **première classification par familles réalisée ; revue individuelle des 170 sites non close**.
