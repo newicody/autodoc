@@ -61,14 +61,24 @@ class RouteGenerationMemfdConsumer:
         try:
             for block in producers:
                 duplicated.append(block.duplicate())
-        except Exception:
+        except Exception as primary_error:
             for duplicate in duplicated:
-                duplicate.close()
-            manager.release_consumer(
-                route_id=route_id,
-                generation=generation,
-                consumer_id=consumer_id,
-            )
+                try:
+                    duplicate.close()
+                except Exception as cleanup_error:  # noqa: BLE001 - preserve duplication failure
+                    primary_error.add_note(
+                        f"memfd duplicate rollback cleanup also failed: {cleanup_error!r}"
+                    )
+            try:
+                manager.release_consumer(
+                    route_id=route_id,
+                    generation=generation,
+                    consumer_id=consumer_id,
+                )
+            except Exception as cleanup_error:  # noqa: BLE001 - preserve duplication failure
+                primary_error.add_note(
+                    f"generation reference rollback also failed: {cleanup_error!r}"
+                )
             raise
         return cls(
             manager=manager,
@@ -98,23 +108,24 @@ class RouteGenerationMemfdConsumer:
         """Close all duplicated FDs, then release the generation reference."""
         if self._released:
             return
+        blocks = self._blocks
+        self._blocks = ()
         close_errors: list[Exception] = []
-        for block in self._blocks:
+        for block in blocks:
             try:
                 block.close()
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - attempt every owned descriptor close
                 close_errors.append(exc)
-        if close_errors:
-            raise RouteGenerationMemfdConsumerError(
-                f"could not close every memfd descriptor ({len(close_errors)} failure(s)); "
-                "generation reference remains acquired"
-            ) from close_errors[0]
         self.manager.release_consumer(
             route_id=self.route_id,
             generation=self.generation,
             consumer_id=self.consumer_id,
         )
         self._released = True
+        if close_errors:
+            raise RouteGenerationMemfdConsumerError(
+                f"one or more memfd descriptors reported close failures ({len(close_errors)})"
+            ) from ExceptionGroup("memfd descriptor close failures", close_errors)
 
     def __enter__(self) -> "RouteGenerationMemfdConsumer":
         if self._released:
@@ -122,4 +133,9 @@ class RouteGenerationMemfdConsumer:
         return self
 
     def __exit__(self, exc_type, exc, tb) -> None:
-        self.close()
+        try:
+            self.close()
+        except Exception as cleanup_error:  # noqa: BLE001 - preserve an active body exception
+            if exc is None:
+                raise
+            exc.add_note(f"route-generation memfd consumer cleanup also failed: {cleanup_error!r}")
