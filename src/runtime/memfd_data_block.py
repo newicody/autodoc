@@ -108,7 +108,7 @@ class MemfdDataBlock:
         except Exception as primary_error:
             try:
                 os.close(fd)
-            except BaseException as cleanup_error:
+            except OSError as cleanup_error:
                 primary_error.add_note(
                     f"memfd creation cleanup also failed: {cleanup_error!r}"
                 )
@@ -153,7 +153,7 @@ class MemfdDataBlock:
                 raise
             try:
                 os.close(owned_fd)
-            except BaseException as cleanup_error:
+            except OSError as cleanup_error:
                 primary_error.add_note(
                     f"memfd attachment cleanup also failed: {cleanup_error!r}"
                 )
@@ -179,7 +179,7 @@ class MemfdDataBlock:
         except Exception as primary_error:
             try:
                 os.close(duplicate_fd)
-            except BaseException as cleanup_error:
+            except OSError as cleanup_error:
                 primary_error.add_note(
                     f"memfd duplicate cleanup also failed: {cleanup_error!r}"
                 )
