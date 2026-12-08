@@ -325,7 +325,10 @@ def test_foreign_scheduler_claim_rolls_back() -> None:
     ).fetchone() == (0,)
 
 
-@pytest.mark.parametrize("malformation", ("text_integer", "boolean_integer", "short_row"))
+@pytest.mark.parametrize(
+    "malformation",
+    ("text_integer", "boolean_integer", "short_row"),
+)
 def test_malformed_resource_row_rolls_back_prior_launch_mutations(
     malformation: str,
     monkeypatch: pytest.MonkeyPatch,
