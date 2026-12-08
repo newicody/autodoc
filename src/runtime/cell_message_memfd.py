@@ -121,15 +121,21 @@ class CellMessageMemfdConsumer:
         if self._closed:
             return
         errors: list[Exception] = []
+        failed_blocks: list[MemfdDataBlock] = []
         for block in self._blocks:
             try:
                 block.close()
-            except Exception as exc:  # noqa: BLE001 - attempt every close and report failures together
+            except Exception as exc:  # noqa: BLE001 - retain failed descriptors for retry
                 errors.append(exc)
+                failed_blocks.append(block)
         if errors:
+            # Successful closes are no longer owned; only failed descriptors
+            # remain available for a subsequent close() attempt.
+            self._blocks = tuple(failed_blocks)
             raise CellMessageMemfdConsumerError(
                 f"could not close every received memfd descriptor ({len(errors)} failure(s))"
             ) from errors[0]
+        self._blocks = ()
         self._closed = True
 
     def __enter__(self) -> Self:
