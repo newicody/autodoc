@@ -5131,3 +5131,29 @@ Le rapport Ruff compte **2 diagnostics F821**. Les deux sites ont été revérif
 - Les corrections sont différées jusqu'à la fin de la phase de classification ; elles devront être accompagnées de tests de régression ciblés.
 - Aucun code source ni test n'a été modifié pendant cet audit.
 
+### G2 — B017 / B018 : assertions d'exception et expressions sans effet apparent
+
+Le rapport Ruff compte **2 diagnostics B017** et **1 diagnostic B018**. Les trois sites ont été vérifiés dans la branche actuelle.
+
+**B017 — `pytest.raises(Exception)` trop large (2 tests)**
+
+1. `tests/context/test_authorized_route_request_queue_dry_run_0180.py` :
+   - Le test écrit un JSON mal formé puis appelle `audit_authorized_route_request_queue_dry_run()`.
+   - Le module importe déjà `RouteRequestQueueDryRunAuditError`, mais l'assertion attend `Exception`.
+   - **Classement : test trop permissif et import inutilisé associé.** Le test doit attendre l'exception de contrat spécifique si c'est bien celle levée pour un JSON invalide ; sinon il faut préciser le contrat réel de parsing.
+2. `tests/kernel/test_scheduler_task_model_0287_r16_r28.py` :
+   - Le test tente de modifier l'état d'une instance immuable de `SchedulerTask`.
+   - `pytest.raises(Exception)` accepte tout défaut accidentel, pas seulement la violation d'immuabilité.
+   - **Classement : test trop permissif.** Utiliser l'exception précise de l'immuabilité du modèle (notamment `dataclasses.FrozenInstanceError` si la classe est bien une dataclass gelée) et conserver l'assertion sur l'état initial.
+
+**B018 — expression isolée dans `MemfdDataBlock.__enter__`**
+
+- `src/runtime/memfd_data_block.py` exécute `self.fd` puis retourne `self`.
+- La propriété `fd` vérifie que le descripteur n'est pas fermé et lève `MemfdDataBlockError` si `_fd < 0`. L'accès isolé déclenche donc volontairement une validation avant d'entrer dans le gestionnaire de contexte.
+- **Classement : faux positif sémantique probable.** L'expression n'est pas une lecture sans effet : l'évaluation de la propriété peut lever une exception et constitue le contrôle fail-fast de `with`. Ne pas la supprimer mécaniquement. Si l'on souhaite rendre l'intention plus visible, remplacer ultérieurement par une validation explicite équivalente, avec test d'entrée dans un contexte après fermeture.
+
+**Décision**
+- B017 : corriger les deux tests pour qu'ils vérifient les exceptions contractuelles précises ; le premier doit réutiliser l'exception déjà importée si elle correspond au comportement réel.
+- B018 : conserver la validation du descripteur ; ne pas appliquer l'autofix sans préserver le contrôle fail-fast.
+- Aucun code source ni test n'a été modifié pendant cette classification.
+
