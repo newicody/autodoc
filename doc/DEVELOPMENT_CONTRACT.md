@@ -9985,3 +9985,49 @@ par le test ciblé, puis à valider localement.
 **Commit du test :** 4c52eeff.
 
 **Statut :** test publié ; G4.2.66 reste ouverte jusqu'à validation locale.
+
+
+**Validation locale reçue le 2026-12-08 — G4.2.66 :**
+- pytest ciblés : **88 passed** ;
+- Ruff sur les huit fichiers concernés : **All checks passed** ;
+- Pyright sur les quatre modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+La validation confirme que le rollback poursuit la fermeture de chaque
+duplication partielle malgré une interruption de nettoyage, puis libère la
+référence logique. L'interruption de duplication initiale reste propagée et
+l'interruption de fermeture est conservée comme note.
+**G4.2.66 est validée et clôturée.**
+
+
+### G4.2.67 — Idempotence et indisponibilité d'un consommateur libéré
+
+La fermeture réussie d'un `RouteGenerationMemfdConsumer` rend sa référence
+logique et ses descripteurs définitivement indisponibles. Le contrat doit
+être explicite et testé sur les opérations publiques qui peuvent être
+réappelées après cette fermeture :
+
+- un second appel à `close()` est sans effet et ne relance ni fermeture de
+  descripteur ni libération de référence logique ;
+- `blocks` et `data_handles` refusent l'accès après libération au lieu
+  d'exposer des descripteurs fermés ou des métadonnées présentées comme
+  encore détenues ;
+- `__enter__()` refuse l'entrée dans un consommateur déjà libéré ;
+- ces refus ne réacquièrent pas implicitement la génération et ne modifient
+  pas l'état du gestionnaire.
+
+Le test doit fermer un consommateur normalement, répéter `close()`, puis
+vérifier les refus d'accès et d'entrée ainsi que l'absence de seconde
+libération logique. Si le comportement actuel satisfait déjà le contrat,
+aucune modification runtime n'est nécessaire.
+
+**Fichiers concernés :**
+- `src/runtime/route_generation_memfd.py` ;
+- `tests/runtime/test_route_generation_memfd.py`.
+
+**Validation locale attendue :**
+- `python -m pytest -q tests/runtime/test_route_generation_memfd.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py` ;
+- `ruff check src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py` ;
+- `pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py`.
+
+**Statut :** G4.2.67 est définie ; elle reste à examiner, tester et valider
+localement.
