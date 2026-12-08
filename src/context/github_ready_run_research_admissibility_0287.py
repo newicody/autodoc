@@ -12,9 +12,9 @@ dispatch, or laboratory execution.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
+from collections.abc import Mapping, Sequence
 
 from context.correlated_research_work_package_0287 import (
     CorrelatedResearchWorkPackageCommand,
@@ -37,8 +37,8 @@ from contracts.copilot_scientific_framing import (
 )
 from contracts.git_artifact_exchange import (
     canonical_payload_digest,
-    validate_git_exchange_chain,
     validate_git_exchange_artifact,
+    validate_git_exchange_chain,
 )
 
 SCHEMA = "missipy.github.ready_run_research_admissibility_assembly.v1"
@@ -477,7 +477,7 @@ def _text(value: object) -> str:
 
 def _unique_texts(name: str, values: Sequence[str]) -> tuple[str, ...]:
     if isinstance(values, (str, bytes)):
-        raise ValueError(f"{name} must be a sequence of strings")
+        raise TypeError(f"{name} must be a sequence of strings")
     normalized: list[str] = []
     for value in values:
         text = _text(value)
