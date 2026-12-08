@@ -9637,3 +9637,13 @@ Un test injecte un échec transitoire de libération, vérifie que les
 descripteurs sont fermés et que la référence logique reste active, puis
 vérifie que la reprise libère cette référence sans nouvelle tentative de
 fermeture. **La tranche reste ouverte jusqu'à validation locale.**
+
+**Validation locale reçue le 2026-12-08 — G4.2.60 :**
+- pytest ciblés : **80 passed** ;
+- Ruff : **All checks passed** ;
+- Pyright : **0 erreur, 0 avertissement, 0 information**.
+
+Le test de reprise confirme que l'échec transitoire de
+`release_consumer()` ne provoque aucune nouvelle fermeture de descripteur,
+que la référence reste active jusqu'à la reprise, puis qu'elle est libérée
+une seule fois. **G4.2.60 est validée et clôturée.**
