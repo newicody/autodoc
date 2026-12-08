@@ -8549,3 +8549,32 @@ Test de régression ajouté dans tests/runtime/test_memfd_data_block.py :
 - Pyright sur les deux modules runtime : **0 erreur, 0 avertissement, 0 information**.
 
 **Statut :** G4.2.28 est **validé et clôturé**.
+
+### G4.2.29 — Contrat de propriété de MemfdDataBlock.from_fd()
+
+Le paramètre take_ownership de MemfdDataBlock.from_fd() définit deux
+comportements distincts :
+- par défaut, le bloc attaché possède une duplication indépendante du FD
+  fourni ; fermer cette vue ne doit pas fermer le descripteur du producteur ;
+- avec take_ownership=True, le bloc attaché prend possession du FD fourni ;
+  l'ancien détenteur doit abandonner sa référence pour éviter une double
+  fermeture.
+
+Deux tests de régression couvrent explicitement ces garanties dans
+tests/runtime/test_memfd_data_block.py, y compris la validité du producteur
+après fermeture de la vue non propriétaire et l'invalidation du FD après
+fermeture de la vue propriétaire.
+
+**Fichier modifié :**
+- tests/runtime/test_memfd_data_block.py.
+
+**Commit :**
+- a7088041f5b19bd54301e590c69211f54f9ca88f — tests des deux modes de propriété.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+**Statut :** tests publiés ; G4.2.29 reste ouvert jusqu'à réception
+des résultats de validation locale.
