@@ -7089,3 +7089,33 @@ le contrat décrit simplement le callable déjà injecté.
 sur les deux fichiers : **0 erreur, 0 warning, 0 information**. Les trois
 frontières asynchrones et le runner injecté sont donc validés statiquement
 et par le test ciblé.
+
+
+### G4.2.5 — Schéma typé des enregistrements de processus Linux
+
+La revue G4.1.3 avait identifié `LinuxProcessCollector._read_process()` comme
+une frontière de parsing trop large : `dict[str, int | str]` mélangeait le nom
+du processus et les compteurs numériques. Le calcul du delta CPU dépend de
+`cpu_ticks`, mais le type de retour n'exprimait pas que ce champ est toujours
+un entier après parsing.
+
+Correction :
+
+- ajout du `TypedDict` privé `_ProcessRecord`, avec `name: str`, compteurs
+  `int` et métriques mémoire `int | None` ;
+- `_read_process()` retourne désormais ce schéma validé ;
+- `publish_cell_states()` reçoit le `kernel.event_bus.EventBus` canonique au
+  lieu d'un `object` opaque ; aucune nouvelle abstraction de transport n'est
+  créée ;
+- ajout d'un test direct qui vérifie les compteurs numériques et l'absence de
+  métriques mémoire comme `None`, sans convertir artificiellement les valeurs.
+
+Le calcul du delta CPU reste inchangé : les champs `utime` et `stime` sont
+convertis en entiers au parsing de `/proc/<pid>/stat`, puis additionnés avant
+le stockage dans `_ProcessRecord`. Les erreurs de parsing existantes
+continuent d'exclure les processus disparus ou inaccessibles.
+
+**Validation locale en attente :** exécuter
+`tests/observability/test_linux_process_collector.py`, Ruff sur la source et
+le test, puis Pyright sur les deux fichiers. G4.2.5 reste ouvert jusqu'à
+réception des résultats.
