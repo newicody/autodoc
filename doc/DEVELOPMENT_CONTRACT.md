@@ -5157,3 +5157,45 @@ Le rapport Ruff compte **2 diagnostics B017** et **1 diagnostic B018**. Les troi
 - B018 : conserver la validation du descripteur ; ne pas appliquer l'autofix sans préserver le contrôle fail-fast.
 - Aucun code source ni test n'a été modifié pendant cette classification.
 
+### G2 — UP017 / RUF010 / RUF022 et simplifications associées
+
+Cette tranche classe **231 diagnostics** du rapport Ruff fourni : UP017 (39), RUF010 (36), RUF022 (32), SIM102 (43), C408 (13), ISC004 (25), UP012 (17), SIM103 (7), SIM115 (6), SIM117 (6) et SIM118 (7). Les chemins et motifs ont été comparés au code de `docs/unification-027x`. Le rapport ne fournit toujours pas le SHA du checkout initial ; les lignes ne constituent donc pas une preuve de correspondance historique exacte. Aucun code ni test n'a été modifié.
+
+**UP017 — alias `datetime.UTC` (39)**
+
+- Les occurrences utilisent `timezone.utc` pour normaliser ou construire des horodatages UTC ; le remplacement proposé est sémantiquement équivalent.
+- `datetime.UTC` n'existe qu'à partir de Python 3.11. L'environnement de diagnostic communiqué est Python 3.14.7, mais le dépôt ne déclare pas de version minimale Python vérifiable dans ses manifestes/configurations actuellement recensés.
+- **Classement : modernisation conditionnée par la compatibilité runtime.** Ne pas remplacer globalement avant d'avoir fixé explicitement Python >= 3.11 comme minimum supporté. Si la compatibilité Python 3.10 doit être conservée, garder `timezone.utc`.
+
+**RUF010 — conversion explicite dans les f-strings (36)**
+
+- Les occurrences enveloppent des valeurs dans `str(...)` à l'intérieur d'expressions de f-string, notamment des booléens de rapports et des valeurs issues de mappings.
+- La conversion `{str(value)}` et le marqueur `{value!s}` effectuent la même conversion textuelle avant le formatage standard ; les cas du rapport n'emploient pas de spécificateur de format personnalisé qui change cette équivalence.
+- **Classement : correction mécanique sûre**, à appliquer sans modifier le texte produit ni retirer les conversions nécessaires à la sortie booléenne textuelle.
+
+**RUF022 — ordre des exports `__all__` (32)**
+
+- Les diagnostics portent sur des listes/tuples `__all__` de modules de façade et de contrats. Les noms exportés sont explicites ; le diagnostic porte sur leur ordre, pas sur un symbole manquant.
+- Trier conserve l'ensemble des noms, mais modifie l'ordre observable de `__all__` et l'ordre d'insertion lors d'un `from module import *`. Plusieurs façades regroupent actuellement les exports par famille fonctionnelle.
+- **Classement : dette de cohérence d'API/documentation, risque fonctionnel faible mais ordre observable.** Fixer une convention (ordre alphabétique ou regroupement métier) avant correction ; ne pas trier aveuglément les façades publiques.
+
+**Simplifications et idiomes associés**
+
+- **SIM102 (43)** : gardes `if` imbriquées dont le second test ne s'exécute que si le premier est vrai. La fusion avec `and` conserve le court-circuit et l'ordre d'évaluation lorsque les conditions restent dans le même ordre. Vérifier chaque cas comportant une expression à effet de bord ou une branche supplémentaire ; dette de simplification généralement sûre.
+- **C408 (13)** : remplacements de `tuple()` par `()` et de `dict(keyword=value, ...)` par un littéral dictionnaire. Les diagnostics observés portent sur des tuples vides et des constructions par mots-clés. Les littéraux conservent les valeurs et l'ordre d'insertion ; correction mécanique probable, en gardant les conversions explicites de générateurs lorsqu'elles matérialisent réellement une séquence.
+- **ISC004 (25)** : concaténations implicites de chaînes adjacentes dans des listes/tuples. Les parenthèses rendent la concaténation explicite sans changer la chaîne résultante ; dette de lisibilité, sans effet runtime attendu.
+- **UP012 (17)** : `.encode("utf-8")` utilise l'encodage par défaut de `str.encode`, qui est UTF-8. Le retrait de l'argument est équivalent pour les chaînes Unicode ; conserver un encodage explicite reste possible si le contrat de lisibilité du format binaire le justifie.
+- **SIM103 (7)** : séquences `if condition: return True; return False` remplaçables par `return condition`. La valeur booléenne est préservée ; vérifier que la branche ne réalise aucun effet de bord avant simplification.
+- **SIM115 (6)** : deux occurrences de `NamedTemporaryFile` dans les fonctions d'écriture atomique utilisent déjà `with handle` pour fermer le fichier avant `os.replace` ; faux positifs du diagnostic au niveau de la forme d'acquisition. Un outil de publication ferme explicitement le fichier temporaire avant de transmettre son chemin à un adaptateur externe : conversion en gestionnaire de contexte à examiner en conservant le fait que le chemin doit rester lisible après fermeture et jusqu'à l'appel. Trois tests lisent directement un fichier source avec `open(...).read()` sans gestionnaire : défaut de cycle de vie à corriger avec `with`.
+- **SIM117 (6)** : context managers imbriqués. Un `with` multi-contextes conserve l'ordre d'entrée et l'ordre inverse de sortie ; cela inclut les cas de `pytest.raises` autour d'une ressource. Simplification généralement sûre, à condition de conserver exactement l'ordre des contextes et la portée des assertions.
+- **SIM118 (7)** : itérations sur `mapping.keys()` à remplacer par l'itération directe sur la mapping. Les contrats observés sont des mappings/dictionnaires ; l'ordre des clés reste identique. Correction mécanique probable après confirmation du type déclaré, sans appliquer la règle à des objets dont `.keys()` aurait un contrat spécialisé.
+
+**Décision et ordre de correction**
+1. Fixer la version Python minimale avant UP017.
+2. Appliquer RUF010, ISC004 et UP012 en lots mécaniques avec vérification du diff.
+3. Définir la politique d'ordre de `__all__` avant RUF022.
+4. Traiter C408, SIM102, SIM103, SIM117 et SIM118 avec conservation de l'ordre et des effets de bord.
+5. Pour SIM115, corriger les trois lectures de fichiers sans contexte ; examiner séparément l'outil temporaire et conserver les deux acquisitions déjà gérées par `with`.
+
+Aucun autofix global, changement de compatibilité Python, changement d'ordre d'exports, code source ou test n'a été effectué pendant cette classification.
+
