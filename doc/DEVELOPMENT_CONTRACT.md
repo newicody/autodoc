@@ -10161,3 +10161,58 @@ invariants. Aucun mécanisme parallèle de gestion des descripteurs ne doit
   le comportement existant.
 
 **Statut :** test publié ; G4.2.69 reste ouverte jusqu'à validation locale.
+
+
+**Validation locale reçue le 2026-12-08 — G4.2.69 :**
+- pytest ciblés : **92 passed** ;
+- Ruff sur les huit fichiers concernés : **All checks passed** ;
+- Pyright sur les quatre modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+La fermeture tente bien chaque descripteur même après une erreur sur le premier,
+puis libère la référence logique. L'erreur de fermeture est conservée comme
+cause agrégée ; le consommateur est fermé et un nouvel appel à `close()`
+n'effectue aucun nettoyage supplémentaire. **G4.2.69 est validée et clôturée.**
+
+
+### G4.2.70 — Préserver les erreurs de fermeture lors d'un échec de libération logique
+
+Le chemin combiné doit être vérifié : un ou plusieurs descripteurs peuvent
+signaler une erreur de fermeture, puis la libération de la référence logique
+peut elle-même échouer. Dans ce cas, l'erreur de libération reste l'erreur
+propagée et doit conserver les erreurs de fermeture dans ses notes. Le
+consommateur reste récupérable : les descripteurs sont déjà fermés, mais la
+référence logique doit pouvoir être libérée lors d'un nouvel appel à
+`close()`.
+
+Le test doit vérifier :
+- au moins deux duplications détenues ;
+- fermeture effective des deux descripteurs, avec erreur injectée après
+  fermeture du premier ;
+- échec de la première libération logique, avec propagation de cette erreur ;
+- présence de l'erreur de fermeture dans les notes de l'erreur de libération ;
+- état intermédiaire non libéré, mais descripteurs marqués fermés et
+  référence toujours active ;
+- au second appel, aucune nouvelle fermeture, nouvelle tentative de
+  libération réussie et état final libéré.
+
+Ne modifier le runtime que si ce test révèle une perte d'information ou une
+rupture de reprise. Ne pas réessayer les fermetures déjà effectuées et ne
+pas introduire de mécanisme parallèle.
+
+**Fichiers concernés :**
+- `src/runtime/route_generation_memfd.py` ;
+- `tests/runtime/test_route_generation_memfd.py`.
+
+**Validation locale attendue :**
+- `python -m pytest -q tests/runtime/test_route_generation_memfd.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py` ;
+- `ruff check src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py` ;
+- `pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py`.
+
+**Test ciblé publié — G4.2.70 :**
+- le test injecte une erreur après fermeture réelle du premier duplicata,
+  puis fait échouer la première libération logique ;
+- il vérifie la conservation de l'erreur de fermeture dans les notes,
+  l'absence de nouvelle fermeture au retry et la libération au second appel ;
+- aucune modification runtime n'est anticipée.
+
+**Statut :** test publié ; G4.2.70 reste ouverte jusqu'à validation locale.
