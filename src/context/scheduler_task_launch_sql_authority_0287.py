@@ -434,7 +434,7 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
         except SchedulerTaskLaunchSqlAuthorityError:
             self._rollback_quietly()
             raise
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - rollback any DB-API transaction failure
             self._rollback_quietly()
             raise SchedulerTaskLaunchSqlAuthorityError(
                 "transaction SQL de lancement Scheduler annulée "
