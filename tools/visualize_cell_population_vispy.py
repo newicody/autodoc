@@ -8,7 +8,7 @@ import os
 import textwrap
 import time
 from collections import Counter
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -424,7 +424,7 @@ def _journal_datetime(value: str) -> datetime | None:
         parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
     except (TypeError, ValueError):
         return None
-    return parsed if parsed.tzinfo is not None else parsed.replace(tzinfo=timezone.utc)
+    return parsed if parsed.tzinfo is not None else parsed.replace(tzinfo=UTC)
 
 
 def run_vispy_viewer(
@@ -808,7 +808,7 @@ def run_vispy_viewer(
                 return None
             projected = homogeneous[:2] / w
             return float(projected[0]), float(projected[1])
-        except Exception:
+        except Exception:  # noqa: BLE001 — VisPy projection can fail for transient camera transforms.
             return None
 
     def _sphere_hit_ratio(point: CellRenderPoint, mouse_pos: Any) -> float:
@@ -851,7 +851,7 @@ def run_vispy_viewer(
                 if abs(sx - 1.0) > 1e-3 or abs(sy - 1.0) > 1e-3:
                     candidates.extend(((mouse_x * sx, mouse_y * sy),
                                        (mouse_x / sx, mouse_y / sy)))
-        except Exception:
+        except Exception:  # noqa: BLE001, S110 — unavailable screen transform skips only this optional hit test.
             pass
         distance = min(
             math.hypot(center[0] - candidate[0], center[1] - candidate[1])
@@ -1893,7 +1893,7 @@ def run_vispy_viewer(
         clusters: tuple[CellCluster, ...],
         points: tuple[CellRenderPoint, ...],
     ) -> None:
-        width, height = (float(value) for value in canvas.size)
+        _, height = (float(value) for value in canvas.size)
         state = component_menu_state
         state["rows"] = _component_menu_rows(clusters, points)
         visible_count = max(4, min(
@@ -2020,7 +2020,7 @@ def run_vispy_viewer(
         declaration_clock = (
             timeline_state["cursor"]
             if not timeline_state["live"] and timeline_state["cursor"] is not None
-            else ((_time_bounds() or (None, datetime.now(timezone.utc)))[1])
+            else ((_time_bounds() or (None, datetime.now(UTC)))[1])
         )
         active_refs = {
             item["ref"] for item in declaration_records
@@ -2090,7 +2090,6 @@ def run_vispy_viewer(
                 visual.pos = (x, y - 0.48)
                 visual.color = color
             visual.visible = filters["groups"] and selection.get("cell_id") is None
-        selected_key = selection["cluster_key"]
         selected_keys = set(selection["cluster_keys"])
         if filters["isolate"] and selected_keys:
             points = tuple(point for point in points if point.component_id in selected_keys)
@@ -2183,7 +2182,6 @@ def run_vispy_viewer(
             point for point in points
             if point.lifecycle_state in {"running", "active", "busy", "executing"}
         )
-        working_positions = np.asarray([(point.x, point.y) for point in working_points], dtype=np.float32) if working_points else ()
         _set_torus_mesh(
             working_rings,
             [(point.x, point.y, 0.0, 0.44, 0.022,
@@ -2903,8 +2901,6 @@ def run_vispy_viewer(
         panel_top = y_max - 0.65
         history_title.pos = (panel_left, panel_top)
         history_title.visible = selection.get("cell_id") is None
-        panel_right = x_max - 0.15
-        panel_bottom = panel_top - 6.15
         # No rectangular frame behind the message history: keep the scene
         # unobstructed and let spacing/typography define the list.
         _set_line_geometry(history_panel_frame, ())
@@ -2974,10 +2970,9 @@ def run_vispy_viewer(
             _profile_add("time_bounds", time.perf_counter() - phase_started)
         cursor_time = (
             timeline_state["cursor"] if not timeline_state["live"] and timeline_state["cursor"] is not None
-            else (bounds[1] if bounds is not None else datetime.now(timezone.utc))
+            else (bounds[1] if bounds is not None else datetime.now(UTC))
         )
-        if timeline_state["playing"] and not timeline_state["live"]:
-            if bounds is not None:
+        if timeline_state["playing"] and not timeline_state["live"] and bounds is not None:
                 cursor = timeline_state["cursor"] or bounds[0]
                 stop_at = timeline_state.get("playback_stop")
                 playback_limit = stop_at if stop_at is not None else bounds[1]
@@ -3121,9 +3116,6 @@ def run_vispy_viewer(
         )
         if profile_enabled:
             _profile_add("activity_aggregation", time.perf_counter() - phase_started)
-        working_positions = np.asarray(
-            [(point.x, point.y) for point in working_points], dtype=np.float32
-        ) if working_points else np.empty((0, 2), dtype=np.float32)
         # A stable amber torus communicates activity without rebuilding
         # vertices each frame just to pulse its radius or colour.
         _set_torus_mesh(
@@ -3142,8 +3134,6 @@ def run_vispy_viewer(
             amplitude = min(3.0, math.sqrt(count) * 0.9)
             pulse = 0.5 + 0.5 * math.sin(agitation_phase * (2.0 + min(count, 8) * 0.35))
             animated_sizes.append(7.0 + amplitude * pulse)
-        marker_positions = np.asarray([(point.x, point.y) for point in points], dtype=np.float32) if points else np.empty((0, 2), dtype=np.float32)
-        marker_colors = np.asarray([_cell_color(point) for point in points], dtype=np.float32) if points else np.empty((0, 4), dtype=np.float32)
         # Sphere geometry changes only when the observed state changes in redraw().
         non_git_events = tuple(
             item for item in recent_events if item.observation_kind != "git_exchange"
@@ -3156,7 +3146,7 @@ def run_vispy_viewer(
         bounds = _time_bounds()
         cursor_time = (
             timeline_state["cursor"] if not timeline_state["live"] and timeline_state["cursor"] is not None
-            else (bounds[1] if bounds is not None else datetime.now(timezone.utc))
+            else (bounds[1] if bounds is not None else datetime.now(UTC))
         )
         event_times = {item.timestamp_ns: _journal_datetime(item.observed_at) for item in recent_events}
         particle_positions: list[tuple[float, float]] = []
@@ -3545,9 +3535,8 @@ def run_vispy_viewer(
             # the mesh's camera-aware visual-to-canvas projection.
             scene_position = view.scene.transform.imap(event.pos)
             click_x, click_y = float(scene_position[0]), float(scene_position[1])
-        except Exception:
+        except Exception:  # noqa: BLE001, S110 — 3-D hit testing continues without HUD coordinates.
             pass
-        x_min, x_max, _y_min, _y_max = _camera_bounds()
         for row_y, message in history_panel_geometry.get("rows", ()):
             if (click_x is not None and click_y is not None
                     and history_panel_geometry["left"] <= click_x <= history_panel_geometry["right"]
@@ -3639,7 +3628,6 @@ def run_vispy_viewer(
             event.handled = True
             return
         selection["declaration_ref"] = None
-        points = current_points()
         clusters = render_cache["clusters"]
         nearest = min(
             clusters,
@@ -3720,7 +3708,7 @@ def run_vispy_viewer(
         try:
             scene_position = view.scene.transform.imap(event.pos)
             hover_x, hover_y = float(scene_position[0]), float(scene_position[1])
-        except Exception:
+        except Exception:  # noqa: BLE001 — hover is best-effort while camera transforms change.
             return
         tooltip = ""
         points = current_points()
