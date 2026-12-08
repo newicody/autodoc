@@ -1246,3 +1246,102 @@ async def test_event_bus_request_preserves_termination_when_memfd_cleanup_fails(
         for block in duplicates:
             original_close(block)
         producer.close()
+
+
+
+@pytest.mark.asyncio
+@pytest.mark.skipif(
+    not memfd_available(),
+    reason="Linux sealable memfd support is unavailable",
+)
+@pytest.mark.parametrize("operation", ["acquire", "cancel"])
+async def test_event_bus_partial_delivery_close_retains_only_open_descriptors(
+    monkeypatch: pytest.MonkeyPatch,
+    operation: str,
+) -> None:
+    bus = EventBus()
+    bus.subscribe_component("component:b")
+    producers = (
+        MemfdDataBlock.create(
+            b"first partial close payload",
+            handle_id=f"block:eventbus-partial-close-{operation}-1",
+            content_schema="missipy.test.payload.v1",
+            producer="component:a",
+            zone="workers",
+            created_at="2026-12-01T12:00:00Z",
+        ),
+        MemfdDataBlock.create(
+            b"second partial close payload",
+            handle_id=f"block:eventbus-partial-close-{operation}-2",
+            content_schema="missipy.test.payload.v1",
+            producer="component:a",
+            zone="workers",
+            created_at="2026-12-01T12:00:00Z",
+        ),
+    )
+    event = Event(
+        EventType.CELL_MESSAGE,
+        source="component:a",
+        dest="component:b",
+        payload={"kind": "partial-close"},
+        data_handles=tuple(block.handle for block in producers),
+    )
+    original_duplicate = MemfdDataBlock.duplicate
+    original_close = MemfdDataBlock.close
+    duplicates: list[MemfdDataBlock] = []
+
+    def duplicate(block: MemfdDataBlock) -> MemfdDataBlock:
+        received = original_duplicate(block)
+        duplicates.append(received)
+        return received
+
+    def close(block: MemfdDataBlock) -> None:
+        if block is duplicates[1]:
+            raise MemfdDataBlockError("injected partial delivery close failure")
+        original_close(block)
+
+    monkeypatch.setattr(MemfdDataBlock, "duplicate", duplicate)
+    try:
+        await bus.publish(event, data_blocks=producers)
+        assert len(duplicates) == 2
+        monkeypatch.setattr(MemfdDataBlock, "close", close)
+
+        if operation == "acquire":
+            with pytest.raises(ExceptionGroup, match="pending EventBus memfd"):
+                bus.acquire_data_blocks(event, consumer_id="component:b")
+            assert len(duplicates) == 4
+            # The first EventBus-owned FD closed; the second remains retryable.
+            with pytest.raises(MemfdDataBlockError, match="closed"):
+                _ = duplicates[0].fd
+            assert duplicates[1].fd >= 0
+            # Consumer-owned copies were independently closed during rollback.
+            for block in duplicates[2:]:
+                with pytest.raises(MemfdDataBlockError, match="closed"):
+                    _ = block.fd
+        else:
+            with pytest.raises(ExceptionGroup, match="pending EventBus memfd"):
+                bus.cancel_data_delivery(event, consumer_id="component:b")
+            with pytest.raises(MemfdDataBlockError, match="closed"):
+                _ = duplicates[0].fd
+            assert duplicates[1].fd >= 0
+
+        assert bus._memfd_deliveries[event.id]["component:b"] == (duplicates[1],)
+        monkeypatch.setattr(MemfdDataBlock, "close", original_close)
+        bus.close()
+        with pytest.raises(MemfdDataBlockError, match="closed"):
+            _ = duplicates[1].fd
+        assert bus._memfd_deliveries == {}
+        assert all(
+            producer.read_bytes() in {
+                b"first partial close payload",
+                b"second partial close payload",
+            }
+            for producer in producers
+        )
+    finally:
+        monkeypatch.setattr(MemfdDataBlock, "close", original_close)
+        bus.close()
+        for block in duplicates:
+            original_close(block)
+        for block in producers:
+            original_close(block)
