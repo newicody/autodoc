@@ -314,8 +314,7 @@ def generate_machine_vector_json(plan: LocalVectorIndexingSmokePlan) -> int:
         command,
         cwd=plan.repository_root,
         text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         check=False,
     )
     if completed.stderr:
@@ -430,8 +429,7 @@ def run_local_vector_indexing_smoke(plan: LocalVectorIndexingSmokePlan) -> int:
             command.argv,
             cwd=active_plan.repository_root,
             text=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            capture_output=True,
             check=False,
         )
         if completed.stdout:
@@ -444,7 +442,7 @@ def run_local_vector_indexing_smoke(plan: LocalVectorIndexingSmokePlan) -> int:
         return 1
 
     print("# Local vector indexing live smoke result")
-    print("")
+    print()
     print("openvino_e5_smoke: `ok`")
     print("qdrant_projection_smoke: `ok`")
     print(f"strict_vector_handoff: `{str(active_plan.strict_vector_handoff).lower()}`")
