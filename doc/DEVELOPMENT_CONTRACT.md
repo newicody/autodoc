@@ -7621,3 +7621,8 @@ L'ordre a été ajusté en tenant compte du classement des modules effectué par
 La dernière vérification Ruff sur ce fichier reste à effectuer avant clôture.
 
 
+
+
+La première tentative de réordonnancement n'a pas satisfait Ruff : le module tiers
+`pytest` doit précéder les imports du projet. Le bloc a été corrigé dans cet ordre ;
+la vérification Ruff finale reste en attente.
