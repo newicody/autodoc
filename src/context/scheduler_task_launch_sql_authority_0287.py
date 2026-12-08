@@ -537,7 +537,9 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
             )
         row = _require_sql_row(row, expected_length=4, source="commande Scheduler")
         state = _sql_text(row, 0, source="commande Scheduler", column="state")
-        version = _sql_integer(row, 1, source="commande Scheduler", column="state_version")
+        version = _sql_integer(
+            row, 1, source="commande Scheduler", column="state_version"
+        )
         claimed_by = _sql_text(row, 2, source="commande Scheduler", column="claimed_by")
         started_at = _sql_text(row, 3, source="commande Scheduler", column="started_at")
         if state not in {"claimed", "running"} or claimed_by != scheduler_ref:
@@ -589,7 +591,10 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
             limits, 0, source="budget maximal de commande", column="max_scheduler_steps"
         )
         max_specialist_visits = _sql_integer(
-            limits, 1, source="budget maximal de commande", column="max_specialist_visits"
+            limits,
+            1,
+            source="budget maximal de commande",
+            column="max_specialist_visits",
         )
         if (
             mutation.scheduler_steps_after > max_scheduler_steps
@@ -1016,17 +1021,34 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
         row = _require_sql_row(
             row, expected_length=10, source="reçu de lancement Scheduler"
         )
+        source = "reçu de lancement Scheduler"
         return SchedulerTaskLaunchCommit.create(
-            scheduler_ref=_sql_text(row, 0, source="reçu de lancement Scheduler", column="scheduler_ref"),
-            command_ref=_sql_text(row, 1, source="reçu de lancement Scheduler", column="command_ref"),
-            task_ref=_sql_text(row, 2, source="reçu de lancement Scheduler", column="task_ref"),
-            attempt_ref=_sql_text(row, 3, source="reçu de lancement Scheduler", column="attempt_ref"),
-            reservation_ref=_sql_text(row, 4, source="reçu de lancement Scheduler", column="reservation_ref"),
-            admission_plan_digest=_sql_text(row, 5, source="reçu de lancement Scheduler", column="admission_plan_digest"),
-            task_state_version=_sql_integer(row, 6, source="reçu de lancement Scheduler", column="task_state_version"),
-            scheduler_steps_after=_sql_integer(row, 7, source="reçu de lancement Scheduler", column="scheduler_steps_after"),
-            specialist_visits_after=_sql_integer(row, 8, source="reçu de lancement Scheduler", column="specialist_visits_after"),
-            committed_at=_sql_text(row, 9, source="reçu de lancement Scheduler", column="committed_at"),
+            scheduler_ref=_sql_text(
+                row, 0, source=source, column="scheduler_ref"
+            ),
+            command_ref=_sql_text(
+                row, 1, source=source, column="command_ref"
+            ),
+            task_ref=_sql_text(row, 2, source=source, column="task_ref"),
+            attempt_ref=_sql_text(row, 3, source=source, column="attempt_ref"),
+            reservation_ref=_sql_text(
+                row, 4, source=source, column="reservation_ref"
+            ),
+            admission_plan_digest=_sql_text(
+                row, 5, source=source, column="admission_plan_digest"
+            ),
+            task_state_version=_sql_integer(
+                row, 6, source=source, column="task_state_version"
+            ),
+            scheduler_steps_after=_sql_integer(
+                row, 7, source=source, column="scheduler_steps_after"
+            ),
+            specialist_visits_after=_sql_integer(
+                row, 8, source=source, column="specialist_visits_after"
+            ),
+            committed_at=_sql_text(
+                row, 9, source=source, column="committed_at"
+            ),
         )
 
     @property
