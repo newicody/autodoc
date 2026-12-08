@@ -341,15 +341,18 @@ def test_memfd_create_retains_owned_block_when_cleanup_fails(
                 pass
 
 
-def test_memfd_block_context_preserves_body_error_on_close_failure(
+def test_memfd_block_context_preserves_body_error_and_recovers_after_close_failure(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     block = _block()
     original_close = MemfdDataBlock.close
+    descriptor = block.fd
     primary_error = RuntimeError("block body failed")
+    close_attempts: list[int] = []
 
     def fail_close(candidate: MemfdDataBlock) -> None:
         if candidate is block:
+            close_attempts.append(candidate.fd)
             raise MemfdDataBlockError("injected context close failure")
         original_close(candidate)
 
@@ -363,7 +366,17 @@ def test_memfd_block_context_preserves_body_error_on_close_failure(
             "data block context cleanup also failed" in note
             for note in primary_error.__notes__
         )
-        assert block.fd >= 0
+        assert close_attempts == [descriptor]
+        assert block.fd == descriptor
+        assert os.fstat(descriptor).st_size == block.handle.size_bytes
+        assert block.read_bytes() == b"shared document block\\x00with binary content"
+
+        monkeypatch.setattr(MemfdDataBlock, "close", original_close)
+        block.close()
+        with pytest.raises(MemfdDataBlockError, match="closed"):
+            _ = block.fd
+        with pytest.raises(OSError):
+            os.fstat(descriptor)
     finally:
         monkeypatch.setattr(MemfdDataBlock, "close", original_close)
         block.close()
