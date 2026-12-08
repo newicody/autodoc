@@ -9449,3 +9449,52 @@ exceptionnelle du contexte.
 - pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
 
 **Statut :** G4.2.57 reste ouvert jusqu'à réception des résultats de validation locale.
+
+
+**Retour de validation locale du 2026-12-08 :**
+- pytest ciblés : **72 passed, 1 failed** ;
+- le test restant en échec est un ancien contrat d'EventBus qui attend
+  encore qu'un consommateur et ses descripteurs restent récupérables après
+  une erreur de fermeture ;
+- Ruff : **All checks passed** ;
+- Pyright sur les deux modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+Les tests du consommateur CELL_MESSAGE passent ; l'intégration EventBus
+révèle que ses propres chemins de propriété doivent être alignés sur le
+contrat Linux. G4.2.57 reste ouvert jusqu'à validation intégrée après cette
+correction.
+
+### G4.2.58 — Alignement de la propriété memfd de l'EventBus sur close(2) Linux
+
+Le contrat de fermeture Linux doit être appliqué à toutes les références
+memfd détenues par l'EventBus, pas uniquement au consommateur CELL_MESSAGE.
+Les chemins de fermeture lors de l'acquisition, de l'annulation, du
+désabonnement, du rollback de publication et de la fermeture globale ne
+doivent jamais conserver un objet après qu'une tentative de `close()` a
+signalé une erreur. Chaque référence traitée est retirée de la collection
+du bus ; le nettoyage poursuit les autres références et agrège les erreurs.
+Pendant un rollback, l'erreur primaire reste prioritaire et les erreurs de
+fermeture sont ajoutées comme notes, sans créer de livraison récupérable.
+
+L'acquisition ferme les copies appartenant au bus, retire la livraison,
+puis ferme les copies du consommateur si le nettoyage des copies du bus
+échoue. L'annulation et le désabonnement retirent la livraison avant le
+nettoyage. La fermeture globale vide d'abord l'ensemble des livraisons.
+Ces opérations signalent les erreurs rencontrées, mais ne retentent jamais
+les numéros de descripteur abandonnés par `MemfdDataBlock.close()`.
+
+Les tests d'échec simulent le comportement Linux en exécutant la méthode
+de fermeture réelle, puis en injectant une erreur de retour. Ils vérifient
+la fermeture de toutes les références, l'absence de livraison résiduelle,
+la poursuite du nettoyage, et la préservation des erreurs primaires.
+
+**Fichiers modifiés :**
+- src/kernel/event_bus.py ;
+- tests/kernel/test_event_and_dispatcher.py.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+**Statut :** G4.2.58 reste ouvert jusqu'à réception des résultats de validation locale.
