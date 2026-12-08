@@ -9619,3 +9619,21 @@ que la référence logique n'est plus active.
 - pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
 
 **Statut :** G4.2.60 est ouverte ; G4.2.59 est clôturée.
+
+**Implémentation publiée — G4.2.60 :**
+- l'état des descripteurs fermés est maintenant distinct de l'état de
+  libération logique de la génération ;
+- les descripteurs sont retirés et fermés une seule fois, avant la tentative
+  de libération logique ;
+- si `release_consumer()` échoue, l'exception est propagée et la référence
+  logique reste retentable ; un nouvel appel à `close()` ne reprend que
+  cette libération ;
+- après réussite de la libération, les appels suivants à `close()` sont
+  sans effet ;
+- les éventuelles erreurs de fermeture des descripteurs sont ajoutées comme
+  notes à une erreur de libération qui serait déjà en cours de propagation.
+
+Un test injecte un échec transitoire de libération, vérifie que les
+descripteurs sont fermés et que la référence logique reste active, puis
+vérifie que la reprise libère cette référence sans nouvelle tentative de
+fermeture. **La tranche reste ouverte jusqu'à validation locale.**
