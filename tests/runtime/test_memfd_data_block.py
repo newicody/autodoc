@@ -287,6 +287,30 @@ def test_memfd_from_fd_without_ownership_duplicates_descriptor() -> None:
         producer.close()
 
 
+
+def test_memfd_from_fd_wraps_descriptor_duplication_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    producer = _block()
+
+    def fail_dup(fd: int) -> int:
+        assert fd == producer.fd
+        raise OSError("injected descriptor duplication failure")
+
+    monkeypatch.setattr(os, "dup", fail_dup)
+    try:
+        with pytest.raises(
+            MemfdDataBlockError,
+            match="could not duplicate memfd descriptor",
+        ) as raised:
+            MemfdDataBlock.from_fd(producer.fd, producer.handle)
+
+        assert isinstance(raised.value.__cause__, OSError)
+        assert "injected descriptor duplication failure" in str(raised.value.__cause__)
+        assert producer.read_bytes() == b"shared document block\\x00with binary content"
+    finally:
+        producer.close()
+
 def test_memfd_from_fd_with_ownership_takes_original_descriptor() -> None:
     producer = _block()
     original_fd = producer.fd
