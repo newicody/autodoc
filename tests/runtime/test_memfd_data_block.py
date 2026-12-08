@@ -7,6 +7,7 @@ from dataclasses import replace
 
 import pytest
 
+from contracts.data_handle import DataHandle
 from runtime.memfd_data_block import (
     MemfdDataBlock,
     MemfdDataBlockError,
@@ -104,7 +105,7 @@ def test_memfd_duplicate_preserves_fd_when_cleanup_fails(
     def fail_from_fd(
         cls: type[MemfdDataBlock],
         fd: int,
-        handle,
+        handle: DataHandle,
         *,
         take_ownership: bool = False,
     ) -> MemfdDataBlock:
