@@ -19,7 +19,6 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from contracts.scheduler import SchedulerContract
 from context.context_revision_sql_authority_0287 import (
     SQLiteContextRevisionAuthorityStore,
 )
@@ -96,6 +95,8 @@ from context.specialist_multitask_model_0287 import (
     SPECIALIST_TASK_REQUEST_SCHEMA,
     SpecialistTaskRequest,
 )
+
+from contracts.scheduler import SchedulerContract
 
 
 LOVE_FULL_DETERMINISTIC_LOCAL_SMOKE_COMMAND_SCHEMA = (
