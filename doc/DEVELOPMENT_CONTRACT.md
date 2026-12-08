@@ -7694,3 +7694,15 @@ individuelle échoue, puis conserver les erreurs pour diagnostic.
 
 **Validation après ces ajustements :** en attente de relecture locale.
 G4.2.9 reste ouvert jusqu'à confirmation des tests, de Ruff et de Pyright.
+
+
+**Validation finale communiquée le 2026-12-08 :**
+- `tests/runtime/test_cell_message_memfd.py` : **7 passed** ;
+- Ruff sur `src/runtime/cell_message_memfd.py` et
+  `tests/runtime/test_cell_message_memfd.py` : **All checks passed** ;
+- Pyright sur `src/runtime/cell_message_memfd.py` : **0 erreur,
+  0 avertissement, 0 information**.
+
+**Statut :** G4.2.9 est **validé et clôturé**. Le rollback tente toutes
+les fermetures, conserve l'exception primaire et ajoute les échecs de
+nettoyage comme notes diagnostiques.
