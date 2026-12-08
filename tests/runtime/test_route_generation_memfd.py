@@ -2097,3 +2097,42 @@ def test_memfd_consumer_rejects_non_block_items_before_lease(
         monkeypatch.setattr(RouteRuntimeManager, "acquire_consumer", original_acquire)
         monkeypatch.setattr(MemfdDataBlock, "duplicate", original_duplicate)
         valid_producer.close()
+
+def test_memfd_consumer_rolls_back_partial_duplication_when_producer_is_closed(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    manager = _active_manager(tmp_path)
+    valid_producer = _block("block:valid-before-closed")
+    closed_producer = _block("block:already-closed")
+    closed_producer.close()
+    original_duplicate = MemfdDataBlock.duplicate
+    duplicated: list[MemfdDataBlock] = []
+
+    def track_duplicate(block: MemfdDataBlock) -> MemfdDataBlock:
+        duplicate = original_duplicate(block)
+        duplicated.append(duplicate)
+        return duplicate
+
+    monkeypatch.setattr(MemfdDataBlock, "duplicate", track_duplicate)
+    try:
+        with pytest.raises(MemfdDataBlockError, match="could not duplicate"):
+            RouteGenerationMemfdConsumer.acquire(
+                manager=manager,
+                route_id="route-a",
+                generation=1,
+                consumer_id="component:closed-producer-rollback",
+                blocks=(block for block in (valid_producer, closed_producer)),
+            )
+
+        assert len(duplicated) == 1
+        with pytest.raises(MemfdDataBlockError, match="closed"):
+            _ = duplicated[0].fd
+        assert valid_producer.read_bytes() == b"payload for consumer"
+        with pytest.raises(MemfdDataBlockError, match="closed"):
+            _ = closed_producer.fd
+        assert manager.load_table("route-a").payload["generations"][0]["active_consumers"] == []
+    finally:
+        monkeypatch.setattr(MemfdDataBlock, "duplicate", original_duplicate)
+        valid_producer.close()
+        closed_producer.close()
