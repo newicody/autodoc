@@ -13,32 +13,31 @@ d'observation est rapportée mais ne réécrit jamais l'issue durable des tâche
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
-import hashlib
-from typing import Any, Protocol
-
-from context.github_research_scheduler_command_claim_0287 import (
-    RunningSchedulerView,
-    SchedulerCommandClaimStore,
-    claim_next_for_running_canonical_scheduler,
-)
-from kernel.scheduler_canonical_continuation import (
-    SchedulerCanonicalBoundedCycle,
-    SchedulerCanonicalCycleBound,
-    SchedulerCanonicalCycleReport,
-)
-from context.server_scientific_framing_assessment_0287 import (
-    build_server_scientific_framing_assessment,
-)
-from contracts.cell import CellState
-from contracts.event import Event, EventType
-from kernel.event_bus import EventBus
-from kernel.scheduler_handler_contract import (
-    HandlerInformationSink,
-    HandlerLifecycleNotice,
-)
-
++from collections.abc import Callable, Sequence
++from dataclasses import dataclass, field
++import hashlib
++from typing import Any, Protocol
++
++from context.github_research_scheduler_command_claim_0287 import (
++    RunningSchedulerView,
++    SchedulerCommandClaimStore,
++    claim_next_for_running_canonical_scheduler,
++)
++from context.server_scientific_framing_assessment_0287 import (
++    build_server_scientific_framing_assessment,
++)
++from contracts.cell import CellState
++from contracts.event import Event, EventType
++from kernel.event_bus import EventBus
++from kernel.scheduler_canonical_continuation import (
++    SchedulerCanonicalBoundedCycle,
++    SchedulerCanonicalCycleBound,
++    SchedulerCanonicalCycleReport,
++)
++from kernel.scheduler_handler_contract import (
++    HandlerInformationSink,
++    HandlerLifecycleNotice,
++)
 EXTERNALLY_MANAGED_RUNTIME_SCHEMA = (
     "missipy.github.research_love_externally_managed_runtime.v1"
 )
