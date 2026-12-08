@@ -8772,3 +8772,30 @@ que le FD original reste ouvert lorsque le transfert n'a pas abouti.
 - Pyright sur les deux modules runtime : **0 erreur, 0 avertissement, 0 information**.
 
 **Statut :** G4.2.35 est **validé et clôturé**.
+
+### G4.2.36 — Normalisation des erreurs de lecture de MemfdDataBlock
+
+read_bytes() exposait directement une OSError si os.pread() échouait,
+alors que les défaillances de validation et de duplication du bloc sont
+normalisées en MemfdDataBlockError. Le contrat de lecture doit également
+fournir une erreur métier stable sans perdre la cause système.
+
+La lecture de chaque segment est maintenant protégée : une OSError issue
+de os.pread() est convertie en MemfdDataBlockError avec l'exception
+originale conservée comme cause. Les erreurs de contenu tronqué et de
+empreinte SHA-256 restent distinctes.
+
+Un test injecte une défaillance de pread(), vérifie le type d'exception
+et sa cause, puis restaure la lecture pour confirmer que le bloc source
+reste intact et lisible.
+
+**Fichiers modifiés :**
+- src/runtime/memfd_data_block.py ;
+- tests/runtime/test_memfd_data_block.py.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+**Statut :** correction et test publiés ; G4.2.36 reste ouvert jusqu'à réception des résultats de validation locale.
