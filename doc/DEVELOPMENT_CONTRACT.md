@@ -12713,3 +12713,26 @@ code_rule_reason: suppression d'une ligne vide excédentaire exactement
                   identifiée par Ruff ; aucun changement fonctionnel,
                   aucune règle nouvelle ni exception locale.
 ```
+
+
+**Troisième ajustement Ruff C-3 — 2026-12-09**
+
+Après récupération du commit `0ba90aaf`, le mainteneur a signalé un
+diagnostic `I001` résiduel. Le bloc d'import était désormais trié, mais
+deux lignes vides séparaient le dernier import et la constante de module.
+Le correctif conserve une seule ligne vide, conformément au format attendu
+par Ruff.
+
+Commit source : `358a7eed21002ed121285751a3fa4c0bc3f213c2`.
+
+Pytest (43 réussites) et Pyright (zéro diagnostic) ont déjà été confirmés
+sur le code fonctionnel précédent ; ce dernier changement ne porte que sur
+l'espacement. La clôture C-3 attend le contrôle Ruff après récupération.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: correction d'espacement exactement déduite du diagnostic
+                  I001 ; aucun changement fonctionnel, aucune règle nouvelle
+                  ni exception locale.
+```
