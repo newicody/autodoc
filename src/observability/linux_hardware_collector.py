@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 import re
 import socket
@@ -10,6 +10,7 @@ import uuid
 
 from contracts.cell import CellState
 from contracts.event import Event, EventType
+from kernel.event_bus import EventBus
 from contracts.hardware import (
     HardwareAvailability, HardwareCell, HardwareCollectionError,
     HardwareCollectionStatus, HardwareFreshness, HardwareMetric,
@@ -27,7 +28,8 @@ class LinuxHardwareCollector:
     def __init__(self, proc_root: Path = Path("/proc")) -> None:
         self.proc_root = Path(proc_root)
         self._previous_cpu: tuple[int, int] | None = None
-        self._last_result: dict[str, object] | None = None
+        self._last_sample: HardwareSample | None = None
+        self._last_cells: tuple[HardwareCell, ...] = ()
         self._publisher_task: asyncio.Task[None] | None = None
         self._publication_errors: list[str] = []
         try:
@@ -40,7 +42,7 @@ class LinuxHardwareCollector:
         self.host_ref = f"host:{slug}"
 
     def collect(self) -> dict[str, object]:
-        observed_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+        observed_at = datetime.now(UTC).isoformat().replace("+00:00", "Z")
         metrics: list[HardwareMetric] = []
         errors: list[HardwareCollectionError] = []
         host_slug = self.host_ref.removeprefix("host:")
@@ -122,7 +124,7 @@ class LinuxHardwareCollector:
             cpu_resource: (HardwareResourceKind.CPU, tuple(item for item in metrics if item.resource_ref == cpu_resource)),
             memory_resource: (HardwareResourceKind.MEMORY, tuple(item for item in metrics if item.resource_ref == memory_resource)),
         }
-        cells = []
+        cells: list[HardwareCell] = []
         for resource_ref, (kind, resource_metrics) in metric_groups.items():
             cells.append(HardwareCell(
                 cell_id=f"hardware-cell:{self.host_ref.removeprefix('host:')}:{kind.value}",
@@ -137,12 +139,13 @@ class LinuxHardwareCollector:
                 ),
                 scheduler=HardwareSchedulerSnapshot(availability=HardwareAvailability.UNKNOWN),
                 source_refs=(self.SOURCE_REF,),
-            ).to_dict())
-        self._last_result = {"sample": sample.to_dict(), "cells": cells}
+            ))
+        self._last_sample = sample
+        self._last_cells = tuple(cells)
         return self.snapshot()
 
     def snapshot(self) -> dict[str, object]:
-        if self._last_result is None:
+        if self._last_sample is None:
             return {
                 "status": "unavailable",
                 "metrics": [],
@@ -150,56 +153,53 @@ class LinuxHardwareCollector:
                 "errors": [{"source": self.SOURCE_REF, "error": "sample_not_yet_collected"}],
             }
         return {
-            "sample": dict(self._last_result["sample"]),
-            "cells": [dict(cell) for cell in self._last_result["cells"]],
+            "sample": self._last_sample.to_dict(),
+            "cells": [cell.to_dict() for cell in self._last_cells],
         }
 
     def to_cell_states(self) -> tuple[CellState, ...]:
-        result = self.snapshot()
-        sample = result.get("sample")
-        if not isinstance(sample, dict):
+        sample = self._last_sample
+        if sample is None:
             return ()
-        observed_at = str(sample["observed_at"])
+        observed_at = sample.observed_at
         states: list[CellState] = []
-        for cell in result.get("cells", []):
-            physical = cell["physical"]
-            scheduler = cell["scheduler"]
-            metrics = physical["metrics"]
-            resource_kind = str(cell["resource_kind"])
+        for cell in self._last_cells:
+            metrics = cell.physical.metrics
+            resource_kind = cell.resource_kind.value
             states.append(CellState(
-                cell_id=str(cell["cell_id"]),
-                component_id=f"{self.COMPONENT_ID}:{self.host_ref.removeprefix('host:')}",
+                cell_id=cell.cell_id,
+                component_id=f"{self.COMPONENT_ID}:{cell.host_ref.removeprefix('host:')}",
                 activity_type=f"hardware.{resource_kind}",
                 observed_at=observed_at,
                 activity={
-                    "collection_status": sample["status"],
+                    "collection_status": sample.status.value,
                     "cell_lens": {
-                        "component_name": f"Collecteur matériel Linux · {self.host_ref.removeprefix('host:')}",
+                        "component_name": f"Collecteur matériel Linux · {cell.host_ref.removeprefix('host:')}",
                     },
-                    "metrics": metrics,
-                    "collection_errors": sample["errors"],
+                    "metrics": [metric.to_dict() for metric in metrics],
+                    "collection_errors": [error.to_dict() for error in sample.errors],
                 },
-                load={metric["metric"]: {"value": metric["value"], "unit": metric["unit"]}
+                load={metric.metric: {"value": metric.value, "unit": metric.unit.value}
                       for metric in metrics},
                 capabilities=("hardware.cpu_observation", "hardware.memory_observation"),
                 interactions=(
-                    {"kind": "host-resource-association", "target": str(cell["host_ref"])},
+                    {"kind": "host-resource-association", "target": cell.host_ref},
                     {"kind": "hardware-source", "target": self.SOURCE_REF},
                 ),
-                freshness={"state": cell["freshness"], "observed_at": observed_at},
+                freshness={"state": cell.freshness.value, "observed_at": observed_at},
                 provenance={
                     "source_ref": self.SOURCE_REF,
-                    "host_ref": self.host_ref,
-                    "resource_ref": str(cell["resource_ref"]),
-                    "sample_id": sample["sample_id"],
+                    "host_ref": cell.host_ref,
+                    "resource_ref": cell.resource_ref,
+                    "sample_id": sample.sample_id,
                     "scheduler_capacity_inferred": False,
-                    "scheduler_snapshot": scheduler,
+                    "scheduler_snapshot": cell.scheduler.to_dict(),
                 },
                 source_class="hardware",
             ))
         return tuple(states)
 
-    async def publish_cell_states(self, event_bus: object) -> None:
+    async def publish_cell_states(self, event_bus: EventBus) -> None:
         for state in self.to_cell_states():
             await event_bus.publish(Event(
                 type=EventType.CELL_MESSAGE,
@@ -208,7 +208,7 @@ class LinuxHardwareCollector:
                 payload=state,
             ))
 
-    async def start(self, event_bus: object, *, interval_seconds: float = 30.0) -> None:
+    async def start(self, event_bus: EventBus, *, interval_seconds: float = 30.0) -> None:
         if interval_seconds <= 0:
             raise ValueError("interval_seconds must be positive")
         if self._publisher_task is not None and not self._publisher_task.done():
@@ -230,7 +230,7 @@ class LinuxHardwareCollector:
             pass
         self._publisher_task = None
 
-    async def _publish_loop(self, event_bus: object, interval_seconds: float) -> None:
+    async def _publish_loop(self, event_bus: EventBus, interval_seconds: float) -> None:
         while True:
             try:
                 await asyncio.to_thread(self.collect)
