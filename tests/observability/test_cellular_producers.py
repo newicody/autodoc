@@ -127,7 +127,7 @@ async def test_scheduler_cellular_producers_reach_cell_lens_journal(tmp_path: Pa
         bus,
         Registry(),
         context_interval=60.0,
-        operational_interval=60.0,
+        cellular_interval=60.0,
         telemetry=telemetry,
         hardware_collector=hardware,
     )
