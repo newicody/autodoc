@@ -1151,7 +1151,7 @@ async def test_event_bus_cancel_retains_delivery_when_descriptor_close_fails(
 
         assert close_attempts == duplicates
         assert event.id in bus._memfd_deliveries
-        assert bus._memfd_deliveries[event.id]["component:b"] == tuple(duplicates)
+        assert bus._memfd_deliveries[event.id]["component:b"] == (duplicates[0],)
         assert duplicates[0].fd >= 0
         with pytest.raises(MemfdDataBlockError, match="closed"):
             _ = duplicates[1].fd
