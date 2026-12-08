@@ -11809,12 +11809,18 @@ résultat est UTC. Le code a donc été simplifié en
 contrat. Un test dédié couvre une date UTC valide, un suffixe alternatif,
 une date impossible et une valeur non textuelle.
 
-**Validation locale finale en attente après ces deux commits :**
-`0a37818c` (simplification du parsing) et `ee73ee36` (test du contrat UTC).
-La validation précédemment reçue portait sur l'ancienne version du parseur :
-26 tests réussis et Pyright sans diagnostic ; elle ne vaut pas preuve pour
-cette dernière modification. Il faut relancer les tests ciblés, Ruff et
-Pyright sur la révision actualisée avant de clôturer le lot.
+**Validation locale reçue après la simplification UTC :**
+
+- pytest ciblés : **27 passed en 0,12 s** ;
+- Pyright ciblé : **0 erreur, 0 avertissement, 0 information** ;
+- Ruff : trois diagnostics dans le fichier de test (I001, C408, SIM115),
+  sans diagnostic dans les trois modules de production.
+
+Les trois constats Ruff du test ont été corrigés dans le commit
+`91345947` : séparation correcte entre imports et constantes, construction
+du dictionnaire littéral et lecture du fichier via `Path.read_text()`.
+La validation finale après ce correctif reste à recevoir ; les résultats
+27/0 ci-dessus précèdent cette dernière modification du test.
 
 Les tests de contrat déjà présents et directement concernés sont :
 
