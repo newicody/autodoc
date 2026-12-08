@@ -6816,3 +6816,15 @@ une ligne vide excédentaire entre le bloc d'import et `FAMILY_COLORS`.
 Cette modification exacte est reportée dans
 `bd73943c9d2f3d520c2431cf8365f34bb0715b82`. Le résultat Ruff complet
 après synchronisation reste à confirmer.
+
+
+### G4.1.4.4 — Validation Ruff et tests ciblés
+
+L'utilisateur a confirmé après synchronisation des corrections :
+
+- Ruff sur les huit fichiers ciblés : **All checks passed** ;
+- les cinq modules de tests de régression G4.1.4 : **23 passed en 0,49 s**.
+
+Ces résultats remplacent les mentions d'attente Ruff et tests ciblés des sous-sections précédentes. Ils valident la tranche Ruff et les tests comportementaux ciblés, mais pas encore l'analyse statique globale.
+
+**Validation restante :** relancer Pyright sur l'ensemble du dépôt, comparer les diagnostics à la baseline G3 et examiner les diagnostics nouveaux ou disparus. G4.1.4 reste ouvert jusqu'à cette comparaison.
