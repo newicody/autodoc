@@ -39,7 +39,6 @@ from .scheduler_task_model import (
     SchedulerTaskTransition,
 )
 
-
 CommandT = TypeVar("CommandT")
 
 _TYPED_REF_RE = re.compile(r"^[a-z][a-z0-9-]*:[^\s].*$")
