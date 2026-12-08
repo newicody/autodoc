@@ -8609,5 +8609,9 @@ bloc avec succès lors d'une seconde tentative.
 - ruff check src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
 - pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
 
-**Statut :** correction et test publiés ; G4.2.30 reste ouvert jusqu'à
-réception des résultats de validation locale.
+**Validation locale reçue le 2026-12-08 :**
+- pytest ciblés : **49 passed** ;
+- Ruff : **All checks passed** ;
+- Pyright sur les deux modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+**Statut :** G4.2.30 est **validé et clôturé**.
