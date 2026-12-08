@@ -275,3 +275,54 @@ def test_cell_message_consumer_rollback_exposes_failed_cleanup_for_retry(
             original_close(block)
         for block in producers:
             original_close(block)
+
+
+
+def test_cell_message_consumer_close_retains_only_failed_descriptors(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    producers = (
+        _block("block:consumer-close-1"),
+        _block("block:consumer-close-2"),
+    )
+    consumer = CellMessageMemfdConsumer.acquire(
+        event=_event(*producers),
+        consumer_id="component:consumer",
+        blocks=producers,
+    )
+    received = consumer.blocks
+    original_close = MemfdDataBlock.close
+    close_attempts: list[MemfdDataBlock] = []
+
+    def close(block: MemfdDataBlock) -> None:
+        close_attempts.append(block)
+        if block is received[1]:
+            raise MemfdDataBlockError("injected consumer close failure")
+        original_close(block)
+
+    monkeypatch.setattr(MemfdDataBlock, "close", close)
+    try:
+        with pytest.raises(
+            CellMessageMemfdConsumerError,
+            match="could not close every received",
+        ):
+            consumer.close()
+
+        assert close_attempts == list(received)
+        assert consumer.closed is False
+        assert consumer.blocks == (received[1],)
+        with pytest.raises(MemfdDataBlockError, match="closed"):
+            _ = received[0].fd
+        assert received[1].fd >= 0
+
+        monkeypatch.setattr(MemfdDataBlock, "close", original_close)
+        consumer.close()
+        assert consumer.closed is True
+        assert consumer._blocks == ()
+        with pytest.raises(MemfdDataBlockError, match="closed"):
+            _ = received[1].fd
+    finally:
+        monkeypatch.setattr(MemfdDataBlock, "close", original_close)
+        consumer.close()
+        for block in producers:
+            original_close(block)
