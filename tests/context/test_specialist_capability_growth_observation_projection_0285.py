@@ -19,6 +19,7 @@ from context.specialist_capability_growth_observation_projection_0285 import (
     build_specialist_capability_growth_passive_read_model,
     publish_specialist_capability_growth_observation,
 )
+
 from contracts.event import Event, EventType
 
 
@@ -119,8 +120,9 @@ def test_projection_digest_is_deterministic() -> None:
 
 def test_fact_is_immutable() -> None:
     fact = build_specialist_capability_growth_observation_projection(selection()).facts[0]
+    attribute_name = "command"
     with pytest.raises(FrozenInstanceError):
-        setattr(fact, "command", True)
+        setattr(fact, attribute_name, True)
 
 
 def test_event_uses_reserved_result_type_and_observability_destination() -> None:
