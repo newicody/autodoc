@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -131,9 +132,13 @@ async def test_queries_registered_component_through_existing_cell_request():
 async def test_publishes_response_only_after_processor_is_invoked(tmp_path: Path):
     calls = []
 
-    def run_process(command, **kwargs):
+    def run_process(
+        command: list[str], **kwargs: object
+    ) -> subprocess.CompletedProcess[str]:
         calls.append((command, kwargs))
-        return SimpleNamespace(returncode=0, stdout="published", stderr="")
+        return subprocess.CompletedProcess(
+            args=command, returncode=0, stdout="published", stderr=""
+        )
 
     processor = GitExchangeServerProcessor(
         scheduler=_scheduler(), repository="newicody/projects", branch="main",
@@ -156,9 +161,13 @@ async def test_emits_correlated_exchange_lifecycle_on_canonical_event_bus(tmp_pa
     bus = _Bus({"ok": True, "context": {}})
     calls = []
 
-    def run_process(command, **kwargs):
+    def run_process(
+        command: list[str], **kwargs: object
+    ) -> subprocess.CompletedProcess[str]:
         calls.append(command)
-        return SimpleNamespace(returncode=0, stdout="published", stderr="")
+        return subprocess.CompletedProcess(
+            args=command, returncode=0, stdout="published", stderr=""
+        )
 
     processor = GitExchangeServerProcessor(
         scheduler=_scheduler(bus=bus), repository="newicody/projects", branch="main",
