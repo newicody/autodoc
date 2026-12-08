@@ -275,6 +275,31 @@ def test_memfd_close_failure_retains_descriptor_for_retry(
         block.close()
 
 
+
+
+def test_memfd_duplicate_wraps_descriptor_duplication_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    producer = _block()
+
+    def fail_dup(fd: int) -> int:
+        assert fd == producer.fd
+        raise OSError("injected duplicate failure")
+
+    monkeypatch.setattr(os, "dup", fail_dup)
+    try:
+        with pytest.raises(
+            MemfdDataBlockError,
+            match="could not duplicate memfd data block",
+        ) as raised:
+            producer.duplicate()
+
+        assert isinstance(raised.value.__cause__, OSError)
+        assert "injected duplicate failure" in str(raised.value.__cause__)
+        assert producer.read_bytes() == b"shared document block\\x00with binary content"
+    finally:
+        producer.close()
+
 def test_memfd_from_fd_without_ownership_duplicates_descriptor() -> None:
     producer = _block()
     attached = MemfdDataBlock.from_fd(producer.fd, producer.handle)
