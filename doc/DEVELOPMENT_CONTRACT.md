@@ -11242,3 +11242,48 @@ la recopier dans l'adaptateur.
 - pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
 
 **Statut :** test publié ; G4.2.92 reste ouverte jusqu'à validation locale.
+
+
+**Validation locale reçue le 2026-12-08 — G4.2.92 :**
+- pytest ciblés : **115 passed** ;
+- Ruff sur les huit fichiers concernés : **All checks passed** ;
+- Pyright sur les quatre modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+Un identifiant consommateur vide est rejeté par le gestionnaire avant
+duplication ; le producteur reste lisible et aucun lease résiduel n'est
+créé. **G4.2.92 est validée et clôturée.**
+
+
+### G4.2.93 — Préserver un lease lors du rejet d'un identifiant invalide à la libération
+
+La libération d'un consommateur doit valider consumer_id avant toute
+modification de la table de génération. Un identifiant vide, contenant un
+caractère interdit ou dépassant 128 caractères ne doit jamais permettre
+de libérer le lease d'un autre consommateur.
+
+Le test crée une génération active et acquiert un lease valide. Il tente
+ensuite trois libérations avec des identifiants invalides (vide, barre
+oblique, puis 129 caractères). Pour chaque tentative, il vérifie :
+- le rejet par RouteGenerationLifecycleError ;
+- la conservation exacte du lease valide préexistant ;
+- l'absence de mutation de la liste des consommateurs actifs.
+
+Le contrôle reste centralisé dans _validate_consumer_id() du module de
+cycle de vie. Ne pas ajouter de validation parallèle dans l'adaptateur.
+
+**Fichiers concernés :**
+- tests/runtime/test_route_generation_lifecycle.py ;
+- src/runtime/route_generation_lifecycle.py uniquement si le test révèle
+  une mutation avant validation.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_route_generation_lifecycle.py tests/runtime/test_route_generation_memfd.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/route_generation_lifecycle.py tests/runtime/test_route_generation_lifecycle.py src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/route_generation_lifecycle.py src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+**Test ciblé publié — G4.2.93 :**
+- un lease valide est acquis ;
+- les trois formes d'identifiants invalides sont rejetées ;
+- le lease valide reste présent après chaque tentative.
+
+**Statut :** test publié ; G4.2.93 reste ouverte jusqu'à validation locale.
