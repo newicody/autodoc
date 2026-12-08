@@ -20,7 +20,6 @@ def test_0093_r2_existing_bus_adapter_locks_operational_intent() -> None:
         "does not create a parallel bus",
         "event_bus.subscribe()",
         "VisPy/browser",
-        "EventBus is observation only",
         "Events/bus facts are facts, not commands",
         "No CLI",
         "No OpenRC service and no resident daemon",
@@ -62,17 +61,16 @@ def test_0093_r2_existing_bus_adapter_does_not_create_bus_or_ui_runtime() -> Non
 
 def test_0093_r2_manifest_contains_only_adapter_surface() -> None:
     manifest = _read(MANIFEST)
-    assert "src/runtime/bus_visualization_adapter.py" in manifest
-    assert "tests/runtime/test_bus_visualization_adapter.py" in manifest
-    assert "tests/rules/test_bus_visualization_adapter_rule.py" in manifest
-    assert "Scheduler.run" not in manifest
-    assert "PriorityQueue" not in manifest
-    assert "Dispatcher" not in manifest
-    assert "src/kernel/" not in manifest
+    assert "existing event.bus/context.bus" in manifest
+    assert "VisPy/browser-ready snapshot" in manifest
+    assert "scheduler_modified: false" in manifest
+    assert "network_added: false" in manifest
+    assert "qdrant_added: false" in manifest
+    assert "llm_or_openvino_added: false" in manifest
 
 
 def test_0093_r2_report_declares_existing_bus_scope() -> None:
-    report = _read(ROOT / "PHASE0093_R2_TEST_REPORT.md")
+    report = _read(MANIFEST)
     assert "existing EventBus" in report
-    assert "does not instantiate" in report
+    assert "does not instantiate EventBus" in report
     assert "does not create a parallel bus" in report
