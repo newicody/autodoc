@@ -74,9 +74,9 @@ def test_to_cell_states_uses_typed_snapshot_without_serialized_roundtrip(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    (tmp_path / "stat").write_text("cpu 100 0 50 850 0 0 0 0 0 0\\n", encoding="ascii")
+    (tmp_path / "stat").write_text("cpu 100 0 50 850 0 0 0 0 0 0\n", encoding="ascii")
     (tmp_path / "meminfo").write_text(
-        "MemTotal: 1000 kB\\nMemAvailable: 250 kB\\n", encoding="ascii"
+        "MemTotal: 1000 kB\nMemAvailable: 250 kB\n", encoding="ascii"
     )
     collector = LinuxHardwareCollector(proc_root=tmp_path)
     collector.collect()
@@ -92,13 +92,13 @@ def test_to_cell_states_uses_typed_snapshot_without_serialized_roundtrip(
 async def test_linux_collector_publishes_cell_states_on_canonical_event_bus(
     tmp_path: Path,
 ) -> None:
-    (tmp_path / "stat").write_text("cpu 100 0 50 850 0 0 0 0 0 0\\n", encoding="ascii")
+    (tmp_path / "stat").write_text("cpu 100 0 50 850 0 0 0 0 0 0\n", encoding="ascii")
     (tmp_path / "meminfo").write_text(
-        "MemTotal: 1000 kB\\nMemAvailable: 250 kB\\n", encoding="ascii"
+        "MemTotal: 1000 kB\nMemAvailable: 250 kB\n", encoding="ascii"
     )
     collector = LinuxHardwareCollector(proc_root=tmp_path)
     collector.collect()
-    (tmp_path / "stat").write_text("cpu 150 0 75 1275 0 0 0 0 0 0\\n", encoding="ascii")
+    (tmp_path / "stat").write_text("cpu 150 0 75 1275 0 0 0 0 0 0\n", encoding="ascii")
     collector.collect()
 
     event_bus = EventBus()
@@ -109,8 +109,11 @@ async def test_linux_collector_publishes_cell_states_on_canonical_event_bus(
         for _ in range(2)
     ]
 
-    assert all(isinstance(event.payload, CellState) for event in events)
-    assert {event.payload.activity_type for event in events} == {
+    states = [
+        event.payload for event in events if isinstance(event.payload, CellState)
+    ]
+    assert len(states) == 2
+    assert {state.activity_type for state in states} == {
         "hardware.cpu", "hardware.memory"
     }
     assert all(event.dest == "*" for event in events)
