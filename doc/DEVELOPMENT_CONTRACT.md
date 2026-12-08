@@ -7535,3 +7535,17 @@ confirmation locale.
 
 **Statut :** correction préparée ; G4.2.7 reste ouvert jusqu'à réception
 des résultats ciblés.
+
+
+#### Ajustements Ruff après validation locale
+
+La première validation locale a confirmé les quatre tests ciblés et zéro
+diagnostic Pyright. Ruff a signalé deux points dans
+`src/observability/telemetry.py` :
+
+- la capture large dans la boucle périodique est conservée et explicitement
+  justifiée : une erreur de publication ne doit pas arrêter les cycles suivants ;
+- le suivi du maximum de queue utilise désormais `max()`.
+
+Ces ajustements ne changent pas le comportement. La revalidation Ruff est
+requise avant clôture de G4.2.7.
