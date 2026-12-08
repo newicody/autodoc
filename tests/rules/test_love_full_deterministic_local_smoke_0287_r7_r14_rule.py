@@ -69,10 +69,10 @@ def test_phase_report_preserves_authority_boundaries_and_next_phase() -> None:
     assert "Qdrant: projection and recall only" in text
     assert "ProjectV2 mutation: not performed" in text
     for token in (
-        "Scheduler reused",
-        "SQL authority exercised",
-        "Qdrant projection/recall exercised",
-        "GitHub mutation not performed",
+        "Scheduler: reused, not created or modified",
+        "SQL: durable analysis and synthesis authority, exercised locally",
+        "Qdrant: projection and recall only, exercised through injected ports",
+        "GitHub Issue mutation: not performed",
         "0287-r7-r15",
     ):
         assert token in text
