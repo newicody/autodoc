@@ -7597,3 +7597,21 @@ registre n'est introduit.
 
 **Statut :** correction préparée ; G4.2.8 reste ouvert jusqu'à réception
 des résultats de validation locale.
+
+#### Ajustements Ruff après première validation locale
+
+Les 22 tests ciblés passent et Pyright signale zéro erreur. Ruff a toutefois
+identifié sept diagnostics de style dans les trois fichiers contrôlés :
+imports à réordonner, usage déprécié de `typing.DefaultDict`, alias
+`asyncio.TimeoutError` et context managers imbriqués.
+
+Corrections appliquées sans changement fonctionnel :
+- annotation du dictionnaire d'observateurs avec
+  `collections.defaultdict`, déjà utilisé à l'exécution ;
+- remplacement de `asyncio.TimeoutError` par `TimeoutError` ;
+- remise en ordre des imports ;
+- regroupement des deux acquisitions broadcast dans un unique `with`.
+
+La validation Ruff, les tests et Pyright doivent être rejoués sur cette
+version synchronisée avant clôture de G4.2.8.
+
