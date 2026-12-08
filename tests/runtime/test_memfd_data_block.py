@@ -759,3 +759,38 @@ def test_memfd_context_manager_closes_reference_when_body_raises() -> None:
         os.fstat(descriptor)
 
     block.close()
+
+
+
+def test_memfd_context_manager_propagates_normal_exit_close_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    block = _block()
+    original_close = os.close
+    descriptor = block.fd
+    close_attempts: list[int] = []
+
+    def fail_once(fd: int) -> None:
+        close_attempts.append(fd)
+        if len(close_attempts) == 1:
+            raise OSError("injected context close failure")
+        original_close(fd)
+
+    monkeypatch.setattr(os, "close", fail_once)
+    try:
+        with pytest.raises(OSError, match="context close failure"):
+            with block:
+                assert block.read_bytes() == b"shared document block\\x00with binary content"
+
+        assert close_attempts == [descriptor]
+        assert block.fd == descriptor
+        assert os.fstat(descriptor).st_size == block.handle.size_bytes
+        assert block.read_bytes() == b"shared document block\\x00with binary content"
+
+        block.close()
+        assert close_attempts == [descriptor, descriptor]
+        with pytest.raises(MemfdDataBlockError, match="closed"):
+            _ = block.fd
+    finally:
+        monkeypatch.setattr(os, "close", original_close)
+        block.close()
