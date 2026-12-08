@@ -7897,6 +7897,7 @@ producteur reste valide.
 - `c08fdf89cafac60353bc673fffcb1b20623a8ea2` — nettoyage de la copie consommateur ;
 - `f1031d1b599397d22b43078c0a2a7c22746014d1` — ajout de la régression ;
 - `9d57bc9b21b87b111e16e796b1e4d002cc944d8b` — conversion du test en scénario asynchrone.
+- `361c072f20617f792f731fc72c3c5d1708588cc4` — justification locale de la capture large dans le nettoyage.
 
 **Validation locale attendue après synchronisation :**
 - `python -m pytest -q tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py` ;
