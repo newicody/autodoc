@@ -8831,3 +8831,37 @@ créé.
 - pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
 
 **Statut :** correction et tests publiés ; G4.2.37 reste ouvert jusqu'à réception des résultats de validation locale.
+
+
+**Validation locale reçue le 2026-12-08 :**
+- pytest ciblés : **57 passed** ;
+- Ruff : **All checks passed** ;
+- Pyright sur les deux modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+La première exécution a révélé une assertion obsolète dans le test de
+rétention après échec du nettoyage : le test attendait OSError, alors que
+l'exception primaire est désormais MemfdDataBlockError et conserve
+l'OSError de scellement dans __cause__. Le test a été réaligné sur le
+contrat et la seconde exécution complète a réussi.
+
+**Statut :** G4.2.37 est **validé et clôturé**.
+
+### G4.2.38 — Écriture complète malgré les écritures partielles
+
+os.write() n'est pas tenu d'écrire l'intégralité du buffer demandé en un
+seul appel. create() doit donc poursuivre tant que des octets restent à
+écrire, sans perdre ni dupliquer de contenu avant le scellement.
+
+Un test injecte des écritures partielles successives via os.write(), puis
+vérifie que plusieurs appels ont été nécessaires et que le contenu relu
+est strictement identique au buffer initial.
+
+**Fichier modifié :**
+- tests/runtime/test_memfd_data_block.py.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+**Statut :** G4.2.38 reste ouvert jusqu'à réception des résultats de validation locale.
