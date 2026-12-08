@@ -714,3 +714,20 @@ def test_empty_memfd_read_still_verifies_declared_hash() -> None:
     finally:
         attached.close()
         producer.close()
+
+
+def test_memfd_context_manager_closes_reference_on_normal_exit() -> None:
+    block = _block()
+    descriptor = block.fd
+
+    with block as entered:
+        assert entered is block
+        assert entered.read_bytes() == b"shared document block\\x00with binary content"
+        assert entered.fd == descriptor
+
+    with pytest.raises(MemfdDataBlockError, match="closed"):
+        _ = block.fd
+    with pytest.raises(OSError):
+        os.fstat(descriptor)
+
+    block.close()
