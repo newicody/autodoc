@@ -1402,7 +1402,7 @@ def test_memfd_consumer_preserves_block_and_handle_order(tmp_path: Path) -> None
 
     try:
         assert consumer.data_handles == tuple(block.handle for block in producers)
-        assert tuple(block.handle.handle_id for block in consumer.data_handles) == (
+        assert tuple(handle.handle_id for handle in consumer.data_handles) == (
             "block:ordered-first",
             "block:ordered-second",
             "block:ordered-third",
