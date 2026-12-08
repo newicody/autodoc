@@ -31,7 +31,6 @@ from visualization.cell_lens_projection import (
     project_cell_snapshots,
 )
 
-
 FAMILY_COLORS = {
     "hardware": (0.25, 0.72, 1.0, 1.0),
     "process": (0.76, 0.55, 1.0, 1.0),
