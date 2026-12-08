@@ -11513,4 +11513,19 @@ historique de leases ni mécanisme parallèle n'est requis.
 - ruff check src/runtime/route_generation_lifecycle.py tests/runtime/test_route_generation_lifecycle.py src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
 - pyright src/runtime/route_generation_lifecycle.py src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
 
-**Statut :** test publié ; G4.2.98 reste ouverte jusqu'à validation locale.
+**Validation locale reçue le 2026-12-08 — G4.2.98 :**
+- pytest ciblés : **128 passed en 0,69 s** ;
+- Ruff sur les dix fichiers concernés : **All checks passed** ;
+- Pyright sur les cinq modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+La libération tardive d'un ancien lease est rejetée après fermeture ; la table
+et le fichier de statut persistent à l'état closed, sans consommateur actif.
+**G4.2.98 est validée et clôturée.**
+
+**Clôture G4.2 :** les 98 tranches sont validées selon leurs résultats
+documentés. Les tests ciblés de cycle de vie des générations, de transport
+memfd et d'EventBus passent désormais à 128 cas ; Ruff et Pyright sont propres
+sur le périmètre des dix fichiers et cinq modules contrôlés. Cette clôture
+ne vaut pas validation globale de la suite de tests ni extinction de la dette
+Pyright du dépôt. La prochaine étape doit établir une nouvelle mesure globale
+reproductible avant de définir les familles de diagnostics restantes.
