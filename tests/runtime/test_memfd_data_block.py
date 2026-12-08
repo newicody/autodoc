@@ -198,3 +198,32 @@ def test_memfd_create_preserves_primary_error_when_cleanup_fails(
                 original_close(fd)
             except OSError:
                 pass
+
+
+def test_memfd_block_context_preserves_body_error_on_close_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    block = _block()
+    original_close = MemfdDataBlock.close
+    primary_error = RuntimeError("block body failed")
+
+    def fail_close(candidate: MemfdDataBlock) -> None:
+        if candidate is block:
+            raise MemfdDataBlockError("injected context close failure")
+        original_close(candidate)
+
+    monkeypatch.setattr(MemfdDataBlock, "close", fail_close)
+    try:
+        with pytest.raises(RuntimeError, match="block body failed") as raised:
+            with block:
+                raise primary_error
+
+        assert raised.value is primary_error
+        assert any(
+            "data block context cleanup also failed" in note
+            for note in primary_error.__notes__
+        )
+        assert block.fd >= 0
+    finally:
+        monkeypatch.setattr(MemfdDataBlock, "close", original_close)
+        block.close()
