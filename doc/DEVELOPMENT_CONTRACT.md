@@ -10932,3 +10932,41 @@ le type concret `MemfdDataBlock` est déjà le contrat de cette API.
   `RouteGenerationMemfdConsumer.acquire()`.
 
 **Statut :** test publié ; G4.2.85 reste ouverte jusqu'à validation locale.
+
+**Validation locale reçue le 2026-12-08 — G4.2.85 :**
+- pytest ciblés : **108 passed** ;
+- Ruff sur les huit fichiers concernés : **All checks passed** ;
+- Pyright sur les quatre modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+Un élément non MemfdDataBlock est rejeté avant lecture de ses handles,
+acquisition et duplication ; le producteur valide reste lisible.
+**G4.2.85 est validée et clôturée.**
+
+
+### G4.2.86 — Vérifier le rollback réel après fermeture d'un producteur
+
+Le rollback de duplication doit aussi fonctionner face à un descripteur
+producteur réellement fermé, et pas seulement face à une exception injectée
+dans duplicate(). Le scénario fournit un bloc valide suivi d'un bloc déjà
+fermé : le premier duplicata est créé, puis la duplication du second échoue.
+
+Le test vérifie :
+- la propagation de MemfdDataBlockError lors de la duplication du bloc fermé ;
+- la fermeture effective du duplicata partiel créé pour le premier bloc ;
+- la lisibilité du producteur valide original ;
+- le maintien à l'état fermé du second producteur ;
+- la libération de la référence de génération, sans consommateur actif.
+
+Aucune modification runtime n'est anticipée : le rollback existant doit
+suffire. Ne pas ajouter de couche de gestion de ressources.
+
+**Fichiers concernés :**
+- tests/runtime/test_route_generation_memfd.py ;
+- src/runtime/route_generation_memfd.py uniquement si le test révèle un défaut.
+
+**Validation locale attendue :**
+- `python -m pytest -q tests/runtime/test_route_generation_memfd.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py` ;
+- `ruff check src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py` ;
+- `pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py`.
+
+**Statut :** test publié ; G4.2.86 reste ouverte jusqu'à validation locale.
