@@ -4474,3 +4474,43 @@ configuration effective et les exclusions avant d'établir le baseline.
 explicitement justifiés et limités ; aucune règle ne doit être désactivée
 simplement pour obtenir un rapport vert. Le but est la conformité du
 développement aux règles, pas seulement un score sans erreurs.
+
+
+### G0 — Baseline initial du dépôt et démarrage de l'audit global
+
+**Référence auditée :** branche `docs/unification-027x`, commit
+`9b4780efd7c400a4234d3d6c533174e18bc33fd2` (HEAD observé au démarrage
+de G).
+
+Inventaire GitHub récursif de l'arbre complet (6 839 entrées, arbre non
+tronqué) :
+
+- Aucun `pyproject.toml`, `ruff.toml`, `.ruff.toml`,
+  `pyrightconfig.json`, `setup.cfg`, `tox.ini`, `mypy.ini`,
+  `dependency.txt` ou fichier de requirements global n'a été trouvé aux
+  emplacements recherchés dans l'arbre versionné.
+- Le seul manifeste de dépendances identifié est
+  `config/requirements-qdrant-client-0271.txt`.
+- `pytest.ini` ne configure que `testpaths = tests`,
+  `pythonpath = src` et le marqueur `integration`.
+- `.github/workflows/` ne contient que son README. Celui-ci précise
+  qu'aucun workflow actif ne doit être ajouté à ce dépôt ; le workflow de
+  recherche contrôlée appartient au bundle du dépôt `newicody/projects`.
+- La recherche GitHub de code pour `ruff` et `pyright` n'a retourné aucun
+  résultat indexé. Ce résultat ne prouve ni l'absence des exécutables dans
+  l'environnement local, ni l'absence de références non indexées dans les
+  fichiers.
+
+**Limite de cette première mesure :** l'inventaire distant établit l'absence
+des configurations usuelles ci-dessus, mais il ne permet pas d'exécuter Ruff
+ou Pyright ni de connaître les versions installées dans le venv local. Aucun
+rapport de diagnostic Ruff/Pyright n'est donc déclaré disponible ou exécuté.
+Le baseline exécutable devra être produit dans l'environnement de travail
+local, sur ce commit exact, avant toute correction ou autofix.
+
+**Suite G0 :** examiner les tests de conformité AST et les règles existantes,
+les scripts/outils de développement et les périmètres réellement exclus ;
+puis établir localement les versions et commandes Ruff/Pyright et exécuter
+les diagnostics initiaux sans modification. Les constats seront classés
+par règle, fichier et composant. Aucun code ni test n'est modifié à cette
+étape.
