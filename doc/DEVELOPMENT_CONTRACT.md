@@ -8095,3 +8095,21 @@ est présent dans ses notes.
 
 **Statut :** correction publiée ; G4.2.17 reste ouvert jusqu'à réception
 des résultats de validation locale.
+
+
+**Première validation mainteneur communiquée :**
+- tests ciblés : **37 passed** ;
+- Pyright sur `src/runtime/memfd_data_block.py` : **0 errors, 0 warnings, 0 informations** ;
+- Ruff a signalé neuf points de style dans les deux fichiers : tri des imports,
+  annotations différées, usage de `Self`, expression isolée dans
+  `__enter__` et alias `datetime.UTC`.
+
+Corrections Ruff publiées :
+- annotations de retour modernisées et `Self` utilisé pour `__enter__` ;
+- vérification explicite de l'état fermé dans `__enter__`, sans expression
+  isolée ;
+- usage de `datetime.UTC` ;
+- réorganisation des imports dans le code et le test.
+
+Le test de comportement et Pyright sont déjà verts sur la version validée ;
+la revalidation Ruff après ces corrections reste attendue avant clôture.
