@@ -11792,29 +11792,29 @@ de diagnostic ni conversion artificielle n'est introduite.
   encodage UTF-8 redondant, à l'alias UTC et à une suggestion de simplification
   de parsing signalée comme risquée.
 
-Les corrections Ruff sûres tentées ont été appliquées : retrait de l'argument
-UTF-8 redondant à `encode()`, usage de `datetime.UTC` pour la comparaison de
-fuseau et suppression de l'import `timezone` devenu inutilisé. Le contrôle
-`ruff check --diff` a ensuite précisé que les trois diagnostics `I001`
-restants correspondaient uniquement à une ligne vide supplémentaire entre les
-imports et les constantes ; cette correction exacte a été appliquée dans les
-trois modules. La conversion `value[:-1] + "+00:00"` utilisée avant
-`datetime.fromisoformat()` est conservée. Bien que Python 3.11+ accepte
-directement le suffixe `Z`, la cible Python 3.14 ne fixe pas explicitement
-la version minimale garantie ; remplacer le parsing pourrait donc exclure
-une version historique encore supportée.
+Les corrections Ruff ont été appliquées dans les trois modules :
+retrait de l'argument UTF-8 redondant à `encode()`, usage de `datetime.UTC`
+pour la comparaison de fuseau, suppression de l'import inutilisé et correction
+des lignes vides signalées par `I001`. Une régression syntaxique introduite
+lors de cette dernière correction (affectation de `_SHA256_RE`) a été réparée
+dans le commit `1826aca8`.
 
-**Validation Ruff finale en attente.** Après la suppression des lignes
-vides superflues, le contrôle local a révélé une régression syntaxique dans
-l'affectation de `_SHA256_RE` de `scheduler_task_model.py`. Elle a été
-réparée immédiatement (commit `1826aca8`). Le contrôle Ruff a été relancé sur les trois modules : la régression
-syntaxique est corrigée et seul `FURB162` subsiste. Une tentative de
-simplification du parsing a été immédiatement annulée : l'environnement cible
-Python 3.14 accepte `Z`, mais aucune version minimale de compatibilité n'est
-déclarée, ce qui ne permet pas d'exclure Python antérieur à 3.11. Le parsing
-historique est donc conservé. Le lot ne sera clôturé qu'après validation
-locale des tests, de Pyright et de Ruff ; la résolution de `FURB162` est
-conditionnée à la fixation explicite de la version minimale supportée.
+Le dernier diagnostic `FURB162` concernait le remplacement du suffixe `Z`
+par `+00:00` avant `datetime.fromisoformat()`. La revue des règles de codage
+confirme Python 3.14 comme cible du projet ; cette version accepte directement
+le suffixe `Z` (comportement disponible depuis Python 3.11). Le parseur
+conserve le contrôle préalable strict du suffixe `Z`, puis vérifie que le
+résultat est UTC. Le code a donc été simplifié en
+`datetime.fromisoformat(value)`, sans élargir les chaînes acceptées par le
+contrat. Un test dédié couvre une date UTC valide, un suffixe alternatif,
+une date impossible et une valeur non textuelle.
+
+**Validation locale finale en attente après ces deux commits :**
+`0a37818c` (simplification du parsing) et `ee73ee36` (test du contrat UTC).
+La validation précédemment reçue portait sur l'ancienne version du parseur :
+26 tests réussis et Pyright sans diagnostic ; elle ne vaut pas preuve pour
+cette dernière modification. Il faut relancer les tests ciblés, Ruff et
+Pyright sur la révision actualisée avant de clôturer le lot.
 
 Les tests de contrat déjà présents et directement concernés sont :
 
