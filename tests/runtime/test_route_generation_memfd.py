@@ -1509,3 +1509,49 @@ def test_memfd_consumer_does_not_duplicate_when_lease_acquisition_fails(
         monkeypatch.setattr(RouteRuntimeManager, "acquire_consumer", original_acquire)
         monkeypatch.setattr(MemfdDataBlock, "duplicate", original_duplicate)
         producer.close()
+
+
+
+def test_memfd_consumer_rejects_empty_iterable_before_acquiring_lease(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    manager = _active_manager(tmp_path)
+    original_acquire = RouteRuntimeManager.acquire_consumer
+    original_duplicate = MemfdDataBlock.duplicate
+    acquire_calls: list[tuple[str, int, str]] = []
+    duplicate_calls: list[MemfdDataBlock] = []
+
+    def track_acquire(
+        runtime_manager: RouteRuntimeManager,
+        *,
+        route_id: str,
+        generation: int,
+        consumer_id: str,
+    ) -> None:
+        acquire_calls.append((route_id, generation, consumer_id))
+        return original_acquire(
+            runtime_manager,
+            route_id=route_id,
+            generation=generation,
+            consumer_id=consumer_id,
+        )
+
+    def track_duplicate(block: MemfdDataBlock) -> MemfdDataBlock:
+        duplicate_calls.append(block)
+        return original_duplicate(block)
+
+    monkeypatch.setattr(RouteRuntimeManager, "acquire_consumer", track_acquire)
+    monkeypatch.setattr(MemfdDataBlock, "duplicate", track_duplicate)
+    with pytest.raises(RouteGenerationMemfdConsumerError, match="at least one memfd block"):
+        RouteGenerationMemfdConsumer.acquire(
+            manager=manager,
+            route_id="route-a",
+            generation=1,
+            consumer_id="component:empty-iterable",
+            blocks=iter(()),
+        )
+
+    assert acquire_calls == []
+    assert duplicate_calls == []
+    assert manager.load_table("route-a").payload["generations"][0]["active_consumers"] == []
