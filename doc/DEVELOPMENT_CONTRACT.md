@@ -12351,3 +12351,29 @@ ligne ; le bloc d'import lui-même est conservé tel que Ruff le demande.
 
 Commit : `6aa68cb78a132a8b9d7f62cf62b7e42308faaa3a`.
 La clôture C-2 attend le contrôle Ruff final sur la révision mise à jour.
+
+
+**Clôture G4.3.3-C-2 — validée par le mainteneur**
+
+Après intégration du commit `191fab7100fa384057b3002534cd5f4f301d1234`,
+le mainteneur a relancé Ruff sur le module et son test dédié :
+
+- `ruff check src/context/github_project_push_frame.py tests/context/test_github_project_push_frame_config_0165.py`
+- résultat : `All checks passed!`
+
+Les validations précédentes restent acquises :
+- tests 0165 + 0166 : 11 réussis ;
+- Pyright ciblé sur le module et les deux tests : 0 erreur, 0 avertissement,
+  0 information.
+
+C-2 est donc clôturée. Les corrections Ruff successives n'ont touché qu'au
+formatage des imports et à l'espacement ; aucune modification fonctionnelle
+supplémentaire n'a été nécessaire.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: correction de narrowing locale et ajout d'un test de
+                  non-régression ; validation Ruff, Pytest et Pyright
+                  confirmée ; aucune nouvelle règle ni exception requise.
+```
