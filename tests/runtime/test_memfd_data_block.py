@@ -214,9 +214,8 @@ def test_memfd_block_context_preserves_body_error_on_close_failure(
 
     monkeypatch.setattr(MemfdDataBlock, "close", fail_close)
     try:
-        with pytest.raises(RuntimeError, match="block body failed") as raised:
-            with block:
-                raise primary_error
+        with pytest.raises(RuntimeError, match="block body failed") as raised, block:
+            raise primary_error
 
         assert raised.value is primary_error
         assert any(
