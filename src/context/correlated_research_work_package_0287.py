@@ -88,8 +88,8 @@ class CorrelatedResearchWorkPackageCommand:
     conversation_ref: str = ""
     return_route_ref: str = ""
     context_generation: int = 0
-    context_refs: tuple[str, ...] = ()
-    evidence_refs: tuple[str, ...] = ()
+    context_refs: Sequence[str] = ()
+    evidence_refs: Sequence[str] = ()
     require_advisory: bool = True
     require_fetched_attachments: bool = True
     copilot_refined_request: Mapping[str, object] = field(default_factory=dict)
