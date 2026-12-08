@@ -4366,3 +4366,54 @@ directeur.
 
 Le démarrage de G1 reste conditionné à cette réconciliation et à la validation
 du plan G par le mainteneur.
+
+
+
+### G — Audit transversal des générateurs et structures `yield`
+
+Les structures utilisant `yield`, `yield from` ou un générateur asynchrone
+font partie du périmètre de vérification G. Cette vérification est
+transversale : elle s'applique aux composants, handlers, transports,
+collecteurs, outils et tests, et pas uniquement aux défauts déjà recensés
+dans A2.
+
+L'inventaire doit couvrir :
+- les fonctions génératrices synchrones (`def` avec `yield` ou
+  `yield from`) ;
+- les générateurs asynchrones (`async def` avec `yield`) ;
+- les délégations `yield from`, itérations `for` et `async for`, ainsi que
+  les adaptateurs qui transforment ou filtrent leurs flux ;
+- les générateurs qui portent une ressource, une transaction, un abonnement,
+  une tâche ou un contexte de durée de vie.
+
+Pour chaque structure, vérifier selon son contrat :
+- ordre, cardinalité, type et intégrité des éléments émis ;
+- propagation des exceptions, valeurs de retour et erreurs de délégation ;
+- comportement à l'épuisement, à l'arrêt anticipé et à la consommation
+  partielle ;
+- fermeture déterministe : `close()` pour les générateurs synchrones,
+  `aclose()` pour les générateurs asynchrones, et exécution effective des
+  blocs `finally` ;
+- annulation et propagation de `CancelledError` dans les flux asynchrones,
+  sans avaler une annulation ni laisser une tâche ou ressource orpheline ;
+- absence de fuite, double fermeture, double consommation ou perte/duplication
+  d'éléments lors d'une reprise ;
+- respect des frontières de backpressure, buffers et files, sans accumuler
+  indéfiniment les éléments si le contrat exige un flux borné ;
+- compatibilité avec les types attendus et les contrats de cycle de vie
+  Scheduler/EventBus.
+
+La syntaxe Python correcte est `async def ...: yield ...` pour un générateur
+asynchrone ; il n'existe pas de mot-clé composé `async yield`. Les
+`await` et `yield` doivent être analysés dans leur contexte d'exécution.
+
+**Politique de correction :** les structures ne seront pas réécrites
+systématiquement. Une correction est requise lorsqu'un défaut est confirmé,
+qu'un contrat est violé ou qu'une règle intégrée au contrat l'exige. Les
+structures correctes et intentionnelles sont conservées. Les changements
+seront isolés, accompagnés de tests ciblés couvrant notamment arrêt anticipé,
+exception, fermeture et annulation lorsque ces scénarios sont applicables.
+
+Cet audit est ajouté au périmètre G ; il ne constitue pas un nouveau
+préalable documentaire ni une demande de relire intégralement
+`code_rule.md`.
