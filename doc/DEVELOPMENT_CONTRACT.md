@@ -7914,4 +7914,19 @@ La directive inutile a été retirée dans le commit
 déjà verts sur la version précédente ; la revalidation Ruff reste attendue
 sur cette correction de style avant clôture de G4.2.13.
 
-**Statut :** correction comportementale validée ; contrôle Ruff final en attente.
+**Validation finale mainteneur communiquée le 2026-12-08 après correction Ruff :**
+- `tests/kernel/test_event_and_dispatcher.py` et
+  `tests/runtime/test_cell_message_memfd.py` : **27 passed** ;
+- Ruff sur `src/kernel/event_bus.py` et
+  `tests/kernel/test_event_and_dispatcher.py` : **All checks passed** ;
+- Pyright sur `src/kernel/event_bus.py` : **0 erreur, 0 avertissement,
+  0 information**.
+
+La directive `noqa: BLE001` devenue inutile a été retirée dans le commit
+`ee21aaac6cbf32c59cb3a18ff7539c3eaa276dfa`. La revalidation Ruff confirme
+que les deux fichiers sont propres.
+
+**Statut :** G4.2.13 est **validé et clôturé**. L'échec de libération
+EventBus après acquisition ne laisse plus de duplicatas consommateur ouverts
+sans propriétaire ; l'erreur primaire et la possibilité de nettoyage
+ultérieur sont préservées.
