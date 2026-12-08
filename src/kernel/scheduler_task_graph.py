@@ -263,17 +263,30 @@ class SchedulerTaskGraph:
         barriers: Sequence[SchedulerTaskBarrier] = (),
         branch_gates: Sequence[SchedulerTaskBranchGate] = (),
     ) -> SchedulerTaskGraph:
-        values = dict(
+        task_items = tuple(tasks)
+        barrier_items = tuple(barriers)
+        branch_gate_items = tuple(branch_gates)
+        digest = _graph_digest(
             graph_ref=graph_ref,
             command_ref=command_ref,
             graph_version=1,
             created_at=created_at,
             updated_at=created_at,
-            tasks=tuple(tasks),
-            barriers=tuple(barriers),
-            branch_gates=tuple(branch_gates),
+            tasks=task_items,
+            barriers=barrier_items,
+            branch_gates=branch_gate_items,
         )
-        return cls(graph_digest=_graph_digest(**values), **values)
+        return cls(
+            graph_ref=graph_ref,
+            command_ref=command_ref,
+            graph_version=1,
+            created_at=created_at,
+            updated_at=created_at,
+            tasks=task_items,
+            barriers=barrier_items,
+            branch_gates=branch_gate_items,
+            graph_digest=digest,
+        )
 
     def task(self, task_ref: str) -> SchedulerTask:
         for task in self.tasks:
@@ -363,17 +376,28 @@ class SchedulerTaskGraph:
             by_ref[task_ref] = mutation.task
             mutations.append(mutation)
         updated_tasks = tuple(by_ref[task.task_ref] for task in self.tasks)
-        values = dict(
+        graph_version = self.graph_version + 1
+        graph_digest = _graph_digest(
             graph_ref=self.graph_ref,
             command_ref=self.command_ref,
-            graph_version=self.graph_version + 1,
+            graph_version=graph_version,
             created_at=self.created_at,
             updated_at=occurred_at,
             tasks=updated_tasks,
             barriers=self.barriers,
             branch_gates=self.branch_gates,
         )
-        graph = SchedulerTaskGraph(graph_digest=_graph_digest(**values), **values)
+        graph = SchedulerTaskGraph(
+            graph_ref=self.graph_ref,
+            command_ref=self.command_ref,
+            graph_version=graph_version,
+            created_at=self.created_at,
+            updated_at=occurred_at,
+            tasks=updated_tasks,
+            barriers=self.barriers,
+            branch_gates=self.branch_gates,
+            graph_digest=graph_digest,
+        )
         return SchedulerTaskGraphPromotion(
             graph=graph,
             plan=plan,
