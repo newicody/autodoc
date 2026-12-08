@@ -10461,3 +10461,45 @@ les ressources. Ne pas introduire de mécanisme de réservation parallèle.
 - aucune modification runtime n'est anticipée.
 
 **Statut :** test publié ; G4.2.75 reste ouverte jusqu'à validation locale.
+
+
+**Validation locale reçue le 2026-12-08 — G4.2.75 :**
+- pytest ciblés : **98 passed** ;
+- Ruff sur les huit fichiers concernés : **All checks passed** ;
+- Pyright sur les quatre modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+Le refus de lease est propagé sans tentative de duplication ; le bloc
+producteur reste lisible et aucune référence consommateur n'est enregistrée.
+**G4.2.75 est validée et clôturée.**
+
+
+### G4.2.76 — Rejeter un itérable vide avant toute acquisition
+
+Un itérable vide ne constitue pas un ensemble valide de blocs memfd. Le
+consommateur doit le rejeter avant l'acquisition de la référence de génération
+et avant toute duplication. Le rejet ne doit laisser aucune ressource engagée.
+
+Le test transmet un itérateur vide et vérifie :
+- la levée de `RouteGenerationMemfdConsumerError` avec le motif attendu ;
+- l'absence d'appel à `RouteRuntimeManager.acquire_consumer()` ;
+- l'absence d'appel à `MemfdDataBlock.duplicate()` ;
+- l'absence de consommateur actif dans la génération.
+
+Aucune modification runtime n'est anticipée : il s'agit de confirmer le
+garde-fou d'entrée déjà présent, sans ajouter de mécanisme parallèle.
+
+**Fichiers concernés :**
+- `src/runtime/route_generation_memfd.py` ;
+- `tests/runtime/test_route_generation_memfd.py`.
+
+**Validation locale attendue :**
+- `python -m pytest -q tests/runtime/test_route_generation_memfd.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py` ;
+- `ruff check src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py` ;
+- `pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py`.
+
+**Test ciblé publié — G4.2.76 :**
+- un itérateur vide est rejeté avant acquisition et duplication ;
+- le test vérifie l'absence d'appel aux deux opérations et l'absence de lease active ;
+- aucune modification runtime n'est anticipée.
+
+**Statut :** test publié ; G4.2.76 reste ouverte jusqu'à validation locale.
