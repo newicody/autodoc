@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, replace
-from enum import Enum
 import hashlib
 import math
 import re
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, replace
+from enum import Enum
 
 
 _SHA256_RE = re.compile(r"^(?:sha256:)?[0-9a-f]{64}$")
