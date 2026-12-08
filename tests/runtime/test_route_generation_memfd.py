@@ -424,3 +424,61 @@ def test_memfd_consumer_exposes_recovery_when_acquisition_rollback_release_fails
         monkeypatch.setattr(MemfdDataBlock, "duplicate", original_duplicate)
         monkeypatch.setattr(RouteRuntimeManager, "release_consumer", original_release)
         first.close()
+
+
+
+def test_memfd_consumer_context_preserves_body_error_when_cleanup_raises_base_exception(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    manager = _active_manager(tmp_path)
+    producer = _block("block:context-base-exception")
+    consumer = RouteGenerationMemfdConsumer.acquire(
+        manager=manager,
+        route_id="route-a",
+        generation=1,
+        consumer_id="component:context-base-exception",
+        blocks=(producer,),
+    )
+    duplicate = consumer.blocks[0]
+    original_release = RouteRuntimeManager.release_consumer
+
+    def interrupt_release(
+        self: RouteRuntimeManager,
+        *,
+        route_id: str,
+        generation: int,
+        consumer_id: str,
+    ):
+        raise KeyboardInterrupt("injected cleanup interruption")
+
+    monkeypatch.setattr(RouteRuntimeManager, "release_consumer", interrupt_release)
+    body_error = RuntimeError("primary context failure")
+    try:
+        with (
+            pytest.raises(RuntimeError, match="primary context failure") as raised,
+            consumer,
+        ):
+            raise body_error
+
+        assert raised.value is body_error
+        assert any(
+            "route-generation memfd consumer cleanup also failed" in note
+            and "KeyboardInterrupt" in note
+            for note in body_error.__notes__
+        )
+        assert consumer.closed is False
+        assert consumer._descriptors_closed is True
+        with pytest.raises(MemfdDataBlockError, match="closed"):
+            _ = duplicate.fd
+        assert manager.load_table("route-a").payload["generations"][0]["active_consumers"] == [
+            "component:context-base-exception"
+        ]
+
+        monkeypatch.setattr(RouteRuntimeManager, "release_consumer", original_release)
+        consumer.close()
+        assert consumer.closed is True
+        assert manager.load_table("route-a").payload["generations"][0]["active_consumers"] == []
+    finally:
+        monkeypatch.setattr(RouteRuntimeManager, "release_consumer", original_release)
+        producer.close()
