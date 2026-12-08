@@ -11015,4 +11015,50 @@ introduit.
 - le test exige le rejet sans duplication et sans libération du lease
   préexistant ; le producteur doit rester lisible.
 
-**Statut :** test publié ; G4.2.87 reste ouverte jusqu'à validation locale.
+**Validation locale reçue le 2026-12-08 — G4.2.87 :**
+- pytest ciblés : **110 passed** ;
+- Ruff sur les huit fichiers concernés : **All checks passed** ;
+- Pyright sur les quatre modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+Une tentative avec un identifiant déjà actif est rejetée sans duplication
+et sans libération du lease préexistant. **G4.2.87 est validée et clôturée.**
+
+
+### G4.2.88 — Refuser un nouveau consommateur sur une génération en drainage
+
+L'adaptateur memfd doit respecter le cycle de vie de la génération : une
+génération passée à l'état `draining` n'accepte plus de nouveau consommateur.
+Le test exerce ce refus via `RouteGenerationMemfdConsumer.acquire()`, et
+non uniquement via l'API du gestionnaire.
+
+Le test active puis met la génération en drainage avant la tentative. Il
+vérifie :
+- le rejet par `RouteGenerationLifecycleError` indiquant que l'acquisition
+  exige une génération active ;
+- l'absence d'appel à `MemfdDataBlock.duplicate()` ;
+- la lisibilité du producteur original ;
+- l'absence de consommateur actif après le rejet.
+
+Ne modifier le runtime que si l'adaptateur duplique des blocs avant que le
+gestionnaire refuse l'acquisition ou si un lease est créé malgré le drainage.
+Le contrôle du cycle de vie reste dans `RouteRuntimeManager` et le module
+de cycle de vie existant ; ne pas ajouter de vérification parallèle dans
+l'adaptateur.
+
+**Fichiers concernés :**
+- `tests/runtime/test_route_generation_memfd.py` ;
+- `src/runtime/route_generation_memfd.py` ou
+  `src/runtime/route_generation_lifecycle.py` uniquement si le test révèle
+  un défaut.
+
+**Validation locale attendue :**
+- `python -m pytest -q tests/runtime/test_route_generation_memfd.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py` ;
+- `ruff check src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py` ;
+- `pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py`.
+
+**Test ciblé publié — G4.2.88 :**
+- une génération est mise en drainage avant l'appel à l'adaptateur ;
+- le test exige le refus avant duplication, sans altération du producteur
+  ni apparition d'un consommateur actif.
+
+**Statut :** test publié ; G4.2.88 reste ouverte jusqu'à validation locale.
