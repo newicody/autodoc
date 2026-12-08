@@ -6767,3 +6767,37 @@ Suggestions délibérément conservées pour vérification ou décision ultérie
 l'environnement local. Rejouer Ruff sur les huit fichiers ciblés, puis les
 cinq modules de tests G4.1.4. Ne pas considérer les diagnostics résiduels
 comme corrigés avant réception de cette nouvelle sortie. G4.1.4 reste ouvert.
+
+
+### G4.1.4.3 — Derniers diagnostics Ruff de la tranche
+
+La nouvelle sortie Ruff fournie par l'utilisateur contient **7 diagnostics**.
+Les cinq modules de tests G4.1.4 ont parallèlement été exécutés localement
+par l'utilisateur : **23 passed en 0,37 s**.
+
+Corrections complémentaires :
+
+- le visualiseur ne porte plus de shebang : son mode Git est non exécutable
+  et son mode de lancement documenté est Python ; supprimer le shebang évite
+  de suggérer une exécution directe impossible ;
+- les imports du visualiseur sont maintenant triés par module ;
+- les trois chaînes ISO sont transmises directement à
+  `datetime.fromisoformat`. La cible du projet est Python 3.14 ; cette
+  version accepte le suffixe UTC `Z`, donc le remplacement manuel par
+  `+00:00` est redondant ;
+- l'affectation inutilisée `points = current_points()` a été supprimée ;
+- `ValueError` est conservé pour le payload externe mal formé, avec une
+  suppression Ruff locale et motivée de `TRY004`. Il s'agit d'une valeur
+  JSON invalide au regard du schéma attendu, pas d'un mauvais type passé
+  par un appelant Python à une API publique.
+
+Commits :
+- `b48ec458dbd22684d4475849309a93a0ce26df3c` — import, dates ISO,
+  shebang et variable inutilisée ;
+- `9bb275112a20d17a0cd6495a0ca20fa5e72277b0` — justification locale
+  du `ValueError` sur payload invalide.
+
+**Validation en attente :** ces derniers changements doivent être vérifiés
+par une nouvelle exécution Ruff et par les tests ciblés déjà passés avant
+ces modifications. Pyright doit ensuite être rejoué sur l'ensemble du dépôt.
+G4.1.4 reste ouvert jusqu'à réception des résultats.
