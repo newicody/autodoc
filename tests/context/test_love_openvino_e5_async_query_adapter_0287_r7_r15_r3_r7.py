@@ -174,4 +174,4 @@ def test_adapter_publishes_running_and_completed_cells_on_injected_event_bus() -
     assert all(isinstance(event.payload, CellState) for event in events)
     assert all(event.source == "openvino:e5-async-query" for event in events)
     assert events[-1].payload.load["completed_count"] == 1
-    assert adapter._observation_errors == ()
+    assert not adapter._observation_errors
