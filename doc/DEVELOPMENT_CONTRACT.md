@@ -6610,3 +6610,31 @@ supplémentaire ni conversion artificielle en coroutine n'est justifié.
 
 Aucun code source, test ou configuration n'a été modifié dans G4.1.4.
 Aucun test, Ruff ou Pyright n'a été exécuté dans cette revue documentaire.
+
+
+#### Retour d'exécution — tests ciblés G4.1.4
+
+L'utilisateur a exécuté la commande de tests ciblés et rapporté **21 réussites et
+2 échecs**. Les deux échecs sont des assertions `KeyError: 'zone_id'` :
+- le test du sink de cycle de vie handler attendait
+  `activity["cell_lens"]["zone_id"] == "scheduler-handlers"` ;
+- le test de l'adaptateur E5 attendait
+  `activity["cell_lens"]["zone_id"] == "inference"`.
+
+La lecture croisée du schéma et de la projection montre que ces assertions
+confondaient les métadonnées publiées avec la classification de visualisation.
+Les producteurs écrivent `cell_lens.component_name`; la projection/layout
+dérive ensuite les groupes à partir de `activity_type`, `source_class` et
+`component_id`. Le modèle actuel ne définit pas `zone_id` dans le payload
+CellState. Les deux assertions obsolètes ont donc été retirées, sans ajouter
+de métadonnée artificielle aux publications EventBus et sans modifier le
+comportement des producteurs.
+
+Commits de correction des tests :
+- `a2f1d04d6e3bd9899b53bcdbf5bf358f88962085`
+- `6900eb14ae97e332f70442409f94462e84aa947b`
+
+À rejouer : la commande complète des cinq modules indiquée plus haut.
+Le résultat après correction n'est pas encore connu. Ruff/Pyright restent à
+exécuter après les modifications de cette famille ; aucun résultat vert
+n'est présumé.
