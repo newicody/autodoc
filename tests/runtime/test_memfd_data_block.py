@@ -259,3 +259,36 @@ def test_memfd_close_failure_retains_descriptor_for_retry(
     finally:
         monkeypatch.setattr(os, "close", original_close)
         block.close()
+
+
+def test_memfd_from_fd_without_ownership_duplicates_descriptor() -> None:
+    producer = _block()
+    attached = MemfdDataBlock.from_fd(producer.fd, producer.handle)
+    try:
+        assert attached.fd != producer.fd
+        attached.close()
+        assert producer.read_bytes() == b"shared document block\\x00with binary content"
+    finally:
+        attached.close()
+        producer.close()
+
+
+def test_memfd_from_fd_with_ownership_takes_original_descriptor() -> None:
+    producer = _block()
+    original_fd = producer.fd
+    attached = MemfdDataBlock.from_fd(
+        original_fd,
+        producer.handle,
+        take_ownership=True,
+    )
+    # Ownership has moved to the attached wrapper; prevent double close.
+    producer._fd = -1
+    try:
+        assert attached.fd == original_fd
+        assert attached.read_bytes() == b"shared document block\\x00with binary content"
+        attached.close()
+        with pytest.raises(OSError):
+            os.fstat(original_fd)
+    finally:
+        attached.close()
+        producer._fd = -1
