@@ -54,6 +54,35 @@ JsonScalar = str | int | float | bool | None
 JsonValue = JsonScalar | tuple["JsonValue", ...] | Mapping[str, "JsonValue"]
 
 
+class BusEventMapping(TypedDict):
+    index: int
+    event_id: str
+    event_type: str
+    source: str
+    dest: str
+    priority: int
+    timestamp_ns: int
+    correlation_id: str | None
+    has_payload: bool
+    metadata: dict[str, JsonValue]
+
+
+class ContextComponentMapping(TypedDict):
+    name: str
+    fields: dict[str, JsonValue]
+
+
+class ExistingBusVisualizationMapping(TypedDict):
+    schema: str
+    source: str
+    max_events: int
+    event_count: int
+    component_count: int
+    event_limit_reached: bool
+    events: tuple[BusEventMapping, ...]
+    components: tuple[ContextComponentMapping, ...]
+
+
 class ExistingEventReader(Protocol):
     """Minimal queue contract returned by the existing EventBus."""
 
@@ -112,7 +141,7 @@ class BusEventView:
     has_payload: bool
     metadata: Mapping[str, JsonValue]
 
-    def to_mapping(self) -> dict[str, JsonValue]:
+    def to_mapping(self) -> BusEventMapping:
         return {
             "index": self.index,
             "event_id": self.event_id,
@@ -123,7 +152,7 @@ class BusEventView:
             "timestamp_ns": self.timestamp_ns,
             "correlation_id": self.correlation_id,
             "has_payload": self.has_payload,
-            "metadata": _thaw_json_value(self.metadata),
+            "metadata": _thaw_json_mapping(self.metadata),
         }
 
 
@@ -134,10 +163,10 @@ class ContextComponentView:
     name: str
     fields: Mapping[str, JsonValue]
 
-    def to_mapping(self) -> dict[str, JsonValue]:
+    def to_mapping(self) -> ContextComponentMapping:
         return {
             "name": self.name,
-            "fields": _thaw_json_value(self.fields),
+            "fields": _thaw_json_mapping(self.fields),
         }
 
 
@@ -164,7 +193,7 @@ class ExistingBusVisualizationSnapshot:
     def component_count(self) -> int:
         return len(self.components)
 
-    def to_mapping(self) -> dict[str, JsonValue]:
+    def to_mapping(self) -> ExistingBusVisualizationMapping:
         return {
             "schema": self.schema,
             "source": self.source,
@@ -350,9 +379,13 @@ def _freeze_json_value(value: Any) -> JsonValue:
     return repr(value)
 
 
+def _thaw_json_mapping(value: Mapping[str, JsonValue]) -> dict[str, JsonValue]:
+    return {str(key): _thaw_json_value(item) for key, item in value.items()}
+
+
 def _thaw_json_value(value: JsonValue) -> JsonValue:
     if isinstance(value, Mapping):
-        return {str(key): _thaw_json_value(item) for key, item in value.items()}
+        return _thaw_json_mapping(value)
     if isinstance(value, tuple):
         return tuple(_thaw_json_value(item) for item in value)
     return value
