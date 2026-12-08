@@ -1071,9 +1071,8 @@ def test_memfd_consumer_context_exit_preserves_body_error_when_cleanup_fails(
 
     monkeypatch.setattr(RouteRuntimeManager, "release_consumer", fail_release)
     try:
-        with pytest.raises(ValueError, match="primary context body failure") as raised:
-            with consumer:
-                raise body_error
+        with pytest.raises(ValueError, match="primary context body failure") as raised, consumer:
+            raise body_error
 
         assert raised.value is body_error
         assert any(
@@ -1123,9 +1122,8 @@ def test_memfd_consumer_context_exit_propagates_cleanup_error_without_body_error
 
     monkeypatch.setattr(RouteRuntimeManager, "release_consumer", fail_release)
     try:
-        with pytest.raises(RuntimeError, match="context cleanup release failure") as raised:
-            with consumer:
-                pass
+        with pytest.raises(RuntimeError, match="context cleanup release failure") as raised, consumer:
+            pass
 
         assert raised.value is cleanup_error
         assert consumer.closed is False
