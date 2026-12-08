@@ -16,10 +16,11 @@ from hashlib import sha256
 from types import MappingProxyType
 from typing import Protocol, runtime_checkable
 
-from contracts.event import Event, EventType
 from context.scheduler_approved_specialist_revision_selection_0285 import (
     SchedulerApprovedSpecialistRevisionSelectionResult,
 )
+
+from contracts.event import Event, EventType
 
 SPECIALIST_CAPABILITY_GROWTH_OBSERVATION_FACT_SCHEMA = (
     "missipy.specialist.capability_growth_observation_fact.v1"
