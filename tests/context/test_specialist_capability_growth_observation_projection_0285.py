@@ -135,6 +135,25 @@ def test_event_uses_reserved_result_type_and_observability_destination() -> None
     assert event.metadata["sql_ref"] == projection.sql_ref
 
 
+def test_event_uses_generated_id_when_not_supplied() -> None:
+    projection = build_specialist_capability_growth_observation_projection(selection())
+    event = build_specialist_capability_growth_observation_event(projection)
+
+    assert event.id
+    assert event.type is EventType.SPECIALIST_REVISION_SELECTION_RESULT
+    assert event.dest == "observability"
+
+
+def test_event_rejects_empty_explicit_id() -> None:
+    projection = build_specialist_capability_growth_observation_projection(selection())
+
+    with pytest.raises(
+        SpecialistCapabilityGrowthObservationProjectionError,
+        match="event_id must be non-empty",
+    ):
+        build_specialist_capability_growth_observation_event(projection, event_id=" ")
+
+
 def test_publish_uses_existing_event_bus_port_once() -> None:
     bus = FakeEventBus()
     report = asyncio.run(
