@@ -5940,3 +5940,65 @@ aveuglément les valeurs externes avec `cast`.
 - `reportOperatorIssue` : **première classification par familles réalisée ;
   validation du parseur CPU et revue individuelle des 16 sites encore
   ouvertes**.
+
+
+## G3.10 — `reportMissingImports` (16) — classification
+
+La baseline contient **16 diagnostics** `reportMissingImports`, tous dans
+des fichiers de tests sous `tests/tools/`. L'inspection des imports et de
+l'arborescence de la branche montre que les modules ciblés sont présents :
+**15 modules sont dans `tools/` et un module est dans
+`templates/github/projects-repository/scripts/`**. Aucun des 16 cas ne
+correspond, sur cette branche, à un fichier importé absent du dépôt.
+
+### 1. Modules d'outillage (15)
+
+Les imports concernés couvrent :
+- les profils de lancement et serveurs Cell Lens (profils desktop/local,
+  vues navigateur et flux SSE) ;
+- les utilitaires de nettoyage IA locale et d'orchestration Aider ;
+- les sept CLI SourceCandidate (index d'artefacts, bundle, journal d'audit,
+  replay local, synthèse opérateur, rapport de clôture et contrat de handoff) ;
+- le visualiseur Cell Lens VisPy.
+
+Les tests concernés insèrent explicitement le répertoire `tools/` dans
+`sys.path` avant l'import. Ce mécanisme est pertinent à l'exécution Python,
+mais Pyright ne déduit pas de manière générale les chemins d'import depuis
+une mutation dynamique de `sys.path`.
+
+**Classement : résolution statique des chemins incomplète, pas module absent.**
+Le contrat de résolution Pyright doit déclarer le répertoire `tools`
+comme chemin d'import supplémentaire, ou les tests doivent importer via un
+chemin de paquet stable si la structure du projet le permet.
+
+### 2. Module du template GitHub Projects (1)
+
+- `tests/tools/test_projects_bundle_readiness_0287_r7_r15_r2_r2.py`
+  ajoute explicitement
+  `templates/github/projects-repository/scripts/` à `sys.path`, puis
+  importe `projects_bundle_readiness_contract`.
+- Le module existe bien dans ce répertoire, à côté du script CLI qui
+  l'utilise.
+
+**Classement : même défaut de visibilité statique**, pour un second chemin
+d'import qui doit être déclaré à Pyright. Ce n'est pas un import cassé à
+l'exécution établi par la baseline.
+
+### 3. Configuration et décision
+
+- Aucun `pyrightconfig.json` ni `pyproject.toml` n'existe à la racine
+  de la branche examinée ; la baseline ne bénéficie donc pas d'une
+  configuration de chemins explicite à cet emplacement.
+- La correction ultérieure devra rendre les deux racines visibles à Pyright
+  (`tools` et `templates/github/projects-repository/scripts`) dans la
+  configuration réellement utilisée pour l'audit, sans ajouter de
+  contournement local dans les tests.
+- La résolution devra être vérifiée par un nouveau passage Pyright avec
+  exactement la configuration retenue ; cette vérification n'a pas été
+  exécutée pendant la classification.
+
+Aucun code source, test ou fichier de configuration n'a été modifié.
+**Les 16 diagnostics sont classés comme défaut de configuration/résolution
+statique ; aucun module manquant réel n'a été confirmé.** La revue individuelle
+des 16 imports est couverte par la vérification d'existence et de chemin
+ci-dessus, sous réserve de la validation Pyright après correction.
