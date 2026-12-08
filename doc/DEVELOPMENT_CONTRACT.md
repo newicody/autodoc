@@ -8865,3 +8865,31 @@ est strictement identique au buffer initial.
 - pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
 
 **Statut :** G4.2.38 reste ouvert jusqu'à réception des résultats de validation locale.
+
+
+**Validation locale reçue le 2026-12-08 :**
+- pytest ciblés : **58 passed** ;
+- Ruff : **All checks passed** ;
+- Pyright sur les deux modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+**Statut :** G4.2.38 est **validé et clôturé**.
+
+### G4.2.39 — Bloc memfd de taille nulle
+
+La création d'un bloc vide doit rester valide : la boucle d'écriture ne doit
+pas appeler os.write() pour un buffer vide, le scellement doit réussir et
+read_bytes() doit restituer b"" tout en validant la taille et l'empreinte
+SHA-256 déclarées.
+
+Un test couvre explicitement le cycle complet d'un bloc de taille nulle,
+y compris la fermeture de sa référence propriétaire.
+
+**Fichier modifié :**
+- tests/runtime/test_memfd_data_block.py.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+**Statut :** G4.2.39 reste ouvert jusqu'à réception des résultats de validation locale.
