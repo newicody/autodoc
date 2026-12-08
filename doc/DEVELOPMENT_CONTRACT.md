@@ -11836,3 +11836,12 @@ Pyright doivent être verts avant clôture du lot.
 
 Le lot n'introduit aucun protocole ou registre et ne modifie pas la
 responsabilité du Scheduler.
+
+**Dernière correction Ruff — G4.3.3-A :**
+
+Après le pull du commit `43d8daa8`, le mainteneur a confirmé 27 tests réussis
+et Pyright sans diagnostic. Ruff ne signalait plus qu'un `I001` dans le
+bloc d'import du test `test_scheduler_task_launch_preparation_0287_r16_r31.py`.
+Le symbole privé `_parse_utc` a été replacé en tête des imports du module
+(`fbeb4667`). La validation finale Ruff et pytest après ce réordonnancement
+reste à recevoir ; la clôture de G4.3.3-A demeure conditionnée à ces résultats.
