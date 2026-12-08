@@ -806,3 +806,40 @@ def test_memfd_context_manager_propagates_normal_exit_close_failure(
     finally:
         monkeypatch.setattr(os, "close", original_close)
         block.close()
+
+def test_memfd_context_preserves_base_exception_when_cleanup_fails(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class StopExecution(BaseException):
+        pass
+
+    block = _block()
+    original_close = MemfdDataBlock.close
+    descriptor = block.fd
+    primary_error = StopExecution("stop execution")
+    
+    def fail_close(candidate: MemfdDataBlock) -> None:
+        if candidate is block:
+            raise MemfdDataBlockError("injected cleanup failure")
+        original_close(candidate)
+
+    monkeypatch.setattr(MemfdDataBlock, "close", fail_close)
+    try:
+        with pytest.raises(StopExecution, match="stop execution") as raised, block:
+            raise primary_error
+
+        assert raised.value is primary_error
+        assert any(
+            "data block context cleanup also failed" in note
+            for note in primary_error.__notes__
+        )
+        assert block.fd == descriptor
+        assert os.fstat(descriptor).st_size == block.handle.size_bytes
+
+        monkeypatch.setattr(MemfdDataBlock, "close", original_close)
+        block.close()
+        with pytest.raises(MemfdDataBlockError, match="closed"):
+            _ = block.fd
+    finally:
+        monkeypatch.setattr(MemfdDataBlock, "close", original_close)
+        block.close()
