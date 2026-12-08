@@ -14,9 +14,11 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Protocol
+
+from contracts.server_component_state import ServerComponentStateSnapshot
 
 from context.github_research_scheduler_command_claim_0287 import (
     RunningSchedulerView,
@@ -100,6 +102,14 @@ class SchedulerTemporalObservation:
             raise GitHubResearchLoveExternallyManagedRuntimeError(
                 "attempt ne peut pas être négatif"
             )
+
+
+class ComponentStateSnapshotProvider(Protocol):
+    """Existing component-owned snapshot source used by the assessment."""
+
+    def collect_component_state_snapshots(
+        self,
+    ) -> Iterable[ServerComponentStateSnapshot | Mapping[str, Any]]: ...
 
 
 class RuntimePassiveObserver(Protocol):
@@ -231,7 +241,7 @@ class BufferedPersistentHandlerInformationSink(HandlerInformationSink):
         task_ref = str(attributes.get("task_ref", ""))
         result_ref = str(attributes.get("result_ref", ""))
         attempt_value = attributes.get("attempt", 0)
-        attempt = int(attempt_value) if str(attempt_value).isdigit() else 0
+        attempt = _attempt_count(attempt_value)
         digest = _observation_digest(
             scheduler_ref=self.scheduler_ref,
             notice=notice,
@@ -261,7 +271,7 @@ class BufferedPersistentHandlerInformationSink(HandlerInformationSink):
         if self.downstream is not None:
             try:
                 self.downstream.publish(notice)
-            except Exception:
+            except Exception:  # noqa: BLE001, S110 - downstream is passive; its failure must not block the Scheduler notice.
                 pass
         if self.event_bus is not None:
             try:
@@ -304,7 +314,7 @@ class BufferedPersistentHandlerInformationSink(HandlerInformationSink):
                     "component_name": component_name,
                 },
             },
-            load={"active_attempt": int(attributes.get("attempt", 0) or 0)},
+            load={"active_attempt": _attempt_count(attributes.get("attempt", 0))},
             capabilities=(notice.capability_ref,),
             interactions=(
                 {"kind": "scheduler-ownership", "target": self.scheduler_ref},
@@ -327,7 +337,7 @@ class BufferedPersistentHandlerInformationSink(HandlerInformationSink):
                 payload=state,
                 correlation_id=task_ref or notice.handler_ref,
             ))
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - publication is observation-only and must not alter the handler lifecycle.
             self._publication_errors.append(f"{type(exc).__name__}: {exc}")
 
     async def drain_publications(self) -> None:
@@ -348,7 +358,7 @@ class BufferedPersistentHandlerInformationSink(HandlerInformationSink):
             return 0, ""
         try:
             inserted = store.append_many(values)
-        except Exception as exc:  # observation-only : le métier reste commité
+        except Exception as exc:  # noqa: BLE001 - observation-only : le métier reste commité
             return 0, type(exc).__name__
         self._pending.clear()
         return inserted, ""
@@ -396,7 +406,7 @@ class GitHubResearchLoveExternallyManagedRuntime:
     observation_sink: BufferedPersistentHandlerInformationSink
     observation_store: SchedulerTemporalObservationStore
     clock: Callable[[], str]
-    component_state_provider: object | None = None
+    component_state_provider: ComponentStateSnapshotProvider | None = None
     passive_observers: tuple[RuntimePassiveObserver, ...] = ()
     observer_errors: list[str] = field(default_factory=list, init=False)
     _started_observers: list[RuntimePassiveObserver] = field(default_factory=list, init=False, repr=False)
@@ -409,7 +419,7 @@ class GitHubResearchLoveExternallyManagedRuntime:
             try:
                 await observer.start()
                 self._started_observers.append(observer)
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - one passive observer must not prevent the others from starting.
                 self.observer_errors.append(f"start:{type(exc).__name__}: {exc}")
 
     async def stop(self) -> None:
@@ -417,7 +427,7 @@ class GitHubResearchLoveExternallyManagedRuntime:
         for observer in reversed(self._started_observers):
             try:
                 await observer.stop()
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - shutdown must continue for the remaining passive observers.
                 self.observer_errors.append(f"stop:{type(exc).__name__}: {exc}")
         self._started_observers.clear()
 
@@ -445,9 +455,8 @@ class GitHubResearchLoveExternallyManagedRuntime:
         """Expose the actual PostgreSQL observation-store outcome, not SQL authority decisions."""
         if inserted <= 0 and not error_type:
             return
-        event_bus = getattr(self.scheduler, "event_bus", None)
-        publish = getattr(event_bus, "publish", None)
-        if not callable(publish):
+        event_bus = self.observation_sink.event_bus
+        if event_bus is None:
             return
         observed_at = self.clock()
         component_id = "postgresql:handler-observation-store"
@@ -472,20 +481,18 @@ class GitHubResearchLoveExternallyManagedRuntime:
             source_class="persistence",
         )
         try:
-            await publish(Event(EventType.CELL_MESSAGE, source=component_id, dest="*", payload=state))
-        except Exception as exc:
+            await event_bus.publish(Event(EventType.CELL_MESSAGE, source=component_id, dest="*", payload=state))
+        except Exception as exc:  # noqa: BLE001 - observation publication must not change the durable outcome.
             self.observer_errors.append(f"persistence publication:{type(exc).__name__}: {exc}")
     def build_scientific_framing_assessment(self) -> dict[str, Any]:
         """Collect component-owned snapshots through the injected installed provider."""
         provider = self.component_state_provider
-        if provider is None or not callable(
-            getattr(provider, "collect_component_state_snapshots", None)
-        ):
+        if provider is None:
             raise GitHubResearchLoveExternallyManagedRuntimeError(
                 "aucun fournisseur d'état des composants n'est injecté dans le runtime"
             )
         snapshots = provider.collect_component_state_snapshots()
-        if hasattr(snapshots, "__await__"):
+        if asyncio.iscoroutine(snapshots) or hasattr(snapshots, "__await__"):
             raise GitHubResearchLoveExternallyManagedRuntimeError(
                 "le fournisseur d'état doit être synchrone et non bloquant"
             )
@@ -548,6 +555,14 @@ class GitHubResearchLoveExternallyManagedRuntime:
             observations_inserted=inserted,
             observation_error_type=error_type,
         )
+
+
+def _attempt_count(value: object) -> int:
+    if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
+        return value
+    if isinstance(value, str) and value.isdigit():
+        return int(value)
+    return 0
 
 
 def _observation_digest(
