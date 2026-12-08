@@ -12450,3 +12450,50 @@ code_rule_reason: la validation métier existante doit être rendue explicite
                   d'attachements ; la correction et les tests restent à
                   confirmer avant toute modification.
 ```
+
+**Correction C-3 publiée — validation matérialisée :**
+
+Le diagnostic a été traité sans modifier les contrats publics ni les deux
+consommateurs de production. Après la validation existante, le constructeur
+matérialise désormais `validated_issue_number: int` uniquement lorsque la
+valeur est un entier strictement positif et non booléen ; toute valeur invalide
+produit une valeur neutre interne, tandis que la liste `issues` conserve le
+rejet métier et empêche la construction du work package.
+
+Cette valeur explicitement typée est utilisée de façon cohérente pour :
+- la corrélation avec le manifeste des pièces jointes ;
+- le contenu stable participant au digest déterministe ;
+- le champ `issue_number` du work package final.
+
+Cela supprime également le passage accidentel d'un booléen au helper des
+pièces jointes, car `bool` est une sous-classe de `int` en Python.
+
+Un test runtime couvre les rejets de `True`, d'une chaîne, de `None`, de
+zéro et d'un entier négatif. Le cas valide existant à 17 continue de protéger
+la construction déterministe et la projection du numéro d'issue. Les tests de
+règles et les consommateurs directs n'ont pas nécessité de modification.
+
+Commits publiés :
+- source : `fe79e7fa8077ec7a37a5cff649bd56f2c53880a2` ;
+- test : `f1b2fd89f26452d9fc73099849e0d58b99b4988f`.
+
+Revue des règles :
+- section 3.3 : le type local explicite respecte le typage statique exhaustif
+  et évite `Any`, `object` de convenance et cast ;
+- section 3.4 : test runtime ciblé ajouté ; tests de règles existants examinés
+  et conservés ;
+- aucune règle nouvelle, exception locale ou modification architecturale.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: la valeur validée est matérialisée dans un entier strict,
+                  réutilisé à chaque frontière aval ; les entrées booléennes
+                  restent rejetées et ne sont plus transmises comme entiers
+                  au helper des pièces jointes ; aucune règle supplémentaire
+                  ni exception n'est nécessaire.
+```
+
+**Statut C-3 :** correction et test publiés ; validation locale Ruff, Pytest
+et Pyright ciblé encore attendue. Ne pas clôturer C-3 avant confirmation du
+mainteneur sur un même état de code.
