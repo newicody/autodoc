@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 import sqlite3
 
@@ -342,8 +343,8 @@ def test_malformed_resource_row_rolls_back_prior_launch_mutations(
 
     def fetchone_with_malformed_resource_row(
         sql: str,
-        parameters: tuple[object, ...],
-    ):
+        parameters: Sequence[object],
+    ) -> Sequence[object] | None:
         row = original_fetchone(sql, parameters)
         if "SELECT capacity, reserved, state_version" not in sql:
             return row
