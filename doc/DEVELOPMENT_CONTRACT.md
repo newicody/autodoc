@@ -8052,5 +8052,9 @@ que le bloc producteur reste valide.
 - `ruff check src/kernel/event_bus.py tests/kernel/test_event_and_dispatcher.py` ;
 - `pyright src/kernel/event_bus.py`.
 
-**Statut :** correction publiée ; G4.2.16 reste ouvert jusqu'à réception
-des résultats de validation locale.
+**Validation locale reçue :**
+- tests ciblés : **31 passed** ;
+- Ruff : **All checks passed** après correction B009 ;
+- Pyright : **0 errors, 0 warnings, 0 informations**.
+
+**Statut :** G4.2.16 validé et clôturé.
