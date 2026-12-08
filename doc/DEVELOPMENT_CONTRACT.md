@@ -8582,3 +8582,32 @@ fermeture de la vue propriétaire.
 - Pyright sur les deux modules runtime : **0 erreur, 0 avertissement, 0 information**.
 
 **Statut :** G4.2.29 est **validé et clôturé**.
+
+### G4.2.30 — Propriété récupérable après échec de nettoyage de duplicate()
+
+Lorsque MemfdDataBlock.duplicate() ne peut pas finaliser son attachement
+et que la fermeture de son FD temporaire échoue, l'exception primaire
+porte désormais un MemfdDataBlock propriétaire via
+_missipy_pending_memfd_block, plutôt qu'un entier FD opaque.
+Le détenteur de l'exception peut ainsi vérifier le bloc et retenter sa
+fermeture avec l'API normale, sans manipuler directement os.close().
+
+Le test de régression injecte un échec d'attachement puis un échec de
+fermeture, vérifie que l'exception conserve un bloc lisible et ferme ce
+bloc avec succès lors d'une seconde tentative.
+
+**Fichiers modifiés :**
+- src/runtime/memfd_data_block.py ;
+- tests/runtime/test_memfd_data_block.py.
+
+**Commits :**
+- 772562916fe8d2084b301524daf5e2f69f530099 — conservation d'un propriétaire récupérable ;
+- 107ecdb1e19d92e003c0626155b459d4e6b05e08 — test de régression.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+**Statut :** correction et test publiés ; G4.2.30 reste ouvert jusqu'à
+réception des résultats de validation locale.
