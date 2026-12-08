@@ -9683,3 +9683,14 @@ descripteur.
 - pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
 
 **Statut :** G4.2.61 reste ouverte jusqu'à réception de la validation locale.
+
+
+**Validation locale reçue le 2026-12-08 — G4.2.61 :**
+- pytest ciblés : **80 passed** ;
+- Ruff : **All checks passed** ;
+- Pyright : **0 erreur, 0 avertissement, 0 information**.
+
+La validation confirme que l'échec du rollback conserve l'exception de
+duplication initiale tout en exposant une reprise explicite de la référence
+logique. La reprise libère la référence sans réessayer la fermeture des
+descripteurs partiels. **G4.2.61 est validée et clôturée.**
