@@ -9579,3 +9579,43 @@ Les corrections Ruff sont publiées ; la tranche reste ouverte jusqu'à confirma
 - Ruff : une seule violation `I001` subsistait, due à un espacement excédentaire entre le bloc d'import et `pytestmark`.
 
 L'espacement est corrigé ; la tranche attend une dernière validation Ruff intégrée.
+
+**Validation locale reçue le 2026-12-08 — G4.2.59 :**
+- pytest ciblés : **79 passed** ;
+- Ruff : **All checks passed** ;
+- Pyright sur les quatre modules : **0 erreur, 0 avertissement, 0 information**.
+
+La correction finale concernait uniquement l'espacement du bloc d'import
+dans le fichier de tests. **G4.2.59 est validée et clôturée.**
+
+### G4.2.60 — Séparation entre fermeture des descripteurs et libération logique de génération
+
+La fermeture de `RouteGenerationMemfdConsumer` comporte deux ressources de
+natures différentes : les descripteurs memfd, qui ne sont jamais retentés
+après un retour en erreur de `close(2)`, et la référence logique de génération,
+dont la libération est assurée par `RouteRuntimeManager.release_consumer()`.
+
+Le contrat restant à vérifier est le suivant : si les descripteurs sont
+fermés mais que la libération logique échoue, le consommateur ne doit pas
+perdre silencieusement la possibilité de retenter cette libération. Une
+seconde invocation de `close()` doit retenter uniquement la libération
+logique, sans réutiliser ni fermer à nouveau les anciens numéros de
+descripteur. Une fois la libération logique réussie, l'objet doit être
+définitivement fermé et les appels ultérieurs doivent être sans effet.
+
+Le test doit injecter un échec transitoire de `release_consumer()`, vérifier
+que tous les descripteurs sont déjà fermés et que la référence logique reste
+active, puis restaurer ou laisser réussir la libération lors du second appel.
+Il doit enfin vérifier qu'aucune fermeture de descripteur n'est retentée et
+que la référence logique n'est plus active.
+
+**Fichiers concernés :**
+- src/runtime/route_generation_memfd.py ;
+- tests/runtime/test_route_generation_memfd.py.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_route_generation_memfd.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+**Statut :** G4.2.60 est ouverte ; G4.2.59 est clôturée.
