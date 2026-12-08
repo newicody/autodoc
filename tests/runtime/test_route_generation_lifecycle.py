@@ -354,3 +354,62 @@ def test_generation_consumer_release_preserves_other_active_leases(
     loaded = load_route_generation_table(controlfs_root, "route-a")
     assert loaded.generations[0].active_consumers == ("component:reader-b",)
     assert loaded.generations[0].state == "active"
+
+
+def test_draining_generation_stays_open_until_all_consumers_release(
+    tmp_path: Path,
+) -> None:
+    controlfs_root = tmp_path / "controlfs"
+    runtime_root = tmp_path / "runtime"
+    materialize_route_generation_candidate(
+        controlfs_root=controlfs_root,
+        runtime_root=runtime_root,
+        decision=_decision(),
+    )
+    activate_route_generation(controlfs_root=controlfs_root, route_id="route-a", generation=1)
+    for consumer_id in ("component:reader-a", "component:reader-b"):
+        acquire_route_generation_consumer(
+            controlfs_root=controlfs_root,
+            route_id="route-a",
+            generation=1,
+            consumer_id=consumer_id,
+        )
+
+    draining = mark_route_generation_draining(
+        controlfs_root=controlfs_root,
+        route_id="route-a",
+        generation=1,
+    )
+    assert draining.record.active_consumers == ("component:reader-a", "component:reader-b")
+
+    released = release_route_generation_consumer(
+        controlfs_root=controlfs_root,
+        route_id="route-a",
+        generation=1,
+        consumer_id="component:reader-a",
+    )
+    assert released.record.active_consumers == ("component:reader-b",)
+
+    with pytest.raises(RouteGenerationLifecycleError, match="consumers still hold references"):
+        mark_route_generation_closed(
+            controlfs_root=controlfs_root,
+            route_id="route-a",
+            generation=1,
+        )
+
+    loaded = load_route_generation_table(controlfs_root, "route-a")
+    assert loaded.generations[0].state == "draining"
+    assert loaded.generations[0].active_consumers == ("component:reader-b",)
+
+    release_route_generation_consumer(
+        controlfs_root=controlfs_root,
+        route_id="route-a",
+        generation=1,
+        consumer_id="component:reader-b",
+    )
+    closed = mark_route_generation_closed(
+        controlfs_root=controlfs_root,
+        route_id="route-a",
+        generation=1,
+    )
+    assert closed.record.state == "closed"
