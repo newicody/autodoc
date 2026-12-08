@@ -7,7 +7,11 @@ from runtime.cell_message_memfd import (
     CellMessageMemfdConsumer,
     CellMessageMemfdConsumerError,
 )
-from runtime.memfd_data_block import MemfdDataBlock, MemfdDataBlockError, memfd_available
+from runtime.memfd_data_block import (
+    MemfdDataBlock,
+    MemfdDataBlockError,
+    memfd_available,
+)
 
 
 pytestmark = pytest.mark.skipif(
