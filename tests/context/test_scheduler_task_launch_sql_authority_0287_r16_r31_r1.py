@@ -324,6 +324,63 @@ def test_foreign_scheduler_claim_rolls_back() -> None:
     ).fetchone() == (0,)
 
 
+@pytest.mark.parametrize("malformation", ("text_integer", "boolean_integer", "short_row"))
+def test_malformed_resource_row_rolls_back_prior_launch_mutations(
+    malformation: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    connection, transaction = _database()
+    if malformation == "text_integer":
+        connection.execute(
+            "UPDATE scheduler_resource_inventory SET capacity = ? "
+            "WHERE resource_ref = ?",
+            ("2", "resource:cpu-slot"),
+        )
+        connection.commit()
+
+    original_fetchone = transaction._fetchone
+
+    def fetchone_with_malformed_resource_row(
+        sql: str,
+        parameters: tuple[object, ...],
+    ):
+        row = original_fetchone(sql, parameters)
+        if "SELECT capacity, reserved, state_version" not in sql:
+            return row
+        if row is None:
+            return row
+        if malformation == "boolean_integer":
+            return (row[0], False, row[2])
+        if malformation == "short_row":
+            return row[:2]
+        return row
+
+    monkeypatch.setattr(transaction, "_fetchone", fetchone_with_malformed_resource_row)
+
+    with pytest.raises(
+        SchedulerTaskLaunchSqlAuthorityError,
+        match="ligne SQL mal formée pour inventaire de ressource",
+    ):
+        _apply(transaction)
+
+    assert connection.execute(
+        "SELECT state, state_version FROM scheduler_command_states"
+    ).fetchone() == ("claimed", 2)
+    assert connection.execute(
+        "SELECT COUNT(*) FROM scheduler_command_budget_states"
+    ).fetchone() == (0,)
+    for table in (
+        "scheduler_tasks",
+        "scheduler_task_attempts",
+        "scheduler_resource_reservations",
+        "scheduler_task_launch_transactions",
+    ):
+        assert connection.execute(f"SELECT COUNT(*) FROM {table}").fetchone() == (0,)
+    assert connection.execute(
+        "SELECT SUM(reserved) FROM scheduler_resource_inventory"
+    ).fetchone() == (0,)
+
+
 def test_autocommit_connection_is_rejected() -> None:
     class AutocommitConnection:
         autocommit = True
