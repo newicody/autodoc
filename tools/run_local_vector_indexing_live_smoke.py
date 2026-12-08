@@ -346,7 +346,7 @@ def _extract_vector_from_payload(payload: object) -> tuple[float, ...]:
     else:
         value = payload
     if not isinstance(value, list):
-        raise ValueError("payload must contain vector/values/embedding list")
+        raise ValueError("payload must contain vector/values/embedding list")  # noqa: TRY004 — malformed external payload value, not caller misuse.
     return tuple(float(item) for item in value)
 
 
