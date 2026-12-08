@@ -278,3 +278,42 @@ def test_generation_consumer_acquisition_rejects_duplicate_without_changing_leas
 
     loaded = load_route_generation_table(controlfs_root, "route-a")
     assert loaded.generations[0].active_consumers == ("component:reader-existing",)
+
+
+def test_generation_consumer_release_rejects_repeated_release_without_mutation(
+    tmp_path: Path,
+) -> None:
+    controlfs_root = tmp_path / "controlfs"
+    runtime_root = tmp_path / "runtime"
+    materialize_route_generation_candidate(
+        controlfs_root=controlfs_root,
+        runtime_root=runtime_root,
+        decision=_decision(),
+    )
+    activate_route_generation(controlfs_root=controlfs_root, route_id="route-a", generation=1)
+    acquire_route_generation_consumer(
+        controlfs_root=controlfs_root,
+        route_id="route-a",
+        generation=1,
+        consumer_id="component:reader-once",
+    )
+
+    released = release_route_generation_consumer(
+        controlfs_root=controlfs_root,
+        route_id="route-a",
+        generation=1,
+        consumer_id="component:reader-once",
+    )
+    assert released.record.active_consumers == ()
+
+    with pytest.raises(RouteGenerationLifecycleError, match="does not hold"):
+        release_route_generation_consumer(
+            controlfs_root=controlfs_root,
+            route_id="route-a",
+            generation=1,
+            consumer_id="component:reader-once",
+        )
+
+    loaded = load_route_generation_table(controlfs_root, "route-a")
+    assert loaded.generations[0].active_consumers == ()
+    assert loaded.generations[0].state == "active"
