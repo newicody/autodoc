@@ -11845,3 +11845,12 @@ bloc d'import du test `test_scheduler_task_launch_preparation_0287_r16_r31.py`.
 Le symbole privé `_parse_utc` a été replacé en tête des imports du module
 (`fbeb4667`). La validation finale Ruff et pytest après ce réordonnancement
 reste à recevoir ; la clôture de G4.3.3-A demeure conditionnée à ces résultats.
+
+**Rectification du tri Ruff des imports — G4.3.3-A :**
+
+Le premier réordonnancement de `_parse_utc` dans le commit `fbeb4667` ne
+respectait pas l'ordre attendu par Ruff : les noms commençant par une
+minuscule/underscore doivent rester après les noms de classes dans ce bloc.
+Le bloc a été corrigé dans `b627d03f`, en plaçant `_parse_utc` après les trois
+noms de classes. La validation locale après ce commit reste à recevoir ; ne
+pas considérer Ruff vert avant son résultat effectif.
