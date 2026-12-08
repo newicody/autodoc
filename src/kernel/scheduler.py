@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, timezone
 import time
 from contextlib import suppress
+from datetime import datetime, timezone
 
 from context.engine import ContextEngine
 from context.handlers import ContextRequestHandler
@@ -70,7 +70,9 @@ class Scheduler(SchedulerContract):
         self.hardware_collector = hardware_collector
         self.cellular_interval = cellular_interval
         self.policy_engine = policy_engine or PolicyEngine()
-        self.telemetry: TelemetryRecorder = telemetry if telemetry is not None else KernelTelemetry()
+        self.telemetry: TelemetryRecorder = (
+            telemetry if telemetry is not None else KernelTelemetry()
+        )
         self._cellular_telemetry = (
             self.telemetry if isinstance(self.telemetry, KernelTelemetry) else None
         )
@@ -352,7 +354,8 @@ class Scheduler(SchedulerContract):
                 await producer.stop()
             except Exception as exc:
                 self._observation_errors.append(
-                    f"cellular producer stop {type(producer).__name__}: {type(exc).__name__}: {exc}"
+                    "cellular producer stop "
+                    f"{type(producer).__name__}: {type(exc).__name__}: {exc}"
                 )
 
     async def _start_cellular_producers(self) -> None:
