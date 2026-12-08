@@ -292,15 +292,25 @@ class EventBus:
         await self.publish(event, data_blocks=data_blocks)
         try:
             return await asyncio.wait_for(future, timeout=timeout)
-        except TimeoutError:
+        except TimeoutError as primary_error:
             if not future.done():
                 future.cancel()
-            self.cancel_data_delivery(event, consumer_id=dest)
+            try:
+                self.cancel_data_delivery(event, consumer_id=dest)
+            except Exception as cleanup_error:  # noqa: BLE001 - preserve the request timeout
+                primary_error.add_note(
+                    f"memfd delivery cleanup after request timeout also failed: {cleanup_error!r}"
+                )
             raise
-        except asyncio.CancelledError:
+        except asyncio.CancelledError as primary_error:
             if not future.done():
                 future.cancel()
-            self.cancel_data_delivery(event, consumer_id=dest)
+            try:
+                self.cancel_data_delivery(event, consumer_id=dest)
+            except Exception as cleanup_error:  # noqa: BLE001 - preserve task cancellation
+                primary_error.add_note(
+                    f"memfd delivery cleanup after request cancellation also failed: {cleanup_error!r}"
+                )
             raise
 
     async def reply(
