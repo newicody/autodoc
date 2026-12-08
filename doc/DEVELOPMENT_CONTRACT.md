@@ -3887,3 +3887,75 @@ issue, de rollback et de concurrence réelle avant d'affirmer la robustesse
 transactionnelle complète.
 
 Aucun code ni test n'a été modifié.
+
+
+
+### 2026-12-08 — A2 : revendication durable des commandes Scheduler
+
+Inspection de l'autorité SQL des commandes GitHub Research, du port de
+revendication canonique et de leurs tests restaurés.
+
+#### Revendication et concurrence
+
+- `DbApiGitHubResearchSchedulerCommandStore.claim_next_pending()` choisit
+  la commande `pending` selon priorité décroissante, date d'émission puis
+  référence. Il fait passer son état à `claimed`, incrémente
+  `state_version` et enregistre `claimed_by` et `claimed_at`.
+- Sur PostgreSQL, la sélection utilise une CTE avec
+  `FOR UPDATE OF s SKIP LOCKED`, puis un `UPDATE ... RETURNING` conditionné
+  par le maintien de l'état `pending`. La transaction est commitée après
+  reconstruction du graphe typé et de son état ; les erreurs déclenchent
+  rollback.
+- La voie qmark utilisée notamment par SQLite applique le même changement
+  conditionnel et atomique au niveau de la base, mais ne comporte pas
+  `SKIP LOCKED`. Le test qui vérifie ce verrouillage porte explicitement
+  sur la voie PostgreSQL et utilise une connexion simulée pour inspecter le
+  SQL ; il ne constitue pas un test de concurrence PostgreSQL réelle.
+- `claim_next_for_running_canonical_scheduler()` exige une vue du Scheduler
+  existant dont `running` vaut vrai et un store conforme au port. Il ne crée
+  ni ne démarre de Scheduler. La propriété canonique du Scheduler est donc
+  contrôlée avant la revendication SQL.
+
+#### Limite de récupération
+
+- Le schéma de commande connaît les états `pending`, `claimed`,
+  `running`, `completed`, `failed` et `cancelled`. La revendication
+  examinée fait uniquement `pending -> claimed`.
+- Dans l'autorité de commande examinée, aucun bail de revendication,
+  `claimed_until`, expiration automatique, balayage des commandes
+  abandonnées ou retour idempotent `claimed -> pending` n'a été identifié.
+  Le timestamp `claimed_at` est une trace de prise en charge, pas une
+  preuve d'expiration ou de récupération.
+- Le lancement durable déjà audité vérifie l'état et le propriétaire de
+  commande attendus lorsqu'il engage la tâche. Le commit terminal met à jour
+  l'état de commande avec l'issue de l'exécution. Ces étapes encadrent le
+  chemin nominal, mais ne démontrent pas la récupération d'une commande
+  restée `claimed` si le processus tombe avant le commit de lancement.
+- Ne pas confondre cette limite avec les réservations de ressources :
+  celles-ci ont leur propre `expires_at`, mais leur récupération automatique
+  après crash n'est pas davantage démontrée dans les autorités examinées.
+
+#### Couverture et qualification
+
+Les tests présents couvrent la reconstruction du graphe de commande,
+l'insertion et le rejeu exact, la collision sur une même corrélation GitHub,
+l'ordre de priorité, le refus d'un Scheduler arrêté et la présence de
+`SKIP LOCKED` dans le SQL PostgreSQL. Ils ne démontrent pas une course réelle
+entre plusieurs connexions, le crash après claim, ni la récupération d'une
+commande durablement `claimed`.
+
+Qualification : **revendication atomique et propriété du Scheduler câblées** ;
+**récupération des claims orphelins non démontrée** ; **concurrence réelle
+multi-connexions non testée**. Il s'agit d'une lacune de reprise et de preuve,
+pas d'un défaut d'atomicité nominale établi.
+
+#### Conséquence pour G
+
+Le plan G devra traiter la récupération de commande revendiquée séparément
+de l'expiration des réservations et définir une règle idempotente tenant
+compte du Scheduler propriétaire, de la version d'état et de l'éventuel
+ticket de lancement déjà engagé. Aucun mécanisme de réattribution ne doit
+être ajouté avant d'avoir établi cette frontière afin d'éviter de relancer
+une commande dont le lancement durable a déjà réussi.
+
+Aucun code ni test n'a été modifié.
