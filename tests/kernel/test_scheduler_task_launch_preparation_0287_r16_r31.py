@@ -306,3 +306,21 @@ def test_source_has_no_handler_execution_or_json_storage() -> None:
         "asyncio.create_task",
     ):
         assert forbidden not in source
+
+
+def test_utc_parser_accepts_z_and_rejects_other_or_invalid_forms() -> None:
+    from kernel.scheduler_task_launch_preparation import (
+        _parse_utc,
+    )
+
+    parsed = _parse_utc("timestamp", "2026-07-19T12:00:00Z")
+    assert parsed.isoformat() == "2026-07-19T12:00:00+00:00"
+
+    for value in (
+        "2026-07-19T12:00:00+00:00",
+        "2026-02-30T12:00:00Z",
+        123,
+    ):
+        with pytest.raises(SchedulerTaskLaunchPreparationError):
+            _parse_utc("timestamp", value)
+
