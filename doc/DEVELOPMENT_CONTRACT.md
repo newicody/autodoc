@@ -4758,3 +4758,40 @@ Cette tranche confronte les occurrences des services GitHub/exchange, de la ferm
 - Un point reste à qualifier comme **non câblé possible** : le callback `on_error` facultatif du watcher GitHub. Vérifier ses points de composition avant toute modification.
 - Les captures transactionnelles, les erreurs de snapshot isolées et les rapports Qdrant sont conservés comme mécanismes intentionnels, sous réserve de tests ciblés sur propagation de l'erreur primaire, rollback et fermeture.
 - La prochaine tranche examine les exceptions des fondations PostgreSQL/Qdrant externes, publications distantes, adaptateurs OpenVINO/E5, mémoire spécialiste et CLI inference.
+
+
+### G2 — Revue BLE001 : fondations externes, publication distante, E5 et mémoire Qdrant
+
+Cette tranche examine les autres frontières applicatives de `src/context` et `src/inference`.
+
+**1. Construction des fondations PostgreSQL/Qdrant**
+- L'assemblage du binding externe ferme la fondation déjà construite puis relance l'erreur primaire si la composition échoue.
+- L'import de la fabrique durable optionnelle est converti en erreur de configuration typée.
+- La fondation installée ferme les ressources déjà créées si une étape ultérieure échoue, puis relance l'erreur d'origine.
+- Les callbacks de fermeture de la fondation sont parcourus en ordre inverse ; leurs exceptions secondaires sont ignorées pour ne pas masquer l'échec qui a déclenché le rollback de construction.
+**Classement : intentionnel pour les chemins d'échec de construction**. La fermeture best-effort est cohérente, mais la preuve de fermeture effective reste distincte de l'absence d'exception propagée.
+
+**2. Publication distante du livrable final**
+Les trois captures dans `love_final_deliverable_remote_publication_0287.py` entourent les lectures préalables, les mutations GitHub/Project et la relecture de vérification. Elles retournent un résultat explicite `blocked` ou `partial` selon les mutations déjà réalisées, au lieu de déclarer un succès ou de perdre l'état partiel. **Classement : intentionnel et structuré**. Les tests doivent préserver la distinction entre aucune mutation, mutation partielle et échec de readback ; ne pas remplacer par une propagation aveugle.
+
+**3. Adaptateurs OpenVINO/E5 et Qdrant**
+- L'adaptateur asynchrone OpenVINO incrémente les compteurs d'échec, met à jour la durée/en-cours, publie un état `failed`, puis relance l'exception de calcul. L'échec de publication de l'état est conservé séparément dans `_observation_errors`. **Classement : intentionnel**, l'erreur de calcul n'est pas convertie en succès.
+- La projection Qdrant suit le même principe : compteur et état d'échec, puis propagation ; les erreurs de publication cellulaire restent dans le canal d'observation. **Classement : intentionnel**.
+- Les sondes de readiness Qdrant, projection/recall contrôlés et fermeture de bindings convertissent les exceptions en problèmes de rapport, puis tentent explicitement la fermeture. **Classement : intentionnel et observable** ; ces rapports doivent conserver séparément l'échec de l'opération et celui du nettoyage.
+
+**4. Fermeture de mémoire spécialiste portable**
+Les erreurs d'exécution de projection/recall sont ajoutées au rapport ; les bindings recall et projection sont fermés indépendamment dans `finally`, et les échecs de fermeture sont eux aussi ajoutés aux problèmes. **Classement : intentionnel et observable**.
+
+**5. Ingestion d'artefacts et handlers de contexte**
+- Le parseur d'ingestion dual-artifact convertit les erreurs de décodage/parsing/validation en résultat d'intake invalide. **Classement : frontière de validation plausible** ; vérifier que le résultat expose assez d'information sans divulguer de secrets.
+- Le handler de contexte interroge chaque composant indépendamment et transforme les erreurs de contexte en réponse locale `ok: false`, sans faire échouer la collecte des autres composants. **Classement : intentionnel**, conforme à l'isolation des composants.
+- Le handler d'inférence met à jour ses compteurs d'échec et relance l'erreur d'inférence ; l'échec de publication d'état est séparé et enregistré. **Classement : intentionnel**.
+
+**6. CLI E5**
+Les CLI embed, build/search/inspect/rank/rebuild capturent les exceptions applicatives au niveau de la frontière de commande, écrivent un message sur stderr et retournent un code non nul. **Classement : intentionnel comme frontière de processus** : elles ne doivent pas laisser une trace Python non contrôlée comme seul contrat utilisateur. La capture n'englobe pas `BaseException`, donc n'absorbe pas l'annulation ou les signaux de contrôle de même nature.
+
+**Décision de cette tranche**
+- Aucune nouvelle absorption silencieuse ou capture de contrôle `BaseException` n'est confirmée dans ces adaptateurs.
+- Les exceptions sont généralement propagées, converties en résultats d'échec structurés, ou ajoutées à un rapport avec une fermeture explicite.
+- La question `GitExchangeArtifactWatcher.on_error` facultative reste le seul point de raccordement potentiellement manquant identifié parmi les lots déjà examinés.
+- Le défaut `ComponentProxy._tick_loop` capturant `BaseException` reste le seul écart concret de cette revue BLE001 à corriger prioritairement après ajout du test de non-régression.
