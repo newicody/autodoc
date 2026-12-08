@@ -95,7 +95,6 @@ from context.specialist_multitask_model_0287 import (
     SPECIALIST_TASK_REQUEST_SCHEMA,
     SpecialistTaskRequest,
 )
-
 from contracts.scheduler import SchedulerContract
 
 
