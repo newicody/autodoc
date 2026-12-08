@@ -6414,3 +6414,53 @@ Les tests existants de `ComponentProxy`, de publication de l'observateur et de l
 - Après ces vérifications, la baseline Pyright doit être recalculée sans désactiver ni assouplir de règle.
 
 **État :** quatre défauts corrigés dans le dépôt et un test de régression ajouté ; validation d'exécution encore en attente. G4.1 reste ouvert jusqu'à confirmation des tests et des analyses statiques.
+
+### G4.1.3 — Revue ciblée des frontières CPU, matériel et rappels
+
+Cette tranche confronte trois risques de G3.8/G3.9/G3.5 au code actuel de `docs/unification-027x`. Elle distingue les erreurs de comportement des diagnostics de typage et des constats devenus obsolètes depuis la baseline.
+
+#### 1. Compteur CPU du collecteur de processus
+
+- Fichier : `src/observability/linux_process_collector.py`.
+- `_read_process()` convertit explicitement en `int` les champs procfs `utime` et `stime`, puis construit `cpu_ticks` par addition. Les autres champs numériques (`pid`, `parent_pid`, `thread_count`, `start_ticks`) sont eux aussi convertis explicitement.
+- La méthode retourne cependant `dict[str, int | str]` pour représenter à la fois le nom du processus et les champs numériques. Cette annotation globale fait perdre le type propre de `cpu_ticks` lorsque `collect()` relit le dictionnaire.
+- Les erreurs de parsing numérique lèvent `ValueError`, interceptée dans la boucle de collecte avec les erreurs de lecture et de forme procfs ; elles n'atteignent donc pas la soustraction du delta.
+- Les tests actuels couvrent l'identité stable, le delta CPU, les associations explicites et le filtrage des PID déclarés.
+
+**Conclusion :** dette de typage de schéma confirmée ; aucun chemin actuel permettant à une chaîne non numérique d'atteindre la soustraction n'a été identifié. La correction appropriée sera un contrat de résultat structuré (TypedDict ou dataclass interne) qui distingue `name: str`, les compteurs `int` et les métriques mémoire `int | None`. Ne pas ajouter de conversion tardive ou de cast au point de soustraction.
+
+#### 2. Snapshot initial du collecteur matériel
+
+- Fichier : `src/observability/linux_hardware_collector.py`.
+- Avant le premier `collect()`, `snapshot()` retourne explicitement `status=unavailable`, sans clé `sample`, avec des listes `metrics`, `cells` et `errors`.
+- `to_cell_states()` teste la présence et la forme du champ `sample` avant de lire `observed_at`, et retourne un tuple vide dans le cas initial.
+- Après collecte, `_last_result` est construit exclusivement à partir des sérialisations `HardwareSample.to_dict()` et `HardwareCell.to_dict()`. Les sous-mappings consommés par `to_cell_states()` proviennent donc du producteur interne, pas d'un document externe injecté.
+- Le type public `dict[str, object]` reste trop opaque pour Pyright et la validation structurelle de chaque sous-mapping n'est pas matérialisée.
+
+**Conclusion :** pas de défaut d'accès avant collecte démontré ; le cas initial est explicitement traité. Le problème est la précision du contrat snapshot et la validation de son schéma interne. Une évolution devra préserver le snapshot initial sans inventer un sample et typer la forme collectée, sans faire du dictionnaire public une autorité de données externes.
+
+#### 3. Cadre de clôture du rappel dans le smoke laboratory
+
+- Fichiers : `src/context/fake_laboratory_existing_scheduler_closed_loop_smoke_0274.py` et `src/context/fake_laboratory_recall_closed_result_frame_0274.py`.
+- Le résultat `LaboratoryRecallClosureResult.closed_frame` est déclaré `Mapping[str, Any]` avec une valeur par défaut vide ; le constructeur normalise l'entrée facultative par `dict(closed_frame or {})`.
+- Les lectures `recall.closed_frame.get(...)` sont donc sûres même si aucun cadre n'a été construit : elles retournent les valeurs par défaut. Le résultat invalide conserve par ailleurs ses issues et ses indicateurs `closed_result_frame_built` / `valid`.
+- Le code ne dépend pas d'un cadre non nul ; il calcule les références à partir d'une projection vide et la complétude reste conditionnée par la validité et la construction du cadre.
+
+**Conclusion :** le risque d'exception décrit dans G3.5 n'est pas confirmé sur le code actuel. La qualification « accès à un Optional avant garde » est obsolète ou issue d'une version antérieure de la source. Il reste souhaitable de rendre la condition de présence du cadre explicite dans la logique métier, mais il ne faut pas inventer un contrôle contre `None` sur un champ désormais toujours Mapping.
+
+#### 4. Tuple statiquement vide dans le plan parent/sub-ticket
+
+- Fichier : `src/context/github_project_v2_parent_sub_ticket_mutation_plan_0282.py`.
+- Le champ `existing_issues` du command est déclaré comme tuple de snapshots ; les résultats `root_matches` et `marker_matches` sont des tuples construits par filtrage.
+- Les accès aux index 0 sont précédés des branches qui traitent l'absence et les collisions multiples. La branche d'accès correspond à exactement un élément.
+- Le fichier actuel ne déclare pas de collection source `tuple[()]` pour ces accès ; la cardinalité du tuple filtré dépend des gardes explicites sur les résultats.
+
+**Conclusion :** aucun accès à tuple vide n'a été reproduit par inspection de la source actuelle. Le diagnostic G3.8 doit être confronté à la baseline recalculée et à la ligne exacte qu'elle rapporte avant toute modification. Ne pas remplacer ces gardes par un cast ou un index protégé artificiellement.
+
+#### Décision
+
+- Le compteur CPU relève d'un schéma interne trop large ; correction de typage structurée à planifier.
+- Le snapshot matériel initial est déjà protégé ; préciser le contrat de snapshot sans modifier son comportement.
+- Le risque `closed_frame=None` n'est pas confirmé par le contrat courant ; reclasser ce constat comme obsolète à la date de cette revue.
+- Le diagnostic du tuple vide n'est pas confirmé dans le fichier courant ; attendre la nouvelle baseline et le point source exact.
+- Aucun code source, test ou configuration n'a été modifié dans G4.1.3. Les conclusions sont une revue de source, pas un résultat de test exécuté.
