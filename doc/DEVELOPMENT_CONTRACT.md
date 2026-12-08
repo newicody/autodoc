@@ -12076,3 +12076,22 @@ La validation Ruff/Pyright après ces deux commits reste à recevoir. C-1 n'est 
 code_rule_review: done
 code_rule_update_required: false
 code_rule_reason: correction des imports et amélioration du typage des tests ; aucune règle de programmation nouvelle ni exception locale n'est ajoutée.
+
+
+
+**Retour de validation locale complémentaire — G4.3.3-C-1 :**
+
+Après récupération des corrections précédentes, le mainteneur a confirmé :
+- pytest ciblé : **12 passed en 0,15 s** ;
+- Pyright sur le module et le test : **0 erreur, 0 avertissement, 0 information** ;
+- Ruff : deux diagnostics restants, un I001 dans le module de production et un B010 dans le test d'immuabilité.
+
+Les corrections publiées ensuite sont :
+- `38494455881febbb83b0d261aea1580bd69789df` — ordre Ruff du bloc d'import du module ;
+- `02024576a9cd1377b466d9c522a57bc6903fdd8e` — ordre Ruff des imports du test et conservation du test de dataclass gelée avec un nom d'attribut indirect, afin de garder l'exception runtime `FrozenInstanceError` sans déclencher B010.
+
+Le contrôle Pyright et les 12 tests verts précèdent ces deux derniers commits. La validation Ruff, pytest et Pyright doit donc être rejouée sur leur état combiné avant clôture de C-1. Les modifications locales hors périmètre signalées par le mainteneur restent intactes.
+
+`code_rule_review: done`
+`code_rule_update_required: false`
+`code_rule_reason: correction du tri des imports et préservation d'un test d'immuabilité sous contraintes Ruff/Pyright ; aucune règle de programmation nouvelle ni exception locale n'est introduite.
