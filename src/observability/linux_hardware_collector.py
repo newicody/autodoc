@@ -10,13 +10,13 @@ import uuid
 
 from contracts.cell import CellState
 from contracts.event import Event, EventType
-from kernel.event_bus import EventBus
 from contracts.hardware import (
     HardwareAvailability, HardwareCell, HardwareCollectionError,
     HardwareCollectionStatus, HardwareFreshness, HardwareMetric,
     HardwareMetricUnit, HardwarePhysicalSnapshot, HardwareResourceKind,
     HardwareSample, HardwareSchedulerSnapshot,
 )
+from kernel.event_bus import EventBus
 
 
 class LinuxHardwareCollector:
