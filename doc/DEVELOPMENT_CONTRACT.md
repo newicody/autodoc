@@ -11969,3 +11969,34 @@ code_rule_update_required: false
 code_rule_reason: précision statique d'un contrat de projection existant ;
                   aucune modification de la sémantique ni de la doctrine
 ```
+
+
+### G4.3.3-B — validation locale : blocage de règles corrigé, revalidation requise
+
+La première validation locale de B a donné :
+- Ruff : réussi.
+- Pyright sur l'adaptateur et son test runtime : 0 erreur, 0 avertissement, 0 information.
+- Pytest ciblé : 9 réussis, 2 échecs dans `tests/rules/test_bus_visualization_adapter_rule.py`.
+
+Les deux échecs provenaient de références à deux documents absents de la branche :
+- `doc/architecture/BUS_VISUALIZATION_ADAPTER_0093_R2.md`
+- `doc/manifests/MANIFEST_0093_R2_CHANGED_FILES.md`
+
+Le test de règle référençait également la formulation historique « EventBus is observation only », incompatible avec le contrat architectural courant. Il s'agissait d'une dette du test de règle, et non d'un défaut de typage dans l'adaptateur.
+
+Corrections publiées après ce résultat :
+- le test de règle lit désormais `doc/DEVELOPMENT_CONTRACT.md` et le rapport existant `PHASE0093_R2_TEST_REPORT.md` ;
+- ses assertions vérifient le périmètre réellement documenté par ce rapport ;
+- la formulation obsolète « EventBus is observation only » a été remplacée dans le module par : « EventBus remains the canonical cellular transport; this adapter is a passive read consumer. » ;
+- le test de règle verrouille désormais explicitement cette formulation canonique.
+
+Commits de correction :
+- `567442d5999f9097d87dccdab7e63220a8dca047` — références documentaires et assertions du test de règle ;
+- `738c43892ec9b1adef28460411a82b7331fa2c08` — documentation du module réalignée sur le contrat EventBus ;
+- `44151d4e4044530dab8488bdad3b2d67fdd53cbc` — assertion de règle sur le contrat EventBus canonique.
+
+`code_rule_review: done`
+`code_rule_update_required: false`
+`code_rule_reason: correction de références obsolètes et alignement d'une formulation de documentation/test sur un invariant architectural déjà arbitré ; aucune nouvelle règle de programmation n'est introduite.`
+
+Statut B : **correction publiée, validation locale complète encore attendue**. Les résultats Pyright et Ruff précédents restent valides pour les fichiers qu'ils ont contrôlés, mais les deux tests de règle doivent être rejoués après les corrections.
