@@ -2116,7 +2116,7 @@ def test_memfd_consumer_rolls_back_partial_duplication_when_producer_is_closed(
 
     monkeypatch.setattr(MemfdDataBlock, "duplicate", track_duplicate)
     try:
-        with pytest.raises(MemfdDataBlockError, match="could not duplicate"):
+        with pytest.raises(MemfdDataBlockError, match="data block is closed"):
             RouteGenerationMemfdConsumer.acquire(
                 manager=manager,
                 route_id="route-a",
