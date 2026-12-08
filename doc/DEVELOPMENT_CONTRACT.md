@@ -3959,3 +3959,70 @@ ticket de lancement déjà engagé. Aucun mécanisme de réattribution ne doit
 une commande dont le lancement durable a déjà réussi.
 
 Aucun code ni test n'a été modifié.
+
+
+
+### 2026-12-08 — A2 : revendication durable des commandes et reprise du propriétaire
+
+Inspection du modèle de commande GitHub, de l'adaptateur SQL relationnel,
+du port de revendication canonique et de leurs tests.
+
+#### Persistance et revendication
+
+- La commande typée est persistée sous forme de tables relationnelles
+  normalisées : commande, autorisation, corrélation GitHub, payload de
+  recherche, budgets, requête de route et références de contexte/preuves.
+  Le rejeu exact de la même commande est idempotent ; une collision
+  d'identité/digest est refusée et l'insertion partielle est rollbackée.
+- L'état initial est `pending`. Le port
+  `claim_next_for_running_canonical_scheduler()` exige une vue du Scheduler
+  déjà actif, puis délègue une revendication atomique à l'autorité SQL.
+  Il ne crée ni ne démarre le Scheduler.
+- Sur PostgreSQL, la sélection ordonnée utilise
+  `FOR UPDATE OF s SKIP LOCKED`, puis met à jour la ligne de commande
+  `pending -> claimed`, incrémente sa version et persiste
+  `claimed_by` / `claimed_at` dans la même instruction. Le chemin DB-API
+  SQLite emploie une mise à jour conditionnelle sur l'état pending.
+- L'ordre de sélection est priorité décroissante, date d'émission puis
+  référence. Les tests de revendication vérifient le garde-fou Scheduler
+  actif et la présence de `SKIP LOCKED` dans la requête PostgreSQL ; ils ne
+  simulent pas une concurrence PostgreSQL réelle entre plusieurs connexions.
+
+#### Frontière de reprise constatée
+
+- L'adaptateur SQL de commande expose `put_command`, `get_command`,
+  `get_state`, `claim_next_pending` et la lecture des commandes pending.
+  Dans cette autorité, aucune opération de passage claimed→running,
+  d'achèvement/échec/annulation de commande, de libération du claim ou de
+  réattribution à un autre Scheduler n'a été identifiée.
+- Le schéma accepte plusieurs états (`pending`, `claimed`, `running`,
+  `completed`, `failed`, `cancelled`), mais l'existence des valeurs
+  autorisées ne prouve pas l'existence des transitions qui les écrivent.
+  L'horodatage `claimed_at` est persisté sans deadline/lease d'ownership
+  ni mécanisme de récupération d'un claim abandonné.
+- Les tâches Scheduler possèdent leur propre machine d'état et leurs
+  tentatives/retries ; cela ne clôt pas automatiquement l'état de la
+  commande GitHub parent. Il faut donc distinguer le cycle durable de
+  commande de celui des tâches qui peuvent en découler.
+- La fonction de revendication est un adaptateur utilisable par un Scheduler
+  actif, mais son raccordement au cycle `Scheduler.run()` OpenRC et à la
+  continuation de recherche n'a pas été établi dans les compositions déjà
+  examinées.
+
+Qualification : **persistance et revendication atomique disponibles** ;
+**cycle de vie après revendication et récupération d'un propriétaire disparu
+non démontrés dans l'autorité examinée** ; **raccordement au Scheduler de
+production non établi**. C'est une lacune de cycle de vie/raccordement à
+arbitrer, pas une preuve que la requête SQL de revendication est défectueuse.
+
+#### Conséquence pour G
+
+Le plan G devra décider si la commande GitHub est un agrégat durable qui doit
+être clôturé avec les tâches qu'elle engendre, et définir les transitions
+idempotentes correspondantes. Il devra également traiter les claims abandonnés
+sans réattribuer aveuglément une commande dont un effet métier pourrait déjà
+être en cours. Les contrôles doivent rester transactionnels dans l'autorité
+SQL existante, sous décision du Scheduler ; aucun gestionnaire de claims
+parallèle n'est justifié.
+
+Aucun code ni test n'a été modifié.
