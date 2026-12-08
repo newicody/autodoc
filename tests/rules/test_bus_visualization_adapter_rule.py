@@ -4,8 +4,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src" / "runtime" / "bus_visualization_adapter.py"
-DOC = ROOT / "doc" / "architecture" / "BUS_VISUALIZATION_ADAPTER_0093_R2.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0093_R2_CHANGED_FILES.md"
+DOC = ROOT / "doc" / "DEVELOPMENT_CONTRACT.md"
+MANIFEST = ROOT / "PHASE0093_R2_TEST_REPORT.md"
 
 
 def _read(path: Path) -> str:
