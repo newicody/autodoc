@@ -139,7 +139,25 @@ class MemfdDataBlock:
                 raise MemfdDataBlockError(
                     f"could not duplicate memfd descriptor: {exc}"
                 ) from exc
-        return cls(owned_fd, handle)
+        try:
+            return cls(owned_fd, handle)
+        except Exception as primary_error:
+            if take_ownership:
+                # The wrapper was not created, so the caller still owns fd.
+                raise
+            try:
+                os.close(owned_fd)
+            except OSError as cleanup_error:
+                primary_error.add_note(
+                    f"memfd attachment cleanup also failed: {cleanup_error!r}"
+                )
+                pending_block = object.__new__(MemfdDataBlock)
+                pending_block._fd = owned_fd
+                pending_block.handle = handle
+                primary_error.__dict__["_missipy_pending_memfd_block"] = (
+                    pending_block
+                )
+            raise
 
     @property
     def fd(self) -> int:
