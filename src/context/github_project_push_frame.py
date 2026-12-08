@@ -16,7 +16,6 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-
 _FRAME_SCHEMA = "missipy.github_project.project_push_frame.v1"
 _REVISION_SCHEMA = "missipy.github_project.project_push_frame_revision.v1"
 _COPILOT_SCHEMA = "missipy.github_project.copilot_preliminary_opinion.v1"
