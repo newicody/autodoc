@@ -267,6 +267,7 @@ class EventBus:
             raise ValueError("no subscribed cellular recipient for memfd data delivery")
 
         result: dict[str, tuple[MemfdDataBlock, ...]] = {}
+        retained: dict[str, tuple[MemfdDataBlock, ...]] = {}
         try:
             for recipient in recipients:
                 duplicated: list[MemfdDataBlock] = []
@@ -274,12 +275,22 @@ class EventBus:
                     for block in supplied:
                         duplicated.append(block.duplicate())
                 except Exception as primary_error:
-                    self._rollback_memfd_blocks(tuple(duplicated), primary_error)
+                    failed = self._rollback_memfd_blocks(
+                        tuple(duplicated), primary_error
+                    )
+                    if failed:
+                        retained[recipient] = failed
                     raise
                 result[recipient] = tuple(duplicated)
         except Exception as primary_error:
-            for blocks in result.values():
-                self._rollback_memfd_blocks(blocks, primary_error)
+            for recipient, blocks in result.items():
+                failed = self._rollback_memfd_blocks(blocks, primary_error)
+                if failed:
+                    retained[recipient] = failed
+            if retained:
+                # The event was not published, but the bus still owns every FD
+                # whose rollback close failed and can retry from close().
+                self._memfd_deliveries[event.id] = retained
             raise
         return result
 
@@ -287,15 +298,18 @@ class EventBus:
     def _rollback_memfd_blocks(
         blocks: tuple[MemfdDataBlock, ...],
         primary_error: Exception,
-    ) -> None:
-        """Attempt every rollback close without replacing the primary failure."""
+    ) -> tuple[MemfdDataBlock, ...]:
+        """Attempt every rollback close and return descriptors still owned."""
+        failed: list[MemfdDataBlock] = []
         for block in blocks:
             try:
                 block.close()
             except Exception as cleanup_error:  # noqa: BLE001 - rollback must continue after any close failure
+                failed.append(block)
                 primary_error.add_note(
                     f"memfd delivery rollback cleanup also failed: {cleanup_error!r}"
                 )
+        return tuple(failed)
 
     async def request(
         self,
