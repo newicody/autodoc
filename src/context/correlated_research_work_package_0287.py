@@ -8,11 +8,11 @@ mutation.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
 import hashlib
 import json
 import re
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any
 
@@ -82,9 +82,9 @@ class ResearchAttachmentReference:
 class CorrelatedResearchWorkPackageCommand:
     """Read-only intention to build one package from correlated mappings."""
 
-    run_assembly: Mapping[str, Any]
-    attachment_manifest: Mapping[str, Any] = field(default_factory=dict)
-    attachment_fetch_report: Mapping[str, Any] = field(default_factory=dict)
+    run_assembly: Mapping[str, object]
+    attachment_manifest: Mapping[str, object] = field(default_factory=dict)
+    attachment_fetch_report: Mapping[str, object] = field(default_factory=dict)
     conversation_ref: str = ""
     return_route_ref: str = ""
     context_generation: int = 0
@@ -92,7 +92,7 @@ class CorrelatedResearchWorkPackageCommand:
     evidence_refs: tuple[str, ...] = ()
     require_advisory: bool = True
     require_fetched_attachments: bool = True
-    copilot_refined_request: Mapping[str, Any] = field(default_factory=dict)
+    copilot_refined_request: Mapping[str, object] = field(default_factory=dict)
     execute: bool = False
 
     def __post_init__(self) -> None:
