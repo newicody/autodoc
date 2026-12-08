@@ -11,9 +11,10 @@ are represented as new revisions/decision artifacts rather than silent mutation.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import hashlib
-from typing import Any, Mapping
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from typing import Any
 
 
 _FRAME_SCHEMA = "missipy.github_project.project_push_frame.v1"
@@ -220,7 +221,7 @@ def build_origin_frame_id(repository: str, ticket_number: int) -> str:
 
 
 def build_ticket_revision_id(origin_frame_id: str, event_kind: str, revision_token: str) -> str:
-    digest = hashlib.sha256(f"{origin_frame_id}\0{event_kind}\0{revision_token}".encode("utf-8")).hexdigest()[:16]
+    digest = hashlib.sha256(f"{origin_frame_id}\0{event_kind}\0{revision_token}".encode()).hexdigest()[:16]
     return f"github-ticket-revision:{digest}"
 
 
