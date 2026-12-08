@@ -8952,3 +8952,33 @@ réelle pour confirmer que le bloc reste intact.
 - pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
 
 **Statut :** G4.2.41 reste ouvert jusqu'à réception des résultats de validation locale.
+
+
+**Validation locale reçue le 2026-12-08 :**
+- pytest ciblés : **61 passed** ;
+- Ruff : **All checks passed** ;
+- Pyright sur les deux modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+**Statut :** G4.2.41 est **validé et clôturé**.
+
+### G4.2.42 — Vérification SHA-256 après lectures partielles
+
+La reconstitution du contenu par plusieurs appels à os.pread() ne doit
+pas affaiblir la vérification d'intégrité. L'empreinte doit porter sur
+l'intégralité des octets reconstitués, et une empreinte déclarée erronée
+doit toujours être rejetée après plusieurs lectures courtes.
+
+Le test attache une seconde référence au même descripteur avec une
+empreinte volontairement incorrecte, injecte des lectures partielles,
+puis vérifie que read_bytes() lève MemfdDataBlockError pour divergence
+SHA-256. La référence productrice reste lisible et inchangée.
+
+**Fichier modifié :**
+- tests/runtime/test_memfd_data_block.py.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+**Statut :** G4.2.42 reste ouvert jusqu'à réception des résultats de validation locale.
