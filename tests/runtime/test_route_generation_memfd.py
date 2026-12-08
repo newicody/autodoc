@@ -2213,3 +2213,39 @@ def test_memfd_consumer_rejects_draining_generation_before_duplication(
     finally:
         monkeypatch.setattr(MemfdDataBlock, "duplicate", original_duplicate)
         producer.close()
+
+def test_memfd_consumer_rejects_candidate_generation_before_duplication(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    manager = RouteRuntimeManager.from_roots(
+        controlfs_root=tmp_path / "controlfs",
+        runtime_root=tmp_path / "runtime",
+    )
+    manager.materialize_generation(_decision())
+    producer = _block("block:candidate-generation")
+    original_duplicate = MemfdDataBlock.duplicate
+    duplicate_calls: list[MemfdDataBlock] = []
+
+    def track_duplicate(block: MemfdDataBlock) -> MemfdDataBlock:
+        duplicate_calls.append(block)
+        return original_duplicate(block)
+
+    monkeypatch.setattr(MemfdDataBlock, "duplicate", track_duplicate)
+    try:
+        with pytest.raises(RouteGenerationLifecycleError, match="active generation"):
+            RouteGenerationMemfdConsumer.acquire(
+                manager=manager,
+                route_id="route-a",
+                generation=1,
+                consumer_id="component:premature-candidate-reader",
+                blocks=(producer,),
+            )
+
+        assert duplicate_calls == []
+        assert producer.read_bytes() == b"payload for consumer"
+        assert manager.load_table("route-a").payload["generations"][0]["active_consumers"] == []
+    finally:
+        monkeypatch.setattr(MemfdDataBlock, "duplicate", original_duplicate)
+        producer.close()
+
