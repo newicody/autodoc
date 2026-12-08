@@ -2037,7 +2037,7 @@ def test_memfd_consumer_rejects_non_data_handle_metadata_before_lease(
         assert invalid_producer.read_bytes() == b"payload for consumer"
         assert manager.load_table("route-a").payload["generations"][0]["active_consumers"] == []
     finally:
-        setattr(invalid_producer, "handle", original_handle)
+        invalid_producer.handle = original_handle
         monkeypatch.setattr(RouteRuntimeManager, "acquire_consumer", original_acquire)
         monkeypatch.setattr(MemfdDataBlock, "duplicate", original_duplicate)
         valid_producer.close()
