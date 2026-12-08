@@ -8,8 +8,9 @@ remain explicit in-process objects.
 """
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Iterable
+from typing import Self
 
 from contracts.data_handle import DataHandle
 from runtime.memfd_data_block import MemfdDataBlock
@@ -40,7 +41,7 @@ class RouteGenerationMemfdConsumer:
         generation: int,
         consumer_id: str,
         blocks: Iterable[MemfdDataBlock],
-    ) -> "RouteGenerationMemfdConsumer":
+    ) -> RouteGenerationMemfdConsumer:
         """Acquire the generation first, then duplicate every supplied block."""
         producers = tuple(blocks)
         if not producers:
@@ -127,7 +128,7 @@ class RouteGenerationMemfdConsumer:
                 f"one or more memfd descriptors reported close failures ({len(close_errors)})"
             ) from ExceptionGroup("memfd descriptor close failures", close_errors)
 
-    def __enter__(self) -> "RouteGenerationMemfdConsumer":
+    def __enter__(self) -> Self:
         if self._released:
             raise RouteGenerationMemfdConsumerError("consumer lease has been released")
         return self
@@ -135,7 +136,7 @@ class RouteGenerationMemfdConsumer:
     def __exit__(self, exc_type, exc, tb) -> None:
         try:
             self.close()
-        except Exception as cleanup_error:  # noqa: BLE001 - preserve an active body exception
+        except Exception as cleanup_error:
             if exc is None:
                 raise
             exc.add_note(f"route-generation memfd consumer cleanup also failed: {cleanup_error!r}")
