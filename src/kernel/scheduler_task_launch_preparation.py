@@ -15,7 +15,7 @@ from __future__ import annotations
 import hashlib
 import re
 from dataclasses import dataclass, field
-from datetime import UTC, datetime, timezone
+from datetime import UTC, datetime
 from typing import Generic, Protocol, TypeVar, runtime_checkable
 
 from .scheduler_handler_catalog import (
