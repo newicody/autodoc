@@ -11468,3 +11468,49 @@ existantes ; aucun compteur ou registre parallèle ne doit être ajouté.
 - pyright src/runtime/route_generation_lifecycle.py src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
 
 **Statut :** test publié ; G4.2.97 reste ouverte jusqu'à validation locale.
+
+
+**Validation locale reçue le 2026-12-08 — G4.2.97 :**
+- pytest ciblés : **127 passed** ;
+- Ruff sur les dix fichiers concernés : **All checks passed** ;
+- Pyright sur les cinq modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+La génération reste en drainage jusqu'à la libération du dernier lease, puis
+sa fermeture est acceptée. **G4.2.97 est validée et clôturée.**
+
+
+### G4.2.98 — Interdire toute libération de lease après fermeture définitive
+
+La libération d'un consommateur n'est autorisée que lorsque la génération est
+active ou en drainage. Après la transition vers closed, même une demande
+répétée avec l'identifiant d'un ancien consommateur doit être rejetée sans
+modifier l'état persistant.
+
+Le test crée une génération, acquiert un lease, la passe en drainage, libère
+le lease, puis ferme la génération. Il répète ensuite la libération du même
+identifiant et vérifie :
+- le rejet par RouteGenerationLifecycleError avec le garde-fou d'état ;
+- le maintien de la génération à l'état closed ;
+- l'absence de lease dans la table et dans le fichier de statut persistant.
+
+Le contrôle reste dans release_route_generation_consumer() ; aucun
+historique de leases ni mécanisme parallèle n'est requis.
+
+**Fichier concerné :**
+- tests/runtime/test_route_generation_lifecycle.py ;
+- src/runtime/route_generation_lifecycle.py uniquement si le test révèle
+  une mutation après fermeture.
+
+**Test ciblé publié — G4.2.98 :**
+- un consommateur acquiert puis libère son lease pendant le drainage ;
+- la génération est fermée ;
+- une libération tardive du même identifiant est rejetée ;
+- l'état closed et l'absence de lease sont préservés dans les données
+  chargées et persistées.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_route_generation_lifecycle.py tests/runtime/test_route_generation_memfd.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/route_generation_lifecycle.py tests/runtime/test_route_generation_lifecycle.py src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/route_generation_lifecycle.py src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+**Statut :** test publié ; G4.2.98 reste ouverte jusqu'à validation locale.
