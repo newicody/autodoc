@@ -114,6 +114,27 @@ def test_0165_project_push_frame_from_ticket_payload_is_minimal() -> None:
     assert payload["context_options"]["include_repository_context"] is True
 
 
+def test_0165_project_push_frame_ignores_non_mapping_nested_payloads() -> None:
+    frame = build_project_push_frame_from_ticket_payload(
+        {
+            "repository": "newicody/autodoc-ideas",
+            "project_url": "https://example.invalid/project",
+            "ticket": None,
+            "project": "not-a-mapping",
+            "workflow": [],
+            "context_options": None,
+        }
+    )
+
+    assert frame.project_url == "https://example.invalid/project"
+    assert frame.ticket_kind == "issue"
+    assert frame.ticket_number == 0
+    assert frame.ticket_title == ""
+    assert frame.ticket_url == ""
+    assert frame.column_name == ""
+    assert frame.context_options == ProjectPushContextOptions()
+
+
 def test_0165_copilot_preliminary_opinion_is_advisory_only() -> None:
     opinion = CopilotPreliminaryOpinionArtifact(
         origin_frame_id="github-frame:newicody/autodoc-ideas/issues/42",
