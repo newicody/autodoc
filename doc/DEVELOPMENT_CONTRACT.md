@@ -3702,3 +3702,103 @@ avec une distinction vérifiable entre catalogue, handler enregistré, instance
 créée, lease armée et exécution achevée.
 
 Aucun code ni test n'a été modifié.
+
+
+### 2026-12-08 — A2 : admission, réservation durable et continuation bornée
+
+Inspection croisée de l'admission pure, du commit SQL de lancement, de la
+continuation canonique et de son store PostgreSQL.
+
+#### Admission : calcul pur et ordre de priorité
+
+- `SchedulerTaskAdmissionPlanner.plan()` reçoit explicitement les candidates,
+  l'inventaire de ressources, l'heure, la fenêtre maximale et les cellules
+  matérielles. Il calcule un plan immuable : tri par priorité ajustée, échéance,
+  ancienneté et référence ; contrôle état READY, budgets, deadline, backoff,
+  fenêtre d'admission et capacité.
+- Le planificateur ne modifie ni tâche, ni budget, ni inventaire SQL, ni handler.
+  Une admission propose une réservation et décrémente seulement une copie
+  locale des capacités pour éviter de sur-admettre dans le même plan.
+- Les signaux matériels cellulaires frais peuvent ajuster la priorité ; ils ne
+  changent jamais la capacité déclarée. Les cellules absentes ou périmées ne
+  sont pas converties en pression nulle.
+- Le calcul de priorité/fairness et le backoff sont déterministes et bornés.
+  L'admission refuse les tâches terminales, les budgets épuisés et les deadlines
+  dépassées ; elle diffère les tâches non prêtes, en backoff ou privées de
+  ressources.
+
+#### Commit de lancement : autorité SQL et protection contre les courses
+
+- `SchedulerTaskLaunchPreparationService.apply()` n'accepte qu'une décision
+  `ADMITTED`, vérifie la fenêtre du plan, résout le binding dans le catalogue,
+  construit la tentative RUNNING et demande un commit au port transactionnel.
+  Il ne crée pas encore le handler : le résultat est un ticket durable remis à
+  l'étape d'instance suivante.
+- `DbApiSchedulerTaskLaunchTransaction` regroupe dans une transaction SQL
+  unique la revendication de commande, la consommation du budget, la
+  réservation des ressources, le passage READY→RUNNING, la tentative, la
+  transition et le reçu de lancement. Connexion autocommit refusée ; toute
+  erreur entraîne rollback.
+- Les écritures de ressources sont conditionnées par capacité, valeur réservée
+  et version lues. Une photographie d'inventaire devenue obsolète échoue donc
+  au commit au lieu de dépasser la capacité. Les budgets et la tâche utilisent
+  aussi des contrôles de version/valeurs attendues. Le replay exact d'un reçu
+  retourne le commit existant sans doubler la charge.
+- La réservation durable est marquée `active` et porte `expires_at`, aligné
+  sur la deadline de tentative. Dans les deux autorités examinées, la fin
+  d'exécution libère la réservation dans sa transaction terminale ; le module
+  de lancement ne contient pas de balayage, d'expiration automatique ni de
+  libération des réservations échues sans issue terminale. Aucun autre
+  mécanisme de récupération après crash n'a été établi dans cette tranche.
+
+Qualification : **transaction de lancement atomique et contrôle anti-surbooking
+câblés dans l'adaptateur SQL** ; **expiration déclarée mais récupération des
+réservations orphelines non démontrée**. Ne pas conclure que le TTL est appliqué
+parce que `expires_at` est persisté.
+
+#### Continuation canonique : pipeline existant mais injecté
+
+- `SchedulerDurableContinuationPlanner` calcule la promotion du graphe sans
+  effet durable. Le store PostgreSQL relit les tâches, barrières, portes de
+  branche et transitions ; sa révision est reconstruite à partir de
+  l'enregistrement initial et des transactions de promotion, lancement et fin.
+- `commit_promotion()` vérifie le snapshot relu, applique chaque transition
+  avec comparaison d'état/version/digest, écrit le reçu de promotion dans la
+  même transaction, puis recharge le graphe et vérifie son digest.
+- `SchedulerCanonicalBoundedCycle` est un pipeline borné : il exige que le
+  Scheduler soit déjà actif, promeut les tâches prêtes, appelle un
+  `SchedulerReadyTaskStepRunner` injecté pour une tâche, recharge l'état
+  durable, puis vérifie que la tâche n'est plus READY. Il s'arrête sur demande
+  coopérative, absence de tâche prête ou borne atteinte.
+- Ce cycle ne démarre pas son propre Scheduler et ne choisit pas lui-même le
+  handler métier. Il dépend du step runner injecté pour réaliser admission,
+  lancement, instance, exécution et commit terminal. Aucun raccordement de ce
+  cycle borné au `Scheduler.run()` du service OpenRC 0289 n'a été identifié
+  dans les compositions examinées.
+
+#### Couverture et limites
+
+Les tests présents couvrent l'ordre/fairness, les budgets, deadlines, backoff,
+ressources insuffisantes et pression matérielle fraîche/périmée ; la
+transaction de lancement couvre atomicité, replay exact, snapshot de ressource
+obsolète, commande réclamée par un autre Scheduler et refus d'autocommit. La
+continuation a des tests de promotion, cycle borné nominal et refus de démarrer
+un Scheduler qu'elle ne possède pas. Le store PostgreSQL de continuation a un
+test de registre/promotion/relecture sur une même connexion.
+
+Ne sont pas démontrés par ces tests : récupération des réservations actives
+après crash ou expiration, concurrence réelle de plusieurs connexions, reprise
+d'un cycle interrompu entre lancement et exécution, ni intégration bout en bout
+de ce pipeline dans le service OpenRC. Ces absences de couverture ne prouvent
+pas à elles seules un défaut d'implémentation.
+
+#### Conséquence pour G
+
+Le plan G devra raccorder le pipeline au Scheduler existant sans lui retirer
+l'admission ni l'autorité de décision. Il devra aussi décider du traitement
+durable des réservations échues/orphelines (récupération idempotente et
+conflits de version), et définir les points de reprise entre commit de
+lancement, création/armement, exécution et commit terminal. Pas de second
+ordonnanceur ni de gestionnaire autonome de ressources.
+
+Aucun code ni test n'a été modifié.
