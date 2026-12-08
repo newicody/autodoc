@@ -20,7 +20,7 @@ Boundaries deliberately kept out of this module:
 - No watcher.
 - No Scheduler.run() modification.
 - No kernel loop modification.
-- EventBus is observation only.
+- EventBus remains the canonical cellular transport; this adapter is a passive read consumer.
 - Events/bus facts are facts, not commands.
 - ControlProxy does not decide security.
 - Scheduler/policy/zone remain the authority.
