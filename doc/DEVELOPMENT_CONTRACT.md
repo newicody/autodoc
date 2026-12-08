@@ -8982,3 +8982,32 @@ SHA-256. La référence productrice reste lisible et inchangée.
 - pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
 
 **Statut :** G4.2.42 reste ouvert jusqu'à réception des résultats de validation locale.
+
+
+**Validation locale reçue le 2026-12-08 :**
+- pytest ciblés : **62 passed** ;
+- Ruff : **All checks passed** ;
+- Pyright sur les deux modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+**Statut :** G4.2.42 est **validé et clôturé**.
+
+### G4.2.43 — Vérification d'intégrité d'un bloc vide
+
+Pour un bloc de taille nulle, la boucle de lecture ne réalise aucun appel
+à os.pread(). Le contrôle SHA-256 doit néanmoins être exécuté sur b""
+et rejeter une empreinte déclarée incorrecte.
+
+Le test crée un bloc vide, attache une seconde référence avec une
+empreinte volontairement erronée, vérifie que read_bytes() lève
+MemfdDataBlockError, puis confirme que la référence productrice reste
+lisible et restitue b"".
+
+**Fichier modifié :**
+- tests/runtime/test_memfd_data_block.py.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+**Statut :** G4.2.43 reste ouvert jusqu'à réception des résultats de validation locale.
