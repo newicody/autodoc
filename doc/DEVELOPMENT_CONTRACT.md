@@ -6848,3 +6848,61 @@ Les cinq fichiers/familles directement corrigés et vérifiés par la tranche G4
 Le visualiseur VisPy conserve 83 diagnostics (23 argument, 45 appels, 11 accès d'attribut, 2 accès optionnels, 1 retour, 1 opérateur), dans les familles de stubs et contrats externes déjà recensées. Le test de l'adaptateur E5 conserve un diagnostic `reportIndexIssue` sur un accès indexé à `object`, déjà identifié comme dette de typage de test.
 
 **Conclusion :** aucun diagnostic Pyright nouveau n'apparaît dans les fichiers corrigés de G4.1.2 ; le total global reste stable. Les erreurs Pyright restantes ne sont donc pas effacées par cette tranche et doivent être traitées par familles, sans abaisser la configuration. G4.1.4 a validé ses corrections comportementales, Ruff et les fichiers corrigés côté Pyright ; la dette globale G3 demeure ouverte.
+
+
+## G4.2 — Correction des risques comportementaux aux frontières
+
+G4.2 traite les risques de production établis pendant la revue G4.1, sans
+affaiblir Pyright, sans ajouter de manager et sans déplacer l'autorité
+d'orchestration hors du Scheduler. Les changements sont faits sur
+`docs/unification-027x`. Chaque tranche doit conserver un test de régression
+et recevoir une validation locale avant clôture.
+
+### G4.2.1 — Validation stricte des lignes DB-API du lancement Scheduler
+
+La revue G4.1.4 a confirmé que
+`src/context/scheduler_task_launch_sql_authority_0287.py` lisait des lignes
+DB-API déclarées comme `Sequence[object]`, puis convertissait les colonnes
+avec `str(row[index])` et `int(row[index])`. Ces conversions pouvaient
+masquer une donnée de mauvais type (notamment `None` transformé en chaîne,
+ou une valeur booléenne acceptée comme entier) et une ligne trop courte
+provoquait une erreur d'indexation plutôt qu'une erreur métier explicite.
+
+Correction appliquée :
+
+- ajout de `_require_sql_row`, qui vérifie la forme exacte de chaque ligne
+  avant tout accès aux colonnes ;
+- ajout de `_sql_text` et `_sql_integer`, qui imposent respectivement une
+  chaîne et un entier Python strict (`bool` est refusé) ;
+- application de ces contrôles aux lectures de commande, budget maximal,
+  état de budget, inventaire de ressources, tâche existante et reçu de
+  lancement ;
+- conservation de la distinction entre `fetchone() is None` (absence métier)
+  et une ligne présente mais mal formée (erreur de frontière) ;
+- les erreurs de ligne mal formée utilisent
+  `SchedulerTaskLaunchSqlAuthorityError`. Pendant `commit_launch`, elles
+  suivent le chemin d'échec déjà présent et déclenchent le rollback complet.
+
+Régressions ajoutées dans
+`tests/context/test_scheduler_task_launch_sql_authority_0287_r16_r31_r1.py` :
+un cas paramétré couvre une colonne INTEGER renvoyée comme texte, une valeur
+booléenne à une colonne INTEGER et une ligne trop courte. Dans les trois cas,
+la corruption est rencontrée après le verrouillage de commande et la mutation
+de budget ; le test vérifie que le rollback restaure la commande, supprime
+l'état de budget et ne laisse ni tâche, ni tentative, ni réservation, ni reçu
+de lancement partiellement persisté.
+
+Commits de cette tranche :
+
+- `f034288ef01530d811e56ad08c426e55bb34c25f` — validation des lignes DB-API ;
+- `d25bfe816246c6694ab3b5f0cc5e62e2b784371d` — tests des lignes mal formées
+  et du rollback ;
+- `f4571acebea2b99128eeedb6d5bb9dfe6867f008` — typage du faux DB-API de test ;
+- `b08fa936787f32467fef4bc2a7c57f20473dcac4` et
+  `7b221c123f39215c1f1cb62fe802cfdafa23c354` — formatage des changements.
+
+**Validation locale en attente :** exécuter le module SQL ciblé, Ruff sur le
+module source et son test, puis Pyright sur ces deux fichiers. Aucun test ni
+analyse statique n'est déclaré exécuté dans cette tranche. G4.2.1 reste ouvert
+jusqu'à réception de ces résultats.
+
