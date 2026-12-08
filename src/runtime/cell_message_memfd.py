@@ -144,4 +144,12 @@ class CellMessageMemfdConsumer:
         return self
 
     def __exit__(self, exc_type, exc, tb) -> None:
-        self.close()
+        if exc is None:
+            self.close()
+            return
+        try:
+            self.close()
+        except Exception as cleanup_error:  # noqa: BLE001 - preserve the body exception
+            exc.add_note(
+                f"cellular memfd consumer context cleanup also failed: {cleanup_error!r}"
+            )
