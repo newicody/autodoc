@@ -4795,3 +4795,37 @@ Les CLI embed, build/search/inspect/rank/rebuild capturent les exceptions applic
 - Les exceptions sont généralement propagées, converties en résultats d'échec structurés, ou ajoutées à un rapport avec une fermeture explicite.
 - La question `GitExchangeArtifactWatcher.on_error` facultative reste le seul point de raccordement potentiellement manquant identifié parmi les lots déjà examinés.
 - Le défaut `ComponentProxy._tick_loop` capturant `BaseException` reste le seul écart concret de cette revue BLE001 à corriger prioritairement après ajout du test de non-régression.
+
+
+### G2 — Revue BLE001 : observabilité Linux, transport memfd et outils opératoires
+
+Cette tranche couvre les derniers chemins `src/observability`, `src/runtime` et les outils d'exploitation/smoke.
+
+**1. Collecteurs et télémétrie Linux**
+- `CellLensLinuxRuntimeObserver` propage explicitement `CancelledError`, enregistre les erreurs du consommateur et isole les collectes processus et matériel. Une collecte indisponible produit un snapshot vide pour cette source ; les autres sources peuvent continuer. **Classement : intentionnel et observable**.
+- `LinuxHardwareCollector` et `KernelTelemetry` propagent explicitement l'annulation, enregistrent les erreurs de publication, puis poursuivent le cycle périodique. **Classement : intentionnel**, pas de perte silencieuse démontrée.
+- Ces erreurs restent des erreurs de collecte/publication ; elles ne donnent aucune autorité de commande au collecteur ni à Cell Lens.
+
+**2. Transport memfd**
+- Lors d'un échec de duplication, les duplications déjà créées sont fermées, puis l'erreur primaire est relancée. **Classement : intentionnel**, rollback local de ressources.
+- Les fermetures de blocs reçus/dupliqués tentent chaque descripteur, accumulent les erreurs et ne marquent pas le consommateur libéré/fermé tant que toutes les fermetures n'ont pas réussi. L'erreur finale conserve la première cause. **Classement : intentionnel et explicite**, cohérent avec la propriété des FD et la prévention d'une libération prématurée de génération.
+- `controlproxy_pump` convertit une erreur d'action en entrée de rapport `status=error` plutôt que d'interrompre le traitement des autres actions. **Classement : intentionnel**, sous réserve que le rapport soit consulté par l'appelant.
+
+**3. Outils de mutation, d'orchestration et d'audit**
+- Les outils de mutation GitHub et de projection de capacités produisent un rapport d'exécution partielle, indiquent les opérations déjà effectuées et retournent un code d'échec. **Classement : intentionnel**, ils ne déclarent pas un succès après une mutation partielle.
+- Les orchestrateurs de roadmap enregistrent l'étape en erreur, conservent le rapport d'exécution et arrêtent le lot. **Classement : intentionnel**, échec visible et localisé.
+- L'audit de provenance ajoute un champ `read_error` au rapport lorsqu'une source ne peut être lue. Le smoke de construction de commande ajoute l'erreur de validation à ses problèmes. **Classement : intentionnel**.
+- Le runner OpenRC traite Cell Lens comme un consommateur passif optionnel : l'échec de démarrage est journalisé et ne bloque pas le Scheduler canonique. **Classement : intentionnel**.
+- Le smoke de routeproxy enregistre l'erreur de lecture du résultat et le statut non nul du sous-processus. **Classement : intentionnel**.
+- Le fetch d'artefact GitHub capture l'échec d'import d'un chargeur optionnel pour permettre l'exécution sur un checkout partiel. **Classement : fallback de compatibilité explicite**, à maintenir limité à l'import facultatif.
+
+**4. Outils Qdrant et rehydratation**
+- Les runners de binding Qdrant convertissent les erreurs d'exécution en rapport structuré et tentent la fermeture du store ; un échec de fermeture est représenté par `sql_store_closed=False`. **Classement : intentionnel et observable**.
+- Le smoke closed-loop convertit l'échec du cycle en rapport invalide, mais ignore l'exception secondaire de `session.close()` dans `finally`. C'est un nettoyage best-effort qui ne doit pas masquer l'erreur primaire ; cependant, l'échec de fermeture n'est pas ajouté au rapport déjà construit. **Classement : dette d'observabilité secondaire**, à décider si le contrat du smoke doit exposer le statut de fermeture.
+- Le helper de réhydratation SQL tente d'importer et d'utiliser le helper Qdrant existant ; si l'import ou l'appel échoue, il retombe sur son parcours local du payload. **Classement : fallback de compatibilité plausible mais non observable** : l'appelant ne distingue pas « aucun résultat du helper » de « helper indisponible/en erreur ». Vérifier que le fallback local couvre les formes de payload attendues avant de décider s'il faut signaler cette dégradation.
+
+**Décision de cette tranche**
+- Les erreurs des collecteurs, télémétries et chemins memfd examinés sont soit propagées, soit enregistrées, soit converties en rapports structurés.
+- Deux points restent à qualifier comme dette secondaire/non-câblage : visibilité de l'échec de fermeture dans le smoke closed-loop et visibilité de l'indisponibilité du helper de réhydratation.
+- Aucun nouveau défaut de propagation d'annulation n'est observé dans les collecteurs et télémétries inspectés : ils traitent explicitement `CancelledError` avant `Exception`.
+- Les 4 occurrences `BLE001` du visualiseur VisPy restent à examiner ensemble avec les règles de géométrie et les tests d'interaction ; elles relèvent de replis graphiques, pas de l'autorité Scheduler/EventBus.
