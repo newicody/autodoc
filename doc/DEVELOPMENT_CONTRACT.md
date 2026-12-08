@@ -4417,3 +4417,60 @@ exception, fermeture et annulation lorsque ces scénarios sont applicables.
 Cet audit est ajouté au périmètre G ; il ne constitue pas un nouveau
 préalable documentaire ni une demande de relire intégralement
 `code_rule.md`.
+
+
+
+### G — Outils de conformité statique : Ruff et Pyright
+
+Ruff et Pyright sont des instruments centraux de l'audit global de conformité,
+et non de simples contrôles de finition. Ils doivent être appliqués au code
+du projet dans son ensemble, avec une progression par périmètre/composant
+pour rendre les écarts attribuables et corrigeables.
+
+- **Ruff** : relever les erreurs statiques, imports et symboles inutilisés,
+  défauts de sûreté détectés par les règles activées, problèmes de style et
+  complexité lorsque les règles correspondantes sont configurées.
+- **Pyright** : contrôler la cohérence des annotations et des types, les
+  retours et paramètres, les valeurs optionnelles, les unions, les protocoles,
+  les génériques et la compatibilité des interfaces entre composants.
+- **Code rules** : confronter les résultats et les zones non couvertes aux
+  règles du présent contrat. Un résultat Ruff/Pyright propre ne prouve pas à
+  lui seul la conformité architecturale ou comportementale.
+- **Structures dynamiques** : examiner explicitement les générateurs,
+  `yield from`, générateurs asynchrones, décorateurs, introspection,
+  frontières DB-API, EventBus et adaptateurs où les types statiques peuvent
+  perdre de l'information.
+
+#### Méthode d'audit
+
+1. Établir l'état réel des outils : versions installées, commandes utilisées
+   par le dépôt/CI, fichiers de configuration et périmètres effectivement
+   analysés. Ne pas inventer une configuration ni présumer qu'un défaut
+   détecté est nouveau.
+2. Produire un état initial Ruff et Pyright sans correction automatique,
+   conserver les résultats et les rattacher au commit audité.
+3. Classer chaque constat : violation d'une règle, défaut probable,
+   désalignement de typage/contrat, dette préexistante, faux positif ou
+   exception justifiée. Les suppressions et exclusions doivent être
+   examinées, pas acceptées par défaut.
+4. Corriger progressivement par composant et par règle, sans lancer un
+   autofix global qui masquerait l'origine ou modifierait massivement le
+   comportement.
+5. Ajouter ou ajuster les annotations et contrats à la source correcte ;
+   ne pas contourner Pyright par des `Any`, casts ou suppressions sans
+   justification documentée.
+6. Rejouer les deux outils après chaque lot, puis globalement, et ajouter
+   des tests comportementaux là où l'analyse statique ne peut prouver le
+   contrat.
+
+L'inspection des emplacements racine usuels `pyproject.toml`,
+`ruff.toml`, `.ruff.toml`, `pyrightconfig.json` et `setup.cfg` sur la
+branche au moment de cette mise à jour n'a trouvé aucun de ces fichiers.
+Cela ne prouve pas l'absence de configuration ailleurs ni l'absence des
+outils dans l'environnement : G0/G1 devra localiser les commandes, la
+configuration effective et les exclusions avant d'établir le baseline.
+
+**Critère de conformité :** les écarts Ruff/Pyright doivent être traités ou
+explicitement justifiés et limités ; aucune règle ne doit être désactivée
+simplement pour obtenir un rapport vert. Le but est la conformité du
+développement aux règles, pas seulement un score sans erreurs.
