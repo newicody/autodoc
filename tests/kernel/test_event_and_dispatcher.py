@@ -697,3 +697,81 @@ async def test_event_bus_memfd_rollback_preserves_primary_error_and_closes_all(
         for block in producers:
             original_close(block)
 
+@pytest.mark.asyncio
+@pytest.mark.skipif(
+    not memfd_available(),
+    reason="Linux sealable memfd support is unavailable",
+)
+async def test_event_bus_close_attempts_every_pending_memfd_descriptor(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    bus = EventBus()
+    bus.subscribe_component("component:a")
+    bus.subscribe_component("component:b")
+    bus.subscribe_component("component:c")
+    producers = (
+        MemfdDataBlock.create(
+            b"first close payload",
+            handle_id="block:eventbus-close-1",
+            content_schema="missipy.test.payload.v1",
+            producer="component:a",
+            zone="workers",
+            created_at="2026-12-01T12:00:00Z",
+        ),
+        MemfdDataBlock.create(
+            b"second close payload",
+            handle_id="block:eventbus-close-2",
+            content_schema="missipy.test.payload.v1",
+            producer="component:a",
+            zone="workers",
+            created_at="2026-12-01T12:00:00Z",
+        ),
+    )
+    event = Event(
+        EventType.CELL_MESSAGE,
+        source="component:a",
+        dest="broadcast",
+        payload={"kind": "close"},
+        data_handles=tuple(block.handle for block in producers),
+    )
+    original_close = MemfdDataBlock.close
+    duplicates: list[MemfdDataBlock] = []
+    close_attempts: list[MemfdDataBlock] = []
+
+    def duplicate(block: MemfdDataBlock) -> MemfdDataBlock:
+        received = block.duplicate()
+        duplicates.append(received)
+        return received
+
+    def close(block: MemfdDataBlock) -> None:
+        close_attempts.append(block)
+        if block is duplicates[1]:
+            raise MemfdDataBlockError("injected pending close failure")
+        original_close(block)
+
+    monkeypatch.setattr(MemfdDataBlock, "duplicate", duplicate)
+    try:
+        await bus.publish(event, data_blocks=producers)
+    finally:
+        monkeypatch.setattr(MemfdDataBlock, "duplicate", MemfdDataBlock.duplicate)
+
+    monkeypatch.setattr(MemfdDataBlock, "close", close)
+    try:
+        with pytest.raises(ExceptionGroup, match="pending EventBus memfd"):
+            bus.close()
+
+        assert close_attempts == duplicates
+        assert len(close_attempts) == 4
+        for block in (duplicates[0], *duplicates[2:]):
+            with pytest.raises(MemfdDataBlockError, match="closed"):
+                _ = block.fd
+        assert duplicates[1].fd >= 0
+        # The pending ownership table is cleared even when one close fails.
+        bus.close()
+        assert close_attempts == duplicates
+    finally:
+        for block in duplicates:
+            original_close(block)
+        for block in producers:
+            original_close(block)
+\n
