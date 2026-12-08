@@ -12662,3 +12662,28 @@ code_rule_reason: suppression d'un import strictement dupliqué, localisée
                   selon les diagnostics Ruff ; aucun changement fonctionnel,
                   aucune nouvelle règle ni exception locale.
 ```
+
+**Second ajustement Ruff C-3 — 2026-12-09**
+
+Le contrôle Ruff après suppression du doublon a précisé le tri attendu :
+`contracts.scheduler.SchedulerContract` doit être placé après l'ensemble
+des imports `context.*`, et non avant ce groupe. Le premier ajustement avait
+supprimé la duplication mais conservé un placement non conforme.
+
+Le correctif déplace l'import unique `SchedulerContract` à la fin du bloc
+first-party, exactement selon le diff Ruff. Aucun autre import, symbole ou
+comportement n'est modifié.
+
+Commit : `519b54d7e150376c57b83e9f8a38b4eb2690c767`.
+
+Le mainteneur a confirmé à nouveau 43 tests réussis et Pyright sans
+diagnostic sur les huit fichiers. Ruff doit être relancé après récupération
+de ce dernier ajustement avant clôture de C-3.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: déplacement de l'import unique à l'emplacement exact
+                  prescrit par Ruff ; correction de conformité sans effet
+                  fonctionnel, règle nouvelle ou exception locale.
+```
