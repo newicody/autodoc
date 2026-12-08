@@ -997,7 +997,6 @@ des collecteurs Linux et des tests associés.
   `bd4a70195baf9a27d11085d68096071470d04dbd`. Aucun test n'a été exécuté
   pendant cette tranche et aucun code n'a été modifié.
 
-
 ### 2026-12-07 — A2 tools : contrats d'acceptation et provenance des surfaces
 
 Inspection statique ciblée de `accept_controlled_sql_qdrant_projection.py`,
@@ -1998,7 +1997,6 @@ autorité durable.
 | 0287 `tool-bounded` | Fabrique de composition CLI construit une pile canonique unique | Adaptateur outil démarre/arrête exactement le Scheduler injecté s'il était arrêté, puis rejoint sa tâche | Invocation locale bornée ; ferme ensuite la lease de ressources |
 | 0287 `externally-managed` | Fondation/fabrique applicative fournit Scheduler et ports | Service OpenRC démarre/arrête Scheduler injecté ; bundle ferme les backends après arrêt | Runtime applicatif durable spécialisé |
 | 0289 autonome | `build_autonomous_scheduler()` construit EventBus, Dispatcher, PriorityQueue, Registry et Scheduler | `AutonomousSchedulerOpenRcService` démarre/arrête et rejoint la tâche Scheduler | Noyau minimal, sans runtime métier ni services gérés requis |
-
 Dans la voie 0287 externally-managed, le service démarre le runtime applicatif
 composé, puis la tâche Scheduler ; les ticks bornés sont délégués au runtime
 déjà préparé. À l'arrêt, il demande l'arrêt du Scheduler, rejoint sa tâche,
@@ -2998,7 +2996,6 @@ Inspection de `src/contracts/event.py`, `src/kernel/event_bus.py`, du dispatcher
 #### Contrat observé : corrélation locale par Future attaché à la demande
 
 `EventBus.request()` crée un `Future`, génère un `correlation_id` UUID, attache les deux à un `Event` et attend directement ce Future avec `asyncio.wait_for()`. `EventBus.reply()` reprend le `correlation_id`, renseigne `metadata["in_reply_to"]` avec l'identifiant de la demande, publie la réponse puis résout le Future attaché à l'objet demande.
-
 Il n'existe pas de table centrale de corrélation ni de routage de réponses par recherche de `correlation_id` : la liaison est portée par le Future présent sur l'événement demande. Cette conception évite de faire de l'EventBus un ordonnanceur ou un gestionnaire global de requêtes. Le test Scheduler de demandes concurrentes répond volontairement dans l'ordre inverse et confirme que les Futures restent associés à leurs demandes respectives.
 
 Qualification : **mécanisme local cohérent et couvert pour la concurrence et le retour normal**. Ne pas introduire un registre de corrélation parallèle sans besoin démontré.
@@ -3997,8 +3994,7 @@ du port de revendication canonique et de leurs tests.
   réattribution à un autre Scheduler n'a été identifiée.
 - Le schéma accepte plusieurs états (`pending`, `claimed`, `running`,
   `completed`, `failed`, `cancelled`), mais l'existence des valeurs
-  autorisées ne prouve pas l'existence des transitions qui les écrivent.
-  L'horodatage `claimed_at` est persisté sans deadline/lease d'ownership
+  autorisées ne prouve pas l'existence des transitions qui les écrivent.  L'horodatage `claimed_at` est persisté sans deadline/lease d'ownership
   ni mécanisme de récupération d'un claim abandonné.
 - Les tâches Scheduler possèdent leur propre machine d'état et leurs
   tentatives/retries ; cela ne clôt pas automatiquement l'état de la
@@ -4997,8 +4993,7 @@ Le relevé initial contient **6 SIM115**, **11 PLW1510** et **72 UP022**. La cor
 - Dans les runners/outils observés, le résultat est inspecté (returncode, stdout/stderr) et transformé en rapport ou code de retour ; le contrat attendu est donc une collecte de résultat, pas une levée automatique de CalledProcessError.
 - Les tests vérifient également explicitement le returncode des processus lancés. **Classement : rendre le choix explicite avec check=False** sur ces appels, après confirmation de chaque site ; ne pas imposer check=True qui interromprait le traitement structuré du code de retour.
 
-**UP022 — capture des sorties subprocess (72 occurrences)**
-- 51 occurrences dans les tests et 21 dans les outils.
+**UP022 — capture des sorties subprocess (72 occurrences)**- 51 occurrences dans les tests et 21 dans les outils.
 - Les 21 sites d'outils ont été confrontés à la branche actuelle : ils utilisent stdout=PIPE et stderr=PIPE séparément. Pour ces sites, capture_output=True conserve les deux flux distincts et constitue une simplification mécanique sûre, sous réserve de préserver les autres paramètres.
 - Les sites tests relèvent du même motif dans le relevé ; leur migration peut être mécanique après vérification que les assertions continuent à lire stdout et stderr séparément.
 - Attention : stderr=STDOUT n'est pas équivalent à capture_output=True, car le premier fusionne les flux. Les occurrences du rapport et le code actuel montrent quelques déplacements de lignes ; aucune réécriture ne doit être appliquée à un site qui fusionne volontairement stderr dans stdout. La vérification doit porter sur les arguments actuels, pas uniquement sur le numéro de ligne historique.
@@ -5997,8 +5992,7 @@ l'exécution établi par la baseline.
   exactement la configuration retenue ; cette vérification n'a pas été
   exécutée pendant la classification.
 
-Aucun code source, test ou fichier de configuration n'a été modifié.
-**Les 16 diagnostics sont classés comme défaut de configuration/résolution
+Aucun code source, test ou fichier de configuration n'a été modifié.**Les 16 diagnostics sont classés comme défaut de configuration/résolution
 statique ; aucun module manquant réel n'a été confirmé.** La revue individuelle
 des 16 imports est couverte par la vérification d'existence et de chemin
 ci-dessus, sous réserve de la validation Pyright après correction.
@@ -6997,8 +6991,7 @@ G4.2.2 reste ouvert jusqu'à réception des résultats.
 #### G4.2.2 — retour de validation et correction des frontières typées
 
 La première validation locale des trois modules a confirmé 10 tests passants,
-mais a révélé des diagnostics Ruff et cinq erreurs Pyright dans le runtime
-externe. Les causes ont été séparées :
+mais a révélé des diagnostics Ruff et cinq erreurs Pyright dans le runtimeexterne. Les causes ont été séparées :
 
 - les métadonnées de tentative étaient de type `object` et converties
   directement par `int()` ; elles passent maintenant par une normalisation
@@ -7997,8 +7990,7 @@ tentative. Les blocs déjà fermés tolèrent une fermeture répétée.
 
 Régression dans `tests/kernel/test_event_and_dispatcher.py` : deux blocs sont
 livrés ; la fermeture du premier échoue tandis que le second est fermé. Le test
-vérifie que la livraison reste détenue, puis qu'une seconde annulation ferme
-le descripteur restant et retire l'entrée sans invalider les blocs producteurs.
+vérifie que la livraison reste détenue, puis qu'une seconde annulation fermele descripteur restant et retire l'entrée sans invalider les blocs producteurs.
 
 **Fichiers modifiés :**
 - `src/kernel/event_bus.py` ;
@@ -8121,3 +8113,47 @@ des imports du test n'avait pas respecté l'ordre exact attendu par Ruff
 `import` avant `from` dans la même section. Commit :
 `2b0ea2e11cf347632db53441eb792d3e53238837`. La validation Ruff finale reste
 attendue après synchronisation.
+
+**Clôture G4.2.17 — validation mainteneur communiquée le 2026-12-08 :**
+- tests ciblés : **37 passed** ;
+- Ruff sur les deux fichiers : **All checks passed** ;
+- Pyright sur `src/runtime/memfd_data_block.py` : **0 erreur, 0 avertissement, 0 information**.
+
+**Statut :** G4.2.17 est **validé et clôturé**.
+
+### G4.2.18 — Conservation des livraisons memfd après échec de fermeture de l'EventBus
+
+L'examen de `EventBus.close()` a révélé que la table
+`_memfd_deliveries` était vidée avant la fermeture effective des
+descripteurs. En cas d'échec de fermeture, les références restantes
+perdaient leur propriétaire ; un nouvel appel à `close()` ne pouvait donc
+pas retenter leur libération.
+
+Correction publiée dans `src/kernel/event_bus.py` :
+- tenter la fermeture de chaque descripteur de chaque destinataire ;
+- retirer les références dont la fermeture a réussi ;
+- conserver dans `_memfd_deliveries` uniquement les références dont la
+  fermeture a échoué ;
+- agréger les erreurs après les tentatives exhaustives, afin qu'un appel
+  ultérieur à `close()` puisse retenter les fermetures restantes.
+
+La régression dans `tests/kernel/test_event_and_dispatcher.py` injecte
+un échec sur un descripteur pendant la fermeture globale. Elle vérifie que
+tous les descripteurs sont tentés, que les fermetures réussies sont retirées,
+que le descripteur en échec reste détenu, puis qu'un second appel le ferme
+et vide la table.
+
+**Fichiers modifiés :**
+- `src/kernel/event_bus.py` ;
+- `tests/kernel/test_event_and_dispatcher.py`.
+
+**Commits :**
+- `2faa5578b547d5af1f88d18ad6866e9167ad8eb1` — conservation des fermetures échouées ;
+- `8aa057fbbf081fdfacb21a27555951e84ae1d071` — test de réessai.
+
+**Validation locale attendue :**
+- `python -m pytest -q tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py` ;
+- `ruff check src/kernel/event_bus.py tests/kernel/test_event_and_dispatcher.py` ;
+- `pyright src/kernel/event_bus.py`.
+
+**Statut :** correction publiée ; validation locale en attente.
