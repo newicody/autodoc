@@ -7226,3 +7226,58 @@ Les règles non applicables, remplacées ou historiques doivent être identifié
 avec leur justification, sans dépouiller aveuglément tous les artefacts
 historiques. **Le volet Code Rules n'est pas terminé** et ne doit pas être
 déclaré clos par G4.2 ni par une baseline statique.
+
+
+### Priorité rétablie — implémentation et vérification des Code Rules
+
+La question de l'utilisateur a révélé une dérive de séquencement : l'audit G
+a progressé sur les diagnostics Pyright sans rendre compte, tranche par
+tranche, de l'application des Code Rules, alors que le document de reprise
+en faisait une priorité. Cette omission est reconnue ; elle ne vaut ni
+abandon volontaire ni preuve d'intégration complète.
+
+Le contrat normatif actuellement retrouvé est
+`doc/history/code-rules/code_rule.md`. Il se trouve dans l'arborescence
+d'archives, pas dans la documentation de référence active. Il impose
+notamment :
+
+- une revue explicite de `code_rule.md` à chaque phase ;
+- les champs de compte rendu `code_rule_review`,
+  `code_rule_update_required` et `code_rule_reason` ;
+- la transformation progressive des règles stabilisées en contrôles
+  exécutables dans `tests/rules` ;
+- pour toute capacité déclarée intégrée, un chemin vivant testé, avec
+  distinction explicite entre `green`, `red`, `transition` et `n/a` ;
+- l'interdiction d'utiliser les tests unitaires avec doubles comme preuve
+  d'un chemin réel intégré.
+
+État vérifié dans la branche au 2026-12-08 :
+
+- `doc/history/code-rules/` contient 255 fichiers de règles, rapports et
+  alignements, plus un sous-répertoire `rules/` ;
+- `tests/rules/` contient 501 fichiers ;
+- `tests/rules/test_code_rule_compliance.py` impose quatre invariants AST
+  transversaux : imports externes autorisés, dataclasses de contrats gelées,
+  absence de dépendances domaine/backend dans Scheduler, isolation de
+  l'import OpenVINO ;
+- il existe de nombreux tests spécialisés par règle, mais aucun inventaire
+  exhaustif et vérifié ne relie chaque règle normative à ses fichiers
+  applicables, son contrôle, sa preuve et son statut ;
+- les résultats historiques de 1 866 tests verts dans `tests/rules` ne
+  démontrent ni la couverture de chaque règle ni son application à tout le
+  dépôt ;
+- les entrées G4.1/G4.2 n'ont pas toutes fourni le compte rendu de revue
+  Code Rules exigé par le contrat.
+
+**Décision de séquencement :** ne pas poursuivre l'expansion de l'audit G
+comme si le volet Code Rules était intégré. Terminer proprement le diagnostic
+de synchronisation et la tranche G4.2.6 déjà engagée, puis traiter en priorité
+un audit dédié des Code Rules : récupérer le document de reprise, établir la
+matrice règle → code concerné → test/contrôle → preuve → statut, identifier
+les règles non implémentées ou non testées, et corriger par lots avec
+validation locale. Les règles historiques ou obsolètes devront être
+explicitement arbitrées, pas supprimées par supposition.
+
+Le volet Code Rules est donc **partiellement matérialisé dans les tests,
+mais incomplet comme système de conformité vérifié**. Il reste ouvert et
+prioritaire ; il ne peut pas être réputé absorbé par G, Ruff ou Pyright.
