@@ -12497,3 +12497,67 @@ code_rule_reason: la valeur validée est matérialisée dans un entier strict,
 **Statut C-3 :** correction et test publiés ; validation locale Ruff, Pytest
 et Pyright ciblé encore attendue. Ne pas clôturer C-3 avant confirmation du
 mainteneur sur un même état de code.
+
+**Retour de validation locale C-3 et corrections de conformité :**
+
+Le premier retour du mainteneur après le commit `a7127379` a confirmé :
+- Ruff : 6 diagnostics dans les quatre fichiers explicitement contrôlés
+  (ordre des imports, import inutilisé et `TRY004`) ;
+- Pytest : 39 réussites et 5 échecs de tests de règles, tous liés à des
+  références documentaires absentes du dépôt (`doc/README_CURRENT.md`,
+  manifestes et documents d'architecture déplacés/retirés) ;
+- Pyright : 16 diagnostics dans les tests et contrats adjacents, sans
+  diagnostic rapporté dans le constructeur de production corrigé.
+
+Corrections publiées ensuite :
+- importations Ruff réordonnées dans le constructeur et ses deux consommateurs ;
+  import inutilisé retiré ;
+- l'entrée de type incorrecte dans `_unique_texts` lève désormais
+  `TypeError`, conformément à la règle Ruff `TRY004` ;
+- les mappings d'entrée de `CorrelatedResearchWorkPackageCommand` sont
+  annotés `Mapping[str, object]`, car ce sont des données externes non encore
+  validées ;
+- les collections de références sont annotées `Sequence[str]` puis
+  normalisées en tuples dans `__post_init__`, ce qui reflète l'entrée
+  effectivement acceptée et permet au test de rejet d'une chaîne de rester
+  statiquement typé ;
+- le helper de test utilise un `TypedDict` et `Unpack` au lieu d'un
+  dictionnaire `dict[str, object]` déballé dans le constructeur ;
+- les tests accèdent aux mappings imbriqués après narrowing explicite ;
+- le protocole `CorrelatedResearchWorkPackageLike` expose ses attributs en
+  propriétés en lecture seule, compatibles avec le work package gelé ;
+- les tests de règles 0287 ont été réalignés sur les rapports de phase encore
+  présents dans le dépôt. Ils ne supposent plus la présence de
+  `README_CURRENT.md`, des anciens manifestes ou de documents d'architecture
+  archivés/retirés. Les assertions d'autorité, de frontière et de phase
+  suivante sont conservées à partir des rapports maintenus.
+
+Ces changements n'élargissent pas la correction métier C-3. Ils réparent les
+contrats de typage des tests, l'interface en lecture seule et les contrôles
+documentaires rendus obsolètes par le nettoyage de `doc/`.
+
+Commits de suivi :
+- `3c848a87`, `fff2702c`, `e69043ab` : conformité Ruff ;
+- `384945c8`, `1a8d7812`, `75f2d3c4`, `b5bcbeef` : typage et narrowing ;
+- `af8111e8`, `9d9bce19` : tests de règles alignés sur les rapports conservés ;
+- `b81c95fe`, `fde9837f`, `6d3b06e9` : contrat Sequence, test et assertion de rapport.
+
+**Validation locale de suivi encore attendue :** Ruff sur les quatre fichiers
+ciblés, les sept tests Pytest indiqués précédemment et Pyright sur les huit
+fichiers du périmètre. Aucun de ces résultats ne peut être considéré comme
+vert avant le nouveau retour du mainteneur.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: le premier contrôle a mis en évidence des écarts Ruff,
+                  des annotations trop larges dans les fixtures et un
+                  protocole mutable incompatible avec le contrat gelé ; les
+                  correctifs sont limités aux annotations, propriétés
+                  read-only, narrowing et tests de règles pointant désormais
+                  vers les rapports de phase conservés. Aucune règle nouvelle
+                  ni exception locale n'est requise.
+```
+
+**Statut C-3 :** corrections de suivi publiées ; validation locale finale
+toujours requise. Ne pas clôturer avant le nouveau retour Ruff/Pytest/Pyright.
