@@ -111,7 +111,7 @@ class MemfdDataBlock:
         handle: DataHandle,
         *,
         take_ownership: bool = False,
-    ) -> "MemfdDataBlock":
+    ) -> MemfdDataBlock:
         """Attach to an existing sealed memfd descriptor."""
         if not isinstance(handle, DataHandle) or handle.storage != "memfd":
             raise TypeError("a memfd DataHandle is required")
