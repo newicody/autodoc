@@ -10216,3 +10216,51 @@ pas introduire de mécanisme parallèle.
 - aucune modification runtime n'est anticipée.
 
 **Statut :** test publié ; G4.2.70 reste ouverte jusqu'à validation locale.
+
+
+**Validation locale reçue le 2026-12-08 — G4.2.70 :**
+- pytest ciblés : **93 passed** ;
+- Ruff sur les huit fichiers concernés : **All checks passed** ;
+- Pyright sur les quatre modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+Le scénario combinant erreurs de fermeture et échec de libération est validé :
+l'erreur de libération reste propagée, l'erreur de fermeture lui est ajoutée
+comme note, les descripteurs ne sont pas refermés au nouvel essai et la
+référence logique est finalement libérée. **G4.2.70 est validée et clôturée.**
+
+
+### G4.2.71 — Agrégation de plusieurs erreurs de fermeture
+
+Les tranches précédentes vérifient qu'une erreur de fermeture n'interrompt
+pas le parcours des descripteurs et qu'elle reste conservée lors d'un échec
+de libération. Il reste à vérifier le cas où plusieurs descripteurs échouent
+indépendamment pendant la même fermeture.
+
+Le test utilise au moins trois duplications et provoque deux erreurs
+distinctes, après fermeture effective des descripteurs concernés. Il vérifie
+que chaque descripteur est tenté exactement une fois, que tous sont fermés,
+que la référence logique est libérée et que l'erreur publique conserve les
+deux erreurs originales dans son groupe de cause, dans l'ordre de parcours.
+Un nouvel appel à `close()` ne doit répéter ni fermeture ni libération.
+
+Ne modifier le runtime que si le test révèle que l'agrégation perd une
+erreur ou que le parcours s'interrompt prématurément. Ne pas introduire de
+gestionnaire parallèle.
+
+**Fichiers concernés :**
+- `src/runtime/route_generation_memfd.py` ;
+- `tests/runtime/test_route_generation_memfd.py`.
+
+**Validation locale attendue :**
+- `python -m pytest -q tests/runtime/test_route_generation_memfd.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py` ;
+- `ruff check src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py` ;
+- `pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py`.
+
+**Test ciblé publié — G4.2.71 :**
+- trois duplications sont fermées ; la première et la troisième signalent
+  chacune une erreur après fermeture réelle ;
+- le test vérifie la tentative unique de chaque fermeture, l'agrégation
+  ordonnée des deux erreurs, la libération logique et l'idempotence ;
+- aucune modification runtime n'est anticipée.
+
+**Statut :** test publié ; G4.2.71 reste ouverte jusqu'à validation locale.
