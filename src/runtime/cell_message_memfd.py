@@ -8,8 +8,9 @@ inter-process descriptor transport.
 """
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Iterable
+from typing import Self
 
 from contracts.data_handle import DataHandle
 from contracts.event import Event, EventType
@@ -36,7 +37,7 @@ class CellMessageMemfdConsumer:
         event: Event,
         consumer_id: str,
         blocks: Iterable[MemfdDataBlock],
-    ) -> "CellMessageMemfdConsumer":
+    ) -> CellMessageMemfdConsumer:
         """Validate the event references, then duplicate the matching blocks.
 
         The caller supplies block objects obtained from its existing
@@ -79,7 +80,7 @@ class CellMessageMemfdConsumer:
             for block in duplicated:
                 try:
                     block.close()
-                except Exception as cleanup_error:
+                except Exception as cleanup_error:  # noqa: BLE001 - rollback must continue after any close failure
                     cleanup_errors.append(cleanup_error)
             for cleanup_error in cleanup_errors:
                 primary_error.add_note(
@@ -117,7 +118,7 @@ class CellMessageMemfdConsumer:
         for block in self._blocks:
             try:
                 block.close()
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - attempt every close and report failures together
                 errors.append(exc)
         if errors:
             raise CellMessageMemfdConsumerError(
@@ -125,7 +126,7 @@ class CellMessageMemfdConsumer:
             ) from errors[0]
         self._closed = True
 
-    def __enter__(self) -> "CellMessageMemfdConsumer":
+    def __enter__(self) -> Self:
         if self._closed:
             raise CellMessageMemfdConsumerError("cellular memfd consumer is closed")
         return self
