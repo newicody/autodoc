@@ -759,10 +759,10 @@ async def test_event_bus_close_attempts_every_pending_memfd_descriptor(
         close_attempts.append(block)
         if block is duplicates[1]:
             raise MemfdDataBlockError("injected pending close failure")
+        original_close(block)
 
     def retry_close(block: MemfdDataBlock) -> None:
         retry_attempts.append(block)
-        original_close(block)
         original_close(block)
 
     monkeypatch.setattr(MemfdDataBlock, "duplicate", duplicate)
