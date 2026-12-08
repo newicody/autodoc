@@ -9517,3 +9517,51 @@ propagation du timeout n'est introduit. Correction publiée dans
 
 **Statut :** G4.2.57 et G4.2.58 restent ouverts jusqu'à validation intégrée
 après cette correction.
+
+
+**Validation locale reçue le 2026-12-08 :**
+- pytest ciblés : **73 passed** ;
+- Ruff : **All checks passed** ;
+- Pyright sur les trois modules : **0 erreur, 0 avertissement, 0 information**.
+
+La correction du libellé de note de nettoyage a été validée sans autre
+modification du comportement. **G4.2.57 et G4.2.58 sont validées et
+clôturées.**
+
+### G4.2.59 — Alignement du consommateur memfd de génération de route sur close(2) Linux
+
+La revue des chemins de propriété memfd a identifié un consommateur distinct
+dans `RouteGenerationMemfdConsumer`. Son contrat de fermeture conservait
+la référence logique de génération lorsqu'un descripteur signalait une
+erreur de fermeture, alors que `MemfdDataBlock.close()` abandonne déjà le
+numéro conformément à la sémantique Linux. Son rollback d'acquisition pouvait
+également interrompre le nettoyage sur la première erreur et masquer
+l'échec de duplication initial.
+
+La tranche aligne ce consommateur sur les contrats validés des tranches
+G4.2.56 à G4.2.58 :
+- le nettoyage de rollback tente toutes les fermetures, préserve l'erreur
+  primaire de duplication et ajoute les erreurs secondaires comme notes ;
+- le rollback tente aussi de libérer la référence logique de génération ;
+- la fermeture vide d'abord la collection de descripteurs, tente chaque
+  fermeture, puis libère la référence de génération même si un `close()`
+  signale une erreur post-fermeture ;
+- une fermeture répétée ne retente pas les numéros abandonnés ;
+- `__exit__` préserve une exception déjà levée dans le corps et annote
+  celle-ci si le nettoyage échoue.
+
+Les tests simulent les erreurs post-fermeture en appelant la fermeture réelle
+avant de lever l'erreur injectée. Ils couvrent la poursuite du nettoyage,
+la libération de la génération, l'absence de nouvelle tentative, le rollback
+d'une duplication partielle et la priorité de l'exception du corps.
+
+**Fichiers modifiés :**
+- src/runtime/route_generation_memfd.py ;
+- tests/runtime/test_route_generation_memfd.py.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_route_generation_memfd.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+**Statut :** G4.2.59 reste ouverte jusqu'à réception des résultats de validation locale.
