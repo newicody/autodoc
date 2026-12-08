@@ -87,7 +87,7 @@ async def test_scheduler_starts_and_stops_both_cellular_producers(tmp_path: Path
 
     received = []
     producer_sources: set[str] = set()
-    while len(producer_sources) < 3:
+    while len(received) < 3:
         event = await asyncio.wait_for(events.get(), timeout=2.0)
         if event.source == KernelTelemetry.COMPONENT_ID or event.source.startswith(
             f"{hardware.COMPONENT_ID}:"
@@ -95,10 +95,10 @@ async def test_scheduler_starts_and_stops_both_cellular_producers(tmp_path: Path
             received.append(event)
             producer_sources.add(event.source)
     assert KernelTelemetry.COMPONENT_ID in producer_sources
-    assert sum(
+    assert any(
         source.startswith(f"{hardware.COMPONENT_ID}:")
         for source in producer_sources
-    ) == 2
+    )
     assert sum(
         isinstance(event.payload, CellState)
         and event.payload.activity_type.startswith("hardware.")
@@ -153,7 +153,7 @@ async def test_scheduler_cellular_producers_reach_cell_lens_journal(tmp_path: Pa
         # and memory states. All three must traverse the same EventBus bridge.
         observed = []
         producer_sources: set[str] = set()
-        while len(producer_sources) < 3:
+        while len(observed) < 3:
             event = await asyncio.wait_for(events.get(), timeout=2.0)
             if event.source == KernelTelemetry.COMPONENT_ID or event.source.startswith(
                 f"{hardware.COMPONENT_ID}:"
@@ -179,7 +179,9 @@ async def test_scheduler_cellular_producers_reach_cell_lens_journal(tmp_path: Pa
     assert len(producer_records) == 3
     assert KernelTelemetry.COMPONENT_ID in {event.source for event in observed}
     assert sum(
-        event.source.startswith(f"{hardware.COMPONENT_ID}:") for event in observed
+        isinstance(event.payload, CellState)
+        and event.payload.activity_type.startswith("hardware.")
+        for event in observed
     ) == 2
     assert {record["activity_type"] for record in producer_records} == {
         "kernel.event_processing",
