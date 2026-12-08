@@ -10046,3 +10046,16 @@ localement.
 **Commit du test :** 030dc13c.
 
 **Statut :** test publié ; G4.2.67 reste ouverte jusqu'à validation locale.
+
+
+**Correction du test G4.2.67 — 2026-12-08 :**
+- la première exécution a révélé que `RouteRuntimeManager` est une
+  dataclass gelée : le remplacement de `release_consumer` sur l'instance
+  provoquait `FrozenInstanceError` avant l'exécution des assertions ;
+- le test instrumente désormais la méthode au niveau de la classe, en
+  conservant l'appel à l'implémentation originale ;
+- aucune modification du runtime n'a été effectuée.
+
+**Commit correctif du test :** 5458ec95.
+
+**Statut :** G4.2.67 reste ouverte jusqu'à une nouvelle validation locale.
