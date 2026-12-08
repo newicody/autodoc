@@ -1279,3 +1279,61 @@ def test_memfd_consumer_close_preserves_descriptor_errors_when_release_fails_and
         monkeypatch.setattr(RouteRuntimeManager, "release_consumer", original_release)
         for producer in producers:
             producer.close()
+
+
+def test_memfd_consumer_close_aggregates_multiple_descriptor_errors(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    manager = _active_manager(tmp_path)
+    producers = (
+        _block("block:consumer-multiple-close-errors-first"),
+        _block("block:consumer-multiple-close-errors-second"),
+        _block("block:consumer-multiple-close-errors-third"),
+    )
+    consumer = RouteGenerationMemfdConsumer.acquire(
+        manager=manager,
+        route_id="route-a",
+        generation=1,
+        consumer_id="component:consumer-multiple-close-errors",
+        blocks=producers,
+    )
+    duplicates = consumer.blocks
+    original_close = MemfdDataBlock.close
+    close_attempts: list[MemfdDataBlock] = []
+    first_error = OSError("first descriptor close failure")
+    third_error = RuntimeError("third descriptor close failure")
+
+    def close_with_two_failures(block: MemfdDataBlock) -> None:
+        if block in duplicates:
+            close_attempts.append(block)
+        original_close(block)
+        if block is duplicates[0]:
+            raise first_error
+        if block is duplicates[2]:
+            raise third_error
+
+    monkeypatch.setattr(MemfdDataBlock, "close", close_with_two_failures)
+    try:
+        with pytest.raises(
+            RouteGenerationMemfdConsumerError,
+            match="one or more memfd descriptors reported close failures",
+        ) as raised:
+            consumer.close()
+
+        assert close_attempts == list(duplicates)
+        assert consumer.closed is True
+        assert consumer._descriptors_closed is True
+        assert isinstance(raised.value.__cause__, BaseExceptionGroup)
+        assert raised.value.__cause__.exceptions == (first_error, third_error)
+        assert manager.load_table("route-a").payload["generations"][0]["active_consumers"] == []
+        for duplicate in duplicates:
+            with pytest.raises(MemfdDataBlockError, match="closed"):
+                _ = duplicate.fd
+
+        consumer.close()
+        assert close_attempts == list(duplicates)
+    finally:
+        monkeypatch.setattr(MemfdDataBlock, "close", original_close)
+        for producer in producers:
+            producer.close()
