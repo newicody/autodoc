@@ -932,3 +932,39 @@ def test_memfd_context_propagates_base_exception_on_normal_cleanup_failure(
     finally:
         monkeypatch.setattr(MemfdDataBlock, "close", original_close)
         block.close()
+
+
+def test_memfd_close_retains_descriptor_when_base_exception_is_raised(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class CloseAbort(BaseException):
+        pass
+
+    block = _block()
+    descriptor = block.fd
+    original_close = os.close
+    close_attempts: list[int] = []
+
+    def abort_close(fd: int) -> None:
+        if fd == descriptor:
+            close_attempts.append(fd)
+            raise CloseAbort("injected close control exception")
+        original_close(fd)
+
+    monkeypatch.setattr(os, "close", abort_close)
+    try:
+        with pytest.raises(CloseAbort, match="injected close control exception"):
+            block.close()
+
+        assert close_attempts == [descriptor]
+        assert block.fd == descriptor
+        assert block.read_bytes() == b"shared document block\\x00with binary content"
+
+        monkeypatch.setattr(os, "close", original_close)
+        block.close()
+        with pytest.raises(OSError):
+            os.fstat(descriptor)
+    finally:
+        monkeypatch.setattr(os, "close", original_close)
+        if block._fd >= 0:
+            block.close()
