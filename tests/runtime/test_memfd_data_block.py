@@ -778,9 +778,8 @@ def test_memfd_context_manager_propagates_normal_exit_close_failure(
 
     monkeypatch.setattr(os, "close", fail_once)
     try:
-        with pytest.raises(OSError, match="context close failure"):
-            with block:
-                assert block.read_bytes() == b"shared document block\\x00with binary content"
+        with pytest.raises(OSError, match="context close failure"), block:
+            assert block.read_bytes() == b"shared document block\\x00with binary content"
 
         assert close_attempts == [descriptor]
         assert block.fd == descriptor
