@@ -7968,5 +7968,14 @@ producteur reste valide.
 - `ruff check src/kernel/event_bus.py tests/kernel/test_event_and_dispatcher.py` ;
 - `pyright src/kernel/event_bus.py`.
 
-**Statut :** correction publiée ; G4.2.14 reste ouvert jusqu'à réception
-des résultats de validation locale.
+**Validation mainteneur communiquée le 2026-12-08 :**
+- `tests/kernel/test_event_and_dispatcher.py` et
+  `tests/runtime/test_cell_message_memfd.py` : **28 passed** ;
+- Ruff sur `src/kernel/event_bus.py` et
+  `tests/kernel/test_event_and_dispatcher.py` : **All checks passed** ;
+- Pyright sur `src/kernel/event_bus.py` : **0 erreur, 0 avertissement,
+  0 information**.
+
+**Statut :** G4.2.14 est **validé et clôturé**. Une publication ne peut
+plus remplacer une livraison memfd encore en attente sous le même identifiant ;
+la première livraison reste acquérable et nettoyable.
