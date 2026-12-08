@@ -4574,3 +4574,61 @@ seuls la couverture complète des règles.
 - Cette mesure établit une baseline d'outillage, pas un décompte de bugs fonctionnels ni de violations indépendantes : les diagnostics peuvent se recouper et certains dépendent de stubs/types tiers ou de la configuration du projet.
 - Aucun `--fix`, `--unsafe-fixes`, changement de configuration Ruff/Pyright ou modification de source n'est autorisé à ce stade.
 - Étape suivante : classifier les diagnostics par règle, emplacement et cause probable ; distinguer non-conformité certaine, problème de typage, configuration/stubs, dette mécanique et cas nécessitant une revue sémantique. Les règles touchant aux exceptions, aux valeurs par défaut, aux ressources et aux effets de bord sont prioritaires pour une revue de fond.
+
+
+## G2 — Première classification des diagnostics
+
+La sortie locale fournie le 2026-12-08 permet une première classification agrégée. Elle ne contient pas le fichier Ruff détaillé : seul le résumé `--statistics` est disponible. La classification Ruff ci-dessous est donc une classification par règle, pas encore par occurrence/emplacement.
+
+### Ruff — familles et traitement
+
+**A. Dette mécanique candidate, à traiter après validation du périmètre**
+- `I001` (1 199), `RUF100` (298), `F401` (95), `UP037` (73), `RUF022` (32), `UP017` (39), `RUF010` (36), `UP012` (17), `UP035` (266).
+- Ces règles ne sont pas toutes interchangeables : imports inutilisés et `noqa` peuvent révéler des dépendances optionnelles, des imports à effets de bord ou des suppressions devenues obsolètes. Les conversions de types/annotations doivent respecter la compatibilité Python et les contrats de dépendances.
+- Aucun lot automatique avant inspection des occurrences et validation des imports optionnels.
+
+**B. Sémantique, contrats et effets de bord — revue prioritaire**
+- `BLE001` (99) : exceptions interceptées trop largement ; vérifier propagation, frontière de résilience et absence de masquage d'erreur.
+- `TRY004` (140) : validation de type ; vérifier que la distinction type/valeur et le type d'exception correspondent au contrat d'entrée.
+- `RUF009` (13), `B008` (2), `RUF012` (1) : appels ou valeurs mutables dans des valeurs par défaut ; vérifier évaluation à la définition, partage d'état et cycle de vie.
+- `S110` (13) : exceptions ignorées ; vérifier si l'ignorance est intentionnelle, bornée et observable ou si elle masque une panne.
+- `PLW1510` (11) : sous-processus sans contrôle explicite du statut ; vérifier si le code doit examiner le résultat et comment il traite les échecs.
+- `SIM115` (6) : ouverture de fichiers sans gestionnaire de contexte ; vérifier fermeture sur succès, exception et annulation.
+- `B017` (2), `F821` (2), `B018` (1) : tests trop larges, nom non défini et expression sans effet apparent ; examiner comme défauts potentiellement réels.
+- `UP022` (72) : redirection stdout/stderr ; vérifier que la transformation ne change pas le flux, l'encodage, la durée de vie ou le comportement des processus.
+- `EXE001` (122), `EXE002` (1) : cohérence shebang/droits ; à classer comme packaging/exécution, pas comme simple style.
+
+**C. Simplifications et modernisations à faible priorité**
+- `SIM102` (43), `SIM118` (7), `SIM103` (7), `SIM117` (6), `SIM114` (3), `SIM210` (1), `C408` (13), `PIE810` (11), `FLY002` (8), `FURB*`, `UP006`, `UP032`, `UP041`, etc.
+- À reporter après les règles sémantiques. Une simplification n'est retenue que si elle préserve l'ordre d'évaluation, les exceptions, les effets de bord et la lisibilité du contrat.
+
+### Pyright — familles et zones à examiner
+
+Répartition par règle communiquée :
+- `reportArgumentType` : 840 ;
+- `reportAttributeAccessIssue` : 185 ;
+- `reportIndexIssue` : 170 ;
+- `reportCallIssue` : 62 ;
+- `reportOptionalMemberAccess` : 44 ;
+- `reportReturnType` : 37 ;
+- `reportOptionalSubscript` : 27 ;
+- autres règles : 76 au total.
+
+La priorité est de remonter des erreurs d'appel/arguments vers les contrats producteurs-consommateurs, puis de distinguer :
+1. divergence réelle de contrat entre deux composants ;
+2. absence de garde sur une valeur optionnelle ou un index ;
+3. retour manquant ou type de retour incorrect ;
+4. interface/protocole incomplet ou trop large ;
+5. typage incomplet d'une bibliothèque externe ou stubs inadéquats.
+
+Concentrations du rapport : visualiseur VisPy (84 diagnostics), test de géométrie Cell Lens (68), adaptateur de visualisation EventBus (48), graphe de tâches Scheduler (32), plusieurs tests de contrats contextuels (jusqu'à 23 par fichier). Les erreurs regroupées autour d'une bibliothèque graphique ou de ses stubs ne seront pas assimilées à des défauts applicatifs sans confrontation à la version installée et aux API réellement utilisées.
+
+### Ordre de traitement G2
+
+1. Obtenir et conserver les diagnostics Ruff détaillés avec chemin, ligne, règle et message.
+2. Examiner les 99 `BLE001`, les 13 `S110`, les défauts de valeurs par défaut (`RUF009`, `B008`, `RUF012)), puis les ressources/sous-processus.
+3. Pour Pyright, établir une matrice par fichier et par règle sur les 1 441 diagnostics, en séparant `src`, `tests` et `tools`. Les cas dans `src/kernel` et les contrats Scheduler/EventBus sont examinés avant les tests et outils.
+4. Associer chaque groupe à la règle pertinente de `DEVELOPMENT_CONTRACT.md`, à un contrôle existant et à une décision : conforme, non conforme, non câblé, faux positif/stub/configuration, ou à reproduire.
+5. Seulement après cette classification, préparer des corrections limitées et des tests de non-régression.
+
+**Limite de preuve :** la sortie transmise inclut le résumé Ruff et le rapport Pyright complet, mais pas le contenu de `/tmp/autodoc-ruff-baseline.txt`. Les occurrences Ruff ne sont donc pas encore localisées. Aucune conclusion de conformité au niveau d'un fichier ou d'une ligne ne peut être tirée de leurs seuls totaux.
