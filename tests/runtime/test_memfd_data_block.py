@@ -695,3 +695,22 @@ def test_memfd_read_verifies_hash_after_partial_reads(
             attached.close()
 
         assert producer.read_bytes() == b"shared document block\\x00with binary content"
+
+
+def test_empty_memfd_read_still_verifies_declared_hash() -> None:
+    producer = MemfdDataBlock.create(
+        b"",
+        handle_id="block:empty-wrong-hash",
+        content_schema="missipy.test.payload.v1",
+        producer="component:test",
+        zone="workers",
+    )
+    wrong_hash = replace(producer.handle, hash="sha256:" + ("0" * 64))
+    attached = MemfdDataBlock.from_fd(producer.fd, wrong_hash)
+    try:
+        with pytest.raises(MemfdDataBlockError, match="SHA-256"):
+            attached.read_bytes()
+        assert producer.read_bytes() == b""
+    finally:
+        attached.close()
+        producer.close()
