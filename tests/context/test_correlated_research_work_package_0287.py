@@ -238,6 +238,32 @@ def test_builds_deterministic_correlated_work_package() -> None:
     assert "local_path" not in attachment
 
 
+def test_rejects_invalid_issue_number_types_and_ranges() -> None:
+    invalid_cases: tuple[tuple[object, str], ...] = (
+        (True, "request issue_number must be an integer"),
+        ("17", "request issue_number must be an integer"),
+        (None, "request issue_number must be an integer"),
+        (0, "request issue_number must be > 0"),
+        (-1, "request issue_number must be > 0"),
+    )
+
+    for issue_number, expected_issue in invalid_cases:
+        run = _run_assembly()
+        intake = run["intake"]
+        assert isinstance(intake, dict)
+        request = intake["request"]
+        assert isinstance(request, dict)
+        request["issue_number"] = issue_number
+
+        result = build_correlated_research_work_package(
+            _command(run_assembly=run)
+        )
+
+        assert result.valid is False
+        assert expected_issue in result.issues
+        assert result.work_package == {}
+
+
 def test_rejects_run_authority_or_mutation_boundary_drift() -> None:
     run = _run_assembly()
     run["github_mutation_performed"] = True
