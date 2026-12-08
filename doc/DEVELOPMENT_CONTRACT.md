@@ -8389,3 +8389,40 @@ descripteur déjà fermé.
 - Pyright sur `src/kernel/event_bus.py` : **0 erreur, 0 avertissement, 0 information**.
 
 **Statut :** G4.2.24 est **validé et clôturé**.
+
+### G4.2.25 — Conservation des seules copies memfd encore ouvertes par le consommateur
+
+CellMessageMemfdConsumer.close() tentait de fermer tous les descripteurs,
+mais conservait la collection complète si l'une des fermetures échouait.
+Après une fermeture partielle, un nouvel appel retentait donc également les
+fermetures déjà réussies, et l'objet ne distinguait pas les ressources encore
+possédées de celles déjà libérées.
+
+Correction publiée dans src/runtime/cell_message_memfd.py :
+- toutes les fermetures sont tentées ;
+- les copies fermées avec succès sont retirées immédiatement de l'ensemble
+  détenu par le consommateur ;
+- seules les copies dont la fermeture a échoué restent accessibles pour
+  une nouvelle tentative ;
+- le consommateur passe à l'état fermé et vide ses références lorsque toutes
+  les fermetures ont réussi.
+
+Le test de régression injecte un échec sur le second descripteur, vérifie que
+le premier est fermé et retiré, puis confirme que le second peut être fermé
+lors d'un nouvel appel sans retenter le premier.
+
+**Fichiers modifiés :**
+- src/runtime/cell_message_memfd.py ;
+- tests/runtime/test_cell_message_memfd.py.
+
+**Commits :**
+- 7b364703a825f0140cad4d3109dc2b1ff580941e — correction ;
+- 8019133765ddf577abd6c3d16fcd522f6bea5f6e — test de régression.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/cell_message_memfd.py tests/runtime/test_cell_message_memfd.py ;
+- pyright src/runtime/cell_message_memfd.py.
+
+**Statut :** correction publiée ; G4.2.25 reste ouvert jusqu'à réception
+des résultats de validation locale.
