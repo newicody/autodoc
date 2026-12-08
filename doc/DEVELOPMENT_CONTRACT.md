@@ -7059,7 +7059,31 @@ Aucun nouveau Scheduler, gestionnaire, registre ou protocole de transport
 n'est ajouté. Le type du résultat est réutilisé depuis
 `src/inference/embedding_pipeline.py`.
 
-**Validation locale en attente :** après synchronisation, exécuter les deux
-modules de tests E5 et hybrid retrieval, Ruff sur les deux sources et leurs
-deux tests, puis Pyright sur les deux sources. G4.2.3 reste ouvert jusqu'à
+**Validation locale confirmée par l'utilisateur :** les deux modules de
+tests E5 et hybrid retrieval : **9 passed en 0,16 s** ; Ruff sur les quatre
+fichiers : **All checks passed** ; Pyright sur les deux sources :
+**0 erreur, 0 warning, 0 information**. Le tri d'import Ruff a été intégré
+avant la dernière validation Pyright.
+
+
+### G4.2.4 — Typage du runner de publication Git Exchange
+
+La revue G4.1.4 avait relevé que `GitExchangeServerProcessor.run_process`
+était injecté sans annotation explicite, alors que le chemin de publication
+consomme `returncode`, `stdout` et `stderr` d'un résultat de sous-processus.
+
+Correction : le callable est maintenant typé par l'alias local
+`ProcessRunner = Callable[..., subprocess.CompletedProcess[str]]`, cohérent
+avec l'appel synchrone à `subprocess.run(..., text=True)`. Il est toujours
+exécuté via `asyncio.to_thread` dans le chemin de publication ; aucune
+exécution bloquante n'est déplacée dans la boucle asynchrone. Les fakes du
+test renvoient désormais de vrais `CompletedProcess[str]` plutôt que des
+`SimpleNamespace` partiels.
+
+Aucun nouveau gestionnaire ni protocole d'exécution n'est introduit :
+le contrat décrit simplement le callable déjà injecté.
+
+**Validation locale en attente :** après synchronisation, exécuter
+`tests/context/test_git_exchange_server_processor.py`, Ruff sur la source et
+le test, puis Pyright sur la source et le test. G4.2.4 reste ouvert jusqu'à
 réception des résultats.
