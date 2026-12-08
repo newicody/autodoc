@@ -91,3 +91,54 @@ def test_closed_memfd_reference_rejects_access() -> None:
     block.close()
     with pytest.raises(MemfdDataBlockError, match="closed"):
         _ = block.fd
+
+
+
+def test_memfd_create_preserves_primary_error_when_cleanup_fails(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from contracts.data_handle import DataHandleValidationError
+
+    original_memfd_create = os.memfd_create
+    original_close = os.close
+    created_fds: list[int] = []
+    close_attempts: list[int] = []
+
+    def memfd_create(name: str, flags: int) -> int:
+        fd = original_memfd_create(name, flags)
+        created_fds.append(fd)
+        return fd
+
+    def close(fd: int) -> None:
+        close_attempts.append(fd)
+        if fd in created_fds:
+            raise OSError("injected memfd cleanup failure")
+        original_close(fd)
+
+    monkeypatch.setattr(os, "memfd_create", memfd_create)
+    monkeypatch.setattr(os, "close", close)
+    try:
+        with pytest.raises(
+            DataHandleValidationError,
+            match="producer contains invalid characters",
+        ) as raised:
+            MemfdDataBlock.create(
+                b"invalid producer payload",
+                handle_id="block:invalid-producer",
+                content_schema="missipy.test.payload.v1",
+                producer="INVALID PRODUCER",
+                zone="workers",
+            )
+
+        assert close_attempts == created_fds
+        assert any(
+            "injected memfd cleanup failure" in note
+            for note in raised.value.__notes__
+        )
+    finally:
+        monkeypatch.setattr(os, "close", original_close)
+        for fd in created_fds:
+            try:
+                original_close(fd)
+            except OSError:
+                pass
