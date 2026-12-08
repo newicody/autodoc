@@ -3520,3 +3520,93 @@ sous l'autorité du Scheduler existant. Aucun RuntimeManager, bus parallèle ou
 CLI permanent par composant n'est justifié par cette inspection.
 
 Aucun code ni test n'a été modifié.
+
+
+### 2026-12-08 — A2 : composition réelle du Scheduler et frontière du lifecycle des handlers
+
+Inspection croisée de `Launcher`, de la composition OpenRC 0289, de
+`Scheduler.run()` et de la primitive 0287 R16/R32 de création/armement des
+instances de handlers.
+
+#### Deux racines de composition distinctes
+
+- Le `Launcher` historique construit EventBus, Dispatcher, queue, Registry,
+  `LifecycleManager`, KernelTelemetry, EventRecorder et un backend
+  `DummyInferenceBackend`. Son `boot()` charge les composants déclarés par
+  `load_components()`, les enveloppe dans des `ComponentProxy`, les
+  enregistre, démarre le recorder puis le Scheduler, et démarre les proxies.
+  Il arrête ensuite proxies, recorder et Scheduler.
+- Le point d'entrée de production OpenRC 0289 ne passe pas par ce Launcher.
+  `build_autonomous_scheduler()` construit directement EventBus, Dispatcher,
+  queue, Registry et Scheduler, avec un `LinuxHardwareCollector` injecté.
+  Il n'instancie aucun `ComponentProxy`, ne charge pas `load_components()`,
+  n'ajoute pas EventRecorder et ne configure pas le handler d'inférence du
+  Launcher. Le watcher GitHub et Cell Lens sont composés à côté de la tâche
+  Scheduler dans le point d'entrée, avec leurs propres tâches/arrêts.
+- Ces deux assemblages ne doivent pas être fusionnés conceptuellement sous le
+  terme « runtime actuel » : ils représentent deux compositions différentes.
+  Le chemin OpenRC 0289 est la racine de service autonome examinée pour la
+  production ; le Launcher historique reste une autre voie de démarrage.
+
+#### Scheduler.run : inventaire observé, pas lifecycle générique
+
+- Au démarrage, `Scheduler.run()` publie un inventaire des objets réellement
+  présents dans ses attributs et des handlers enregistrés au Dispatcher.
+  Cette publication est une observation de la composition reçue ; elle ne
+  construit pas les objets, ne résout pas leurs factories et ne démarre pas
+  leurs services.
+- L'inventaire publie les objets présents comme `ready`. Pour Telemetry et
+  HardwareCollector, cela prouve leur présence comme objets Python, pas
+  l'exécution d'une boucle productrice ou leur état de santé opérationnel.
+  Le Scheduler ne démarre ni `KernelTelemetry.start()` ni
+  `LinuxHardwareCollector.start()`, et son `_finalize()` ne les arrête pas.
+  La collecte matérielle peut néanmoins être appelée ponctuellement par les
+  chemins qui détiennent le collector.
+- `Scheduler.run()` possède bien le cycle de vie de sa boucle et de son
+  horloge de contexte ; il ne possède pas encore le lifecycle générique décrit
+  par 0254/0257. La valeur déclarative
+  `uses_scheduler_run: false` dans le modèle 0254 est cohérente avec cette
+  portée, même si le texte de doctrine 0254 décrit une cible future plus large.
+- Le `LifecycleManager` du Launcher historique traite les événements LOAD,
+  START, STOP, ERROR et TICK pour tenir des états déclaratifs. Il n'est pas
+  l'instanciateur/démarreur des six composants du registre 0257 et ne remplace
+  pas le lifecycle Scheduler visé par 0254.
+
+#### Lifecycle des handlers 0287 R16/R32 : primitive réelle, orchestration métier non intégrée
+
+- `SchedulerHandlerInstanceLifecycleService` consomme un
+  `SchedulerHandlerLaunchTicket` déjà engagé et une factory explicitement
+  injectée. Il construit une instance réelle, puis peut produire une lease
+  STARTED et un contexte d'exécution.
+- Les notices CREATED/STARTED sont informatives et best-effort. La primitive
+  n'appelle jamais `handler.execute()`, ne choisit pas le prochain handler,
+  ne décide pas la priorité et ne publie pas de commande au Dispatcher ou à
+  l'EventBus.
+- Elle ne constitue donc pas un défaut d'exécution : sa frontière est
+  volontairement limitée à la création et à l'armement. En revanche, aucun
+  raccordement de cette primitive à la boucle `Scheduler.run()`, au dispatch
+  courant ou à un exécuteur métier n'a été identifié dans les chemins
+  d'assemblage examinés.
+- Qualification : **capacité de création/armement de handler implémentée** ;
+  **raccordement au cycle d'exécution général non démontré/non câblé**. Le
+  Scheduler conserve l'autorité d'admission, de sélection et d'exécution ; G
+  devra déterminer si cette primitive est une étape déjà adoptée par un flux
+  distinct ou une frontière encore à raccorder, sans lui attribuer une
+  orchestration autonome.
+
+#### Conséquence pour l'inventaire et le plan G
+
+Les états déclarés, instanciés et en fonctionnement doivent rester distincts.
+Un objet publié `ready` par l'inventaire Scheduler est une instance observée,
+pas nécessairement un service démarré. De même, un composant du registre 0257
+ou une factory disponible ne devient pas automatiquement un composant actif.
+
+Le plan G devra partir de la composition OpenRC 0289, conserver la séparation
+OpenRC/processus → Scheduler → objets runtime, puis décider explicitement
+quels composants existants doivent être injectés, démarrés et arrêtés par le
+Scheduler. Les tâches sœurs déjà opérationnelles (Git Exchange et Cell Lens)
+doivent être traitées comme des raccordements existants à préserver et à
+arbitrer, pas comme des composants manquants à réinventer. Aucun nouveau
+manager, orchestrateur ou bus n'est justifié.
+
+Aucun code ni test n'a été modifié.
