@@ -7862,3 +7862,46 @@ la fermeture du bus.
 **Statut :** G4.2.12 est **validé et clôturé**. Le désabonnement extrait
 toutes les livraisons du composant avant la fermeture exhaustive ; les
 livraisons des autres composants restent détenues par l'EventBus.
+
+
+### G4.2.13 — Nettoyage de la copie consommateur si la libération EventBus échoue
+
+L'examen de `EventBus.acquire_data_blocks()` a révélé un défaut de
+nettoyage après acquisition : le consommateur duplique correctement les
+descripteurs, mais si la fermeture des références encore détenues par
+l'EventBus échoue ensuite, l'exception empêche de retourner le consommateur.
+Ses duplicatas restent alors ouverts sans être remis à l'appelant.
+
+Correction dans `src/kernel/event_bus.py` :
+
+- si la fermeture des références EventBus échoue après acquisition, fermer
+  également les duplicatas détenus par le consommateur avant de relancer
+  l'exception primaire ;
+- si cette fermeture secondaire échoue, conserver l'erreur primaire et
+  ajouter l'échec secondaire comme note diagnostique ;
+- conserver dans la table EventBus la livraison dont la fermeture a échoué,
+  afin que son propriétaire puisse retenter le nettoyage via les chemins
+  existants (`close`, désabonnement ou annulation).
+
+La régression dans `tests/kernel/test_event_and_dispatcher.py` injecte un
+échec de fermeture sur la référence EventBus après la duplication du
+consommateur. Elle vérifie que la copie consommateur est fermée, que la
+référence EventBus reste détenue pour nettoyage ultérieur et que le bloc
+producteur reste valide.
+
+**Fichiers modifiés :**
+- `src/kernel/event_bus.py` ;
+- `tests/kernel/test_event_and_dispatcher.py`.
+
+**Commits :**
+- `c08fdf89cafac60353bc673fffcb1b20623a8ea2` — nettoyage de la copie consommateur ;
+- `f1031d1b599397d22b43078c0a2a7c22746014d1` — ajout de la régression ;
+- `9d57bc9b21b87b111e16e796b1e4d002cc944d8b` — conversion du test en scénario asynchrone.
+
+**Validation locale attendue après synchronisation :**
+- `python -m pytest -q tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py` ;
+- `ruff check src/kernel/event_bus.py tests/kernel/test_event_and_dispatcher.py` ;
+- `pyright src/kernel/event_bus.py`.
+
+**Statut :** correction et régression publiées ; G4.2.13 reste ouvert
+jusqu'à validation comportementale et statique locale.
