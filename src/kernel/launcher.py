@@ -9,6 +9,7 @@ from inference.adapter import InferenceAdapter
 from inference.backend import DummyInferenceBackend
 from inference.registry import BackendRegistry
 from inference.handlers import InferenceRequestHandler
+from observability.linux_hardware_collector import LinuxHardwareCollector
 from observability.recorder import EventRecorder
 from observability.telemetry import KernelTelemetry
 from policy.engine import PolicyEngine
@@ -34,6 +35,7 @@ class Launcher:
         self.lifecycle = LifecycleManager()
         self.policy_engine = PolicyEngine()
         self.telemetry = KernelTelemetry()
+        self.hardware_collector = LinuxHardwareCollector()
         self.event_recorder = EventRecorder(self.event_bus)
         self.inference_backend = DummyInferenceBackend()
         self.inference_registry = BackendRegistry()
@@ -47,6 +49,7 @@ class Launcher:
             context_interval=context_interval,
             policy_engine=self.policy_engine,
             telemetry=self.telemetry,
+            hardware_collector=self.hardware_collector,
         )
         self._proxies: list[ComponentProxy] = []
 
