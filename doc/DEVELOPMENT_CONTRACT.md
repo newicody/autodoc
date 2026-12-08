@@ -7247,3 +7247,20 @@ Le volet Code Rules est donc **intégré au document directeur et à la méthode
 normative**, mais la traçabilité de son application aux tranches G4.1/G4.2
 doit être complétée. Il n'est ni abandonné ni réputé automatiquement appliqué
 par Ruff, Pyright ou pytest.
+
+#### G4.2.6 — traçabilité Code Rules et état après synchronisation
+
+**Revue Code Rules de la tranche :**
+
+- `code_rule_review` : effectuée contre les invariants des sections 3.1, 3.3 et 3.4, ainsi que la procédure de la section 4.
+- Règles/invariants appliqués : réutilisation de l'EventBus canonique ; maintien de l'autorité du Scheduler pour le cycle de vie ; précision des types aux frontières ; conservation des modèles métier typés ; tests de régression ciblés ; aucune abstraction parallèle.
+- Surfaces : `src/observability/linux_hardware_collector.py`, `tests/observability/test_linux_hardware_collector.py` et `tests/observability/test_cellular_producers.py`.
+- `code_rule_update_required` : non, aucune nouvelle règle ni modification de la doctrine n'est justifiée par cette tranche à ce stade.
+- `code_rule_reason` : les corrections appliquent des invariants déjà présents ; la question du raccordement au cycle de vie du Scheduler doit être tranchée par l'examen de son contrat réel, et non par l'ajout d'une API supposée.
+
+**État de synchronisation au 2026-12-08 :** l'utilisateur a confirmé un `git pull --ff-only` réussi, avec fast-forward de `22046ad0` à `ee37e2f3`. Les corrections du collecteur matériel, ses tests et la présente mise à jour documentaire sont donc présentes dans son arbre local. Aucun résultat de validation postérieur à ce pull n'a encore été communiqué ; les échecs obtenus avant ce pull portaient sur l'ancien arbre et ne constituent pas une validation ni un verdict sur la version synchronisée.
+
+**Point de méthode à corriger :** le document directeur doit être utilisé avant chaque intervention et mis à jour dans la même unité de travail que le code. Il ne suffit pas d'annoncer qu'il sera consulté ou de reporter sa mise à jour à une reprise ultérieure. Pour chaque tranche, le compte rendu et la modification documentaire doivent être livrés avec le changement correspondant : périmètre, invariants/Code Rules examinés, décisions, preuves réellement disponibles, statut exact et prochaine unité. Les résultats non encore fournis restent explicitement « en attente » ; aucune validation ne doit être déduite d'un pull réussi.
+
+**Statut G4.2.6 :** ouvert — synchronisation confirmée ; validation locale post-pull en attente ; raccordement éventuel au cycle de vie du Scheduler non conclu tant que son contrat existant n'a pas été vérifié.
+
