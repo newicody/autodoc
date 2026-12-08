@@ -11529,3 +11529,130 @@ sur le périmètre des dix fichiers et cinq modules contrôlés. Cette clôture
 ne vaut pas validation globale de la suite de tests ni extinction de la dette
 Pyright du dépôt. La prochaine étape doit établir une nouvelle mesure globale
 reproductible avant de définir les familles de diagnostics restantes.
+
+
+
+## G4.3 — Dette Pyright et effectivité des règles de codage
+
+G4.3 traite conjointement la dette de typage et l'application réelle des règles
+de programmation. Les règles de `doc/history/code-rules/code_rule.md` et les
+invariants des sections 3.2 à 3.4 du présent contrat s'appliquent à chaque
+unité de travail. Une règle écrite n'est pas considérée comme respectée sans
+preuve adaptée au périmètre.
+
+### G4.3.0 — Baseline Pyright globale enregistrée
+
+Mesure fournie par le mainteneur et rattachée à la révision
+`8cc7a3e677e938e8fd6b0686fe60c2dfc6a87492` :
+
+| Mesure | Résultat |
+|---|---:|
+| Pyright | 1.1.414 |
+| Fichiers analysés | 1 791 |
+| Erreurs | 1 432 |
+| Avertissements | 1 |
+| Informations | 0 |
+| Fichiers avec diagnostics | 329 |
+| Durée | 37,764 s |
+| stderr | vide |
+
+Répartition des erreurs par règle :
+
+| Règle Pyright | Erreurs |
+|---|---:|
+| reportArgumentType | 850 |
+| reportAttributeAccessIssue | 182 |
+| reportIndexIssue | 170 |
+| reportCallIssue | 62 |
+| reportOptionalMemberAccess | 44 |
+| reportReturnType | 37 |
+| reportOptionalSubscript | 27 |
+| reportGeneralTypeIssues | 22 |
+| reportOperatorIssue | 16 |
+| reportMissingImports | 16 |
+| reportAssignmentType | 4 |
+| reportOptionalIterable | 2 |
+| **Total** | **1 432** |
+
+L'unique avertissement est `reportInvalidTypeVarUse` dans
+`src/kernel/scheduler_handler_execution.py:84` : `ResultT` devrait être
+contravariant dans le protocole générique `SchedulerHandlerResultProjector`.
+
+La mesure précédente connue était de 1 432 erreurs et un avertissement.
+Cette nouvelle mesure confirme un total stable, et non une réduction nette de
+la dette. Les déplacements entre familles de règles ne constituent pas à eux
+seuls une amélioration. La répartition par périmètre communiquée est de
+901 diagnostics dans `tests/`, 359 dans `src/`, 164 dans `tools/` et 9 dans
+`scripts/` ; ces sous-totaux incluent l'avertissement unique et ne doivent
+pas être présentés comme un décompte d'erreurs seules.
+
+### G4.3.1 — Inventaire initial de l'effectivité des règles
+
+L'examen de la branche `docs/unification-027x` à la révision de la baseline
+établit les faits suivants :
+
+| Source / contrôle | État observé | Portée réelle |
+|---|---|---|
+| `doc/history/code-rules/code_rule.md` | Source de règles présente (963 lignes) | Philosophie, contrats de composants, instrumentation native, typage, CLI, politiques, résultats immuables, effets de bord, dépendances, tests et documentation |
+| Sections 3.2 à 3.4 du présent contrat | Obligations opérationnelles présentes | Hooks, modèle objet, Python 3.14, typage exhaustif, immuabilité, validation et livraison |
+| `tests/rules/` | 501 fichiers | Ensemble de tests spécialisés ; ce nombre ne mesure ni les règles couvertes ni leur exhaustivité |
+| `tests/rules/test_code_rule_compliance.py` | Contrôle AST transversal présent | Quatre invariants seulement : imports externes autorisés, dataclasses gelées dans `src/contracts`, imports interdits du Scheduler, isolement d'OpenVINO |
+| Configuration Ruff | Aucune configuration versionnée repérée à la racine | Les exécutions ciblées rapportées ne prouvent pas une politique globale reproductible |
+| Configuration Pyright | Aucune configuration versionnée repérée à la racine | La baseline globale prouve une exécution, pas à elle seule le caractère strict et stable de sa configuration |
+| CI GitHub Actions | Aucun workflow YAML ; seul `.github/workflows/README.md` est présent | Aucune exécution automatique de Ruff, Pyright ou pytest n'est établie |
+
+Le contrôle AST actuel ne démontre pas à lui seul la conformité aux règles
+suivantes : typage exhaustif et absence de `Any` de convenance, précision des
+retours et des génériques, usage justifié des hooks, propriétés et descripteurs,
+immutabilité au-delà des dataclasses de contrats, séparation des effets de
+bord, frontière CLI/use-case, ni application systématique de la revue
+`code_rule_review`. Les tests spécialisés existants doivent être cartographiés
+avant toute extension afin de réutiliser leurs preuves et d'éviter les doublons.
+
+### Protocole obligatoire de conformité pour chaque unité G4 à G9
+
+Avant toute modification, l'unité doit identifier les règles applicables de
+`code_rule.md` et du présent contrat. Son bilan doit enregistrer :
+
+```text
+code_rule_review: done
+code_rule_update_required: true|false
+code_rule_reason: ...
+```
+
+La preuve est consignée sous la forme : règle/invariant, fichiers concernés,
+contrôle existant ou contrôle ajouté, résultat réellement observé. Si la règle
+n'est pas automatisable de façon pertinente, la revue doit expliciter la
+raison et fournir une vérification manuelle traçable. Une exception doit être
+locale, bornée, justifiée et ne doit pas servir à masquer une dette.
+
+Les corrections de typage doivent préserver les contrats réels : pas de
+`Any`, `object`, `cast`, ignore ou élargissement de signature utilisés comme
+échappatoire lorsque le type exact peut être exprimé. Toute exception
+nécessaire doit être justifiée au point d'usage et couverte par une preuve
+appropriée. Les tests doivent eux-mêmes respecter les règles ; ils ne sont pas
+une zone d'exemption.
+
+Aucun framework parallèle de règles n'est introduit. Les contrôles sont
+renforcés dans `tests/rules` et les outils déjà retenus, après cartographie
+des couvertures existantes. La création d'un workflow CI reste une décision
+distincte et ne fait pas partie de cette étape.
+
+### Découpage de G4.3
+
+- **G4.3.0 — baseline :** enregistrée ci-dessus à partir de l'artefact fourni.
+- **G4.3.1 — effectivité des règles :** inventaire initial enregistré ;
+  cartographie détaillée règle → contrôle → preuve à poursuivre.
+- **G4.3.2 — cartographie des diagnostics :** regrouper les diagnostics par
+  fichier, famille, couche et cause racine ; distinguer code de production,
+  tests et outils.
+- **G4.3.3 — priorisation :** établir les lots de correction à partir des
+  causes communes et des frontières architecturales, sans choisir les lots
+  sur le seul volume d'erreurs.
+- **G4.3.4+ — corrections :** une unité cohérente à la fois, revue explicite
+  des règles, tests ciblés et mesure de non-régression.
+- **Clôture G4.3 :** fournir une nouvelle mesure comparable, documenter la
+  dette restante, démontrer l'effectivité des règles sur les périmètres
+  traités et définir la suite sans déclarer une conformité globale non prouvée.
+
+**Prochaine unité : G4.3.2 — cartographie des diagnostics et des causes communes.**
