@@ -6393,3 +6393,24 @@ Les fichiers de tests de la branche ont été consultés pour les quatre défaut
 5. Ne pas considérer le nombre de tests présents comme preuve que les quatre défauts sont corrigés : le test satellites est actuellement confronté au symbole manquant, et le test shell n'existe pas.
 
 **État G4.1 après inventaire :** les tests de comportement `tick`, EventBus et satellites existent déjà ; la couverture CLI shell manque. Le contrat statique EventBus et le contrat abstrait `Component.tick` nécessitent une validation Pyright ciblée. Les corrections restent à faire.
+
+### G4.1.2 — Corrections minimales des quatre défauts confirmés
+
+Corrections appliquées sur `docs/unification-027x` :
+
+1. `src/contracts/component.py` : `Component.tick` est désormais une méthode abstraite ordinaire retournant `AsyncGenerator[Event, Any]`. Les implémentations concrètes conservent leur forme `async def` avec `yield`, ce qui correspond au protocole réellement consommé par `ComponentProxy`.
+2. `src/observability/cell_lens_linux_runtime_observer.py` : le Protocol local déclare maintenant `async publish(event: Event) -> None`, opération effectivement utilisée, sans introduire de bus ou de port parallèle.
+3. `src/visualization/cell_lens_layout.py` et `tools/visualize_cell_population_vispy.py` : la primitive déterministe SHA-256 `unit_hash` est exposée par le module de géométrie partagé et réutilisée par le placement des satellites. Le calcul n'est pas dupliqué.
+4. `tools/run_local_vector_indexing_live_smoke.py` : le rendu shell parcourt `plan.commands`, variable construite dans `main`, au lieu de la variable hors portée `active_plan`.
+5. `tests/tools/test_local_vector_indexing_live_smoke_0141.py` : ajout d'un test CLI `--format shell` en dry-run, qui compare exactement les lignes imprimées aux commandes du plan et n'exécute aucun backend.
+
+Les tests existants de `ComponentProxy`, de publication de l'observateur et de liaison des satellites sont conservés comme couverture comportementale.
+
+#### Validation
+
+- Les changements et les fichiers ont été relus sur la branche distante après écriture.
+- Les tests ciblés, Ruff et Pyright **n'ont pas été exécutés dans cet environnement** ; aucun résultat vert n'est revendiqué.
+- Vérification locale attendue : tests `tests/runtime/test_component_proxy.py`, `tests/observability/test_cell_lens_linux_runtime_observer.py`, `tests/tools/test_local_vector_indexing_live_smoke_0141.py` et `tests/tools/test_visualize_cell_population_vispy.py`, puis Ruff/Pyright sur les fichiers touchés.
+- Après ces vérifications, la baseline Pyright doit être recalculée sans désactiver ni assouplir de règle.
+
+**État :** quatre défauts corrigés dans le dépôt et un test de régression ajouté ; validation d'exécution encore en attente. G4.1 reste ouvert jusqu'à confirmation des tests et des analyses statiques.
