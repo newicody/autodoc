@@ -1196,3 +1196,86 @@ def test_memfd_consumer_close_attempts_all_descriptors_and_releases_after_close_
         monkeypatch.setattr(MemfdDataBlock, "close", original_close)
         for producer in producers:
             producer.close()
+
+
+def test_memfd_consumer_close_preserves_descriptor_errors_when_release_fails_and_retries(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    manager = _active_manager(tmp_path)
+    producers = (
+        _block("block:consumer-close-release-failure-first"),
+        _block("block:consumer-close-release-failure-second"),
+    )
+    consumer = RouteGenerationMemfdConsumer.acquire(
+        manager=manager,
+        route_id="route-a",
+        generation=1,
+        consumer_id="component:consumer-close-release-failure",
+        blocks=producers,
+    )
+    duplicates = consumer.blocks
+    original_close = MemfdDataBlock.close
+    original_release = RouteRuntimeManager.release_consumer
+    close_attempts: list[MemfdDataBlock] = []
+    release_attempts = 0
+    close_error = OSError("descriptor close failed before release")
+    release_error = RuntimeError("generation release failed")
+
+    def close_first_with_error(block: MemfdDataBlock) -> None:
+        if block in duplicates:
+            close_attempts.append(block)
+        original_close(block)
+        if block is duplicates[0]:
+            raise close_error
+
+    def fail_first_release(
+        runtime_manager: RouteRuntimeManager,
+        *,
+        route_id: str,
+        generation: int,
+        consumer_id: str,
+    ):
+        nonlocal release_attempts
+        release_attempts += 1
+        if release_attempts == 1:
+            raise release_error
+        return original_release(
+            runtime_manager,
+            route_id=route_id,
+            generation=generation,
+            consumer_id=consumer_id,
+        )
+
+    monkeypatch.setattr(MemfdDataBlock, "close", close_first_with_error)
+    monkeypatch.setattr(RouteRuntimeManager, "release_consumer", fail_first_release)
+    try:
+        with pytest.raises(RuntimeError, match="generation release failed") as raised:
+            consumer.close()
+
+        assert raised.value is release_error
+        assert any(
+            "memfd descriptor close also failed" in note
+            and "descriptor close failed before release" in note
+            for note in release_error.__notes__
+        )
+        assert close_attempts == list(duplicates)
+        assert consumer.closed is False
+        assert consumer._descriptors_closed is True
+        assert manager.load_table("route-a").payload["generations"][0]["active_consumers"] == [
+            "component:consumer-close-release-failure"
+        ]
+        for duplicate in duplicates:
+            with pytest.raises(MemfdDataBlockError, match="closed"):
+                _ = duplicate.fd
+
+        consumer.close()
+        assert consumer.closed is True
+        assert close_attempts == list(duplicates)
+        assert release_attempts == 2
+        assert manager.load_table("route-a").payload["generations"][0]["active_consumers"] == []
+    finally:
+        monkeypatch.setattr(MemfdDataBlock, "close", original_close)
+        monkeypatch.setattr(RouteRuntimeManager, "release_consumer", original_release)
+        for producer in producers:
+            producer.close()
