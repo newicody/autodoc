@@ -256,7 +256,7 @@ def test_cell_message_consumer_close_relinquishes_all_descriptors_after_errors(
         for block in received:
             with pytest.raises(MemfdDataBlockError, match="closed"):
                 _ = block.fd
-        assert producers[0].read_bytes() == b"cellular shared payload\\x00binary"
+        assert producers[0].read_bytes() == b"cellular shared payload\x00binary"
     finally:
         monkeypatch.setattr(MemfdDataBlock, "close", original_close)
         consumer.close()
