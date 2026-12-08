@@ -8381,5 +8381,11 @@ descripteur déjà fermé.
 - ruff check src/kernel/event_bus.py tests/kernel/test_event_and_dispatcher.py ;
 - pyright src/kernel/event_bus.py.
 
-**Statut :** correction publiée ; G4.2.24 reste ouvert jusqu'à réception
-des résultats de validation locale.
+
+
+**Validation locale reçue :**
+- pytest : **42 passed** ;
+- Ruff : **All checks passed** ;
+- Pyright sur `src/kernel/event_bus.py` : **0 erreur, 0 avertissement, 0 information**.
+
+**Statut :** G4.2.24 est **validé et clôturé**.
