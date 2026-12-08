@@ -7615,3 +7615,9 @@ Corrections appliquées sans changement fonctionnel :
 La validation Ruff, les tests et Pyright doivent être rejoués sur cette
 version synchronisée avant clôture de G4.2.8.
 
+Une revalidation a confirmé 22 tests réussis et zéro diagnostic Pyright. Ruff
+ne signalait plus qu'un tri du bloc d'import de `tests/runtime/test_cell_message_memfd.py`.
+L'ordre a été ajusté en tenant compte du classement des modules effectué par Ruff.
+La dernière vérification Ruff sur ce fichier reste à effectuer avant clôture.
+
+
