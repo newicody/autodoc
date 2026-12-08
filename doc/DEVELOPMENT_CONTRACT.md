@@ -8339,5 +8339,9 @@ restauration de l'appel système.
 - `ruff check src/runtime/memfd_data_block.py tests/runtime/test_memfd_data_block.py` ;
 - `pyright src/runtime/memfd_data_block.py`.
 
-**Statut :** correction publiée ; G4.2.23 reste ouvert jusqu'à réception
-des résultats de validation locale.
+**Validation locale reçue :**
+- pytest : **40 passed** ;
+- Ruff : **All checks passed** ;
+- Pyright sur `src/runtime/memfd_data_block.py` : **0 erreur, 0 avertissement, 0 information**.
+
+**Statut :** G4.2.23 est **validé et clôturé**.
