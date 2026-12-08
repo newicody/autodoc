@@ -7465,3 +7465,15 @@ de télémétrie qui ne le fournissent pas.
 **Validation :** en attente du retour local après synchronisation. Les
 modifications de code et de tests sont intégrées à la branche, mais G4.2.6
 n'est pas déclaré validé avant les résultats réels.
+
+
+**Précision de portée pour la future architecture de générateurs :** le
+raccordement explicite de `KernelTelemetry` et de
+`LinuxHardwareCollector` au Scheduler corrige le cycle de vie des deux
+producteurs actuellement identifiés. Il ne constitue pas l'architecture
+générique de plugins demandée dans l'exigence précédente. La conception du
+générateur commun devra remplacer cette croissance de dépendances concrètes
+par une découverte et une exposition contractuelles des producteurs, tout en
+laissant au Scheduler le démarrage, l'arrêt et l'orchestration. Cette
+généralisation reste planifiée après la clôture ordonnée de G ; elle ne doit
+pas être anticipée par un registre parallèle improvisé dans G4.2.6.
