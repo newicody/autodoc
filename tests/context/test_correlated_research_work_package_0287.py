@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from copy import deepcopy
+from typing import TypedDict, Unpack
 
 from context.correlated_research_work_package_0287 import (
     CorrelatedResearchWorkPackageCommand,
@@ -197,19 +199,52 @@ def _fetch_report() -> dict[str, object]:
     }
 
 
-def _command(**overrides: object) -> CorrelatedResearchWorkPackageCommand:
-    values: dict[str, object] = {
-        "run_assembly": _run_assembly(),
-        "attachment_manifest": _attachment_manifest(),
-        "attachment_fetch_report": _fetch_report(),
-        "conversation_ref": "conversation:love-study:17",
-        "return_route_ref": "return-route:github-issue:17",
-        "context_generation": 3,
-        "context_refs": ("context:operator-approved:17",),
-        "evidence_refs": ("evidence:issue-body:17",),
-    }
-    values.update(overrides)
-    return CorrelatedResearchWorkPackageCommand(**values)
+class _CommandOverrides(TypedDict, total=False):
+    run_assembly: Mapping[str, object]
+    attachment_manifest: Mapping[str, object]
+    attachment_fetch_report: Mapping[str, object]
+    conversation_ref: str
+    return_route_ref: str
+    context_generation: int
+    context_refs: tuple[str, ...]
+    evidence_refs: tuple[str, ...]
+    require_advisory: bool
+    require_fetched_attachments: bool
+    copilot_refined_request: Mapping[str, object]
+    execute: bool
+
+
+def _command(
+    **overrides: Unpack[_CommandOverrides],
+) -> CorrelatedResearchWorkPackageCommand:
+    return CorrelatedResearchWorkPackageCommand(
+        run_assembly=overrides.get("run_assembly", _run_assembly()),
+        attachment_manifest=overrides.get(
+            "attachment_manifest", _attachment_manifest()
+        ),
+        attachment_fetch_report=overrides.get(
+            "attachment_fetch_report", _fetch_report()
+        ),
+        conversation_ref=overrides.get(
+            "conversation_ref", "conversation:love-study:17"
+        ),
+        return_route_ref=overrides.get(
+            "return_route_ref", "return-route:github-issue:17"
+        ),
+        context_generation=overrides.get("context_generation", 3),
+        context_refs=overrides.get(
+            "context_refs", ("context:operator-approved:17",)
+        ),
+        evidence_refs=overrides.get(
+            "evidence_refs", ("evidence:issue-body:17",)
+        ),
+        require_advisory=overrides.get("require_advisory", True),
+        require_fetched_attachments=overrides.get(
+            "require_fetched_attachments", True
+        ),
+        copilot_refined_request=overrides.get("copilot_refined_request", {}),
+        execute=overrides.get("execute", False),
+    )
 
 
 def test_builds_deterministic_correlated_work_package() -> None:
@@ -249,11 +284,11 @@ def test_rejects_invalid_issue_number_types_and_ranges() -> None:
 
     for issue_number, expected_issue in invalid_cases:
         run = _run_assembly()
-        intake = run["intake"]
-        assert isinstance(intake, dict)
-        request = intake["request"]
-        assert isinstance(request, dict)
-        request["issue_number"] = issue_number
+        intake_value = run.get("intake")
+        assert isinstance(intake_value, dict)
+        request_value = intake_value.get("request")
+        assert isinstance(request_value, dict)
+        request_value["issue_number"] = issue_number
 
         result = build_correlated_research_work_package(
             _command(run_assembly=run)
@@ -298,14 +333,20 @@ def test_referenced_attachment_must_have_completed_fetch() -> None:
 
 def test_fetch_report_cannot_smuggle_unlisted_attachment() -> None:
     report = _fetch_report()
-    extra = deepcopy(report["records"][0])
-    extra["reference"]["url"] = (
+    records_value = report["records"]
+    assert isinstance(records_value, list)
+    first_record = records_value[0]
+    assert isinstance(first_record, dict)
+    extra = deepcopy(first_record)
+    reference_value = extra["reference"]
+    assert isinstance(reference_value, dict)
+    reference_value["url"] = (
         "https://github.com/user-attachments/files/extra.txt"
     )
     extra["raw_dataset_ref"] = "dataset:github-attachment:extra"
     extra["sha256"] = "6" * 64
-    extra["reference"]["expected_sha256"] = "6" * 64
-    report["records"].append(extra)
+    reference_value["expected_sha256"] = "6" * 64
+    records_value.append(extra)
     result = build_correlated_research_work_package(
         _command(attachment_fetch_report=report)
     )
@@ -348,7 +389,7 @@ def test_command_is_read_only_and_rejects_string_reference_collections() -> None
         raise AssertionError("execute=True must fail")
 
     try:
-        _command(context_refs="context:not-a-sequence")
+        _command(context_refs="context:not-a-sequence")  # type: ignore[reportArgumentType]
     except ValueError as exc:
         assert "sequence of strings" in str(exc)
     else:
