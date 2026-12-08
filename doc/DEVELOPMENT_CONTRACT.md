@@ -8478,3 +8478,38 @@ nettoyage et le descripteur encore récupérable.
 - Pyright sur les deux modules runtime : **0 erreur, 0 avertissement, 0 information**.
 
 **Statut :** G4.2.26 est **validé et clôturé**.
+
+### G4.2.27 — Conservation de toutes les erreurs de fermeture du consommateur memfd
+
+CellMessageMemfdConsumer.close() tentait de fermer tous les descripteurs et
+conservait correctement ceux dont la fermeture échouait. En revanche, lorsque
+plusieurs fermetures échouaient, seule la première exception était exposée
+comme cause de l'erreur remontée. Les autres échecs étaient donc masqués,
+alors même que toutes les ressources concernées restaient détenues.
+
+Correction publiée dans src/runtime/cell_message_memfd.py :
+- continuer à tenter la fermeture de chaque bloc ;
+- ne conserver que les blocs encore ouverts pour permettre une nouvelle
+  tentative ;
+- agréger toutes les exceptions de fermeture dans une ExceptionGroup,
+  conservée comme cause de CellMessageMemfdConsumerError.
+
+Le test de régression injecte deux échecs distincts. Il vérifie que les deux
+fermetures sont tentées, que les deux blocs restent détenus, et que les deux
+exceptions originales sont accessibles dans le groupe de causes.
+
+**Fichiers modifiés :**
+- src/runtime/cell_message_memfd.py ;
+- tests/runtime/test_cell_message_memfd.py.
+
+**Commits :**
+- 71eb5982b313e5fc9e36db70e469a26ae260207a — agrégation des erreurs ;
+- 8161b408f22551b75dbf1869007525ca78655d17 — test de régression.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+**Statut :** correction publiée ; G4.2.27 reste ouvert jusqu'à réception
+des résultats de validation locale.
