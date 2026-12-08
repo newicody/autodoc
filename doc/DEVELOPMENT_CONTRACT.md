@@ -4514,3 +4514,35 @@ puis établir localement les versions et commandes Ruff/Pyright et exécuter
 les diagnostics initiaux sans modification. Les constats seront classés
 par règle, fichier et composant. Aucun code ni test n'est modifié à cette
 étape.
+
+
+### G0 — Première lecture du contrôle AST transversal
+
+Fichier examiné : `tests/rules/test_code_rule_compliance.py`
+(blob `3e89a655d44ba5a85dbc513631fc4331cd07dc36`).
+
+L'arbre Git au commit de référence contient 501 fichiers Python dans
+`tests/rules/`, 429 fichiers Python sous `src/`, 1 117 fichiers Python
+sous `tests/` et 225 fichiers Python sous `tools/`.
+
+Le contrôle AST transversal actuel contient exactement quatre tests :
+1. imports externes autorisés et isolation des dépendances optionnelles ;
+2. dataclasses des contrats gelées ;
+3. absence d'imports de backends métier dans `kernel/scheduler.py` ;
+4. isolation de l'import OpenVINO dans son module runtime dédié.
+
+**Constat de portée, pas verdict de non-conformité :** ces quatre contrôles
+sont utiles mais ne constituent pas une vérification générale des règles de
+développement. Ils ne contrôlent pas transversalement les hooks et
+descripteurs Python, les signatures/retours, les annotations et usages de
+`Any`, les propriétés, les structures `yield`, la fermeture/annulation
+des générateurs, les frontières d'effets de bord ou la propriété des cycles
+de vie. Une partie de ces invariants peut être couverte par les 501 tests
+spécialisés ; leur couverture doit être cartographiée avant d'ajouter des
+contrôles génériques.
+
+La prochaine passe doit donc établir une matrice règle → contrôle existant
+(test AST, test spécialisé, Ruff, Pyright ou revue comportementale), en
+distinguant explicitement « contrôlé », « partiellement contrôlé » et
+« non contrôlé ». Ne pas conclure que les 501 fichiers garantissent à eux
+seuls la couverture complète des règles.
