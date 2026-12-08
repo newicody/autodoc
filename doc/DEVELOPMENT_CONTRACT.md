@@ -10552,3 +10552,50 @@ générateur ;
 
 **Statut :** test publié ; G4.2.77 reste ouverte jusqu'à validation locale.
 
+
+**Validation locale reçue le 2026-12-08 — G4.2.77 :**
+- pytest ciblés : **100 passed** ;
+- Ruff sur les huit fichiers concernés : **All checks passed** ;
+- Pyright sur les quatre modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+Le générateur non vide est accepté ; les duplications, handles et payloads
+conservent leur ordre, les descripteurs sont indépendants et la référence
+logique est libérée. **G4.2.77 est validée et clôturée.**
+
+
+### G4.2.78 — Matérialiser un itérable à passage unique avant la lease
+
+La matérialisation doit consommer l'itérable exactement une fois et atteindre
+sa fin avant l'acquisition de la référence logique. Le chemin nominal ne doit
+pas réitérer l'objet source après sa conversion en séquence stable.
+
+Le test fournit un itérable instrumenté à passage unique et trace les étapes.
+Il vérifie :
+- un seul appel à son protocole d'itération ;
+- la production complète de tous les blocs avant l'appel à
+  `RouteRuntimeManager.acquire_consumer()` ;
+- l'ordre ultérieur des duplications, identique à l'ordre de production ;
+- la correspondance des handles et des payloads ;
+- la libération de la référence logique après fermeture du consommateur.
+
+Ne modifier le runtime que si l'itérable est parcouru plusieurs fois ou si
+l'acquisition commence avant la fin de sa matérialisation. Ne pas ajouter de
+couche d'adaptation ou de gestionnaire parallèle.
+
+**Fichiers concernés :**
+- `src/runtime/route_generation_memfd.py` ;
+- `tests/runtime/test_route_generation_memfd.py`.
+
+**Validation locale attendue :**
+- `python -m pytest -q tests/runtime/test_route_generation_memfd.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py` ;
+- `ruff check src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py` ;
+- `pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py`.
+
+**Test ciblé publié — G4.2.78 :**
+- un itérable instrumenté produit deux blocs et journalise sa consommation ;
+- le test exige une seule itération complète avant acquisition de la lease,
+  puis contrôle l'ordre de duplication et la libération logique ;
+- aucune modification runtime n'est anticipée.
+
+**Statut :** test publié ; G4.2.78 reste ouverte jusqu'à validation locale.
+
