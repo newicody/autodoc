@@ -6940,6 +6940,52 @@ Commits d'ajustement : `85248ef0890915e87c902bdd4978114adf7cb18e`,
 `908acd4b6d2ead8dd165cff9a21478abddc04f5e`, suivis du commit de
 documentation courant.
 
-**Validation locale toujours en attente :** relancer le module pytest,
-Ruff et Pyright après synchronisation. Les résultats précédents ne sont pas
-considérés comme une validation de cette version corrigée.
+**Validation locale confirmée par l'utilisateur après synchronisation
+sur le commit `d0d9cf0b` :**
+
+- module SQL ciblé : **9 passed en 0,16 s** ;
+- Ruff sur les deux fichiers : **All checks passed** ;
+- Pyright sur les deux fichiers : **0 erreur, 0 warning, 0 information**.
+
+G4.2.1 est validé. La validation porte sur le module ciblé et ses deux
+fichiers ; elle ne remplace pas une nouvelle analyse Pyright globale.
+
+
+### G4.2.2 — Réutilisation du contrat EventBus canonique
+
+La revue G3/G4.1 avait identifié des ports EventBus locaux ou opaques alors
+que les composants utilisent tous le bus canonique
+`kernel.event_bus.EventBus`. Cette tranche ne crée aucun bus ni protocole
+supplémentaire : elle réutilise directement l'implémentation contractuelle
+existante.
+
+Corrections :
+
+- `CellLensLinuxRuntimeObserver` reçoit désormais un `EventBus` canonique ;
+  le protocole local `_EventBusObserverPort`, redondant, est supprimé ;
+- `BufferedPersistentHandlerInformationSink.event_bus` est typé
+  `EventBus | None` et publie directement via `EventBus.publish` ;
+- l'adaptateur E5 et sa fabrique exposent également `EventBus | None` et
+  utilisent directement sa méthode asynchrone `publish`, sans découverte
+  réflexive par `getattr`.
+
+Les chemins de publication restent passifs : les erreurs du sink et de
+l'adaptateur sont toujours isolées et enregistrées comme erreurs
+d'observation ; l'observateur Linux conserve son isolation des erreurs de
+collecte. Aucune responsabilité d'admission, de sélection de handler ou
+d'orchestration n'est déplacée vers EventBus.
+
+Commits :
+
+- `b1e11964f88836c24a00785b2b284daf94d0e3b8` — observer Linux ;
+- `8ec5afcebf39ca84a9ab2c746abf4012fb60e7ec` — sink des notices Scheduler ;
+- `761d83b6ffa7fc8007b8d78ff69484638643fed7` — publication E5 ;
+- `6c35e8f780f8bb278794980f0956536d07593fee` — annotation de la fabrique E5.
+
+**Validation locale en attente :** exécuter les trois modules de tests
+`tests/observability/test_cell_lens_linux_runtime_observer.py`,
+`tests/context/test_github_research_love_externally_managed_runtime_0287_r16_r48_r49.py`
+et
+`tests/context/test_love_openvino_e5_async_query_adapter_0287_r7_r15_r3_r7.py`,
+puis Ruff et Pyright sur les trois sources et les tests associés.
+G4.2.2 reste ouvert jusqu'à réception des résultats.
