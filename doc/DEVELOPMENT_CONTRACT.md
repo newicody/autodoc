@@ -6244,3 +6244,83 @@ calcul par une valeur aléatoire ni supprimer le chemin.
   cette classification.
 - La revue des deux diagnostics est ciblée et leurs causes sont confirmées ;
   les corrections et leurs validations restent à effectuer.
+
+
+## G4 — Consolidation de la baseline Pyright et stratégie de correction
+
+La baseline Pyright de référence reste celle de G3 : **1 450 erreurs et 1 avertissement**, répartis sur **337 fichiers** (1791 fichiers analysés), avec Pyright 1.1.414 et Python 3.14.7. Les 14 règles représentées dans cette baseline totalisent bien les 1 450 erreurs :
+
+| Règle | Diagnostics |
+|---|---:|
+| `reportArgumentType` | 850 |
+| `reportAttributeAccessIssue` | 185 |
+| `reportIndexIssue` | 170 |
+| `reportCallIssue` | 62 |
+| `reportOptionalMemberAccess` | 44 |
+| `reportReturnType` | 37 |
+| `reportOptionalSubscript` | 27 |
+| `reportGeneralTypeIssues` | 22 |
+| `reportOperatorIssue` | 16 |
+| `reportMissingImports` | 16 |
+| `reportIncompatibleMethodOverride` | 13 |
+| `reportAssignmentType` | 4 |
+| `reportOptionalIterable` | 2 |
+| `reportUndefinedVariable` | 2 |
+| **Total** | **1 450** |
+
+Cette consolidation ne transforme pas les classifications G3 en revue exhaustive de chaque occurrence. Les tranches G3.1 à G3.14 ont été documentées par familles et par règles ; plusieurs indiquent explicitement que la revue individuelle ou la validation comportementale reste ouverte. En particulier, les groupes `reportArgumentType`, `reportAttributeAccessIssue`, `reportIndexIssue`, `reportCallIssue`, `reportGeneralTypeIssues` et `reportOperatorIssue` nécessitent encore des vérifications ciblées avant correction.
+
+### 1. Défauts de contrat ou de comportement déjà confirmés
+
+Les points suivants sont suffisamment étayés pour entrer dans le plan de correction, avec des tests de régression adaptés :
+
+- **Contrat de générateur asynchrone `Component.tick`** : `src/contracts/component.py` déclare une coroutine retournant un `AsyncGenerator`, alors que les composants et `ComponentProxy` utilisent un générateur asynchrone direct. La signature de base est incohérente avec le protocole réellement consommé.
+- **Port EventBus incomplet** : `_EventBusObserverPort` dans `cell_lens_linux_runtime_observer.py` ne déclare pas `publish`, alors que des consommateurs/collecteurs qui reçoivent ce port publient sur l'EventBus canonique. Il faut réaligner le Protocol sur les opérations effectivement requises, sans créer un second transport.
+- **Référence locale inexistante dans le CLI shell** : `tools/run_local_vector_indexing_live_smoke.py` utilise `active_plan` dans le rendu shell alors que le plan local construit est `plan`. Le chemin peut lever `NameError`.
+- **Helper géométrique absent** : `tools/visualize_cell_population_vispy.py` appelle `_unit_hash` pour positionner les satellites de processus sans définition ni import correspondant. Le chemin concerné peut lever `NameError`.
+- **Incompatibilité test/API autour de `operational_interval`** : le test de producteur matériel tente de construire le Scheduler avec cet argument, que son API actuelle n'accepte pas. Cela confirme une incohérence entre le test et l'API exposée ; l'intention de collecte périodique doit être clarifiée et raccordée sous l'autorité du Scheduler, sans déduire de ce seul diagnostic que le collecteur lui-même est défectueux.
+
+Ces constats ne signifient pas que leurs corrections ont été appliquées : aucun code source, test ou configuration n'a été modifié pendant les tranches de classification G3.
+
+### 2. Contrats et frontières à réaligner ou à vérifier
+
+Les familles suivantes révèlent des contrats incomplets, trop étroits ou insuffisamment validés. Elles ne doivent pas être converties automatiquement en défauts d'exécution :
+
+- Protocols de composition Scheduler/runtime trop étroits par rapport aux dépendances réellement injectées (`CanonicalSchedulerProcess`, `ExternallyManagedResearchRuntime`) ; contrat du fournisseur de snapshots d'état des composants encore dynamique.
+- Union `DataHandle | RouteMessage` et autres objets de frontière exposés comme `object` : déterminer le discriminant et le contrat réel avant d'accéder aux attributs.
+- `SourceCandidate` accepte et normalise `Path | str`, mais conserve une annotation d'entrée plus large après normalisation ; décider si l'interface doit décrire l'entrée ou l'état normalisé.
+- Résultats SQL, lignes et colonnes dynamiques : typer explicitement les valeurs extraites et les conversions, notamment les identifiants attendus entiers.
+- Compteurs CPU du collecteur Linux : `cpu_ticks` est inféré `int | str` avant soustraction. La validation effective du champ issu de `/proc` doit être vérifiée avant de classer ce point comme défaut runtime.
+- Snapshot matériel initial et contrats asynchrones signalés par G3.8 : vérifier les chemins de valeur optionnelle et le type awaitable réel ; la classification de cette tranche n'est pas une preuve de défaut d'exécution.
+- Accès à `closed_frame` dans le smoke test du laboratoire : vérifier l'ordre des gardes et ajouter un cas de cadre absent avant de décider de la correction.
+
+### 3. Dette de typage des données dynamiques, tests et stubs
+
+Une part importante de la baseline concerne des contrats statiques trop génériques plutôt qu'une anomalie de comportement démontrée :
+
+- Structures JSON imbriquées, `Mapping[str, object]`, `JsonValue` et rapports d'audit indexés sans validation de leur forme ; privilégier des schémas explicites (TypedDict ou types récursifs appropriés) et du narrowing runtime.
+- Fakes et fixtures de tests qui exposent `object`, des signatures callable différentes des Protocols, des attributs mutables incompatibles avec des objets gelés, ou des états optionnels non établis.
+- APIs VisPy/NumPy et stubs externes : les paramètres `parent`, les objets caméra, les emitters, les formes et les dtypes doivent être confrontés à la version réellement installée avant de modifier les appels. Ne pas supprimer un paramètre uniquement parce qu'un stub est incomplet.
+- Imports dynamiques des outils : les modules existent, mais Pyright ne connaît pas les chemins ajoutés à `sys.path` à l'exécution. Les chemins `tools` et `templates/github/projects-repository/scripts` devront être déclarés dans la configuration effective, puis la résolution devra être mesurée.
+- Plusieurs diagnostics d'affectation, d'itération et d'accès optionnel dans les tests sont des préconditions insuffisamment exprimées ou des tests négatifs intentionnels. Les entrées invalides exercées sous `pytest.raises` doivent rester invalides.
+
+### 4. Ordre de correction et critères de sortie
+
+L'ordre de traitement retenu est le suivant :
+
+1. **Revue ciblée des défauts confirmés** : `Component.tick`, port EventBus, deux noms non définis, puis incompatibilité Scheduler/test sur l'intervalle de collecte. Définir pour chacun un test de régression qui démontre le comportement attendu.
+2. **Revue des frontières à risque** : parsing CPU, snapshot matériel initial, `closed_frame`, Protocols de composition et contrats SQL. Ne corriger qu'après avoir établi les invariants runtime et les propriétaires des opérations.
+3. **Réparation des contrats de données et des fakes** : schémas JSON, signatures, Protocols, valeurs optionnelles et fixtures. Éviter les `cast` non justifiés, les unions élargies pour faire taire Pyright et les annotations `Any` de contournement.
+4. **Résolution de configuration et vérification des stubs** : déclarer les chemins d'import requis ; confronter les signatures VisPy/NumPy aux dépendances réelles.
+5. **Validation par tranches** : tests ciblés après chaque famille, suite de tests pertinente, Ruff et Pyright avec une configuration identique à la baseline ; examiner les diagnostics nouveaux et résiduels.
+6. **Nouvelle baseline et clôture** : produire une baseline datée et reproductible, comparer les diagnostics par règle et fichier, puis documenter les exceptions restantes avec leur justification.
+
+**Garde-fous :** ne pas affaiblir la configuration Pyright, ne pas désactiver de règle, ne pas supprimer un diagnostic de la baseline pour obtenir artificiellement un résultat vert, et ne pas masquer une frontière dynamique par `Any` ou un `cast` non validé. Une baisse du nombre d'erreurs n'est pas un critère suffisant si elle provient d'une perte de couverture.
+
+### 5. État de clôture G4
+
+- Les 14 règles et les 1 450 erreurs sont réconciliées avec la baseline détaillée.
+- Les défauts confirmés, risques à vérifier, dettes de contrats/tests/stubs et problème de résolution statique sont distingués.
+- Les classifications G3 restent des premières passes lorsqu'elles le précisent ; la revue individuelle des sites et les validations comportementales ne sont pas déclarées terminées.
+- Aucun code source, test, configuration Pyright ou baseline n'a été modifié dans cette étape.
+- **G4 consolide le diagnostic et fixe l'ordre de correction ; il ne clôt pas l'audit G.** La suite immédiate est G4.1 : revue individuelle des défauts confirmés et des frontières à risque, puis préparation des corrections minimales et de leurs tests.
