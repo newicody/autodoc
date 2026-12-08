@@ -47,6 +47,10 @@ class RouteGenerationMemfdConsumer:
         producers = tuple(blocks)
         if not producers:
             raise RouteGenerationMemfdConsumerError("at least one memfd block is required")
+        if any(not isinstance(block, MemfdDataBlock) for block in producers):
+            raise RouteGenerationMemfdConsumerError(
+                "all consumer items must be MemfdDataBlock instances"
+            )
         handles = tuple(block.handle for block in producers)
         if any(not isinstance(handle, DataHandle) or handle.storage != "memfd" for handle in handles):
             raise RouteGenerationMemfdConsumerError("all blocks must expose memfd DataHandles")
