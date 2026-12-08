@@ -86,6 +86,33 @@ def test_memfd_read_rejects_wrong_declared_hash() -> None:
             attached.close()
 
 
+def test_memfd_read_wraps_descriptor_read_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    block = _block()
+    original_pread = os.pread
+
+    def fail_pread(fd: int, size: int, offset: int) -> bytes:
+        assert fd == block.fd
+        raise OSError("injected memfd read failure")
+
+    monkeypatch.setattr(os, "pread", fail_pread)
+    try:
+        with pytest.raises(
+            MemfdDataBlockError,
+            match="could not read memfd data block",
+        ) as raised:
+            block.read_bytes()
+
+        assert isinstance(raised.value.__cause__, OSError)
+        assert "injected memfd read failure" in str(raised.value.__cause__)
+        monkeypatch.setattr(os, "pread", original_pread)
+        assert block.read_bytes() == b"shared document block\\x00with binary content"
+    finally:
+        monkeypatch.setattr(os, "pread", original_pread)
+        block.close()
+
+
 def test_closed_memfd_reference_rejects_access() -> None:
     block = _block()
     block.close()
