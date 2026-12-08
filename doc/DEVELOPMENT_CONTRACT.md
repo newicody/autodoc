@@ -9407,3 +9407,45 @@ ils ne prétendent pas reproduire la sémantique du syscall.
 - pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
 
 **Statut :** G4.2.56 reste ouvert jusqu'à réception des résultats de validation locale. Les hypothèses de récupération après erreur système de fermeture formulées dans G4.2.47 à G4.2.55 sont remplacées par le présent contrat Linux.
+
+
+**Validation locale reçue le 2026-12-08 :**
+- pytest ciblés : **74 passed** ;
+- Ruff : **All checks passed** après réduction des trois captures de nettoyage à `OSError` ;
+- Pyright sur les deux modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+La correction Ruff est publiée dans le commit `135df646`.
+**Statut :** G4.2.56 est **validé et clôturé**. Les hypothèses de
+récupération des tranches G4.2.47 à G4.2.55 restent explicitement
+supplantées par la sémantique Linux documentée dans cette tranche.
+
+### G4.2.57 — Alignement du consommateur CELL_MESSAGE sur la fermeture Linux
+
+Le contrat corrigé de `MemfdDataBlock.close()` doit être respecté par
+`CellMessageMemfdConsumer`. Lors d'un rollback d'acquisition ou de la
+fermeture du consommateur, un bloc dont `close()` signale une erreur ne
+doit plus être conservé dans une liste de références à retenter : le numéro
+de descripteur a déjà été abandonné par `MemfdDataBlock` et peut avoir été
+réattribué. Le consommateur doit poursuivre le nettoyage des autres blocs,
+vider sa collection et se déclarer fermé, puis signaler les erreurs
+rencontrées. Un rollback doit préserver l'exception primaire et ajouter
+les erreurs de nettoyage en notes, sans attacher de pseudo-références à
+cette exception.
+
+Les tests doivent exécuter le vrai `os.close()` via la méthode originale,
+puis injecter une erreur de retour, afin de représenter le cas Linux
+post-fermeture. Ils vérifient l'absence de seconde tentative, l'absence de
+références conservées, la poursuite du nettoyage des autres blocs, et la
+préservation de l'exception primaire lors d'un rollback ou d'une sortie
+exceptionnelle du contexte.
+
+**Fichiers modifiés :**
+- src/runtime/cell_message_memfd.py ;
+- tests/runtime/test_cell_message_memfd.py.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+**Statut :** G4.2.57 reste ouvert jusqu'à réception des résultats de validation locale.
