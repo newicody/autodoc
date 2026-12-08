@@ -20,7 +20,6 @@ from runtime.route_generation_memfd import (
 )
 from runtime.route_runtime_manager import RouteRuntimeManager
 
-
 pytestmark = pytest.mark.skipif(not memfd_available(), reason="Linux sealable memfd support is unavailable")
 
 
