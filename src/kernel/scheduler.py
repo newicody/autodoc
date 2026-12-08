@@ -21,7 +21,6 @@ from .event_bus import EventBus
 from .queue import PriorityQueue
 from .registry import Registry
 
-
 # One canonical description feeds both the live runtime publication and the
 # Cell Lens declaration layer. Presence in this tuple is declaration only;
 # instantiation is still evidenced exclusively by a real published CellState.
