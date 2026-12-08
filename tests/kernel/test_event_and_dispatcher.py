@@ -4,12 +4,12 @@ import asyncio
 
 import pytest
 
-from contracts.event import Event, EventType, Request
 from contracts.data_handle import DATA_HANDLE_SCHEMA, DataHandle
+from contracts.event import Event, EventType, Request
 from kernel.dispatcher import Dispatcher
 from kernel.event_bus import EventBus
-from runtime.memfd_data_block import MemfdDataBlock, memfd_available
 from kernel.queue import PriorityQueue
+from runtime.memfd_data_block import MemfdDataBlock, memfd_available
 
 
 @pytest.mark.asyncio
@@ -472,11 +472,13 @@ async def test_event_bus_duplicates_memfd_for_each_broadcast_recipient() -> None
         await bus.publish(event, data_blocks=(producer,))
         received_b = await inbox_b.get()
         received_c = await inbox_c.get()
-        with bus.acquire_data_blocks(received_b, consumer_id="component:b") as consumer_b:
-            with bus.acquire_data_blocks(received_c, consumer_id="component:c") as consumer_c:
-                assert consumer_b.blocks[0].fd != consumer_c.blocks[0].fd
-                assert consumer_b.blocks[0].read_bytes() == b"broadcast cellular payload"
-                assert consumer_c.blocks[0].read_bytes() == b"broadcast cellular payload"
+        with (
+            bus.acquire_data_blocks(received_b, consumer_id="component:b") as consumer_b,
+            bus.acquire_data_blocks(received_c, consumer_id="component:c") as consumer_c,
+        ):
+            assert consumer_b.blocks[0].fd != consumer_c.blocks[0].fd
+            assert consumer_b.blocks[0].read_bytes() == b"broadcast cellular payload"
+            assert consumer_c.blocks[0].read_bytes() == b"broadcast cellular payload"
         assert producer.read_bytes() == b"broadcast cellular payload"
     finally:
         bus.close()
