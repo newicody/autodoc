@@ -158,3 +158,58 @@ def test_cell_message_consumer_rolls_back_partial_duplication() -> None:
         assert producer.read_bytes() == b"cellular shared payload\x00binary"
     finally:
         producer.close()
+
+def test_cell_message_consumer_rollback_preserves_primary_error_and_closes_all(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    producers = (
+        _block("block:rollback-1"),
+        _block("block:rollback-2"),
+        _block("block:rollback-3"),
+    )
+    original_duplicate = MemfdDataBlock.duplicate
+    original_close = MemfdDataBlock.close
+    duplicates: list[MemfdDataBlock] = []
+    close_attempts: list[MemfdDataBlock] = []
+    primary_error = MemfdDataBlockError("primary duplicate failure")
+    duplicate_calls = 0
+
+    def duplicate(block: MemfdDataBlock) -> MemfdDataBlock:
+        nonlocal duplicate_calls
+        duplicate_calls += 1
+        if duplicate_calls == 3:
+            raise primary_error
+        received = original_duplicate(block)
+        duplicates.append(received)
+        return received
+
+    def close(block: MemfdDataBlock) -> None:
+        close_attempts.append(block)
+        if block is duplicates[0]:
+            raise MemfdDataBlockError("rollback close failure")
+        original_close(block)
+
+    monkeypatch.setattr(MemfdDataBlock, "duplicate", duplicate)
+    monkeypatch.setattr(MemfdDataBlock, "close", close)
+    try:
+        with pytest.raises(MemfdDataBlockError, match="primary duplicate failure") as raised:
+            CellMessageMemfdConsumer.acquire(
+                event=_event(*producers),
+                consumer_id="component:consumer",
+                blocks=producers,
+            )
+
+        assert raised.value is primary_error
+        assert close_attempts == duplicates
+        assert len(duplicates) == 2
+        assert duplicates[1]._fd == -1
+        assert duplicates[0]._fd >= 0
+        assert any(
+            "rollback close failure" in note
+            for note in getattr(primary_error, "__notes__", [])
+        )
+    finally:
+        for block in duplicates:
+            original_close(block)
+        for block in producers:
+            original_close(block)
