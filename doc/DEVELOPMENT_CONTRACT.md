@@ -9721,3 +9721,14 @@ libération sans réouvrir ni refermer les descripteurs.
 - pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
 
 **Statut :** G4.2.62 est implémentée et reste ouverte jusqu'à validation locale.
+
+
+**Validation locale reçue le 2026-12-08 — G4.2.62 :**
+- pytest ciblés : **80 passed** ;
+- Ruff : **All checks passed** ;
+- Pyright : **0 erreur, 0 avertissement, 0 information**.
+
+Le test confirme que l'interruption du nettoyage ne remplace pas l'erreur
+du corps, que la référence logique reste récupérable et que la reprise
+termine sa libération sans nouvelle fermeture des descripteurs.
+**G4.2.62 est validée et clôturée.**
