@@ -9732,3 +9732,30 @@ Le test confirme que l'interruption du nettoyage ne remplace pas l'erreur
 du corps, que la référence logique reste récupérable et que la reprise
 termine sa libération sans nouvelle fermeture des descripteurs.
 **G4.2.62 est validée et clôturée.**
+
+
+### G4.2.63 — Préserver l'erreur primaire face aux interruptions du rollback d'acquisition
+
+Le rollback de `RouteGenerationMemfdConsumer.acquire()` doit continuer à
+préserver l'erreur de duplication initiale si la fermeture d'une duplication
+partielle ou la libération de la référence logique déclenche une sous-classe
+de `BaseException`. Chaque interruption de nettoyage est ajoutée comme note ;
+elle ne doit ni interrompre les autres étapes du rollback ni masquer l'erreur
+primaire. Si la libération logique échoue, l'objet de reprise doit rester
+accessible par `recovery_from(error)`.
+
+Le test injecte une erreur de duplication, puis une interruption lors de la
+fermeture du descripteur partiel et une autre lors de la libération logique.
+Il vérifie la conservation de l'erreur primaire, les notes de nettoyage,
+l'état fermé du descripteur, puis la reprise effective de la référence.
+
+**Fichiers concernés :**
+- src/runtime/route_generation_memfd.py ;
+- tests/runtime/test_route_generation_memfd.py.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_route_generation_memfd.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+**Statut :** G4.2.63 est implémentée et reste ouverte jusqu'à validation locale.
