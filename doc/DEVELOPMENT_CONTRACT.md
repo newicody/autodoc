@@ -10645,3 +10645,49 @@ registre ni de prévalidation parallèle.
 
 **Statut :** test publié ; G4.2.79 reste ouverte jusqu'à validation locale.
 
+
+**Validation locale reçue le 2026-12-08 — G4.2.79 :**
+- pytest ciblés : **102 passed** ;
+- Ruff sur les huit fichiers concernés : **All checks passed** ;
+- Pyright sur les quatre modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+Le doublon livré par le générateur est rejeté avant acquisition et duplication ;
+le producteur reste lisible et aucune lease active ne subsiste.
+**G4.2.79 est validée et clôturée.**
+
+
+### G4.2.80 — Préserver l'échec du protocole `__iter__` avant la lease
+
+L'échec peut survenir dès l'obtention de l'itérateur, avant même que son
+parcours commence. Cet échec doit être propagé tel quel, sans acquisition de
+référence logique, duplication de bloc ni altération du producteur.
+
+Le test fournit un objet dont `__iter__()` lève une exception instrumentée.
+Il vérifie :
+- la propagation de la même instance d'exception ;
+- l'absence d'appel à `RouteRuntimeManager.acquire_consumer()` ;
+- l'absence d'appel à `MemfdDataBlock.duplicate()` ;
+- la lisibilité du bloc producteur ;
+- l'absence de consommateur actif dans la génération.
+
+Ne modifier le runtime que si l'exception est masquée/remplacée ou si une
+ressource est engagée avant l'échec. Ne pas ajouter de couche de gestion des
+itérateurs.
+
+**Fichiers concernés :**
+- `src/runtime/route_generation_memfd.py` ;
+- `tests/runtime/test_route_generation_memfd.py`.
+
+**Validation locale attendue :**
+- `python -m pytest -q tests/runtime/test_route_generation_memfd.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py` ;
+- `ruff check src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py` ;
+- `pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py`.
+
+**Test ciblé publié — G4.2.80 :**
+- un itérable dont `__iter__()` échoue immédiatement transmet une exception
+  déterminée ;
+- le test vérifie sa propagation exacte et l'absence de lease/duplication ;
+- aucune modification runtime n'est anticipée.
+
+**Statut :** test publié ; G4.2.80 reste ouverte jusqu'à validation locale.
+
