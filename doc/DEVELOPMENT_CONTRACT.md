@@ -9240,3 +9240,30 @@ puis restaure close() et ferme explicitement la référence.
 - pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
 
 **Statut :** G4.2.51 reste ouvert jusqu'à réception des résultats de validation locale.
+
+**Validation locale reçue le 2026-12-08 :**
+- pytest ciblés : **70 passed** ;
+- Ruff : **All checks passed** après correction de SIM117 dans le test ;
+- Pyright sur les deux modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+**Statut :** G4.2.51 est **validé et clôturé**.
+
+### G4.2.52 — Conservation du descripteur après une BaseException dans close()
+
+La méthode close() ne doit marquer la référence comme fermée que si
+os.close() s'est terminé normalement. Si l'appel lève une exception dérivée
+directement de BaseException, l'objet doit conserver son descripteur et
+permettre une nouvelle tentative explicite. Le test injecte une exception
+de contrôle lors d'une première fermeture, vérifie que le descripteur et
+les données restent accessibles, puis restaure os.close() et confirme
+qu'une seconde fermeture réussit.
+
+**Fichier modifié :**
+- tests/runtime/test_memfd_data_block.py.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+**Statut :** G4.2.52 reste ouvert jusqu'à réception des résultats de validation locale.
