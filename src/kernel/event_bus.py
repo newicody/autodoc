@@ -164,7 +164,15 @@ class EventBus:
             blocks=blocks,
         )
         try:
-            self._close_blocks(blocks)
+            failed_blocks, close_errors = self._close_blocks(blocks)
+            if close_errors:
+                # Keep only descriptors whose close actually failed. Successfully
+                # closed descriptors must not be retried as if still owned.
+                deliveries[consumer_id] = failed_blocks
+                raise ExceptionGroup(
+                    "one or more pending EventBus memfd descriptors could not be closed",
+                    list(close_errors),
+                )
         except Exception as primary_error:
             try:
                 consumer.close()
@@ -189,7 +197,13 @@ class EventBus:
         blocks = deliveries.get(consumer_id)
         if blocks is None:
             return
-        self._close_blocks(blocks)
+        failed_blocks, close_errors = self._close_blocks(blocks)
+        if close_errors:
+            deliveries[consumer_id] = failed_blocks
+            raise ExceptionGroup(
+                "one or more pending EventBus memfd descriptors could not be closed",
+                list(close_errors),
+            )
         deliveries.pop(consumer_id)
         if not deliveries:
             self._memfd_deliveries.pop(event.id, None)
@@ -220,18 +234,18 @@ class EventBus:
             )
 
     @staticmethod
-    def _close_blocks(blocks: tuple[MemfdDataBlock, ...]) -> None:
+    def _close_blocks(
+        blocks: tuple[MemfdDataBlock, ...],
+    ) -> tuple[tuple[MemfdDataBlock, ...], tuple[Exception, ...]]:
+        failed_blocks: list[MemfdDataBlock] = []
         errors: list[Exception] = []
         for block in blocks:
             try:
                 block.close()
             except Exception as exc:  # noqa: BLE001 - attempt every owned descriptor close
                 errors.append(exc)
-        if errors:
-            raise ExceptionGroup(
-                "one or more pending EventBus memfd descriptors could not be closed",
-                errors,
-            )
+                failed_blocks.append(block)
+        return tuple(failed_blocks), tuple(errors)
 
     def _prepare_memfd_deliveries(
         self,
