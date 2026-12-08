@@ -6,6 +6,7 @@ from collections import defaultdict
 from typing import TYPE_CHECKING, DefaultDict
 
 if TYPE_CHECKING:
+    from runtime.cell_message_memfd import CellMessageMemfdConsumer
     from runtime.memfd_data_block import MemfdDataBlock
 
 from contracts.event import Event, EventType, Request
@@ -111,7 +112,12 @@ class EventBus:
         for queue in recipients:
             await queue.put(event)
 
-    def acquire_data_blocks(self, event: Event, *, consumer_id: str):
+    def acquire_data_blocks(
+        self,
+        event: Event,
+        *,
+        consumer_id: str,
+    ) -> CellMessageMemfdConsumer:
         """Attach this component's pending local memfd delivery.
 
         The returned consumer owns independent FD duplicates. The EventBus
