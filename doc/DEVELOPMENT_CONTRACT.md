@@ -9118,3 +9118,34 @@ confirme qu'un nouvel appel à close() ferme effectivement la référence.
 - pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
 
 **Statut :** test publié ; G4.2.47 reste ouvert jusqu'à réception des résultats de validation locale.
+
+**Validation locale reçue le 2026-12-08 :**
+- pytest ciblés : **67 passed** ;
+- Ruff : **All checks passed** ;
+- Pyright sur les deux modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+La correction Ruff du contexte composé a été intégrée avant cette
+validation. **Statut :** G4.2.47 est **validé et clôturé**.
+
+### G4.2.48 — Récupération après échec de nettoyage d'une sortie exceptionnelle
+
+Lorsque le corps du contexte lève une exception et que la fermeture échoue
+également, __exit__ doit préserver l'exception du corps et annoter celle-ci
+avec l'échec du nettoyage. La référence memfd doit rester récupérable :
+son descripteur doit être encore valide, les données doivent rester lisibles,
+et une fermeture explicite ultérieure doit pouvoir réussir.
+
+Le test existant est renforcé pour vérifier l'identité de l'exception
+primaire, la présence de la note de nettoyage, la conservation du descripteur,
+la lecture intacte du contenu et la fermeture effective après restauration
+de la méthode close().
+
+**Fichier modifié :**
+- tests/runtime/test_memfd_data_block.py.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+**Statut :** test renforcé publié ; G4.2.48 reste ouvert jusqu'à réception des résultats de validation locale.
