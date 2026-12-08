@@ -11792,15 +11792,19 @@ de diagnostic ni conversion artificielle n'est introduite.
 
 Les corrections Ruff sûres tentées ont été appliquées : retrait de l'argument
 UTF-8 redondant à `encode()`, usage de `datetime.UTC` pour la comparaison de
-fuseau et suppression de l'import `timezone` devenu inutilisé. Le tri des
-imports reste à ajuster : Ruff signale encore les blocs de trois modules. La conversion
-`value[:-1] + "+00:00"` utilisée avant `datetime.fromisoformat()` est
-conservée : la suggestion Ruff correspondante était explicitement signalée
-comme risquée et n'a pas été appliquée sans preuve d'équivalence.
+fuseau et suppression de l'import `timezone` devenu inutilisé. Le contrôle
+`ruff check --diff` a ensuite précisé que les trois diagnostics `I001`
+restants correspondaient uniquement à une ligne vide supplémentaire entre les
+imports et les constantes ; cette correction exacte a été appliquée dans les
+trois modules. La conversion `value[:-1] + "+00:00"` utilisée avant
+`datetime.fromisoformat()` est conservée : la suggestion `FURB162`
+correspondante était explicitement signalée comme risquée et n'a pas été
+appliquée sans preuve d'équivalence.
 
 **Validation Ruff finale en attente.** Les tests et Pyright sont déjà verts ;
-il reste à relancer Ruff sur les trois modules après ces corrections de style,
-puis à confirmer que G4.3.3-A peut être clôturée.
+il reste à relancer Ruff sur les trois modules après la suppression des lignes
+vides superflues. Le lot ne sera clôturé qu'après confirmation de Ruff sans
+erreur ; `FURB162` reste à examiner séparément si Ruff le maintient.
 
 Les tests de contrat déjà présents et directement concernés sont :
 
