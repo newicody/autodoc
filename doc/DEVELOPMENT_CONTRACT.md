@@ -9834,3 +9834,60 @@ doit être considérée comme validée avant retour des contrôles locaux.
 
 **Statut :** implémentation publiée ; G4.2.64 reste ouverte jusqu'à
 validation locale.
+
+
+**Validation locale reçue le 2026-12-08 — G4.2.64 :**
+- pytest ciblés : **85 passed** ;
+- Ruff : **All checks passed** ;
+- Pyright sur les quatre modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+La validation confirme que chaque descripteur est tenté une seule fois,
+que les interruptions de fermeture n'empêchent ni le nettoyage des blocs
+suivants ni la tentative de libération logique, et que l'échec de cette
+dernière reste récupérable sans nouvelle fermeture. **G4.2.64 est validée
+et clôturée.**
+
+
+### G4.2.65 — Rollback d'acquisition après interruption de duplication
+
+Le chemin RouteGenerationMemfdConsumer.acquire() acquiert la référence
+logique de génération avant de dupliquer les blocs. Son rollback actuel
+est déclenché par except Exception. Une interruption de duplication qui
+dérive directement de BaseException (par exemple KeyboardInterrupt
+ou SystemExit) contourne donc le rollback : les duplications déjà
+effectuées et la référence logique peuvent rester détenues alors que
+l'acquisition n'a retourné aucun consommateur.
+
+La tranche doit étendre le contrat de rollback aux interruptions :
+- toute exception levée pendant la duplication, y compris une sous-classe
+  de BaseException, déclenche le nettoyage des duplications partielles
+  puis la tentative de libération logique ;
+- l'exception de duplication/interruption reste l'exception primaire et
+  n'est ni enveloppée ni remplacée ;
+- chaque duplication partielle fait l'objet d'une seule tentative de
+  fermeture ; une erreur de nettoyage, y compris une interruption, est
+  ajoutée comme note et ne bloque pas les fermetures suivantes ;
+- la libération logique est tentée après les fermetures partielles, même
+  si l'une d'elles a été interrompue ;
+- si la libération logique échoue, l'objet de reprise reste accessible
+  via RouteGenerationMemfdConsumer.recovery_from(error) et permet
+  de retenter uniquement cette libération, sans descripteur à refermer.
+
+Les tests doivent injecter une interruption lors d'une duplication après
+au moins une duplication réussie. Ils vérifient la fermeture unique des
+duplicatas partiels, la tentative de libération logique et la propagation
+inchangée de l'interruption. Un second cas combine interruption de
+duplication et échec de libération, puis vérifie la reprise explicite de
+la référence sans nouvelle fermeture de descripteur.
+
+**Fichiers concernés :**
+- src/runtime/route_generation_memfd.py ;
+- tests/runtime/test_route_generation_memfd.py.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_route_generation_memfd.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+**Statut :** G4.2.65 est définie ; l'implémentation et les tests restent
+à réaliser et à valider localement.
