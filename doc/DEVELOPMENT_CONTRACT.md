@@ -10879,3 +10879,56 @@ validation parallèle.
 - aucune modification runtime n'est anticipée.
 
 **Statut :** test publié ; G4.2.84 reste ouverte jusqu'à validation locale.
+
+
+
+**Validation locale reçue le 2026-12-08 — G4.2.84 :**
+- pytest ciblés : **107 passed** ;
+- Ruff sur les huit fichiers concernés : **All checks passed** après correction
+  de la dernière occurrence B010 ;
+- Pyright sur les quatre modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+Un objet arbitraire utilisé comme métadonnée `handle` est rejeté avant
+acquisition et duplication ; les producteurs restent lisibles après
+restauration du handle original. **G4.2.84 est validée et clôturée.**
+
+
+### G4.2.85 — Rejeter les éléments qui ne sont pas des blocs memfd
+
+L'annotation `Iterable[MemfdDataBlock]` ne garantit pas à elle seule le type
+des éléments fournis à l'exécution. Un générateur peut livrer un bloc valide
+puis un objet arbitraire. Le consommateur doit rejeter l'ensemble avec
+`RouteGenerationMemfdConsumerError` avant de lire les métadonnées des
+éléments, d'acquérir la référence logique ou de dupliquer le premier bloc.
+
+Le test fournit un générateur contenant un `MemfdDataBlock` valide suivi d'un
+objet sans interface de bloc. Il vérifie :
+- le rejet par `RouteGenerationMemfdConsumerError` avec un message identifiant
+  l'exigence de `MemfdDataBlock` ;
+- l'absence d'appel à `RouteRuntimeManager.acquire_consumer()` ;
+- l'absence d'appel à `MemfdDataBlock.duplicate()` ;
+- la lisibilité du producteur valide ;
+- l'absence de consommateur actif dans la génération.
+
+Ne modifier le runtime que pour ajouter le contrôle de type avant tout accès
+à l'attribut `handle`. Ne pas introduire de protocole ou d'abstraction parallèle :
+le type concret `MemfdDataBlock` est déjà le contrat de cette API.
+
+**Fichiers concernés :**
+- `src/runtime/route_generation_memfd.py` ;
+- `tests/runtime/test_route_generation_memfd.py`.
+
+**Validation locale attendue :**
+- `python -m pytest -q tests/runtime/test_route_generation_memfd.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py` ;
+- `ruff check src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py` ;
+- `pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py`.
+
+**Test ciblé publié — G4.2.85 :**
+- un générateur fournit un bloc valide puis un objet qui n'est pas un
+  `MemfdDataBlock` ;
+- le test exige le rejet global avant lecture des handles, lease et
+  duplication, sans altération du producteur valide ;
+- le contrôle runtime attendu est localisé dans l'entrée existante
+  `RouteGenerationMemfdConsumer.acquire()`.
+
+**Statut :** test publié ; G4.2.85 reste ouverte jusqu'à validation locale.
