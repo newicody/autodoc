@@ -4546,3 +4546,31 @@ La prochaine passe doit donc établir une matrice règle → contrôle existant
 distinguant explicitement « contrôlé », « partiellement contrôlé » et
 « non contrôlé ». Ne pas conclure que les 501 fichiers garantissent à eux
 seuls la couverture complète des règles.
+
+
+## G1 — Baseline Ruff et Pyright
+
+**Environnement local communiqué le 2026-12-08**
+- Python : `3.14.7`
+- Ruff : `0.17.6`
+- Pyright : `1.1.414`
+
+**Périmètre diagnostiqué :** `src tests tools`. Les commandes sont exécutées sans correction automatique et leurs sorties ont été transmises dans le fichier de résultats de la session.
+
+**Ruff**
+- Code retour : `1`
+- Total : **2 820 diagnostics**.
+- `2 162` diagnostics sont annoncés comme corrigeables avec `--fix`; parmi eux, `196` nécessiteraient `--unsafe-fixes`. Ce décompte ne constitue pas une autorisation d'autofix.
+- Principales familles : `I001` imports non triés (1 199), `RUF100` directives `noqa` inutilisées (298), `UP035` imports dépréciés (266), `TRY004` vérifications de type sans erreur explicite (140), `EXE001` shebang/fichier non exécutable (122), `BLE001` exceptions trop générales (99), `F401` imports inutilisés (95), `B009` accès `getattr` à nom constant (80), `UP037` annotations entre guillemets (73), `UP022` redirection stdout/stderr (72).
+- La sortie détaillée est conservée localement par l'utilisateur dans `/tmp/autodoc-ruff-baseline.txt`; le résumé statistique seul ne suffit pas à autoriser des corrections en lot.
+
+**Pyright**
+- Code retour : `1`
+- Total : **1 441 erreurs**, **1 avertissement**, **0 information**.
+- Familles dominantes : `reportArgumentType` (840), `reportAttributeAccessIssue` (185), `reportIndexIssue` (170), `reportCallIssue` (62), `reportOptionalMemberAccess` (44), `reportReturnType` (37), `reportOptionalSubscript` (27).
+- Les plus fortes concentrations observées comprennent `tools/visualize_cell_population_vispy.py` (84), `tests/visualization/test_cell_lens_vispy_geometry.py` (68), `tests/runtime/test_bus_visualization_adapter.py` (48) et `src/kernel/scheduler_task_graph.py` (32). Ces concentrations orientent l'examen mais ne prouvent pas à elles seules la responsabilité des fichiers.
+
+**Interprétation et garde-fous**
+- Cette mesure établit une baseline d'outillage, pas un décompte de bugs fonctionnels ni de violations indépendantes : les diagnostics peuvent se recouper et certains dépendent de stubs/types tiers ou de la configuration du projet.
+- Aucun `--fix`, `--unsafe-fixes`, changement de configuration Ruff/Pyright ou modification de source n'est autorisé à ce stade.
+- Étape suivante : classifier les diagnostics par règle, emplacement et cause probable ; distinguer non-conformité certaine, problème de typage, configuration/stubs, dette mécanique et cas nécessitant une revue sémantique. Les règles touchant aux exceptions, aux valeurs par défaut, aux ressources et aux effets de bord sont prioritaires pour une revue de fond.
