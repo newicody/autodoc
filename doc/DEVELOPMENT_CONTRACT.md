@@ -6068,3 +6068,74 @@ coroutine incompatible ou un faux générateur.
   pendant cette classification.
 - La revue exhaustive des 13 sites et la validation comportementale
   restent à effectuer avant de fermer définitivement cette règle.
+
+## G3.12 — `reportAssignmentType` (4) — classification
+
+La baseline contient **4 diagnostics** `reportAssignmentType`. Ils couvrent
+deux contrats de données (tuple de cardinalité fixe et attribut de Protocol),
+un test négatif qui affecte volontairement une valeur invalide, et une
+annotation trop large d'adresse socket dans un test local.
+
+### 1. Résultat de readiness PostgreSQL : tuple de cardinalité variable (1)
+
+- `src/context/love_manual_runtime_readiness_0287.py:186` construit
+  `values` avec `tuple(output.split("|")) if output else ()`, puis vérifie
+  que sa longueur vaut quatre avant de décomposer les valeurs.
+- La validation runtime existe déjà ; le type statique reste toutefois
+  `tuple[str, ...] | tuple[()]` et ne devient pas un tuple de quatre éléments
+  par le seul test de longueur.
+
+**Classement : défaut de narrowing statique confirmé, pas défaut runtime
+démontré.** Après la vérification, il faudra matérialiser explicitement le
+tuple de quatre chaînes ou valider les quatre champs sans assertion non
+justifiée. Le cas vide doit rester traité comme une réponse invalide.
+
+### 2. Protocol TextTokenizer et fake immuable (1)
+
+- `tests/inference/test_openvino_tokenizer_contract.py:142` affecte
+  `FakeTokenizer()` à `TextTokenizer`.
+- `FakeTokenizer` est une dataclass gelée ; le Protocol expose actuellement
+  `name: str` comme attribut inscriptible. Pyright considère donc que le
+  fake ne respecte pas le contrat mutable.
+
+**Classement : contrat Protocol trop exigeant/inadapté à un nom en lecture
+seule.** Le registre ne fait que lire `name` ; une propriété read-only dans
+le Protocol décrit mieux l'usage réel et permet à une implémentation
+immuable de satisfaire le contrat. Aucun défaut runtime n'est établi.
+
+### 3. Référence invalide de handler dans un test négatif (1)
+
+- `tests/rules/test_scheduler_handler_contract_0287_r16_r26_r1_rule.py:175`
+  affecte volontairement `123` à `HANDLER_REF`, dans une classe déclarée
+  à l'intérieur d'un `pytest.raises(TypeError)`.
+- Cette valeur incorrecte est précisément l'entrée qui vérifie que la
+  métaclasse refuse une référence de handler non textuelle.
+
+**Classement : diagnostic attendu dans un test négatif**, à conserver.
+Ne pas remplacer la valeur par une chaîne ni masquer l'erreur de typage :
+le test doit continuer à exercer le rejet runtime de la déclaration invalide.
+
+### 4. Adresse de serveur HTTP locale IPv4/IPv6 (1)
+
+- `tests/tools/test_execute_prototype_live_execution_0218.py:75`
+  décompose `HTTPServer.server_address` en `host, port`.
+- Les stubs de socket exposent une union IPv4/IPv6 ; une adresse IPv6
+  comporte davantage de champs. Le serveur du test est explicitement lié à
+  `127.0.0.1`, donc le scénario construit est IPv4 et utilise bien les deux
+  champs attendus.
+
+**Classement : narrowing de test manquant face à une API réseau générique.**
+La correction devra établir le cas IPv4 à partir du type/la forme réellement
+retourné, sans supposer que toutes les adresses socket sont des paires.
+
+### 5. Décision de cette tranche
+
+- Deux diagnostics relèvent d'un contrat statique à préciser : le tuple
+  validé de readiness et l'attribut read-only du Protocol tokenizer.
+- Le diagnostic sur `HANDLER_REF = 123` est intentionnel et doit rester
+  dans le test négatif.
+- Le test HTTP doit exprimer explicitement sa contrainte IPv4 au lieu de
+  traiter l'union IPv4/IPv6 comme une paire universelle.
+- Aucun code source, test ou fichier de configuration n'a été modifié.
+- Cette classification est une première passe ; les validations de
+  comportement restent à exécuter pendant la phase de corrections.
