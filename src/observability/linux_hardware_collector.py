@@ -11,10 +11,17 @@ from pathlib import Path
 from contracts.cell import CellState
 from contracts.event import Event, EventType
 from contracts.hardware import (
-    HardwareAvailability, HardwareCell, HardwareCollectionError,
-    HardwareCollectionStatus, HardwareFreshness, HardwareMetric,
-    HardwareMetricUnit, HardwarePhysicalSnapshot, HardwareResourceKind,
-    HardwareSample, HardwareSchedulerSnapshot,
+    HardwareAvailability,
+    HardwareCell,
+    HardwareCollectionError,
+    HardwareCollectionStatus,
+    HardwareFreshness,
+    HardwareMetric,
+    HardwareMetricUnit,
+    HardwarePhysicalSnapshot,
+    HardwareResourceKind,
+    HardwareSample,
+    HardwareSchedulerSnapshot,
 )
 from kernel.event_bus import EventBus
 
@@ -237,7 +244,7 @@ class LinuxHardwareCollector:
                 await self.publish_cell_states(event_bus)
             except asyncio.CancelledError:
                 raise
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - isolate sampling/publication failures per cycle
                 self._publication_errors.append(f"{type(exc).__name__}: {exc}")
             await asyncio.sleep(interval_seconds)
 
