@@ -997,8 +997,7 @@ des collecteurs Linux et des tests associés.
   `bd4a70195baf9a27d11085d68096071470d04dbd`. Aucun test n'a été exécuté
   pendant cette tranche et aucun code n'a été modifié.
 
-### 2026-12-07 — A2 tools : contrats d'acceptation et provenance des surfaces
-Inspection statique ciblée de `accept_controlled_sql_qdrant_projection.py`,
+### 2026-12-07 — A2 tools : contrats d'acceptation et provenance des surfacesInspection statique ciblée de `accept_controlled_sql_qdrant_projection.py`,
 `accept_controlled_context_recall_integration.py`, du post-audit
 `accept_controlled_dev_routeproxy_smoke_post_execution.py` et de leurs
 contrats/tests associés.
@@ -1997,8 +1996,7 @@ autorité durable.
 | 0287 `externally-managed` | Fondation/fabrique applicative fournit Scheduler et ports | Service OpenRC démarre/arrête Scheduler injecté ; bundle ferme les backends après arrêt | Runtime applicatif durable spécialisé |
 | 0289 autonome | `build_autonomous_scheduler()` construit EventBus, Dispatcher, PriorityQueue, Registry et Scheduler | `AutonomousSchedulerOpenRcService` démarre/arrête et rejoint la tâche Scheduler | Noyau minimal, sans runtime métier ni services gérés requis |
 Dans la voie 0287 externally-managed, le service démarre le runtime applicatifcomposé, puis la tâche Scheduler ; les ticks bornés sont délégués au runtime
-déjà préparé. À l'arrêt, il demande l'arrêt du Scheduler, rejoint sa tâche,
-puis arrête le runtime ; le bundle ferme les backends en ordre inverse.
+déjà préparé. À l'arrêt, il demande l'arrêt du Scheduler, rejoint sa tâche,puis arrête le runtime ; le bundle ferme les backends en ordre inverse.
 Dans 0289, le service ne démarre aucun runtime métier et le noyau autonome
 peut fonctionner sans PostgreSQL, Qdrant ou OpenVINO.
 
@@ -2998,7 +2996,6 @@ Il n'existe pas de table centrale de corrélation ni de routage de réponses par
 Qualification : **mécanisme local cohérent et couvert pour la concurrence et le retour normal**. Ne pas introduire un registre de corrélation parallèle sans besoin démontré.
 
 #### Limite de contrat : Request.timeout n'est pas validé de façon autonome
-
 Le dataclass `Request` accepte tout `timeout: float` sans validation. `EventBus.request()` vérifie seulement `timeout <= 0` sur son propre argument avant de créer le Future ; ce contrôle n'est pas partagé par les demandes construites directement puis émises par le Scheduler. Il ne rejette pas explicitement les booléens ni les valeurs non finies. Le timeout effectif de `EventBus.request()` est d'ailleurs appliqué à partir de son argument, tandis que `Request.timeout` est une donnée attachée à l'événement et n'est pas appliquée par `EventBus.reply()`.
 
 Qualification : **désalignement de contrat confirmé par inspection** entre le champ `Request.timeout` et le contrôle du chemin utilitaire `EventBus.request()`. G devra décider si le timeout appartient au contrat Request (validation finie, numérique, strictement positive et usage uniforme) ou s'il n'est qu'une indication portée par certains appelants. Ne pas supposer que le Scheduler expire automatiquement toutes les demandes à partir de ce champ.
@@ -3997,8 +3994,7 @@ du port de revendication canonique et de leurs tests.
   tentatives/retries ; cela ne clôt pas automatiquement l'état de la  commande GitHub parent. Il faut donc distinguer le cycle durable de
   commande de celui des tâches qui peuvent en découler.
 - La fonction de revendication est un adaptateur utilisable par un Scheduler
-  actif, mais son raccordement au cycle `Scheduler.run()` OpenRC et à la
-  continuation de recherche n'a pas été établi dans les compositions déjà
+  actif, mais son raccordement au cycle `Scheduler.run()` OpenRC et à la  continuation de recherche n'a pas été établi dans les compositions déjà
   examinées.
 
 Qualification : **persistance et revendication atomique disponibles** ;
@@ -4998,7 +4994,6 @@ Le relevé initial contient **6 SIM115**, **11 PLW1510** et **72 UP022**. La cor
 - PLW1510 : expliciter check=False lorsque l'appelant traite lui-même le code de retour ; conserver le comportement des frontières de processus.
 - UP022 : utiliser capture_output=True uniquement lorsque les deux flux étaient capturés séparément ; préserver les cas de fusion stderr/stdout.
 - Aucune source ni aucun test n'a été modifié. La validation locale Ruff et les tests restent à exécuter par le mainteneur sur son checkout.
-
 **Suite :** poursuivre les familles de ressources/processus restantes et les diagnostics Pyright ; puis couvrir les structures Python transversales (yield/générateurs, exceptions, annulation, hooks, propriétés/descripteurs, typage, durée de vie et fermeture) avant d'ordonner les corrections.
 
 
@@ -5997,7 +5992,6 @@ La baseline contient **13 diagnostics** `reportIncompatibleMethodOverride`.
 Le groupe dominant concerne les implémentations de `Component.tick`, dont
 les signatures ne correspondent pas au contrat abstrait déclaré dans
 `src/contracts/component.py`.
-
 ### 1. Contrat async-generator de `Component.tick`
 
 Le contrat de base est actuellement écrit :
@@ -6997,8 +6991,7 @@ mais a révélé des diagnostics Ruff et cinq erreurs Pyright dans le runtimeext
   `EventBus | None` canonique ; la publication réutilise cette référence
   sans étendre artificiellement le contrat minimal du Scheduler ;
 - les catches des publications et observateurs passifs sont explicitement
-  justifiés : leur défaillance ne doit ni masquer le résultat métier ni
-  interrompre les autres observateurs ;
+  justifiés : leur défaillance ne doit ni masquer le résultat métier ni  interrompre les autres observateurs ;
 - l'adaptateur E5 utilise `datetime.UTC` et son Protocol asynchrone déclare
   explicitement son corps abstrait.
 
@@ -7997,8 +7990,7 @@ vérifie que la livraison reste détenue, puis qu'une seconde annulation fermele
 - `ruff check src/kernel/event_bus.py tests/kernel/test_event_and_dispatcher.py` ;
 - `pyright src/kernel/event_bus.py`.
 
-**Validation locale reçue :**
-- tests ciblés : **29 passed** ;
+**Validation locale reçue :**- tests ciblés : **29 passed** ;
 - Ruff : **All checks passed** ;
 - Pyright : **0 errors, 0 warnings, 0 informations**.
 
@@ -8148,4 +8140,9 @@ et vide la table.
 - `ruff check src/kernel/event_bus.py tests/kernel/test_event_and_dispatcher.py` ;
 - `pyright src/kernel/event_bus.py`.
 
-**Statut :** correction publiée ; validation locale en attente.
+**Validation locale communiquée le 2026-12-08 :**
+- tests ciblés : **31 passed** ;
+- Ruff : **All checks passed** ;
+- Pyright sur `src/kernel/event_bus.py` : **0 erreur, 0 avertissement, 0 information**.
+
+**Statut :** G4.2.18 est **validé et clôturé**.
