@@ -13,7 +13,6 @@ from runtime.memfd_data_block import (
     memfd_available,
 )
 
-
 pytestmark = pytest.mark.skipif(
     not memfd_available(),
     reason="Linux sealable memfd support is unavailable",
