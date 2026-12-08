@@ -574,3 +574,32 @@ def test_memfd_from_fd_with_ownership_takes_original_descriptor() -> None:
     finally:
         attached.close()
         producer._fd = -1
+
+
+
+def test_memfd_create_handles_partial_writes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    original_write = os.write
+    block_data = b"partial writes must preserve every byte"
+    write_sizes: list[int] = []
+
+    def partial_write(fd: int, data: bytes | memoryview) -> int:
+        chunk = bytes(data[: max(1, len(data) // 3)])
+        written = original_write(fd, chunk)
+        write_sizes.append(written)
+        return written
+
+    monkeypatch.setattr(os, "write", partial_write)
+    block = MemfdDataBlock.create(
+        block_data,
+        handle_id="block:partial-write",
+        content_schema="missipy.test.payload.v1",
+        producer="component:test",
+        zone="workers",
+    )
+    try:
+        assert len(write_sizes) > 1
+        assert block.read_bytes() == block_data
+    finally:
+        block.close()
