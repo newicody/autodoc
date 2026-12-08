@@ -11,9 +11,9 @@ are represented as new revisions/decision artifacts rather than silent mutation.
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-import hashlib
 from typing import Any
 
 
