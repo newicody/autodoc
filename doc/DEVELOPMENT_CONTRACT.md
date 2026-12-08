@@ -9087,3 +9087,34 @@ la fermeture effective du descripteur et l'idempotence d'un close() ultérieur.
 - pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
 
 **Statut :** G4.2.46 reste ouvert jusqu'à réception des résultats de validation locale.
+
+**Validation locale reçue le 2026-12-08 :**
+- pytest ciblés : **66 passed** ;
+- Ruff : **All checks passed** ;
+- Pyright sur les deux modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+La correction Ruff de la ligne de contexte composée a été intégrée avant
+cette validation. **Statut :** G4.2.46 est **validé et clôturé**.
+
+### G4.2.47 — Échec de fermeture à la sortie normale du contexte
+
+Lorsque le corps d'un bloc with se termine normalement mais que os.close()
+échoue dans __exit__, l'erreur de fermeture doit remonter à l'appelant.
+Le descripteur doit rester détenu par l'objet afin qu'une fermeture
+ultérieure puisse être retentée ; l'objet ne doit ni marquer la référence
+fermée prématurément ni perdre l'accès aux données.
+
+Un test injecte un échec ponctuel de os.close() à la sortie normale du
+contexte. Il vérifie la propagation de l'OSError, la conservation du
+descripteur et la lisibilité du bloc, puis restaure la fermeture réelle et
+confirme qu'un nouvel appel à close() ferme effectivement la référence.
+
+**Fichier modifié :**
+- tests/runtime/test_memfd_data_block.py.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+**Statut :** test publié ; G4.2.47 reste ouvert jusqu'à réception des résultats de validation locale.
