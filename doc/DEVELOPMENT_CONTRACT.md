@@ -7478,9 +7478,17 @@ d'observation afin qu'elles ne bloquent ni l'ordonnancement, ni l'arrêt des
 autres producteurs, ni les cycles de publication suivants. Des exemptions
 `BLE001` locales et commentées documentent cette frontière de résilience.
 
-**Statut :** les corrections Ruff sont poussées ; validation locale finale
-Ruff, tests et Pyright après synchronisation encore attendue. G4.2.6 reste
-ouvert jusqu'à cette confirmation.
+**Validation finale communiquée après synchronisation :**
+- `tests/observability/test_linux_hardware_collector.py` et
+  `tests/observability/test_cellular_producers.py` : **9 passed** ;
+- Ruff sur les cinq fichiers concernés : **All checks passed** ;
+- Pyright sur les quatre fichiers concernés : **0 erreur, 0 avertissement,
+  0 information**.
+
+**Statut :** G4.2.6 est **validé et clôturé**. Le démarrage, la publication
+sur l'EventBus canonique, le passage vers le journal Cell Lens et l'arrêt
+des producteurs cellulaires sont couverts par les tests ciblés ; les
+contrôles statiques ciblés sont propres.
 
 
 **Précision de portée pour la future architecture de générateurs :** le
