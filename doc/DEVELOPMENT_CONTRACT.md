@@ -4943,3 +4943,32 @@ Le relevé initial contient **13 RUF009**, **2 B008** et **1 RUF012**. Les occur
 - Aucune source ni aucun test n'a été modifié pendant cette classification ; les corrections seront regroupées avec les autres familles de valeurs par défaut, après établissement des tests de non-régression.
 
 **Suite :** poursuivre l'audit des ressources et sous-processus (notamment SIM115, PLW1510, UP022), puis la matrice Pyright et les structures Python transversales avant d'établir le plan de correction.
+
+
+### G2 — Ressources et sous-processus : SIM115, PLW1510 et UP022
+
+Le relevé initial contient **6 SIM115**, **11 PLW1510** et **72 UP022**. La correspondance exacte des lignes reste soumise à la réserve de SHA manquant du rapport Ruff.
+
+**SIM115 — gestion des fichiers (6 occurrences)**
+- Trois occurrences dans des tests utilisent directement open(...).read() pour inspecter le source ; ces lectures doivent être placées dans un with afin de borner explicitement la durée de vie du fichier.
+- Deux occurrences dans src/context/source_candidate_operator_bundle.py et source_candidate_operator_report_file.py concernent tempfile.NamedTemporaryFile. Le handle est déjà passé dans un bloc with avant os.replace(), puis le fichier temporaire résiduel est supprimé dans finally. **Classement : faux positif probable / ressource déjà gérée**, à confirmer avec la version Ruff et les lignes du checkout source du rapport ; ne pas réécrire ce mécanisme atomique uniquement pour faire disparaître le diagnostic.
+- L'occurrence dans tools/publish_readable_copilot_advisory_v2_0287.py utilise NamedTemporaryFile, écrit le document puis appelle close() explicitement avant de transmettre son chemin à un autre outil. **Classement : correction candidate** pour exprimer la portée d'ouverture avec un gestionnaire de contexte, en conservant la fermeture avant l'appel externe et le nettoyage du fichier temporaire.
+
+**PLW1510 — subprocess.run sans check explicite (11 occurrences)**
+- Les occurrences se répartissent entre 6 outils et 5 tests.
+- Dans les runners/outils observés, le résultat est inspecté (returncode, stdout/stderr) et transformé en rapport ou code de retour ; le contrat attendu est donc une collecte de résultat, pas une levée automatique de CalledProcessError.
+- Les tests vérifient également explicitement le returncode des processus lancés. **Classement : rendre le choix explicite avec check=False** sur ces appels, après confirmation de chaque site ; ne pas imposer check=True qui interromprait le traitement structuré du code de retour.
+
+**UP022 — capture des sorties subprocess (72 occurrences)**
+- 51 occurrences dans les tests et 21 dans les outils.
+- Les 21 sites d'outils ont été confrontés à la branche actuelle : ils utilisent stdout=PIPE et stderr=PIPE séparément. Pour ces sites, capture_output=True conserve les deux flux distincts et constitue une simplification mécanique sûre, sous réserve de préserver les autres paramètres.
+- Les sites tests relèvent du même motif dans le relevé ; leur migration peut être mécanique après vérification que les assertions continuent à lire stdout et stderr séparément.
+- Attention : stderr=STDOUT n'est pas équivalent à capture_output=True, car le premier fusionne les flux. Les occurrences du rapport et le code actuel montrent quelques déplacements de lignes ; aucune réécriture ne doit être appliquée à un site qui fusionne volontairement stderr dans stdout. La vérification doit porter sur les arguments actuels, pas uniquement sur le numéro de ligne historique.
+
+**Décision**
+- SIM115 : 3 lectures directes de tests et 1 fichier temporaire explicitement fermé sont des corrections candidates ; 2 usages NamedTemporaryFile déjà encadrés sont à traiter comme faux positifs probables tant que le rapport exact n'est pas reproduit.
+- PLW1510 : expliciter check=False lorsque l'appelant traite lui-même le code de retour ; conserver le comportement des frontières de processus.
+- UP022 : utiliser capture_output=True uniquement lorsque les deux flux étaient capturés séparément ; préserver les cas de fusion stderr/stdout.
+- Aucune source ni aucun test n'a été modifié. La validation locale Ruff et les tests restent à exécuter par le mainteneur sur son checkout.
+
+**Suite :** poursuivre les familles de ressources/processus restantes et les diagnostics Pyright ; puis couvrir les structures Python transversales (yield/générateurs, exceptions, annulation, hooks, propriétés/descripteurs, typage, durée de vie et fermeture) avant d'ordonner les corrections.
