@@ -12377,3 +12377,76 @@ code_rule_reason: correction de narrowing locale et ajout d'un test de
                   non-régression ; validation Ruff, Pytest et Pyright
                   confirmée ; aucune nouvelle règle ni exception requise.
 ```
+
+### G4.3.3-C-3 — investigation de la validation de `issue_number`
+
+Le relevé Pyright courant fourni par le mainteneur après C-2 compte
+**235 erreurs et 1 avertissement**, dans **79 fichiers de `src/`**. Ce
+relevé remplace, pour la sélection des unités C en cours, les anciennes
+cartographies de 249 diagnostics ; il ne faut pas réutiliser ces anciennes
+valeurs comme état courant.
+
+Le candidat retenu est
+`src/context/correlated_research_work_package_0287.py`, qui présente un
+diagnostic `reportArgumentType` lors de la construction de
+`CorrelatedResearchWorkPackage`. Le champ `issue_number` est lu depuis le
+mapping de la requête puis validé comme entier strictement positif, avec
+rejet explicite de `bool`. Malgré cette validation, Pyright conserve un type
+résiduel trop large au point de construction.
+
+L'inventaire local fourni par le mainteneur établit les consommateurs et
+contrats suivants :
+
+- appels directs de `build_correlated_research_work_package()` depuis
+  `src/context/love_full_deterministic_local_smoke_0287.py` et
+  `src/context/github_ready_run_research_admissibility_0287.py` ;
+- réutilisation de `WORK_PACKAGE_SCHEMA` par
+  `github_research_work_package_admissibility_0287.py` et
+  `github_research_love_first_visit_dispatch_0287.py` ;
+- contrat structurel `CorrelatedResearchWorkPackageLike` consommé par
+  `specialist_deep_analysis_contract_0287.py` ;
+- tests runtime du constructeur dans
+  `tests/context/test_correlated_research_work_package_0287.py` ;
+- test runtime du contrat concret dans
+  `tests/context/test_specialist_deep_analysis_contract_0287.py` ;
+- tests de règles dédiés au work package, à l'admissibilité, au dispatch
+  spécialisé et à l'assemblage du ready-run.
+
+La revue du code identifie aussi un détail de frontière à conserver dans le
+périmètre : le helper des pièces jointes reçoit actuellement
+`issue_number if isinstance(issue_number, int) else 0`. En Python,
+`bool` est une sous-classe de `int` ; ce fallback peut donc transmettre
+`True` ou `False` au helper alors même que la validation métier rejette
+explicitement les booléens. Cela ne permet pas de produire un work package
+valide, car une erreur est déjà enregistrée, mais la valeur intermédiaire
+n'est pas conforme au contrat entier strict.
+
+**Correction envisagée, non encore appliquée :** matérialiser une variable
+locale explicitement typée `int`, alimentée uniquement par une valeur qui
+est un `int` et qui n'est pas un `bool` (avec une valeur neutre pour les
+entrées invalides). Réutiliser cette valeur pour le contrôle des pièces
+jointes, le digest et le constructeur final. La validation existante
+(`int` strict, non booléen, supérieur à zéro) reste l'autorité ; les valeurs
+valides, la forme JSON, le calcul déterministe du digest, les schémas, les
+références d'attachement et les consommateurs ne doivent pas changer.
+
+Tests de non-régression prévus dans le test runtime dédié : préserver le cas
+valide `issue_number=17` et vérifier le rejet des valeurs invalides
+représentatives, notamment `True`, une chaîne, `None`, zéro et un entier
+négatif. Les tests de règles existants doivent rester inchangés sauf preuve
+qu'une assertion est réellement obsolète. Les deux appels de production
+seront vérifiés par Pyright ciblé en plus du constructeur et de ses tests.
+
+Aucun code ni test n'est modifié à ce stade. Le périmètre reste strictement
+limité à la matérialisation du numéro d'issue validé ; aucune modification de
+contrat métier, d'orchestration Scheduler, de transport EventBus, de
+persistance ou de flux GitHub n'est autorisée.
+
+```text
+code_rule_review: pending
+code_rule_update_required: pending
+code_rule_reason: la validation métier existante doit être rendue explicite
+                  dans le type transmis au work package et au helper
+                  d'attachements ; la correction et les tests restent à
+                  confirmer avant toute modification.
+```
