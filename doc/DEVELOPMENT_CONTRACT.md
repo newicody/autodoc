@@ -998,7 +998,6 @@ des collecteurs Linux et des tests associés.
   pendant cette tranche et aucun code n'a été modifié.
 
 ### 2026-12-07 — A2 tools : contrats d'acceptation et provenance des surfaces
-
 Inspection statique ciblée de `accept_controlled_sql_qdrant_projection.py`,
 `accept_controlled_context_recall_integration.py`, du post-audit
 `accept_controlled_dev_routeproxy_smoke_post_execution.py` et de leurs
@@ -1997,8 +1996,7 @@ autorité durable.
 | 0287 `tool-bounded` | Fabrique de composition CLI construit une pile canonique unique | Adaptateur outil démarre/arrête exactement le Scheduler injecté s'il était arrêté, puis rejoint sa tâche | Invocation locale bornée ; ferme ensuite la lease de ressources |
 | 0287 `externally-managed` | Fondation/fabrique applicative fournit Scheduler et ports | Service OpenRC démarre/arrête Scheduler injecté ; bundle ferme les backends après arrêt | Runtime applicatif durable spécialisé |
 | 0289 autonome | `build_autonomous_scheduler()` construit EventBus, Dispatcher, PriorityQueue, Registry et Scheduler | `AutonomousSchedulerOpenRcService` démarre/arrête et rejoint la tâche Scheduler | Noyau minimal, sans runtime métier ni services gérés requis |
-Dans la voie 0287 externally-managed, le service démarre le runtime applicatif
-composé, puis la tâche Scheduler ; les ticks bornés sont délégués au runtime
+Dans la voie 0287 externally-managed, le service démarre le runtime applicatifcomposé, puis la tâche Scheduler ; les ticks bornés sont délégués au runtime
 déjà préparé. À l'arrêt, il demande l'arrêt du Scheduler, rejoint sa tâche,
 puis arrête le runtime ; le bundle ferme les backends en ordre inverse.
 Dans 0289, le service ne démarre aucun runtime métier et le noyau autonome
@@ -2997,7 +2995,6 @@ Inspection de `src/contracts/event.py`, `src/kernel/event_bus.py`, du dispatcher
 
 `EventBus.request()` crée un `Future`, génère un `correlation_id` UUID, attache les deux à un `Event` et attend directement ce Future avec `asyncio.wait_for()`. `EventBus.reply()` reprend le `correlation_id`, renseigne `metadata["in_reply_to"]` avec l'identifiant de la demande, publie la réponse puis résout le Future attaché à l'objet demande.
 Il n'existe pas de table centrale de corrélation ni de routage de réponses par recherche de `correlation_id` : la liaison est portée par le Future présent sur l'événement demande. Cette conception évite de faire de l'EventBus un ordonnanceur ou un gestionnaire global de requêtes. Le test Scheduler de demandes concurrentes répond volontairement dans l'ordre inverse et confirme que les Futures restent associés à leurs demandes respectives.
-
 Qualification : **mécanisme local cohérent et couvert pour la concurrence et le retour normal**. Ne pas introduire un registre de corrélation parallèle sans besoin démontré.
 
 #### Limite de contrat : Request.timeout n'est pas validé de façon autonome
@@ -3997,8 +3994,7 @@ du port de revendication canonique et de leurs tests.
   autorisées ne prouve pas l'existence des transitions qui les écrivent.  L'horodatage `claimed_at` est persisté sans deadline/lease d'ownership
   ni mécanisme de récupération d'un claim abandonné.
 - Les tâches Scheduler possèdent leur propre machine d'état et leurs
-  tentatives/retries ; cela ne clôt pas automatiquement l'état de la
-  commande GitHub parent. Il faut donc distinguer le cycle durable de
+  tentatives/retries ; cela ne clôt pas automatiquement l'état de la  commande GitHub parent. Il faut donc distinguer le cycle durable de
   commande de celui des tâches qui peuvent en découler.
 - La fonction de revendication est un adaptateur utilisable par un Scheduler
   actif, mais son raccordement au cycle `Scheduler.run()` OpenRC et à la
@@ -4997,7 +4993,6 @@ Le relevé initial contient **6 SIM115**, **11 PLW1510** et **72 UP022**. La cor
 - Les 21 sites d'outils ont été confrontés à la branche actuelle : ils utilisent stdout=PIPE et stderr=PIPE séparément. Pour ces sites, capture_output=True conserve les deux flux distincts et constitue une simplification mécanique sûre, sous réserve de préserver les autres paramètres.
 - Les sites tests relèvent du même motif dans le relevé ; leur migration peut être mécanique après vérification que les assertions continuent à lire stdout et stderr séparément.
 - Attention : stderr=STDOUT n'est pas équivalent à capture_output=True, car le premier fusionne les flux. Les occurrences du rapport et le code actuel montrent quelques déplacements de lignes ; aucune réécriture ne doit être appliquée à un site qui fusionne volontairement stderr dans stdout. La vérification doit porter sur les arguments actuels, pas uniquement sur le numéro de ligne historique.
-
 **Décision**
 - SIM115 : 3 lectures directes de tests et 1 fichier temporaire explicitement fermé sont des corrections candidates ; 2 usages NamedTemporaryFile déjà encadrés sont à traiter comme faux positifs probables tant que le rapport exact n'est pas reproduit.
 - PLW1510 : expliciter check=False lorsque l'appelant traite lui-même le code de retour ; conserver le comportement des frontières de processus.
@@ -5998,7 +5993,6 @@ des 16 imports est couverte par la vérification d'existence et de chemin
 ci-dessus, sous réserve de la validation Pyright après correction.
 
 ## G3.11 — `reportIncompatibleMethodOverride` (13) — classification
-
 La baseline contient **13 diagnostics** `reportIncompatibleMethodOverride`.
 Le groupe dominant concerne les implémentations de `Component.tick`, dont
 les signatures ne correspondent pas au contrat abstrait déclaré dans
@@ -6997,8 +6991,7 @@ mais a révélé des diagnostics Ruff et cinq erreurs Pyright dans le runtimeext
   directement par `int()` ; elles passent maintenant par une normalisation
   stricte qui accepte les entiers non booléens et les chaînes décimales ;
 - le fournisseur de snapshots était déclaré `object | None`, puis interrogé
-  par réflexion ; son contrat est désormais explicite et retourne les
-  snapshots canoniques `ServerComponentStateSnapshot` ou leurs mappings ;
+  par réflexion ; son contrat est désormais explicite et retourne les  snapshots canoniques `ServerComponentStateSnapshot` ou leurs mappings ;
 - la publication de la cellule de persistance recherchait dynamiquement un
   bus sur le Scheduler, alors que le sink possède déjà la référence
   `EventBus | None` canonique ; la publication réutilise cette référence
@@ -7997,8 +7990,7 @@ vérifie que la livraison reste détenue, puis qu'une seconde annulation fermele
 - `tests/kernel/test_event_and_dispatcher.py`.
 
 **Commits :**
-- `e2cfc39bbd00a4e89b63cb065a8acd4b46237ae7` — conservation de propriété ;
-- `740e37d8f8acc79f6b1f9188904b63bce0a69136` — test de régression.
+- `e2cfc39bbd00a4e89b63cb065a8acd4b46237ae7` — conservation de propriété ;- `740e37d8f8acc79f6b1f9188904b63bce0a69136` — test de régression.
 
 **Validation locale attendue après synchronisation :**
 - `python -m pytest -q tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py` ;
@@ -8149,7 +8141,7 @@ et vide la table.
 
 **Commits :**
 - `2faa5578b547d5af1f88d18ad6866e9167ad8eb1` — conservation des fermetures échouées ;
-- `8aa057fbbf081fdfacb21a27555951e84ae1d071` — test de réessai.
+- `17578fc3b9f828f24cd57c9fdd7373031c0034d8` — test de réessai.
 
 **Validation locale attendue :**
 - `python -m pytest -q tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py` ;
