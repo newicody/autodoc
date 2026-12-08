@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import sqlite3
 from collections.abc import Sequence
 from dataclasses import dataclass
-import sqlite3
+from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -198,7 +200,7 @@ def _database(
     )
     connection.commit()
     transaction = DbApiSchedulerTaskLaunchTransaction(
-        connection,
+        cast(object, connection),
         paramstyle="qmark",
     )
     transaction.initialize_schema()
@@ -334,14 +336,6 @@ def test_malformed_resource_row_rolls_back_prior_launch_mutations(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     connection, transaction = _database()
-    if malformation == "text_integer":
-        connection.execute(
-            "UPDATE scheduler_resource_inventory SET capacity = ? "
-            "WHERE resource_ref = ?",
-            ("2", "resource:cpu-slot"),
-        )
-        connection.commit()
-
     original_fetchone = transaction._fetchone
 
     def fetchone_with_malformed_resource_row(
@@ -353,6 +347,8 @@ def test_malformed_resource_row_rolls_back_prior_launch_mutations(
             return row
         if row is None:
             return row
+        if malformation == "text_integer":
+            return ("2", row[1], row[2])
         if malformation == "boolean_integer":
             return (row[0], False, row[2])
         if malformation == "short_row":
@@ -396,7 +392,7 @@ def test_autocommit_connection_is_rejected() -> None:
 def test_source_has_no_json_dispatcher_or_handler_execution() -> None:
     import context.scheduler_task_launch_sql_authority_0287 as module
 
-    source = open(module.__file__, encoding="utf-8").read()
+    source = Path(module.__file__).read_text(encoding="utf-8")
     for forbidden in (
         "json.dumps",
         "json.loads",
