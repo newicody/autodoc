@@ -4915,3 +4915,31 @@ Le relevé Ruff fourni contient **140 diagnostics TRY004**, répartis sur **87 f
 Cette première passe est une classification par familles et fichiers, pas encore l'autorisation de remplacer les 140 occurrences. Il faut encore confirmer chaque occurrence contre le contenu courant, identifier les tests qui vérifient les classes d'exception et décider les exceptions de contrat justifiées. **Aucune source ni aucun test n'a été modifié.**
 
 **Suite immédiate :** terminer le contrôle occurrence par occurrence des gardes de type et de leurs tests, puis examiner les familles Ruff relatives aux valeurs par défaut mutables/appels à l'évaluation (RUF009, B008, RUF012) avant de passer aux ressources et sous-processus.
+
+
+### G2 — Valeurs par défaut : RUF009, B008 et RUF012
+
+Le relevé initial contient **13 RUF009**, **2 B008** et **1 RUF012**. Les occurrences ont été confrontées aux définitions actuelles sur la branche.
+
+**RUF009 — appels dans les valeurs par défaut de dataclasses (13 occurrences)**
+- Les occurrences se trouvent dans les contrats CLI E5/context, dans SourceCandidate GitHub export et dans les contrats E5 CLI.
+- Les champs concernés utilisent des instances de politiques construites directement dans la déclaration de dataclass, par exemple E5RuntimeBridgePolicy(), E5ContextEngineIntakePolicy(), JsonReportWritePolicy(path=None) et E5ContextConsumptionPolicy().
+- Les classes de commandes/politiques examinées sont déclarées frozen ; cela réduit le risque de mutation partagée, mais ne supprime pas l'évaluation unique à la définition de classe ni la non-conformité à la règle Ruff.
+- **Classement : non-conformité de construction des dataclasses, correction mécanique ciblée par field(default_factory=...).** Vérifier les imports et conserver exactement les mêmes valeurs par défaut. Ne pas remplacer par des singletons de module.
+
+**B008 — appels dans les valeurs par défaut de fonction (2 diagnostics, une signature)**
+- Dans tests/context/test_love_qdrant_hybrid_query_adapter_0287_r7_r15_r3_r9.py, _executor(points=(_Point("1", 0.9, _payload()),)) évalue _Point et _payload une seule fois à l'import du module.
+- _Point est une dataclass mutable et son champ payload contient un dictionnaire mutable. Le tuple par défaut est immuable en surface mais contient donc un objet et un dictionnaire partagés entre les appels qui omettent points.
+- **Classement : risque réel d'état partagé entre tests.** Correction candidate : défaut None puis construction du point et du payload dans le corps de la fonction, sans altérer les appels qui fournissent explicitement points.
+
+**RUF012 — attribut de classe mutable (1 occurrence)**
+- FakeAdapter.requests dans tests/rules/test_resolve_github_research_project_target_0287_rule.py est une liste de classe utilisée intentionnellement comme journal commun des appels de toutes les instances de l'adaptateur factice. Chaque test la vide explicitement avant usage.
+- **Classement : partage intentionnel, mais annotation d'intention absente.** ClassVar[list[...]] est la correction de typage/style à évaluer ; ne pas convertir en attribut d'instance, ce qui changerait le contrat du fake utilisé pour vérifier les appels.
+
+**Décision**
+- RUF009 : 13 corrections par fabrique de valeur, risque faible mais non-conformité claire.
+- B008 : une correction candidate avec risque concret de partage d'état mutable dans un test.
+- RUF012 : partage volontaire à exprimer par ClassVar, pas à supprimer.
+- Aucune source ni aucun test n'a été modifié pendant cette classification ; les corrections seront regroupées avec les autres familles de valeurs par défaut, après établissement des tests de non-régression.
+
+**Suite :** poursuivre l'audit des ressources et sous-processus (notamment SIM115, PLW1510, UP022), puis la matrice Pyright et les structures Python transversales avant d'établir le plan de correction.
