@@ -9036,3 +9036,30 @@ fermé à la sortie, et qu'un close() répété reste sans effet.
 - pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
 
 **Statut :** G4.2.44 reste ouvert jusqu'à réception des résultats de validation locale.
+
+
+**Validation locale reçue le 2026-12-08 :**
+- pytest ciblés : **64 passed** ;
+- Ruff : **All checks passed** ;
+- Pyright sur les deux modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+**Statut :** G4.2.44 est **validé et clôturé**.
+
+### G4.2.45 — Refus d'entrée en contexte après fermeture
+
+Un objet MemfdDataBlock déjà fermé ne doit pas pouvoir entrer dans un
+bloc with. __enter__ doit lever MemfdDataBlockError avant l'exécution
+du corps du contexte, sans tenter de réutiliser le descripteur fermé.
+
+Le test ferme la référence, vérifie le refus d'entrée et confirme qu'un
+close() répété reste idempotent.
+
+**Fichier modifié :**
+- tests/runtime/test_memfd_data_block.py.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+**Statut :** G4.2.45 reste ouvert jusqu'à réception des résultats de validation locale.
