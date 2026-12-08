@@ -258,7 +258,7 @@ def test_cell_message_consumer_rollback_exposes_failed_cleanup_for_retry(
 
         assert raised.value is primary_error
         assert close_attempts == duplicates
-        pending = getattr(primary_error, "_missipy_pending_memfd_blocks")
+        pending = primary_error.__dict__["_missipy_pending_memfd_blocks"]
         assert pending == (duplicates[0],)
         assert duplicates[0].fd >= 0
         with pytest.raises(MemfdDataBlockError, match="closed"):
