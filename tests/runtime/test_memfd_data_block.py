@@ -1,9 +1,9 @@
 from __future__ import annotations
 
+from dataclasses import replace
 import hashlib
 import os
 import tempfile
-from dataclasses import replace
 
 import pytest
 
