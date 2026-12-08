@@ -10366,3 +10366,50 @@ Aucun mécanisme parallèle de transport ou de registre n'est requis.
 - `pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py`.
 
 **Statut :** test publié ; G4.2.73 reste ouverte jusqu'à validation locale.
+
+
+
+**Validation locale reçue le 2026-12-08 — G4.2.73 :**
+- pytest ciblés : **96 passed** ;
+- Ruff sur les huit fichiers concernés : **All checks passed** ;
+- Pyright sur les quatre modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+Après correction d'une assertion de test qui traitait à tort un `DataHandle`
+comme un bloc, l'ordre des handles, leur correspondance avec les payloads et
+l'indépendance des descripteurs sont confirmés. **G4.2.73 est validée et clôturée.**
+
+
+### G4.2.74 — Matérialisation de l'itérable avant acquisition de la référence
+
+L'entrée `blocks` accepte un `Iterable`, qui peut être paresseux et échouer
+pendant son parcours. La conversion en tuple doit donc terminer avant toute
+acquisition de référence logique ou duplication de descripteur. Une erreur
+d'itération ne doit laisser ni lease actif ni duplication partielle.
+
+Le test fournit un générateur qui livre un premier bloc puis lève une
+exception distincte. Il vérifie :
+- la propagation de l'exception d'itération d'origine ;
+- l'absence de tout appel à `MemfdDataBlock.duplicate()` ;
+- l'absence de consommateur actif dans la génération ;
+- la disponibilité et l'intégrité du bloc producteur après l'échec.
+
+Ne modifier le runtime que si l'itérable est parcouru après acquisition ou
+si l'échec laisse des ressources engagées. Ne pas ajouter de couche de
+prévalidation ou de gestionnaire parallèle.
+
+**Fichiers concernés :**
+- `src/runtime/route_generation_memfd.py` ;
+- `tests/runtime/test_route_generation_memfd.py`.
+
+**Test ciblé publié — G4.2.74 :**
+- un générateur émet un bloc puis échoue pendant sa matérialisation ;
+- le test vérifie l'absence de duplication et de référence logique active,
+  ainsi que la conservation du bloc producteur ;
+- aucune modification runtime n'est anticipée.
+
+**Validation locale attendue :**
+- `python -m pytest -q tests/runtime/test_route_generation_memfd.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py` ;
+- `ruff check src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py` ;
+- `pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py`.
+
+**Statut :** test publié ; G4.2.74 reste ouverte jusqu'à validation locale.
