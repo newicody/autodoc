@@ -8517,3 +8517,31 @@ exceptions originales sont accessibles dans le groupe de causes.
 - Pyright sur les deux modules runtime : **0 erreur, 0 avertissement, 0 information**.
 
 **Statut :** G4.2.27 est **validé et clôturé**.
+
+### G4.2.28 — Vérification du maintien de propriété après échec de close()
+
+MemfdDataBlock.close() ne marque le bloc comme fermé qu'après le succès de
+os.close(). En cas d'échec, le descripteur doit donc rester accessible et
+l'objet doit permettre une nouvelle tentative explicite. Ce comportement
+était indirectement couvert par les tests du consommateur et de l'EventBus,
+mais pas au niveau de la primitive qui détient réellement le descripteur.
+
+Test de régression ajouté dans tests/runtime/test_memfd_data_block.py :
+- injecter un échec au premier appel à os.close() ;
+- vérifier que l'exception remonte et que le descripteur reste accessible ;
+- vérifier qu'une seconde fermeture réussit et marque le bloc comme fermé ;
+- vérifier qu'un appel ultérieur à close() reste idempotent.
+
+**Fichier modifié :**
+- tests/runtime/test_memfd_data_block.py.
+
+**Commit :**
+- aee5a995671c2ebb54b8968a1f33b27730b9251b — test de régression.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+**Statut :** test publié ; G4.2.28 reste ouvert jusqu'à réception
+des résultats de validation locale.
