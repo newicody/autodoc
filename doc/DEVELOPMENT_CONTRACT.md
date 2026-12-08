@@ -7501,3 +7501,37 @@ par une découverte et une exposition contractuelles des producteurs, tout en
 laissant au Scheduler le démarrage, l'arrêt et l'orchestration. Cette
 généralisation reste planifiée après la clôture ordonnée de G ; elle ne doit
 pas être anticipée par un registre parallèle improvisé dans G4.2.6.
+
+
+### G4.2.7 — Contrat EventBus canonique de KernelTelemetry
+
+La revue des frontières de publication a révélé une exception restante :
+`KernelTelemetry` déclarait son propre Protocol local
+`CellEventPublisher`, alors que le Scheduler lui transmet déjà l'instance
+`kernel.event_bus.EventBus` canonique et que le collecteur matériel utilise
+directement ce même contrat.
+
+Correction appliquée dans `src/observability/telemetry.py` :
+
+- suppression du Protocol local redondant ;
+- annotation de `start()`, `publish_cell_state()` et
+  `_publish_loop()` avec `EventBus` ;
+- suppression de l'import `Any` inutilisé ;
+- modernisation de l'horodatage avec `datetime.UTC`, cohérente avec les
+  autres composants observabilité.
+
+Le comportement de publication reste inchangé : les événements cellulaires
+continuent d'être publiés sur le bus canonique, en diffusion, et les erreurs
+de publication restent isolées dans la boucle du producteur. Aucun nouveau
+bus, Protocol, manager ou chemin d'orchestration n'est introduit.
+
+**Fichier modifié :** `src/observability/telemetry.py`.
+
+**Validation locale attendue :** module
+`tests/observability/test_cellular_producers.py`, Ruff sur
+`src/observability/telemetry.py` et le test ciblé, puis Pyright sur la
+source. La validation comportementale et statique reste en attente de
+confirmation locale.
+
+**Statut :** correction préparée ; G4.2.7 reste ouvert jusqu'à réception
+des résultats ciblés.
