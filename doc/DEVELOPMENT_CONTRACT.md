@@ -7706,3 +7706,50 @@ G4.2.9 reste ouvert jusqu'à confirmation des tests, de Ruff et de Pyright.
 **Statut :** G4.2.9 est **validé et clôturé**. Le rollback tente toutes
 les fermetures, conserve l'exception primaire et ajoute les échecs de
 nettoyage comme notes diagnostiques.
+
+### G4.2.10 — Préservation de l'erreur primaire pendant le rollback memfd de l'EventBus
+
+La revue du chemin de duplication dans
+`EventBus._prepare_memfd_deliveries()` a identifié le même défaut de
+robustesse que celui corrigé côté consommateur en G4.2.9 : une fermeture de
+rollback pouvait interrompre le nettoyage des autres duplicatas et remplacer
+l'erreur primaire de duplication.
+
+Correction dans `src/kernel/event_bus.py` :
+
+- ajout d'un nettoyage de rollback commun aux deux niveaux de duplication
+  (blocs d'un destinataire et destinataires déjà préparés) ;
+- tentative de fermeture de chaque duplicata même si une fermeture échoue ;
+- conservation de l'exception primaire de duplication ;
+- ajout des erreurs de nettoyage comme notes diagnostiques sur l'exception
+  primaire.
+
+La correction ne modifie ni le routage EventBus, ni les destinataires, ni le
+transfert de propriété des blocs en fonctionnement normal. Elle n'ajoute aucun
+bus, registre ou mécanisme de transport.
+
+Une régression dans
+`tests/kernel/test_event_and_dispatcher.py` simule une diffusion vers deux
+destinataires et deux blocs : la quatrième duplication échoue après trois
+réussites, puis une fermeture de rollback échoue. Le test vérifie que les
+autres duplicatas sont tout de même fermés, que l'erreur de duplication reste
+l'erreur principale et que l'échec de nettoyage est conservé dans ses notes.
+
+**Fichiers modifiés :**
+- `src/kernel/event_bus.py` ;
+- `tests/kernel/test_event_and_dispatcher.py`.
+
+**Commits source et test :**
+- `264aee2cacdf43b7b6923281017077eeb6845d2b` — correction du rollback ;
+- `416ac3089a166e04f5adddc4ac51492fa9498d2d` — test de régression ;
+- `551188c831d8241304de8000d02f46fd8aa69513` — formatage du test.
+
+**Validation locale :** en attente de synchronisation et de résultats
+communiqués par le mainteneur. Contrôles attendus : tests
+`tests/kernel/test_event_and_dispatcher.py` et
+`tests/runtime/test_cell_message_memfd.py`, Ruff sur les deux fichiers
+source/test touchés, puis Pyright sur `src/kernel/event_bus.py`.
+
+**Statut :** correction et régression publiées ; G4.2.10 reste ouvert jusqu'à
+validation comportementale et statique locale.
+
