@@ -985,3 +985,47 @@ def test_memfd_consumer_acquire_continues_rollback_after_partial_close_interrupt
         monkeypatch.setattr(RouteRuntimeManager, "release_consumer", original_release)
         for producer in producers:
             producer.close()
+
+
+
+def test_memfd_consumer_is_idempotently_closed_and_unavailable_after_release(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    manager = _active_manager(tmp_path)
+    producer = _block()
+    consumer = RouteGenerationMemfdConsumer.acquire(
+        manager=manager,
+        route_id="route-a",
+        generation=1,
+        consumer_id="component:reader-lease-idempotent",
+        blocks=(producer,),
+    )
+    duplicate = consumer.blocks[0]
+    release_consumer = manager.release_consumer
+    release_calls = 0
+
+    def tracked_release(**kwargs: str) -> None:
+        nonlocal release_calls
+        release_calls += 1
+        release_consumer(**kwargs)
+
+    monkeypatch.setattr(manager, "release_consumer", tracked_release)
+
+    try:
+        consumer.close()
+        consumer.close()
+
+        assert consumer.closed is True
+        assert release_calls == 1
+        assert manager.load_table("route-a").payload["generations"][0]["active_consumers"] == []
+        with pytest.raises(MemfdDataBlockError, match="closed"):
+            _ = duplicate.fd
+        with pytest.raises(RouteGenerationMemfdConsumerError, match="released"):
+            _ = consumer.blocks
+        with pytest.raises(RouteGenerationMemfdConsumerError, match="released"):
+            _ = consumer.data_handles
+        with pytest.raises(RouteGenerationMemfdConsumerError, match="released"):
+            consumer.__enter__()
+    finally:
+        producer.close()
