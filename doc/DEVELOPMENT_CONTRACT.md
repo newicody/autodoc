@@ -9267,3 +9267,36 @@ qu'une seconde fermeture réussit.
 - pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
 
 **Statut :** G4.2.52 reste ouvert jusqu'à réception des résultats de validation locale.
+
+
+**Validation locale reçue le 2026-12-08 :**
+- pytest ciblés : **71 passed** ;
+- Ruff : **All checks passed** ;
+- Pyright sur les deux modules runtime : **0 erreur, 0 avertissement, 0 information**.
+
+**Statut :** G4.2.52 est **validé et clôturé**.
+
+### G4.2.53 — Propagation de l'échec système à travers la sortie du contexte
+
+Le cas direct de `close()` qui reçoit une exception dérivée de BaseException
+est maintenant couvert. Il faut vérifier le chemin composé du gestionnaire
+de contexte : lorsque sa sortie normale appelle réellement `os.close()`
+et que cet appel lève une exception de contrôle, cette exception doit
+remonter, sans marquer prématurément la référence comme fermée. Le descripteur
+et les données doivent rester accessibles ; une seconde fermeture explicite
+doit pouvoir réussir après rétablissement de l'appel système.
+
+Le test injecte une exception BaseException sur le premier appel à
+`os.close()`, puis laisse le second appel atteindre l'implémentation réelle.
+Il vérifie la propagation, le nombre de tentatives, la lisibilité du bloc
+et la fermeture effective lors de la reprise.
+
+**Fichier modifié :**
+- tests/runtime/test_memfd_data_block.py.
+
+**Validation locale attendue :**
+- python -m pytest -q tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py ;
+- ruff check src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py ;
+- pyright src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py.
+
+**Statut :** G4.2.53 reste ouvert jusqu'à réception des résultats de validation locale.
