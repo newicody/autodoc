@@ -97,7 +97,6 @@ from context.specialist_multitask_model_0287 import (
 )
 from contracts.scheduler import SchedulerContract
 
-
 LOVE_FULL_DETERMINISTIC_LOCAL_SMOKE_COMMAND_SCHEMA = (
     "missipy.love.full_deterministic_local_smoke_command.v1"
 )
