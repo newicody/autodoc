@@ -865,7 +865,7 @@ async def test_event_bus_unsubscribe_closes_all_pending_deliveries_after_failure
     not memfd_available(),
     reason="Linux sealable memfd support is unavailable",
 )
-def test_event_bus_acquire_releases_consumer_copy_when_bus_cleanup_fails(
+async def test_event_bus_acquire_releases_consumer_copy_when_bus_cleanup_fails(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     bus = EventBus()
@@ -903,10 +903,7 @@ def test_event_bus_acquire_releases_consumer_copy_when_bus_cleanup_fails(
 
     monkeypatch.setattr(MemfdDataBlock, "duplicate", duplicate)
     try:
-        awaitable = bus.publish(event, data_blocks=(producer,))
-        import asyncio
-
-        asyncio.run(awaitable)
+        await bus.publish(event, data_blocks=(producer,))
         monkeypatch.setattr(MemfdDataBlock, "close", close)
 
         with pytest.raises(ExceptionGroup, match="pending EventBus memfd"):
