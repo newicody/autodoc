@@ -7979,3 +7979,39 @@ producteur reste valide.
 **Statut :** G4.2.14 est **validé et clôturé**. Une publication ne peut
 plus remplacer une livraison memfd encore en attente sous le même identifiant ;
 la première livraison reste acquérable et nettoyable.
+
+
+### G4.2.15 — Conservation de propriété après échec d'annulation d'une livraison memfd
+
+L'examen de `EventBus.cancel_data_delivery()` a révélé que la méthode
+retirait la livraison de `_memfd_deliveries` avant de fermer ses descripteurs.
+Si une fermeture échouait, les références restantes perdaient leur propriétaire
+et ne pouvaient plus être nettoyées via l'EventBus.
+
+Correction dans `src/kernel/event_bus.py` :
+- récupérer les blocs en attente sans retirer immédiatement l'entrée ;
+- tenter la fermeture exhaustive avec `_close_blocks()` ;
+- ne retirer le destinataire et l'entrée d'événement qu'après réussite complète ;
+- en cas d'échec partiel, conserver la livraison pour permettre une nouvelle
+tentative. Les blocs déjà fermés tolèrent une fermeture répétée.
+
+Régression dans `tests/kernel/test_event_and_dispatcher.py` : deux blocs sont
+livrés ; la fermeture du premier échoue tandis que le second est fermé. Le test
+vérifie que la livraison reste détenue, puis qu'une seconde annulation ferme
+le descripteur restant et retire l'entrée sans invalider les blocs producteurs.
+
+**Fichiers modifiés :**
+- `src/kernel/event_bus.py` ;
+- `tests/kernel/test_event_and_dispatcher.py`.
+
+**Commits :**
+- `e2cfc39bbd00a4e89b63cb065a8acd4b46237ae7` — conservation de propriété ;
+- `740e37d8f8acc79f6b1f9188904b63bce0a69136` — test de régression.
+
+**Validation locale attendue après synchronisation :**
+- `python -m pytest -q tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py` ;
+- `ruff check src/kernel/event_bus.py tests/kernel/test_event_and_dispatcher.py` ;
+- `pyright src/kernel/event_bus.py`.
+
+**Statut :** correction publiée ; G4.2.15 reste ouvert jusqu'à réception
+des résultats de validation locale.
