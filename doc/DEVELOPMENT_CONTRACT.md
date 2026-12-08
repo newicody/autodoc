@@ -7356,3 +7356,62 @@ ou de métaclasse n'est déclaré implémenté à ce stade.
 - `code_rule_reason` : le besoin porte sur l'extensibilité des producteurs ;
   les règles existantes suffisent à cadrer l'étude. Le choix métaclasse /
   fabrique / générateur sera arbitré après examen du code réel.
+
+
+#### G4.2.6 — examen du cycle de vie réel du Scheduler
+
+L'examen direct de `src/kernel/scheduler.py`, des contrats de télémétrie,
+du collecteur matériel, du Launcher et de `src/kernel/lifecycle.py` établit
+les faits suivants :
+
+- `Scheduler.__init__` accepte `hardware_collector: object | None` et
+  conserve cette référence ; il n'accepte aucun paramètre
+  `operational_interval`.
+- `Scheduler.run()` publie l'inventaire runtime et démarre uniquement sa
+  tâche d'horloge de contexte. Il ne lance ni
+  `KernelTelemetry.start()`, ni `LinuxHardwareCollector.start()`.
+- `Scheduler._finalize()` annule uniquement l'horloge de contexte ; il
+  n'appelle pas les méthodes `stop()` des producteurs.
+- `KernelTelemetry` et `LinuxHardwareCollector` exposent chacun des méthodes
+  `start(event_bus, interval_seconds=...)` et `stop()`.
+- Le contrat `TelemetryRecorder` ne décrit que l'enregistrement des mesures
+  et les snapshots ; il n'inclut pas le cycle de publication périodique.
+- `Launcher` démarre et arrête les `ComponentProxy` et son
+  `EventRecorder`. Son `LifecycleManager` enregistre des handlers d'états
+  LOAD/START/STOP/ERROR/TICK ; il ne démarre pas les deux producteurs
+  cellulaires.
+- Le constructeur du Scheduler et les tests
+  `tests/observability/test_cellular_producers.py` sont donc désynchronisés :
+  les tests passent un argument inexistant et attendent une gestion du cycle
+  de vie que l'implémentation ne réalise pas. Le test unitaire du collecteur
+  compare aussi `component_id` à `COMPONENT_ID`, alors que le contrat
+  actuel ajoute l'identifiant de l'hôte.
+
+**Conclusion de revue :** les échecs de ces tests ne prouvent pas que les
+corrections de snapshots typés sont erronées. Ils révèlent une incohérence
+entre le comportement attendu par les tests et le cycle de vie effectivement
+implémenté. Le besoin de publication cellulaire périodique est réel dans le
+périmètre de Cell Lens, mais son propriétaire doit rester le Scheduler,
+conformément à l'invariant d'orchestration du projet.
+
+**Suite de G4.2.6 :** corriger cette incohérence en réutilisant le Scheduler
+comme autorité de démarrage et d'arrêt, sans ajouter de manager ou de
+paramètre fictif. Le contrat des producteurs doit être typé et compatible
+avec les capacités réellement fournies ; le contrat général
+`TelemetryRecorder` ne doit pas être élargi artificiellement si seuls les
+producteurs cellulaires ont un cycle de publication. Les tests doivent couvrir
+le démarrage, la publication sur l'EventBus canonique, l'arrêt propre et
+l'absence de tâche orpheline. L'identifiant de composant du collecteur doit
+être testé selon son contrat hôte-spécifique.
+
+**Revue Code Rules :**
+- `code_rule_review` : sections 3.1, 3.3, 3.4 et procédure 4 ; autorité
+  Scheduler, contrat explicite, typage précis, tests alignés sur le code et
+  absence de manager parallèle.
+- `code_rule_update_required` : non ; la doctrine actuelle couvre déjà ce
+  cas.
+- `code_rule_reason` : l'écart vient de l'implémentation et des tests, pas
+  d'une règle manquante.
+
+**Statut :** analyse du contrat effectuée ; correction du cycle de vie et
+validation locale encore à réaliser. G4.2.6 reste ouvert.
