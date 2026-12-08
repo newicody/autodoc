@@ -45,10 +45,22 @@ def test_linux_hardware_collector_exposes_cpu_and_memory_cell_states(tmp_path: P
     collector.collect()
 
     states = collector.to_cell_states()
-    assert {state.activity_type for state in states} == {"hardware.cpu", "hardware.memory"}
-    assert all(state.component_id.startswith(f"{collector.COMPONENT_ID}:") for state in states)
-    assert all(state.provenance["scheduler_capacity_inferred"] is False for state in states)
-    assert all(state.provenance["scheduler_snapshot"]["availability"] == "unknown" for state in states)
+    assert {state.activity_type for state in states} == {
+        "hardware.cpu",
+        "hardware.memory",
+    }
+    assert all(
+        state.component_id.startswith(f"{collector.COMPONENT_ID}:")
+        for state in states
+    )
+    assert all(
+        state.provenance["scheduler_capacity_inferred"] is False
+        for state in states
+    )
+    assert all(
+        state.provenance["scheduler_snapshot"]["availability"] == "unknown"
+        for state in states
+    )
 
 
 @pytest.mark.asyncio
@@ -83,7 +95,10 @@ async def test_scheduler_starts_and_stops_both_cellular_producers(tmp_path: Path
             received.append(event)
             producer_sources.add(event.source)
     assert KernelTelemetry.COMPONENT_ID in producer_sources
-    assert sum(source.startswith(f"{hardware.COMPONENT_ID}:") for source in producer_sources) == 2
+    assert sum(
+        source.startswith(f"{hardware.COMPONENT_ID}:")
+        for source in producer_sources
+    ) == 2
     assert sum(
         isinstance(event.payload, CellState)
         and event.payload.activity_type.startswith("hardware.")
@@ -156,7 +171,8 @@ async def test_scheduler_cellular_producers_reach_cell_lens_journal(tmp_path: Pa
         for line in journal_path.read_text(encoding="utf-8").splitlines()
     ]
     producer_records = [
-        record for record in records
+        record
+        for record in records
         if record["component_id"] == KernelTelemetry.COMPONENT_ID
         or record["component_id"].startswith(f"{hardware.COMPONENT_ID}:")
     ]
@@ -170,6 +186,9 @@ async def test_scheduler_cellular_producers_reach_cell_lens_journal(tmp_path: Pa
         "hardware.cpu",
         "hardware.memory",
     }
-    assert all(record["schema"] == "missipy.cell_state.v1" for record in producer_records)
+    assert all(
+        record["schema"] == "missipy.cell_state.v1"
+        for record in producer_records
+    )
     assert bridge.stats.written_count >= 3
     assert bridge.stats.dropped_count == 0
