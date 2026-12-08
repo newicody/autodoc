@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 import re
 import socket
@@ -57,7 +57,7 @@ class LinuxProcessCollector:
         if any(isinstance(pid, bool) or pid <= 0 for pid in self.component_refs_by_pid):
             raise ValueError("component_refs_by_pid keys must be positive PIDs")
         if any(
-            not isinstance(ref, str) or not (ref.startswith("component:") or ref.startswith("scheduler:"))
+            not isinstance(ref, str) or not ref.startswith(("component:", "scheduler:"))
             for refs in self.component_refs_by_pid.values() for ref in refs
         ):
             raise ValueError("component_refs_by_pid values must be typed component or scheduler refs")
@@ -78,7 +78,7 @@ class LinuxProcessCollector:
 
     @staticmethod
     def _utc_now() -> str:
-        return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+        return datetime.now(UTC).isoformat().replace("+00:00", "Z")
 
     def _host_reference(self) -> str:
         try:
