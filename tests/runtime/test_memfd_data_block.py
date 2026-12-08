@@ -843,3 +843,46 @@ def test_memfd_context_preserves_base_exception_when_cleanup_fails(
     finally:
         monkeypatch.setattr(MemfdDataBlock, "close", original_close)
         block.close()
+
+
+
+def test_memfd_context_preserves_body_exception_when_cleanup_raises_base_exception(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class StopExecution(BaseException):
+        pass
+
+    class CleanupAbort(BaseException):
+        pass
+
+    block = _block()
+    original_close = MemfdDataBlock.close
+    descriptor = block.fd
+    primary_error = StopExecution("primary control exception")
+
+    def abort_close(candidate: MemfdDataBlock) -> None:
+        if candidate is block:
+            raise CleanupAbort("cleanup control exception")
+        original_close(candidate)
+
+    monkeypatch.setattr(MemfdDataBlock, "close", abort_close)
+    try:
+        with pytest.raises(StopExecution, match="primary control exception") as raised, block:
+            raise primary_error
+
+        assert raised.value is primary_error
+        assert any(
+            "data block context cleanup also failed" in note
+            and "cleanup control exception" in note
+            for note in primary_error.__notes__
+        )
+        assert block.fd == descriptor
+        assert os.fstat(descriptor).st_size == block.handle.size_bytes
+
+        monkeypatch.setattr(MemfdDataBlock, "close", original_close)
+        block.close()
+        with pytest.raises(MemfdDataBlockError, match="closed"):
+            _ = block.fd
+    finally:
+        monkeypatch.setattr(MemfdDataBlock, "close", original_close)
+        block.close()
