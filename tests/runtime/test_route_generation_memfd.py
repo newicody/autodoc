@@ -129,3 +129,99 @@ def test_memfd_consumer_rejects_duplicate_handle_ids_before_acquiring(tmp_path: 
     finally:
         first.close()
         second.close()
+
+
+
+def test_memfd_consumer_close_releases_generation_after_post_close_error(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    manager = _active_manager(tmp_path)
+    producers = (_block("block:first"), _block("block:second"))
+    consumer = RouteGenerationMemfdConsumer.acquire(
+        manager=manager,
+        route_id="route-a",
+        generation=1,
+        consumer_id="component:close-error",
+        blocks=producers,
+    )
+    duplicates = consumer.blocks
+    original_close = MemfdDataBlock.close
+    close_attempts: list[MemfdDataBlock] = []
+
+    def close_then_fail(block: MemfdDataBlock) -> None:
+        original_close(block)
+        if block in duplicates:
+            close_attempts.append(block)
+            raise OSError("injected post-close failure")
+
+    monkeypatch.setattr(MemfdDataBlock, "close", close_then_fail)
+    try:
+        with pytest.raises(
+            RouteGenerationMemfdConsumerError,
+            match="reported close failures",
+        ):
+            consumer.close()
+
+        assert consumer.closed is True
+        assert consumer._blocks == ()
+        assert close_attempts == list(duplicates)
+        assert manager.load_table("route-a").payload["generations"][0]["active_consumers"] == []
+        for duplicate in duplicates:
+            with pytest.raises(MemfdDataBlockError, match="closed"):
+                _ = duplicate.fd
+
+        consumer.close()
+        assert close_attempts == list(duplicates)
+    finally:
+        monkeypatch.setattr(MemfdDataBlock, "close", original_close)
+        for block in producers:
+            block.close()
+
+
+def test_memfd_consumer_rollback_preserves_duplication_error_when_close_fails(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    manager = _active_manager(tmp_path)
+    first = _block("block:rollback-first")
+    second = _block("block:rollback-second")
+    second.close()
+    original_duplicate = MemfdDataBlock.duplicate
+    original_close = MemfdDataBlock.close
+    duplicates: list[MemfdDataBlock] = []
+
+    def duplicate(block: MemfdDataBlock) -> MemfdDataBlock:
+        received = original_duplicate(block)
+        duplicates.append(received)
+        return received
+
+    def close_then_fail(block: MemfdDataBlock) -> None:
+        original_close(block)
+        if block in duplicates:
+            raise OSError("injected rollback post-close failure")
+
+    monkeypatch.setattr(MemfdDataBlock, "duplicate", duplicate)
+    monkeypatch.setattr(MemfdDataBlock, "close", close_then_fail)
+    try:
+        with pytest.raises(MemfdDataBlockError, match="closed") as raised:
+            RouteGenerationMemfdConsumer.acquire(
+                manager=manager,
+                route_id="route-a",
+                generation=1,
+                consumer_id="component:rollback-close-error",
+                blocks=(first, second),
+            )
+
+        assert len(duplicates) == 1
+        with pytest.raises(MemfdDataBlockError, match="closed"):
+            _ = duplicates[0].fd
+        assert any(
+            "memfd duplicate rollback cleanup also failed" in note
+            for note in raised.value.__notes__
+        )
+        assert manager.load_table("route-a").payload["generations"][0]["active_consumers"] == []
+    finally:
+        monkeypatch.setattr(MemfdDataBlock, "duplicate", original_duplicate)
+        monkeypatch.setattr(MemfdDataBlock, "close", original_close)
+        first.close()
