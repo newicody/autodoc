@@ -3,14 +3,14 @@ from __future__ import annotations
 import asyncio
 import uuid
 from collections import defaultdict
-from typing import TYPE_CHECKING, DefaultDict
+from typing import TYPE_CHECKING
+
+from contracts.data_handle import DataHandle
+from contracts.event import Event, EventType, Request
 
 if TYPE_CHECKING:
     from runtime.cell_message_memfd import CellMessageMemfdConsumer
     from runtime.memfd_data_block import MemfdDataBlock
-
-from contracts.event import Event, EventType, Request
-from contracts.data_handle import DataHandle
 
 
 _BROADCAST_DESTINATIONS = frozenset({"*", "all", "broadcast"})
@@ -25,7 +25,7 @@ class EventBus:
     """
 
     def __init__(self) -> None:
-        self._observers: DefaultDict[EventType | None, list[asyncio.Queue[Event]]] = (
+        self._observers: defaultdict[EventType | None, list[asyncio.Queue[Event]]] = (
             defaultdict(list)
         )
         self._cells: dict[str, asyncio.Queue[Event]] = {}
@@ -246,7 +246,7 @@ class EventBus:
         await self.publish(event, data_blocks=data_blocks)
         try:
             return await asyncio.wait_for(future, timeout=timeout)
-        except asyncio.TimeoutError:
+        except TimeoutError:
             if not future.done():
                 future.cancel()
             self.cancel_data_delivery(event, consumer_id=dest)
