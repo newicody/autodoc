@@ -6324,3 +6324,51 @@ L'ordre de traitement retenu est le suivant :
 - Les classifications G3 restent des premières passes lorsqu'elles le précisent ; la revue individuelle des sites et les validations comportementales ne sont pas déclarées terminées.
 - Aucun code source, test, configuration Pyright ou baseline n'a été modifié dans cette étape.
 - **G4 consolide le diagnostic et fixe l'ordre de correction ; il ne clôt pas l'audit G.** La suite immédiate est G4.1 : revue individuelle des défauts confirmés et des frontières à risque, puis préparation des corrections minimales et de leurs tests.
+
+## G4.1 — Revue individuelle des quatre défauts confirmés
+
+Cette première revue G4.1 a confronté les quatre constats prioritaires aux sources de la branche `docs/unification-027x`. Elle confirme les incohérences ci-dessous au niveau du code ; elle ne prétend pas remplacer les tests de régression ni la revue des autres diagnostics.
+
+### 1. Contrat `Component.tick`
+
+- Fichier : `src/contracts/component.py`, méthode abstraite `Component.tick`.
+- Déclaration observée : `async def tick(self) -> AsyncGenerator[Event, Any]`.
+- Consommation observée : `src/runtime/component.py`, `ComponentProxy._tick_loop`, appelle `self._real.tick()`, puis `await generator.__anext__()` et `await generator.asend(result)`.
+- Conclusion : incohérence confirmée. Une méthode `async def` sans `yield` retourne une coroutine dont le résultat serait un générateur ; le proxy attend directement un itérateur asynchrone. La signature abstraite attendue est une méthode ordinaire `def tick(self) -> AsyncGenerator[Event, Any]` (avec corps abstrait).
+- Correction minimale à préparer : modifier uniquement le contrat de base, puis vérifier les implémentations et les proxies.
+- Tests requis : premier `__anext__`, échange `asend`, fin normale, exception, arrêt et annulation. Aucun changement source ou test effectué dans cette revue.
+
+### 2. Port EventBus de l'observateur Linux
+
+- Fichier : `src/observability/cell_lens_linux_runtime_observer.py`.
+- Le Protocol `_EventBusObserverPort` ne déclare que `subscribe` et `unsubscribe`.
+- La méthode `CellLensLinuxRuntimeObserver._publish_snapshot` appelle pourtant `self._event_bus.publish(Event(...))` pour chaque état collecté.
+- Conclusion : contrat Protocol incomplet confirmé. L'observateur utilise bien la publication du transport canonique ; le type injecté ne décrit pas l'ensemble des opérations consommées.
+- Correction minimale à préparer : ajouter à ce Protocol la signature exacte de `publish` conforme au port EventBus canonique déjà existant, ou réutiliser directement ce contrat canonique si sa dépendance est appropriée. Ne pas créer un second bus ni élargir le port à `object`.
+- Tests requis : publication des états processus et matériel, abonnement/désabonnement et consommation des événements. Aucun changement source ou test effectué dans cette revue.
+
+### 3. Variable hors portée dans le rendu shell
+
+- Fichier : `tools/run_local_vector_indexing_live_smoke.py`, fonction `main`.
+- La fonction construit le plan dans la variable locale `plan`, puis le chemin `--format shell` parcourt `active_plan.commands`.
+- `active_plan` n'existe que dans la fonction distincte `run_local_vector_indexing_smoke` ; sa portée ne couvre pas `main`.
+- Conclusion : défaut fonctionnel confirmé, indépendant de Pyright. Le rendu shell lève un `NameError` au lieu d'imprimer les commandes.
+- Correction minimale à préparer : utiliser `plan.commands` dans cette branche.
+- Test requis : appeler `main([... , "--format", "shell"])` sans `--execute` et vérifier la sortie des commandes ainsi que le code de retour. Aucun changement source ou test effectué dans cette revue.
+
+### 4. Helper de hash absent du visualiseur
+
+- Fichier : `tools/visualize_cell_population_vispy.py`, fonction de géométrie des satellites de processus.
+- L'appel `_unit_hash(point.cell_id + ":" + target)` est présent, mais aucun helper de ce nom n'est défini ni importé dans le module.
+- Une implémentation déterministe SHA-256 existe déjà dans `src/visualization/cell_lens_layout.py`. Le visualiseur importe actuellement `CellCluster` et `cluster_cell_points` depuis ce module, mais pas le helper.
+- Conclusion : défaut de résolution de nom confirmé sur le chemin de placement des satellites liés à un composant.
+- Correction minimale à préparer : réutiliser la primitive existante depuis le module commun, en décidant explicitement si son exposition publique est nécessaire ; ne pas recopier l'algorithme ni créer un hash concurrent.
+- Tests requis : liaison explicite processus-composant, positions déterministes pour une même identité, absence de satellite sans liaison explicite. Aucun changement source ou test effectué dans cette revue.
+
+### 5. État de cette tranche
+
+- Les quatre défauts sont confirmés par lecture croisée des déclarations et de leurs sites d'utilisation.
+- Les changements proposés restent des corrections minimales ; ils ne sont pas appliqués dans ce commit.
+- Les tests de régression cités sont à ajouter ou à identifier avant la correction.
+- Les autres familles G3 et les frontières à risque (collecte périodique, parsing CPU, snapshot matériel, composition Scheduler/runtime, SQL, stubs) restent ouvertes.
+- **G4.1 n'est pas terminé** : cette tranche valide les quatre premiers défauts seulement. La prochaine revue doit établir les tests existants et les contrats exacts avant de corriger ces quatre points, puis poursuivre les risques prioritaires.
