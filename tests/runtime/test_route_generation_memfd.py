@@ -482,3 +482,89 @@ def test_memfd_consumer_context_preserves_body_error_when_cleanup_raises_base_ex
     finally:
         monkeypatch.setattr(RouteRuntimeManager, "release_consumer", original_release)
         producer.close()
+
+
+
+def test_memfd_consumer_acquire_preserves_primary_error_across_base_exception_rollback(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    manager = _active_manager(tmp_path)
+    first = _block("block:rollback-base-first")
+    second = _block("block:rollback-base-second")
+    second.close()
+    original_duplicate = MemfdDataBlock.duplicate
+    original_close = MemfdDataBlock.close
+    original_release = RouteRuntimeManager.release_consumer
+    duplicate_attempts = 0
+    release_attempts = 0
+    duplicated: list[MemfdDataBlock] = []
+
+    def fail_second_duplicate(block: MemfdDataBlock) -> MemfdDataBlock:
+        nonlocal duplicate_attempts
+        duplicate_attempts += 1
+        if duplicate_attempts == 2:
+            raise MemfdDataBlockError("primary duplication failure")
+        result = original_duplicate(block)
+        duplicated.append(result)
+        return result
+
+    def interrupt_duplicate_cleanup(block: MemfdDataBlock) -> None:
+        original_close(block)
+        if block in duplicated:
+            raise KeyboardInterrupt("injected duplicate cleanup interruption")
+
+    def interrupt_first_release(
+        self: RouteRuntimeManager,
+        *,
+        route_id: str,
+        generation: int,
+        consumer_id: str,
+    ):
+        nonlocal release_attempts
+        release_attempts += 1
+        if release_attempts == 1:
+            raise KeyboardInterrupt("injected rollback release interruption")
+        return original_release(
+            self,
+            route_id=route_id,
+            generation=generation,
+            consumer_id=consumer_id,
+        )
+
+    monkeypatch.setattr(MemfdDataBlock, "duplicate", fail_second_duplicate)
+    monkeypatch.setattr(MemfdDataBlock, "close", interrupt_duplicate_cleanup)
+    monkeypatch.setattr(RouteRuntimeManager, "release_consumer", interrupt_first_release)
+    try:
+        with pytest.raises(MemfdDataBlockError, match="primary duplication failure") as raised:
+            RouteGenerationMemfdConsumer.acquire(
+                manager=manager,
+                route_id="route-a",
+                generation=1,
+                consumer_id="component:rollback-base-exception",
+                blocks=(first, second),
+            )
+
+        assert len(duplicated) == 1
+        with pytest.raises(MemfdDataBlockError, match="closed"):
+            _ = duplicated[0].fd
+        notes = raised.value.__notes__
+        assert any("duplicate rollback cleanup also failed" in note for note in notes)
+        assert any("KeyboardInterrupt" in note for note in notes)
+        recovery = RouteGenerationMemfdConsumer.recovery_from(raised.value)
+        assert recovery is not None
+        assert recovery.blocks == ()
+        assert recovery._descriptors_closed is True
+        assert manager.load_table("route-a").payload["generations"][0]["active_consumers"] == [
+            "component:rollback-base-exception"
+        ]
+
+        recovery.close()
+        assert recovery.closed is True
+        assert release_attempts == 2
+        assert manager.load_table("route-a").payload["generations"][0]["active_consumers"] == []
+    finally:
+        monkeypatch.setattr(MemfdDataBlock, "duplicate", original_duplicate)
+        monkeypatch.setattr(MemfdDataBlock, "close", original_close)
+        monkeypatch.setattr(RouteRuntimeManager, "release_consumer", original_release)
+        first.close()
