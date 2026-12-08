@@ -8113,3 +8113,11 @@ Corrections Ruff publiées :
 
 Le test de comportement et Pyright sont déjà verts sur la version validée ;
 la revalidation Ruff après ces corrections reste attendue avant clôture.
+
+
+**Correction Ruff complémentaire — 2026-12-08 :** la première réorganisation
+des imports du test n'avait pas respecté l'ordre exact attendu par Ruff
+(`force-sort-within-sections`). Le bloc est désormais ordonné avec les imports
+`import` avant `from` dans la même section. Commit :
+`2b0ea2e11cf347632db53441eb792d3e53238837`. La validation Ruff finale reste
+attendue après synchronisation.
