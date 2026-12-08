@@ -1040,3 +1040,104 @@ def test_memfd_consumer_is_idempotently_closed_and_unavailable_after_release(
             consumer.__enter__()
     finally:
         producer.close()
+
+
+
+def test_memfd_consumer_context_exit_preserves_body_error_when_cleanup_fails(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    manager = _active_manager(tmp_path)
+    producer = _block("block:context-exit-body-error")
+    consumer = RouteGenerationMemfdConsumer.acquire(
+        manager=manager,
+        route_id="route-a",
+        generation=1,
+        consumer_id="component:context-exit-body-error",
+        blocks=(producer,),
+    )
+    original_release = RouteRuntimeManager.release_consumer
+    body_error = ValueError("primary context body failure")
+    cleanup_error = RuntimeError("context cleanup release failure")
+
+    def fail_release(
+        runtime_manager: RouteRuntimeManager,
+        *,
+        route_id: str,
+        generation: int,
+        consumer_id: str,
+    ) -> None:
+        raise cleanup_error
+
+    monkeypatch.setattr(RouteRuntimeManager, "release_consumer", fail_release)
+    try:
+        with pytest.raises(ValueError, match="primary context body failure") as raised:
+            with consumer:
+                raise body_error
+
+        assert raised.value is body_error
+        assert any(
+            "route-generation memfd consumer cleanup also failed" in note
+            and "context cleanup release failure" in note
+            for note in body_error.__notes__
+        )
+        assert consumer.closed is False
+        assert consumer._descriptors_closed is True
+        assert manager.load_table("route-a").payload["generations"][0]["active_consumers"] == [
+            "component:context-exit-body-error"
+        ]
+
+        monkeypatch.setattr(RouteRuntimeManager, "release_consumer", original_release)
+        consumer.close()
+        assert consumer.closed is True
+        assert manager.load_table("route-a").payload["generations"][0]["active_consumers"] == []
+    finally:
+        monkeypatch.setattr(RouteRuntimeManager, "release_consumer", original_release)
+        producer.close()
+
+
+def test_memfd_consumer_context_exit_propagates_cleanup_error_without_body_error(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    manager = _active_manager(tmp_path)
+    producer = _block("block:context-exit-cleanup-error")
+    consumer = RouteGenerationMemfdConsumer.acquire(
+        manager=manager,
+        route_id="route-a",
+        generation=1,
+        consumer_id="component:context-exit-cleanup-error",
+        blocks=(producer,),
+    )
+    original_release = RouteRuntimeManager.release_consumer
+    cleanup_error = RuntimeError("context cleanup release failure")
+
+    def fail_release(
+        runtime_manager: RouteRuntimeManager,
+        *,
+        route_id: str,
+        generation: int,
+        consumer_id: str,
+    ) -> None:
+        raise cleanup_error
+
+    monkeypatch.setattr(RouteRuntimeManager, "release_consumer", fail_release)
+    try:
+        with pytest.raises(RuntimeError, match="context cleanup release failure") as raised:
+            with consumer:
+                pass
+
+        assert raised.value is cleanup_error
+        assert consumer.closed is False
+        assert consumer._descriptors_closed is True
+        assert manager.load_table("route-a").payload["generations"][0]["active_consumers"] == [
+            "component:context-exit-cleanup-error"
+        ]
+
+        monkeypatch.setattr(RouteRuntimeManager, "release_consumer", original_release)
+        consumer.close()
+        assert consumer.closed is True
+        assert manager.load_table("route-a").payload["generations"][0]["active_consumers"] == []
+    finally:
+        monkeypatch.setattr(RouteRuntimeManager, "release_consumer", original_release)
+        producer.close()
