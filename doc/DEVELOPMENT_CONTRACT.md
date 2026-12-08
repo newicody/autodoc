@@ -10110,3 +10110,54 @@ parallèle. Modifier `__exit__()` uniquement si les tests démontrent un
   validation locale doit le confirmer avant toute conclusion.
 
 **Statut :** tests publiés ; G4.2.68 reste ouverte jusqu'à validation locale.
+
+
+**Validation locale reçue le 2026-12-08 — G4.2.68 :**
+- pytest ciblés : **91 passed** ;
+- Pyright sur les quatre modules runtime : **0 erreur, 0 avertissement, 0 information** ;
+- Ruff : première exécution avec deux remarques `SIM117` dans les nouveaux tests ; les contextes imbriqués ont été regroupés ;
+- après correction, Ruff sur les huit fichiers concernés : **All checks passed**.
+
+Les deux chemins de sortie du contexte sont validés : l'exception du corps reste prioritaire si le nettoyage échoue, tandis qu'une erreur de nettoyage est propagée en l'absence d'erreur du corps. La référence logique reste retentable après échec. **G4.2.68 est validée et clôturée.**
+
+
+### G4.2.69 — Continuité de fermeture après erreur d'un descripteur
+
+Le consommateur possède potentiellement plusieurs duplications de descripteurs.
+Lors de `close()`, une erreur sur la fermeture d'un descripteur ne doit pas
+empêcher la tentative de fermeture des suivants ni la libération de la
+référence logique de génération.
+
+Le test doit couvrir :
+- au moins deux descripteurs détenus ;
+- la fermeture réelle du premier descripteur, suivie d'une erreur injectée ;
+- la tentative de fermeture du second descripteur malgré cette erreur ;
+- la libération effective de la référence logique ;
+- la propagation d'une erreur agrégée qui conserve l'erreur de fermeture
+  initiale comme cause ;
+- l'état final fermé et l'idempotence d'un nouvel appel à `close()`, sans
+  nouvelle tentative de fermeture ni nouvelle libération.
+
+Ne pas changer le runtime si le comportement actuel satisfait déjà ces
+invariants. Aucun mécanisme parallèle de gestion des descripteurs ne doit
+être introduit.
+
+**Fichiers concernés :**
+- `src/runtime/route_generation_memfd.py` ;
+- `tests/runtime/test_route_generation_memfd.py`.
+
+**Validation locale attendue :**
+- `python -m pytest -q tests/runtime/test_route_generation_memfd.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py tests/kernel/test_event_and_dispatcher.py` ;
+- `ruff check src/runtime/route_generation_memfd.py tests/runtime/test_route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py tests/runtime/test_memfd_data_block.py` ;
+- `pyright src/runtime/route_generation_memfd.py src/kernel/event_bus.py src/runtime/cell_message_memfd.py src/runtime/memfd_data_block.py`.
+
+**Test ciblé publié — G4.2.69 :**
+- un test injecte une erreur après fermeture réelle du premier duplicata ;
+- il vérifie que le second descripteur est néanmoins fermé, que la
+  référence logique est libérée et que l'erreur est propagée avec sa cause ;
+- il vérifie également l'idempotence de `close()` après cette fermeture
+  avec erreur ;
+- aucune modification runtime n'est anticipée : le test doit confirmer
+  le comportement existant.
+
+**Statut :** test publié ; G4.2.69 reste ouverte jusqu'à validation locale.
