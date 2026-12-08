@@ -6191,3 +6191,56 @@ mais avec une cause identique. Il ne justifie ni cast non vérifié ni
 - Aucun code source, test ou fichier de configuration n'a été modifié.
 - Cette classification ne constitue pas une validation comportementale ;
   les chemins d'entrée JSON devront être couverts lors des corrections.
+
+
+## G3.14 — `reportUndefinedVariable` (2) — défauts confirmés
+
+La baseline contient **2 diagnostics** `reportUndefinedVariable`. Contrairement
+à plusieurs familles précédentes de narrowing, les deux références examinées
+sont réellement non définies dans les fichiers de la branche.
+
+### 1. Mauvais nom de variable dans le format shell (1)
+
+- `tools/run_local_vector_indexing_live_smoke.py:493` parcourt
+  `active_plan.commands` dans la branche `--format shell`.
+- La fonction construit le plan dans la variable locale `plan` et utilise
+  déjà `plan` pour le rendu Markdown ainsi que pour l'exécution.
+- Aucun `active_plan` n'est défini dans cette portée.
+
+**Classement : défaut fonctionnel confirmé.** Le chemin de sortie shell
+provoque une référence à un nom inexistant au lieu d'afficher les commandes
+du plan construit. La correction devra utiliser la variable réellement
+construite et ajouter une régression ciblant explicitement
+`--format shell`.
+
+### 2. Fonction de hachage absente dans la géométrie des satellites (1)
+
+- `tools/visualize_cell_population_vispy.py:412` appelle
+  `_unit_hash(point.cell_id + ":" + target)` pour déterminer l'angle et le
+  rayon d'un satellite de processus.
+- La recherche dans le fichier complet ne trouve aucune définition ni aucun
+  import de `_unit_hash` : l'appel est la seule occurrence.
+- Le chemin concerne le placement des satellites de processus liés à un
+  composant ; il n'est pas nécessairement parcouru dans les scènes sans
+  ce type de liaison.
+
+**Classement : défaut fonctionnel confirmé sur le chemin de placement des
+satellites.** Lorsque ce chemin est atteint, le nom non défini provoque un
+`NameError`. La correction devra rétablir une fonction déterministe cohérente
+avec le placement géométrique attendu, puis couvrir le cas par un test de
+liaison processus-composant. Il ne faut pas remplacer arbitrairement le
+calcul par une valeur aléatoire ni supprimer le chemin.
+
+### 3. Décision de cette tranche
+
+- Les deux diagnostics sont de véritables références non définies, pas des
+  faux positifs de stubs ou de chemins d'import.
+- Le premier est un mauvais identifiant local dans la branche shell du CLI.
+- Le second est un helper géométrique absent du module, appelé par la
+  construction des satellites.
+- Ces deux défauts doivent être prioritaires dans le plan de correction,
+  avec un test de sortie shell et un test de géométrie déterministe.
+- Aucun code source, test ou fichier de configuration n'a été modifié pendant
+  cette classification.
+- La revue des deux diagnostics est ciblée et leurs causes sont confirmées ;
+  les corrections et leurs validations restent à effectuer.
