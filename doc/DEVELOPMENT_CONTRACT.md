@@ -12632,3 +12632,33 @@ code_rule_reason: correction purement locale d'espacement d'import, prescrite
                   par le diff Ruff exact ; aucun changement fonctionnel,
                   aucune nouvelle règle et aucune exception.
 ```
+
+**Retour de validation locale final C-3 — 2026-12-09**
+
+Sur la révision intégrant le dernier ajustement d'espacement, le mainteneur a
+confirmé :
+- Pytest ciblé : **43 réussites** ;
+- Pyright ciblé sur les huit fichiers : **0 erreur, 0 avertissement,
+  0 information** ;
+- Ruff : deux diagnostics `I001`/`F811` dans
+  `love_full_deterministic_local_smoke_0287.py`.
+
+L'inspection du bloc d'import a établi que `SchedulerContract` était présent
+deux fois : une première fois avant les imports standards, puis une seconde
+fois dans le groupe first-party. Le correctif supprime uniquement la première
+occurrence ; l'import conservé reste dans le groupe first-party, après les
+imports standards. Aucun comportement ni contrat d'exécution n'est modifié.
+
+Commit source : 9b3f0b5c93bbf1745644f170c1c5a6832f3097ee.
+
+**Statut C-3 :** Pytest et Pyright sont validés ; Ruff reste à confirmer après
+récupération du correctif d'import. Ne pas clôturer C-3 avant un résultat Ruff
+vert sur la même révision.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: suppression d'un import strictement dupliqué, localisée
+                  selon les diagnostics Ruff ; aucun changement fonctionnel,
+                  aucune nouvelle règle ni exception locale.
+```
