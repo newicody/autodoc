@@ -7904,5 +7904,14 @@ producteur reste valide.
 - `ruff check src/kernel/event_bus.py tests/kernel/test_event_and_dispatcher.py` ;
 - `pyright src/kernel/event_bus.py`.
 
-**Statut :** correction et régression publiées ; G4.2.13 reste ouvert
-jusqu'à validation comportementale et statique locale.
+**Première validation mainteneur communiquée le 2026-12-08 :**
+- les deux modules de tests ciblés : **27 passed** ;
+- Pyright sur `src/kernel/event_bus.py` : **0 erreur, 0 avertissement, 0 information** ;
+- Ruff a signalé une directive `noqa: BLE001` devenue inutile sur la capture de l'erreur primaire.
+
+La directive inutile a été retirée dans le commit
+`ee21aaac6cbf32c59cb3a18ff7539c3eaa276dfa`. Les tests et Pyright sont
+déjà verts sur la version précédente ; la revalidation Ruff reste attendue
+sur cette correction de style avant clôture de G4.2.13.
+
+**Statut :** correction comportementale validée ; contrôle Ruff final en attente.
