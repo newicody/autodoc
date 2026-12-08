@@ -8179,3 +8179,42 @@ puis qu'un appel à `close()` retente et termine le nettoyage.
 - Pyright sur `src/kernel/event_bus.py` : **0 erreur, 0 avertissement, 0 information**.
 
 **Statut :** G4.2.19 est **validé et clôturé**.
+
+
+### G4.2.20 — Conservation des descripteurs après échec du rollback de préparation memfd
+
+L'examen du rollback de `_prepare_memfd_deliveries()` a révélé qu'un échec
+de fermeture pendant l'annulation d'une duplication était seulement ajouté
+en note à l'erreur primaire. Le descripteur restait ouvert, mais aucune
+référence détenue par l'EventBus ne permettait de retenter sa fermeture.
+
+Correction publiée dans `src/kernel/event_bus.py` :
+- le rollback tente toujours de fermer tous les blocs déjà dupliqués ;
+- il retourne les blocs dont la fermeture a échoué ;
+- `_prepare_memfd_deliveries()` conserve ces blocs dans
+  `_memfd_deliveries`, même si l'événement n'a pas été publié ;
+- l'erreur de duplication initiale reste l'erreur primaire ;
+- un appel ultérieur à `EventBus.close()` peut retenter le nettoyage.
+
+La régression injecte un échec de duplication sur un destinataire après
+une duplication réussie et simule simultanément l'échec de fermeture d'un
+descripteur du rollback. Elle vérifie la conservation de la référence,
+la préservation de l'erreur primaire, puis la fermeture effective lors
+de la nouvelle tentative.
+
+**Fichiers modifiés :**
+- `src/kernel/event_bus.py` ;
+- `tests/kernel/test_event_and_dispatcher.py`.
+
+**Commits :**
+- `fcdc1fde2dd3091010243af11bb82373b6c9983c` — conservation des descripteurs du rollback ;
+- `dfaa5a3ef29fd7392b57c286293f29eb1849ca64` — test de régression ;
+- `de412d6f4368fab5a73445aa82552b081cd70903` — précision du destinataire conservé.
+
+**Validation locale attendue :**
+- `python -m pytest -q tests/kernel/test_event_and_dispatcher.py tests/runtime/test_cell_message_memfd.py` ;
+- `ruff check src/kernel/event_bus.py tests/kernel/test_event_and_dispatcher.py` ;
+- `pyright src/kernel/event_bus.py`.
+
+**Statut :** correction publiée ; G4.2.20 reste ouvert jusqu'à réception
+des résultats de validation locale.
