@@ -150,7 +150,12 @@ class MemfdDataBlock:
 
     def duplicate(self) -> MemfdDataBlock:
         """Give another in-process consumer an independently owned FD."""
-        duplicate_fd = os.dup(self.fd)
+        try:
+            duplicate_fd = os.dup(self.fd)
+        except OSError as exc:
+            raise MemfdDataBlockError(
+                f"could not duplicate memfd data block: {exc}"
+            ) from exc
         try:
             return self.from_fd(duplicate_fd, self.handle, take_ownership=True)
         except Exception as primary_error:
