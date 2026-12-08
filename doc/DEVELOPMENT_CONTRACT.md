@@ -4884,3 +4884,34 @@ La composition réelle du watcher GitHub et le contrat du helper Qdrant de réhy
 - Aucun changement de source n'est réalisé pendant la classification.
 
 **Suite de l'audit G2 :** commencer la famille Ruff `TRY004` (140 occurrences dans le relevé initial), classer les validations de type/contrats par fichier et distinguer les contrôles réellement nécessaires des erreurs de type qui devraient être exprimées par les annotations ou les contrats. Le rapport Ruff détaillé ne portant pas de SHA de checkout, toute correspondance ligne/fichier reste à confirmer contre le HEAD du dépôt avant correction.
+
+
+### G2 — TRY004 : première classification des 140 occurrences
+
+Le relevé Ruff fourni contient **140 diagnostics TRY004**, répartis sur **87 fichiers** : **85 dans src/** et **55 dans tools/**, aucun dans les tests. Le SHA du checkout ayant produit le relevé n'est pas présent dans le fichier ; les chemins ont été confrontés à la branche actuelle, mais les numéros de ligne historiques ne prouvent pas l'identité du code.
+
+**Familles observées**
+
+1. **Désérialisation et validation de payloads JSON (famille dominante).** Les fichiers de snapshots/cellules, journaux, contrats SourceCandidate, rapports de publication GitHub, artefacts d'échange et runners Qdrant vérifient que le résultat JSON est un objet, une liste, un mapping ou une séquence. Quand le type reçu n'est pas celui requis, TypeError correspond à la règle Ruff ; le contenu mal formé, le schéma inattendu, une valeur hors domaine ou une incohérence entre champs restent des ValueError.
+2. **Contrats d'événements et de handlers typés.** Les handlers SourceCandidate, les extracteurs de résultats et les frontières de composants vérifient explicitement le type du payload. Un payload qui n'est pas l'objet de commande/résultat attendu relève de TypeError, sauf si un contrat métier documenté impose une enveloppe d'erreur différente.
+3. **Validateurs de champs mixtes.** Plusieurs helpers combinent « mauvais type » et « valeur vide/invalide » dans un même prédicat, par exemple not isinstance(value, str) or not value.strip(). La correction conforme doit séparer les deux cas : TypeError pour le type, ValueError pour la chaîne vide ou la valeur interdite. Même principe pour les entiers : bool/non-entier d'un côté, valeur négative ou hors plage de l'autre.
+4. **Conversions et frontières CLI.** Les erreurs de parsing/conversion doivent conserver la distinction entre type d'entrée incompatible et représentation de valeur invalide. Les frontières de processus qui choisissent explicitement RuntimeError, SystemExit ou un rapport d'erreur ne doivent pas être uniformisées mécaniquement : le contrat utilisateur et le code de retour priment sur une substitution isolée.
+
+**Exemples vérifiés sur la branche actuelle**
+
+- cell_snapshot.py, cell_observation_event.py, cell_snapshot_journal_reader.py et cell_recorded_observation_ingest.py : une ligne JSON décodée qui n'est pas un objet est rejetée avec ValueError ; les helpers de validation de chaînes/nombres mélangent parfois type et domaine.
+- cell_transport_event.py : plusieurs validations mélangent type entier, exclusion de bool et borne non négative dans une même condition ; elles nécessitent une séparation des causes, pas un remplacement global de l'exception.
+- source_candidate_store.py, les handlers SourceCandidate et les contrats de projection externes : les payloads qui ne sont pas des mappings/listes ou les résultats qui n'ont pas la classe contractuelle attendue sont des cas de type distincts des erreurs de schéma.
+- sql_context_store.py et les contrats de persistance : les objets JSON et chaînes attendus sont contrôlés explicitement ; les erreurs de type peuvent être séparées des valeurs vides, formats invalides ou constantes métier incompatibles.
+- Les outils de publication/fetch GitHub, de synchronisation ProjectV2 et les smokes Qdrant reprennent majoritairement le même motif sur les documents JSON importés. Les messages actuels décrivent souvent un « JSON object/array » attendu, donc le type reçu peut être signalé comme TypeError sans modifier la règle de validation du schéma.
+
+**Classement provisoire**
+
+- **Non-conformité probable à TRY004 :** les gardes explicites isinstance(...) qui lèvent ValueError uniquement parce que l'objet n'est pas du type attendu.
+- **Correction à scinder :** les prédicats qui associent un type invalide et une valeur hors domaine ; il faut préserver les deux diagnostics et leurs messages.
+- **À conserver en ValueError :** schéma/identité/rôle non pris en charge, valeur vide ou hors plage, incohérence métier, format textuel invalide et contenu sémantiquement incorrect.
+- **À ne pas corriger mécaniquement :** erreurs d'interface de processus ou résultats structurés qui constituent volontairement le contrat d'un outil externe.
+
+Cette première passe est une classification par familles et fichiers, pas encore l'autorisation de remplacer les 140 occurrences. Il faut encore confirmer chaque occurrence contre le contenu courant, identifier les tests qui vérifient les classes d'exception et décider les exceptions de contrat justifiées. **Aucune source ni aucun test n'a été modifié.**
+
+**Suite immédiate :** terminer le contrôle occurrence par occurrence des gardes de type et de leurs tests, puis examiner les familles Ruff relatives aux valeurs par défaut mutables/appels à l'évaluation (RUF009, B008, RUF012) avant de passer aux ressources et sous-processus.
