@@ -49,3 +49,14 @@ def test_projection_port_delegates_reference_only_readback(
         )
     ]
     assert result.payload["sql_ref"] == "context-object:test"
+
+
+
+def test_live_projection_uses_typed_canonical_ports() -> None:
+    text = SOURCE.read_text(encoding="utf-8")
+    assert "event_bus: EventBus | None = None" in text
+    assert "await event_bus.publish(" in text
+    assert "def _default_receipt_factory(" in text
+    assert "projection: VectorProjectionMetadata" in text
+    assert "qdrant_write_performed: bool" in text
+    assert "LoveAnalysisProjectionReceipt(**kwargs)" not in text
