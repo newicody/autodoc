@@ -13297,3 +13297,100 @@ code_rule_reason: clôture fondée sur le résultat Pyright ciblé communiqué ;
                   E-1 est une collecte de preuve globale, sans modification
                   de code ni affaiblissement des contrôles.
 ```
+
+**E-1, mesures globales reçues — 2026-12-09 :**
+
+Les fichiers JSON fournis par le mainteneur établissent la nouvelle base
+mesurée, avec Pyright 1.1.414 :
+
+| Contrôle | Mesure |
+|---|---:|
+| Pyright — fichiers analysés | 1 808 |
+| Pyright — erreurs | 1 178 |
+| Pyright — avertissements | 1 |
+| Pyright — informations | 0 |
+| Pyright — fichiers comportant au moins un diagnostic | 313 |
+| Ruff — diagnostics | 2 764 |
+| Ruff — fichiers comportant au moins un diagnostic | 1 269 |
+
+Répartition Pyright par règle :
+- `reportArgumentType` : 708 ;
+- `reportAttributeAccessIssue` : 169 ;
+- `reportIndexIssue` : 144 ;
+- `reportReturnType` : 35 ;
+- `reportOptionalMemberAccess` : 29 ;
+- autres règles : 93, dont 16 imports manquants et un avertissement
+  `reportInvalidTypeVarUse`.
+
+Répartition Ruff par règle dominante :
+- `I001` : 1 187 ;
+- `RUF100` : 299 ;
+- `UP035` : 264 ;
+- `TRY004` : 172 ;
+- `EXE001` : 129 ;
+- `F401` : 90 ;
+- `B009` : 80 ;
+- `UP022` : 76 ;
+- `BLE001` : 72 ;
+- `UP037` : 65.
+
+Les diagnostics Pyright touchent principalement les tests (837), puis le
+code de production sous `src` (235), les outils (81), les templates (9)
+et les stubs (17). Ruff touche principalement les outils (944), `src`
+(906), les tests (824), les templates (72) et les stubs (10), auxquels
+s'ajoutent huit diagnostics à la racine.
+
+Pour Ruff, 2 124 diagnostics proposent un correctif annoncé « safe »,
+175 « unsafe », 14 « displayonly » et 451 n'ont pas de correctif fourni.
+Cette disponibilité technique ne vaut pas autorisation d'appliquer un
+autofix global : chaque correction reste soumise à l'analyse sémantique,
+au périmètre et aux tests.
+
+Cette mesure remplace toute estimation ancienne pour la planification du
+lot E. Elle n'est pas comparée arithmétiquement à l'ancienne baseline de
+1 433 diagnostics, qui ne constitue pas un relevé courant comparable.
+Les deux sorties complètes restent les preuves sources de cette mesure.
+
+**E-1 est clôturé :** le reliquat global est maintenant quantifié et classé
+par couche et par règle. Aucune correction de code n'a été effectuée dans
+cette étape.
+
+### G4.3.3-E-2 — premier défaut de contrat de retour dans une unité de production
+
+Périmètre initial retenu :
+`src/context/github_research_love_publication_evidence_sql_0287.py`.
+
+La mesure globale y relève 12 diagnostics Pyright :
+- 11 erreurs `reportArgumentType` liées à une valeur inférée comme
+  `Mapping[str, Any] | str` transmise à des validateurs qui exigent un
+  mapping ;
+- une erreur `reportAttributeAccessIssue` sur l'accès à `.get` depuis
+  une branche inférée comme chaîne.
+
+La cause à examiner est le contrat de retour de
+`_validated_remote_publication`, actuellement déclaré comme un
+dictionnaire dont les valeurs sont une union de mapping et de chaîne,
+alors que ses consommateurs traitent le résultat comme un mapping
+homogène. La correction devra exprimer distinctement les champs structurés
+et les champs textuels, sans cast de convenance ni affaiblissement du
+contrat. Le même fichier porte deux diagnostics Ruff : `I001` et
+`RUF022`, à traiter dans le même périmètre après examen de leur impact.
+
+Critères de clôture :
+- contrat de retour explicite et cohérent avec les accès réellement effectués ;
+- aucune modification du comportement de validation ou de persistance ;
+- tests ciblés existants identifiés et complétés seulement si une lacune est
+  démontrée ;
+- Pyright ciblé sans diagnostic et Ruff ciblé sans diagnostic ;
+- résultat local communiqué par le mainteneur avant clôture.
+
+Aucun autre fichier ne doit être corrigé dans E-2 sans nécessité démontrée.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: E-1 établit la nouvelle mesure et E-2 cible une incohérence
+                  entre le type de retour déclaré et ses usages ; aucune
+                  règle générale n'est modifiée ni contournée.
+```
+
