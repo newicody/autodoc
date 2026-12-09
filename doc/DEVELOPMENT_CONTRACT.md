@@ -16543,12 +16543,18 @@ les expressions de chemins et les arguments directs des lecteurs de fichiers ;
 les chemins historiques présents comme données de manifeste ou comme jetons
 d'assertion restent intacts.
 
+Les tests du bundle GitHub Projects ont également été réalignés sur le
+manifeste `0295-git-artifact-exchange` : deux installateurs distincts, leurs
+confirmations réelles, les permissions du workflow `issues.opened`, les trois
+artefacts corrélés et les vues `Recherches` / `Résultats` / `Historique` /
+`Groupes` / `Tous`. Les anciens exemples de commande et la vue intermédiaire
+`Actions serveur` ne sont plus imposés au contrat courant.
+
 Le lot reste ouvert : le script doit être exécuté sur le checkout local, puis
 la suite pytest doit être relancée pour mesurer les échecs restants. Les
-divergences d'assertions documentaires encore présentes (notamment le bundle
-GitHub Projects 0295 et les invariants historiques) seront traitées à partir
-de cette nouvelle mesure. Aucun résultat de validation locale n'est revendiqué
-à ce stade.
+assertions qui restent en désaccord avec les documents historiques ou les
+contrats actifs seront traitées à partir de cette nouvelle mesure. Aucun
+résultat de validation locale n'est revendiqué à ce stade.
 
 ```text
 code_rule_review: in_progress
