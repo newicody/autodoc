@@ -374,14 +374,18 @@ def _build_result(
         human = f"Deterministic fake laboratory requests additional context for {request.visit_ref}."
         common_machine_result["finding"] = "additional_context_required"
         requested_context_refs = (f"ctx:requested:{short_digest}",)
-        followup_request_refs = (f"laboratory-followup:context:{short_digest}",)
+        followup_request_refs = (
+            f"laboratory-followup:context:{short_digest}",
+        )
         status = "needs_context"
         confidence = 0.25
     elif scenario == "needs_specialist":
         human = f"Deterministic fake laboratory requests a validator for {request.visit_ref}."
         common_machine_result["finding"] = "peer_validation_required"
         requested_specialist_refs = ("specialist:validator",)
-        followup_request_refs = (f"laboratory-followup:specialist:{short_digest}",)
+        followup_request_refs = (
+            f"laboratory-followup:specialist:{short_digest}",
+        )
         status = "needs_specialist"
         confidence = 0.25
     elif scenario == "rejected":
