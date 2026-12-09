@@ -4,7 +4,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DOC = ROOT / "doc" / "history" / "architecture" / "FUNCTIONAL_RESUMPTION_SUPERVISION_GATE_CONTRACT_0227.md"
 RULE = ROOT / "doc" / "history" / "code-rules" / "0227_functional_resumption_supervision_gate_contract_rule.md"
 DOT = ROOT / "doc" / "history" / "docs" / "architecture" / "runtime" / "227_functional_resumption_supervision_gate_contract.dot"
-CHANGELOG = ROOT / "doc" / "history" / "CHANGELOG_0227_FUNCTIONAL_RESUMPTION_SUPERVISION_GATE_CONTRACT.md"
+CHANGELOG = ROOT / "doc" / "history" / "legacy-root" / "CHANGELOG_0227_FUNCTIONAL_RESUMPTION_SUPERVISION_GATE_CONTRACT.md"
 MANIFEST = ROOT / "doc" / "history" / "manifests" / "MANIFEST_0227_FUNCTIONAL_RESUMPTION_SUPERVISION_GATE_CONTRACT_CHANGED_FILES.md"
 REPORT = ROOT / "PHASE0227_FUNCTIONAL_RESUMPTION_SUPERVISION_GATE_CONTRACT_TEST_REPORT.md"
 

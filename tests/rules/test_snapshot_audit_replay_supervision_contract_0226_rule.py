@@ -4,7 +4,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DOC = ROOT / "doc" / "history" / "architecture" / "SNAPSHOT_AUDIT_REPLAY_SUPERVISION_CONTRACT_0226.md"
 RULE = ROOT / "doc" / "history" / "code-rules" / "0226_snapshot_audit_replay_supervision_contract_rule.md"
 DOT = ROOT / "doc" / "history" / "docs" / "architecture" / "runtime" / "226_snapshot_audit_replay_supervision_contract.dot"
-CHANGELOG = ROOT / "doc" / "history" / "CHANGELOG_0226_SNAPSHOT_AUDIT_REPLAY_SUPERVISION_CONTRACT.md"
+CHANGELOG = ROOT / "doc" / "history" / "legacy-root" / "CHANGELOG_0226_SNAPSHOT_AUDIT_REPLAY_SUPERVISION_CONTRACT.md"
 
 
 def read(path: Path) -> str:

@@ -5,7 +5,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DOC = ROOT / "doc/history/architecture/CELLULAR_TOPOLOGY_EVENTBUS_SUPERVISION_CONTRACT_0225.md"
 RULE = ROOT / "doc/history/code-rules/0225_cellular_topology_eventbus_supervision_contract_rule.md"
 DOT = ROOT / "doc/history/docs/architecture/runtime/225_cellular_topology_eventbus_supervision_contract.dot"
-CHANGELOG = ROOT / "doc/history/CHANGELOG_0225_CELLULAR_TOPOLOGY_EVENTBUS_SUPERVISION_CONTRACT.md"
+CHANGELOG = ROOT / "doc/history/legacy-root/CHANGELOG_0225_CELLULAR_TOPOLOGY_EVENTBUS_SUPERVISION_CONTRACT.md"
 MANIFEST = ROOT / "doc/history/manifests/MANIFEST_0225_CELLULAR_TOPOLOGY_EVENTBUS_SUPERVISION_CONTRACT_CHANGED_FILES.md"
 REPORT = ROOT / "PHASE0225_CELLULAR_TOPOLOGY_EVENTBUS_SUPERVISION_CONTRACT_TEST_REPORT.md"
 

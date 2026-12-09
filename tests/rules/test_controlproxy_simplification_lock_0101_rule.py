@@ -82,7 +82,7 @@ def test_0101_manifest_and_report_are_present() -> None:
         "doc/architecture/CONTROLPROXY_SIMPLIFICATION_LOCK_0101.md",
         "doc/architecture/CONTROLPROXY_OPERATIONAL_PLAN_0101.md",
         "doc/docs/architecture/runtime/91_controlproxy_simplification_lock.dot",
-        "doc/CHANGELOG_0101_CONTROLPROXY_SIMPLIFICATION_LOCK.md",
+        "doc/history/legacy-root/CHANGELOG_0101_CONTROLPROXY_SIMPLIFICATION_LOCK.md",
         "tests/rules/test_controlproxy_simplification_lock_0101_rule.py",
         "PHASE0101_TEST_REPORT.md",
     ]
