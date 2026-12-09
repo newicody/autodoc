@@ -16,5 +16,6 @@ class _CanvasEvents(EmitterGroup):
 class Canvas:
     events: _CanvasEvents
     size: tuple[int, int]
+    physical_size: tuple[int, int]
     def update(self) -> None: ...
     def show(self) -> None: ...
