@@ -40,7 +40,7 @@ def test_manifest_and_runbook_expose_transient_policy() -> None:
         "review_required": False,
     }
     assert payload["bundle_version"] == (
-        "0287-r7-r15-r3-r16-r2-r2"
+        "0295-git-artifact-exchange"
     )
 
     text = RUNBOOK.read_text(encoding="utf-8")
