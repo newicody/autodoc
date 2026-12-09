@@ -1,6 +1,6 @@
 # Document directeur de reprise — développement Autodoc / MissiPy
 
-> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-17 corrigés sur branche, validation locale globale attendue  
+> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-18 corrigés sur branche, validation locale globale attendue  
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
@@ -15335,4 +15335,62 @@ code_rule_update_required: false
 code_rule_reason: le dispatcher partage désormais le contrat de flux texte
                   réellement utilisé par Python et ses sous-commandes ;
                   aucune conversion ni modification de comportement.
+```
+
+
+#### E-18 — contrat partagé du pipeline de corpus E5 et CLI rebuild : correction publiée, validation différée
+
+Fichiers concernés :
+- `src/inference/e5_corpus.py` ;
+- `src/inference/e5_corpus_cli.py` ;
+- `src/inference/e5_rebuild_cli.py` ;
+- `tests/inference/test_e5_rebuild_cli.py`.
+
+La baseline E-6 relevait cinq diagnostics Pyright dans le CLI de rebuild :
+retour abstrait incomplet du builder, flux texte trop étroits et passages de
+corpus exposés sous `Sequence[object]`. La revue de la frontière commune a
+également révélé que le CLI corpus conservait encore quelques annotations
+`TextIOBase` sur ses entrées optionnelles et son writer, malgré le premier
+alignement de E-14.
+
+Correction publiée :
+- le protocole de pipeline minimal `E5CorpusPipelineLike` déclare
+  explicitement son corps abstrait ;
+- le contrat de bundle en lecture seule `E5CorpusPipelineBundle` est
+  centralisé dans `e5_corpus.py` et réutilisé par les CLI corpus et rebuild ;
+  il expose uniquement le pipeline réellement consommé ;
+- le builder rebuild déclare un corps abstrait explicite et retourne ce
+  contrat partagé plutôt que le bundle concret OpenVINO ;
+- les passages transmis au build et à l'incrémental sont typés avec
+  `str | E5Text | E5CorpusDocument` ;
+- tous les flux du CLI rebuild et les annotations restantes du CLI corpus
+  utilisent `typing.TextIO`, y compris les paramètres optionnels et le
+  writer de sortie ;
+- les doubles de tests utilisent une configuration typée et un pipeline fake
+  structurel ; aucune dépendance OpenVINO réelle n'est introduite dans les
+  tests.
+
+Le staging, la validation des requêtes, le diagnostic gate, le verrou,
+l'écriture atomique et la promotion restent inchangés. Le CLI corpus conserve
+ses commandes, rapports, projections de contexte et sorties existantes.
+
+Commits publiés :
+- bundle et protocole partagé : `3e4c9937` ;
+- réutilisation dans le CLI corpus : `7b662848`, `627db793`,
+  `4528e280` ;
+- rebuild CLI : `43a07d19` ;
+- double de test : `644d249b` ;
+- compléments sur les flux du CLI corpus et le protocole pipeline :
+  `53f7b52a`, `138011dd`.
+
+La validation locale pytest/Pyright/Ruff est différée à la campagne globale.
+E-18 reste ouvert jusqu'à réception des résultats sur les trois modules CLI,
+les tests associés et le dépôt complet.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: les deux CLI réutilisent désormais un contrat de bundle
+                  minimal placé à la frontière corpus existante ; aucun
+                  changement de pipeline, de modèle ou de stratégie de rebuild.
 ```
