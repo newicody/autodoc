@@ -1,6 +1,6 @@
 {
     "version": "1.1.414",
-    "time": "1796826402363",
+    "time": "1796827028192",
     "generalDiagnostics": [
         {
             "file": "/home/eric/projet/git/autodoc/templates/github/projects-repository/scripts/build_copilot_advisory_publication_preview.py",
@@ -9509,322 +9509,79 @@
         {
             "file": "/home/eric/projet/git/autodoc/tests/tools/test_artifact_intake_contract_0146.py",
             "severity": "error",
-            "message": "Argument of type \"str | Path | int\" cannot be assigned to parameter \"artifact_ref\" of type \"str\" in function \"build_artifact_intake_contract\"\n  Type \"str | Path | int\" is not assignable to type \"str\"\n    \"Path\" is not assignable to \"str\"",
+            "message": "\"{\" was not closed",
             "range": {
                 "start": {
-                    "line": 65,
-                    "character": 41
+                    "line": 66,
+                    "character": 36
                 },
                 "end": {
-                    "line": 65,
-                    "character": 47
+                    "line": 66,
+                    "character": 37
                 }
-            },
-            "rule": "reportArgumentType"
+            }
         },
         {
             "file": "/home/eric/projet/git/autodoc/tests/tools/test_artifact_intake_contract_0146.py",
             "severity": "error",
-            "message": "Argument of type \"str | Path | int\" cannot be assigned to parameter \"artifact_kind\" of type \"str\" in function \"build_artifact_intake_contract\"\n  Type \"str | Path | int\" is not assignable to type \"str\"\n    \"Path\" is not assignable to \"str\"",
+            "message": "Type \"set[Unknown]\" is not assignable to declared type \"_ArtifactIntakeKwargs\"\n  \"set[Unknown]\" is not assignable to \"_ArtifactIntakeKwargs\"",
             "range": {
                 "start": {
-                    "line": 65,
-                    "character": 41
+                    "line": 66,
+                    "character": 36
                 },
                 "end": {
-                    "line": 65,
-                    "character": 47
+                    "line": 67,
+                    "character": 20
                 }
             },
-            "rule": "reportArgumentType"
+            "rule": "reportAssignmentType"
         },
         {
             "file": "/home/eric/projet/git/autodoc/tests/tools/test_artifact_intake_contract_0146.py",
             "severity": "error",
-            "message": "Argument of type \"str | Path | int\" cannot be assigned to parameter \"artifact_path\" of type \"Path\" in function \"build_artifact_intake_contract\"\n  Type \"str | Path | int\" is not assignable to type \"Path\"\n    \"int\" is not assignable to \"Path\"",
+            "message": "\"artifact_ref\" is not defined",
             "range": {
                 "start": {
-                    "line": 65,
-                    "character": 41
+                    "line": 67,
+                    "character": 8
                 },
                 "end": {
-                    "line": 65,
-                    "character": 47
+                    "line": 67,
+                    "character": 20
                 }
             },
-            "rule": "reportArgumentType"
+            "rule": "reportUndefinedVariable"
         },
         {
             "file": "/home/eric/projet/git/autodoc/tests/tools/test_artifact_intake_contract_0146.py",
             "severity": "error",
-            "message": "Argument of type \"str | Path | int\" cannot be assigned to parameter \"text_kind\" of type \"str\" in function \"build_artifact_intake_contract\"\n  Type \"str | Path | int\" is not assignable to type \"str\"\n    \"Path\" is not assignable to \"str\"",
+            "message": "Statements must be separated by newlines or semicolons",
             "range": {
                 "start": {
-                    "line": 65,
-                    "character": 41
+                    "line": 67,
+                    "character": 20
                 },
                 "end": {
-                    "line": 65,
-                    "character": 47
+                    "line": 67,
+                    "character": 21
                 }
-            },
-            "rule": "reportArgumentType"
+            }
         },
         {
             "file": "/home/eric/projet/git/autodoc/tests/tools/test_artifact_intake_contract_0146.py",
             "severity": "error",
-            "message": "Argument of type \"str | Path | int\" cannot be assigned to parameter \"sql_ref\" of type \"str\" in function \"build_artifact_intake_contract\"\n  Type \"str | Path | int\" is not assignable to type \"str\"\n    \"Path\" is not assignable to \"str\"",
+            "message": "Expected expression",
             "range": {
                 "start": {
-                    "line": 65,
-                    "character": 41
+                    "line": 67,
+                    "character": 20
                 },
                 "end": {
-                    "line": 65,
-                    "character": 47
+                    "line": 67,
+                    "character": 21
                 }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/tools/test_artifact_intake_contract_0146.py",
-            "severity": "error",
-            "message": "Argument of type \"str | Path | int\" cannot be assigned to parameter \"collection\" of type \"str\" in function \"build_artifact_intake_contract\"\n  Type \"str | Path | int\" is not assignable to type \"str\"\n    \"Path\" is not assignable to \"str\"",
-            "range": {
-                "start": {
-                    "line": 65,
-                    "character": 41
-                },
-                "end": {
-                    "line": 65,
-                    "character": 47
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/tools/test_artifact_intake_contract_0146.py",
-            "severity": "error",
-            "message": "Argument of type \"str | Path | int\" cannot be assigned to parameter \"dimension\" of type \"int\" in function \"build_artifact_intake_contract\"\n  Type \"str | Path | int\" is not assignable to type \"int\"\n    \"Path\" is not assignable to \"int\"",
-            "range": {
-                "start": {
-                    "line": 65,
-                    "character": 41
-                },
-                "end": {
-                    "line": 65,
-                    "character": 47
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/tools/test_artifact_intake_contract_0146.py",
-            "severity": "error",
-            "message": "Argument of type \"str | Path | int\" cannot be assigned to parameter \"route_root\" of type \"Path\" in function \"build_artifact_intake_contract\"\n  Type \"str | Path | int\" is not assignable to type \"Path\"\n    \"int\" is not assignable to \"Path\"",
-            "range": {
-                "start": {
-                    "line": 65,
-                    "character": 41
-                },
-                "end": {
-                    "line": 65,
-                    "character": 47
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/tools/test_artifact_intake_contract_0146.py",
-            "severity": "error",
-            "message": "Argument of type \"str | Path | int\" cannot be assigned to parameter \"vector_indexing_job_ref\" of type \"str\" in function \"build_artifact_intake_contract\"\n  Type \"str | Path | int\" is not assignable to type \"str\"\n    \"Path\" is not assignable to \"str\"",
-            "range": {
-                "start": {
-                    "line": 65,
-                    "character": 41
-                },
-                "end": {
-                    "line": 65,
-                    "character": 47
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/tools/test_artifact_intake_contract_0146.py",
-            "severity": "error",
-            "message": "Argument of type \"str | Path | int\" cannot be assigned to parameter \"text\" of type \"str\" in function \"build_artifact_intake_contract\"\n  Type \"str | Path | int\" is not assignable to type \"str\"\n    \"Path\" is not assignable to \"str\"",
-            "range": {
-                "start": {
-                    "line": 65,
-                    "character": 41
-                },
-                "end": {
-                    "line": 65,
-                    "character": 47
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/tools/test_artifact_intake_contract_0146.py",
-            "severity": "error",
-            "message": "Argument of type \"str | Path | int\" cannot be assigned to parameter \"artifact_ref\" of type \"str\" in function \"build_artifact_intake_contract\"\n  Type \"str | Path | int\" is not assignable to type \"str\"\n    \"Path\" is not assignable to \"str\"",
-            "range": {
-                "start": {
-                    "line": 69,
-                    "character": 41
-                },
-                "end": {
-                    "line": 69,
-                    "character": 47
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/tools/test_artifact_intake_contract_0146.py",
-            "severity": "error",
-            "message": "Argument of type \"str | Path | int\" cannot be assigned to parameter \"artifact_kind\" of type \"str\" in function \"build_artifact_intake_contract\"\n  Type \"str | Path | int\" is not assignable to type \"str\"\n    \"Path\" is not assignable to \"str\"",
-            "range": {
-                "start": {
-                    "line": 69,
-                    "character": 41
-                },
-                "end": {
-                    "line": 69,
-                    "character": 47
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/tools/test_artifact_intake_contract_0146.py",
-            "severity": "error",
-            "message": "Argument of type \"str | Path | int\" cannot be assigned to parameter \"artifact_path\" of type \"Path\" in function \"build_artifact_intake_contract\"\n  Type \"str | Path | int\" is not assignable to type \"Path\"\n    \"int\" is not assignable to \"Path\"",
-            "range": {
-                "start": {
-                    "line": 69,
-                    "character": 41
-                },
-                "end": {
-                    "line": 69,
-                    "character": 47
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/tools/test_artifact_intake_contract_0146.py",
-            "severity": "error",
-            "message": "Argument of type \"str | Path | int\" cannot be assigned to parameter \"text_kind\" of type \"str\" in function \"build_artifact_intake_contract\"\n  Type \"str | Path | int\" is not assignable to type \"str\"\n    \"Path\" is not assignable to \"str\"",
-            "range": {
-                "start": {
-                    "line": 69,
-                    "character": 41
-                },
-                "end": {
-                    "line": 69,
-                    "character": 47
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/tools/test_artifact_intake_contract_0146.py",
-            "severity": "error",
-            "message": "Argument of type \"str | Path | int\" cannot be assigned to parameter \"sql_ref\" of type \"str\" in function \"build_artifact_intake_contract\"\n  Type \"str | Path | int\" is not assignable to type \"str\"\n    \"Path\" is not assignable to \"str\"",
-            "range": {
-                "start": {
-                    "line": 69,
-                    "character": 41
-                },
-                "end": {
-                    "line": 69,
-                    "character": 47
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/tools/test_artifact_intake_contract_0146.py",
-            "severity": "error",
-            "message": "Argument of type \"str | Path | int\" cannot be assigned to parameter \"collection\" of type \"str\" in function \"build_artifact_intake_contract\"\n  Type \"str | Path | int\" is not assignable to type \"str\"\n    \"Path\" is not assignable to \"str\"",
-            "range": {
-                "start": {
-                    "line": 69,
-                    "character": 41
-                },
-                "end": {
-                    "line": 69,
-                    "character": 47
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/tools/test_artifact_intake_contract_0146.py",
-            "severity": "error",
-            "message": "Argument of type \"str | Path | int\" cannot be assigned to parameter \"dimension\" of type \"int\" in function \"build_artifact_intake_contract\"\n  Type \"str | Path | int\" is not assignable to type \"int\"\n    \"Path\" is not assignable to \"int\"",
-            "range": {
-                "start": {
-                    "line": 69,
-                    "character": 41
-                },
-                "end": {
-                    "line": 69,
-                    "character": 47
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/tools/test_artifact_intake_contract_0146.py",
-            "severity": "error",
-            "message": "Argument of type \"str | Path | int\" cannot be assigned to parameter \"route_root\" of type \"Path\" in function \"build_artifact_intake_contract\"\n  Type \"str | Path | int\" is not assignable to type \"Path\"\n    \"int\" is not assignable to \"Path\"",
-            "range": {
-                "start": {
-                    "line": 69,
-                    "character": 41
-                },
-                "end": {
-                    "line": 69,
-                    "character": 47
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/tools/test_artifact_intake_contract_0146.py",
-            "severity": "error",
-            "message": "Argument of type \"str | Path | int\" cannot be assigned to parameter \"vector_indexing_job_ref\" of type \"str\" in function \"build_artifact_intake_contract\"\n  Type \"str | Path | int\" is not assignable to type \"str\"\n    \"Path\" is not assignable to \"str\"",
-            "range": {
-                "start": {
-                    "line": 69,
-                    "character": 41
-                },
-                "end": {
-                    "line": 69,
-                    "character": 47
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/tools/test_artifact_intake_contract_0146.py",
-            "severity": "error",
-            "message": "Argument of type \"str | Path | int\" cannot be assigned to parameter \"text\" of type \"str\" in function \"build_artifact_intake_contract\"\n  Type \"str | Path | int\" is not assignable to type \"str\"\n    \"Path\" is not assignable to \"str\"",
-            "range": {
-                "start": {
-                    "line": 69,
-                    "character": 41
-                },
-                "end": {
-                    "line": 69,
-                    "character": 47
-                }
-            },
-            "rule": "reportArgumentType"
+            }
         },
         {
             "file": "/home/eric/projet/git/autodoc/tests/tools/test_audit_eventbus_supervision_reuse_0228.py",
@@ -12021,10 +11778,10 @@
     ],
     "summary": {
         "filesAnalyzed": 1809,
-        "errorCount": 751,
+        "errorCount": 736,
         "warningCount": 0,
         "informationCount": 0,
-        "timeInSec": 36.441
+        "timeInSec": 37.538
     }
 }
 
