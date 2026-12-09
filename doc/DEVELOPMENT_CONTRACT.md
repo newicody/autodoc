@@ -14715,3 +14715,26 @@ code_rule_reason: quatre diagnostics Ruff révélés par la première validation
                   locale corrigés sans changement d'autorité ni d'effet ;
                   revalidation locale attendue.
 ```
+
+
+#### E-9 — second ajustement Ruff après revalidation
+
+La revalidation après le premier correctif a confirmé les treize tests et
+Pyright propre. Ruff a conservé deux diagnostics `I001` : les imports
+standards directs devaient précéder les imports standards `from ...`, et
+`pytest` devait précéder l'import `from dataclasses` dans le test.
+L'ordre a été corrigé dans les deux fichiers, sans changement fonctionnel.
+
+Commits :
+- module : `06f0be84e38c808b7094d1bcf4e086583dc486f4` ;
+- test : `48557f072245cd8fa77b48a4e122abd52ad241a8`.
+
+E-9 reste ouvert jusqu'à confirmation locale de Ruff et à la revalidation
+finale des trois contrôles.
+
+```text
+code_rule_review: in_progress
+code_rule_update_required: false
+code_rule_reason: deux diagnostics I001 résiduels corrigés selon l'ordre
+                  isort ; validation locale finale encore attendue.
+```
