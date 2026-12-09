@@ -22,12 +22,12 @@ REPORT = (
 )
 ARCHITECTURE = (
     ROOT
-    / "doc/architecture/"
+    / "doc/history/architecture/"
     "SPECIALIST_CAPABILITY_GROWTH_PROJECTV2_CUMULATIVE_RULE_FIX_0286.md"
 )
 GRAPH = (
     ROOT
-    / "doc/architecture/"
+    / "doc/history/architecture/"
     "SPECIALIST_CAPABILITY_GROWTH_PROJECTV2_CUMULATIVE_RULE_FIX_0286.dot"
 )
 CHANGELOG = (
@@ -37,7 +37,7 @@ CHANGELOG = (
 )
 MANIFEST = (
     ROOT
-    / "doc/manifests/"
+    / "doc/history/manifests/"
     "MANIFEST_0286_R4_R1_SPECIALIST_CAPABILITY_GROWTH_"
     "PROJECTV2_CUMULATIVE_RULE_FIX.md"
 )
