@@ -70,9 +70,9 @@ def test_installation_links_current_advisory_runbook_within_budget():
     assert "Version du guide : `0295-git-artifact-exchange`." in text
     assert len(text.splitlines()) < 380
     runbook = RUNBOOK.read_text(encoding="utf-8")
-    assert "missipy.github.copilot_advisory.v2" in runbook
-    assert "Le premier avis Copilot est un cadrage consultatif" in runbook
-    assert "L'avis est consultatif et non autoritatif" in runbook
+    assert "Ancienne procédure de publication Copilot" in runbook
+    assert "historique" in runbook
+    assert "Ne pas exécuter les commandes de ce document comme procédure actuelle" in runbook
 
 
 def test_report_explains_missing_visible_advisories():
