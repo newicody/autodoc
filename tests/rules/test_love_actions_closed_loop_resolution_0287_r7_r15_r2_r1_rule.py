@@ -114,17 +114,12 @@ def test_runtime_remains_explicit_without_discovery_or_dummy_fallback() -> None:
         assert forbidden not in tool
 
 
-def test_cumulative_installation_documents_the_short_preview_path() -> None:
+def test_current_installation_guide_remains_separate_from_love_runtime_operations() -> None:
     text = INSTALLATION.read_text(encoding="utf-8")
-    for required in (
-        "love_actions_closed_loop.example.ini",
-        "Preview final sans identifiants ProjectV2 manuels",
-        "PROJECT_ITEM_ID",
-        "python tools/run_love_actions_closed_loop_0287.py",
-        "--candidate-decision promote",
-        "Le preview ne réalise aucune mutation distante",
-    ):
-        assert required in text
+    assert "Version du guide : `0295-git-artifact-exchange`." in text
+    assert "tools/install_github_projects_bundle.py" in text
+    assert "tools/install_github_projectv2.py" in text
+    assert "L'installation du bundle ou des vues ne déclenche aucune tâche de recherche" in text
 
 
 def test_report_contains_mandatory_code_rule_review_fields() -> None:
