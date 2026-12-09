@@ -1,6 +1,6 @@
 {
     "version": "1.1.414",
-    "time": "1796837095719",
+    "time": "1796855159712",
     "generalDiagnostics": [
         {
             "file": "/home/eric/projet/git/autodoc/templates/github/projects-repository/scripts/build_copilot_advisory_publication_preview.py",
@@ -3832,11 +3832,11 @@
             "message": "No overloads for \"__init__\" match the provided arguments",
             "range": {
                 "start": {
-                    "line": 225,
+                    "line": 230,
                     "character": 20
                 },
                 "end": {
-                    "line": 225,
+                    "line": 230,
                     "character": 33
                 }
             },
@@ -3845,14 +3845,14 @@
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_projects_bundle_views_and_copilot_projection_0284.py",
             "severity": "error",
-            "message": "Argument of type \"Unknown | None\" cannot be assigned to parameter \"iterable\" of type \"Iterable[list[bytes]]\" in function \"__init__\"\n  Type \"Unknown | None\" is not assignable to type \"Iterable[list[bytes]]\"\n    \"None\" is incompatible with protocol \"Iterable[list[bytes]]\"\n      \"__iter__\" is not present",
+            "message": "Argument of type \"dict[str, Any] | None\" cannot be assigned to parameter \"iterable\" of type \"Iterable[list[bytes]]\" in function \"__init__\"\n  Type \"dict[str, Any] | None\" is not assignable to type \"Iterable[list[bytes]]\"\n    \"dict[str, Any]\" is not assignable to \"Iterable[list[bytes]]\"\n      Type parameter \"_T_co@Iterable\" is covariant, but \"str\" is not a subtype of \"list[bytes]\"\n        \"str\" is not assignable to \"list[bytes]\"",
             "range": {
                 "start": {
-                    "line": 225,
+                    "line": 230,
                     "character": 25
                 },
                 "end": {
-                    "line": 225,
+                    "line": 230,
                     "character": 32
                 }
             },
@@ -3864,11 +3864,11 @@
             "message": "Argument of type \"Literal['id']\" cannot be assigned to parameter \"key\" of type \"bytes\" in function \"__setitem__\"\n  \"Literal['id']\" is not assignable to \"bytes\"",
             "range": {
                 "start": {
-                    "line": 226,
+                    "line": 231,
                     "character": 12
                 },
                 "end": {
-                    "line": 226,
+                    "line": 231,
                     "character": 23
                 }
             },
@@ -3880,11 +3880,11 @@
             "message": "Argument of type \"int\" cannot be assigned to parameter \"value\" of type \"bytes\" in function \"__setitem__\"\n  \"int\" is not assignable to \"bytes\"",
             "range": {
                 "start": {
-                    "line": 226,
+                    "line": 231,
                     "character": 12
                 },
                 "end": {
-                    "line": 226,
+                    "line": 231,
                     "character": 23
                 }
             },
@@ -3896,11 +3896,11 @@
             "message": "Argument of type \"Literal['options']\" cannot be assigned to parameter \"key\" of type \"bytes\" in function \"__setitem__\"\n  \"Literal['options']\" is not assignable to \"bytes\"",
             "range": {
                 "start": {
-                    "line": 229,
+                    "line": 234,
                     "character": 16
                 },
                 "end": {
-                    "line": 229,
+                    "line": 234,
                     "character": 32
                 }
             },
@@ -3912,11 +3912,11 @@
             "message": "Argument of type \"list[dict[str, Unknown]]\" cannot be assigned to parameter \"value\" of type \"bytes\" in function \"__setitem__\"\n  \"list[dict[str, Unknown]]\" is not assignable to \"bytes\"",
             "range": {
                 "start": {
-                    "line": 229,
+                    "line": 234,
                     "character": 16
                 },
                 "end": {
-                    "line": 229,
+                    "line": 234,
                     "character": 32
                 }
             },
@@ -3928,11 +3928,11 @@
             "message": "\"__getitem__\" method not defined on type \"int\"",
             "range": {
                 "start": {
-                    "line": 230,
+                    "line": 235,
                     "character": 77
                 },
                 "end": {
-                    "line": 230,
+                    "line": 235,
                     "character": 83
                 }
             },
@@ -3944,11 +3944,11 @@
             "message": "Argument of type \"Literal['single_select_options']\" cannot be assigned to parameter \"key\" of type \"bytes\" in function \"__getitem__\"\n  \"Literal['single_select_options']\" is not assignable to \"bytes\"",
             "range": {
                 "start": {
-                    "line": 231,
+                    "line": 236,
                     "character": 51
                 },
                 "end": {
-                    "line": 231,
+                    "line": 236,
                     "character": 81
                 }
             },
@@ -3960,11 +3960,11 @@
             "message": "Argument of type \"dict[bytes, bytes]\" cannot be assigned to parameter \"object\" of type \"dict[str, Any]\" in function \"append\"\n  \"dict[bytes, bytes]\" is not assignable to \"dict[str, Any]\"\n    Type parameter \"_KT@dict\" is invariant, but \"bytes\" is not the same as \"str\"",
             "range": {
                 "start": {
-                    "line": 233,
+                    "line": 238,
                     "character": 31
                 },
                 "end": {
-                    "line": 233,
+                    "line": 238,
                     "character": 36
                 }
             },
@@ -3976,11 +3976,11 @@
             "message": "Object of type \"None\" is not subscriptable",
             "range": {
                 "start": {
-                    "line": 236,
+                    "line": 241,
                     "character": 34
                 },
                 "end": {
-                    "line": 236,
+                    "line": 241,
                     "character": 41
                 }
             },
@@ -3992,11 +3992,11 @@
             "message": "No overloads for \"__init__\" match the provided arguments",
             "range": {
                 "start": {
-                    "line": 237,
+                    "line": 242,
                     "character": 29
                 },
                 "end": {
-                    "line": 237,
+                    "line": 242,
                     "character": 42
                 }
             },
@@ -4005,14 +4005,14 @@
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_projects_bundle_views_and_copilot_projection_0284.py",
             "severity": "error",
-            "message": "Argument of type \"Unknown | None\" cannot be assigned to parameter \"iterable\" of type \"Iterable[list[bytes]]\" in function \"__init__\"\n  Type \"Unknown | None\" is not assignable to type \"Iterable[list[bytes]]\"\n    \"None\" is incompatible with protocol \"Iterable[list[bytes]]\"\n      \"__iter__\" is not present",
+            "message": "Argument of type \"dict[str, Any] | None\" cannot be assigned to parameter \"iterable\" of type \"Iterable[list[bytes]]\" in function \"__init__\"\n  Type \"dict[str, Any] | None\" is not assignable to type \"Iterable[list[bytes]]\"\n    \"dict[str, Any]\" is not assignable to \"Iterable[list[bytes]]\"\n      Type parameter \"_T_co@Iterable\" is covariant, but \"str\" is not a subtype of \"list[bytes]\"\n        \"str\" is not assignable to \"list[bytes]\"",
             "range": {
                 "start": {
-                    "line": 237,
+                    "line": 242,
                     "character": 34
                 },
                 "end": {
-                    "line": 237,
+                    "line": 242,
                     "character": 41
                 }
             },
@@ -10200,7 +10200,7 @@
         "errorCount": 637,
         "warningCount": 0,
         "informationCount": 0,
-        "timeInSec": 36.165
+        "timeInSec": 37.161
     }
 }
 
