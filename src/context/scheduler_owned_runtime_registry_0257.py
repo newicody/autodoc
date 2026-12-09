@@ -30,7 +30,7 @@ CANONICAL_COMPONENT_SPECS: tuple[dict[str, Any], ...] = (
     {
         "component_id": "eventbus",
         "surface": "eventbus",
-        "role": "observation",
+        "role": "cellular_transport",
         "capabilities": ("eventbus.publish_fact", "eventbus.subscribe_fact"),
         "depends_on": (),
         "canonical_paths": ("src/kernel/event_bus.py",),
@@ -137,7 +137,7 @@ class SchedulerOwnedRuntimeRegistry:
     source_map_complete: bool
     owner: str = "scheduler"
     launcher_bootstrap_only: bool = True
-    eventbus_observation_only: bool = True
+    eventbus_canonical_cellular_transport: bool = True
     no_cli_per_component: bool = True
     creates_runtime_manager: bool = False
     instantiates_components: bool = False
@@ -151,7 +151,7 @@ class SchedulerOwnedRuntimeRegistry:
             "owner": self.owner,
             "source_map_complete": self.source_map_complete,
             "launcher_bootstrap_only": self.launcher_bootstrap_only,
-            "eventbus_observation_only": self.eventbus_observation_only,
+            "eventbus_canonical_cellular_transport": self.eventbus_canonical_cellular_transport,
             "no_cli_per_component": self.no_cli_per_component,
             "creates_runtime_manager": self.creates_runtime_manager,
             "instantiates_components": self.instantiates_components,
@@ -252,8 +252,8 @@ def validate_scheduler_owned_runtime_registry(
         issues.append("registry owner must be scheduler")
     if not registry.launcher_bootstrap_only:
         issues.append("launcher must remain bootstrap-only")
-    if not registry.eventbus_observation_only:
-        issues.append("EventBus must remain observation-only")
+    if not registry.eventbus_canonical_cellular_transport:
+        issues.append("EventBus must remain the canonical cellular transport")
     if not registry.no_cli_per_component:
         issues.append("runtime API must keep no CLI per component")
     if registry.creates_runtime_manager:

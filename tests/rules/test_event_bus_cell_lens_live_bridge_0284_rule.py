@@ -16,7 +16,7 @@ def test_bridge_reuses_observation_contract_and_has_no_control_path() -> None:
     source = BRIDGE.read_text(encoding="utf-8")
     for required in (
         "EventBusSubscriber",
-        "subscribe(EventType.CELL_MESSAGE)",
+        "subscribe(None)",
         "CellObservationEvent",
         "CellSnapshotJournalWriter",
         "asyncio.to_thread",
@@ -24,6 +24,7 @@ def test_bridge_reuses_observation_contract_and_has_no_control_path() -> None:
         "laboratory_ref",
         "sql_ref",
         "qdrant_ref",
+        "complete EventBus stream",
     ):
         assert required in source
     for forbidden in (

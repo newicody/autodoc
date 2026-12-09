@@ -52,7 +52,7 @@ def test_0171_existing_bus_visualization_surface_is_present() -> None:
         "The adapter reads existing event.bus/context.bus objects",
         "The adapter does not instantiate EventBus",
         "The adapter does not create a parallel bus",
-        "EventBus is observation only",
+        "EventBus remains the canonical cellular transport",
         "Scheduler/policy/zone remain the authority",
     ]:
         assert token in source
