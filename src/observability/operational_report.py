@@ -48,7 +48,7 @@ def build_operational_report(*, components: dict[str, Any], telemetry: Any,
 def _mapping(value: Any) -> Any:
     if isinstance(value, type):
         return {"value": repr(value)}
-    if is_dataclass(value):
+    if is_dataclass(value) and not isinstance(value, type):
         return asdict(value)
     # is_dataclass(value) narrows value to DataclassInstance in Pyright.
     # Keep dynamic serializer discovery on an explicitly opaque view so
