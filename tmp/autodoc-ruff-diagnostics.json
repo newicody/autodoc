@@ -2794,17 +2794,17 @@
     "code": "I001",
     "end_location": {
       "column": 2,
-      "row": 64
+      "row": 65
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/fake_laboratory_closed_local_handoff_0274.py",
     "fix": {
       "applicability": "safe",
       "edits": [
         {
-          "content": "from __future__ import annotations\n\nimport hashlib\nimport json\nfrom collections.abc import Mapping, Sequence\nfrom dataclasses import dataclass, field\nfrom types import MappingProxyType\nfrom typing import Any, Callable, Protocol\n\nfrom context.closed_result_frame_eventbus_observation_0265 import (\n    ClosedResultFrameObservationFact,\n)\nfrom context.fake_laboratory_deliberation_composition_0274 import (\n    FakeLaboratoryDeliberationResult,\n)\nfrom context.github_project_v2_source_candidate_vector_projection_0272 import (\n    EmbeddingSpaceProfile,\n    attach_profile_to_embedding,\n    validate_embedding_against_profile,\n)\nfrom context.passive_supervisor_closed_result_frame_observation_0266 import (\n    build_passive_supervisor_closed_frame_observation_report,\n)\nfrom context.passive_supervisor_visual_layout_model import (\n    build_passive_supervisor_visual_layout_model,\n)\nfrom context.passive_supervisor_visual_read_model import (\n    build_visual_read_model,\n)\nfrom context.scheduler_managed_embedding_qdrant_projection_usage_0262 import (\n    SchedulerManagedEmbeddingQdrantProjectionRequest,\n    run_scheduler_managed_embedding_qdrant_projection_usage,\n)\nfrom context.scheduler_managed_sql_ref_openvino_embedding_usage_0261 import (\n    SchedulerManagedSqlRefOpenVinoEmbeddingRequest,\n    run_scheduler_managed_sql_ref_openvino_embedding_usage,\n)\nfrom context.sql_context_store import (\n    SqlContextRecord,\n    SqlContextStoreWriteResult,\n    build_sql_context_record,\n)\nfrom contracts.event import Event, EventType\n\n",
+          "content": "from __future__ import annotations\n\nimport hashlib\nimport json\nfrom collections.abc import Mapping, Sequence\nfrom dataclasses import dataclass, field\nfrom types import MappingProxyType\nfrom typing import Any, Callable, Protocol\n\nfrom context.closed_result_frame_eventbus_observation_0265 import (\n    ClosedResultFrameObservationFact,\n    ObservationEventPublisher,\n)\nfrom context.fake_laboratory_deliberation_composition_0274 import (\n    FakeLaboratoryDeliberationResult,\n)\nfrom context.github_project_v2_source_candidate_vector_projection_0272 import (\n    EmbeddingSpaceProfile,\n    attach_profile_to_embedding,\n    validate_embedding_against_profile,\n)\nfrom context.passive_supervisor_closed_result_frame_observation_0266 import (\n    build_passive_supervisor_closed_frame_observation_report,\n)\nfrom context.passive_supervisor_visual_layout_model import (\n    build_passive_supervisor_visual_layout_model,\n)\nfrom context.passive_supervisor_visual_read_model import (\n    build_visual_read_model,\n)\nfrom context.scheduler_managed_embedding_qdrant_projection_usage_0262 import (\n    SchedulerManagedEmbeddingQdrantProjectionRequest,\n    run_scheduler_managed_embedding_qdrant_projection_usage,\n)\nfrom context.scheduler_managed_sql_ref_openvino_embedding_usage_0261 import (\n    SchedulerManagedSqlRefOpenVinoEmbeddingRequest,\n    run_scheduler_managed_sql_ref_openvino_embedding_usage,\n)\nfrom context.sql_context_store import (\n    SqlContextRecord,\n    SqlContextStoreWriteResult,\n    build_sql_context_record,\n)\nfrom contracts.event import Event, EventType\n\n",
           "end_location": {
             "column": 1,
-            "row": 66
+            "row": 67
           },
           "location": {
             "column": 1,
@@ -2899,17 +2899,17 @@
     "code": "SIM102",
     "end_location": {
       "column": 80,
-      "row": 273
+      "row": 270
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/fake_laboratory_closed_local_handoff_0274.py",
     "fix": null,
     "location": {
       "column": 9,
-      "row": 272
+      "row": 269
     },
     "message": "Use a single `if` statement instead of nested `if` statements",
     "name": "collapsible-if",
-    "noqa_row": 272,
+    "noqa_row": 269,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/collapsible-if"
   },
@@ -2918,17 +2918,17 @@
     "code": "SIM102",
     "end_location": {
       "column": 84,
-      "row": 278
+      "row": 275
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/fake_laboratory_closed_local_handoff_0274.py",
     "fix": null,
     "location": {
       "column": 9,
-      "row": 277
+      "row": 274
     },
     "message": "Use a single `if` statement instead of nested `if` statements",
     "name": "collapsible-if",
-    "noqa_row": 277,
+    "noqa_row": 274,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/collapsible-if"
   },
@@ -2937,17 +2937,17 @@
     "code": "SIM102",
     "end_location": {
       "column": 52,
-      "row": 283
+      "row": 280
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/fake_laboratory_closed_local_handoff_0274.py",
     "fix": null,
     "location": {
       "column": 9,
-      "row": 282
+      "row": 279
     },
     "message": "Use a single `if` statement instead of nested `if` statements",
     "name": "collapsible-if",
-    "noqa_row": 282,
+    "noqa_row": 279,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/collapsible-if"
   },
@@ -7234,17 +7234,17 @@
     "code": "I001",
     "end_location": {
       "column": 2,
-      "row": 27
+      "row": 32
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/github_research_love_externally_managed_postgresql_execution_core_0287.py",
     "fix": {
       "applicability": "safe",
       "edits": [
         {
-          "content": "from __future__ import annotations\n\nimport inspect\nimport os\nfrom collections.abc import Callable, Mapping\nfrom dataclasses import dataclass, field\nfrom importlib import import_module\nfrom types import MappingProxyType\n\nfrom context.love_externally_managed_installed_backend_foundation_0287 import (\n    LoveExternallyManagedInstalledBackendFoundation,\n)\nfrom context.love_postgresql_shared_adapter_port_0287 import (\n    LovePostgreSqlSharedAdapterPort,\n)\n\n",
+          "content": "from __future__ import annotations\n\nimport inspect\nimport os\nfrom collections.abc import Callable, Mapping\nfrom dataclasses import dataclass, field\nfrom importlib import import_module\nfrom types import MappingProxyType\nfrom typing import cast\n\nfrom context.love_externally_managed_installed_backend_foundation_0287 import (\n    LoveExternallyManagedInstalledBackendFoundation,\n)\nfrom context.love_postgresql_shared_adapter_port_0287 import (\n    LovePostgreSqlSharedAdapterPort,\n)\nfrom kernel.scheduler_canonical_continuation import (\n    SchedulerDurableContinuationStore,\n    SchedulerReadyTaskStepRunner,\n)\n\n",
           "end_location": {
             "column": 1,
-            "row": 29
+            "row": 34
           },
           "location": {
             "column": 1,
@@ -8162,17 +8162,17 @@
     "code": "I001",
     "end_location": {
       "column": 2,
-      "row": 46
+      "row": 49
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/github_research_love_scheduler_bootstrap_0287.py",
     "fix": {
       "applicability": "safe",
       "edits": [
         {
-          "content": "from __future__ import annotations\n\nimport hashlib\nimport re\nfrom collections.abc import Mapping\nfrom dataclasses import dataclass, field\nfrom types import MappingProxyType\nfrom typing import Any, Protocol\n\nfrom context.github_research_love_first_visit_dispatch_0287 import (\n    GitHubResearchLoveFirstVisitSurface,\n    build_first_love_visit_surface_from_github_research,\n)\nfrom context.github_research_scheduler_command_0287 import (\n    GitHubResearchSchedulerCommand,\n)\nfrom kernel.scheduler_handler_catalog import SchedulerHandlerCatalog\nfrom kernel.scheduler_handler_contract import (\n    HandlerExecutionPolicy,\n    HandlerIdempotencyKind,\n    HandlerInformation,\n    SchedulerHandler,\n)\nfrom kernel.scheduler_handler_instance_lifecycle import (\n    ExplicitSchedulerHandlerFactory,\n    SchedulerHandlerExecutionContext,\n    SchedulerHandlerFactory,\n)\nfrom kernel.scheduler_task_graph import SchedulerTaskGraph\nfrom kernel.scheduler_task_model import (\n    SchedulerTask,\n    SchedulerTaskDependency,\n    SchedulerTaskDependencyKind,\n)\n\n",
+          "content": "from __future__ import annotations\n\nimport hashlib\nimport re\nfrom collections.abc import Mapping\nfrom dataclasses import dataclass, field\nfrom types import MappingProxyType\nfrom typing import Any, Protocol\n\nfrom context.github_research_love_first_visit_dispatch_0287 import (\n    GitHubResearchLoveFirstVisitSurface,\n    build_first_love_visit_surface_from_github_research,\n)\nfrom context.github_research_scheduler_command_0287 import (\n    GitHubResearchSchedulerCommand,\n)\nfrom context.love_imported_actions_runtime_contract_0287 import (\n    ImportedActionsRuntimePorts,\n)\nfrom kernel.scheduler_handler_catalog import SchedulerHandlerCatalog\nfrom kernel.scheduler_handler_contract import (\n    HandlerExecutionPolicy,\n    HandlerIdempotencyKind,\n    HandlerInformation,\n    SchedulerHandler,\n)\nfrom kernel.scheduler_handler_instance_lifecycle import (\n    ExplicitSchedulerHandlerFactory,\n    SchedulerHandlerExecutionContext,\n    SchedulerHandlerFactory,\n)\nfrom kernel.scheduler_task_graph import SchedulerTaskGraph\nfrom kernel.scheduler_task_model import (\n    SchedulerTask,\n    SchedulerTaskDependency,\n    SchedulerTaskDependencyKind,\n)\n\n",
           "end_location": {
             "column": 1,
-            "row": 48
+            "row": 51
           },
           "location": {
             "column": 1,
@@ -10262,7 +10262,7 @@
       "applicability": "safe",
       "edits": [
         {
-          "content": "from __future__ import annotations\n\nimport inspect\nimport os\nfrom configparser import ConfigParser\nfrom dataclasses import dataclass\nfrom importlib import import_module\nfrom pathlib import Path\nfrom types import MappingProxyType\nfrom typing import Any, Callable, Mapping, Sequence\n\nfrom context.love_imported_actions_runtime_contract_0287 import (\n    IMPORTED_ACTIONS_REAL_BACKEND_ATTESTATION_SCHEMA,\n    IMPORTED_ACTIONS_RUNTIME_PORTS_SCHEMA,\n    ImportedActionsRealBackendAttestation,\n    ImportedActionsRuntimeLease,\n    ImportedActionsRuntimePorts,\n    ImportedActionsSchedulerLifecycle,\n    validate_imported_actions_runtime_ports,\n)\n\n",
+          "content": "from __future__ import annotations\n\nimport inspect\nimport os\nfrom configparser import ConfigParser\nfrom dataclasses import dataclass\nfrom importlib import import_module\nfrom pathlib import Path\nfrom types import MappingProxyType\nfrom typing import Any, Callable, Mapping, Sequence, cast\n\nfrom context.love_imported_actions_runtime_contract_0287 import (\n    IMPORTED_ACTIONS_REAL_BACKEND_ATTESTATION_SCHEMA,\n    IMPORTED_ACTIONS_RUNTIME_PORTS_SCHEMA,\n    ImportedActionsRealBackendAttestation,\n    ImportedActionsRuntimeLease,\n    ImportedActionsRuntimePorts,\n    ImportedActionsSchedulerLifecycle,\n    validate_imported_actions_runtime_ports,\n)\n\n",
           "end_location": {
             "column": 1,
             "row": 31
@@ -10289,7 +10289,7 @@
     "cell": null,
     "code": "UP035",
     "end_location": {
-      "column": 52,
+      "column": 58,
       "row": 19
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/love_installed_runtime_factory_0287.py",
@@ -10297,9 +10297,9 @@
       "applicability": "safe",
       "edits": [
         {
-          "content": "from typing import Any\nfrom collections.abc import Callable, Mapping, Sequence",
+          "content": "from typing import Any, cast\nfrom collections.abc import Callable, Mapping, Sequence",
           "end_location": {
-            "column": 52,
+            "column": 58,
             "row": 19
           },
           "location": {
@@ -10332,9 +10332,9 @@
       "applicability": "safe",
       "edits": [
         {
-          "content": "from typing import Any, Callable, Mapping",
+          "content": "from typing import Any, Callable, Mapping, cast",
           "end_location": {
-            "column": 52,
+            "column": 58,
             "row": 19
           },
           "location": {
@@ -10352,41 +10352,6 @@
     "message": "`typing.Sequence` imported but unused",
     "name": "unused-import",
     "noqa_row": 19,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/unused-import"
-  },
-  {
-    "cell": null,
-    "code": "F401",
-    "end_location": {
-      "column": 38,
-      "row": 27
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/context/love_installed_runtime_factory_0287.py",
-    "fix": {
-      "applicability": "safe",
-      "edits": [
-        {
-          "content": "from context.love_imported_actions_runtime_contract_0287 import (\n    IMPORTED_ACTIONS_REAL_BACKEND_ATTESTATION_SCHEMA,\n    IMPORTED_ACTIONS_RUNTIME_PORTS_SCHEMA,\n    ImportedActionsRealBackendAttestation,\n    ImportedActionsRuntimeLease,\n    ImportedActionsRuntimePorts,\n    validate_imported_actions_runtime_ports,\n)",
-          "end_location": {
-            "column": 2,
-            "row": 29
-          },
-          "location": {
-            "column": 1,
-            "row": 21
-          }
-        }
-      ],
-      "message": "Remove unused import: `context.love_imported_actions_runtime_contract_0287.ImportedActionsSchedulerLifecycle`"
-    },
-    "location": {
-      "column": 5,
-      "row": 27
-    },
-    "message": "`context.love_imported_actions_runtime_contract_0287.ImportedActionsSchedulerLifecycle` imported but unused",
-    "name": "unused-import",
-    "noqa_row": 27,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/unused-import"
   },
@@ -10710,7 +10675,7 @@
     "code": "F841",
     "end_location": {
       "column": 22,
-      "row": 304
+      "row": 301
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/love_manual_runtime_readiness_0287.py",
     "fix": {
@@ -10720,11 +10685,11 @@
           "content": "",
           "end_location": {
             "column": 1,
-            "row": 305
+            "row": 302
           },
           "location": {
             "column": 1,
-            "row": 304
+            "row": 301
           }
         }
       ],
@@ -10732,11 +10697,11 @@
     },
     "location": {
       "column": 9,
-      "row": 304
+      "row": 301
     },
     "message": "Local variable `sparse_config` is assigned to but never used",
     "name": "unused-variable",
-    "noqa_row": 304,
+    "noqa_row": 301,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/unused-variable"
   },
@@ -10745,7 +10710,7 @@
     "code": "RUF022",
     "end_location": {
       "column": 2,
-      "row": 501
+      "row": 498
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/love_manual_runtime_readiness_0287.py",
     "fix": {
@@ -10755,11 +10720,11 @@
           "content": "(\n    \"MANUAL_RUNTIME_READINESS_SCHEMA\",\n    \"BackendReadiness\",\n    \"ManualRuntimeReadinessReport\",\n    \"inspect_manual_runtime_readiness\",\n    \"inspect_openvino_readiness\",\n    \"inspect_postgresql_readiness\",\n    \"inspect_qdrant_readiness\",\n)",
           "end_location": {
             "column": 2,
-            "row": 501
+            "row": 498
           },
           "location": {
             "column": 11,
-            "row": 493
+            "row": 490
           }
         }
       ],
@@ -10767,11 +10732,11 @@
     },
     "location": {
       "column": 11,
-      "row": 493
+      "row": 490
     },
     "message": "`__all__` is not sorted",
     "name": "unsorted-dunder-all",
-    "noqa_row": 493,
+    "noqa_row": 490,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/unsorted-dunder-all"
   },
@@ -10850,7 +10815,7 @@
     "code": "FLY002",
     "end_location": {
       "column": 10,
-      "row": 264
+      "row": 270
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/love_memory_evidence_liaison_synthesis_0287.py",
     "fix": {
@@ -10860,11 +10825,11 @@
           "content": "f\"{self.study.objective} {self.study.subject_text}\"",
           "end_location": {
             "column": 10,
-            "row": 264
+            "row": 270
           },
           "location": {
             "column": 43,
-            "row": 262
+            "row": 268
           }
         }
       ],
@@ -10872,11 +10837,11 @@
     },
     "location": {
       "column": 43,
-      "row": 262
+      "row": 268
     },
     "message": "Consider f-string instead of string join",
     "name": "static-join-to-f-string",
-    "noqa_row": 262,
+    "noqa_row": 268,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/static-join-to-f-string"
   },
@@ -10885,7 +10850,7 @@
     "code": "C401",
     "end_location": {
       "column": 62,
-      "row": 300
+      "row": 306
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/love_memory_evidence_liaison_synthesis_0287.py",
     "fix": {
@@ -10895,22 +10860,22 @@
           "content": "{",
           "end_location": {
             "column": 16,
-            "row": 300
+            "row": 306
           },
           "location": {
             "column": 12,
-            "row": 300
+            "row": 306
           }
         },
         {
           "content": "}",
           "end_location": {
             "column": 62,
-            "row": 300
+            "row": 306
           },
           "location": {
             "column": 61,
-            "row": 300
+            "row": 306
           }
         }
       ],
@@ -10918,11 +10883,11 @@
     },
     "location": {
       "column": 12,
-      "row": 300
+      "row": 306
     },
     "message": "Unnecessary generator (rewrite as a set comprehension)",
     "name": "unnecessary-generator-set",
-    "noqa_row": 300,
+    "noqa_row": 306,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/unnecessary-generator-set"
   },
@@ -20394,7 +20359,7 @@
     "cell": null,
     "code": "I001",
     "end_location": {
-      "column": 38,
+      "column": 44,
       "row": 18
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/sql_context_store.py",
@@ -20402,7 +20367,7 @@
       "applicability": "safe",
       "edits": [
         {
-          "content": "from __future__ import annotations\n\nimport hashlib\nimport json\nimport re\nimport sqlite3\nfrom dataclasses import dataclass, field\nfrom pathlib import Path\nfrom typing import Protocol, Sequence\n\n",
+          "content": "from __future__ import annotations\n\nimport hashlib\nimport json\nimport re\nimport sqlite3\nfrom dataclasses import dataclass, field\nfrom pathlib import Path\nfrom typing import Protocol, Sequence, cast\n\n",
           "end_location": {
             "column": 1,
             "row": 20
@@ -20429,7 +20394,7 @@
     "cell": null,
     "code": "UP035",
     "end_location": {
-      "column": 38,
+      "column": 44,
       "row": 18
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/sql_context_store.py",
@@ -20437,9 +20402,9 @@
       "applicability": "safe",
       "edits": [
         {
-          "content": "from typing import Protocol\nfrom collections.abc import Sequence",
+          "content": "from typing import Protocol, cast\nfrom collections.abc import Sequence",
           "end_location": {
-            "column": 38,
+            "column": 44,
             "row": 18
           },
           "location": {
@@ -20570,17 +20535,17 @@
     "code": "TRY004",
     "end_location": {
       "column": 67,
-      "row": 419
+      "row": 422
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/sql_context_store.py",
     "fix": null,
     "location": {
       "column": 9,
-      "row": 419
+      "row": 422
     },
     "message": "Prefer `TypeError` exception for invalid type",
     "name": "type-check-without-type-error",
-    "noqa_row": 419,
+    "noqa_row": 422,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/type-check-without-type-error"
   },
@@ -20589,17 +20554,17 @@
     "code": "TRY004",
     "end_location": {
       "column": 53,
-      "row": 451
+      "row": 454
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/sql_context_store.py",
     "fix": null,
     "location": {
       "column": 9,
-      "row": 451
+      "row": 454
     },
     "message": "Prefer `TypeError` exception for invalid type",
     "name": "type-check-without-type-error",
-    "noqa_row": 451,
+    "noqa_row": 454,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/type-check-without-type-error"
   },
