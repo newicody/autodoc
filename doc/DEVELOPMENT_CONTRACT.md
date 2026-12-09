@@ -16944,3 +16944,35 @@ pyright_operational_report_diagnostics: 4_pre_twelfth_pass
 ruff_diagnostics: 2741_pre_twelfth_pass
 pytest_operational_report: local_validation_pending
 ```
+
+
+
+#### E-46 — treizième passe ciblée Pyright dans src/
+
+Trois diagnostics de référence concernaient la lecture de la réponse de
+l'adaptateur de route dans
+`context_revision_scheduler_execution_0287.py`. Le résultat de l'appel
+asynchrone était volontairement typé comme objet opaque ; sa réaffectation après
+conversion ne garantissait pas à Pyright un type Mapping pour les accès
+`get`.
+
+La réponse est maintenant normalisée dans une variable distincte :
+- une réponse déjà Mapping est conservée telle quelle ;
+- sinon, `to_mapping` est recherché dynamiquement et doit être appelable ;
+- le résultat de cette méthode doit lui-même être un Mapping ;
+- tous les contrôles de statut, de décision de politique et de handle utilisent
+  exclusivement le Mapping normalisé.
+
+Un test couvre désormais la réponse structurelle via `to_mapping`, en plus du
+chemin de réponse Mapping directe et du refus d'une décision de politique
+incorrecte. Aucun contrat de transport ni comportement de route n'est élargi.
+
+Cette correction et son test sont poussés ; la validation locale reste à faire.
+Le diagnostic de référence est antérieur à la correction.
+
+```text
+pyright_src_thirteenth_pass: pushed_local_validation_pending
+pyright_context_revision_scheduler_execution_diagnostics: 3_pre_thirteenth_pass
+ruff_diagnostics: 2741_pre_twelfth_and_thirteenth_passes
+pytest_context_revision_scheduler_execution: local_validation_pending
+```
