@@ -16674,3 +16674,34 @@ pytest_current: 4791_passed_1_skipped
 path_reference_migration: execution_not_confirmed
 ```
 
+#### E-46 — quatrième passe ciblée Pyright dans src/
+
+Une quatrième série de corrections a été poussée sur les contrats et chemins
+d'exécution concernés :
+
+- méthodes abstraites explicitement déclarées dans les Protocols des ports
+  de publication Projects, de revue, d'historique durable, de résolution des
+  entrées du laboratoire Love, de projection SQL/Qdrant et d'exécution des
+  tâches spécialiste ;
+- garde explicite du snapshot racine avant accès à l'index zéro ;
+- garde de présence du Qdrant executor avant l'appel d'upsert, après la
+  branche de retour dry-run ;
+- lecture de `projected_at` par accès contrôlé plutôt que par attribut
+  supposé sur une valeur opaque ;
+- validation de la méthode `execute()` du curseur PostgreSQL avant les
+  requêtes de préparation du schéma.
+
+Les modifications conservent les frontières de ports existantes et ne créent
+ni nouveau gestionnaire ni nouveau protocole d'orchestration. Les diagnostics
+de la baseline n'ont pas été recalculés : les corrections déjà poussées rendent
+certaines lignes de cette baseline obsolètes, sans permettre de chiffrer le
+reliquat avant une nouvelle exécution locale.
+
+```text
+pyright_src_fourth_pass: pushed_local_validation_pending
+pyright_diagnostics: 997_errors_1_warning_baseline_pre_correction
+ruff_diagnostics: 2740_baseline_pre_correction
+pytest_current: 4791_passed_1_skipped
+path_reference_migration: execution_not_confirmed
+```
+
