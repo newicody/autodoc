@@ -58,14 +58,17 @@ class GitHubIssueCommentSnapshotLike(Protocol):
     @property
     def comment_id(self) -> int:
         """Return the remote Issue comment identifier."""
+        ...
 
     @property
     def body(self) -> str:
         """Return the complete remote Issue comment body."""
+        ...
 
     @property
     def html_url(self) -> str:
         """Return the optional GitHub comment URL."""
+        ...
 
 
 @dataclass(frozen=True, slots=True)
