@@ -1,6 +1,6 @@
 # Document directeur de reprise — développement Autodoc / MissiPy
 
-> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-35 corrigés sur branche ; validation locale globale attendue  
+> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-36 corrigés sur branche ; validation locale globale attendue  
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
@@ -16327,6 +16327,27 @@ code_rule_review: done
 code_rule_update_required: false
 code_rule_reason: réalignement des tests et clarification du point d'entrée
                   documentaire courant, sans altération des archives.
+validation_status: implementation_committed
+local_pytest_pyright_ruff: pending_final_batch
+```
+
+### E-36 — lot documentaire : clôture des références P1 et supervision passive
+
+Les règles 0158 (composition opérateur P1) et 0234 (smoke du superviseur
+passif) relisent maintenant leurs documents d'architecture depuis
+`doc/history/architecture/`. La règle 0158 relit également son document
+de code et son manifeste sous `doc/history/code-rules/` et
+`doc/history/manifests/`.
+
+Les chemins historiques conservés comme contenu attendu dans le manifeste
+0158 ne sont pas modifiés. Les outils exécutables, les contrats runtime et
+les documents d'archive restent à leurs emplacements respectifs.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: correction des chemins de lecture des tests vers les
+                  archives déjà présentes ; aucune règle nouvelle.
 validation_status: implementation_committed
 local_pytest_pyright_ruff: pending_final_batch
 ```

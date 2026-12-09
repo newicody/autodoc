@@ -4,7 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "run_all_surfaces_passive_supervisor_smoke_0234.py"
-DOC = ROOT / "doc" / "architecture" / "ALL_SURFACES_PASSIVE_SUPERVISOR_SMOKE_0234.md"
+DOC = ROOT / "doc" / "history" / "architecture" / "ALL_SURFACES_PASSIVE_SUPERVISOR_SMOKE_0234.md"
 
 
 def test_0234_smoke_is_downstream_only_and_does_not_create_bus() -> None:

@@ -3,9 +3,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "run_p1_closed_loop_operator_smoke.py"
-DOC = ROOT / "doc" / "architecture" / "P1_CLOSED_LOOP_OPERATOR_COMPOSITION_0158.md"
-RULE = ROOT / "doc" / "code-rules" / "0158_p1_closed_loop_operator_composition_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0158_CHANGED_FILES.md"
+DOC = ROOT / "doc" / "history" / "architecture" / "P1_CLOSED_LOOP_OPERATOR_COMPOSITION_0158.md"
+RULE = ROOT / "doc" / "history" / "code-rules" / "0158_p1_closed_loop_operator_composition_rule.md"
+MANIFEST = ROOT / "doc" / "history" / "manifests" / "MANIFEST_0158_CHANGED_FILES.md"
 
 
 def test_0158_files_exist() -> None:
