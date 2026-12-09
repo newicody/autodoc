@@ -16,7 +16,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 import hashlib
-from typing import Any
+from typing import Any, cast
 
 from context.github_research_love_first_visit_dispatch_0287 import (
     GitHubResearchLoveFirstVisitDispatchResult,
@@ -25,6 +25,7 @@ from context.github_research_love_first_visit_dispatch_0287 import (
 from context.laboratory_framework_contract_0273 import (
     LABORATORY_VISIT_RESULT_SCHEMA,
     LaboratoryVisitResult,
+    LaboratoryVisitStatus,
 )
 from context.love_imported_actions_runtime_contract_0287 import (
     ImportedActionsRuntimePorts,
@@ -318,7 +319,7 @@ def _first_visit_result_from_receipt(
         visit_ref=_required_text(raw, "visit_ref"),
         laboratory_ref=_required_text(raw, "laboratory_ref"),
         specialist_ref=_required_text(raw, "specialist_ref"),
-        status=_required_text(raw, "status"),
+        status=cast(LaboratoryVisitStatus, _required_text(raw, "status")),
         output_contract_ref=_required_text(raw, "output_contract_ref"),
         machine_result=dict(_mapping(raw.get("machine_result"))),
         human_representation=_required_text(raw, "human_representation"),
