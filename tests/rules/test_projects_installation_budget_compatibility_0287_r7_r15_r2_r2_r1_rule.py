@@ -3,94 +3,83 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 INSTALLATION = ROOT / "templates/github/projects-repository/INSTALLATION.md"
-REPORT = ROOT / (
-    "PHASE0287_R7_R15_R2_R2_R1_PROJECTS_INSTALLATION_"
-    "BUDGET_COMPATIBILITY_FIX_REPORT.md"
-)
-ARCH = ROOT / (
-    "doc/history/architecture/PROJECTS_INSTALLATION_BUDGET_"
-    "COMPATIBILITY_FIX_0287_R7_R15_R2_R2_R1.md"
-)
-DOT = ROOT / (
-    "doc/history/architecture/PROJECTS_INSTALLATION_BUDGET_"
-    "COMPATIBILITY_FIX_0287_R7_R15_R2_R2_R1.dot"
-)
-CHANGELOG = ROOT / (
-    "doc/history/legacy-root/CHANGELOG_0287_R7_R15_R2_R2_R1_PROJECTS_"
-    "INSTALLATION_BUDGET_COMPATIBILITY_FIX.md"
-)
-MANIFEST = ROOT / (
-    "doc/history/manifests/MANIFEST_0287_R7_R15_R2_R2_R1_"
-    "PROJECTS_INSTALLATION_BUDGET_COMPATIBILITY_FIX.md"
-)
+WORKFLOW = ROOT / "templates/github/projects-repository/.github/workflows/autodoc-controlled-research.yml"
+BUNDLE_INSTALLER = ROOT / "tools/install_github_projects_bundle.py"
+PROJECT_INSTALLER = ROOT / "tools/install_github_projectv2.py"
 
 
-def test_installation_respects_locked_budget_and_cumulative_markers() -> None:
+def test_installation_respects_current_bundle_version_and_scope() -> None:
     text = INSTALLATION.read_text(encoding="utf-8")
     assert len(text.splitlines()) < 380
     for marker in (
-        "Version du guide : `0287-r5-r1`.",
-        "Version actuelle du guide : `0287-r5`.",
-        "Version du guide : `0286-r4`.",
-        "Version du guide : `0286-r3`.",
-        "Version du guide : `0284-r9`.",
-        "Version du guide : `0284-r1-r5`.",
-        "0287-r5-r2-r2",
-        "Révisions spécialistes",
-        "COPILOT_ADVISORY_PUBLICATION.md",
-        "COPILOT_ADVISORY_V2.md",
+        "Version du guide : \`0295-git-artifact-exchange\`.",
+        "Deux installations indépendantes",
+        "tools/install_github_projects_bundle.py",
+        "tools/install_github_projectv2.py",
+        "AUTODOC_BUNDLE_INSTALL_TOKEN",
+        "AUTODOC_PROJECT_TOKEN",
+        "AUTODOC_EXCHANGE_GIT_TOKEN",
+        "AUTODOC_ISSUE_COMMENT_TOKEN",
+        "INSTALLER <digest>",
+        "Ne pas créer \`AUTODOC_COPILOT_TOKEN\`",
+        "Ne pas utiliser \`--delete\`",
     ):
         assert marker in text
 
 
-def test_real_digest_command_precedes_forbidden_legacy_examples() -> None:
-    text = INSTALLATION.read_text(encoding="utf-8")
-    safe = '--confirm-plan-digest "$PLAN_DIGEST"'
-    heading = "### Compatibilité des anciens exemples — ne pas exécuter"
-    placeholder = "--confirm-plan-digest '<PLAN_DIGEST>'"
-    empty = "--confirm-plan-digest ''"
-    assert text.index(safe) < text.index(heading)
-    assert text.count(placeholder) == 1
-    assert text.count(empty) == 1
-    assert text.index(heading) < text.index(placeholder)
-    assert text.index(heading) < text.index(empty)
+def test_installers_require_their_own_explicit_confirmation() -> None:
+    bundle = BUNDLE_INSTALLER.read_text(encoding="utf-8")
+    project = PROJECT_INSTALLER.read_text(encoding="utf-8")
+    guide = INSTALLATION.read_text(encoding="utf-8")
+
+    assert "--dry-run" in bundle
+    assert "--replace-different" in bundle
+    assert "Taper INSTALLER" in bundle
+    assert "--confirm-plan-digest" in project
+    assert "Taper INSTALLER {digest}" in project
+    assert "INSTALLER <digest>" in guide
+    assert "--confirm-plan-digest '<PLAN_DIGEST>'" not in guide
+    assert "--confirm-plan-digest ''" not in guide
 
 
-def test_copilot_safe_default_precedes_optional_activation() -> None:
-    text = INSTALLATION.read_text(encoding="utf-8")
-    disabled = "AUTODOC_COPILOT_ADVISORY_ENABLED=false"
-    enabled = "AUTODOC_COPILOT_ADVISORY_ENABLED=true"
-    assert text.index(disabled) < text.index(enabled)
-    assert "Cette valeur est le défaut d'installation" in text
-    assert "Après un premier dispatch validé sans Copilot" in text
+def test_copilot_workflow_uses_scoped_permissions_and_pinned_cli() -> None:
+    workflow = WORKFLOW.read_text(encoding="utf-8")
+    guide = INSTALLATION.read_text(encoding="utf-8")
+
+    assert "copilot-requests: write" in workflow
+    assert 'AUTODOC_COPILOT_REQUIRED_RESOLVED: "true"' in workflow
+    assert "AUTODOC_COPILOT_REQUIRED: \${{ env.AUTODOC_COPILOT_REQUIRED_RESOLVED }}" in workflow
+    assert "AUTODOC_COPILOT_CLI_VERSION" in workflow
+    assert "AUTODOC_COPILOT_TOKEN" not in guide
+    assert "AUTODOC_COPILOT_ADVISORY_ENABLED=false" in guide
+    assert "il n'est pas lu par les workflows actuels" in guide
+    assert "AUTODOC_COPILOT_ADVISORY_ENABLED=true" not in guide
 
 
-def test_r15_readiness_and_short_preview_path_are_preserved() -> None:
-    text = INSTALLATION.read_text(encoding="utf-8")
+def test_current_readiness_and_drift_tools_are_documented() -> None:
+    guide = INSTALLATION.read_text(encoding="utf-8")
     for marker in (
-        "/tmp/projectv2-configuration-preview.json",
-        "jq -r '.plan_digest // empty'",
-        "check_projects_bundle_readiness.py",
-        "projectv2_exact",
-        "authoritative_ready",
-        "copilot_ready",
-        "manual_dispatch_only",
-        "github_owned_allowed",
-        "love_actions_closed_loop.example.ini",
-        "Preview final sans identifiants ProjectV2 manuels",
-        "PROJECT_ITEM_ID",
-        "python tools/run_love_actions_closed_loop_0287.py",
-        "--candidate-decision promote",
-        "Le preview ne réalise aucune mutation distante",
+        "scripts/check_projects_bundle_readiness.py",
+        "scripts/audit_projects_bundle_drift.py",
+        "scripts/reconcile_projectv2_configuration.py",
+        "Le réconciliateur recalcule le plan",
+        "ne touche jamais",
+        "Les fichiers différents nécessitent",
     ):
-        assert marker in text
+        assert marker in guide
 
 
 def test_deliverables_and_code_rule_review_exist() -> None:
-    for path in (REPORT, ARCH, DOT, CHANGELOG, MANIFEST):
+    report = ROOT / "PHASE0287_R7_R15_R2_R2_R1_PROJECTS_INSTALLATION_BUDGET_COMPATIBILITY_FIX_REPORT.md"
+    arch = ROOT / "doc/history/architecture/PROJECTS_INSTALLATION_BUDGET_COMPATIBILITY_FIX_0287_R7_R15_R2_R2_R1.md"
+    dot = ROOT / "doc/history/architecture/PROJECTS_INSTALLATION_BUDGET_COMPATIBILITY_FIX_0287_R7_R15_R2_R2_R1.dot"
+    changelog = ROOT / "doc/history/legacy-root/CHANGELOG_0287_R7_R15_R2_R2_R1_PROJECTS_INSTALLATION_BUDGET_COMPATIBILITY_FIX.md"
+    manifest = ROOT / "doc/history/manifests/MANIFEST_0287_R7_R15_R2_R2_R1_PROJECTS_INSTALLATION_BUDGET_COMPATIBILITY_FIX.md"
+
+    for path in (report, arch, dot, changelog, manifest):
         assert path.is_file(), path
-    assert not DOT.with_suffix(".svg").exists()
-    report = REPORT.read_text(encoding="utf-8")
+    assert not dot.with_suffix(".svg").exists()
+    text = report.read_text(encoding="utf-8")
     for marker in (
         "code_rule_review: done",
         "code_rule_update_required: false",
@@ -100,4 +89,4 @@ def test_deliverables_and_code_rule_review_exist() -> None:
         "network_added: false",
         "github_api_added: false",
     ):
-        assert marker in report
+        assert marker in text

@@ -2,41 +2,29 @@ from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[2]
-INSTALLATION = (
-    ROOT / "templates/github/projects-repository/INSTALLATION.md"
-)
+INSTALLATION = ROOT / "templates/github/projects-repository/INSTALLATION.md"
 
 
-def test_simplified_projects_installation_keeps_compatibility_markers() -> None:
+def test_projects_installation_uses_current_0295_guide_version() -> None:
     text = INSTALLATION.read_text(encoding="utf-8")
 
-    for marker in (
-        "Installation cumulative de `newicody/projects`",
-        "mode opératoire cumulatif",
-        "Le workflow ne publie pas lui-même son avis",
-        "Cette valeur est le défaut d'installation",
-        "Ne pas créer de secret `AUTODOC_COPILOT_TOKEN`",
-        "ne déclenche aucun dispatch",
-    ):
-        assert marker in text
-
     current = re.search(
-        r"^Version du guide : `(?P<version>[^`]+)`\.$",
+        r"^Version du guide : \`(?P<version>[^\`]+)\`\.$",
         text,
         flags=re.MULTILINE,
     )
     assert current is not None
-    assert current.group("version") == "0287-r5-r1"
+    assert current.group("version") == "0295-git-artifact-exchange"
 
     for historical in (
-        "Version du guide : `0286-r4`.",
-        "Version du guide : `0286-r3`.",
-        "Version du guide : `0284-r9`.",
-        "Version du guide : `0284-r1-r5`.",
+        "Version du guide : \`0286-r3\`.",
+        "Version du guide : \`0284-r9\`.",
+        "Version du guide : \`0284-r1-r5\`.",
     ):
         assert historical in text
 
-    assert text.index("Version du guide : `0287-r5-r1`.") < text.index(
-        "Version du guide : `0286-r4`."
-    )
+    assert "0286-r3 et 0286-r4" in text
+    assert "AUTODOC_COPILOT_ADVISORY_ENABLED=false" in text
+    assert "il n'est pas lu par les workflows actuels" in text
+    assert "AUTODOC_COPILOT_ADVISORY_ENABLED=true" not in text
     assert len(text.splitlines()) < 380
