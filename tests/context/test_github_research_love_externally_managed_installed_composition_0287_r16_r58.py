@@ -6,14 +6,14 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from context.github_research_love_externally_managed_runtime_0287 import (
-    ComponentStateSnapshotProvider,
-)
 from context.github_research_love_externally_managed_installed_composition_0287 import (
     EXTERNALLY_MANAGED_COMPONENTS_SCHEMA,
     GitHubResearchLoveExternallyManagedInstalledComponents,
     GitHubResearchLoveExternallyManagedInstalledCompositionError,
     compose_github_research_love_externally_managed_service,
+)
+from context.github_research_love_externally_managed_runtime_0287 import (
+    ComponentStateSnapshotProvider,
 )
 from context.github_research_love_openrc_scheduler_service_0287 import (
     OpenRcSchedulerServiceSettings,
