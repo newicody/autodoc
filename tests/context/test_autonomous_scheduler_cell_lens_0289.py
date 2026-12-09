@@ -6,10 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from contracts.cell import CellState
-from contracts.event import Event, EventType
 from context.autonomous_scheduler_cell_lens_0289 import AutonomousSchedulerCellLens0289
 from context.autonomous_scheduler_openrc_service_0289 import build_autonomous_scheduler
+from contracts.cell import CellState
+from contracts.event import Event, EventType
 
 
 class _Processes:
@@ -80,14 +80,12 @@ async def test_active_0289_cell_lens_uses_scheduler_event_bus_and_stops_cleanly(
     cell_records = [
         json.loads(line) for line in journal.read_text(encoding="utf-8").splitlines()
     ]
-    transport_records = [
-        json.loads(line) for line in transport.read_text(encoding="utf-8").splitlines()
-    ]
     assert {record["source_class"] for record in cell_records} == {
         "hardware", "process", "openvino"
     }
-    assert len(transport_records) >= 5
-    assert all(record["schema"] == "missipy.cell_transport_event.v1" for record in transport_records)
+    # Component CellState publications are data cells, not transport edges.
+    # The request/reply test below exercises the separate transport journal.
+    assert not transport.exists()
 
 
 
