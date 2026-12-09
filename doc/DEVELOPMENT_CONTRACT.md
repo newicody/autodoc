@@ -14260,3 +14260,54 @@ code_rule_reason: baseline E-5 confirmée par les versions, le HEAD et stderr
                   vide communiqués par le mainteneur ; photographie globale
                   enregistrée sans correction ni modification de configuration.
 ```
+
+
+### G4.3.3-E-6 — cartographie des diagnostics de production
+
+Objectif : isoler le reliquat de `src/` à partir des artefacts E-5, sans
+relancer une analyse différente ni modifier le code. E-6 est une étape
+d'inventaire et de qualification ; elle ne corrige aucun diagnostic.
+
+Artefacts de référence :
+- `/tmp/autodoc-pyright-current.json` ;
+- `/tmp/autodoc-ruff-current.json` ;
+- HEAD de mesure : `95986243` ;
+- Pyright `1.1.414`, Ruff `0.17.6`.
+
+Le mainteneur doit joindre à la conversation les deux JSON bruts de E-5
+(`autodoc-pyright-current.json` et `autodoc-ruff-current.json`). Ne pas
+reconstituer les diagnostics depuis les seuls totaux : la cartographie doit
+conserver les messages, règles, fichiers et positions d'origine.
+
+Travail de cartographie :
+1. filtrer strictement les chemins sous `src/` pour chaque outil ;
+2. établir les totaux et distributions par règle et par fichier ;
+3. pour Pyright, regrouper les diagnostics par famille de contrat :
+   arguments/appels, attributs et protocoles, indexation/collections,
+   retours, valeurs optionnelles, imports/dépendances et autres ;
+4. pour Ruff, distinguer les règles de correction mécanique (imports,
+   modernisation syntaxique, annotations inutilisées) des règles de robustesse,
+   d'API et de contrôle de flux ;
+5. rapprocher les diagnostics qui touchent un même fichier ou une même
+   frontière sans supposer qu'ils ont une cause commune ;
+6. proposer un premier lot restreint, avec fichiers concernés, risque,
+   justification architecturale et validations ciblées attendues.
+
+Priorité de lecture : contrats et frontières de production MissiPy, Scheduler,
+EventBus, cellules et projections. Les diagnostics de tests, outils, templates
+et typings hors production restent hors du périmètre E-6. Aucun changement de
+configuration, exclusion, CI, type public ou comportement d'exécution n'est
+autorisé au titre de cette cartographie.
+
+Critères de sortie :
+- inventaire `src/` exhaustif et traçable aux JSON E-5 ;
+- causes probables séparées des faits observés ;
+- candidats classés par cohérence de contrat et risque, pas par volume seul ;
+- premier lot proposé mais non appliqué avant validation du mainteneur.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: cartographie de diagnostics existants uniquement ; aucun
+                  changement de code ou de politique d'analyse.
+```
