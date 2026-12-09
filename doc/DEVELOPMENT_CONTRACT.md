@@ -17129,3 +17129,22 @@ Cette tranche traite 32 occurrences d'un même défaut structurel. La prochaine 
   `tests/inference/test_e5_search_report_file.py`.
 - Validation locale et nouveau rapport Pyright attendus ; aucun résultat de test
   ni de diagnostic post-correction n'est présumé à ce stade.
+
+
+### E-46 — dix-huitième passe, troisième tranche Pyright E5 corpus
+
+- Rapport publié après la deuxième tranche : 879 erreurs au total, dont 763 dans
+  `tests/` et aucune dans `src/`. Les corrections de signature des factories
+  E5 ont été intégrées et validées par la suite de tests complète (4 794 passed,
+  1 skipped) ; le total global du nouveau rapport reste à mesurer et ne doit pas
+  être interprété comme une baisse automatique.
+- Le prochain groupe homogène comprend 15 diagnostics dans
+  `tests/inference/test_e5_corpus.py`. Le double `FakePipeline.embed_text`
+  déclarait un retour `object`, incompatible avec le contrat
+  `E5CorpusPipelineLike`, qui attend `OpenVINOEmbeddingPipelineResult`.
+- Le double conserve son résultat léger basé sur `SimpleNamespace`, mais sa
+  méthode est désormais annotée avec le type de résultat réel et le stand-in est
+  explicitement casté à ce type. Cela formalise le caractère simulé du résultat
+  sans modifier les scénarios ni la logique de production.
+- Validation locale et rapport Pyright post-correction restent à exécuter ;
+  aucune réduction de diagnostics n'est présumée.
