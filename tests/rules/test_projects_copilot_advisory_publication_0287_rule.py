@@ -64,14 +64,15 @@ def test_workflow_still_cannot_self_publish():
     assert "project_copilot_advisory_fields.py" not in text
 
 
-def test_installation_links_short_runbook_within_budget():
+def test_installation_links_current_advisory_runbook_within_budget():
     text = INSTALLATION.read_text(encoding="utf-8")
-    assert "COPILOT_ADVISORY_PUBLICATION.md" in text
+    assert "COPILOT_ADVISORY_V2.md" in text
+    assert "Version du guide : `0295-git-artifact-exchange`." in text
     assert len(text.splitlines()) < 380
     runbook = RUNBOOK.read_text(encoding="utf-8")
-    assert "project_copilot_advisory_from_run.py" in runbook
-    assert "AUTODOC_PROJECT_TOKEN" in runbook
-    assert "plan_digest" in runbook
+    assert "missipy.github.copilot_advisory.v2" in runbook
+    assert "Le premier avis Copilot est un cadrage consultatif" in runbook
+    assert "L'avis est consultatif et non autoritatif" in runbook
 
 
 def test_report_explains_missing_visible_advisories():
