@@ -51,6 +51,7 @@ from context.love_study_contracts_0287 import (
     LOVE_STUDY_REQUEST_CONTRACT_REF,
     SPECIALIST_TASK_RESULT_CONTRACT_REF,
     LoveAnalysisFinding,
+    LoveFindingStatus,
     LoveConceptAffectAnalysis,
     LoveRelationalDynamicsAnalysis,
     LoveStudyRequest,
@@ -1614,12 +1615,21 @@ def _artifact_reference_for_analysis(
 def _finding_from_mapping(value: object) -> LoveAnalysisFinding:
     if not isinstance(value, Mapping):
         raise NativeLoveCollaborationError("finding must be a mapping")
+    status = value.get("status")
+    allowed_statuses: tuple[LoveFindingStatus, ...] = (
+        "observed",
+        "inferred",
+        "absent",
+        "contradicted",
+    )
+    if not isinstance(status, str) or status not in allowed_statuses:
+        raise NativeLoveCollaborationError("finding status is unsupported")
     return LoveAnalysisFinding(
         schema=str(value["schema"]),
         finding_ref=str(value["finding_ref"]),
         dimension=str(value["dimension"]),
         statement=str(value["statement"]),
-        status=str(value["status"]),
+        status=status,
         evidence_refs=_string_tuple(value.get("evidence_refs"), "evidence_refs"),
         confidence=float(value["confidence"]),
         uncertainty=_optional_text(value.get("uncertainty")),
