@@ -14020,3 +14020,45 @@ code_rule_reason: validation locale finale du smoke R8 communiquée ; les
                   affaiblissement des assertions. Les deux candidats restants
                   sont à re-mesurer avant toute intervention.
 ```
+
+**E-4 — correction de la projection d'avis opérateur, 2026-12-09 :**
+
+La mesure locale communiquée sur les deux derniers candidats montre que
+`specialist_capability_growth_observation_projection_0285.py` ne produit
+aucun diagnostic Pyright/Ruff dans la sortie fournie. En revanche,
+`github_operator_laboratory_advisory_projection_0281.py` présente 10 erreurs
+Pyright et trois diagnostics Ruff.
+
+Causes et corrections publiées dans `7f590fd9` :
+- la liste d'incidents construite depuis un attribut dynamique était
+  inférée `list[Never)` ; elle est explicitement typée `list[str]` ;
+- le dictionnaire `common` effaçait la distinction entre les champs chaîne
+  et les trois drapeaux booléens par défaut des dataclasses v1/v2 ; les
+  arguments communs sont désormais passés explicitement, sans expansion
+  de mapping non discriminé ;
+- les imports sont ordonnés ;
+- le séparateur NUL de l'identité reste un assemblage par tuple/join, avec
+  exemption locale documentée de FLY002, car la substitution proposée est
+  classée unsafe et n'apporte aucune amélioration de contrat ;
+- une entrée qui n'est pas une séquence de chaînes dans le champ strict
+  produit désormais `TypeError`, conformément à TRY004.
+
+Le test de règle cherchait également le document d'architecture sous
+`doc/architecture/`, alors qu'il est archivé sous
+`doc/history/architecture/`. Sa référence a été réalignée dans
+`e3ff5172`, sans déplacer le document ni supprimer d'assertion.
+
+Les tests de contexte et de règle restent à exécuter localement après
+récupération des commits. Les contrôles Pyright/Ruff doivent aussi être
+relancés pour confirmer la correction ; aucune validation locale n'est
+présumée à partir de ces modifications.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: correction des contrats de types et des diagnostics Ruff
+                  selon les types concrets des deux projections ; exception
+                  FLY002 locale motivée par la conservation du séparateur NUL
+                  et le caractère unsafe du remplacement suggéré. Le contrôle
+                  documentaire suit l'archive réelle sans réduire le test.
+```
