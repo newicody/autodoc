@@ -1055,19 +1055,21 @@ async def _prepare_route_if_required(
         "zone": target.route_zone,
     }
     reply = await _call_maybe_async(route_requester, request)
-    if not isinstance(reply, Mapping):
+    if isinstance(reply, Mapping):
+        normalized_reply = reply
+    else:
         mapper = getattr(reply, "to_mapping", None)
         if not callable(mapper):
             raise ContextImpactExecutionError("route adapter reply must be a mapping")
         mapped_reply = mapper()
         if not isinstance(mapped_reply, Mapping):
             raise ContextImpactExecutionError("route adapter to_mapping() must return a mapping")
-        reply = mapped_reply
-    if reply.get("status") != "ready":
+        normalized_reply = mapped_reply
+    if normalized_reply.get("status") != "ready":
         raise ContextImpactExecutionError("route adapter did not return ready")
-    if reply.get("policy_decision_id") != command.authorization.policy_decision_id:
+    if normalized_reply.get("policy_decision_id") != command.authorization.policy_decision_id:
         raise ContextImpactExecutionError("route adapter policy decision mismatch")
-    route_handle = reply.get("route_handle")
+    route_handle = normalized_reply.get("route_handle")
     if not isinstance(route_handle, str) or not route_handle:
         raise ContextImpactExecutionError("route adapter reply lacks route_handle")
     return f"route:{route_handle}"
