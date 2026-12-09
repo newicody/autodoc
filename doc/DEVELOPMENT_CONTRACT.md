@@ -16850,3 +16850,42 @@ ruff_diagnostics: 2741_pre_seventh_to_ninth_passes
 pytest_current: 4791_passed_1_skipped_pre_seventh_to_ninth_passes
 path_reference_migration: execution_not_confirmed
 ```
+
+
+#### E-46 — dixième passe ciblée Pyright dans src/
+
+Cette passe corrige plusieurs incompatibilités de types sans changer les
+contrats fonctionnels :
+
+- les Protocols des backends d'inférence et des tokenizers exposent désormais
+  leur nom comme propriété en lecture seule, ce qui correspond aux objets
+  concrets injectés, y compris les dataclasses immuables ;
+- la reconstruction d'une provenance multi-laboratoire réutilise le statut
+  `completed` après validation préalable de la visite, et normalise les
+  références de laboratoire optionnelles vers la référence canonique de la
+  visite lorsqu'elles ne sont pas renseignées ;
+- la lecture des résultats de readiness PostgreSQL extrait les quatre champs
+  après validation de la forme, sans déstructuration d'un tuple de longueur
+  variable ;
+- les paires de valeurs contradictoires sont construites comme un tuple de
+  trois éléments explicitement typés ;
+- les méthodes abstraites du resolver de collaboration sont terminées
+  explicitement ; le statut des findings reconstruits est validé contre les
+  quatre valeurs permises avant création du contrat ;
+- le type du backend résolu du notifier et la conversion numérique de la
+  projection Cell Lens sont explicités aux frontières concernées ;
+- la normalisation des formats replay retourne les seuls formats autorisés
+  après validation de la liste d'entrée.
+
+La mesure locale disponible (956 erreurs Pyright et 2 741 diagnostics Ruff)
+précède ces lots. Les corrections restent donc en attente de validation
+consolidée ; elles ne sont pas présentées comme déjà vérifiées par Pyright ou
+par les tests.
+
+```text
+pyright_src_tenth_pass: pushed_local_validation_pending
+pyright_diagnostics: 956_errors_0_warnings_pre_seventh_to_tenth_passes
+ruff_diagnostics: 2741_pre_seventh_to_tenth_passes
+pytest_current: 4791_passed_1_skipped_pre_seventh_to_tenth_passes
+path_reference_migration: execution_not_confirmed
+```
