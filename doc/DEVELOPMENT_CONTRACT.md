@@ -1,6 +1,6 @@
 # Document directeur de reprise — développement Autodoc / MissiPy
 
-> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-15 corrigés sur branche, validation locale globale attendue  
+> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-16 corrigés sur branche, validation locale globale attendue  
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
@@ -15247,4 +15247,51 @@ code_rule_update_required: false
 code_rule_reason: le type d'entrée Path | str est conservé et sa normalisation
                   est exposée par une propriété Path explicite ; aucun
                   relâchement ni cast n'est introduit.
+```
+
+
+#### E-16 — contrat du fournisseur laboratoire factice : correction publiée, validation différée
+
+Fichiers concernés :
+- `src/context/deterministic_fake_laboratory_provider_0273.py` ;
+- `tests/rules/test_deterministic_fake_laboratory_provider_0273_rule.py`.
+
+La baseline E-6 relevait sept diagnostics Pyright :
+- deux méthodes du protocole `LaboratoryProvider` ne terminaient pas leur
+  déclaration abstraite par `...` ;
+- cinq champs de résultat de suivi étaient construits via un dictionnaire
+  `dict[str, object]`, puis développés dans `LaboratoryVisitResult`, dont
+  les contrats exigent des tuples de références.
+
+Correction publiée :
+- les deux méthodes du protocole déclarent explicitement leur corps abstrait ;
+- les références de contexte, de spécialiste et de suivi sont représentées
+  par trois tuples typés, initialisés vides ;
+- les scénarios `needs_context` et `needs_specialist` remplissent
+  uniquement les tuples qui leur correspondent ;
+- la construction de `LaboratoryVisitResult` transmet explicitement ces
+  champs typés ; le dictionnaire dynamique et le développement `**kwargs`
+  sont supprimés ;
+- les tests existants continuent de couvrir les scénarios de suivi et le test
+  de règle verrouille la forme typée.
+
+Aucun changement de scénario, de validation de résultat, de référence de
+suivi, de déterminisme, de sécurité réseau ou de propriété du Scheduler
+n'est introduit. Le fournisseur reste un faux local, synchrone et sans
+backend externe.
+
+Commits publiés :
+- source typée : `19489d4b` ;
+- tuples mis en forme : `97992c43` ;
+- test de règle : `60621f1b`.
+
+La validation locale pytest/Pyright/Ruff est différée à la campagne globale.
+E-16 reste ouvert jusqu'à réception des résultats sur les fichiers concernés.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: le protocole et les champs de suivi expriment désormais les
+                  types de résultat déjà définis par le contrat laboratoire ;
+                  aucune nouvelle abstraction ni modification de comportement.
 ```
