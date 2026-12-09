@@ -6,9 +6,8 @@ import json
 import sys
 from collections.abc import Sequence
 from dataclasses import dataclass
-from io import TextIOBase
 from pathlib import Path
-from typing import Protocol
+from typing import Protocol, TextIO
 
 from .e5_answer_prompt import E5AnswerPromptPolicy, build_e5_answer_prompt
 from .e5_cli_contracts import (
@@ -20,7 +19,15 @@ from .e5_cli_contracts import (
     E5SearchRenderPolicy,
     source_selection_policy_from_cli,
 )
-from .e5_corpus import E5CorpusBuilder, E5CorpusIndex, E5CorpusJsonStore, E5CorpusSearcher
+from .e5_corpus import (
+    E5CorpusBuilder,
+    E5CorpusDocument,
+    E5CorpusIndex,
+    E5CorpusJsonStore,
+    E5CorpusPipelineLike,
+    E5CorpusSearcher,
+    E5CorpusSearchResults,
+)
 from .e5_context_bundle import E5ContextBundle
 from .e5_context_consumer import E5ContextConsumptionPolicy, consume_e5_context_bundle
 from .e5_corpus_lock import E5CorpusBuildLock
@@ -33,14 +40,26 @@ from .e5_pipeline import (
 from .e5_profile import MULTILINGUAL_E5_SMALL_ENV
 from .e5_search_report import E5SearchReport, E5SearchReportConfig
 from .e5_sources import SUPPORTED_E5_SOURCE_EXTENSIONS
+from .e5_text import E5Text
 from .report_io import JsonReportWritePolicy, write_json_report_atomic
+
+
+class E5CorpusPipelineBundle(Protocol):
+    """Partie du bundle de pipeline requise par les opérations corpus."""
+
+    @property
+    def pipeline(self) -> E5CorpusPipelineLike: ...
 
 
 class E5CorpusPipelineBuilder(Protocol):
     """Factory injectable du bundle E5 local."""
 
-    def __call__(self, config: MultilingualE5SmallPipelineConfig) -> MultilingualE5SmallPipelineBundle:
+    def __call__(
+        self,
+        config: MultilingualE5SmallPipelineConfig,
+    ) -> E5CorpusPipelineBundle:
         """Construit un bundle E5 depuis une configuration explicite."""
+        ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -116,7 +135,7 @@ class E5CorpusSearchCliOutput:
         query: str,
         prefixed_query: str,
         index: str,
-        results: object,
+        results: E5CorpusSearchResults,
         config: E5SearchReportConfig | None = None,
     ) -> E5CorpusSearchCliOutput:
         return cls(
@@ -191,8 +210,8 @@ def build_search_parser() -> argparse.ArgumentParser:
 async def run_build_async(
     argv: Sequence[str],
     *,
-    stdout: TextIOBase,
-    stderr: TextIOBase,
+    stdout: TextIO,
+    stderr: TextIO,
     builder: E5CorpusPipelineBuilder = build_multilingual_e5_small_pipeline,
     store: E5CorpusJsonStore | None = None,
 ) -> int:
@@ -248,7 +267,7 @@ async def run_build_async(
 
 async def _build_and_write_corpus(
     command: E5BuildCommand,
-    passages: Sequence[object],
+    passages: Sequence[str | E5Text | E5CorpusDocument],
     json_store: E5CorpusJsonStore,
     builder: E5CorpusPipelineBuilder,
 ) -> tuple[Path, E5CorpusIndex, E5IncrementalBuildStats | None]:
