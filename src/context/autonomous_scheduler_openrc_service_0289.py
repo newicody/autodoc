@@ -60,6 +60,7 @@ def build_autonomous_scheduler() -> Scheduler:
         event_bus=event_bus,
         registry=Registry(),
         hardware_collector=LinuxHardwareCollector(),
+        cellular_producers_enabled=False,
     )
 
 

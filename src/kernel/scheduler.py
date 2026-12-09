@@ -58,6 +58,7 @@ class Scheduler(SchedulerContract):
         telemetry: TelemetryRecorder | None = None,
         hardware_collector: LinuxHardwareCollector | None = None,
         cellular_interval: float = 30.0,
+        cellular_producers_enabled: bool = True,
     ) -> None:
         self.queue = queue
         self.dispatcher = dispatcher
@@ -68,6 +69,7 @@ class Scheduler(SchedulerContract):
             raise ValueError("cellular_interval must be positive")
         self.hardware_collector = hardware_collector
         self.cellular_interval = cellular_interval
+        self.cellular_producers_enabled = cellular_producers_enabled
         self.policy_engine = policy_engine or PolicyEngine()
         self.telemetry: TelemetryRecorder = (
             telemetry if telemetry is not None else KernelTelemetry()
@@ -358,7 +360,9 @@ class Scheduler(SchedulerContract):
                 )
 
     async def _start_cellular_producers(self) -> None:
-        """Start periodic cell publishers under Scheduler lifecycle authority."""
+        """Start configured periodic cell publishers under Scheduler authority."""
+        if not self.cellular_producers_enabled:
+            return
         if self._cellular_telemetry is not None:
             await self._cellular_telemetry.start(
                 self.event_bus,

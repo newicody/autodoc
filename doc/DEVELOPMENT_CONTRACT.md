@@ -15899,3 +15899,23 @@ Correction :
 
 Le test de comportement existant couvre le cas `success_criteria`. La
 validation complète reste à relancer après le regroupement des corrections.
+
+### Campagne globale — producteurs cellulaires du service autonome minimal
+
+Le test du service OpenRC autonome vérifie que le Scheduler démarre sans
+boucle de publication périodique ni polling matériel en arrière-plan. Le
+constructeur générique du Scheduler lançait pourtant systématiquement les
+producteurs cellulaires, y compris dans ce profil minimal.
+
+Correction :
+- le Scheduler expose un réglage explicite
+  `cellular_producers_enabled`, activé par défaut pour préserver les
+  compositions qui confient ces producteurs à son cycle de vie ;
+- le builder du service autonome minimal le désactive explicitement ;
+- le collecteur matériel reste instancié et visible dans la composition,
+  mais aucune boucle de publication/polling n'est démarrée par ce profil ;
+- le démarrage et l'arrêt des producteurs restent sous l'autorité du
+  Scheduler, sans service de gestion externe.
+
+Le test OpenRC existant vérifie que les tâches de publication restent
+absentes après démarrage. La campagne complète doit confirmer ce correctif.
