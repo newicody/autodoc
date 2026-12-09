@@ -1000,6 +1000,7 @@ class SpecialistTaskHandler(Protocol):
 
     def execute(self, request: SpecialistTaskRequest) -> SpecialistTaskResult:
         """Execute one already-authorized task."""
+        ...
 
 
 def build_stable_task_ref(*parts: str) -> str:
