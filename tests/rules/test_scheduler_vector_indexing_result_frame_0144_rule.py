@@ -85,7 +85,7 @@ def test_0144_manifest_lists_changed_files_without_runtime_duplication() -> None
         "tools/run_scheduler_vector_indexing_smoke.py",
         "tests/tools/test_scheduler_vector_indexing_result_frame_0144.py",
         "tests/rules/test_scheduler_vector_indexing_result_frame_0144_rule.py",
-        "doc/architecture/SCHEDULER_VECTOR_INDEXING_RESULT_FRAME_0144.md",
+        "doc/history/architecture/SCHEDULER_VECTOR_INDEXING_RESULT_FRAME_0144.md",
     ]
     for phrase in required:
         assert phrase in text
