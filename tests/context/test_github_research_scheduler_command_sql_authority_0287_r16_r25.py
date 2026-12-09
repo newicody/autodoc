@@ -213,3 +213,65 @@ def test_pending_order_uses_priority_then_issued_time() -> None:
     command = _command()
     store.put_command(command)
     assert store.list_pending_command_refs(limit=1) == (command.command_ref,)
+
+
+@pytest.mark.parametrize(
+    ("statement", "reader", "message"),
+    [
+        (
+            "UPDATE scheduler_commands SET priority = ? WHERE command_ref = ?",
+            "command",
+            "valeur SQL entière invalide pour priority",
+        ),
+        (
+            "UPDATE scheduler_command_github_correlations SET issue_number = ? WHERE command_ref = ?",
+            "command",
+            "valeur SQL entière invalide pour issue_number",
+        ),
+        (
+            "UPDATE scheduler_command_research_payloads SET context_generation = ? WHERE command_ref = ?",
+            "command",
+            "valeur SQL entière invalide pour context_generation",
+        ),
+        (
+            "UPDATE scheduler_command_execution_budgets SET max_scheduler_steps = ? WHERE command_ref = ?",
+            "command",
+            "valeur SQL entière invalide pour max_scheduler_steps",
+        ),
+        (
+            "UPDATE scheduler_command_execution_budgets SET max_specialist_visits = ? WHERE command_ref = ?",
+            "command",
+            "valeur SQL entière invalide pour max_specialist_visits",
+        ),
+        (
+            "UPDATE scheduler_command_execution_budgets SET max_wall_time_s = ? WHERE command_ref = ?",
+            "command",
+            "valeur SQL numérique invalide pour max_wall_time_s",
+        ),
+        (
+            "UPDATE scheduler_command_route_requests SET ttl_seconds = ? WHERE command_ref = ?",
+            "command",
+            "valeur SQL entière invalide pour ttl_seconds",
+        ),
+        (
+            "UPDATE scheduler_command_states SET state_version = ? WHERE command_ref = ?",
+            "state",
+            "valeur SQL entière invalide pour state_version",
+        ),
+    ],
+)
+def test_sql_reconstruction_rejects_malformed_numeric_values(
+    statement: str,
+    reader: str,
+    message: str,
+) -> None:
+    connection, store = _store()
+    command = _command()
+    store.put_command(command)
+    connection.execute(statement, ("not-a-number", command.command_ref))
+
+    with pytest.raises(GitHubResearchSchedulerCommandSqlAuthorityError, match=message):
+        if reader == "state":
+            store.get_state(command.command_ref)
+        else:
+            store.get_command(command.command_ref)
