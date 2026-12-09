@@ -17385,3 +17385,17 @@ les données factices restent inchangés ; aucun code de production n'est modifi
 
 La validation ciblée, la suite complète et une nouvelle mesure Pyright restent
 à effectuer après synchronisation locale.
+
+
+#### E-46 — rectification de la quatorzième tranche Pyright
+
+La première annotation de `payload` a été appliquée au faux transport en
+lecture seule et n'a pas touché le double mutable responsable des 12 diagnostics.
+La mesure suivante a donc conservé les 12 erreurs. Le correctif cible maintenant
+explicitement `MutableConfigurationTransport.rest` : les branches POST vérifient
+que le payload est présent, construisent un mapping `dict[str, Any]` vide puis
+le remplissent avec `update`. Cela évite l'inférence erronée de la surcharge
+`dict(iterable)` sans altérer les données ou les scénarios du test.
+
+La validation ciblée, la suite complète et une nouvelle mesure Pyright restent
+à effectuer après synchronisation locale.
