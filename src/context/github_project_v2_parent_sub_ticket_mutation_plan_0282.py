@@ -449,6 +449,7 @@ def plan_github_project_v2_parent_sub_ticket_mutation(
             operations=(),
         )
     else:
+        assert root_matches
         root_snapshot = root_matches[0]
 
     marker_matches = tuple(
