@@ -3,9 +3,8 @@ from __future__ import annotations
 import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from io import TextIOBase
 from types import MappingProxyType
-from typing import Protocol
+from typing import Protocol, TextIO
 
 
 E5_TOOL_COMMANDS: tuple[str, ...] = (
@@ -21,8 +20,15 @@ E5_TOOL_COMMANDS: tuple[str, ...] = (
 class E5ToolSubcommandHandler(Protocol):
     """Contrat d'un adaptateur de sous-commande E5."""
 
-    def __call__(self, argv: Sequence[str], *, stdout: TextIOBase, stderr: TextIOBase) -> int:
+    def __call__(
+        self,
+        argv: Sequence[str],
+        *,
+        stdout: TextIO,
+        stderr: TextIO,
+    ) -> int:
         """Exécute la sous-commande avec ses arguments propres."""
+        ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,8 +84,8 @@ def default_e5_tool_dispatch_policy() -> E5ToolDispatchPolicy:
 def run_e5_tool(
     argv: Sequence[str] | None = None,
     *,
-    stdout: TextIOBase | None = None,
-    stderr: TextIOBase | None = None,
+    stdout: TextIO | None = None,
+    stderr: TextIO | None = None,
     dispatch_policy: E5ToolDispatchPolicy | None = None,
 ) -> int:
     """Point d'entrée unique des outils E5 locaux."""
@@ -121,37 +127,37 @@ def _usage() -> str:
     )
 
 
-def _run_embed(argv: Sequence[str], *, stdout: TextIOBase, stderr: TextIOBase) -> int:
+def _run_embed(argv: Sequence[str], *, stdout: TextIO, stderr: TextIO) -> int:
     from .e5_cli import run
 
     return run(argv, stdout=stdout, stderr=stderr)
 
 
-def _run_rank(argv: Sequence[str], *, stdout: TextIOBase, stderr: TextIOBase) -> int:
+def _run_rank(argv: Sequence[str], *, stdout: TextIO, stderr: TextIO) -> int:
     from .e5_rank_cli import run
 
     return run(argv, stdout=stdout, stderr=stderr)
 
 
-def _run_build(argv: Sequence[str], *, stdout: TextIOBase, stderr: TextIOBase) -> int:
+def _run_build(argv: Sequence[str], *, stdout: TextIO, stderr: TextIO) -> int:
     from .e5_corpus_cli import run_build
 
     return run_build(argv, stdout=stdout, stderr=stderr)
 
 
-def _run_search(argv: Sequence[str], *, stdout: TextIOBase, stderr: TextIOBase) -> int:
+def _run_search(argv: Sequence[str], *, stdout: TextIO, stderr: TextIO) -> int:
     from .e5_corpus_cli import run_search
 
     return run_search(argv, stdout=stdout, stderr=stderr)
 
 
-def _run_rebuild(argv: Sequence[str], *, stdout: TextIOBase, stderr: TextIOBase) -> int:
+def _run_rebuild(argv: Sequence[str], *, stdout: TextIO, stderr: TextIO) -> int:
     from .e5_rebuild_cli import run_rebuild
 
     return run_rebuild(argv, stdout=stdout, stderr=stderr)
 
 
-def _run_inspect(argv: Sequence[str], *, stdout: TextIOBase, stderr: TextIOBase) -> int:
+def _run_inspect(argv: Sequence[str], *, stdout: TextIO, stderr: TextIO) -> int:
     from .e5_corpus_inspect_cli import run_inspect
 
     return run_inspect(argv, stdout=stdout, stderr=stderr)
