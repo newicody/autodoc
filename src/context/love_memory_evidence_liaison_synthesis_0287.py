@@ -151,6 +151,12 @@ class LoveAnalysisProjectionReceipt:
 
 
 @runtime_checkable
+class _ContextRelationWriter(Protocol):
+    """Minimal SQL authority capability needed to append provenance relations."""
+
+    def put_relation(self, relation: ContextRelation) -> Any: ...
+
+
 class LoveAnalysisProjectionPort(Protocol):
     """Injected existing-runtime projection surface; no backend is created here."""
 
@@ -419,20 +425,28 @@ def run_love_memory_evidence_liaison_synthesis(
         second_artifact=second_artifact,
     )
 
-    projection_receipts = tuple(
+    projection_receipts: tuple[
+        LoveAnalysisProjectionReceipt,
+        LoveAnalysisProjectionReceipt,
+    ] = (
         projection_port.project(
-            item,
+            first_object,
             revision=analysis_revision,
             branch_ref=command.branch_ref,
             project_ref=command.project_ref,
             conversation_ref=command.collaboration.conversation.conversation_ref,
-            specialist_ref=specialist_ref,
+            specialist_ref=first_analysis.specialist_ref,
             laboratory_ref=LOVE_STUDIES_LABORATORY_REF,
-        )
-        for item, specialist_ref in (
-            (first_object, first_analysis.specialist_ref),
-            (second_object, second_analysis.specialist_ref),
-        )
+        ),
+        projection_port.project(
+            second_object,
+            revision=analysis_revision,
+            branch_ref=command.branch_ref,
+            project_ref=command.project_ref,
+            conversation_ref=command.collaboration.conversation.conversation_ref,
+            specialist_ref=second_analysis.specialist_ref,
+            laboratory_ref=LOVE_STUDIES_LABORATORY_REF,
+        ),
     )
     for item, receipt in zip((first_object, second_object), projection_receipts):
         if receipt.projection.source_ref != item.object_ref:
@@ -690,7 +704,7 @@ def _merge_memberships(
 
 
 def _put_relations(
-    store: SQLiteContextRevisionAuthorityStore,
+    store: _ContextRelationWriter,
     *,
     command: LoveMemoryEvidenceSynthesisCommand,
     revision: ContextRevision,
