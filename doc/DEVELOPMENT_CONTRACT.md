@@ -13992,3 +13992,31 @@ code_rule_update_required: false
 code_rule_reason: correction de la référence vers un manifeste historique
                   archivé ; aucune modification runtime ou réduction du test.
 ```
+
+**E-4 — validation locale finale du smoke R8, 2026-12-09 :**
+
+Après synchronisation du commit `a9949661`, le mainteneur confirme
+**15 tests réussis** pour les tests de contexte et de règles de
+`specialist_capability_growth_closed_loop_smoke_0285.py`. Les contrôles
+statiques communiqués précédemment sur ce module restent : Pyright
+**0/0/0** et Ruff `All checks passed!`.
+
+L'unité smoke R8 est clôturée. Les deux derniers candidats de production
+retenus pour terminer le périmètre E-4 sont désormais :
+- `src/context/github_operator_laboratory_advisory_projection_0281.py` ;
+- `src/context/specialist_capability_growth_observation_projection_0285.py`.
+
+Leur sélection provient de l'inventaire historique uniquement. Aucun
+ancien nombre de diagnostics n'est tenu pour actuel. La prochaine opération
+est une mesure Pyright et Ruff sur les deux fichiers présents, avant toute
+correction ; leurs tests de contexte et de règles seront ensuite exécutés
+selon les résultats observés.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: validation locale finale du smoke R8 communiquée ; les
+                  chemins des livrables archivés sont corrigés sans
+                  affaiblissement des assertions. Les deux candidats restants
+                  sont à re-mesurer avant toute intervention.
+```
