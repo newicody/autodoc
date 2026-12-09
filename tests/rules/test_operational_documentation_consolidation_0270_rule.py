@@ -42,7 +42,7 @@ def test_authority_boundaries_are_locked_in_current_docs() -> None:
     assert "PostgreSQL = durable business-state authority" in combined
     assert "Qdrant = reconstructible vector projection and recall" in combined
     assert "EventBus = cellular message transport + passive observation" in combined
-    assert "GitHub mutation remains disabled by default" in combined
+    assert "publication distante n'est pas activée par cette composition." in combined
     assert "OpenRC démarre le service principal" in combined
 
 
