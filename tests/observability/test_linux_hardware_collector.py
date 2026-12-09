@@ -46,10 +46,11 @@ def test_linux_collector_reports_memory_and_cpu_baseline_as_partial(tmp_path: Pa
 def test_linux_collector_does_not_invent_missing_procfs_values(tmp_path: Path):
     collector = LinuxHardwareCollector(proc_root=tmp_path)
     sample = collector.collect()
+    sample_payload = cast(dict[str, object], sample["sample"])
 
-    assert sample["sample"]["status"] == "error"
-    assert sample["sample"]["metrics"] == []
-    assert sample["sample"]["errors"]
+    assert sample_payload["status"] == "error"
+    assert sample_payload["metrics"] == []
+    assert sample_payload["errors"]
 
 
 
