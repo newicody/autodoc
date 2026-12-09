@@ -115,9 +115,8 @@ class MultiLaboratoryEvidenceContradictionPolicy:
                 raise MultiLaboratoryEvidenceContradictionDetectionError(
                     "exclusive values must differ"
                 )
-            normalized_pairs.append(
-                (claim_key, *sorted((left, right)))
-            )
+            first_value, second_value = sorted((left, right))
+            normalized_pairs.append((claim_key, first_value, second_value))
         pairs = tuple(sorted(set(normalized_pairs)))
         if len(pairs) != len(normalized_pairs):
             raise MultiLaboratoryEvidenceContradictionDetectionError(
