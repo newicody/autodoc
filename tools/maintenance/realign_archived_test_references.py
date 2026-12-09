@@ -111,6 +111,16 @@ def _is_repository_root(base: ast.AST) -> bool:
     return isinstance(base, ast.Name) and base.id == "ROOT"
 
 
+def _is_source_only_svg(old_path: str) -> bool:
+    """Keep absent SVG paths when their corresponding DOT source is present."""
+    path = ROOT / old_path
+    return (
+        path.suffix.lower() == ".svg"
+        and not path.exists()
+        and path.with_suffix(".dot").is_file()
+    )
+
+
 def _is_negative_existence_check(
     node: ast.AST,
     parents: dict[ast.AST, ast.AST],
@@ -163,7 +173,11 @@ def _collect_replacements(
             # Fixture paths (tmp_path, repo, etc.) are not paths in this
             # checkout. Negative existence assertions intentionally describe
             # artifacts that must remain absent, such as source-only SVGs.
-            if not _is_repository_root(base) or _is_negative_existence_check(node, parents):
+            if (
+                not _is_repository_root(base)
+                or _is_negative_existence_check(node, parents)
+                or _is_source_only_svg(old_path)
+            ):
                 continue
             if (ROOT / old_path).is_file():
                 continue
