@@ -16705,3 +16705,30 @@ pytest_current: 4791_passed_1_skipped
 path_reference_migration: execution_not_confirmed
 ```
 
+#### E-46 — cinquième passe ciblée Pyright dans src/
+
+Cette passe traite quatre conversions numériques à des frontières de rapports :
+
+- la confiance d'un advisory est extraite une seule fois, contrôlée contre
+  `None`, puis convertie ; les valeurs absentes restent signalées comme
+  non numériques ;
+- le numéro d'Issue dans le rapport d'acceptation est vérifié avant conversion ;
+- l'identifiant de commentaire existant est lu une seule fois avant la
+  conversion conditionnelle, ce qui permet au vérificateur de suivre le
+  raffinement de type ;
+- la dimension du vecteur dense Qdrant est vérifiée comme valeur numérique
+  avant comparaison avec la dimension du profil canonique.
+
+Les branches d'erreur métier restent des résultats de validation ou des
+exceptions déjà prévues ; aucune valeur manquante n'est remplacée par une
+valeur métier implicite. Comme pour les passes précédentes, la validation
+locale consolidée reste requise.
+
+```text
+pyright_src_fifth_pass: pushed_local_validation_pending
+pyright_diagnostics: 997_errors_1_warning_baseline_pre_correction
+ruff_diagnostics: 2740_baseline_pre_correction
+pytest_current: 4791_passed_1_skipped
+path_reference_migration: execution_not_confirmed
+```
+
