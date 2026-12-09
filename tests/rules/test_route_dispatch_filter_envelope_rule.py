@@ -4,10 +4,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src" / "runtime" / "route_dispatch_filter_envelope.py"
-DOC = ROOT / "doc" / "architecture" / "CONTROLPROXY_DISPATCH_FILTERING_0098.md"
-DOT = ROOT / "doc" / "architecture" / "RUNTIME_CONTROLFS_SHM_CLUSTER_FABRIC_GRAPH_0098.dot"
-PLAN = ROOT / "doc" / "architecture" / "CONTROLPROXY_OPERATIONAL_PLAN_0098.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0098_CHANGED_FILES.md"
+DOC = ROOT / "doc" / "history" / "architecture" / "CONTROLPROXY_DISPATCH_FILTERING_0098.md"
+DOT = ROOT / "doc" / "history" / "architecture" / "RUNTIME_CONTROLFS_SHM_CLUSTER_FABRIC_GRAPH_0098.dot"
+PLAN = ROOT / "doc" / "history" / "architecture" / "CONTROLPROXY_OPERATIONAL_PLAN_0098.md"
+MANIFEST = ROOT / "doc" / "history" / "manifests" / "MANIFEST_0098_CHANGED_FILES.md"
 REPORT = ROOT / "PHASE0098_TEST_REPORT.md"
 
 

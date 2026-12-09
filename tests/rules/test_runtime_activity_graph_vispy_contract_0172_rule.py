@@ -2,10 +2,10 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-DOC = ROOT / "doc" / "architecture" / "RUNTIME_ACTIVITY_GRAPH_VISPY_CONTRACT_0172.md"
-RULE = ROOT / "doc" / "code-rules" / "0172_runtime_activity_graph_vispy_contract_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0172_CHANGED_FILES.md"
-DOT = ROOT / "doc" / "docs" / "architecture" / "runtime" / "172_runtime_activity_graph_vispy_contract.dot"
+DOC = ROOT / "doc" / "history" / "architecture" / "RUNTIME_ACTIVITY_GRAPH_VISPY_CONTRACT_0172.md"
+RULE = ROOT / "doc" / "history" / "code-rules" / "0172_runtime_activity_graph_vispy_contract_rule.md"
+MANIFEST = ROOT / "doc" / "history" / "manifests" / "MANIFEST_0172_CHANGED_FILES.md"
+DOT = ROOT / "doc" / "history" / "docs" / "architecture" / "runtime" / "172_runtime_activity_graph_vispy_contract.dot"
 VIS_ADAPTER = ROOT / "src" / "runtime" / "bus_visualization_adapter.py"
 SHM_SCHEMA = ROOT / "src" / "runtime" / "shm_runtime_schema.py"
 

@@ -1,10 +1,10 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-ARCH = ROOT / "doc/architecture/SCHEDULER_EVENTBUS_UPSTREAM_CONTRACT_0222.md"
-RULE = ROOT / "doc/code-rules/0222_scheduler_eventbus_upstream_contract_rule.md"
-DOT = ROOT / "doc/docs/architecture/runtime/222_scheduler_eventbus_upstream_contract.dot"
-CHANGELOG = ROOT / "doc/CHANGELOG_0222_SCHEDULER_EVENTBUS_UPSTREAM_CONTRACT.md"
+ARCH = ROOT / "doc/history/architecture/SCHEDULER_EVENTBUS_UPSTREAM_CONTRACT_0222.md"
+RULE = ROOT / "doc/history/code-rules/0222_scheduler_eventbus_upstream_contract_rule.md"
+DOT = ROOT / "doc/history/docs/architecture/runtime/222_scheduler_eventbus_upstream_contract.dot"
+CHANGELOG = ROOT / "doc/history/legacy-root/CHANGELOG_0222_SCHEDULER_EVENTBUS_UPSTREAM_CONTRACT.md"
 
 
 def read(path: Path) -> str:

@@ -4,12 +4,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 README = ROOT / "README.md"
 LAYERS = ROOT / "doc/ARCHITECTURE_LAYERS.md"
-CURRENT = ROOT / "doc/architecture/CURRENT_ARCHITECTURE_STATE_0154.md"
-DECISION = ROOT / "doc/architecture/OPERATIONAL_DOCUMENTATION_CONSOLIDATION_0270.md"
-GLOBAL = ROOT / "doc/docs/architecture/00_global.dot"
-PHASE_GRAPH = ROOT / "doc/docs/architecture/runtime/270_operational_documentation_consolidation.dot"
-RULE = ROOT / "doc/code-rules/0270_operational_documentation_consolidation_rule.md"
-MANIFEST = ROOT / "doc/manifests/MANIFEST_0270_OPERATIONAL_DOCUMENTATION_CONSOLIDATION_CHANGED_FILES.md"
+CURRENT = ROOT / "doc/history/architecture/CURRENT_ARCHITECTURE_STATE_0154.md"
+DECISION = ROOT / "doc/history/architecture/OPERATIONAL_DOCUMENTATION_CONSOLIDATION_0270.md"
+GLOBAL = ROOT / "doc/architecture/current/00_global.dot"
+PHASE_GRAPH = ROOT / "doc/history/docs/architecture/runtime/270_operational_documentation_consolidation.dot"
+RULE = ROOT / "doc/history/code-rules/0270_operational_documentation_consolidation_rule.md"
+MANIFEST = ROOT / "doc/history/manifests/MANIFEST_0270_OPERATIONAL_DOCUMENTATION_CONSOLIDATION_CHANGED_FILES.md"
 
 CHAIN = "0260 -> 0261 -> 0262 -> 0263 -> 0264 -> 0265 -> 0266 -> 0267 -> 0268 -> 0269"
 

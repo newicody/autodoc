@@ -16017,3 +16017,15 @@ anciens répertoires de `doc/`. Ces artefacts sont présents sous
 Les cinq modules de tests pointent désormais vers ces archives. Les
 assertions textuelles et les références historiques inscrites dans les
 manifestes ne sont pas modifiées.
+
+### Campagne globale — archives des règles 0175, 0270, 0098, 0172 et 0222
+
+Cinq autres familles de règles documentaires pointaient encore vers les
+emplacements historiques précédant la consolidation : héritage des graphes
+0175, consolidation documentaire 0270, enveloppe de dispatch 0098,
+contrat VisPy 0172 et contrat Scheduler/EventBus 0222.
+
+Les audits, règles, graphes, plans, changelogs et manifestes archivés sont
+maintenant lus sous `doc/history/`. Les références globales actives de
+l'architecture 0270 pointent vers `doc/architecture/current/00_global.dot`.
+Les rapports de phase et README conservés à la racine restent inchangés.

@@ -2,10 +2,10 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-DOC = ROOT / "doc" / "architecture" / "GRAPH_HERITAGE_OPERATIONAL_BASELINE_0175.md"
-RULE = ROOT / "doc" / "code-rules" / "0175_graph_heritage_operational_baseline_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0175_CHANGED_FILES.md"
-DOT = ROOT / "doc" / "docs" / "architecture" / "runtime" / "175_graph_heritage_operational_baseline.dot"
+DOC = ROOT / "doc" / "history" / "architecture" / "GRAPH_HERITAGE_OPERATIONAL_BASELINE_0175.md"
+RULE = ROOT / "doc" / "history" / "code-rules" / "0175_graph_heritage_operational_baseline_rule.md"
+MANIFEST = ROOT / "doc" / "history" / "manifests" / "MANIFEST_0175_CHANGED_FILES.md"
+DOT = ROOT / "doc" / "history" / "docs" / "architecture" / "runtime" / "175_graph_heritage_operational_baseline.dot"
 
 
 def test_0175_doc_preserves_old_graphs_as_heritage() -> None:
