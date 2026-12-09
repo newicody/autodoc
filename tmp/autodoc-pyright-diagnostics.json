@@ -1,6 +1,6 @@
 {
     "version": "1.1.414",
-    "time": "1796825999670",
+    "time": "1796826147580",
     "generalDiagnostics": [
         {
             "file": "/home/eric/projet/git/autodoc/templates/github/projects-repository/scripts/build_copilot_advisory_publication_preview.py",
@@ -2721,22 +2721,6 @@
                 }
             },
             "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_full_deterministic_local_smoke_0287_r7_r14.py",
-            "severity": "error",
-            "message": "\"replace\" is not defined",
-            "range": {
-                "start": {
-                    "line": 352,
-                    "character": 11
-                },
-                "end": {
-                    "line": 352,
-                    "character": 18
-                }
-            },
-            "rule": "reportUndefinedVariable"
         },
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_love_full_live_local_smoke_composition_0287_r7_r15_r3_r14.py",
@@ -12037,10 +12021,10 @@
     ],
     "summary": {
         "filesAnalyzed": 1809,
-        "errorCount": 752,
+        "errorCount": 751,
         "warningCount": 0,
         "informationCount": 0,
-        "timeInSec": 37.073
+        "timeInSec": 36.518
     }
 }
 
