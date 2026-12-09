@@ -250,7 +250,7 @@ def test_no_scheduler_or_handler_execution_surface_is_exposed() -> None:
         assert forbidden not in open(source, encoding="utf-8").read()
 
 
-def _hardware_cell(*, cpu: float, observed_at: str = NOW, freshness: str = "fresh") -> CellState:
+def _hardware_cell(*, cpu: object, observed_at: str = NOW, freshness: str = "fresh") -> CellState:
     return CellState(
         cell_id="hardware-cell:cpu-test",
         component_id="linux-hardware-collector",
@@ -313,3 +313,22 @@ def test_stale_hardware_cells_do_not_change_priority() -> None:
         ),
     ).decisions[0]
     assert decision.effective_priority == 78
+
+
+@pytest.mark.parametrize(
+    ("cpu_value", "expected_priority"),
+    ((100.0, 58), ("100", 58), (True, 78)),
+)
+def test_hardware_pressure_accepts_numeric_scalars_but_not_booleans(
+    cpu_value: object,
+    expected_priority: int,
+) -> None:
+    task = _ready_task(task_ref="scheduler-task:typed-hardware", priority=70)
+    decision = SchedulerTaskAdmissionPlanner().plan(
+        candidates=(_candidate(task),),
+        inventory=_inventory(),
+        now=NOW,
+        max_admissions=1,
+        cell_states=(_hardware_cell(cpu=cpu_value),),
+    ).decisions[0]
+    assert decision.effective_priority == expected_priority
