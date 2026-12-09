@@ -14423,6 +14423,7 @@ Modifications publiées sur `docs/unification-027x` :
 Preuves et limites :
 - Code publié : commits `985169b8`, `8d1b18d0` puis `7a7aa8ae` (alignement final des imports Ruff).
 - Tests ajoutés : commit `3aeb1394`.
+- Dossier de traçabilité : `patch/0297-e7-sql-authority-rollback/` (README, métadonnées et diff).
 - Les tests n'ont pas été exécutés par l'assistant. La validation locale du
   mainteneur reste requise avant de clore E-7.
 - Pyright et Ruff ciblés doivent confirmer la disparition des sept diagnostics
