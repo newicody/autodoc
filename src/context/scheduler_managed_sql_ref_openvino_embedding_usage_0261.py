@@ -117,8 +117,9 @@ def record_to_public_mapping(record: object) -> dict[str, Any]:
         return {}
     if isinstance(record, Mapping):
         return dict(record)
-    if hasattr(record, "to_mapping") and callable(record.to_mapping):
-        payload = record.to_mapping()
+    mapper = getattr(record, "to_mapping", None)
+    if callable(mapper):
+        payload = mapper()
         if isinstance(payload, Mapping):
             return dict(payload)
     if is_dataclass(record) and not isinstance(record, type):
