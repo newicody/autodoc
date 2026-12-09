@@ -13421,9 +13421,16 @@ Le mainteneur a communiqué les résultats suivants sur
 Le diagnostic Ruff a été corrigé en séparant ces deux imports, sans toucher
 aux symboles ni au comportement. Commit : `8fa05758488e30f428f7c97c0c0fa9903dc2ecb4`.
 
-**Statut : validation partielle.** Pyright et les tests sont validés ; Ruff
-doit être relancé sur le fichier après synchronisation pour confirmer la
-disparition de `I001`. E-2 ne sera clôturé qu'après ce dernier résultat.
+**Statut : clôturé — validation locale finale communiquée le 2026-12-09.**
+Après synchronisation du commit `8fa05758488e30f428f7c97c0c0fa9903dc2ecb4`,
+le mainteneur a relancé Ruff sur le fichier et obtenu `All checks passed!`.
+Les preuves de clôture sont donc réunies :
+- Pyright : 0 erreur, 0 avertissement, 0 information ;
+- Ruff : `All checks passed!` ;
+- tests ciblés : 12 réussites.
+
+Aucun comportement métier, aucune validation runtime et aucune règle de
+contrôle n'ont été modifiés dans cette unité.
 
 ```text
 code_rule_review: done
@@ -13440,3 +13447,27 @@ code_rule_reason: TypedDict précise le contrat d'une structure déjà existante
                   les données, validations et effets de bord restent inchangés.
 ```
 
+
+### G4.3.3-E-3 — sélection par concentration réelle des diagnostics
+
+E-2 est clôturée avec les validations locales ci-dessus. E-3 ne doit pas
+être choisi sur la seule fréquence globale des règles : les 708
+`reportArgumentType` peuvent être concentrés dans un petit nombre de
+fichiers ou dispersés entre des contrats distincts. La prochaine unité
+sera le premier fichier de production présentant la plus forte concentration
+de diagnostics Pyright, après exclusion des périmètres déjà clôturés A à D
+et E-2. À défaut de fichier de production dominant, la sélection sera
+réexaminée par cause racine et couche.
+
+**État : sélection en attente de l'inventaire par fichier.** Le mainteneur
+doit fournir les premiers fichiers classés par nombre de diagnostics
+Pyright (avec règle et message), ainsi que les fichiers Ruff associés au
+candidat retenu. Aucun nom de fichier ni correctif E-3 n'est présumé avant
+cette preuve.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: clôture d'une correction locale de contrat de retour et
+                  d'ordre d'import ; aucune règle générale n'est modifiée.
+```
