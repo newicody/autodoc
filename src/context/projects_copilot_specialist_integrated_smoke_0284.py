@@ -67,6 +67,17 @@ class ProjectsCopilotSpecialistIntegratedSmokeError(RuntimeError):
     """Raised when the r7 composition would weaken an existing boundary."""
 
 
+def _build_v1_advisory_projection(
+    intake_mapping: Mapping[str, Any],
+) -> GitHubCopilotAdvisoryLaboratoryProjection:
+    """Keep this composition on the v1 projection fields it consumes."""
+
+    projection = build_copilot_advisory_laboratory_projection(intake_mapping)
+    if not isinstance(projection, GitHubCopilotAdvisoryLaboratoryProjection):
+        raise TypeError("integrated smoke requires the v1 advisory projection")
+    return projection
+
+
 @dataclass(frozen=True, slots=True)
 class ProjectsCopilotSpecialistIntegratedSmokeCommand:
     """One operator-approved local composition over already-downloaded artifacts."""
@@ -255,9 +266,7 @@ async def run_projects_copilot_specialist_integrated_smoke(
     command: ProjectsCopilotSpecialistIntegratedSmokeCommand,
     *,
     assembly_runner: AssemblyRunner = run_github_dual_artifact_run_assembly,
-    projection_builder: ProjectionBuilder = (
-        build_copilot_advisory_laboratory_projection
-    ),
+    projection_builder: ProjectionBuilder = _build_v1_advisory_projection,
     memory_runner: MemoryRunner = run_portable_specialist_real_memory_closure,
     publication_planner: PublicationPlanner = (
         plan_github_controlled_advisory_issue_publication
