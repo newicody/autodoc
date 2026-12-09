@@ -109,7 +109,7 @@ def test_systematic_deliverables_exist() -> None:
 
 def test_projects_installation_was_reviewed_without_unnecessary_change() -> None:
     text = INSTALLATION.read_text(encoding="utf-8")
-    assert "Version du guide : `0286-r4`." in text
+    assert "Version du guide : `0295-git-artifact-exchange`." in text
     assert "Ne pas utiliser `--delete`" in text
     report = REPORT.read_text(encoding="utf-8")
     assert "INSTALLATION.md reviewed" in report
