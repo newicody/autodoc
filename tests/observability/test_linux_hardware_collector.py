@@ -34,7 +34,7 @@ def test_linux_collector_reports_memory_and_cpu_baseline_as_partial(tmp_path: Pa
         for cell in first_cells
     )
 
-    (tmp_path / "stat").write_text("cpu 150 0 75 1275 0 0 0 0 0 0\\n", encoding="ascii")
+    (tmp_path / "stat").write_text("cpu 150 0 75 1275 0 0 0 0 0 0\n", encoding="ascii")
     second = collector.collect()
     second_sample = cast(dict[str, object], second["sample"])
     second_metrics = cast(list[dict[str, object]], second_sample["metrics"])
