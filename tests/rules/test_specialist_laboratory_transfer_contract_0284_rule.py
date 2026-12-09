@@ -3,8 +3,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/specialist_laboratory_transfer_contract_0284.py"
 REPORT = ROOT / "PHASE0284_R4_SPECIALIST_LABORATORY_TRANSFER_CONTRACT_REPORT.md"
-ARCHITECTURE = ROOT / "doc/architecture/SPECIALIST_LABORATORY_TRANSFER_CONTRACT_0284.md"
-MANIFEST = ROOT / "doc/manifests/MANIFEST_0284_R4_SPECIALIST_LABORATORY_TRANSFER_CONTRACT.md"
+ARCHITECTURE = ROOT / "doc/history/architecture/SPECIALIST_LABORATORY_TRANSFER_CONTRACT_0284.md"
+MANIFEST = ROOT / "doc/history/manifests/MANIFEST_0284_R4_SPECIALIST_LABORATORY_TRANSFER_CONTRACT.md"
 
 
 def test_r4_declares_audit_expected_transfer_classes() -> None:
