@@ -13089,3 +13089,42 @@ code_rule_update_required: false
 code_rule_reason: compléter les symboles d'initialisation requis par les
                   imports observés ; aucun assouplissement de contrôle.
 ```
+
+**D-2, troisième validation utilisateur et extension des stubs API — 2026-12-09 :**
+
+La validation après réintroduction des initialiseurs explicites ramène le
+résultat à **46 diagnostics**. Les erreurs de parentage des cinq fabriques
+visuelles ont disparu et les imports de scène sont de nouveau résolus.
+Les diagnostics restants se répartissent entre :
+- exports et attributs de caméras insuffisamment décrits
+  (`TurntableCamera`, propriétés de rotation et rectangle de caméra) ;
+- API événementielle dynamique (`EmitterGroup`) ;
+- intervalle numérique du timer, inféré à tort comme chaîne ;
+- quelques paramètres de `Markers.set_data` encore inférés depuis les
+  valeurs par défaut runtime ;
+- erreurs indépendantes du stub : tuple de coordonnées, date optionnelle,
+  clés numériques de mapping et accès optionnels à `transform`.
+
+Ajout de déclarations locales ciblées pour les API réellement consommées :
+`scene.cameras` (`BaseCamera`, `TurntableCamera`, `PanZoomCamera`),
+`app.Timer`/`app.run` et `util.event.EmitterGroup`. L'initialiseur de scène
+réexporte explicitement `TurntableCamera`. Ces stubs ne modifient pas le
+paquet installé et ne touchent pas au code runtime.
+
+Commits de cette extension :
+- `4dc368cc` à `2eb88259` : déclarations caméra ;
+- `711a90a7`, `729b2397` : application et timer ;
+- `6f3aa23c` : groupe d'événements ;
+- `6a3c4eb3` : export de caméra dans l'initialiseur de scène.
+
+**Statut : en attente de validation locale.** Le prochain contrôle doit
+établir si les déclarations de caméra, d'événement et de timer sont bien
+résolues. Les diagnostics restants seront ensuite corrigés par groupe,
+sans élargir les types au-delà du contrat runtime.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: stubs limités aux interfaces VisPy effectivement utilisées ;
+                  aucune règle générale ni aucun comportement runtime modifié.
+```
