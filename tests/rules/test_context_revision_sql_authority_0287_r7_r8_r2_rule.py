@@ -6,19 +6,19 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/context_revision_sql_authority_0287.py"
-CURRENT = ROOT / "doc/README_CURRENT.md"
+CURRENT = ROOT / "doc/history/legacy-root/README_CURRENT.md"
 REPORT = ROOT / "PHASE0287_R7_R8_R2_CONTEXT_REVISION_SQL_AUTHORITY_REPORT.md"
 ARCHITECTURE = (
     ROOT
-    / "doc/architecture/CONTEXT_REVISION_SQL_AUTHORITY_0287_R7_R8_R2.md"
+    / "doc/history/architecture/CONTEXT_REVISION_SQL_AUTHORITY_0287_R7_R8_R2.md"
 )
-DOT = ROOT / "doc/architecture/CONTEXT_REVISION_SQL_AUTHORITY_0287_R7_R8_R2.dot"
+DOT = ROOT / "doc/history/architecture/CONTEXT_REVISION_SQL_AUTHORITY_0287_R7_R8_R2.dot"
 CHANGELOG = (
-    ROOT / "doc/CHANGELOG_0287_R7_R8_R2_CONTEXT_REVISION_SQL_AUTHORITY.md"
+    ROOT / "doc/history/legacy-root/CHANGELOG_0287_R7_R8_R2_CONTEXT_REVISION_SQL_AUTHORITY.md"
 )
 MANIFEST = (
     ROOT
-    / "doc/manifests/MANIFEST_0287_R7_R8_R2_CONTEXT_REVISION_SQL_AUTHORITY.md"
+    / "doc/history/manifests/MANIFEST_0287_R7_R8_R2_CONTEXT_REVISION_SQL_AUTHORITY.md"
 )
 
 
