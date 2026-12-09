@@ -16646,8 +16646,8 @@ exécution locale consolidée reste nécessaire avant de chiffrer le reliquat.
 
 ```text
 pyright_src_second_pass: pushed_local_validation_pending
-pyright_diagnostics: 997_errors_1_warning_baseline_pre_correction
-ruff_diagnostics: 2740_baseline_pre_correction
+pyright_diagnostics: 956_errors_0_warnings_refreshed_2026-12-09
+ruff_diagnostics: 2741_diagnostics_refreshed_2026-12-09
 pytest_current: 4791_passed_1_skipped
 path_reference_migration: execution_not_confirmed
 ```
@@ -16759,3 +16759,41 @@ pytest_current: 4791_passed_1_skipped
 path_reference_migration: execution_not_confirmed
 ```
 
+
+
+#### E-46 — mesure actualisée et septième passe ciblée Pyright dans src/
+
+Les diagnostics locaux ont été régénérés et publiés sur la branche le
+2026-12-09 à 12:30 UTC avec Ruff 0.17.6, Pyright 1.1.414 et Python 3.14.7.
+La mesure donne 956 erreurs Pyright sans avertissement, dont 37 diagnostics
+dans 26 fichiers de `src/`, et 2 741 diagnostics Ruff. Aucun diagnostic de
+syntaxe Python n'est présent dans le rapport Pyright. Ces nombres remplacent
+les anciennes baselines archivées ; ils ne constituent pas encore une
+validation post-corrections de la présente passe.
+
+La septième passe a ensuite été poussée directement sur la branche :
+
+- `context_revision_scheduler_execution_0287.py` : la réponse d'un adaptateur
+  de route est désormais vérifiée comme mapping aussi bien lorsqu'elle est
+  retournée directement que lorsqu'elle provient de `to_mapping()`. Une
+  méthode de sérialisation qui retourne une valeur étrangère au contrat échoue
+  explicitement au lieu de laisser passer un objet opaque.
+- `love_qdrant_hybrid_query_adapter_0287.py` : la source d'un candidat est
+  limitée au type littéral dense/sparse déjà imposé par le contrat métier.
+- `love_installed_runtime_factory_0287.py` : le cycle de vie configuré du
+  Scheduler réutilise le type littéral `ImportedActionsSchedulerLifecycle`
+  du contrat runtime au lieu d'être élargi en `str`.
+
+Ces corrections ne modifient ni le modèle de données, ni les décisions
+d'orchestration, ni les frontières de persistance. Les erreurs restantes
+doivent être revalidées sur le code postérieur à cette mesure, car le rapport
+de 12:30 UTC précède ces trois commits.
+
+```text
+pyright_diagnostics: 956_errors_0_warnings_measured_2026-12-09T12:30Z
+pyright_src_diagnostics: 37_in_26_files_pre_seventh_pass
+ruff_diagnostics: 2741_measured_2026-12-09
+pyright_src_seventh_pass: pushed_local_validation_pending
+pytest_current: 4791_passed_1_skipped_pre_seventh_pass
+path_reference_migration: execution_not_confirmed
+```
