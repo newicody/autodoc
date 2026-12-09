@@ -13541,3 +13541,40 @@ code_rule_reason: le contrat d'entrée est exprimé par TypedDict et TypeGuard ;
                   Les trois formes d'entrée et les frontières non autoritatives
                   sont conservées ; les validations locales restent en attente.
 ```
+
+
+**E-3 — retour de validation intermédiaire et corrections de cohérence :**
+
+Retour local reçu après les commits `274d0712`, `43c202ef` et
+`deef1fb4` :
+- Pyright du module : 0 erreur, 0 avertissement, 0 information ;
+- Ruff : un `I001` sur l'ordre des imports ;
+- tests ciblés : 11 réussis, 2 échecs dans les règles documentaires.
+
+Les deux échecs n'étaient pas des défauts de comportement du parseur :
+1. le guide cumulatif d'installation ne contenait plus les trois marqueurs de
+   version historique attendus par la règle ;
+2. le test cherchait l'architecture, le manifeste et le changelog dans leurs
+   anciens chemins racine, alors que le dépôt les conserve sous
+   `doc/history/architecture/`, `doc/history/manifests/` et
+   `doc/history/legacy-root/`.
+
+Corrections publiées :
+- `54be80ce` : ordre Ruff des imports ;
+- `2ec002cf` et `bca5ee78` : restauration des marqueurs de versions
+  cumulatives dans le guide d'installation ;
+- `9e586721` : alignement des chemins du test de règles sur l'emplacement
+  réel des documents historiques.
+
+Ces corrections n'altèrent ni le parseur, ni les contrats d'autorité, ni les
+documents historiques. Validation locale de cette nouvelle révision encore
+requise ; E-3 reste ouverte.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: le correctif de typage est contrôlé par Pyright ; la règle
+                  d'architecture est réalignée sur l'emplacement réel des
+                  documents historiques. Les échecs documentaires ont été
+                  corrigés à la source sans réduire les assertions.
+```
