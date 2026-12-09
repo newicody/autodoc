@@ -37,7 +37,8 @@ class InferenceResult:
 class InferenceBackend(Protocol):
     """Interface minimale d'un backend d'inférence."""
 
-    name: str
+    @property
+    def name(self) -> str: ...
 
     async def infer(self, request: InferenceRequest) -> InferenceResult:
         """Exécute une inférence sans exposer le backend au Scheduler."""
