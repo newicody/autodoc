@@ -3,9 +3,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "readback_isolated_scheduler_route_handler_smoke.py"
-DOC = ROOT / "doc" / "architecture" / "ISOLATED_SCHEDULER_ROUTE_HANDLER_READBACK_SMOKE_0188.md"
-RULE = ROOT / "doc" / "code-rules" / "0188_isolated_scheduler_route_handler_readback_smoke_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0188_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'ISOLATED_SCHEDULER_ROUTE_HANDLER_READBACK_SMOKE_0188.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0188_isolated_scheduler_route_handler_readback_smoke_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0188_CHANGED_FILES.md'
 
 
 def test_0188_tool_allows_only_isolated_readback() -> None:

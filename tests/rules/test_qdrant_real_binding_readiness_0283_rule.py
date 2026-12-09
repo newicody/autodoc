@@ -8,19 +8,13 @@ MODULE = (
     "qdrant_real_binding_readiness_0283.py"
 )
 ARCHITECTURE = (
-    ROOT
-    / "doc/architecture/"
-    "QDRANT_REAL_BINDING_READINESS_0283.md"
+    ROOT / 'doc' / 'history' / 'architecture' / 'QDRANT_REAL_BINDING_READINESS_0283.md'
 )
 MANIFEST = (
-    ROOT
-    / "doc/manifests/"
-    "MANIFEST_0283_R6_QDRANT_REAL_BINDING_READINESS.md"
+    ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0283_R6_QDRANT_REAL_BINDING_READINESS.md'
 )
 CHANGELOG = (
-    ROOT
-    / "doc/"
-    "CHANGELOG_0283_R6_QDRANT_REAL_BINDING_READINESS.md"
+    ROOT / 'doc' / 'history' / 'legacy-root' / 'CHANGELOG_0283_R6_QDRANT_REAL_BINDING_READINESS.md'
 )
 REPORT = (
     ROOT

@@ -3,9 +3,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "plan_scheduler_hook_dry_run.py"
-DOC = ROOT / "doc" / "architecture" / "SCHEDULER_HOOK_DRY_RUN_PLAN_0202.md"
-RULE = ROOT / "doc" / "code-rules" / "0202_scheduler_hook_dry_run_plan_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0202_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'SCHEDULER_HOOK_DRY_RUN_PLAN_0202.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0202_scheduler_hook_dry_run_plan_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0202_CHANGED_FILES.md'
 
 
 def test_0202_tool_is_plan_only_and_reuses_audited_surfaces() -> None:

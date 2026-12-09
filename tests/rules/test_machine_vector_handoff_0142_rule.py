@@ -6,9 +6,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 LOCAL_TOOL = ROOT / "tools" / "run_local_vector_indexing_live_smoke.py"
 QDRANT_TOOL = ROOT / "tools" / "run_qdrant_projection_live_smoke.py"
-DOC = ROOT / "doc" / "architecture" / "MACHINE_VECTOR_HANDOFF_0142.md"
-RULE = ROOT / "doc" / "code-rules" / "0142_machine_vector_handoff_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0142_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'MACHINE_VECTOR_HANDOFF_0142.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0142_machine_vector_handoff_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0142_CHANGED_FILES.md'
 
 
 def test_0142_docs_lock_strict_machine_vector_handoff() -> None:

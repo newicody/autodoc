@@ -1,8 +1,8 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-ARCHITECTURE = ROOT / "doc/architecture/GITHUB_RESEARCH_LOVE_EXTERNALLY_MANAGED_BACKEND_FOUNDATION_0287_R16_R59.md"
-RULE = ROOT / "doc/code-rules/0287_r16_r59_externally_managed_backend_foundation_rule.md"
+ARCHITECTURE = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_RESEARCH_LOVE_EXTERNALLY_MANAGED_BACKEND_FOUNDATION_0287_R16_R59.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0287_r16_r59_externally_managed_backend_foundation_rule.md'
 SOURCE = ROOT / "src/context/love_externally_managed_installed_backend_foundation_0287.py"
 
 

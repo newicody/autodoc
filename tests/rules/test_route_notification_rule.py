@@ -2,10 +2,10 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-DOC = ROOT / "doc" / "architecture" / "ROUTE_NOTIFICATION_PRIMITIVE.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'ROUTE_NOTIFICATION_PRIMITIVE.md'
 MODULE = ROOT / "src" / "runtime" / "route_notification.py"
-SEQUENCE = ROOT / "doc" / "architecture" / "REAL_IMPLEMENTATION_SEQUENCE_0081.md"
-ACTIVE_DOC = ROOT / "doc" / "architecture" / "CONTROLPROXY_ACTIVE_ROUTE_MATERIALIZER.md"
+SEQUENCE = ROOT / 'doc' / 'history' / 'architecture' / 'REAL_IMPLEMENTATION_SEQUENCE_0081.md'
+ACTIVE_DOC = ROOT / 'doc' / 'history' / 'architecture' / 'CONTROLPROXY_ACTIVE_ROUTE_MATERIALIZER.md'
 
 
 def _read(path: Path) -> str:

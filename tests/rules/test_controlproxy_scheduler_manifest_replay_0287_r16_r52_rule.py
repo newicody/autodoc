@@ -4,12 +4,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/runtime/controlproxy_scheduler_adapter.py"
 ARCHITECTURE = (
-    ROOT
-    / "doc/architecture/CONTROLPROXY_SCHEDULER_ADAPTER_0287_R16_R43.md"
+    ROOT / 'doc' / 'history' / 'architecture' / 'CONTROLPROXY_SCHEDULER_ADAPTER_0287_R16_R43.md'
 )
 RULE = (
-    ROOT
-    / "doc/code-rules/0287_r16_r43_controlproxy_scheduler_adapter_rule.md"
+    ROOT / 'doc' / 'history' / 'code-rules' / '0287_r16_r43_controlproxy_scheduler_adapter_rule.md'
 )
 
 

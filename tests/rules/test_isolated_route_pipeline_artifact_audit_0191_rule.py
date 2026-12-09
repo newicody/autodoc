@@ -3,9 +3,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "audit_isolated_route_pipeline_artifacts.py"
-DOC = ROOT / "doc" / "architecture" / "ISOLATED_ROUTE_PIPELINE_ARTIFACT_AUDIT_0191.md"
-RULE = ROOT / "doc" / "code-rules" / "0191_isolated_route_pipeline_artifact_audit_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0191_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'ISOLATED_ROUTE_PIPELINE_ARTIFACT_AUDIT_0191.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0191_isolated_route_pipeline_artifact_audit_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0191_CHANGED_FILES.md'
 
 
 def test_0191_tool_is_artifact_audit_only() -> None:

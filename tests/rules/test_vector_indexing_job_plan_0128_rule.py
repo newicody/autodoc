@@ -5,8 +5,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src" / "context" / "vector_indexing_job_plan.py"
-DOC = ROOT / "doc" / "architecture" / "VECTOR_INDEXING_JOB_PLAN_0128.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0128_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'VECTOR_INDEXING_JOB_PLAN_0128.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0128_CHANGED_FILES.md'
 
 
 def test_0128_documents_scheduler_vector_indexing_boundaries() -> None:

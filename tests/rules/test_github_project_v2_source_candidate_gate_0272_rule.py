@@ -7,8 +7,8 @@ CORE = ROOT / "src/context/github_project_v2_source_candidate_gate_0272.py"
 CLI = ROOT / "tools/gate_github_project_v2_source_candidate_0272.py"
 README = ROOT / "README.md"
 OPERATOR = ROOT / "doc/operator/GITHUB_PROJECT_ACTIONS_CONFIGURATION_0272.md"
-GLOBAL = ROOT / "doc/docs/architecture/00_global.dot"
-RUNTIME = ROOT / "doc/docs/architecture/runtime/272_github_project_v2_source_candidate_gate.dot"
+GLOBAL = ROOT / 'doc' / 'history' / 'docs' / 'architecture' / '00_global.dot'
+RUNTIME = ROOT / 'doc' / 'history' / 'docs' / 'architecture' / 'runtime' / '272_github_project_v2_source_candidate_gate.dot'
 
 
 def test_gate_reuses_existing_decision_contract_and_has_no_network_backend_imports() -> None:

@@ -3,9 +3,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "run_qdrant_live_recall_sql_rehydrate_smoke.py"
-DOC = ROOT / "doc" / "architecture" / "QDRANT_LIVE_RECALL_SQL_REHYDRATE_0161.md"
-RULE = ROOT / "doc" / "code-rules" / "0161_qdrant_live_recall_sql_rehydrate_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0161_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'QDRANT_LIVE_RECALL_SQL_REHYDRATE_0161.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0161_qdrant_live_recall_sql_rehydrate_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0161_CHANGED_FILES.md'
 
 
 def test_0161_files_exist() -> None:

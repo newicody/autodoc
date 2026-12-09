@@ -3,8 +3,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODEL = (
-    ROOT
-    / "doc/architecture/GITHUB_RESEARCH_KANBAN_OPERATOR_MODEL_0275_R6.md"
+    ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_RESEARCH_KANBAN_OPERATOR_MODEL_0275_R6.md'
 )
 RUNBOOK = (
     ROOT

@@ -3,9 +3,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "record_route_pipeline_bloc_a_coherence.py"
-DOC = ROOT / "doc" / "architecture" / "ROUTE_PIPELINE_BLOC_A_COHERENCE_RECORD_0197.md"
-RULE = ROOT / "doc" / "code-rules" / "0197_route_pipeline_bloc_a_coherence_record_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0197_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'ROUTE_PIPELINE_BLOC_A_COHERENCE_RECORD_0197.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0197_route_pipeline_bloc_a_coherence_record_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0197_CHANGED_FILES.md'
 
 
 def test_0197_tool_is_coherence_record_only_and_reuses_existing_surfaces() -> None:

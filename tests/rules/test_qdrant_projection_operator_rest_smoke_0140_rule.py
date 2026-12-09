@@ -5,9 +5,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "run_qdrant_projection_live_smoke.py"
-DOC = ROOT / "doc" / "architecture" / "QDRANT_PROJECTION_OPERATOR_REST_SMOKE_0140.md"
-RULE = ROOT / "doc" / "code-rules" / "0140_qdrant_projection_operator_rest_smoke_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0140_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'QDRANT_PROJECTION_OPERATOR_REST_SMOKE_0140.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0140_qdrant_projection_operator_rest_smoke_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0140_CHANGED_FILES.md'
 
 
 def test_0140_tool_extends_existing_qdrant_smoke_without_new_adapter() -> None:

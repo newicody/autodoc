@@ -11,7 +11,7 @@ def test_readiness_is_not_an_installer_or_deployer() -> None:
 
 
 def test_architecture_keeps_scheduler_and_stores_outside() -> None:
-    rule = Path("doc/code-rules/0272_github_project_system_deployment_readiness_rule.md").read_text()
+    rule = Path('doc/history/code-rules/0272_github_project_system_deployment_readiness_rule.md').read_text()
     assert "must not install" in rule
     assert "must not dispatch" in rule
     assert "SQL, Qdrant, Scheduler" in rule

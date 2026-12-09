@@ -4,8 +4,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "triage_eventbus_supervision_reuse_findings_0229.py"
-DOC = ROOT / "doc" / "architecture" / "EVENTBUS_SUPERVISION_REUSE_FINDINGS_TRIAGE_0229.md"
-RULE = ROOT / "doc" / "code-rules" / "0229_eventbus_supervision_reuse_findings_triage_rule.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'EVENTBUS_SUPERVISION_REUSE_FINDINGS_TRIAGE_0229.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0229_eventbus_supervision_reuse_findings_triage_rule.md'
 
 
 def test_0229_tool_is_read_only_and_does_not_use_scheduler_run() -> None:

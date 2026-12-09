@@ -1,9 +1,9 @@
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "run_qdrant_recall_sql_rehydrate_smoke.py"
-DOC = ROOT / "doc" / "architecture" / "QDRANT_RECALL_SQL_REHYDRATE_0159.md"
-RULE = ROOT / "doc" / "code-rules" / "0159_qdrant_recall_sql_rehydrate_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0159_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'QDRANT_RECALL_SQL_REHYDRATE_0159.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0159_qdrant_recall_sql_rehydrate_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0159_CHANGED_FILES.md'
 def test_0159_files_exist() -> None:
     assert TOOL.exists(); assert DOC.exists(); assert RULE.exists(); assert MANIFEST.exists()
 def test_0159_tool_locks_reuse_boundary() -> None:

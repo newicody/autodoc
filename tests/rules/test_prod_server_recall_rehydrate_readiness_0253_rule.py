@@ -24,7 +24,7 @@ def test_0253_source_is_readiness_only() -> None:
 
 
 def test_0253_docs_lock_recall_rehydrate_boundary() -> None:
-    doc = (ROOT / "doc/architecture/PROD_SERVER_RECALL_REHYDRATE_READINESS_0253.md").read_text(
+    doc = (ROOT / 'doc' / 'history' / 'architecture' / 'PROD_SERVER_RECALL_REHYDRATE_READINESS_0253.md').read_text(
         encoding="utf-8"
     )
 

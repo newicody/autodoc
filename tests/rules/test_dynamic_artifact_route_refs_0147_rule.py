@@ -6,9 +6,9 @@ ROOT = Path(__file__).resolve().parents[2]
 REFS = ROOT / "src" / "context" / "artifact_route_refs.py"
 SCHEDULER_TOOL = ROOT / "tools" / "run_scheduler_vector_indexing_smoke.py"
 ARTIFACT_TOOL = ROOT / "tools" / "run_local_artifact_vector_indexing_runner.py"
-DOC = ROOT / "doc" / "architecture" / "DYNAMIC_ARTIFACT_ROUTE_REFS_0147.md"
-RULE = ROOT / "doc" / "code-rules" / "0147_dynamic_artifact_route_refs_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0147_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'DYNAMIC_ARTIFACT_ROUTE_REFS_0147.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0147_dynamic_artifact_route_refs_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0147_CHANGED_FILES.md'
 
 
 def test_0147_route_ref_contract_is_pure() -> None:

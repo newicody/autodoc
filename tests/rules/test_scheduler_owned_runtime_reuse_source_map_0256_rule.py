@@ -22,7 +22,7 @@ def test_0256_source_map_is_filtered_and_read_only() -> None:
 
 
 def test_0256_docs_lock_development_axis() -> None:
-    doc = (ROOT / "doc/architecture/SCHEDULER_OWNED_RUNTIME_REUSE_SOURCE_MAP_0256.md").read_text(
+    doc = (ROOT / 'doc' / 'history' / 'architecture' / 'SCHEDULER_OWNED_RUNTIME_REUSE_SOURCE_MAP_0256.md').read_text(
         encoding="utf-8"
     )
 

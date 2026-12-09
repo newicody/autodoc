@@ -7,8 +7,8 @@ ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src" / "context" / "github_issue_attachment_manifest.py"
 TOOL = ROOT / "tools" / "build_github_issue_attachment_manifest.py"
 BOOTSTRAP = ROOT / "tools" / "build_github_idea_repo_attachment_bootstrap_bundle.py"
-DOC = ROOT / "doc" / "architecture" / "GITHUB_ISSUE_ATTACHMENT_MANIFEST_0170.md"
-RULE = ROOT / "doc" / "code-rules" / "0170_github_issue_attachment_manifest_rule.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_ISSUE_ATTACHMENT_MANIFEST_0170.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0170_github_issue_attachment_manifest_rule.md'
 
 
 def test_0170_attachment_manifest_is_reference_only() -> None:

@@ -3,8 +3,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/projects_copilot_specialist_integrated_smoke_0284.py"
 REPORT = ROOT / "PHASE0284_R7_PROJECTS_COPILOT_SPECIALIST_INTEGRATED_SMOKE_REPORT.md"
-MANIFEST = ROOT / "doc/manifests/MANIFEST_0284_R7_PROJECTS_COPILOT_SPECIALIST_INTEGRATED_SMOKE.md"
-ARCHITECTURE = ROOT / "doc/architecture/PROJECTS_COPILOT_SPECIALIST_INTEGRATED_SMOKE_0284.md"
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0284_R7_PROJECTS_COPILOT_SPECIALIST_INTEGRATED_SMOKE.md'
+ARCHITECTURE = ROOT / 'doc' / 'history' / 'architecture' / 'PROJECTS_COPILOT_SPECIALIST_INTEGRATED_SMOKE_0284.md'
 
 
 def test_r7_reuses_existing_assembly_memory_and_publication_surfaces() -> None:

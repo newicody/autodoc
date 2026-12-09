@@ -3,9 +3,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "build_isolated_handler_execution_plan.py"
-DOC = ROOT / "doc" / "architecture" / "ISOLATED_HANDLER_EXECUTION_PLAN_0186.md"
-RULE = ROOT / "doc" / "code-rules" / "0186_isolated_handler_execution_plan_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0186_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'ISOLATED_HANDLER_EXECUTION_PLAN_0186.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0186_isolated_handler_execution_plan_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0186_CHANGED_FILES.md'
 
 
 def test_0186_tool_is_plan_only_and_does_not_execute_runtime() -> None:

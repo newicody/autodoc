@@ -5,8 +5,8 @@ PROJECTION = ROOT / "tools/run_scheduler_managed_embedding_qdrant_projection_026
 RECALL = ROOT / "tools/run_scheduler_managed_qdrant_recall_sql_rehydrate_0263.py"
 CORE = ROOT / "src/context/production_prototype_smoke_composition_0269.py"
 CLI = ROOT / "tools/run_production_prototype_smoke_composition_0269.py"
-RULE = ROOT / "doc/code-rules/0271_qdrant_client_live_projection_recall_binding_rule.md"
-MANIFEST = ROOT / "doc/manifests/MANIFEST_0271_QDRANT_CLIENT_LIVE_PROJECTION_RECALL_BINDING_CHANGED_FILES.md"
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0271_qdrant_client_live_projection_recall_binding_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0271_QDRANT_CLIENT_LIVE_PROJECTION_RECALL_BINDING_CHANGED_FILES.md'
 
 
 def test_existing_0262_and_0263_tools_inject_the_0271_executor() -> None:

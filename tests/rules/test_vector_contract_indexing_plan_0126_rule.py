@@ -5,8 +5,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src" / "context" / "vector_contract_indexing_plan.py"
-DOC = ROOT / "doc" / "architecture" / "VECTOR_CONTRACT_INDEXING_PLAN_0126.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0126_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'VECTOR_CONTRACT_INDEXING_PLAN_0126.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0126_CHANGED_FILES.md'
 
 
 def test_0126_documents_vector_contract_boundaries() -> None:

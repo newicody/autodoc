@@ -3,8 +3,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src/inference/qdrant_sql_authority_scope.py"
 TOOL = ROOT / "tools/check_qdrant_sql_authority_scope_0271.py"
-DOC = ROOT / "doc/architecture/QDRANT_SQL_AUTHORITY_SCOPE_STRICT_GRPC_0271.md"
-RULE = ROOT / "doc/code-rules/0271_qdrant_sql_authority_scope_strict_grpc_rule.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'QDRANT_SQL_AUTHORITY_SCOPE_STRICT_GRPC_0271.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0271_qdrant_sql_authority_scope_strict_grpc_rule.md'
 
 
 def test_0271_r4_reuses_existing_executor_protocol() -> None:

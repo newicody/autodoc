@@ -4,8 +4,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src" / "runtime" / "route_generation_lock.py"
-DOC = ROOT / "doc" / "architecture" / "ROUTE_GENERATION_LOCK_0094.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0094_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'ROUTE_GENERATION_LOCK_0094.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0094_CHANGED_FILES.md'
 REPORT = ROOT / "PHASE0094_TEST_REPORT.md"
 
 

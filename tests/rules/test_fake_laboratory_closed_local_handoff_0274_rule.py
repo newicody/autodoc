@@ -5,9 +5,9 @@ ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/fake_laboratory_closed_local_handoff_0274.py"
 READ_MODEL = ROOT / "src/context/passive_supervisor_visual_read_model.py"
 LAYOUT = ROOT / "src/context/passive_supervisor_visual_layout_model.py"
-ARCH = ROOT / "doc/architecture/FAKE_LABORATORY_CLOSED_LOCAL_HANDOFF_0274.md"
-GRAPH = ROOT / "doc/docs/architecture/runtime/274_r3_fake_laboratory_closed_local_handoff.dot"
-MANIFEST = ROOT / "doc/manifests/MANIFEST_0274_R3_FAKE_LABORATORY_CLOSED_LOCAL_HANDOFF_CHANGED_FILES.md"
+ARCH = ROOT / 'doc' / 'history' / 'architecture' / 'FAKE_LABORATORY_CLOSED_LOCAL_HANDOFF_0274.md'
+GRAPH = ROOT / 'doc' / 'history' / 'docs' / 'architecture' / 'runtime' / '274_r3_fake_laboratory_closed_local_handoff.dot'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0274_R3_FAKE_LABORATORY_CLOSED_LOCAL_HANDOFF_CHANGED_FILES.md'
 REPORT = ROOT / "PHASE0274_R3_FAKE_LABORATORY_CLOSED_LOCAL_HANDOFF_TEST_REPORT.md"
 
 

@@ -3,7 +3,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src/context/github_research_love_externally_managed_runtime_0287.py"
 CONTINUATION = ROOT / "src/kernel/scheduler_canonical_continuation.py"
-DOC = ROOT / "doc/architecture/GITHUB_RESEARCH_LOVE_EXTERNALLY_MANAGED_RUNTIME_0287_R16_R48_R49.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_RESEARCH_LOVE_EXTERNALLY_MANAGED_RUNTIME_0287_R16_R48_R49.md'
 
 
 def test_r16_r48_r49_locks_external_runtime_and_passive_temporal_memory() -> None:

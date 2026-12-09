@@ -25,7 +25,7 @@ def test_all_view_launch_profiles_has_no_live_or_mutation_path() -> None:
 
 
 def test_all_view_launch_profiles_docs_include_all_modes() -> None:
-    doc = _read("doc/history/demo/CELL_LENS_ALL_VIEW_LAUNCH_PROFILES.md")
+    doc = _read('doc/demo/CELL_LENS_ALL_VIEW_LAUNCH_PROFILES.md')
     assert "missipy.cell_lens_all_view_launch_profiles.v1" in doc
     assert "VISPY_APP=pyqt6" in doc
     assert "QT_QPA_PLATFORM=wayland" in doc

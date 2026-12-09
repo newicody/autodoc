@@ -5,8 +5,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "run_github_actions_artifact_fetch_once.py"
-DOC = ROOT / "doc" / "architecture" / "GITHUB_ACTIONS_ARTIFACT_FETCH_ONCE_0168.md"
-RULE = ROOT / "doc" / "code-rules" / "0168_github_actions_artifact_fetch_once_rule.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_ACTIONS_ARTIFACT_FETCH_ONCE_0168.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0168_github_actions_artifact_fetch_once_rule.md'
 
 
 def test_0168_fetch_tool_locks_read_only_dataset_boundary() -> None:

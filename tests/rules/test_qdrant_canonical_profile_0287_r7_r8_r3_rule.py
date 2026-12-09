@@ -2,10 +2,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src/context/qdrant_canonical_profile_0287.py"
-REPORT = ROOT / "doc/architecture/PHASE0287_R7_R8_R3_QDRANT_CANONICAL_PROFILE_REPORT.md"
-ARCH = ROOT / "doc/architecture/QDRANT_CANONICAL_PROFILE_0287_R7_R8_R3.md"
-DOT = ROOT / "doc/architecture/QDRANT_CANONICAL_PROFILE_0287_R7_R8_R3.dot"
-CHANGELOG = ROOT / "doc/changelog/0287-r7-r8-r3-qdrant-canonical-profile.md"
+REPORT = ROOT / 'doc' / 'history' / 'architecture' / 'PHASE0287_R7_R8_R3_QDRANT_CANONICAL_PROFILE_REPORT.md'
+ARCH = ROOT / 'doc' / 'history' / 'architecture' / 'QDRANT_CANONICAL_PROFILE_0287_R7_R8_R3.md'
+DOT = ROOT / 'doc' / 'history' / 'architecture' / 'QDRANT_CANONICAL_PROFILE_0287_R7_R8_R3.dot'
+CHANGELOG = ROOT / 'doc' / 'history' / 'changelog' / '0287-r7-r8-r3-qdrant-canonical-profile.md'
 
 
 def test_r8_r3_files_and_contract_markers_are_present() -> None:

@@ -29,7 +29,7 @@ def test_0243_readiness_does_not_create_runtime() -> None:
 
 def test_0243_docs_lock_bootstrap_readiness_boundary() -> None:
     doc = (
-        ROOT / "doc/architecture/PROD_SERVER_SCHEDULER_EVENTBUS_BOOTSTRAP_READINESS_0243.md"
+        ROOT / 'doc' / 'history' / 'architecture' / 'PROD_SERVER_SCHEDULER_EVENTBUS_BOOTSTRAP_READINESS_0243.md'
     ).read_text(encoding="utf-8")
 
     assert "Scheduler/EventBus bootstrap readiness" in doc

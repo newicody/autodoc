@@ -3,9 +3,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "build_scheduler_route_handler_command_smoke.py"
-DOC = ROOT / "doc" / "architecture" / "SCHEDULER_ROUTE_HANDLER_COMMAND_BUILDER_SMOKE_0185.md"
-RULE = ROOT / "doc" / "code-rules" / "0185_scheduler_route_handler_command_builder_smoke_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0185_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'SCHEDULER_ROUTE_HANDLER_COMMAND_BUILDER_SMOKE_0185.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0185_scheduler_route_handler_command_builder_smoke_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0185_CHANGED_FILES.md'
 
 
 def test_0185_tool_imports_only_builder_surface_and_never_handler() -> None:

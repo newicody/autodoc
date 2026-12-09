@@ -20,7 +20,7 @@ def test_0258_bootstrap_attachment_keeps_scheduler_ownership() -> None:
 
 
 def test_0258_docs_lock_bootstrap_axis() -> None:
-    doc = (ROOT / "doc/architecture/SCHEDULER_RUNTIME_BOOTSTRAP_REGISTRY_ATTACHMENT_0258.md").read_text(
+    doc = (ROOT / 'doc' / 'history' / 'architecture' / 'SCHEDULER_RUNTIME_BOOTSTRAP_REGISTRY_ATTACHMENT_0258.md').read_text(
         encoding="utf-8"
     )
 

@@ -3,9 +3,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "resolve_route_handler_surfaces.py"
-DOC = ROOT / "doc" / "architecture" / "ROUTE_HANDLER_SURFACE_RESOLVER_0183.md"
-RULE = ROOT / "doc" / "code-rules" / "0183_route_handler_surface_resolver_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0183_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'ROUTE_HANDLER_SURFACE_RESOLVER_0183.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0183_route_handler_surface_resolver_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0183_CHANGED_FILES.md'
 
 
 def test_0183_tool_resolves_real_surfaces_without_execution() -> None:

@@ -9,7 +9,7 @@ THEME = BUNDLE / ".github/ISSUE_TEMPLATE/theme.yml"
 LEGACY_EVENT = BUNDLE / ".github/ISSUE_TEMPLATE/transversal-event.yml"
 WORKFLOW = BUNDLE / ".github/workflows/autodoc-controlled-research.yml"
 BOARD = BUNDLE / "PROJECT_BOARD_TEMPLATE.md"
-R6_MODEL = ROOT / "doc/architecture/GITHUB_RESEARCH_KANBAN_OPERATOR_MODEL_0275_R6.md"
+R6_MODEL = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_RESEARCH_KANBAN_OPERATOR_MODEL_0275_R6.md'
 
 
 def test_0275_r7_uses_default_status_field_and_optional_theme_rows() -> None:

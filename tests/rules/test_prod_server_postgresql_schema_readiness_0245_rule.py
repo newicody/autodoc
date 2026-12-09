@@ -24,7 +24,7 @@ def test_0245_postgresql_schema_readiness_does_not_connect_or_execute_sql() -> N
 
 
 def test_0245_docs_lock_postgresql_readiness_boundary() -> None:
-    doc = (ROOT / "doc/architecture/PROD_SERVER_POSTGRESQL_SCHEMA_READINESS_0245.md").read_text(
+    doc = (ROOT / 'doc' / 'history' / 'architecture' / 'PROD_SERVER_POSTGRESQL_SCHEMA_READINESS_0245.md').read_text(
         encoding="utf-8"
     )
 

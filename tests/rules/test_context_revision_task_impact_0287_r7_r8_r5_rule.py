@@ -2,10 +2,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/context_revision_task_impact_0287.py"
-CURRENT = ROOT / "doc/README_CURRENT.md"
+CURRENT = ROOT / 'doc' / 'history' / 'legacy-root' / 'README_CURRENT.md'
 ARCHITECTURE = (
-    ROOT
-    / "doc/architecture/CONTEXT_REVISION_TASK_IMPACT_0287_R7_R8_R5.md"
+    ROOT / 'doc' / 'history' / 'architecture' / 'CONTEXT_REVISION_TASK_IMPACT_0287_R7_R8_R5.md'
 )
 REPORT = ROOT / "PHASE0287_R7_R8_R5_CONTEXT_REVISION_TASK_IMPACT_REPORT.md"
 

@@ -21,7 +21,7 @@ def test_0257_registry_reuses_surfaces_without_runtime_manager() -> None:
 
 
 def test_0257_docs_lock_registry_axis() -> None:
-    doc = (ROOT / "doc/architecture/SCHEDULER_OWNED_RUNTIME_REGISTRY_0257.md").read_text(
+    doc = (ROOT / 'doc' / 'history' / 'architecture' / 'SCHEDULER_OWNED_RUNTIME_REGISTRY_0257.md').read_text(
         encoding="utf-8"
     )
 

@@ -4,9 +4,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/github_project_v2_source_candidate_vector_projection_0272.py"
 TOOL = ROOT / "tools/project_github_project_v2_source_candidate_vector_0272.py"
-ARCH = ROOT / "doc/architecture/GITHUB_PROJECT_V2_SOURCE_CANDIDATE_VECTOR_PROJECTION_0272.md"
-GRAPH = ROOT / "doc/docs/architecture/runtime/272_r9_github_project_v2_vector_projection.dot"
-MANIFEST = ROOT / "doc/manifests/MANIFEST_0272_R9_GITHUB_PROJECT_V2_VECTOR_PROJECTION_CHANGED_FILES.md"
+ARCH = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_PROJECT_V2_SOURCE_CANDIDATE_VECTOR_PROJECTION_0272.md'
+GRAPH = ROOT / 'doc' / 'history' / 'docs' / 'architecture' / 'runtime' / '272_r9_github_project_v2_vector_projection.dot'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0272_R9_GITHUB_PROJECT_V2_VECTOR_PROJECTION_CHANGED_FILES.md'
 
 
 def test_r9_reuses_existing_embedding_and_projection_surfaces() -> None:

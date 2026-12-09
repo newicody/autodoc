@@ -3,9 +3,9 @@ from __future__ import annotations
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-DOC = ROOT / "doc" / "architecture" / "VECTOR_INDEXING_OPENVINO_EXISTING_PATH_0135.md"
-CODE_RULE = ROOT / "doc" / "code-rules" / "0135_vector_indexing_openvino_existing_path_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0135_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'VECTOR_INDEXING_OPENVINO_EXISTING_PATH_0135.md'
+CODE_RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0135_vector_indexing_openvino_existing_path_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0135_CHANGED_FILES.md'
 TEST = ROOT / "tests" / "inference" / "test_vector_indexing_openvino_existing_path_0135.py"
 
 

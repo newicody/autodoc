@@ -5,9 +5,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src" / "context" / "github_publication_review.py"
-DOC = ROOT / "doc" / "architecture" / "GITHUB_PUBLICATION_REVIEW_0123.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0123_CHANGED_FILES.md"
-DOT = ROOT / "doc" / "docs" / "architecture" / "runtime" / "116_github_publication_review.dot"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_PUBLICATION_REVIEW_0123.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0123_CHANGED_FILES.md'
+DOT = ROOT / 'doc' / 'history' / 'docs' / 'architecture' / 'runtime' / '116_github_publication_review.dot'
 
 
 def test_0123_documents_local_review_before_external_github_posting() -> None:

@@ -3,9 +3,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/github_project_v2_source_candidate_closed_loop_smoke_0272.py"
 TOOL = ROOT / "tools/run_github_project_v2_source_candidate_closed_loop_smoke_0272.py"
-ARCH = ROOT / "doc/architecture/GITHUB_PROJECT_V2_SOURCE_CANDIDATE_CLOSED_LOOP_SMOKE_0272.md"
-GRAPH = ROOT / "doc/docs/architecture/runtime/272_r10_github_project_v2_closed_loop_smoke.dot"
-MANIFEST = ROOT / "doc/manifests/MANIFEST_0272_R10_GITHUB_PROJECT_V2_CLOSED_LOOP_SMOKE_CHANGED_FILES.md"
+ARCH = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_PROJECT_V2_SOURCE_CANDIDATE_CLOSED_LOOP_SMOKE_0272.md'
+GRAPH = ROOT / 'doc' / 'history' / 'docs' / 'architecture' / 'runtime' / '272_r10_github_project_v2_closed_loop_smoke.dot'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0272_R10_GITHUB_PROJECT_V2_CLOSED_LOOP_SMOKE_CHANGED_FILES.md'
 EMBEDDING_0261 = ROOT / "src/context/scheduler_managed_sql_ref_openvino_embedding_usage_0261.py"
 
 

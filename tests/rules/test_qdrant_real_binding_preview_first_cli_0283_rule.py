@@ -4,19 +4,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools/run_qdrant_real_binding_0283.py"
 ARCHITECTURE = (
-    ROOT
-    / "doc/architecture/"
-    "QDRANT_REAL_BINDING_PREVIEW_FIRST_CLI_0283.md"
+    ROOT / 'doc' / 'history' / 'architecture' / 'QDRANT_REAL_BINDING_PREVIEW_FIRST_CLI_0283.md'
 )
 MANIFEST = (
-    ROOT
-    / "doc/manifests/"
-    "MANIFEST_0283_R7_QDRANT_REAL_BINDING_PREVIEW_FIRST_CLI.md"
+    ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0283_R7_QDRANT_REAL_BINDING_PREVIEW_FIRST_CLI.md'
 )
 CHANGELOG = (
-    ROOT
-    / "doc/"
-    "CHANGELOG_0283_R7_QDRANT_REAL_BINDING_PREVIEW_FIRST_CLI.md"
+    ROOT / 'doc' / 'history' / 'legacy-root' / 'CHANGELOG_0283_R7_QDRANT_REAL_BINDING_PREVIEW_FIRST_CLI.md'
 )
 REPORT = (
     ROOT

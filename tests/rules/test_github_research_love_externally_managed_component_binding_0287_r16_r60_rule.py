@@ -2,8 +2,8 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-ARCHITECTURE = ROOT / "doc/architecture/GITHUB_RESEARCH_LOVE_EXTERNALLY_MANAGED_COMPONENT_BINDING_0287_R16_R60.md"
-RULE = ROOT / "doc/code-rules/0287_r16_r60_externally_managed_component_binding_rule.md"
+ARCHITECTURE = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_RESEARCH_LOVE_EXTERNALLY_MANAGED_COMPONENT_BINDING_0287_R16_R60.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0287_r16_r60_externally_managed_component_binding_rule.md'
 SOURCE = ROOT / "src/context/github_research_love_externally_managed_component_binding_0287.py"
 FOUNDATION = ROOT / "src/context/love_externally_managed_installed_backend_foundation_0287.py"
 CONFIG = ROOT / "config/github_research_love_externally_managed_components.example.env"

@@ -3,12 +3,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 ARCHITECTURE = (
-    ROOT
-    / "doc"
-    / "architecture"
-    / "GITHUB_RESEARCH_FINAL_PUBLICATION_COMPACT_SYNTHESIS_0287_R16_R51.md"
+    ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_RESEARCH_FINAL_PUBLICATION_COMPACT_SYNTHESIS_0287_R16_R51.md'
 )
-RULE = ROOT / "doc/code-rules/0287_r16_r51_final_publication_compact_synthesis_rule.md"
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0287_r16_r51_final_publication_compact_synthesis_rule.md'
 SOURCE = ROOT / "src/context/github_research_love_final_remote_publication_0287.py"
 
 

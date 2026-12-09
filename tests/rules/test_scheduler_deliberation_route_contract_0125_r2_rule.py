@@ -5,8 +5,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src" / "context" / "scheduler_deliberation_route_contract.py"
-DOC = ROOT / "doc" / "architecture" / "SCHEDULER_DELIBERATION_ROUTE_CONTRACT_0125_R2.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0125_R2_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'SCHEDULER_DELIBERATION_ROUTE_CONTRACT_0125_R2.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0125_R2_CHANGED_FILES.md'
 
 
 def test_0125_r2_documents_scheduler_dev_shm_bus_and_embedding_boundaries() -> None:

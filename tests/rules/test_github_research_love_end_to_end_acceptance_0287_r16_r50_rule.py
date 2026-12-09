@@ -10,8 +10,7 @@ def test_r16_r50_locks_real_acceptance_without_new_orchestrator() -> None:
         / "src/context/github_research_love_end_to_end_acceptance_0287.py"
     ).read_text(encoding="utf-8")
     architecture = (
-        ROOT
-        / "doc/architecture/GITHUB_RESEARCH_LOVE_END_TO_END_ACCEPTANCE_0287_R16_R50.md"
+        ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_RESEARCH_LOVE_END_TO_END_ACCEPTANCE_0287_R16_R50.md'
     ).read_text(encoding="utf-8")
     glossary = (
         ROOT

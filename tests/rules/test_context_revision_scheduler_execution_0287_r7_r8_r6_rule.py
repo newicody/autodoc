@@ -3,11 +3,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/context_revision_scheduler_execution_0287.py"
 EVENTS = ROOT / "src/contracts/event.py"
-CURRENT = ROOT / "doc/README_CURRENT.md"
+CURRENT = ROOT / 'doc' / 'history' / 'legacy-root' / 'README_CURRENT.md'
 REPORT = ROOT / "PHASE0287_R7_R8_R6_CONTEXT_REVISION_SCHEDULER_EXECUTION_REPORT.md"
-ARCHITECTURE = ROOT / "doc/architecture/CONTEXT_REVISION_SCHEDULER_EXECUTION_0287_R7_R8_R6.md"
-CHANGELOG = ROOT / "doc/CHANGELOG_0287_R7_R8_R6_CONTEXT_REVISION_SCHEDULER_EXECUTION.md"
-MANIFEST = ROOT / "doc/manifests/MANIFEST_0287_R7_R8_R6_CONTEXT_REVISION_SCHEDULER_EXECUTION.md"
+ARCHITECTURE = ROOT / 'doc' / 'history' / 'architecture' / 'CONTEXT_REVISION_SCHEDULER_EXECUTION_0287_R7_R8_R6.md'
+CHANGELOG = ROOT / 'doc' / 'history' / 'legacy-root' / 'CHANGELOG_0287_R7_R8_R6_CONTEXT_REVISION_SCHEDULER_EXECUTION.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0287_R7_R8_R6_CONTEXT_REVISION_SCHEDULER_EXECUTION.md'
 
 
 def test_r8_r6_reuses_scheduler_eventbus_and_controlproxy_boundaries() -> None:

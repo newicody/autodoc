@@ -3,8 +3,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CORE = ROOT / "src/context/production_prototype_smoke_composition_0269.py"
 TOOL = ROOT / "tools/run_production_prototype_smoke_composition_0269.py"
-MANIFEST = ROOT / "doc/manifests/MANIFEST_0269_PRODUCTION_PROTOTYPE_SMOKE_COMPOSITION_CHANGED_FILES.md"
-RULE = ROOT / "doc/code-rules/0269_production_prototype_smoke_composition_rule.md"
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0269_PRODUCTION_PROTOTYPE_SMOKE_COMPOSITION_CHANGED_FILES.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0269_production_prototype_smoke_composition_rule.md'
 
 
 def test_core_is_stdlib_typed_and_effect_free() -> None:

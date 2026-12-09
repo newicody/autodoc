@@ -4,8 +4,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "run_sql_context_store_controlled_write_smoke.py"
-RULE = ROOT / "doc" / "code-rules" / "0152_sql_context_store_configured_db_path_rule.md"
-DOC = ROOT / "doc" / "architecture" / "SQL_CONTEXT_STORE_CONFIGURED_DB_PATH_0152.md"
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0152_sql_context_store_configured_db_path_rule.md'
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'SQL_CONTEXT_STORE_CONFIGURED_DB_PATH_0152.md'
 
 
 def test_0152_files_exist() -> None:

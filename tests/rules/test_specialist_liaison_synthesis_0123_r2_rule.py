@@ -5,8 +5,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src" / "context" / "specialist_liaison_synthesis.py"
-DOC = ROOT / "doc" / "architecture" / "SPECIALIST_LIAISON_SYNTHESIS_0123_R2.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0123_R2_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'SPECIALIST_LIAISON_SYNTHESIS_0123_R2.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0123_R2_CHANGED_FILES.md'
 
 
 def test_0123_r2_documents_specialist_liaison_not_github_review() -> None:

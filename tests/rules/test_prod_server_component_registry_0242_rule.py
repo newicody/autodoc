@@ -26,7 +26,7 @@ def test_0242_registry_does_not_instantiate_or_start_runtime() -> None:
 
 
 def test_0242_docs_lock_registry_boundary() -> None:
-    doc = (ROOT / "doc/architecture/PROD_SERVER_COMPONENT_REGISTRY_0242.md").read_text(
+    doc = (ROOT / 'doc' / 'history' / 'architecture' / 'PROD_SERVER_COMPONENT_REGISTRY_0242.md').read_text(
         encoding="utf-8"
     )
 

@@ -3,9 +3,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "plan_controlproxy_stale_priority_zone_smoke.py"
-DOC = ROOT / "doc" / "architecture" / "CONTROLPROXY_STALE_PRIORITY_ZONE_SMOKE_PLAN_0205.md"
-RULE = ROOT / "doc" / "code-rules" / "0205_controlproxy_stale_priority_zone_smoke_plan_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0205_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'CONTROLPROXY_STALE_PRIORITY_ZONE_SMOKE_PLAN_0205.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0205_controlproxy_stale_priority_zone_smoke_plan_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0205_CHANGED_FILES.md'
 
 
 def test_0205_tool_is_stale_priority_zone_plan_only() -> None:

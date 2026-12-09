@@ -13,19 +13,13 @@ TOOL = (
     "run_github_project_v2_real_cycle_history_smoke_0282.py"
 )
 ARCHITECTURE = (
-    ROOT
-    / "doc/architecture/"
-    "GITHUB_PROJECT_V2_REAL_CYCLE_HISTORY_SMOKE_0282.md"
+    ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_PROJECT_V2_REAL_CYCLE_HISTORY_SMOKE_0282.md'
 )
 MANIFEST = (
-    ROOT
-    / "doc/manifests/"
-    "MANIFEST_0282_R8_PROJECT_V2_REAL_CYCLE_HISTORY_SMOKE.md"
+    ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0282_R8_PROJECT_V2_REAL_CYCLE_HISTORY_SMOKE.md'
 )
 CHANGELOG = (
-    ROOT
-    / "doc/"
-    "CHANGELOG_0282_R8_PROJECT_V2_REAL_CYCLE_HISTORY_SMOKE.md"
+    ROOT / 'doc' / 'history' / 'legacy-root' / 'CHANGELOG_0282_R8_PROJECT_V2_REAL_CYCLE_HISTORY_SMOKE.md'
 )
 REPORT = (
     ROOT

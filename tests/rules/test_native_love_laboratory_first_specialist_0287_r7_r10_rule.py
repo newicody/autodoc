@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/native_love_laboratory_first_specialist_0287.py"
 BINDING = ROOT / "src/context/native_love_laboratory_scheduler_binding_0287.py"
-CURRENT = ROOT / "doc/README_CURRENT.md"
+CURRENT = ROOT / 'doc' / 'history' / 'legacy-root' / 'README_CURRENT.md'
 
 
 def test_native_love_provider_reuses_existing_architecture() -> None:

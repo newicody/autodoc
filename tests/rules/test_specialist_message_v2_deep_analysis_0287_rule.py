@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[2]
 MESSAGE_V1 = ROOT / "src/context/specialist_laboratory_message_contract_0284.py"
 MESSAGE_V2 = ROOT / "src/context/specialist_laboratory_message_v2_0287.py"
 ANALYSIS = ROOT / "src/context/specialist_deep_analysis_contract_0287.py"
-CURRENT = ROOT / "doc/README_CURRENT.md"
+CURRENT = ROOT / 'doc' / 'history' / 'legacy-root' / 'README_CURRENT.md'
 REPORT = ROOT / "PHASE0287_R7_R8_SPECIALIST_MESSAGE_V2_DEEP_ANALYSIS_REPORT.md"
 INSTALLATION = ROOT / "templates/github/projects-repository/INSTALLATION.md"
 

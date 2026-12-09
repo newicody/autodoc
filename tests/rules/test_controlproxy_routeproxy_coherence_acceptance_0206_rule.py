@@ -3,9 +3,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "run_controlproxy_routeproxy_coherence_acceptance.py"
-DOC = ROOT / "doc" / "architecture" / "CONTROLPROXY_ROUTEPROXY_COHERENCE_ACCEPTANCE_0206.md"
-RULE = ROOT / "doc" / "code-rules" / "0206_controlproxy_routeproxy_coherence_acceptance_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0206_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'CONTROLPROXY_ROUTEPROXY_COHERENCE_ACCEPTANCE_0206.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0206_controlproxy_routeproxy_coherence_acceptance_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0206_CHANGED_FILES.md'
 
 
 def test_0206_tool_executes_controlled_coherence_without_controlproxy_frames() -> None:

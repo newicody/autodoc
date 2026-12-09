@@ -25,7 +25,7 @@ def test_0249_eventbus_attributes_do_not_publish_or_trigger_runtime() -> None:
 
 
 def test_0249_docs_lock_eventbus_attribute_boundary() -> None:
-    doc = (ROOT / "doc/architecture/PROD_SERVER_EVENTBUS_ATTRIBUTES_READINESS_0249.md").read_text(
+    doc = (ROOT / 'doc' / 'history' / 'architecture' / 'PROD_SERVER_EVENTBUS_ATTRIBUTES_READINESS_0249.md').read_text(
         encoding="utf-8"
     )
 

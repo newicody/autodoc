@@ -3,9 +3,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "plan_context_recall_integration.py"
-DOC = ROOT / "doc" / "architecture" / "CONTEXT_RECALL_INTEGRATION_PLAN_0214.md"
-RULE = ROOT / "doc" / "code-rules" / "0214_context_recall_integration_plan_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0214_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'CONTEXT_RECALL_INTEGRATION_PLAN_0214.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0214_context_recall_integration_plan_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0214_CHANGED_FILES.md'
 
 
 def test_0214_tool_is_context_recall_plan_only() -> None:

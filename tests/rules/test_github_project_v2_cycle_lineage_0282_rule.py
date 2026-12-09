@@ -7,19 +7,13 @@ MODULE = (
     / "src/context/github_project_v2_cycle_lineage_0282.py"
 )
 ARCHITECTURE = (
-    ROOT
-    / "doc/architecture/"
-    "GITHUB_PROJECT_V2_CYCLE_LINEAGE_CONTRACT_0282.md"
+    ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_PROJECT_V2_CYCLE_LINEAGE_CONTRACT_0282.md'
 )
 MANIFEST = (
-    ROOT
-    / "doc/manifests/"
-    "MANIFEST_0282_R2_PROJECT_V2_CYCLE_LINEAGE_CONTRACT.md"
+    ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0282_R2_PROJECT_V2_CYCLE_LINEAGE_CONTRACT.md'
 )
 CHANGELOG = (
-    ROOT
-    / "doc/"
-    "CHANGELOG_0282_R2_PROJECT_V2_CYCLE_LINEAGE_CONTRACT.md"
+    ROOT / 'doc' / 'history' / 'legacy-root' / 'CHANGELOG_0282_R2_PROJECT_V2_CYCLE_LINEAGE_CONTRACT.md'
 )
 REPORT = (
     ROOT

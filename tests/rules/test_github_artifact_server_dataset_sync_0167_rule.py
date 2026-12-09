@@ -6,9 +6,9 @@ CONFIG = ROOT / "config" / "github_artifact_server_fetch.example.ini"
 DATASET = ROOT / "src" / "context" / "github_artifact_server_dataset.py"
 CONFIG_MODULE = ROOT / "src" / "context" / "github_artifact_server_fetch_config.py"
 TOOL = ROOT / "tools" / "run_github_artifact_server_sync_once.py"
-DOC = ROOT / "doc" / "architecture" / "GITHUB_ARTIFACT_SERVER_DATASET_SYNC_0167.md"
-RULE = ROOT / "doc" / "code-rules" / "0167_github_artifact_server_dataset_sync_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0167_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_ARTIFACT_SERVER_DATASET_SYNC_0167.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0167_github_artifact_server_dataset_sync_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0167_CHANGED_FILES.md'
 
 
 def test_0167_files_exist() -> None:

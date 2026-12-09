@@ -3,8 +3,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CORE = ROOT / "src/context/github_actions_artifact_scan_once_live_0272.py"
 TOOL = ROOT / "tools/run_github_actions_artifact_scan_once_live_0272.py"
-DOC = ROOT / "doc/architecture/GITHUB_ACTIONS_ARTIFACT_SCAN_ONCE_LIVE_0272.md"
-RULE = ROOT / "doc/code-rules/0272_github_actions_artifact_scan_once_live_rule.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_ACTIONS_ARTIFACT_SCAN_ONCE_LIVE_0272.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0272_github_actions_artifact_scan_once_live_rule.md'
 PROJECT_CONFIG = ROOT / "config/github_project_push_frame.example.ini"
 WORKFLOW = ROOT / "templates/github/autodoc-ticket-artifact.yml"
 

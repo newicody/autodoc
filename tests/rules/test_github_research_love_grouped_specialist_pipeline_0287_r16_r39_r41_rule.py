@@ -2,8 +2,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src/context/github_research_love_grouped_specialist_pipeline_0287.py"
-DOC = ROOT / "doc/architecture/GITHUB_RESEARCH_LOVE_GROUPED_SPECIALIST_PIPELINE_0287_R16_R39_R41.md"
-RULE = ROOT / "doc/code-rules/0287_r16_r39_r41_grouped_specialist_pipeline_rule.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_RESEARCH_LOVE_GROUPED_SPECIALIST_PIPELINE_0287_R16_R39_R41.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0287_r16_r39_r41_grouped_specialist_pipeline_rule.md'
 
 
 def test_r16_r39_r41_locks_grouped_but_distinct_pipeline() -> None:

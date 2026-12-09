@@ -21,7 +21,7 @@ def test_0265_source_locks_eventbus_observation_boundary() -> None:
 
 
 def test_0265_docs_lock_axis() -> None:
-    doc = (ROOT / "doc/architecture/CLOSED_RESULT_FRAME_EVENTBUS_OBSERVATION_0265.md").read_text(
+    doc = (ROOT / 'doc' / 'history' / 'architecture' / 'CLOSED_RESULT_FRAME_EVENTBUS_OBSERVATION_0265.md').read_text(
         encoding="utf-8"
     )
 

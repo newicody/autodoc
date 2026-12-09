@@ -2,9 +2,9 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-ARCH = ROOT / "doc/architecture/RUNTIME_SURFACE_EVENTBUS_UPSTREAM_CONTRACT_0223.md"
-RULE = ROOT / "doc/code-rules/0223_runtime_surface_eventbus_upstream_contract_rule.md"
-DOT = ROOT / "doc/docs/architecture/runtime/223_runtime_surface_eventbus_upstream_contract.dot"
+ARCH = ROOT / 'doc' / 'history' / 'architecture' / 'RUNTIME_SURFACE_EVENTBUS_UPSTREAM_CONTRACT_0223.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0223_runtime_surface_eventbus_upstream_contract_rule.md'
+DOT = ROOT / 'doc' / 'history' / 'docs' / 'architecture' / 'runtime' / '223_runtime_surface_eventbus_upstream_contract.dot'
 
 
 def _read(path: Path) -> str:

@@ -5,8 +5,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src" / "context" / "vector_collection_registry.py"
-DOC = ROOT / "doc" / "architecture" / "VECTOR_COLLECTION_REGISTRY_0127.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0127_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'VECTOR_COLLECTION_REGISTRY_0127.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0127_CHANGED_FILES.md'
 
 
 def test_0127_documents_registry_boundaries() -> None:

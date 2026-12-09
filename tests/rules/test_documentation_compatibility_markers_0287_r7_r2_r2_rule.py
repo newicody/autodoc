@@ -2,7 +2,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-CURRENT = ROOT / "doc/README_CURRENT.md"
+CURRENT = ROOT / 'doc' / 'history' / 'legacy-root' / 'README_CURRENT.md'
 INSTALLATION = ROOT / "templates/github/projects-repository/INSTALLATION.md"
 REPORT = ROOT / "PHASE0287_R7_R2_R2_DOCUMENTATION_COMPATIBILITY_MARKERS_REPORT.md"
 

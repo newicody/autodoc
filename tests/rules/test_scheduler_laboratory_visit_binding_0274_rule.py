@@ -4,9 +4,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 EVENTS = ROOT / "src/contracts/event.py"
 SOURCE = ROOT / "src/context/scheduler_laboratory_visit_binding_0274.py"
-ARCH = ROOT / "doc/architecture/EXISTING_SCHEDULER_LABORATORY_VISIT_BINDING_0274.md"
-GRAPH = ROOT / "doc/docs/architecture/runtime/274_r1_existing_scheduler_laboratory_visit_binding.dot"
-MANIFEST = ROOT / "doc/manifests/MANIFEST_0274_R1_EXISTING_SCHEDULER_LABORATORY_VISIT_BINDING_CHANGED_FILES.md"
+ARCH = ROOT / 'doc' / 'history' / 'architecture' / 'EXISTING_SCHEDULER_LABORATORY_VISIT_BINDING_0274.md'
+GRAPH = ROOT / 'doc' / 'history' / 'docs' / 'architecture' / 'runtime' / '274_r1_existing_scheduler_laboratory_visit_binding.dot'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0274_R1_EXISTING_SCHEDULER_LABORATORY_VISIT_BINDING_CHANGED_FILES.md'
 REPORT = ROOT / "PHASE0274_R1_EXISTING_SCHEDULER_LABORATORY_VISIT_BINDING_TEST_REPORT.md"
 
 

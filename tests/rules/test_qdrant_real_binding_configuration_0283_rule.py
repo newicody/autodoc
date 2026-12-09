@@ -7,19 +7,13 @@ MODULE = (
     / "src/inference/qdrant_real_binding_configuration_0283.py"
 )
 ARCHITECTURE = (
-    ROOT
-    / "doc/architecture/"
-    "QDRANT_REAL_BINDING_CONFIGURATION_CONTRACT_0283.md"
+    ROOT / 'doc' / 'history' / 'architecture' / 'QDRANT_REAL_BINDING_CONFIGURATION_CONTRACT_0283.md'
 )
 MANIFEST = (
-    ROOT
-    / "doc/manifests/"
-    "MANIFEST_0283_R2_QDRANT_REAL_BINDING_CONFIGURATION_CONTRACT.md"
+    ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0283_R2_QDRANT_REAL_BINDING_CONFIGURATION_CONTRACT.md'
 )
 CHANGELOG = (
-    ROOT
-    / "doc/"
-    "CHANGELOG_0283_R2_QDRANT_REAL_BINDING_CONFIGURATION_CONTRACT.md"
+    ROOT / 'doc' / 'history' / 'legacy-root' / 'CHANGELOG_0283_R2_QDRANT_REAL_BINDING_CONFIGURATION_CONTRACT.md'
 )
 REPORT = (
     ROOT

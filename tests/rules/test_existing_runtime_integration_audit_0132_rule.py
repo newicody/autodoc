@@ -5,9 +5,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "audit_existing_runtime_integration.py"
-DOC = ROOT / "doc" / "architecture" / "EXISTING_RUNTIME_INTEGRATION_AUDIT_0132.md"
-RULE = ROOT / "doc" / "code-rules" / "0132_no_reinvent_runtime_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0132_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'EXISTING_RUNTIME_INTEGRATION_AUDIT_0132.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0132_no_reinvent_runtime_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0132_CHANGED_FILES.md'
 
 
 def test_0132_docs_lock_no_reinvent_runtime_integration_rule() -> None:

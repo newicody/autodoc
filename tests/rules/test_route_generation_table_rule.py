@@ -2,8 +2,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src" / "runtime" / "route_generation_table.py"
-DOC = ROOT / "doc" / "architecture" / "ROUTE_GENERATION_TABLE_0091_R2.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0091_R2_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'ROUTE_GENERATION_TABLE_0091_R2.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0091_R2_CHANGED_FILES.md'
 REPORT = ROOT / "PHASE0091_R2_TEST_REPORT.md"
 
 

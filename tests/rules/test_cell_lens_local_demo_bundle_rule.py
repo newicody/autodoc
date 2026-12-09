@@ -24,7 +24,7 @@ def test_cell_lens_demo_bundle_is_dry_run_file_only() -> None:
 
 
 def test_cell_lens_demo_bundle_docs_show_full_local_chain() -> None:
-    doc = _read("doc/history/demo/CELL_LENS_LOCAL_DEMO_BUNDLE.md")
+    doc = _read('doc/demo/CELL_LENS_LOCAL_DEMO_BUNDLE.md')
     assert "missipy.cell_lens_local_demo_bundle.v1" in doc
     assert "synthetic population" in doc
     assert "missipy.cell.v1 journal" in doc

@@ -6,9 +6,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 ADAPTER = ROOT / "src" / "inference" / "openvino_embedding_adapter.py"
 RUNTIME = ROOT / "src" / "inference" / "openvino_runtime.py"
-DOC = ROOT / "doc" / "architecture" / "OPENVINO_EXISTING_EMBEDDING_PATH_0134.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0134_CHANGED_FILES.md"
-CODE_RULE = ROOT / "doc" / "code-rules" / "0134_extend_existing_openvino_path_rule.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'OPENVINO_EXISTING_EMBEDDING_PATH_0134.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0134_CHANGED_FILES.md'
+CODE_RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0134_extend_existing_openvino_path_rule.md'
 
 
 def test_0134_documents_extend_existing_openvino_path_not_new_adapter() -> None:

@@ -3,9 +3,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "assert_isolated_route_pipeline_acceptance.py"
-DOC = ROOT / "doc" / "architecture" / "ISOLATED_ROUTE_PIPELINE_ACCEPTANCE_GATE_0192.md"
-RULE = ROOT / "doc" / "code-rules" / "0192_isolated_route_pipeline_acceptance_gate_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0192_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'ISOLATED_ROUTE_PIPELINE_ACCEPTANCE_GATE_0192.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0192_isolated_route_pipeline_acceptance_gate_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0192_CHANGED_FILES.md'
 
 
 def test_0192_tool_is_acceptance_gate_only() -> None:

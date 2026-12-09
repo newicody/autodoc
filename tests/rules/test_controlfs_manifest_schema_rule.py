@@ -2,7 +2,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-DOC = ROOT / "doc" / "architecture" / "CONTROLFS_MANIFEST_SCHEMA.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'CONTROLFS_MANIFEST_SCHEMA.md'
 MODULE = ROOT / "src" / "runtime" / "controlfs_manifest.py"
 
 

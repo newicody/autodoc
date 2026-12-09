@@ -8,19 +8,13 @@ MODULE = (
     "github_project_v2_theme_grouping_deployment_plan_0282.py"
 )
 ARCHITECTURE = (
-    ROOT
-    / "doc/architecture/"
-    "GITHUB_PROJECT_V2_THEME_GROUPING_DEPLOYMENT_PLAN_0282.md"
+    ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_PROJECT_V2_THEME_GROUPING_DEPLOYMENT_PLAN_0282.md'
 )
 MANIFEST = (
-    ROOT
-    / "doc/manifests/"
-    "MANIFEST_0282_R6_PROJECT_V2_THEME_GROUPING_DEPLOYMENT_PLAN.md"
+    ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0282_R6_PROJECT_V2_THEME_GROUPING_DEPLOYMENT_PLAN.md'
 )
 CHANGELOG = (
-    ROOT
-    / "doc/"
-    "CHANGELOG_0282_R6_PROJECT_V2_THEME_GROUPING_DEPLOYMENT_PLAN.md"
+    ROOT / 'doc' / 'history' / 'legacy-root' / 'CHANGELOG_0282_R6_PROJECT_V2_THEME_GROUPING_DEPLOYMENT_PLAN.md'
 )
 REPORT = (
     ROOT

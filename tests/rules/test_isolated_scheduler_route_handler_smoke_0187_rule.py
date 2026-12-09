@@ -3,9 +3,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "run_isolated_scheduler_route_handler_smoke.py"
-DOC = ROOT / "doc" / "architecture" / "ISOLATED_SCHEDULER_ROUTE_HANDLER_SMOKE_0187.md"
-RULE = ROOT / "doc" / "code-rules" / "0187_isolated_scheduler_route_handler_smoke_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0187_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'ISOLATED_SCHEDULER_ROUTE_HANDLER_SMOKE_0187.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0187_isolated_scheduler_route_handler_smoke_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0187_CHANGED_FILES.md'
 
 
 def test_0187_tool_allows_only_isolated_handler_smoke() -> None:

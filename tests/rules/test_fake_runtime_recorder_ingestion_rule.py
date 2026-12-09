@@ -2,7 +2,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-DOC = ROOT / "doc" / "architecture" / "FAKE_RUNTIME_RECORDER_INGESTION.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'FAKE_RUNTIME_RECORDER_INGESTION.md'
 MODULE = ROOT / "src" / "runtime" / "fake_runtime_recorder.py"
 
 

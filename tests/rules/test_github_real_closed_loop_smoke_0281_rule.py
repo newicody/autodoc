@@ -4,7 +4,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src/context/github_real_closed_loop_smoke_0281.py"
 TOOL = ROOT / "tools/run_github_real_closed_loop_smoke_0281.py"
-ARCHITECTURE = ROOT / "doc/architecture/GITHUB_REAL_CLOSED_LOOP_SMOKE_0281.md"
+ARCHITECTURE = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_REAL_CLOSED_LOOP_SMOKE_0281.md'
 REPORT = ROOT / "PHASE0281_R7_REAL_CLOSED_LOOP_SMOKE_REPORT.md"
 
 

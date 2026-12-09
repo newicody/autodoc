@@ -3,9 +3,9 @@ from __future__ import annotations
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-DOC = ROOT / "doc" / "architecture" / "ROUTE_MESSAGE_JOURNAL_0090.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'ROUTE_MESSAGE_JOURNAL_0090.md'
 MODULE = ROOT / "src" / "runtime" / "route_message_journal.py"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0090_CHANGED_FILES.md"
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0090_CHANGED_FILES.md'
 REPORT = ROOT / "PHASE0090_TEST_REPORT.md"
 
 

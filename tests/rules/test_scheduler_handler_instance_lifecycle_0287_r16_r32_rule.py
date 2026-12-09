@@ -2,8 +2,8 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-ARCH = ROOT / "doc/architecture/SCHEDULER_HANDLER_INSTANCE_LIFECYCLE_0287_R16_R32.md"
-RULE = ROOT / "doc/code-rules/0287_r16_r32_scheduler_handler_instance_lifecycle_rule.md"
+ARCH = ROOT / 'doc' / 'history' / 'architecture' / 'SCHEDULER_HANDLER_INSTANCE_LIFECYCLE_0287_R16_R32.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0287_r16_r32_scheduler_handler_instance_lifecycle_rule.md'
 SOURCE = ROOT / "src/kernel/scheduler_handler_instance_lifecycle.py"
 
 

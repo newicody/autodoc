@@ -7,19 +7,13 @@ TOOL = (
     / "tools/run_qdrant_real_closed_loop_smoke_0283.py"
 )
 ARCHITECTURE = (
-    ROOT
-    / "doc/architecture/"
-    "QDRANT_REAL_CLOSED_LOOP_SMOKE_0283.md"
+    ROOT / 'doc' / 'history' / 'architecture' / 'QDRANT_REAL_CLOSED_LOOP_SMOKE_0283.md'
 )
 MANIFEST = (
-    ROOT
-    / "doc/manifests/"
-    "MANIFEST_0283_R8_QDRANT_REAL_CLOSED_LOOP_SMOKE.md"
+    ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0283_R8_QDRANT_REAL_CLOSED_LOOP_SMOKE.md'
 )
 CHANGELOG = (
-    ROOT
-    / "doc/"
-    "CHANGELOG_0283_R8_QDRANT_REAL_CLOSED_LOOP_SMOKE.md"
+    ROOT / 'doc' / 'history' / 'legacy-root' / 'CHANGELOG_0283_R8_QDRANT_REAL_CLOSED_LOOP_SMOKE.md'
 )
 REPORT = (
     ROOT

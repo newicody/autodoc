@@ -2,7 +2,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-DOC = ROOT / "doc" / "architecture" / "CONTROLPROXY_ACTIVE_ROUTE_MATERIALIZER.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'CONTROLPROXY_ACTIVE_ROUTE_MATERIALIZER.md'
 MODULE = ROOT / "src" / "runtime" / "controlproxy_active_routes.py"
 
 

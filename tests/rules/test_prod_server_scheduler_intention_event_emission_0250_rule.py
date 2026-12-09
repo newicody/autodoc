@@ -26,7 +26,7 @@ def test_0250_intention_event_does_not_publish_or_run_scheduler() -> None:
 
 
 def test_0250_docs_lock_intention_event_boundary() -> None:
-    doc = (ROOT / "doc/architecture/PROD_SERVER_SCHEDULER_INTENTION_EVENT_EMISSION_0250.md").read_text(
+    doc = (ROOT / 'doc' / 'history' / 'architecture' / 'PROD_SERVER_SCHEDULER_INTENTION_EVENT_EMISSION_0250.md').read_text(
         encoding="utf-8"
     )
 

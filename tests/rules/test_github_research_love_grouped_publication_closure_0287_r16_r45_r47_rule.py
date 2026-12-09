@@ -3,8 +3,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src/context/github_research_love_grouped_publication_closure_0287.py"
-DOC = ROOT / "doc/architecture/GITHUB_RESEARCH_LOVE_GROUPED_PUBLICATION_CLOSURE_0287_R16_R45_R47.md"
-RULE = ROOT / "doc/code-rules/0287_r16_r45_r47_grouped_publication_closure_rule.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_RESEARCH_LOVE_GROUPED_PUBLICATION_CLOSURE_0287_R16_R45_R47.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0287_r16_r45_r47_grouped_publication_closure_rule.md'
 
 
 def test_grouped_publication_closure_locks_authority_boundaries() -> None:

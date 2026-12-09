@@ -9,10 +9,10 @@ CONFIG = ROOT / "config/love_actions_closed_loop.example.ini"
 CONTEXT_TEST = ROOT / "tests/context/test_love_actions_closed_loop_resolution_0287_r7_r15_r2_r1.py"
 TOOL_TEST = ROOT / "tests/tools/test_run_love_actions_closed_loop_0287_r7_r15_r2.py"
 REPORT = ROOT / "PHASE0287_R7_R15_R2_R1_AUTOMATIC_PROJECTV2_RUNTIME_RESOLUTION_REPORT.md"
-ARCH = ROOT / "doc/architecture/AUTOMATIC_PROJECTV2_RUNTIME_RESOLUTION_0287_R7_R15_R2_R1.md"
-DOT = ROOT / "doc/architecture/AUTOMATIC_PROJECTV2_RUNTIME_RESOLUTION_0287_R7_R15_R2_R1.dot"
-CHANGELOG = ROOT / "doc/CHANGELOG_0287_R7_R15_R2_R1_AUTOMATIC_PROJECTV2_RUNTIME_RESOLUTION.md"
-MANIFEST = ROOT / "doc/manifests/MANIFEST_0287_R7_R15_R2_R1_AUTOMATIC_PROJECTV2_RUNTIME_RESOLUTION.md"
+ARCH = ROOT / 'doc' / 'history' / 'architecture' / 'AUTOMATIC_PROJECTV2_RUNTIME_RESOLUTION_0287_R7_R15_R2_R1.md'
+DOT = ROOT / 'doc' / 'history' / 'architecture' / 'AUTOMATIC_PROJECTV2_RUNTIME_RESOLUTION_0287_R7_R15_R2_R1.dot'
+CHANGELOG = ROOT / 'doc' / 'history' / 'legacy-root' / 'CHANGELOG_0287_R7_R15_R2_R1_AUTOMATIC_PROJECTV2_RUNTIME_RESOLUTION.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0287_R7_R15_R2_R1_AUTOMATIC_PROJECTV2_RUNTIME_RESOLUTION.md'
 INSTALLATION = ROOT / "templates/github/projects-repository/INSTALLATION.md"
 RULE_TEST = Path(__file__)
 

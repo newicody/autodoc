@@ -38,7 +38,7 @@ def test_0244_openrc_example_locks_configtest_and_dependencies() -> None:
 
 
 def test_0244_docs_lock_openrc_boundary() -> None:
-    doc = (ROOT / "doc/architecture/PROD_SERVER_OPENRC_LAUNCHER_SURFACE_0244.md").read_text(
+    doc = (ROOT / 'doc' / 'history' / 'architecture' / 'PROD_SERVER_OPENRC_LAUNCHER_SURFACE_0244.md').read_text(
         encoding="utf-8"
     )
 

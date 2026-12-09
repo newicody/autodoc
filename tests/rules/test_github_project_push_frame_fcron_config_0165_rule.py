@@ -6,9 +6,9 @@ CONFIG = ROOT / "config" / "github_project_push_frame.example.ini"
 FRAME = ROOT / "src" / "context" / "github_project_push_frame.py"
 CONFIG_MODULE = ROOT / "src" / "context" / "github_project_push_frame_config.py"
 TOOL = ROOT / "tools" / "run_github_project_push_frame_config_check.py"
-DOC = ROOT / "doc" / "architecture" / "GITHUB_PROJECT_PUSH_FRAME_FCRON_CONFIG_0165.md"
-RULE = ROOT / "doc" / "code-rules" / "0165_project_push_frame_fcron_config_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0165_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_PROJECT_PUSH_FRAME_FCRON_CONFIG_0165.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0165_project_push_frame_fcron_config_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0165_CHANGED_FILES.md'
 
 
 def test_0165_files_exist() -> None:

@@ -5,9 +5,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src" / "inference" / "llm_specialist_adapter.py"
-DOC = ROOT / "doc" / "architecture" / "LLM_SPECIALIST_ADAPTER_0120.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0120_CHANGED_FILES.md"
-DOT = ROOT / "doc" / "docs" / "architecture" / "runtime" / "113_llm_specialist_adapter.dot"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'LLM_SPECIALIST_ADAPTER_0120.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0120_CHANGED_FILES.md'
+DOT = ROOT / 'doc' / 'history' / 'docs' / 'architecture' / 'runtime' / '113_llm_specialist_adapter.dot'
 
 
 def test_0120_documents_llm_specialist_boundary() -> None:

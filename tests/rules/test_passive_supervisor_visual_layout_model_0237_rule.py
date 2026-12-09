@@ -21,7 +21,7 @@ def test_0237_visual_layout_model_has_no_renderer_dependency() -> None:
 
 
 def test_0237_docs_lock_layout_boundary() -> None:
-    doc = (ROOT / "doc/architecture/PASSIVE_SUPERVISOR_VISUAL_LAYOUT_MODEL_0237.md").read_text(
+    doc = (ROOT / 'doc' / 'history' / 'architecture' / 'PASSIVE_SUPERVISOR_VISUAL_LAYOUT_MODEL_0237.md').read_text(
         encoding="utf-8"
     )
 

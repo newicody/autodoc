@@ -39,7 +39,7 @@ def test_0241_example_locks_github_and_qdrant_requirements() -> None:
 
 
 def test_0241_docs_state_initial_server_validation() -> None:
-    doc = (ROOT / "doc/architecture/PROD_SERVER_INI_VALIDATION_0241.md").read_text(
+    doc = (ROOT / 'doc' / 'history' / 'architecture' / 'PROD_SERVER_INI_VALIDATION_0241.md').read_text(
         encoding="utf-8"
     )
 

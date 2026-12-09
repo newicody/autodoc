@@ -3,7 +3,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 ARCH = ROOT / "doc/history/architecture/SCHEDULER_TASK_GRAPH_0287_R16_R29.md"
-RULE = ROOT / "doc/code-rules/0287_r16_r29_scheduler_task_graph_rule.md"
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0287_r16_r29_scheduler_task_graph_rule.md'
 SOURCE = ROOT / "src/kernel/scheduler_task_graph.py"
 
 

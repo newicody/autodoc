@@ -2,8 +2,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools/run_production_prototype_smoke_composition_0269.py"
-DOC = ROOT / "doc/architecture/QDRANT_SQL_AUTHORITY_FINAL_AGGREGATION_FIX_0271.md"
-MANIFEST = ROOT / "doc/manifests/MANIFEST_0271_QDRANT_SQL_AUTHORITY_FINAL_AGGREGATION_FIX_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'QDRANT_SQL_AUTHORITY_FINAL_AGGREGATION_FIX_0271.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0271_QDRANT_SQL_AUTHORITY_FINAL_AGGREGATION_FIX_CHANGED_FILES.md'
 
 
 def test_0271_r6_extracts_and_summarises_sql_authority_ref() -> None:

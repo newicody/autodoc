@@ -23,7 +23,7 @@ def test_0240_initial_configuration_does_not_start_or_mutate_runtime() -> None:
 
 
 def test_0240_docs_lock_production_server_wording_and_github_boundary() -> None:
-    doc = (ROOT / "doc/architecture/PROD_SERVER_INITIAL_CONFIG_REQUIREMENTS_0240.md").read_text(
+    doc = (ROOT / 'doc' / 'history' / 'architecture' / 'PROD_SERVER_INITIAL_CONFIG_REQUIREMENTS_0240.md').read_text(
         encoding="utf-8"
     )
 

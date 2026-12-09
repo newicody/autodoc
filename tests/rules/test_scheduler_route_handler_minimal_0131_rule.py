@@ -5,9 +5,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src" / "runtime" / "scheduler_route_handler_minimal.py"
-DOC = ROOT / "doc" / "architecture" / "SCHEDULER_ROUTE_HANDLER_MINIMAL_0131.md"
-RULE = ROOT / "doc" / "code-rules" / "0131_scheduler_route_handler_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0131_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'SCHEDULER_ROUTE_HANDLER_MINIMAL_0131.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0131_scheduler_route_handler_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0131_CHANGED_FILES.md'
 
 
 def test_0131_docs_and_rule_lock_handler_boundaries() -> None:

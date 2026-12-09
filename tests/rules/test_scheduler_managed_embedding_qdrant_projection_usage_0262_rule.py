@@ -20,7 +20,7 @@ def test_0262_source_locks_qdrant_projection_boundary() -> None:
 
 
 def test_0262_docs_lock_axis() -> None:
-    doc = (ROOT / "doc/architecture/SCHEDULER_MANAGED_EMBEDDING_QDRANT_PROJECTION_USAGE_0262.md").read_text(
+    doc = (ROOT / 'doc' / 'history' / 'architecture' / 'SCHEDULER_MANAGED_EMBEDDING_QDRANT_PROJECTION_USAGE_0262.md').read_text(
         encoding="utf-8"
     )
 

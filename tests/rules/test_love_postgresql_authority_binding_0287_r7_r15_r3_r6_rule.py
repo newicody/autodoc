@@ -3,10 +3,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/love_postgresql_authority_binding_0287.py"
 REPORT = ROOT / "PHASE0287_R7_R15_R3_R6_POSTGRESQL_AUTHORITY_LIVE_BINDING_REPORT.md"
-CHANGELOG = ROOT / "doc/CHANGELOG_0287_R7_R15_R3_R6_POSTGRESQL_AUTHORITY_LIVE_BINDING.md"
-ARCH = ROOT / "doc/architecture/POSTGRESQL_AUTHORITY_LIVE_BINDING_0287_R7_R15_R3_R6.md"
-DOT = ROOT / "doc/architecture/POSTGRESQL_AUTHORITY_LIVE_BINDING_0287_R7_R15_R3_R6.dot"
-MANIFEST = ROOT / "doc/manifests/MANIFEST_0287_R7_R15_R3_R6_POSTGRESQL_AUTHORITY_LIVE_BINDING.md"
+CHANGELOG = ROOT / 'doc' / 'history' / 'legacy-root' / 'CHANGELOG_0287_R7_R15_R3_R6_POSTGRESQL_AUTHORITY_LIVE_BINDING.md'
+ARCH = ROOT / 'doc' / 'history' / 'architecture' / 'POSTGRESQL_AUTHORITY_LIVE_BINDING_0287_R7_R15_R3_R6.md'
+DOT = ROOT / 'doc' / 'history' / 'architecture' / 'POSTGRESQL_AUTHORITY_LIVE_BINDING_0287_R7_R15_R3_R6.dot'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0287_R7_R15_R3_R6_POSTGRESQL_AUTHORITY_LIVE_BINDING.md'
 
 
 def test_binding_reuses_existing_authority_and_keeps_other_backends_out() -> None:

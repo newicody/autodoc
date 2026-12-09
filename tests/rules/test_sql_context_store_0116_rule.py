@@ -5,9 +5,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src" / "context" / "sql_context_store.py"
-DOC = ROOT / "doc" / "architecture" / "SQL_CONTEXT_STORE_0116.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0116_CHANGED_FILES.md"
-DOT = ROOT / "doc" / "docs" / "architecture" / "runtime" / "109_sql_context_store_minimal.dot"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'SQL_CONTEXT_STORE_0116.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0116_CHANGED_FILES.md'
+DOT = ROOT / 'doc' / 'history' / 'docs' / 'architecture' / 'runtime' / '109_sql_context_store_minimal.dot'
 
 
 def test_0116_documents_sql_authority_and_local_install_layout() -> None:

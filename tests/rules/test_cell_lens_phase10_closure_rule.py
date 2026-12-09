@@ -29,7 +29,7 @@ def test_phase10_closure_preserves_read_only_invariant() -> None:
 
 
 def test_local_ui_runbook_contains_repeatable_commands() -> None:
-    doc = _read("doc/history/runbooks/CELL_LENS_LOCAL_UI_RUNBOOK.md")
+    doc = _read('doc/runbooks/CELL_LENS_LOCAL_UI_RUNBOOK.md')
     assert "tools/cell_lens_local_demo_bundle.py" in doc
     assert "tools/visualize_cell_population_vispy.py" in doc
     assert "QT_QPA_PLATFORM=wayland" in doc

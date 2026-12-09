@@ -2,7 +2,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-DOC = ROOT / "doc" / "architecture" / "INPROCESS_RING_BUFFER_MODEL.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'INPROCESS_RING_BUFFER_MODEL.md'
 MODULE = ROOT / "src" / "runtime" / "inprocess_ring_buffer.py"
 
 

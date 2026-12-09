@@ -3,8 +3,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src/context/authorized_route_request_queue.py"
 TOOL = ROOT / "tools/queue_authorized_github_research_scheduler_intake_0287.py"
-ARCH = ROOT / "doc/architecture/GITHUB_RESEARCH_AUTHORIZED_INTAKE_LOCAL_QUEUE_0287.md"
-RULE = ROOT / "doc/code-rules/0287_r16_r24_authorized_intake_local_queue_rule.md"
+ARCH = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_RESEARCH_AUTHORIZED_INTAKE_LOCAL_QUEUE_0287.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0287_r16_r24_authorized_intake_local_queue_rule.md'
 README = ROOT / "templates/github/projects-repository/README_INSTALLATION.md"
 
 

@@ -33,19 +33,19 @@ def test_roadmap_b_aider_orchestrator_requires_validation_for_sensitive_changes(
 
 
 def test_roadmap_b_aider_orchestrator_keeps_roadmap_b_locked() -> None:
-    lock = _read("doc/maintenance/ROADMAP_B_LOCK.md")
+    lock = _read('doc/history/maintenance/ROADMAP_B_LOCK.md')
     assert "Roadmap B" in lock
     assert "local repository / local server = source of truth" in lock
     assert "GitHub is not the source of truth" in lock
 
 
 def test_roadmap_b_aider_orchestrator_manifest_uses_post_migration_path() -> None:
-    manifest = _read("doc/manifests/MANIFEST_PART8_0_ROADMAP_B_AIDER_ORCHESTRATOR.md")
+    manifest = _read('doc/history/manifests/MANIFEST_PART8_0_ROADMAP_B_AIDER_ORCHESTRATOR.md')
     assert "tools/roadmap_b_aider_orchestrator.py" in manifest
     assert "src/kernel/scheduler.py" not in manifest
 
 
 def test_roadmap_b_aider_orchestrator_does_not_add_dot_or_svg() -> None:
-    manifest = _read("doc/manifests/MANIFEST_PART8_0_ROADMAP_B_AIDER_ORCHESTRATOR.md")
+    manifest = _read('doc/history/manifests/MANIFEST_PART8_0_ROADMAP_B_AIDER_ORCHESTRATOR.md')
     assert ".dot" not in manifest
     assert ".svg" not in manifest

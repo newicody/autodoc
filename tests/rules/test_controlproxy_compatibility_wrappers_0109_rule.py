@@ -5,10 +5,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src/runtime/controlproxy_compatibility_wrappers.py"
-DOC = ROOT / "doc/architecture/CONTROLPROXY_COMPATIBILITY_WRAPPERS_0109.md"
-PLAN = ROOT / "doc/architecture/CONTROLPROXY_OPERATIONAL_PLAN_0109.md"
-DOT = ROOT / "doc/docs/architecture/runtime/99_controlproxy_compatibility_wrappers.dot"
-MANIFEST = ROOT / "doc/manifests/MANIFEST_0109_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'CONTROLPROXY_COMPATIBILITY_WRAPPERS_0109.md'
+PLAN = ROOT / 'doc' / 'history' / 'architecture' / 'CONTROLPROXY_OPERATIONAL_PLAN_0109.md'
+DOT = ROOT / 'doc' / 'history' / 'docs' / 'architecture' / 'runtime' / '99_controlproxy_compatibility_wrappers.dot'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0109_CHANGED_FILES.md'
 REPORT = ROOT / "PHASE0109_TEST_REPORT.md"
 
 

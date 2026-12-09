@@ -16,14 +16,10 @@ REPORT = (
     / "PHASE0283_R8_R1_LAZY_0261_EMBEDDING_IMPORT_FIX_REPORT.md"
 )
 MANIFEST = (
-    ROOT
-    / "doc/manifests/"
-    "MANIFEST_0283_R8_R1_LAZY_0261_EMBEDDING_IMPORT_FIX.md"
+    ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0283_R8_R1_LAZY_0261_EMBEDDING_IMPORT_FIX.md'
 )
 CHANGELOG = (
-    ROOT
-    / "doc/"
-    "CHANGELOG_0283_R8_R1_LAZY_0261_EMBEDDING_IMPORT_FIX.md"
+    ROOT / 'doc' / 'history' / 'legacy-root' / 'CHANGELOG_0283_R8_R1_LAZY_0261_EMBEDDING_IMPORT_FIX.md'
 )
 
 

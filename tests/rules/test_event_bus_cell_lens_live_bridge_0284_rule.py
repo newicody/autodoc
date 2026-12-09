@@ -5,10 +5,10 @@ ROOT = Path(__file__).resolve().parents[2]
 BRIDGE = ROOT / "src/context/event_bus_cell_lens_live_bridge_0284.py"
 MAIN = ROOT / "src/main.py"
 PROFILE = ROOT / "tools/cell_lens_all_view_launch_profiles.py"
-ARCHITECTURE = ROOT / "doc/architecture/EVENTBUS_VISPY_LIVE_BRIDGE_0284.md"
-DOT = ROOT / "doc/architecture/EVENTBUS_VISPY_LIVE_BRIDGE_0284.dot"
-MANIFEST = ROOT / "doc/manifests/MANIFEST_0284_R1_R1_EVENTBUS_VISPY_LIVE_BRIDGE.md"
-CHANGELOG = ROOT / "doc/CHANGELOG_0284_R1_R1_EVENTBUS_VISPY_LIVE_BRIDGE.md"
+ARCHITECTURE = ROOT / 'doc' / 'history' / 'architecture' / 'EVENTBUS_VISPY_LIVE_BRIDGE_0284.md'
+DOT = ROOT / 'doc' / 'history' / 'architecture' / 'EVENTBUS_VISPY_LIVE_BRIDGE_0284.dot'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0284_R1_R1_EVENTBUS_VISPY_LIVE_BRIDGE.md'
+CHANGELOG = ROOT / 'doc' / 'history' / 'legacy-root' / 'CHANGELOG_0284_R1_R1_EVENTBUS_VISPY_LIVE_BRIDGE.md'
 REPORT = ROOT / "PHASE0284_R1_R1_EVENTBUS_VISPY_LIVE_BRIDGE_REPORT.md"
 
 

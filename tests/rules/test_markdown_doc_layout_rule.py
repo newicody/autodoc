@@ -24,10 +24,10 @@ def test_markdown_doc_layout_preserves_root_readme_and_patch_readmes() -> None:
 
 
 def test_markdown_doc_layout_has_maintenance_doc() -> None:
-    assert (ROOT / "doc/maintenance/MARKDOWN_DOC_LAYOUT.md").exists()
+    assert (ROOT / 'doc' / 'history' / 'maintenance' / 'MARKDOWN_DOC_LAYOUT.md').exists()
 
 
 def test_markdown_doc_layout_does_not_modify_scheduler() -> None:
-    manifest = _read("doc/manifests/MANIFEST_PHASE7_6_CHANGED_FILES.md")
+    manifest = _read('doc/history/manifests/MANIFEST_PHASE7_6_CHANGED_FILES.md')
     assert "src/kernel/scheduler.py" not in manifest
     assert "tools/markdown_doc_layout.py" in manifest

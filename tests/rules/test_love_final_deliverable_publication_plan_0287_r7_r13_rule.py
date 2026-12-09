@@ -4,10 +4,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/love_final_deliverable_publication_plan_0287.py"
 REPORT = ROOT / "PHASE0287_R7_R13_FINAL_DELIVERABLE_PUBLICATION_PLAN_REPORT.md"
-ARCH = ROOT / "doc/architecture/FINAL_DELIVERABLE_PUBLICATION_PLAN_0287_R7_R13.md"
-DOT = ROOT / "doc/architecture/FINAL_DELIVERABLE_PUBLICATION_PLAN_0287_R7_R13.dot"
-CHANGELOG = ROOT / "doc/CHANGELOG_0287_R7_R13_FINAL_DELIVERABLE_PUBLICATION_PLAN.md"
-MANIFEST = ROOT / "doc/manifests/MANIFEST_0287_R7_R13_FINAL_DELIVERABLE_PUBLICATION_PLAN.md"
+ARCH = ROOT / 'doc' / 'history' / 'architecture' / 'FINAL_DELIVERABLE_PUBLICATION_PLAN_0287_R7_R13.md'
+DOT = ROOT / 'doc' / 'history' / 'architecture' / 'FINAL_DELIVERABLE_PUBLICATION_PLAN_0287_R7_R13.dot'
+CHANGELOG = ROOT / 'doc' / 'history' / 'legacy-root' / 'CHANGELOG_0287_R7_R13_FINAL_DELIVERABLE_PUBLICATION_PLAN.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0287_R7_R13_FINAL_DELIVERABLE_PUBLICATION_PLAN.md'
 
 
 def test_r13_bundle_is_complete_and_keeps_dot_as_source() -> None:

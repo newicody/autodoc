@@ -21,7 +21,7 @@ def test_0261_source_locks_openvino_embedding_boundary() -> None:
 
 
 def test_0261_docs_lock_axis() -> None:
-    doc = (ROOT / "doc/architecture/SCHEDULER_MANAGED_SQL_REF_OPENVINO_EMBEDDING_USAGE_0261.md").read_text(
+    doc = (ROOT / 'doc' / 'history' / 'architecture' / 'SCHEDULER_MANAGED_SQL_REF_OPENVINO_EMBEDDING_USAGE_0261.md').read_text(
         encoding="utf-8"
     )
 

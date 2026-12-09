@@ -2,8 +2,8 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-ARCH = ROOT / "doc/architecture/SCHEDULER_TASK_LAUNCH_PREPARATION_0287_R16_R31.md"
-RULE = ROOT / "doc/code-rules/0287_r16_r31_scheduler_task_launch_preparation_rule.md"
+ARCH = ROOT / 'doc' / 'history' / 'architecture' / 'SCHEDULER_TASK_LAUNCH_PREPARATION_0287_R16_R31.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0287_r16_r31_scheduler_task_launch_preparation_rule.md'
 SOURCE = ROOT / "src/kernel/scheduler_task_launch_preparation.py"
 TASK_MODEL = ROOT / "src/kernel/scheduler_task_model.py"
 

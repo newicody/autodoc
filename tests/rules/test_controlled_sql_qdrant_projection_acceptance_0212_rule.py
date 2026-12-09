@@ -3,9 +3,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "accept_controlled_sql_qdrant_projection.py"
-DOC = ROOT / "doc" / "architecture" / "CONTROLLED_SQL_QDRANT_PROJECTION_ACCEPTANCE_0212.md"
-RULE = ROOT / "doc" / "code-rules" / "0212_controlled_sql_qdrant_projection_acceptance_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0212_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'CONTROLLED_SQL_QDRANT_PROJECTION_ACCEPTANCE_0212.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0212_controlled_sql_qdrant_projection_acceptance_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0212_CHANGED_FILES.md'
 
 
 def test_0212_tool_accepts_projection_contract_without_backend_writes() -> None:

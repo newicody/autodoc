@@ -4,9 +4,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src" / "context" / "github_artifact_scheduler_intake.py"
 TOOL = ROOT / "tools" / "build_github_artifact_scheduler_intake.py"
-DOC = ROOT / "doc" / "architecture" / "GITHUB_ARTIFACT_SCHEDULER_INTAKE_CONTRACT_0177.md"
-RULE = ROOT / "doc" / "code-rules" / "0177_github_artifact_scheduler_intake_contract_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0177_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_ARTIFACT_SCHEDULER_INTAKE_CONTRACT_0177.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0177_github_artifact_scheduler_intake_contract_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0177_CHANGED_FILES.md'
 
 
 def test_0177_module_reuses_existing_scheduler_route_adapter() -> None:

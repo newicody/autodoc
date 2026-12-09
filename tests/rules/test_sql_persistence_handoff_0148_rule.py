@@ -5,8 +5,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CONTRACT = ROOT / "src" / "context" / "sql_persistence_handoff_contract.py"
 TOOL = ROOT / "tools" / "run_sql_persistence_handoff_smoke.py"
-RULE = ROOT / "doc" / "code-rules" / "0148_sql_persistence_handoff_rule.md"
-DOC = ROOT / "doc" / "architecture" / "SQL_PERSISTENCE_HANDOFF_0148.md"
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0148_sql_persistence_handoff_rule.md'
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'SQL_PERSISTENCE_HANDOFF_0148.md'
 
 
 def test_0148_files_exist() -> None:

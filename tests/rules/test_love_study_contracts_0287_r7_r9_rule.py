@@ -4,12 +4,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/love_study_contracts_0287.py"
-CURRENT = ROOT / "doc/README_CURRENT.md"
+CURRENT = ROOT / 'doc' / 'history' / 'legacy-root' / 'README_CURRENT.md'
 REPORT = ROOT / "PHASE0287_R7_R9_LOVE_STUDY_CONTRACTS_REPORT.md"
-ARCH = ROOT / "doc/architecture/LOVE_STUDY_CONTRACTS_0287_R7_R9.md"
-DOT = ROOT / "doc/architecture/LOVE_STUDY_CONTRACTS_0287_R7_R9.dot"
-CHANGELOG = ROOT / "doc/CHANGELOG_0287_R7_R9_LOVE_STUDY_CONTRACTS.md"
-MANIFEST = ROOT / "doc/manifests/MANIFEST_0287_R7_R9_LOVE_STUDY_CONTRACTS.md"
+ARCH = ROOT / 'doc' / 'history' / 'architecture' / 'LOVE_STUDY_CONTRACTS_0287_R7_R9.md'
+DOT = ROOT / 'doc' / 'history' / 'architecture' / 'LOVE_STUDY_CONTRACTS_0287_R7_R9.dot'
+CHANGELOG = ROOT / 'doc' / 'history' / 'legacy-root' / 'CHANGELOG_0287_R7_R9_LOVE_STUDY_CONTRACTS.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0287_R7_R9_LOVE_STUDY_CONTRACTS.md'
 
 
 def test_contract_reuses_portable_multitask_and_laboratory_surfaces() -> None:

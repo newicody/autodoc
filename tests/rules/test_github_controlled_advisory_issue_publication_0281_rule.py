@@ -8,8 +8,7 @@ CONTRACT = (
 )
 TOOL = ROOT / "tools/publish_github_advisory_issue_comment_0281.py"
 ARCHITECTURE = (
-    ROOT
-    / "doc/architecture/GITHUB_CONTROLLED_ADVISORY_ISSUE_PUBLICATION_0281.md"
+    ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_CONTROLLED_ADVISORY_ISSUE_PUBLICATION_0281.md'
 )
 REPORT = (
     ROOT

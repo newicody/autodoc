@@ -8,11 +8,10 @@ MODEL = ROOT / "src/context/specialist_multitask_model_0287.py"
 PORTABLE = ROOT / "src/context/portable_specialist_contract_0284.py"
 MESSAGE_V2 = ROOT / "src/context/specialist_laboratory_message_v2_0287.py"
 DEEP_ANALYSIS = ROOT / "src/context/specialist_deep_analysis_contract_0287.py"
-CURRENT = ROOT / "doc/README_CURRENT.md"
+CURRENT = ROOT / 'doc' / 'history' / 'legacy-root' / 'README_CURRENT.md'
 REPORT = ROOT / "PHASE0287_R7_R8_R1_EXTENSIBLE_MULTITASK_SPECIALIST_REPORT.md"
 ARCHITECTURE = (
-    ROOT
-    / "doc/architecture/EXTENSIBLE_MULTITASK_SPECIALIST_0287_R7_R8_R1.md"
+    ROOT / 'doc' / 'history' / 'architecture' / 'EXTENSIBLE_MULTITASK_SPECIALIST_0287_R7_R8_R1.md'
 )
 INSTALLATION = ROOT / "templates/github/projects-repository/INSTALLATION.md"
 

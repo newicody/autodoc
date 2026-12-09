@@ -3,9 +3,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "run_github_read_only_artifact_fetch_smoke.py"
-DOC = ROOT / "doc" / "architecture" / "GITHUB_READ_ONLY_ARTIFACT_FETCH_SMOKE_0164.md"
-RULE = ROOT / "doc" / "code-rules" / "0164_github_read_only_artifact_fetch_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0164_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_READ_ONLY_ARTIFACT_FETCH_SMOKE_0164.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0164_github_read_only_artifact_fetch_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0164_CHANGED_FILES.md'
 
 
 def test_0164_files_exist() -> None:

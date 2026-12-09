@@ -5,9 +5,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src" / "inference" / "openvino_embedding_adapter.py"
-DOC = ROOT / "doc" / "architecture" / "OPENVINO_EMBEDDING_ADAPTER_0118.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0118_CHANGED_FILES.md"
-DOT = ROOT / "doc" / "docs" / "architecture" / "runtime" / "111_openvino_embedding_adapter.dot"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'OPENVINO_EMBEDDING_ADAPTER_0118.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0118_CHANGED_FILES.md'
+DOT = ROOT / 'doc' / 'history' / 'docs' / 'architecture' / 'runtime' / '111_openvino_embedding_adapter.dot'
 
 
 def test_0118_documents_openvino_embedding_boundary() -> None:

@@ -27,7 +27,7 @@ def test_0251_sql_handler_readiness_does_not_execute_or_dispatch() -> None:
 
 
 def test_0251_docs_lock_sql_handler_boundary() -> None:
-    doc = (ROOT / "doc/architecture/PROD_SERVER_SQL_CONTROLLED_WRITE_HANDLER_READINESS_0251.md").read_text(
+    doc = (ROOT / 'doc' / 'history' / 'architecture' / 'PROD_SERVER_SQL_CONTROLLED_WRITE_HANDLER_READINESS_0251.md').read_text(
         encoding="utf-8"
     )
 

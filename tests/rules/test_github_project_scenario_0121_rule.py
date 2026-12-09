@@ -5,9 +5,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src" / "context" / "github_project_scenario.py"
-DOC = ROOT / "doc" / "architecture" / "GITHUB_PROJECT_SCENARIO_0121.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0121_CHANGED_FILES.md"
-DOT = ROOT / "doc" / "docs" / "architecture" / "runtime" / "114_github_project_scenario.dot"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_PROJECT_SCENARIO_0121.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0121_CHANGED_FILES.md'
+DOT = ROOT / 'doc' / 'history' / 'docs' / 'architecture' / 'runtime' / '114_github_project_scenario.dot'
 
 
 def test_0121_documents_github_baby_fork_scenario_without_runtime_api() -> None:

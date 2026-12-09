@@ -23,7 +23,7 @@ def test_0259_sql_usage_keeps_scheduler_and_external_service_boundaries() -> Non
 
 
 def test_0259_docs_lock_sql_usage_axis() -> None:
-    doc = (ROOT / "doc/architecture/SCHEDULER_MANAGED_SQL_CONTEXT_STORE_USAGE_0259.md").read_text(
+    doc = (ROOT / 'doc' / 'history' / 'architecture' / 'SCHEDULER_MANAGED_SQL_CONTEXT_STORE_USAGE_0259.md').read_text(
         encoding="utf-8"
     )
 

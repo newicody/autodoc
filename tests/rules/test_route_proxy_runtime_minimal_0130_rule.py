@@ -5,9 +5,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src" / "runtime" / "route_proxy_runtime_minimal.py"
-DOC = ROOT / "doc" / "architecture" / "ROUTE_PROXY_RUNTIME_MINIMAL_0130.md"
-RULE = ROOT / "doc" / "code-rules" / "0130_route_proxy_runtime_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0130_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'ROUTE_PROXY_RUNTIME_MINIMAL_0130.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0130_route_proxy_runtime_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0130_CHANGED_FILES.md'
 
 
 def test_0130_docs_and_rule_lock_runtime_boundaries() -> None:

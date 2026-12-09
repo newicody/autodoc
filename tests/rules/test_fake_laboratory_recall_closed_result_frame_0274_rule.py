@@ -3,9 +3,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / 'src/context/fake_laboratory_recall_closed_result_frame_0274.py'
-ARCH = ROOT / 'doc/architecture/FAKE_LABORATORY_RECALL_CLOSED_RESULT_FRAME_0274.md'
-GRAPH = ROOT / 'doc/docs/architecture/runtime/274_r4_fake_laboratory_recall_closed_result_frame.dot'
-MANIFEST = ROOT / 'doc/manifests/MANIFEST_0274_R4_FAKE_LABORATORY_RECALL_CLOSED_RESULT_FRAME_CHANGED_FILES.md'
+ARCH = ROOT / 'doc' / 'history' / 'architecture' / 'FAKE_LABORATORY_RECALL_CLOSED_RESULT_FRAME_0274.md'
+GRAPH = ROOT / 'doc' / 'history' / 'docs' / 'architecture' / 'runtime' / '274_r4_fake_laboratory_recall_closed_result_frame.dot'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0274_R4_FAKE_LABORATORY_RECALL_CLOSED_RESULT_FRAME_CHANGED_FILES.md'
 REPORT = ROOT / 'PHASE0274_R4_FAKE_LABORATORY_RECALL_CLOSED_RESULT_FRAME_TEST_REPORT.md'
 
 

@@ -61,8 +61,8 @@ def test_0220_traceability_docs_are_present() -> None:
 
 
 def test_0220_changelog_and_rule_keep_vispy_as_optional_view_only() -> None:
-    changelog = _read("doc/CHANGELOG_0220_PASSIVE_BUS_SUPERVISOR_CELLULAR_SNAPSHOT.md")
-    rule = _read("doc/code-rules/0220_passive_bus_supervisor_cellular_snapshot_rule.md")
+    changelog = _read('doc/history/legacy-root/CHANGELOG_0220_PASSIVE_BUS_SUPERVISOR_CELLULAR_SNAPSHOT.md')
+    rule = _read('doc/history/code-rules/0220_passive_bus_supervisor_cellular_snapshot_rule.md')
 
     assert "VisPy is not introduced by this patch" in changelog
     assert "view adapter only" in rule

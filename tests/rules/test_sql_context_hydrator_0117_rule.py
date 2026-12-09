@@ -5,9 +5,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src" / "context" / "sql_context_hydrator.py"
-DOC = ROOT / "doc" / "architecture" / "SQL_CONTEXT_HYDRATOR_0117.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0117_CHANGED_FILES.md"
-DOT = ROOT / "doc" / "docs" / "architecture" / "runtime" / "110_sql_context_hydrator.dot"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'SQL_CONTEXT_HYDRATOR_0117.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0117_CHANGED_FILES.md'
+DOT = ROOT / 'doc' / 'history' / 'docs' / 'architecture' / 'runtime' / '110_sql_context_hydrator.dot'
 
 
 def test_0117_documents_sql_hydration_boundary() -> None:

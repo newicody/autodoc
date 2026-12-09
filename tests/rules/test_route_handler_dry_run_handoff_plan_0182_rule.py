@@ -3,9 +3,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "build_route_handler_dry_run_handoff_plan.py"
-DOC = ROOT / "doc" / "architecture" / "ROUTE_HANDLER_DRY_RUN_HANDOFF_PLAN_0182.md"
-RULE = ROOT / "doc" / "code-rules" / "0182_route_handler_dry_run_handoff_plan_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0182_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'ROUTE_HANDLER_DRY_RUN_HANDOFF_PLAN_0182.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0182_route_handler_dry_run_handoff_plan_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0182_CHANGED_FILES.md'
 
 
 def test_0182_tool_is_dry_run_plan_only() -> None:

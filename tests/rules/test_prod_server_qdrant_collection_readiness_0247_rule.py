@@ -25,7 +25,7 @@ def test_0247_qdrant_readiness_does_not_call_qdrant_or_run_openvino() -> None:
 
 
 def test_0247_docs_lock_openvino_to_qdrant_alignment() -> None:
-    doc = (ROOT / "doc/architecture/PROD_SERVER_QDRANT_COLLECTION_READINESS_0247.md").read_text(
+    doc = (ROOT / 'doc' / 'history' / 'architecture' / 'PROD_SERVER_QDRANT_COLLECTION_READINESS_0247.md').read_text(
         encoding="utf-8"
     )
 

@@ -5,9 +5,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "plan_local_vector_indexing_smoke.py"
-DOC = ROOT / "doc" / "architecture" / "LOCAL_VECTOR_INDEXING_TEST_READINESS_0137.md"
-CODE_RULE = ROOT / "doc" / "code-rules" / "0137_local_vector_indexing_test_readiness_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0137_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'LOCAL_VECTOR_INDEXING_TEST_READINESS_0137.md'
+CODE_RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0137_local_vector_indexing_test_readiness_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0137_CHANGED_FILES.md'
 
 
 def test_0137_documents_steps_before_first_real_test() -> None:

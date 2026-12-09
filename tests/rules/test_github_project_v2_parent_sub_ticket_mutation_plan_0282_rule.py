@@ -8,19 +8,13 @@ MODULE = (
     "github_project_v2_parent_sub_ticket_mutation_plan_0282.py"
 )
 ARCHITECTURE = (
-    ROOT
-    / "doc/architecture/"
-    "GITHUB_PROJECT_V2_PARENT_SUB_TICKET_MUTATION_PLAN_0282.md"
+    ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_PROJECT_V2_PARENT_SUB_TICKET_MUTATION_PLAN_0282.md'
 )
 MANIFEST = (
-    ROOT
-    / "doc/manifests/"
-    "MANIFEST_0282_R5_PROJECT_V2_PARENT_SUB_TICKET_MUTATION_PLAN.md"
+    ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0282_R5_PROJECT_V2_PARENT_SUB_TICKET_MUTATION_PLAN.md'
 )
 CHANGELOG = (
-    ROOT
-    / "doc/"
-    "CHANGELOG_0282_R5_PROJECT_V2_PARENT_SUB_TICKET_MUTATION_PLAN.md"
+    ROOT / 'doc' / 'history' / 'legacy-root' / 'CHANGELOG_0282_R5_PROJECT_V2_PARENT_SUB_TICKET_MUTATION_PLAN.md'
 )
 REPORT = (
     ROOT

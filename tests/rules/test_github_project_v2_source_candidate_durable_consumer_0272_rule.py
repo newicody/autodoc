@@ -9,12 +9,10 @@ CORE = (
 )
 CLI = ROOT / "tools/consume_github_project_v2_source_candidate_gate_0272.py"
 ARCH = (
-    ROOT
-    / "doc/architecture/GITHUB_PROJECT_V2_SOURCE_CANDIDATE_DURABLE_CONSUMER_0272.md"
+    ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_PROJECT_V2_SOURCE_CANDIDATE_DURABLE_CONSUMER_0272.md'
 )
 RUNTIME = (
-    ROOT
-    / "doc/docs/architecture/runtime/272_r8_github_project_v2_durable_consumer.dot"
+    ROOT / 'doc' / 'history' / 'docs' / 'architecture' / 'runtime' / '272_r8_github_project_v2_durable_consumer.dot'
 )
 
 

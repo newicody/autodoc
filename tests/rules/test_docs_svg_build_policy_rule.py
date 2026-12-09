@@ -24,12 +24,12 @@ def test_docs_svg_build_policy_tool_targets_context_svgs() -> None:
 
 
 def test_docs_svg_build_policy_does_not_modify_makefile() -> None:
-    manifest = _read("doc/manifests/MANIFEST_PHASE7_13_CHANGED_FILES.md")
+    manifest = _read('doc/history/manifests/MANIFEST_PHASE7_13_CHANGED_FILES.md')
     assert "doc/makefile" not in manifest.lower()
     assert "makefile" not in manifest.lower()
 
 
 def test_docs_svg_build_policy_manifest_uses_post_migration_path() -> None:
-    manifest = _read("doc/manifests/MANIFEST_PHASE7_13_CHANGED_FILES.md")
+    manifest = _read('doc/history/manifests/MANIFEST_PHASE7_13_CHANGED_FILES.md')
     assert "src/kernel/scheduler.py" not in manifest
     assert "tools/docs_svg_build_policy.py" in manifest

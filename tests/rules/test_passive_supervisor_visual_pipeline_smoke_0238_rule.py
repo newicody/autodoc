@@ -21,7 +21,7 @@ def test_0238_visual_pipeline_is_read_only_composition() -> None:
 
 
 def test_0238_docs_lock_pipeline_chain() -> None:
-    doc = (ROOT / "doc/architecture/PASSIVE_SUPERVISOR_VISUAL_PIPELINE_SMOKE_0238.md").read_text(
+    doc = (ROOT / 'doc' / 'history' / 'architecture' / 'PASSIVE_SUPERVISOR_VISUAL_PIPELINE_SMOKE_0238.md').read_text(
         encoding="utf-8"
     )
 

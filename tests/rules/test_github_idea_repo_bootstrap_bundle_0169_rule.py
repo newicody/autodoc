@@ -5,9 +5,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "build_github_idea_repo_bootstrap_bundle.py"
-DOC = ROOT / "doc" / "architecture" / "GITHUB_IDEA_REPO_BOOTSTRAP_BUNDLE_0169.md"
-RULE = ROOT / "doc" / "code-rules" / "0169_github_idea_repo_bootstrap_bundle_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0169_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_IDEA_REPO_BOOTSTRAP_BUNDLE_0169.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0169_github_idea_repo_bootstrap_bundle_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0169_CHANGED_FILES.md'
 
 
 def test_0169_bootstrap_rule_locks_local_only_boundary() -> None:

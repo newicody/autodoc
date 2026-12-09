@@ -26,7 +26,7 @@ def test_operator_cli_remains_adapter_only() -> None:
 
 
 def test_operator_cli_help_gate_documents_expected_commands() -> None:
-    readme = ROOT / "doc" / "releases" / "README_PHASE6_12_SOURCE_CANDIDATE_OPERATOR_CLI_HELP.md"
+    readme = ROOT / 'doc' / 'history' / 'releases' / 'README_PHASE6_12_SOURCE_CANDIDATE_OPERATOR_CLI_HELP.md'
     text = readme.read_text(encoding="utf-8")
     for command in ("intake", "review", "decide", "review-audit", "report", "report-file", "bundle"):
         assert command in text

@@ -3,9 +3,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "plan_isolated_route_pipeline_promotion.py"
-DOC = ROOT / "doc" / "architecture" / "ISOLATED_ROUTE_PIPELINE_PROMOTION_PLAN_0194.md"
-RULE = ROOT / "doc" / "code-rules" / "0194_isolated_route_pipeline_promotion_plan_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0194_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'ISOLATED_ROUTE_PIPELINE_PROMOTION_PLAN_0194.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0194_isolated_route_pipeline_promotion_plan_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0194_CHANGED_FILES.md'
 
 
 def test_0194_tool_is_promotion_plan_only() -> None:

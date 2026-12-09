@@ -5,8 +5,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src" / "context" / "route_proxy_flow_control_contract.py"
-DOC = ROOT / "doc" / "architecture" / "ROUTE_PROXY_FLOW_CONTROL_CONTRACT_0129.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0129_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'ROUTE_PROXY_FLOW_CONTROL_CONTRACT_0129.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0129_CHANGED_FILES.md'
 
 
 def test_0129_docs_lock_route_proxy_scheduler_dev_shm_bus_boundaries() -> None:

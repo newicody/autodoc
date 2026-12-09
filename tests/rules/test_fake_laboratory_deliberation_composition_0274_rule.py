@@ -3,9 +3,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/fake_laboratory_deliberation_composition_0274.py"
-ARCH = ROOT / "doc/architecture/FAKE_LABORATORY_DELIBERATION_COMPOSITION_0274.md"
-GRAPH = ROOT / "doc/docs/architecture/runtime/274_r2_fake_laboratory_deliberation_composition.dot"
-MANIFEST = ROOT / "doc/manifests/MANIFEST_0274_R2_FAKE_LABORATORY_DELIBERATION_COMPOSITION_CHANGED_FILES.md"
+ARCH = ROOT / 'doc' / 'history' / 'architecture' / 'FAKE_LABORATORY_DELIBERATION_COMPOSITION_0274.md'
+GRAPH = ROOT / 'doc' / 'history' / 'docs' / 'architecture' / 'runtime' / '274_r2_fake_laboratory_deliberation_composition.dot'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0274_R2_FAKE_LABORATORY_DELIBERATION_COMPOSITION_CHANGED_FILES.md'
 REPORT = ROOT / "PHASE0274_R2_FAKE_LABORATORY_DELIBERATION_COMPOSITION_TEST_REPORT.md"
 
 

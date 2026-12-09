@@ -3,9 +3,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "register_isolated_route_pipeline_baseline.py"
-DOC = ROOT / "doc" / "architecture" / "ISOLATED_ROUTE_PIPELINE_BASELINE_REGISTRY_0193.md"
-RULE = ROOT / "doc" / "code-rules" / "0193_isolated_route_pipeline_baseline_registry_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0193_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'ISOLATED_ROUTE_PIPELINE_BASELINE_REGISTRY_0193.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0193_isolated_route_pipeline_baseline_registry_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0193_CHANGED_FILES.md'
 
 
 def test_0193_tool_is_baseline_registry_only() -> None:

@@ -21,7 +21,7 @@ def test_0254_scheduler_ownership_rule_in_source() -> None:
 
 
 def test_0254_docs_lock_scheduler_owned_runtime_boundary() -> None:
-    doc = (ROOT / "doc/architecture/SCHEDULER_OWNED_RUNTIME_COMPONENT_LIFECYCLE_0254.md").read_text(
+    doc = (ROOT / 'doc' / 'history' / 'architecture' / 'SCHEDULER_OWNED_RUNTIME_COMPONENT_LIFECYCLE_0254.md').read_text(
         encoding="utf-8"
     )
 

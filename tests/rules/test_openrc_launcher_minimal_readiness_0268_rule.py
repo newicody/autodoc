@@ -40,7 +40,7 @@ def test_0268_tool_is_metadata_only_for_sqlite_and_services() -> None:
 
 
 def test_0268_docs_lock_axis() -> None:
-    doc = (ROOT / "doc/architecture/OPENRC_LAUNCHER_MINIMAL_READINESS_0268.md").read_text(
+    doc = (ROOT / 'doc' / 'history' / 'architecture' / 'OPENRC_LAUNCHER_MINIMAL_READINESS_0268.md').read_text(
         encoding="utf-8"
     )
 

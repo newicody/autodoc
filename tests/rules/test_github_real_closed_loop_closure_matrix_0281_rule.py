@@ -6,12 +6,9 @@ MATRIX = (
     "test_github_real_closed_loop_closure_matrix_0281.py"
 )
 DOCS = (
-    ROOT / "doc/architecture/"
-    "GITHUB_REAL_CLOSED_LOOP_CLOSURE_MATRIX_0281.md",
-    ROOT / "doc/manifests/"
-    "MANIFEST_0281_R8_REAL_CLOSED_LOOP_CLOSURE_MATRIX.md",
-    ROOT / "doc/"
-    "CHANGELOG_0281_R8_REAL_CLOSED_LOOP_CLOSURE_MATRIX.md",
+    ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_REAL_CLOSED_LOOP_CLOSURE_MATRIX_0281.md',
+    ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0281_R8_REAL_CLOSED_LOOP_CLOSURE_MATRIX.md',
+    ROOT / 'doc' / 'history' / 'legacy-root' / 'CHANGELOG_0281_R8_REAL_CLOSED_LOOP_CLOSURE_MATRIX.md',
     ROOT / "PHASE0281_R8_REAL_CLOSED_LOOP_CLOSURE_MATRIX_REPORT.md",
 )
 

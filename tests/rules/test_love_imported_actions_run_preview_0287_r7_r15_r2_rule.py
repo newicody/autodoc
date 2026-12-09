@@ -10,10 +10,10 @@ CONTEXT_TEST = ROOT / "tests/context/test_love_imported_actions_run_preview_0287
 RUNTIME_TEST = ROOT / "tests/context/test_love_imported_actions_runtime_contract_0287_r7_r15_r2.py"
 TOOL_TEST = ROOT / "tests/tools/test_run_love_actions_closed_loop_0287_r7_r15_r2.py"
 REPORT = ROOT / "PHASE0287_R7_R15_R2_IMPORTED_ACTIONS_RUN_PREVIEW_REPORT.md"
-ARCH = ROOT / "doc/architecture/IMPORTED_ACTIONS_RUN_PREVIEW_0287_R7_R15_R2.md"
-DOT = ROOT / "doc/architecture/IMPORTED_ACTIONS_RUN_PREVIEW_0287_R7_R15_R2.dot"
-CHANGELOG = ROOT / "doc/CHANGELOG_0287_R7_R15_R2_IMPORTED_ACTIONS_RUN_PREVIEW.md"
-MANIFEST = ROOT / "doc/manifests/MANIFEST_0287_R7_R15_R2_IMPORTED_ACTIONS_RUN_PREVIEW.md"
+ARCH = ROOT / 'doc' / 'history' / 'architecture' / 'IMPORTED_ACTIONS_RUN_PREVIEW_0287_R7_R15_R2.md'
+DOT = ROOT / 'doc' / 'history' / 'architecture' / 'IMPORTED_ACTIONS_RUN_PREVIEW_0287_R7_R15_R2.dot'
+CHANGELOG = ROOT / 'doc' / 'history' / 'legacy-root' / 'CHANGELOG_0287_R7_R15_R2_IMPORTED_ACTIONS_RUN_PREVIEW.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0287_R7_R15_R2_IMPORTED_ACTIONS_RUN_PREVIEW.md'
 RULE_TEST = Path(__file__)
 
 

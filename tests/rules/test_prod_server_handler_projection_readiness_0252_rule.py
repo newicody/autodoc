@@ -27,7 +27,7 @@ def test_0252_handler_projection_does_not_run_embedding_or_qdrant() -> None:
 
 
 def test_0252_docs_lock_handler_projection_boundary() -> None:
-    doc = (ROOT / "doc/architecture/PROD_SERVER_HANDLER_PROJECTION_READINESS_0252.md").read_text(
+    doc = (ROOT / 'doc' / 'history' / 'architecture' / 'PROD_SERVER_HANDLER_PROJECTION_READINESS_0252.md').read_text(
         encoding="utf-8"
     )
 

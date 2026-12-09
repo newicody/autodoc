@@ -2,7 +2,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-DOC = ROOT / "doc" / "architecture" / "ROUTE_MESSAGE_FRAME_CODEC.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'ROUTE_MESSAGE_FRAME_CODEC.md'
 MODULE = ROOT / "src" / "runtime" / "route_frame_codec.py"
 
 

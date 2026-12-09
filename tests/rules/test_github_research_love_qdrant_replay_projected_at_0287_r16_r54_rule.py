@@ -2,8 +2,8 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-ARCHITECTURE = ROOT / "doc/architecture/GITHUB_RESEARCH_LOVE_QDRANT_REPLAY_PROJECTED_AT_0287_R16_R54.md"
-RULE = ROOT / "doc/code-rules/0287_r16_r54_qdrant_replay_projected_at_rule.md"
+ARCHITECTURE = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_RESEARCH_LOVE_QDRANT_REPLAY_PROJECTED_AT_0287_R16_R54.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0287_r16_r54_qdrant_replay_projected_at_rule.md'
 PAIR = ROOT / "src/context/github_research_love_two_qdrant_projections_0287.py"
 PROJECTOR = ROOT / "src/context/love_qdrant_live_analysis_projection_0287.py"
 

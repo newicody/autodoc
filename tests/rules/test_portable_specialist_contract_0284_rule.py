@@ -2,10 +2,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src/context/portable_specialist_contract_0284.py"
-ARCHITECTURE = ROOT / "doc/architecture/PORTABLE_SPECIALIST_CONTRACT_0284.md"
-GRAPH = ROOT / "doc/architecture/PORTABLE_SPECIALIST_CONTRACT_0284.dot"
-MANIFEST = ROOT / "doc/manifests/MANIFEST_0284_R2_PORTABLE_SPECIALIST_CONTRACT.md"
-CHANGELOG = ROOT / "doc/CHANGELOG_0284_R2_PORTABLE_SPECIALIST_CONTRACT.md"
+ARCHITECTURE = ROOT / 'doc' / 'history' / 'architecture' / 'PORTABLE_SPECIALIST_CONTRACT_0284.md'
+GRAPH = ROOT / 'doc' / 'history' / 'architecture' / 'PORTABLE_SPECIALIST_CONTRACT_0284.dot'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0284_R2_PORTABLE_SPECIALIST_CONTRACT.md'
+CHANGELOG = ROOT / 'doc' / 'history' / 'legacy-root' / 'CHANGELOG_0284_R2_PORTABLE_SPECIALIST_CONTRACT.md'
 REPORT = ROOT / "PHASE0284_R2_PORTABLE_SPECIALIST_CONTRACT_REPORT.md"
 
 

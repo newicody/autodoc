@@ -2,8 +2,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/github_research_love_externally_managed_durable_port_factory_0287.py"
-ARCHITECTURE = ROOT / "doc/architecture/GITHUB_RESEARCH_LOVE_EXTERNALLY_MANAGED_DURABLE_PORT_FACTORY_0287_R16_R61.md"
-RULE = ROOT / "doc/code-rules/0287_r16_r61_externally_managed_durable_port_factory_rule.md"
+ARCHITECTURE = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_RESEARCH_LOVE_EXTERNALLY_MANAGED_DURABLE_PORT_FACTORY_0287_R16_R61.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0287_r16_r61_externally_managed_durable_port_factory_rule.md'
 
 
 def test_r16_r61_keeps_architecture_boundaries_explicit() -> None:

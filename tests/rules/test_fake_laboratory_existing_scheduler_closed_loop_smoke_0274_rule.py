@@ -3,9 +3,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/fake_laboratory_existing_scheduler_closed_loop_smoke_0274.py"
-ARCH = ROOT / "doc/architecture/FAKE_LABORATORY_EXISTING_SCHEDULER_CLOSED_LOOP_SMOKE_0274.md"
-GRAPH = ROOT / "doc/docs/architecture/runtime/274_r5_fake_laboratory_existing_scheduler_closed_loop_smoke.dot"
-MANIFEST = ROOT / "doc/manifests/MANIFEST_0274_R5_FAKE_LABORATORY_EXISTING_SCHEDULER_CLOSED_LOOP_SMOKE_CHANGED_FILES.md"
+ARCH = ROOT / 'doc' / 'history' / 'architecture' / 'FAKE_LABORATORY_EXISTING_SCHEDULER_CLOSED_LOOP_SMOKE_0274.md'
+GRAPH = ROOT / 'doc' / 'history' / 'docs' / 'architecture' / 'runtime' / '274_r5_fake_laboratory_existing_scheduler_closed_loop_smoke.dot'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0274_R5_FAKE_LABORATORY_EXISTING_SCHEDULER_CLOSED_LOOP_SMOKE_CHANGED_FILES.md'
 REPORT = ROOT / "PHASE0274_R5_FAKE_LABORATORY_EXISTING_SCHEDULER_CLOSED_LOOP_SMOKE_TEST_REPORT.md"
 
 

@@ -3,8 +3,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 EXECUTOR = ROOT / "src/inference/qdrant_client_projection_executor.py"
 REQUIREMENT = ROOT / "config/requirements-qdrant-client-0271.txt"
-RULE = ROOT / "doc/code-rules/0271_qdrant_client_projection_executor_rule.md"
-MANIFEST = ROOT / "doc/manifests/MANIFEST_0271_QDRANT_CLIENT_PROJECTION_EXECUTOR_CHANGED_FILES.md"
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0271_qdrant_client_projection_executor_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0271_QDRANT_CLIENT_PROJECTION_EXECUTOR_CHANGED_FILES.md'
 
 
 def test_0271_r2_reuses_existing_protocol_and_declares_dependency() -> None:

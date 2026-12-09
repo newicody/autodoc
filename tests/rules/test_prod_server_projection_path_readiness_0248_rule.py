@@ -28,7 +28,7 @@ def test_0248_projection_path_does_not_execute_projection() -> None:
 
 
 def test_0248_docs_lock_sql_openvino_qdrant_path() -> None:
-    doc = (ROOT / "doc/architecture/PROD_SERVER_PROJECTION_PATH_READINESS_0248.md").read_text(
+    doc = (ROOT / 'doc' / 'history' / 'architecture' / 'PROD_SERVER_PROJECTION_PATH_READINESS_0248.md').read_text(
         encoding="utf-8"
     )
 

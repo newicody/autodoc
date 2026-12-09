@@ -22,7 +22,7 @@ def test_0266_source_locks_passive_supervisor_boundary() -> None:
 
 
 def test_0266_docs_lock_axis() -> None:
-    doc = (ROOT / "doc/architecture/PASSIVE_SUPERVISOR_CLOSED_RESULT_FRAME_OBSERVATION_0266.md").read_text(
+    doc = (ROOT / 'doc' / 'history' / 'architecture' / 'PASSIVE_SUPERVISOR_CLOSED_RESULT_FRAME_OBSERVATION_0266.md').read_text(
         encoding="utf-8"
     )
 

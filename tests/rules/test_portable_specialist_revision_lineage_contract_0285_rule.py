@@ -2,10 +2,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/portable_specialist_revision_lineage_contract_0285.py"
-DOC = ROOT / "doc/architecture/PORTABLE_SPECIALIST_REVISION_LINEAGE_CONTRACT_0285.md"
-DOT = ROOT / "doc/architecture/PORTABLE_SPECIALIST_REVISION_LINEAGE_CONTRACT_0285.dot"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'PORTABLE_SPECIALIST_REVISION_LINEAGE_CONTRACT_0285.md'
+DOT = ROOT / 'doc' / 'history' / 'architecture' / 'PORTABLE_SPECIALIST_REVISION_LINEAGE_CONTRACT_0285.dot'
 REPORT = ROOT / "PHASE0285_R3_PORTABLE_SPECIALIST_REVISION_LINEAGE_CONTRACT_REPORT.md"
-MANIFEST = ROOT / "doc/manifests/MANIFEST_0285_R3_PORTABLE_SPECIALIST_REVISION_LINEAGE_CONTRACT.md"
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0285_R3_PORTABLE_SPECIALIST_REVISION_LINEAGE_CONTRACT.md'
 INSTALLATION = ROOT / "templates/github/projects-repository/INSTALLATION.md"
 
 

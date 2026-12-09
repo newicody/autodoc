@@ -5,9 +5,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "run_qdrant_projection_live_smoke.py"
-DOC = ROOT / "doc" / "architecture" / "QDRANT_PROJECTION_LIVE_SMOKE_EXISTING_PATH_0139.md"
-CODE_RULE = ROOT / "doc" / "code-rules" / "0139_qdrant_projection_live_smoke_existing_path_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0139_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'QDRANT_PROJECTION_LIVE_SMOKE_EXISTING_PATH_0139.md'
+CODE_RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0139_qdrant_projection_live_smoke_existing_path_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0139_CHANGED_FILES.md'
 
 
 def test_0139_docs_lock_existing_qdrant_projection_membrane() -> None:

@@ -59,11 +59,11 @@ def test_remote_mutations_keep_explicit_gates_and_readback() -> None:
 
 def test_phase_delivers_systematic_artifacts_and_updates_installation() -> None:
     report = ROOT / "PHASE0287_R7_R6_COPILOT_ADVISORY_V2_BOARD_ISSUE_PUBLICATION_REPORT.md"
-    architecture = ROOT / "doc/architecture/COPILOT_ADVISORY_V2_BOARD_ISSUE_PUBLICATION_0287_R7_R6.md"
-    manifest = ROOT / "doc/manifests/MANIFEST_0287_R7_R6_COPILOT_ADVISORY_V2_BOARD_ISSUE_PUBLICATION.md"
+    architecture = ROOT / 'doc' / 'history' / 'architecture' / 'COPILOT_ADVISORY_V2_BOARD_ISSUE_PUBLICATION_0287_R7_R6.md'
+    manifest = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0287_R7_R6_COPILOT_ADVISORY_V2_BOARD_ISSUE_PUBLICATION.md'
     guide = ROOT / "templates/github/projects-repository/INSTALLATION.md"
     runbook = ROOT / "templates/github/projects-repository/COPILOT_ADVISORY_V2.md"
-    current = ROOT / "doc/README_CURRENT.md"
+    current = ROOT / 'doc' / 'history' / 'legacy-root' / 'README_CURRENT.md'
     for path in (report, architecture, manifest):
         assert path.exists()
     assert "0287-r7-r6" in guide.read_text(encoding="utf-8")

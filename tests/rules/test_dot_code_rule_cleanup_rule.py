@@ -24,6 +24,6 @@ def test_dot_code_rule_cleanup_tool_targets_dot_only() -> None:
 
 
 def test_dot_code_rule_cleanup_uses_post_migration_manifest_path() -> None:
-    manifest = _read("doc/manifests/MANIFEST_PHASE7_10_CHANGED_FILES.md")
+    manifest = _read('doc/history/manifests/MANIFEST_PHASE7_10_CHANGED_FILES.md')
     assert "src/kernel/scheduler.py" not in manifest
     assert "tools/dot_remove_code_rule_references.py" in manifest

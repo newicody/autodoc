@@ -11,7 +11,7 @@ def _read(path: str) -> str:
 
 
 def test_aider_is_documented_as_dormant_not_removed() -> None:
-    doc = _read("doc/maintenance/LOCAL_AI_AIDER_DORMANT.md")
+    doc = _read('doc/history/maintenance/LOCAL_AI_AIDER_DORMANT.md')
     assert "Aider is dormant" in doc
     assert "not deleted" in doc
     assert "not part of the active development path" in doc
@@ -26,7 +26,7 @@ def test_cleanup_tool_targets_generated_aider_artifacts_only() -> None:
 
 
 def test_cleanup_patch_does_not_add_external_api_path() -> None:
-    manifest = _read("doc/manifests/MANIFEST_PART8_1_AIDER_DORMANT_CLEANUP.md")
+    manifest = _read('doc/history/manifests/MANIFEST_PART8_1_AIDER_DORMANT_CLEANUP.md')
     assert "OPENAI_API_KEY" not in manifest
     assert "remote mutation" not in manifest.lower()
     assert ".dot" not in manifest
@@ -34,6 +34,6 @@ def test_cleanup_patch_does_not_add_external_api_path() -> None:
 
 
 def test_cleanup_keeps_patch_queue_as_active_development_path() -> None:
-    doc = _read("doc/maintenance/LOCAL_AI_AIDER_DORMANT.md")
+    doc = _read('doc/history/maintenance/LOCAL_AI_AIDER_DORMANT.md')
     assert "apply_patch_queue.py" in doc
     assert "ChatGPT Plus 5.5 Advanced" in doc

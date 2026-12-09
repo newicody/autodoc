@@ -3,8 +3,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/portable_specialist_real_memory_closure_0284.py"
 REPORT = ROOT / "PHASE0284_R6_PORTABLE_SPECIALIST_REAL_MEMORY_CLOSURE_REPORT.md"
-ARCHITECTURE = ROOT / "doc/architecture/PORTABLE_SPECIALIST_REAL_MEMORY_CLOSURE_0284.md"
-MANIFEST = ROOT / "doc/manifests/MANIFEST_0284_R6_PORTABLE_SPECIALIST_REAL_MEMORY_CLOSURE.md"
+ARCHITECTURE = ROOT / 'doc' / 'history' / 'architecture' / 'PORTABLE_SPECIALIST_REAL_MEMORY_CLOSURE_0284.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0284_R6_PORTABLE_SPECIALIST_REAL_MEMORY_CLOSURE.md'
 
 
 def test_r6_reuses_existing_memory_surfaces() -> None:

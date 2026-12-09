@@ -3,7 +3,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CORE = ROOT / "src/context/github_real_read_only_scan_reuse_audit_0272.py"
 TOOL = ROOT / "tools/audit_github_real_read_only_scan_reuse_0272.py"
-DOC = ROOT / "doc/architecture/GITHUB_REAL_READ_ONLY_SCAN_REUSE_AUDIT_0272.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_REAL_READ_ONLY_SCAN_REUSE_AUDIT_0272.md'
 REPORT = ROOT / "PHASE0272_GITHUB_REAL_READ_ONLY_SCAN_REUSE_AUDIT_TEST_REPORT.md"
 
 

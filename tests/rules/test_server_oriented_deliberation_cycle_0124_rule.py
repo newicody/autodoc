@@ -5,8 +5,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src" / "context" / "server_oriented_deliberation_cycle.py"
-DOC = ROOT / "doc" / "architecture" / "SERVER_ORIENTED_DELIBERATION_CYCLE_0124.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0124_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'SERVER_ORIENTED_DELIBERATION_CYCLE_0124.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0124_CHANGED_FILES.md'
 
 
 def test_0124_documents_github_as_artifact_exchange_only_and_local_deliberation() -> None:

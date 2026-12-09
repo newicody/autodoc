@@ -21,7 +21,7 @@ def test_0263_source_locks_recall_rehydrate_boundary() -> None:
 
 
 def test_0263_docs_lock_axis() -> None:
-    doc = (ROOT / "doc/architecture/SCHEDULER_MANAGED_QDRANT_RECALL_SQL_REHYDRATE_USAGE_0263.md").read_text(
+    doc = (ROOT / 'doc' / 'history' / 'architecture' / 'SCHEDULER_MANAGED_QDRANT_RECALL_SQL_REHYDRATE_USAGE_0263.md').read_text(
         encoding="utf-8"
     )
 

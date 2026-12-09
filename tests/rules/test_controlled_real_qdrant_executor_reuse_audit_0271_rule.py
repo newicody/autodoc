@@ -3,7 +3,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CORE = ROOT / "src/context/controlled_real_qdrant_executor_reuse_audit_0271.py"
 TOOL = ROOT / "tools/audit_controlled_real_qdrant_executor_reuse_0271.py"
-MANIFEST = ROOT / "doc/manifests/MANIFEST_0271_CONTROLLED_REAL_QDRANT_EXECUTOR_REUSE_AUDIT_CHANGED_FILES.md"
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0271_CONTROLLED_REAL_QDRANT_EXECUTOR_REUSE_AUDIT_CHANGED_FILES.md'
 
 
 def test_0271_is_a_passive_source_audit_only() -> None:

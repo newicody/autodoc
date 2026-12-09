@@ -2,9 +2,9 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-DOC = ROOT / "doc" / "architecture" / "CONTROLPROXY_ROUTE_LEASE_STATE.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'CONTROLPROXY_ROUTE_LEASE_STATE.md'
 MODULE = ROOT / "src" / "runtime" / "controlproxy_route_lease.py"
-SEQUENCE = ROOT / "doc" / "architecture" / "REAL_IMPLEMENTATION_SEQUENCE_0081.md"
+SEQUENCE = ROOT / 'doc' / 'history' / 'architecture' / 'REAL_IMPLEMENTATION_SEQUENCE_0081.md'
 
 
 def _read(path: Path) -> str:

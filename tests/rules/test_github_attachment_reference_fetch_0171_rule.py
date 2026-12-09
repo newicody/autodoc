@@ -4,8 +4,8 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-DOC = ROOT / "doc" / "architecture" / "GITHUB_ATTACHMENT_REFERENCE_FETCH_0171.md"
-RULE = ROOT / "doc" / "code-rules" / "0171_github_attachment_reference_fetch_rule.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_ATTACHMENT_REFERENCE_FETCH_0171.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0171_github_attachment_reference_fetch_rule.md'
 TOOL = ROOT / "tools" / "run_github_attachment_reference_fetch_once.py"
 CONTRACT = ROOT / "src" / "context" / "github_attachment_reference_fetch.py"
 

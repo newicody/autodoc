@@ -2,9 +2,9 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-DOC = ROOT / "doc" / "architecture" / "SCHEDULER_ROUTE_HANDSHAKE.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'SCHEDULER_ROUTE_HANDSHAKE.md'
 MODULE = ROOT / "src" / "runtime" / "scheduler_route_handshake.py"
-SEQUENCE = ROOT / "doc" / "architecture" / "REAL_IMPLEMENTATION_SEQUENCE_0081.md"
+SEQUENCE = ROOT / 'doc' / 'history' / 'architecture' / 'REAL_IMPLEMENTATION_SEQUENCE_0081.md'
 
 
 def _read(path: Path) -> str:

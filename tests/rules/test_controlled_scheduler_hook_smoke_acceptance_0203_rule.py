@@ -3,9 +3,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "run_controlled_scheduler_hook_smoke_acceptance.py"
-DOC = ROOT / "doc" / "architecture" / "CONTROLLED_SCHEDULER_HOOK_SMOKE_ACCEPTANCE_0203.md"
-RULE = ROOT / "doc" / "code-rules" / "0203_controlled_scheduler_hook_smoke_acceptance_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0203_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'CONTROLLED_SCHEDULER_HOOK_SMOKE_ACCEPTANCE_0203.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0203_controlled_scheduler_hook_smoke_acceptance_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0203_CHANGED_FILES.md'
 
 
 def test_0203_tool_executes_controlled_hook_smoke_without_scheduler_run() -> None:

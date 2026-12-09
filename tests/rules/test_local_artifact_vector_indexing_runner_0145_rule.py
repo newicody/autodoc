@@ -4,9 +4,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "run_local_artifact_vector_indexing_runner.py"
-DOC = ROOT / "doc" / "architecture" / "LOCAL_ARTIFACT_VECTOR_INDEXING_RUNNER_0145.md"
-RULE = ROOT / "doc" / "code-rules" / "0145_local_artifact_vector_indexing_runner_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0145_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'LOCAL_ARTIFACT_VECTOR_INDEXING_RUNNER_0145.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0145_local_artifact_vector_indexing_runner_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0145_CHANGED_FILES.md'
 
 
 def test_0145_tool_reuses_existing_surfaces_and_forbids_new_wheels() -> None:

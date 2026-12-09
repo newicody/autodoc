@@ -4,8 +4,8 @@ ROOT = Path(__file__).resolve().parents[2]
 CORE = ROOT / "src/context/github_research_love_externally_managed_postgresql_execution_core_0287.py"
 COMPOSITION = ROOT / "src/context/github_research_love_externally_managed_durable_component_composition_0287.py"
 CONFIG = ROOT / "config/github_research_love_externally_managed_durable_ports.example.env"
-ARCHITECTURE = ROOT / "doc/architecture/GITHUB_RESEARCH_LOVE_POSTGRESQL_EXECUTION_CORE_0287_R16_R64.md"
-RULE = ROOT / "doc/code-rules/0287_r16_r64_postgresql_execution_core_rule.md"
+ARCHITECTURE = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_RESEARCH_LOVE_POSTGRESQL_EXECUTION_CORE_0287_R16_R64.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0287_r16_r64_postgresql_execution_core_rule.md'
 REPORT = ROOT / "PHASE0287_R16_R64_TEST_REPORT.md"
 
 

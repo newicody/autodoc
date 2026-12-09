@@ -5,10 +5,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src/context/love_memory_evidence_liaison_synthesis_0287.py"
 REPORT = ROOT / "PHASE0287_R7_R12_LOVE_MEMORY_EVIDENCE_LIAISON_SYNTHESIS_REPORT.md"
-ARCH = ROOT / "doc/architecture/LOVE_MEMORY_EVIDENCE_LIAISON_SYNTHESIS_0287_R7_R12.md"
-DOT = ROOT / "doc/architecture/LOVE_MEMORY_EVIDENCE_LIAISON_SYNTHESIS_0287_R7_R12.dot"
-CHANGELOG = ROOT / "doc/CHANGELOG_0287_R7_R12_LOVE_MEMORY_EVIDENCE_LIAISON_SYNTHESIS.md"
-MANIFEST = ROOT / "doc/manifests/MANIFEST_0287_R7_R12_LOVE_MEMORY_EVIDENCE_LIAISON_SYNTHESIS.md"
+ARCH = ROOT / 'doc' / 'history' / 'architecture' / 'LOVE_MEMORY_EVIDENCE_LIAISON_SYNTHESIS_0287_R7_R12.md'
+DOT = ROOT / 'doc' / 'history' / 'architecture' / 'LOVE_MEMORY_EVIDENCE_LIAISON_SYNTHESIS_0287_R7_R12.dot'
+CHANGELOG = ROOT / 'doc' / 'history' / 'legacy-root' / 'CHANGELOG_0287_R7_R12_LOVE_MEMORY_EVIDENCE_LIAISON_SYNTHESIS.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0287_R7_R12_LOVE_MEMORY_EVIDENCE_LIAISON_SYNTHESIS.md'
 
 
 def test_r12_reuses_existing_authority_recall_and_liaison_surfaces() -> None:

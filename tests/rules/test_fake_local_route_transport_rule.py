@@ -2,7 +2,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-DOC = ROOT / "doc" / "architecture" / "FAKE_LOCAL_ROUTE_TRANSPORT.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'FAKE_LOCAL_ROUTE_TRANSPORT.md'
 MODULE = ROOT / "src" / "runtime" / "fake_route_transport.py"
 
 

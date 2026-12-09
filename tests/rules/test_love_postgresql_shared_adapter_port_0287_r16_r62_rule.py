@@ -3,8 +3,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/love_postgresql_shared_adapter_port_0287.py"
 BOUNDARY = ROOT / "src/context/github_research_love_externally_managed_postgresql_adapter_boundary_0287.py"
-ARCHITECTURE = ROOT / "doc/architecture/GITHUB_RESEARCH_LOVE_SHARED_POSTGRESQL_ADAPTER_PORT_0287_R16_R62.md"
-RULE = ROOT / "doc/code-rules/0287_r16_r62_shared_postgresql_adapter_port_rule.md"
+ARCHITECTURE = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_RESEARCH_LOVE_SHARED_POSTGRESQL_ADAPTER_PORT_0287_R16_R62.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0287_r16_r62_shared_postgresql_adapter_port_rule.md'
 
 
 def test_r16_r62_documents_architecture_boundaries() -> None:

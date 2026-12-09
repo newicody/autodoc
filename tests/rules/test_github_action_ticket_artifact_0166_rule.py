@@ -7,9 +7,9 @@ TOOL = ROOT / "tools" / "build_github_action_ticket_artifact_from_event.py"
 WORKFLOW = ROOT / "templates" / "github" / "autodoc-ticket-artifact.yml"
 SCRIPT = ROOT / "templates" / "github" / "scripts" / "build_autodoc_ticket_artifact.py"
 ISSUE_FORM = ROOT / "templates" / "github" / "ISSUE_TEMPLATE" / "autodoc_task.yml"
-DOC = ROOT / "doc" / "architecture" / "GITHUB_ACTION_TICKET_ARTIFACT_0166.md"
-RULE = ROOT / "doc" / "code-rules" / "0166_github_action_ticket_artifact_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0166_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_ACTION_TICKET_ARTIFACT_0166.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0166_github_action_ticket_artifact_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0166_CHANGED_FILES.md'
 
 
 def test_0166_files_exist() -> None:

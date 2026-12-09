@@ -14,17 +14,13 @@ ADVISORY_SCRIPT = (
     ROOT / "templates/github/scripts/run_autodoc_copilot_advisory.py"
 )
 ARCHITECTURE = (
-    ROOT / "doc/architecture/PROJECTS_COPILOT_SAFE_DEFAULT_0284.md"
+    ROOT / 'doc' / 'history' / 'architecture' / 'PROJECTS_COPILOT_SAFE_DEFAULT_0284.md'
 )
 MANIFEST = (
-    ROOT
-    / "doc/manifests/"
-    / "MANIFEST_0284_R1_R5_PROJECTS_INSTALLATION_COPILOT_SAFE_DEFAULT.md"
+    ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0284_R1_R5_PROJECTS_INSTALLATION_COPILOT_SAFE_DEFAULT.md'
 )
 CHANGELOG = (
-    ROOT
-    / "doc/"
-    / "CHANGELOG_0284_R1_R5_PROJECTS_INSTALLATION_COPILOT_SAFE_DEFAULT.md"
+    ROOT / 'doc' / 'history' / 'legacy-root' / 'CHANGELOG_0284_R1_R5_PROJECTS_INSTALLATION_COPILOT_SAFE_DEFAULT.md'
 )
 REPORT = (
     ROOT

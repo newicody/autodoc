@@ -2,9 +2,9 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-MANIFEST_DOC = ROOT / "doc" / "architecture" / "BABY_FORK_CONTROLFS_ROUTE_MANIFESTS.md"
-PLAN_DOC = ROOT / "doc" / "architecture" / "BABY_FORK_ROUTEPROXY_DRY_RUN_PLAN.md"
-SHM_DOC = ROOT / "doc" / "architecture" / "SHM_RING_BUFFER_BOUNDARY_DESIGN.md"
+MANIFEST_DOC = ROOT / 'doc' / 'history' / 'architecture' / 'BABY_FORK_CONTROLFS_ROUTE_MANIFESTS.md'
+PLAN_DOC = ROOT / 'doc' / 'history' / 'architecture' / 'BABY_FORK_ROUTEPROXY_DRY_RUN_PLAN.md'
+SHM_DOC = ROOT / 'doc' / 'history' / 'architecture' / 'SHM_RING_BUFFER_BOUNDARY_DESIGN.md'
 MODULE = ROOT / "src" / "context" / "baby_fork_controlfs.py"
 
 

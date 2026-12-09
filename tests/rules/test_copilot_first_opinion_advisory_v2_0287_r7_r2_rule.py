@@ -100,7 +100,7 @@ def test_projects_installation_guide_matches_current_bundle_contract() -> None:
     assert "avis est consultatif et non autoritatif" in runbook
 
 def test_roadmap_ends_with_generic_operational_closure() -> None:
-    roadmap = (ROOT / "doc/README_CURRENT.md").read_text(encoding="utf-8")
+    roadmap = (ROOT / 'doc' / 'history' / 'legacy-root' / 'README_CURRENT.md').read_text(encoding="utf-8")
 
     assert "### 0287-r7-r2 — Copilot first-opinion advisory v2" in roadmap
     assert "### 0287-r7-r10 — generic operational closure" in roadmap

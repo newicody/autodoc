@@ -5,9 +5,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "run_local_vector_indexing_live_smoke.py"
-DOC = ROOT / "doc" / "architecture" / "LOCAL_VECTOR_INDEXING_LIVE_SMOKE_0141.md"
-RULE = ROOT / "doc" / "code-rules" / "0141_local_vector_indexing_live_smoke_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0141_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'LOCAL_VECTOR_INDEXING_LIVE_SMOKE_0141.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0141_local_vector_indexing_live_smoke_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0141_CHANGED_FILES.md'
 
 
 def test_0141_docs_lock_existing_surface_chain_and_no_new_wheels() -> None:

@@ -35,10 +35,10 @@ def test_0221_updates_existing_passive_supervisor_without_new_bus_or_scheduler_c
 
 
 def test_0221_docs_lock_bus_direct_runtime_path() -> None:
-    rule = _read("doc/code-rules/0221_bus_direct_passive_supervisor_sink_rule.md")
-    changelog = _read("doc/CHANGELOG_0221_BUS_DIRECT_PASSIVE_SUPERVISOR_SINK.md")
-    architecture = _read("doc/architecture/PASSIVE_BUS_SUPERVISOR_CELLULAR_SNAPSHOT_0220.md")
-    dot = _read("doc/docs/architecture/runtime/221_bus_direct_passive_supervisor_sink.dot")
+    rule = _read('doc/history/code-rules/0221_bus_direct_passive_supervisor_sink_rule.md')
+    changelog = _read('doc/history/legacy-root/CHANGELOG_0221_BUS_DIRECT_PASSIVE_SUPERVISOR_SINK.md')
+    architecture = _read('doc/history/architecture/PASSIVE_BUS_SUPERVISOR_CELLULAR_SNAPSHOT_0220.md')
+    dot = _read('doc/history/docs/architecture/runtime/221_bus_direct_passive_supervisor_sink.dot')
 
     assert "Scheduler is the upstream orchestration authority" in rule
     assert "EventBus -> PassiveSupervisorSink" in rule

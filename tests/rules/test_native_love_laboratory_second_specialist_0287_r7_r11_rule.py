@@ -6,23 +6,19 @@ BINDING = (
     ROOT
     / "src/context/native_love_laboratory_collaboration_scheduler_binding_0287.py"
 )
-README = ROOT / "doc/README_CURRENT.md"
+README = ROOT / 'doc' / 'history' / 'legacy-root' / 'README_CURRENT.md'
 REPORT = ROOT / "PHASE0287_R7_R11_NATIVE_LOVE_SECOND_SPECIALIST_COLLABORATION_REPORT.md"
 ARCH = (
-    ROOT
-    / "doc/architecture/NATIVE_LOVE_SECOND_SPECIALIST_COLLABORATION_0287_R7_R11.md"
+    ROOT / 'doc' / 'history' / 'architecture' / 'NATIVE_LOVE_SECOND_SPECIALIST_COLLABORATION_0287_R7_R11.md'
 )
 DOT = (
-    ROOT
-    / "doc/architecture/NATIVE_LOVE_SECOND_SPECIALIST_COLLABORATION_0287_R7_R11.dot"
+    ROOT / 'doc' / 'history' / 'architecture' / 'NATIVE_LOVE_SECOND_SPECIALIST_COLLABORATION_0287_R7_R11.dot'
 )
 MANIFEST = (
-    ROOT
-    / "doc/manifests/MANIFEST_0287_R7_R11_NATIVE_LOVE_SECOND_SPECIALIST_COLLABORATION.md"
+    ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0287_R7_R11_NATIVE_LOVE_SECOND_SPECIALIST_COLLABORATION.md'
 )
 CHANGELOG = (
-    ROOT
-    / "doc/CHANGELOG_0287_R7_R11_NATIVE_LOVE_SECOND_SPECIALIST_COLLABORATION.md"
+    ROOT / 'doc' / 'history' / 'legacy-root' / 'CHANGELOG_0287_R7_R11_NATIVE_LOVE_SECOND_SPECIALIST_COLLABORATION.md'
 )
 
 

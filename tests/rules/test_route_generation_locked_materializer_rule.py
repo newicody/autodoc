@@ -4,8 +4,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src" / "runtime" / "route_generation_locked_materializer.py"
-DOC = ROOT / "doc" / "architecture" / "ROUTE_GENERATION_LOCKED_MATERIALIZER_0095.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0095_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'ROUTE_GENERATION_LOCKED_MATERIALIZER_0095.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0095_CHANGED_FILES.md'
 
 
 def _read(path: Path) -> str:

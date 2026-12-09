@@ -4,10 +4,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/hybrid_retrieval_sql_rehydration_0287.py"
-CURRENT = ROOT / "doc/README_CURRENT.md"
+CURRENT = ROOT / 'doc' / 'history' / 'legacy-root' / 'README_CURRENT.md'
 REPORT = ROOT / "PHASE0287_R7_R8_R4_HYBRID_RETRIEVAL_SQL_REHYDRATION_REPORT.md"
-ARCH = ROOT / "doc/architecture/HYBRID_RETRIEVAL_SQL_REHYDRATION_0287_R7_R8_R4.md"
-MANIFEST = ROOT / "doc/manifests/MANIFEST_0287_R7_R8_R4_HYBRID_RETRIEVAL_SQL_REHYDRATION.md"
+ARCH = ROOT / 'doc' / 'history' / 'architecture' / 'HYBRID_RETRIEVAL_SQL_REHYDRATION_0287_R7_R8_R4.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0287_R7_R8_R4_HYBRID_RETRIEVAL_SQL_REHYDRATION.md'
 
 
 def test_hybrid_retrieval_reuses_sql_qdrant_and_openvino_boundaries() -> None:

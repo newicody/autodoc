@@ -3,9 +3,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "build_route_request_to_command_dry_run_plan.py"
-DOC = ROOT / "doc" / "architecture" / "ROUTE_REQUEST_TO_COMMAND_DRY_RUN_PLAN_0184.md"
-RULE = ROOT / "doc" / "code-rules" / "0184_route_request_to_command_dry_run_plan_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0184_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'ROUTE_REQUEST_TO_COMMAND_DRY_RUN_PLAN_0184.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0184_route_request_to_command_dry_run_plan_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0184_CHANGED_FILES.md'
 
 
 def test_0184_tool_is_request_to_command_plan_only() -> None:

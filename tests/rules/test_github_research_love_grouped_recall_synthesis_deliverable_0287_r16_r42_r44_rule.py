@@ -3,8 +3,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/github_research_love_grouped_recall_synthesis_deliverable_0287.py"
-ARCHITECTURE = ROOT / "doc/architecture/GITHUB_RESEARCH_LOVE_RECALL_SYNTHESIS_DELIVERABLE_0287_R16_R42_R44.md"
-RULE = ROOT / "doc/code-rules/0287_r16_r42_r44_grouped_recall_synthesis_deliverable_rule.md"
+ARCHITECTURE = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_RESEARCH_LOVE_RECALL_SYNTHESIS_DELIVERABLE_0287_R16_R42_R44.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0287_r16_r42_r44_grouped_recall_synthesis_deliverable_rule.md'
 
 
 def test_r16_r42_r44_reuses_existing_compositions_and_stops_before_publication() -> None:

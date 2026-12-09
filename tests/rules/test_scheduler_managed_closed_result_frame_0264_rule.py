@@ -20,7 +20,7 @@ def test_0264_source_locks_result_frame_boundary() -> None:
 
 
 def test_0264_docs_lock_axis() -> None:
-    doc = (ROOT / "doc/architecture/SCHEDULER_MANAGED_CLOSED_RESULT_FRAME_0264.md").read_text(
+    doc = (ROOT / 'doc' / 'history' / 'architecture' / 'SCHEDULER_MANAGED_CLOSED_RESULT_FRAME_0264.md').read_text(
         encoding="utf-8"
     )
 

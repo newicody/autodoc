@@ -5,9 +5,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "run_openvino_e5_live_smoke.py"
-DOC = ROOT / "doc" / "architecture" / "OPENVINO_E5_LIVE_SMOKE_EXISTING_PATH_0138.md"
-CODE_RULE = ROOT / "doc" / "code-rules" / "0138_openvino_e5_live_smoke_existing_path_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0138_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'OPENVINO_E5_LIVE_SMOKE_EXISTING_PATH_0138.md'
+CODE_RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0138_openvino_e5_live_smoke_existing_path_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0138_CHANGED_FILES.md'
 
 
 def test_0138_docs_lock_existing_openvino_e5_cli_and_membrane() -> None:

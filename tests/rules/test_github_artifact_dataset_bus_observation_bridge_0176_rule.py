@@ -4,9 +4,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src" / "context" / "github_artifact_dataset_bus_observation.py"
 TOOL = ROOT / "tools" / "project_github_artifact_dataset_bus_observation.py"
-DOC = ROOT / "doc" / "architecture" / "GITHUB_ARTIFACT_DATASET_BUS_OBSERVATION_BRIDGE_0176.md"
-RULE = ROOT / "doc" / "code-rules" / "0176_github_artifact_dataset_bus_observation_bridge_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0176_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_ARTIFACT_DATASET_BUS_OBSERVATION_BRIDGE_0176.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0176_github_artifact_dataset_bus_observation_bridge_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0176_CHANGED_FILES.md'
 
 
 def test_0176_module_reuses_existing_runtime_schema() -> None:

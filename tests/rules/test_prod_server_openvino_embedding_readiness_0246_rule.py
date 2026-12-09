@@ -40,7 +40,7 @@ def test_0246_example_locks_e5_small_shape() -> None:
 
 
 def test_0246_docs_lock_openvino_boundary() -> None:
-    doc = (ROOT / "doc/architecture/PROD_SERVER_OPENVINO_EMBEDDING_READINESS_0246.md").read_text(
+    doc = (ROOT / 'doc' / 'history' / 'architecture' / 'PROD_SERVER_OPENVINO_EMBEDDING_READINESS_0246.md').read_text(
         encoding="utf-8"
     )
 

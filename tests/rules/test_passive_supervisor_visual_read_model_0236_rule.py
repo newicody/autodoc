@@ -21,7 +21,7 @@ def test_0236_visual_read_model_is_read_only_and_no_vispy_dependency() -> None:
 
 
 def test_0236_docs_lock_visual_read_model_boundary() -> None:
-    doc = (ROOT / "doc/architecture/PASSIVE_SUPERVISOR_VISUAL_READ_MODEL_0236.md").read_text(
+    doc = (ROOT / 'doc' / 'history' / 'architecture' / 'PASSIVE_SUPERVISOR_VISUAL_READ_MODEL_0236.md').read_text(
         encoding="utf-8"
     )
 

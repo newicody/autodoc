@@ -4,15 +4,15 @@ import hashlib
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src/context/github_project_v2_append_only_cycle_history_0282.py"
-GLOBAL_DOC = ROOT / "doc/architecture/GLOBAL_ARCHITECTURE_CURRENT_0282.md"
-DEV_DOC = ROOT / "doc/architecture/PROJECTV2_CYCLE_HISTORY_DEVELOPMENT_0282.md"
-COMPARE_DOC = ROOT / "doc/architecture/PROJECT_BEGINNING_CURRENT_COMPARISON_0282.md"
-CURRENT = ROOT / "doc/architecture/CURRENT_ARCHITECTURE_STATE_0154.md"
-LAYERS = ROOT / "doc/ARCHITECTURE_LAYERS.md"
-README_CURRENT = ROOT / "doc/README_CURRENT.md"
-OPERATIONAL_DOT = ROOT / "doc/docs/architecture/runtime/174_rebuilt_runtime_global_current_state.dot"
-HERITAGE_DOT = ROOT / "doc/docs/architecture/00_global.dot"
-MANIFEST = ROOT / "doc/manifests/MANIFEST_0282_R4_PROJECT_V2_APPEND_ONLY_CYCLE_HISTORY.md"
+GLOBAL_DOC = ROOT / 'doc' / 'history' / 'architecture' / 'GLOBAL_ARCHITECTURE_CURRENT_0282.md'
+DEV_DOC = ROOT / 'doc' / 'history' / 'architecture' / 'PROJECTV2_CYCLE_HISTORY_DEVELOPMENT_0282.md'
+COMPARE_DOC = ROOT / 'doc' / 'history' / 'architecture' / 'PROJECT_BEGINNING_CURRENT_COMPARISON_0282.md'
+CURRENT = ROOT / 'doc' / 'history' / 'architecture' / 'CURRENT_ARCHITECTURE_STATE_0154.md'
+LAYERS = ROOT / 'doc' / 'history' / 'legacy-root' / 'ARCHITECTURE_LAYERS.md'
+README_CURRENT = ROOT / 'doc' / 'history' / 'legacy-root' / 'README_CURRENT.md'
+OPERATIONAL_DOT = ROOT / 'doc' / 'history' / 'docs' / 'architecture' / 'runtime' / '174_rebuilt_runtime_global_current_state.dot'
+HERITAGE_DOT = ROOT / 'doc' / 'history' / 'docs' / 'architecture' / '00_global.dot'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0282_R4_PROJECT_V2_APPEND_ONLY_CYCLE_HISTORY.md'
 REPORT = ROOT / "PHASE0282_R4_PROJECT_V2_APPEND_ONLY_CYCLE_HISTORY_REPORT.md"
 
 # Exact SHA-256 of the public heritage graph used as the r4 baseline.

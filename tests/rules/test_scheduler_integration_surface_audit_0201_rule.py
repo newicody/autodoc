@@ -3,9 +3,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "audit_scheduler_integration_surfaces.py"
-DOC = ROOT / "doc" / "architecture" / "SCHEDULER_INTEGRATION_SURFACE_AUDIT_0201.md"
-RULE = ROOT / "doc" / "code-rules" / "0201_scheduler_integration_surface_audit_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0201_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'SCHEDULER_INTEGRATION_SURFACE_AUDIT_0201.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0201_scheduler_integration_surface_audit_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0201_CHANGED_FILES.md'
 
 
 def test_0201_tool_is_scheduler_surface_audit_only() -> None:

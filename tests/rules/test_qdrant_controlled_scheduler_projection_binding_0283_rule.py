@@ -8,19 +8,13 @@ MODULE = (
     "scheduler_managed_qdrant_projection_binding_0283.py"
 )
 ARCHITECTURE = (
-    ROOT
-    / "doc/architecture/"
-    "QDRANT_CONTROLLED_SCHEDULER_PROJECTION_BINDING_0283.md"
+    ROOT / 'doc' / 'history' / 'architecture' / 'QDRANT_CONTROLLED_SCHEDULER_PROJECTION_BINDING_0283.md'
 )
 MANIFEST = (
-    ROOT
-    / "doc/manifests/"
-    "MANIFEST_0283_R4_QDRANT_CONTROLLED_SCHEDULER_PROJECTION_BINDING.md"
+    ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0283_R4_QDRANT_CONTROLLED_SCHEDULER_PROJECTION_BINDING.md'
 )
 CHANGELOG = (
-    ROOT
-    / "doc/"
-    "CHANGELOG_0283_R4_QDRANT_CONTROLLED_SCHEDULER_PROJECTION_BINDING.md"
+    ROOT / 'doc' / 'history' / 'legacy-root' / 'CHANGELOG_0283_R4_QDRANT_CONTROLLED_SCHEDULER_PROJECTION_BINDING.md'
 )
 REPORT = (
     ROOT

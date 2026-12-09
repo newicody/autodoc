@@ -3,11 +3,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src/context/github_research_scheduler_command_sql_authority_0287.py"
 BINDING = ROOT / "src/context/love_postgresql_authority_binding_0287.py"
-ARCH = ROOT / "doc/architecture/GITHUB_RESEARCH_SCHEDULER_COMMAND_SQL_AUTHORITY_0287.md"
+ARCH = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_RESEARCH_SCHEDULER_COMMAND_SQL_AUTHORITY_0287.md'
 RULE = (
-    ROOT
-    / "doc/code-rules/rules"
-    / "github_research_scheduler_command_sql_authority_0287_r16_r25.md"
+    ROOT / 'doc' / 'history' / 'code-rules' / 'rules' / 'github_research_scheduler_command_sql_authority_0287_r16_r25.md'
 )
 README = ROOT / "templates/github/projects-repository/README_INSTALLATION.md"
 

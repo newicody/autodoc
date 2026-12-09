@@ -9,10 +9,10 @@ ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/multi_laboratory_evidence_durable_history_0287.py"
 INSTALLATION = ROOT / "templates/github/projects-repository/INSTALLATION.md"
 REPORT = ROOT / "PHASE0287_R7_MULTI_LABORATORY_EVIDENCE_DURABLE_HISTORY_REPORT.md"
-ARCH = ROOT / "doc/architecture/MULTI_LABORATORY_EVIDENCE_DURABLE_HISTORY_0287.md"
-DOT = ROOT / "doc/architecture/MULTI_LABORATORY_EVIDENCE_DURABLE_HISTORY_0287.dot"
-CHANGELOG = ROOT / "doc/CHANGELOG_0287_R7_MULTI_LABORATORY_EVIDENCE_DURABLE_HISTORY.md"
-MANIFEST = ROOT / "doc/manifests/MANIFEST_0287_R7_MULTI_LABORATORY_EVIDENCE_DURABLE_HISTORY.md"
+ARCH = ROOT / 'doc' / 'history' / 'architecture' / 'MULTI_LABORATORY_EVIDENCE_DURABLE_HISTORY_0287.md'
+DOT = ROOT / 'doc' / 'history' / 'architecture' / 'MULTI_LABORATORY_EVIDENCE_DURABLE_HISTORY_0287.dot'
+CHANGELOG = ROOT / 'doc' / 'history' / 'legacy-root' / 'CHANGELOG_0287_R7_MULTI_LABORATORY_EVIDENCE_DURABLE_HISTORY.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0287_R7_MULTI_LABORATORY_EVIDENCE_DURABLE_HISTORY.md'
 
 
 def test_r7_exposes_audit_markers():

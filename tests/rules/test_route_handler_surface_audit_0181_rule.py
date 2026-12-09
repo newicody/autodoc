@@ -3,9 +3,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "audit_route_handler_surfaces.py"
-DOC = ROOT / "doc" / "architecture" / "ROUTE_HANDLER_SURFACE_AUDIT_0181.md"
-RULE = ROOT / "doc" / "code-rules" / "0181_route_handler_surface_audit_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0181_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'ROUTE_HANDLER_SURFACE_AUDIT_0181.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0181_route_handler_surface_audit_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0181_CHANGED_FILES.md'
 
 
 def test_0181_tool_is_read_only_ast_audit() -> None:

@@ -4,10 +4,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src" / "runtime" / "route_dev_shm_runtime.py"
-DOC = ROOT / "doc" / "architecture" / "ROUTE_DEV_SHM_RUNTIME_0111.md"
-PLAN = ROOT / "doc" / "architecture" / "CONTROLPROXY_OPERATIONAL_PLAN_0111.md"
-DOT = ROOT / "doc" / "docs" / "architecture" / "runtime" / "101_route_dev_shm_runtime.dot"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0111_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'ROUTE_DEV_SHM_RUNTIME_0111.md'
+PLAN = ROOT / 'doc' / 'history' / 'architecture' / 'CONTROLPROXY_OPERATIONAL_PLAN_0111.md'
+DOT = ROOT / 'doc' / 'history' / 'docs' / 'architecture' / 'runtime' / '101_route_dev_shm_runtime.dot'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0111_CHANGED_FILES.md'
 REPORT = ROOT / "PHASE0111_TEST_REPORT.md"
 
 

@@ -22,7 +22,7 @@ def test_0255_reuse_audit_is_read_only_and_searches_existing_surfaces() -> None:
 
 
 def test_0255_docs_lock_no_reinventing_wheel_boundary() -> None:
-    doc = (ROOT / "doc/architecture/SCHEDULER_OWNED_RUNTIME_REUSE_AUDIT_0255.md").read_text(
+    doc = (ROOT / 'doc' / 'history' / 'architecture' / 'SCHEDULER_OWNED_RUNTIME_REUSE_AUDIT_0255.md').read_text(
         encoding="utf-8"
     )
 

@@ -5,8 +5,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CONTRACT = ROOT / "src" / "context" / "sql_context_store_persistence_contract.py"
 TOOL = ROOT / "tools" / "run_sql_context_store_persistence_smoke.py"
-RULE = ROOT / "doc" / "code-rules" / "0149_sql_context_store_persistence_smoke_rule.md"
-DOC = ROOT / "doc" / "architecture" / "SQL_CONTEXT_STORE_PERSISTENCE_SMOKE_0149.md"
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0149_sql_context_store_persistence_smoke_rule.md'
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'SQL_CONTEXT_STORE_PERSISTENCE_SMOKE_0149.md'
 
 
 def test_0149_files_exist() -> None:

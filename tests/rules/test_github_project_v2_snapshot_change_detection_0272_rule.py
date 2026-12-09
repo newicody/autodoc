@@ -3,8 +3,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CORE = ROOT / "src/context/github_project_v2_snapshot_change_detection_0272.py"
 TOOL = ROOT / "tools/detect_github_project_v2_snapshot_changes_0272.py"
-DOC = ROOT / "doc/architecture/GITHUB_PROJECT_V2_SNAPSHOT_CHANGE_DETECTION_0272.md"
-RULE = ROOT / "doc/code-rules/0272_github_project_v2_snapshot_change_detection_rule.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_PROJECT_V2_SNAPSHOT_CHANGE_DETECTION_0272.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0272_github_project_v2_snapshot_change_detection_rule.md'
 
 
 def test_0272_r4_surfaces_exist() -> None:

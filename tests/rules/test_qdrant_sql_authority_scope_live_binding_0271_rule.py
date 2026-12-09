@@ -5,9 +5,9 @@ PROJECTION = ROOT / "tools/run_scheduler_managed_embedding_qdrant_projection_026
 RECALL = ROOT / "tools/run_scheduler_managed_qdrant_recall_sql_rehydrate_0263.py"
 CORE = ROOT / "src/context/production_prototype_smoke_composition_0269.py"
 CLI = ROOT / "tools/run_production_prototype_smoke_composition_0269.py"
-DOC = ROOT / "doc/architecture/QDRANT_SQL_AUTHORITY_SCOPE_LIVE_BINDING_0271.md"
-RULE = ROOT / "doc/code-rules/0271_qdrant_sql_authority_scope_live_binding_rule.md"
-MANIFEST = ROOT / "doc/manifests/MANIFEST_0271_QDRANT_SQL_AUTHORITY_SCOPE_LIVE_BINDING_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'QDRANT_SQL_AUTHORITY_SCOPE_LIVE_BINDING_0271.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0271_qdrant_sql_authority_scope_live_binding_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0271_QDRANT_SQL_AUTHORITY_SCOPE_LIVE_BINDING_CHANGED_FILES.md'
 
 
 def test_0271_r5_wraps_existing_live_executor_in_both_tools() -> None:

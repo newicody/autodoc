@@ -4,9 +4,9 @@ ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/love_controlled_sql_projection_seed_0287.py"
 TOOL = ROOT / "tools/seed_love_live_projection_sql_0287.py"
 REPORT = ROOT / "PHASE0287_R7_R15_R3_R11_R2_CONTROLLED_SQL_PROJECTION_SEED_REPORT.md"
-MANIFEST = ROOT / "doc/manifests/MANIFEST_0287_R7_R15_R3_R11_R2_CONTROLLED_SQL_PROJECTION_SEED.md"
-CHANGELOG = ROOT / "doc/CHANGELOG_0287_R7_R15_R3_R11_R2_CONTROLLED_SQL_PROJECTION_SEED.md"
-DOT = ROOT / "doc/architecture/CONTROLLED_SQL_PROJECTION_SEED_0287_R7_R15_R3_R11_R2.dot"
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0287_R7_R15_R3_R11_R2_CONTROLLED_SQL_PROJECTION_SEED.md'
+CHANGELOG = ROOT / 'doc' / 'history' / 'legacy-root' / 'CHANGELOG_0287_R7_R15_R3_R11_R2_CONTROLLED_SQL_PROJECTION_SEED.md'
+DOT = ROOT / 'doc' / 'history' / 'architecture' / 'CONTROLLED_SQL_PROJECTION_SEED_0287_R7_R15_R3_R11_R2.dot'
 
 
 def test_phase_artifacts_exist() -> None:

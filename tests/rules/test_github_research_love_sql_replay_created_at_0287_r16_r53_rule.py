@@ -3,8 +3,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/github_research_love_sql_persistence_0287.py"
-ARCHITECTURE = ROOT / "doc/architecture/GITHUB_RESEARCH_LOVE_SQL_REPLAY_CREATED_AT_0287_R16_R53.md"
-RULE = ROOT / "doc/code-rules/0287_r16_r53_sql_replay_created_at_rule.md"
+ARCHITECTURE = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_RESEARCH_LOVE_SQL_REPLAY_CREATED_AT_0287_R16_R53.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0287_r16_r53_sql_replay_created_at_rule.md'
 
 
 def test_r16_r53_preserves_sql_authority_and_exact_immutability() -> None:

@@ -38,8 +38,7 @@ def test_typed_command_core_has_no_internal_storage_or_io() -> None:
 
 def test_transition_docs_make_r16_r24_non_canonical() -> None:
     architecture = (
-        ROOT
-        / "doc/architecture/GITHUB_RESEARCH_AUTHORIZED_INTAKE_LOCAL_QUEUE_0287.md"
+        ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_RESEARCH_AUTHORIZED_INTAKE_LOCAL_QUEUE_0287.md'
     ).read_text(encoding="utf-8")
     readme = (
         ROOT / "templates/github/projects-repository/README_INSTALLATION.md"

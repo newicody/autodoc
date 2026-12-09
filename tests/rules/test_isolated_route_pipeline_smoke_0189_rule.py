@@ -3,9 +3,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "run_isolated_route_pipeline_smoke.py"
-DOC = ROOT / "doc" / "architecture" / "ISOLATED_ROUTE_PIPELINE_SMOKE_0189.md"
-RULE = ROOT / "doc" / "code-rules" / "0189_isolated_route_pipeline_smoke_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0189_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'ISOLATED_ROUTE_PIPELINE_SMOKE_0189.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0189_isolated_route_pipeline_smoke_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0189_CHANGED_FILES.md'
 
 
 def test_0189_tool_reuses_stages_and_locks_boundary() -> None:

@@ -5,9 +5,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "run_scheduler_vector_indexing_smoke.py"
-DOC = ROOT / "doc" / "architecture" / "SCHEDULER_VECTOR_INDEXING_SMOKE_0143.md"
-RULE = ROOT / "doc" / "code-rules" / "0143_scheduler_vector_indexing_smoke_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0143_CHANGED_FILES.md"
+DOC = ROOT / 'doc' / 'history' / 'architecture' / 'SCHEDULER_VECTOR_INDEXING_SMOKE_0143.md'
+RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0143_scheduler_vector_indexing_smoke_rule.md'
+MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0143_CHANGED_FILES.md'
 
 
 def test_0143_docs_lock_scheduler_vector_smoke_boundaries() -> None:

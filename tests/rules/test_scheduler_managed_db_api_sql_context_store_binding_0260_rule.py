@@ -21,7 +21,7 @@ def test_0260_binding_reuses_existing_db_api_store_without_external_service_life
 
 
 def test_0260_docs_lock_binding_axis() -> None:
-    doc = (ROOT / "doc/architecture/SCHEDULER_MANAGED_DB_API_SQL_CONTEXT_STORE_BINDING_0260.md").read_text(
+    doc = (ROOT / 'doc' / 'history' / 'architecture' / 'SCHEDULER_MANAGED_DB_API_SQL_CONTEXT_STORE_BINDING_0260.md').read_text(
         encoding="utf-8"
     )
 
