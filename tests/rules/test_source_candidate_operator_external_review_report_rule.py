@@ -25,13 +25,13 @@ def test_operator_external_review_report_reads_bundle_artifacts() -> None:
 
 
 def test_operator_external_review_report_uses_doc_manifest_path() -> None:
-    manifest = _read("doc/manifests/MANIFEST_PHASE7_8_CHANGED_FILES.md")
+    manifest = _read("doc/history/manifests/MANIFEST_PHASE7_8_CHANGED_FILES.md")
     assert "src/kernel/scheduler.py" not in manifest
     assert "src/context/source_candidate_operator_external_review_report.py" in manifest
 
 
 def test_operator_external_review_report_has_architecture_source_only() -> None:
-    dot = ROOT / "doc/docs/architecture/context/64_source_candidate_operator_external_review_report.dot"
-    svg = ROOT / "doc/docs/architecture/context/64_source_candidate_operator_external_review_report.svg"
+    dot = ROOT / "doc/history/docs/architecture/context/64_source_candidate_operator_external_review_report.dot"
+    svg = ROOT / "doc/history/docs/architecture/context/64_source_candidate_operator_external_review_report.svg"
     assert dot.exists()
     assert not svg.exists()
