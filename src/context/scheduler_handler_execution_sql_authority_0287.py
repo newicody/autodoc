@@ -4,8 +4,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Protocol
 
-from kernel.scheduler_handler_execution_completion import SchedulerHandlerExecutionCommit
 from kernel.scheduler_handler_execution import SchedulerHandlerExecutionOutcome
+from kernel.scheduler_handler_execution_completion import SchedulerHandlerExecutionCommit
 
 
 class SchedulerHandlerExecutionSqlAuthorityError(RuntimeError):
