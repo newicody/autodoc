@@ -41,7 +41,7 @@ class RoutePlanItem:
     def to_mapping(self) -> dict:
         """Return a JSON-serializable representation."""
 
-        payload = {
+        payload: dict[str, object] = {
             "action": self.action,
             "route_id": self.route_id,
             "reason": self.reason,
