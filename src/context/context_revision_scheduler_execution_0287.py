@@ -709,6 +709,7 @@ class SchedulerTaskMutationPort(Protocol):
 
     def apply(self, mutation: TaskContextMutation) -> TaskContextMutationReceipt:
         """Apply one idempotent task mutation."""
+        ...
 
 
 EventPublisher = Callable[[Event], object | Awaitable[object]]
@@ -1055,8 +1056,9 @@ async def _prepare_route_if_required(
     }
     reply = await _call_maybe_async(route_requester, request)
     if not isinstance(reply, Mapping):
-        if hasattr(reply, "to_mapping"):
-            reply = reply.to_mapping()
+        mapper = getattr(reply, "to_mapping", None)
+        if callable(mapper):
+            reply = mapper()
         else:
             raise ContextImpactExecutionError("route adapter reply must be a mapping")
     if reply.get("status") != "ready":
