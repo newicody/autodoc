@@ -1,6 +1,6 @@
 # Document directeur de reprise — développement Autodoc / MissiPy
 
-> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-38 corrigés sur branche ; validation locale globale attendue  
+> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-39 corrigés sur branche ; validation locale globale attendue  
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
@@ -16384,6 +16384,24 @@ diagramme source n'a été modifié.
 code_rule_review: done
 code_rule_update_required: false
 code_rule_reason: alignement des références des tests sur les archives existantes.
+validation_status: implementation_committed
+local_pytest_pyright_ruff: pending_final_batch
+```
+
+
+### E-39 — lot documentaire : clôture des références SourceCandidate
+
+Les tests des gates de projection, des rapports, du handoff dry-run, de la
+prévisualisation, du probe externe en lecture seule, du contrôle de mutation
+distante et de l'audit de revue utilisent maintenant les chemins archivés
+sous `doc/history/`. Le test de l'aide CLI ne contenait aucune référence
+documentaire obsolète et reste inchangé.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: correction des chemins de lecture obsolètes, sans changement
+                  des contrats ni des assertions métier.
 validation_status: implementation_committed
 local_pytest_pyright_ruff: pending_final_batch
 ```
