@@ -184,7 +184,10 @@ def inspect_postgresql_readiness(
     if not issues and len(values) != 4:
         issues.append("PostgreSQL readiness query returned an unexpected shape")
     if not issues:
-        database, user, schema_name, version_num = values
+        database = values[0]
+        user = values[1]
+        schema_name = values[2]
+        version_num = values[3]
         if database != cfg.database:
             issues.append("PostgreSQL current_database differs from configuration")
         if user != cfg.user:
