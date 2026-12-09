@@ -15937,3 +15937,17 @@ observateurs, recherchent la cellule OpenVINO parmi les snapshots produits
 au démarrage, et publient un événement opérationnel distinct pour exercer
 le journal de transport. Aucun consommateur ni format de production n'est
 supprimé ou fusionné.
+
+### Campagne globale — double de reçu Qdrant absent
+
+Quatre tests de la projection Qdrant échouaient avant d'exercer leur scénario :
+ils injectaient `receipt_factory=_Receipt`, mais aucun symbole `_Receipt`
+n'était défini dans le module. Le test importait déjà le reçu métier réel et
+le chemin de production fournit une fabrique par défaut construisant ce reçu.
+
+Correction :
+- les quatre scénarios utilisent désormais la fabrique de reçu par défaut ;
+- ils vérifient donc le véritable `LoveAnalysisProjectionReceipt`, sans
+  introduire un double artificiel ni modifier le contrat de production ;
+- les assertions sur la charge utile sans corps SQL, le préfixe E5,
+  l'appartenance active et les publications EventBus restent inchangées.

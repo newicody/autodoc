@@ -135,7 +135,6 @@ def test_qdrant_payload_contains_references_but_not_sql_body() -> None:
     adapter = LoveQdrantLiveAnalysisProjection(
         pipeline=_Pipeline(),
         writer=writer,
-        receipt_factory=_Receipt,
     )
 
     receipt = _project(adapter)
@@ -155,7 +154,6 @@ def test_passage_prefix_is_not_duplicated() -> None:
     adapter = LoveQdrantLiveAnalysisProjection(
         pipeline=pipeline,
         writer=_Writer(),
-        receipt_factory=_Receipt,
     )
     authority = _object()
     prefixed = ContextAuthorityObject(
@@ -191,7 +189,6 @@ def test_inactive_revision_membership_fails_before_embedding() -> None:
     adapter = LoveQdrantLiveAnalysisProjection(
         pipeline=pipeline,
         writer=writer,
-        receipt_factory=_Receipt,
     )
     with pytest.raises(
         LoveQdrantLiveAnalysisProjectionError,
@@ -209,8 +206,7 @@ def test_projection_publishes_qdrant_activity_on_injected_event_bus() -> None:
         adapter = LoveQdrantLiveAnalysisProjection(
             pipeline=_Pipeline(),
             writer=_Writer(),
-            receipt_factory=_Receipt,
-            event_bus=bus,
+                event_bus=bus,
         )
         receipt = await adapter.project(
             _object(),
