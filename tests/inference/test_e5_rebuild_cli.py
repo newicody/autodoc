@@ -28,7 +28,7 @@ class FakeBundle:
         self.pipeline = FakePipeline()
 
 
-def fake_builder(_config: MultilingualE5SmallPipelineConfig) -> FakeBundle:
+def fake_builder(config: MultilingualE5SmallPipelineConfig) -> FakeBundle:
     return FakeBundle()
 
 
