@@ -44,7 +44,7 @@ def test_installation_and_workflow_use_ephemeral_authentication() -> None:
     assert 'AUTODOC_COPILOT_REQUIRED_RESOLVED: "true"' in workflow
     assert "AUTODOC_COPILOT_ADVISORY_ENABLED" not in workflow
     assert "secrets.AUTODOC_COPILOT_TOKEN" not in workflow
-    assert "Ne pas créer de secret `AUTODOC_COPILOT_TOKEN`" in installation
+    assert "Ne pas créer `AUTODOC_COPILOT_TOKEN`" in installation
 
 
 def test_optional_advisory_failure_is_non_blocking() -> None:
