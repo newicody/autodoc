@@ -1,11 +1,11 @@
 # Document directeur de reprise — développement Autodoc / MissiPy
 
-> **Statut :** A2 et consolidations B–F terminés ; lots ciblés G4.3.3-A à D et unités E-1 à E-4 vérifiés ; mesure globale post-lots à établir  
+> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; baseline globale E-5 établie ; cartographie du reliquat à poursuivre  
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
 > **HEAD documentaire de référence précédent :** `da71bfeb63379f24da6b58a69b52a3649bc8a3ba`  
-> **Mise à jour :** 2026-12-08
+> **Mise à jour :** 2026-12-09
 
 Ce document est le **document directeur de reprise** : il rassemble les décisions
 actuelles, les invariants de développement, l'état des audits, les preuves, les
@@ -14185,4 +14185,78 @@ code_rule_update_required: false
 code_rule_reason: étape de mesure et de cartographie uniquement ; aucune
                   modification du code, des règles, de la configuration
                   d'analyse ou de la CI.
+```
+
+
+**G4.3.3-E-5 — baseline globale confirmée, 2026-12-09 :**
+
+Le mainteneur confirme que le fichier
+`/tmp/autodoc-pyright-current.stderr` est vide. Les métadonnées de la
+mesure sont donc complètes :
+
+- HEAD : `95986243` ;
+- Pyright : `1.1.414` ;
+- Ruff : `0.17.6` ;
+- périmètre : dépôt complet, 1 808 fichiers analysés par Pyright ;
+- aucun `--fix` appliqué.
+
+**Résultats Pyright :**
+- 1 134 erreurs, 1 avertissement, 0 information ;
+- 309 fichiers comportent des diagnostics ;
+- règles dominantes : `reportArgumentType` (671),
+  `reportAttributeAccessIssue` (164), `reportIndexIssue` (144),
+  `reportReturnType` (33), `reportOptionalMemberAccess` (29) ;
+- répartition par racine : `tests/` 837 erreurs, `src/` 190 erreurs
+  et 1 avertissement, `tools/` 81 erreurs, `typings/` 17 erreurs,
+  `templates/` 9 erreurs.
+
+**Résultats Ruff :**
+- 2 756 diagnostics sur 1 265 fichiers ;
+- règles dominantes : `I001` (1 183), `RUF100` (299),
+  `UP035` (264), `TRY004` (171), `EXE001` (129),
+  `F401` (89), `B009` (80), `UP022` (76),
+  `BLE001` (72) et `UP037` (65) ;
+- répartition par racine : `tools/` 944, `src/` 898,
+  `tests/` 824, `templates/` 72, `typings/` 10,
+  racine 8 ;
+- applicabilité des corrections : 2 118 `safe`, 174 `unsafe`,
+  14 `displayonly`, 450 sans correctif proposé.
+
+**Comparaison avec E-1 :**
+- Pyright passe de 1 178 à 1 134 erreurs, soit 44 erreurs de moins
+  (environ 3,7 %), avec un avertissement inchangé et 1 808 fichiers
+  analysés dans la mesure actuelle. La version actuelle est connue
+  (`1.1.414`) ; la comparabilité dépend de la version E-1.
+- Ruff passe de 2 764 à 2 756 diagnostics et de 1 269 à 1 265 fichiers
+  concernés. La variation est faible (8 diagnostics, environ 0,3 %).
+  La version E-1 n'étant pas documentée dans les éléments disponibles,
+  cette comparaison reste indicative et ne démontre pas à elle seule
+  une réduction comparable.
+
+La baseline E-5 est clôturée comme photographie reproductible du dépôt
+au HEAD indiqué. Elle ne signifie pas que le dépôt est conforme ni que
+tous les diagnostics sont des défauts de production : les tests représentent
+la majorité des erreurs Pyright et les outils la majorité des diagnostics
+Ruff.
+
+**Étape suivante proposée — E-6 : cartographie des diagnostics de production.**
+Avant toute correction, isoler les diagnostics actuels de `src/` et les
+regrouper par fichier, règle et cause probable. La priorité sera donnée aux
+contrats de types de production et aux règles qui protègent les frontières
+MissiPy ; les diagnostics d'import/style répétitifs seront traités séparément
+pour éviter qu'un grand volume de changements mécaniques masque les corrections
+de contrat. Les diagnostics de tests, outils et templates ne seront pas
+mélangés à ce premier lot de production.
+
+Aucune modification de configuration, exclusion, CI ou code n'est incluse
+dans la clôture E-5. Le prochain lot doit commencer par une cartographie
+précise et une mesure ciblée des fichiers candidats, puis être soumis à
+validation avant correction.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: baseline E-5 confirmée par les versions, le HEAD et stderr
+                  vide communiqués par le mainteneur ; photographie globale
+                  enregistrée sans correction ni modification de configuration.
 ```
