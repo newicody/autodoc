@@ -3,8 +3,10 @@ from __future__ import annotations
 import json
 from io import StringIO
 from types import SimpleNamespace
+from typing import Any
 
 from inference.e5_cli import run
+from inference.e5_pipeline import MultilingualE5SmallPipelineConfig
 
 
 class FakePipeline:
@@ -25,9 +27,9 @@ class FakePipeline:
 
 class CaptureBuilder:
     def __init__(self) -> None:
-        self.configs: list[object] = []
+        self.configs: list[MultilingualE5SmallPipelineConfig] = []
 
-    def __call__(self, config: object) -> object:
+    def __call__(self, config: MultilingualE5SmallPipelineConfig) -> Any:
         self.configs.append(config)
         return SimpleNamespace(
             pipeline=FakePipeline(),

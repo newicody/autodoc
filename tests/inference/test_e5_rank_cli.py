@@ -3,6 +3,7 @@ from __future__ import annotations
 from io import StringIO
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 
 from inference.e5_pipeline import MultilingualE5SmallPipelineConfig
 from inference.e5_rank_cli import E5RankCliOutput, run
@@ -32,7 +33,7 @@ class FakePipeline:
 
 
 def make_builder(pipeline: FakePipeline):
-    def builder(config: MultilingualE5SmallPipelineConfig) -> object:
+    def builder(config: MultilingualE5SmallPipelineConfig) -> Any:
         assert config.local.device == "CPU"
         return SimpleNamespace(
             pipeline=pipeline,

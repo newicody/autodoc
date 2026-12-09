@@ -15813,3 +15813,52 @@ code_rule_reason: l'introspection reste compatible avec les objets existants,
                   mais son résultat est contrôlé ; l'exécuteur est non
                   optionnel au seul point où l'exécution est autorisée.
 ```
+
+
+#### E-28 — contrats des builders E5 : signatures abstraites et doubles de tests typés
+
+Fichiers concernés :
+- `src/inference/e5_cli.py` ;
+- `src/inference/e5_rank_cli.py` ;
+- `tests/inference/test_e5_cli.py` ;
+- `tests/inference/test_e5_rank_cli.py` ;
+- `tests/rules/test_e5_code_rule_alignment.py`.
+
+La baseline E-6 relevait des diagnostics Pyright dans les contrats des builders
+embed/rank et dans leurs doubles de tests. Les méthodes `__call__` des
+protocoles ne terminaient pas leur corps abstrait par `...`, ce qui les
+faisait analyser comme des méthodes concrètes sans retour. Les builders fake
+des tests exposaient `object` pour leur configuration ou leur résultat,
+alors que le contrat de production attend une configuration E5 précise et un
+bundle exécutable.
+
+Correction publiée :
+- les protocoles `E5PipelineBuilder` et `E5RankPipelineBuilder` déclarent
+  explicitement leur méthode abstraite avec `...` ;
+- le double embed conserve les configurations sous le type
+  `MultilingualE5SmallPipelineConfig` et accepte un résultat fake sans
+  prétendre construire un bundle de production ;
+- le builder rank conserve la configuration précise et déclare son résultat
+  fake comme `Any`, uniquement à la frontière du double de test ;
+- le test de règle empêche le retour des méthodes de protocole concrètes
+  dépourvues de corps abstrait.
+
+Les bundles réels, la construction OpenVINO, le traitement des embeddings,
+les arguments CLI, les flux texte alignés en E-25 et les sorties utilisateur
+restent inchangés. Aucun cast de production ni affaiblissement de contrat
+n'est introduit.
+
+La revue de la règle de développement ne requiert aucune règle nouvelle :
+les Protocols expriment maintenant leur caractère abstrait et les doubles
+restent confinés aux tests.
+
+La validation locale pytest/Pyright/Ruff est différée à la campagne globale.
+E-28 reste ouvert jusqu'à réception des résultats.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: les Protocols des builders sont explicitement abstraits ;
+                  les doubles de tests ne remplacent pas le contrat de
+                  production et n'introduisent aucun cast dans le runtime.
+```

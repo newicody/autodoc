@@ -107,3 +107,13 @@ def test_e5_tool_dispatch_uses_text_stream_and_sequence_contracts() -> None:
     assert "stderr: TextIO" in tool
     assert "argv: Sequence[str] | None = None" in inspect_cli
     assert "argv: list[str] | tuple[str, ...] | None" not in inspect_cli
+
+def test_e5_pipeline_builder_protocols_are_abstract_contracts() -> None:
+    for relative, protocol in (
+        ("src/inference/e5_cli.py", "E5PipelineBuilder"),
+        ("src/inference/e5_rank_cli.py", "E5RankPipelineBuilder"),
+    ):
+        source = _read(relative)
+        block = source.split(f"class {protocol}(Protocol):", 1)[1].split("\n\n", 1)[0]
+        assert "MultilingualE5SmallPipelineBundle" in block
+        assert "\n        ..." in block
