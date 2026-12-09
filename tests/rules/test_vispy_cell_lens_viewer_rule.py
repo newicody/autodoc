@@ -44,7 +44,7 @@ def test_vispy_viewer_does_not_instantiate_authorities_or_use_network_clients() 
 
 
 def test_vispy_viewer_docs_keep_it_observation_only() -> None:
-    doc = _read("doc/visualization/VISPY_CELL_LENS_VIEWER.md")
+    doc = _read("doc/history/visualization/VISPY_CELL_LENS_VIEWER.md")
     assert "observation-only" in doc
     assert "read-only" in doc
     assert "tail" in doc
@@ -53,7 +53,7 @@ def test_vispy_viewer_docs_keep_it_observation_only() -> None:
 
 
 def test_vispy_viewer_manifest_declares_optional_dependency_only() -> None:
-    manifest = _read("doc/manifests/MANIFEST_PART9_1_VISPY_CELL_LENS_VIEWER.md")
+    manifest = _read("doc/history/manifests/MANIFEST_PART9_1_VISPY_CELL_LENS_VIEWER.md")
     assert "tools/visualize_cell_population_vispy.py" in manifest
     assert "optional" in manifest
     assert "requirements" not in manifest
