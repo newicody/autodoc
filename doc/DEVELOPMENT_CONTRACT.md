@@ -17320,3 +17320,22 @@ d'exécution. Leur résultat est maintenant adapté explicitement au contrat
 `E5CorpusPipelineBundle` par un cast local à la frontière du double de test.
 Aucun type ni comportement de production n'est modifié. La validation ciblée,
 la suite complète et une nouvelle mesure Pyright sont attendues.
+
+
+#### E-46 — validation de la rectification E5 et douzième tranche Pyright
+
+Le rapport Pyright publié après la rectification des sept factories E5 confirme
+la disparition des 29 diagnostics ciblés. Le total passe de 686 à 657 erreurs,
+sans avertissement ; les zones restantes sont `tests/` (541), `tools/` (90),
+`typings/` (17) et `templates/` (9). `src/` reste à zéro diagnostic.
+
+La douzième tranche traite les 11 diagnostics de
+`tests/observability/test_linux_hardware_collector.py`. Le collecteur expose
+un instantané volontairement générique (`dict[str, object]`) ; le test
+indexait directement les sections sérialisées sans expliciter leur forme.
+Les casts de lecture sont maintenant confinés au test et décrivent les
+sections sample, metrics, errors et cells utilisées par les assertions.
+Aucun code de production ni comportement runtime n'est modifié.
+
+La validation ciblée, la suite complète et une nouvelle mesure Pyright restent
+à effectuer.
