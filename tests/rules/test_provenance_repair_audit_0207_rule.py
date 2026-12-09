@@ -3,9 +3,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "audit_provenance_repair.py"
-DOC = ROOT / "doc" / "architecture" / "PROVENANCE_REPAIR_AUDIT_0207.md"
-RULE = ROOT / "doc" / "code-rules" / "0207_provenance_repair_audit_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0207_CHANGED_FILES.md"
+DOC = ROOT / "doc" / "history" / "architecture" / "PROVENANCE_REPAIR_AUDIT_0207.md"
+RULE = ROOT / "doc" / "history" / "code-rules" / "0207_provenance_repair_audit_rule.md"
+MANIFEST = ROOT / "doc" / "history" / "manifests" / "MANIFEST_0207_CHANGED_FILES.md"
 
 
 def test_0207_tool_is_provenance_audit_only() -> None:

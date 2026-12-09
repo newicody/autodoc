@@ -1,6 +1,6 @@
 # Document directeur de reprise — développement Autodoc / MissiPy
 
-> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-33 corrigés sur branche ; validation locale globale attendue  
+> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-33 corrigés sur branche ; E-34 en cours (lot 1/2), validation locale globale attendue  
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
@@ -16269,5 +16269,31 @@ code_rule_reason: mise à jour des fixtures vers le contrat First Opinion v2
                   existant et alignement des doubles sur les appels réels ;
                   aucun contrat de production n'est affaibli.
 validation_status: implementation_committed
+local_pytest_pyright_ruff: pending_final_batch
+```
+
+### E-34 — lot groupé : audits de provenance, prototypes et plans ControlProxy
+
+Le premier sous-lot réaligne six familles de règles documentaires sur leurs
+artefacts conservés : le protocole de dimensionnement ControlProxy (0079-r2),
+l'acceptation de réparation de provenance (0209), les trois étapes de
+préparation/exécution/acceptation du prototype live (0216 à 0218), ainsi que
+l'audit de réparation de provenance (0207).
+
+Les chemins de lecture pointent maintenant vers les archives existantes sous
+`doc/history/architecture/`, `doc/history/code-rules/` et
+`doc/history/manifests/`. Les chemins historiques cités comme contenu des
+manifestes restent inchangés.
+
+Le second sous-lot complète les références des plans 0208, 0210, 0211,
+0114-r2, 0199 et 0200. Aucun fichier de production ni document d'archive
+n'est déplacé ou modifié.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: réalignement des chemins de lecture des tests vers les
+                  archives existantes, sans altérer leur contenu.
+validation_status: implementation_in_progress
 local_pytest_pyright_ruff: pending_final_batch
 ```

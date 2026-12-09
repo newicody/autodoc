@@ -3,9 +3,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "plan_prototype_live_execution.py"
-DOC = ROOT / "doc" / "architecture" / "PROTOTYPE_LIVE_EXECUTION_PLAN_0217.md"
-RULE = ROOT / "doc" / "code-rules" / "0217_prototype_live_execution_plan_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0217_CHANGED_FILES.md"
+DOC = ROOT / "doc" / "history" / "architecture" / "PROTOTYPE_LIVE_EXECUTION_PLAN_0217.md"
+RULE = ROOT / "doc" / "history" / "code-rules" / "0217_prototype_live_execution_plan_rule.md"
+MANIFEST = ROOT / "doc" / "history" / "manifests" / "MANIFEST_0217_CHANGED_FILES.md"
 
 
 def test_0217_tool_plans_real_execution_not_smoke_loop() -> None:

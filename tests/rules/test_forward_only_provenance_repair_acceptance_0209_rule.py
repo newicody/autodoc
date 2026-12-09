@@ -3,9 +3,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "write_forward_only_provenance_repair_acceptance.py"
-DOC = ROOT / "doc" / "architecture" / "FORWARD_ONLY_PROVENANCE_REPAIR_ACCEPTANCE_0209.md"
-RULE = ROOT / "doc" / "code-rules" / "0209_forward_only_provenance_repair_acceptance_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0209_CHANGED_FILES.md"
+DOC = ROOT / "doc" / "history" / "architecture" / "FORWARD_ONLY_PROVENANCE_REPAIR_ACCEPTANCE_0209.md"
+RULE = ROOT / "doc" / "history" / "code-rules" / "0209_forward_only_provenance_repair_acceptance_rule.md"
+MANIFEST = ROOT / "doc" / "history" / "manifests" / "MANIFEST_0209_CHANGED_FILES.md"
 
 
 def test_0209_tool_writes_forward_only_repair_acceptance_only() -> None:
