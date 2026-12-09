@@ -9,9 +9,9 @@ the existing platform Scheduler.
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
-import hashlib
 from typing import Any
 
 from context.github_dual_artifact_contract_0275 import (
@@ -360,7 +360,7 @@ async def run_github_operator_laboratory_advisory_projection(
         **laboratory_dependencies,
     )
     laboratory_mapping = laboratory_result.to_mapping()
-    issues = list(getattr(laboratory_result, "issues", ()))
+    issues: list[str] = list(getattr(laboratory_result, "issues", ()))
     if not getattr(laboratory_result, "valid", False):
         issues.append("existing 0275 laboratory smoke is invalid")
     if laboratory_mapping.get("github_mutation_performed") is True:
@@ -434,42 +434,39 @@ def build_copilot_advisory_laboratory_projection(
         "advisory.response_digest",
         advisory.get("response_digest"),
     )
-    identity = "\0".join(
-        (
-            advisory_ref,
-            response_digest,
-            candidate_id,
-        )
-    )
+    # NUL delimiters keep the three identity fields unambiguous.
+    identity = "\0".join((advisory_ref, response_digest, candidate_id))  # noqa: FLY002
     context_ref = (
         "ctx:github-advisory:"
         + hashlib.sha256(identity.encode("utf-8")).hexdigest()[:24]
     )
-    common = {
-        "context_ref": context_ref,
-        "advisory_artifact_ref": advisory_ref,
-        "request_artifact_ref": _required_text(
-            "request.artifact_ref",
-            request.get("artifact_ref"),
-        ),
-        "origin_frame_id": _required_text(
-            "advisory.origin_frame_id",
-            advisory.get("origin_frame_id"),
-        ),
-        "ticket_revision_id": _required_text(
-            "advisory.ticket_revision_id",
-            advisory.get("ticket_revision_id"),
-        ),
-        "source_candidate_ref": f"source-candidate:{candidate_id}",
-        "response_digest": response_digest,
-        "producer_kind": str(
-            advisory.get("producer_kind", "github_copilot_cli")
-        ),
-    }
+    request_ref = _required_text(
+        "request.artifact_ref",
+        request.get("artifact_ref"),
+    )
+    origin_frame_id = _required_text(
+        "advisory.origin_frame_id",
+        advisory.get("origin_frame_id"),
+    )
+    ticket_revision_id = _required_text(
+        "advisory.ticket_revision_id",
+        advisory.get("ticket_revision_id"),
+    )
+    source_candidate_ref = f"source-candidate:{candidate_id}"
+    producer_kind = str(
+        advisory.get("producer_kind", "github_copilot_cli")
+    )
     schema = str(advisory.get("schema", ADVISORY_SCHEMA_V1))
     if schema == ADVISORY_SCHEMA_V1:
         return GitHubCopilotAdvisoryLaboratoryProjection(
-            **common,
+            context_ref=context_ref,
+            advisory_artifact_ref=advisory_ref,
+            request_artifact_ref=request_ref,
+            origin_frame_id=origin_frame_id,
+            ticket_revision_id=ticket_revision_id,
+            source_candidate_ref=source_candidate_ref,
+            response_digest=response_digest,
+            producer_kind=producer_kind,
             summary=_required_text(
                 "advisory.summary",
                 advisory.get("summary"),
@@ -485,7 +482,14 @@ def build_copilot_advisory_laboratory_projection(
         )
     if schema == ADVISORY_SCHEMA_V2:
         return GitHubCopilotFirstOpinionLaboratoryProjection(
-            **common,
+            context_ref=context_ref,
+            advisory_artifact_ref=advisory_ref,
+            request_artifact_ref=request_ref,
+            origin_frame_id=origin_frame_id,
+            ticket_revision_id=ticket_revision_id,
+            source_candidate_ref=source_candidate_ref,
+            response_digest=response_digest,
+            producer_kind=producer_kind,
             concrete_objective=_required_text(
                 "advisory.concrete_objective",
                 advisory.get("concrete_objective"),
@@ -682,7 +686,7 @@ def _strict_string_tuple(
         value,
         Sequence,
     ):
-        raise ValueError(f"{name} must be an array")
+        raise TypeError(f"{name} must be an array")
     normalized = []
     for item in value:
         if not isinstance(item, str) or not item.strip():
