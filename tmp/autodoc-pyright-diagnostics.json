@@ -1,98 +1,18 @@
 {
     "version": "1.1.414",
-    "time": "1796819428235",
+    "time": "1796822020398",
     "generalDiagnostics": [
         {
-            "file": "/home/eric/projet/git/autodoc/src/context/context_revision_scheduler_execution_0287.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"get\" for class \"object\"\n  Attribute \"get\" is unknown",
-            "range": {
-                "start": {
-                    "line": 1063,
-                    "character": 13
-                },
-                "end": {
-                    "line": 1063,
-                    "character": 16
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/context_revision_scheduler_execution_0287.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"get\" for class \"object\"\n  Attribute \"get\" is unknown",
-            "range": {
-                "start": {
-                    "line": 1065,
-                    "character": 13
-                },
-                "end": {
-                    "line": 1065,
-                    "character": 16
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/context_revision_scheduler_execution_0287.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"get\" for class \"object\"\n  Attribute \"get\" is unknown",
-            "range": {
-                "start": {
-                    "line": 1067,
-                    "character": 25
-                },
-                "end": {
-                    "line": 1067,
-                    "character": 28
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/fake_laboratory_existing_scheduler_closed_loop_smoke_0274.py",
-            "severity": "error",
-            "message": "Argument of type \"ExistingObservationBus | None\" cannot be assigned to parameter \"event_bus\" of type \"ExistingObservationBus | None\" in function \"run_fake_laboratory_recall_closure\"\n  Type \"context.fake_laboratory_closed_local_handoff_0274.ExistingObservationBus | None\" is not assignable to type \"context.fake_laboratory_recall_closed_result_frame_0274.ExistingObservationBus | None\"\n    Type \"ExistingObservationBus\" is not assignable to type \"ExistingObservationBus | None\"\n      \"ExistingObservationBus\" is incompatible with protocol \"ExistingObservationBus\"\n        \"publish\" is an incompatible type\n          Type \"(event: Event) -> CoroutineType[Any, Any, None]\" is not assignable to type \"(event: object) -> CoroutineType[Any, Any, None]\"\n      \"ExistingObservationBus\" is not assignable to \"None\"",
-            "range": {
-                "start": {
-                    "line": 314,
-                    "character": 18
-                },
-                "end": {
-                    "line": 314,
-                    "character": 27
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
             "file": "/home/eric/projet/git/autodoc/src/context/fake_laboratory_recall_closed_result_frame_0274.py",
             "severity": "error",
-            "message": "Argument of type \"Any | None\" cannot be assigned to parameter \"store\" of type \"ExistingSqlContextStoreReader\" in function \"run_scheduler_managed_sql_ref_openvino_embedding_usage\"\n  Type \"Any | None\" is not assignable to type \"ExistingSqlContextStoreReader\"\n    \"None\" is incompatible with protocol \"ExistingSqlContextStoreReader\"\n      \"get_record\" is not present",
+            "message": "Argument of type \"ExistingObservationBus | None\" cannot be assigned to parameter \"event_bus\" of type \"ObservationEventPublisher\" in function \"publish_closed_result_frame_observation_facts\"\n  Type \"ExistingObservationBus | None\" is not assignable to type \"ObservationEventPublisher\"\n    \"None\" is incompatible with protocol \"ObservationEventPublisher\"\n      \"publish\" is not present",
             "range": {
                 "start": {
-                    "line": 400,
-                    "character": 8
-                },
-                "end": {
-                    "line": 400,
-                    "character": 13
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/fake_laboratory_recall_closed_result_frame_0274.py",
-            "severity": "error",
-            "message": "Argument of type \"ExistingObservationBus | None\" cannot be assigned to parameter \"event_bus\" of type \"EventBus\" in function \"publish_closed_result_frame_observation_facts\"\n  Type \"ExistingObservationBus | None\" is not assignable to type \"EventBus\"\n    \"ExistingObservationBus\" is not assignable to \"EventBus\"",
-            "range": {
-                "start": {
-                    "line": 558,
+                    "line": 564,
                     "character": 20
                 },
                 "end": {
-                    "line": 558,
+                    "line": 564,
                     "character": 29
                 }
             },
@@ -163,64 +83,16 @@
             "rule": "reportArgumentType"
         },
         {
-            "file": "/home/eric/projet/git/autodoc/src/context/github_research_love_second_visit_dispatch_0287.py",
-            "severity": "error",
-            "message": "Argument of type \"str\" cannot be assigned to parameter \"status\" of type \"LaboratoryVisitStatus\" in function \"__init__\"\n  Type \"str\" is not assignable to type \"LaboratoryVisitStatus\"\n    \"str\" is not assignable to type \"Literal['completed']\"\n    \"str\" is not assignable to type \"Literal['needs_context']\"\n    \"str\" is not assignable to type \"Literal['needs_specialist']\"\n    \"str\" is not assignable to type \"Literal['rejected']\"\n    \"str\" is not assignable to type \"Literal['failed']\"\n    \"str\" is not assignable to type \"Literal['cancelled']\"",
-            "range": {
-                "start": {
-                    "line": 320,
-                    "character": 15
-                },
-                "end": {
-                    "line": 320,
-                    "character": 44
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/human_readable_artifact_identity_0287.py",
-            "severity": "error",
-            "message": "\"object\" is not iterable\n  \"__iter__\" method not defined",
-            "range": {
-                "start": {
-                    "line": 215,
-                    "character": 53
-                },
-                "end": {
-                    "line": 215,
-                    "character": 81
-                }
-            },
-            "rule": "reportGeneralTypeIssues"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/love_externally_managed_installed_backend_foundation_0287.py",
-            "severity": "error",
-            "message": "Argument of type \"QdrantClientProjectionExecutor\" cannot be assigned to parameter \"executor\" of type \"NamedQdrantQueryExecutor\" in function \"build_love_qdrant_hybrid_query_adapter\"\n  \"QdrantClientProjectionExecutor\" is incompatible with protocol \"NamedQdrantQueryExecutor\"\n    \"query_named_dense\" is an incompatible type\n      Type \"(vector: Sequence[float], *, collection_name: str, vector_name: str, limit: int, filter_mapping: Mapping[str, object]) -> tuple[QdrantClientReferenceHit, ...]\" is not assignable to type \"(vector: Sequence[float], *, collection_name: str, vector_name: str, limit: int, filter_mapping: Mapping[str, object]) -> Sequence[QdrantReferenceHitLike]\"\n        Function return type \"tuple[QdrantClientReferenceHit, ...]\" is incompatible with type \"Sequence[QdrantReferenceHitLike]\"\n          \"tuple[QdrantClientReferenceHit, ...]\" is not assignable to \"Sequence[QdrantReferenceHitLike]\"\n    \"query_named_sparse\" is an incompatible type\n      Type \"(indices: Sequence[int], values: Sequence[float], *, collection_name: str, vector_name: str, limit: int, filter_mapping: Mapping[str, object]) -> tuple[QdrantClientReferenceHit, ...]\" is not assignable to type \"(indices: Sequence[int], values: Sequence[float], *, collection_name: str, vector_name: str, limit: int, filter_mapping: Mapping[str, object]) -> Sequence[QdrantReferenceHitLike]\"\n        Function return type \"tuple[QdrantClientReferenceHit, ...]\" is incompatible with type \"Sequence[QdrantReferenceHitLike]\"\n  ...",
-            "range": {
-                "start": {
-                    "line": 323,
-                    "character": 68
-                },
-                "end": {
-                    "line": 323,
-                    "character": 83
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
             "file": "/home/eric/projet/git/autodoc/src/context/love_installed_runtime_factory_0287.py",
             "severity": "error",
             "message": "Argument of type \"str\" cannot be assigned to parameter \"scheduler_lifecycle\" of type \"ImportedActionsSchedulerLifecycle\" in function \"__init__\"\n  Type \"str\" is not assignable to type \"ImportedActionsSchedulerLifecycle\"\n    \"str\" is not assignable to type \"Literal['tool-bounded']\"\n    \"str\" is not assignable to type \"Literal['externally-managed']\"",
             "range": {
                 "start": {
-                    "line": 397,
+                    "line": 398,
                     "character": 28
                 },
                 "end": {
-                    "line": 397,
+                    "line": 398,
                     "character": 56
                 }
             },
@@ -232,11 +104,11 @@
             "message": "Argument of type \"str\" cannot be assigned to parameter \"scheduler_lifecycle\" of type \"ImportedActionsSchedulerLifecycle\" in function \"__init__\"\n  Type \"str\" is not assignable to type \"ImportedActionsSchedulerLifecycle\"\n    \"str\" is not assignable to type \"Literal['tool-bounded']\"\n    \"str\" is not assignable to type \"Literal['externally-managed']\"",
             "range": {
                 "start": {
-                    "line": 416,
+                    "line": 417,
                     "character": 28
                 },
                 "end": {
-                    "line": 416,
+                    "line": 417,
                     "character": 56
                 }
             },
@@ -245,18 +117,66 @@
         {
             "file": "/home/eric/projet/git/autodoc/src/context/love_manual_runtime_readiness_0287.py",
             "severity": "error",
-            "message": "Expression with type \"tuple[str, ...] | tuple[()] | tuple[str, str, str, str]\" cannot be assigned to target tuple\n  Type \"tuple[()]\" is incompatible with target tuple\n    Tuple size mismatch; expected 4 but received 0",
+            "message": "Index 0 is out of range for type tuple[()]",
             "range": {
                 "start": {
                     "line": 186,
-                    "character": 8
+                    "character": 19
                 },
                 "end": {
                     "line": 186,
-                    "character": 48
+                    "character": 28
                 }
             },
-            "rule": "reportAssignmentType"
+            "rule": "reportGeneralTypeIssues"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/src/context/love_manual_runtime_readiness_0287.py",
+            "severity": "error",
+            "message": "Index 1 is out of range for type tuple[()]",
+            "range": {
+                "start": {
+                    "line": 187,
+                    "character": 15
+                },
+                "end": {
+                    "line": 187,
+                    "character": 24
+                }
+            },
+            "rule": "reportGeneralTypeIssues"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/src/context/love_manual_runtime_readiness_0287.py",
+            "severity": "error",
+            "message": "Index 2 is out of range for type tuple[()]",
+            "range": {
+                "start": {
+                    "line": 188,
+                    "character": 22
+                },
+                "end": {
+                    "line": 188,
+                    "character": 31
+                }
+            },
+            "rule": "reportGeneralTypeIssues"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/src/context/love_manual_runtime_readiness_0287.py",
+            "severity": "error",
+            "message": "Index 3 is out of range for type tuple[()]",
+            "range": {
+                "start": {
+                    "line": 189,
+                    "character": 22
+                },
+                "end": {
+                    "line": 189,
+                    "character": 31
+                }
+            },
+            "rule": "reportGeneralTypeIssues"
         },
         {
             "file": "/home/eric/projet/git/autodoc/src/context/love_memory_evidence_liaison_synthesis_0287.py",
@@ -275,22 +195,6 @@
             "rule": "reportArgumentType"
         },
         {
-            "file": "/home/eric/projet/git/autodoc/src/context/love_qdrant_hybrid_query_adapter_0287.py",
-            "severity": "error",
-            "message": "Argument of type \"str\" cannot be assigned to parameter \"source\" of type \"RetrievalSource\" in function \"__init__\"\n  Type \"str\" is not assignable to type \"RetrievalSource\"\n    \"str\" is not assignable to type \"Literal['dense']\"\n    \"str\" is not assignable to type \"Literal['sparse']\"",
-            "range": {
-                "start": {
-                    "line": 158,
-                    "character": 19
-                },
-                "end": {
-                    "line": 158,
-                    "character": 25
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
             "file": "/home/eric/projet/git/autodoc/src/context/love_specialist_live_projection_binding_0287.py",
             "severity": "error",
             "message": "Argument of type \"LoveAnalysisAuthorityStore\" cannot be assigned to parameter \"store\" of type \"SQLiteContextRevisionAuthorityStore\" in function \"_put_relations\"\n  \"LoveAnalysisAuthorityStore\" is not assignable to \"SQLiteContextRevisionAuthorityStore\"",
@@ -302,118 +206,6 @@
                 "end": {
                     "line": 266,
                     "character": 23
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/love_tool_bounded_installed_runtime_composer_0287.py",
-            "severity": "error",
-            "message": "Argument of type \"QdrantClientProjectionExecutor\" cannot be assigned to parameter \"executor\" of type \"NamedQdrantQueryExecutor\" in function \"build_love_qdrant_hybrid_query_adapter\"\n  \"QdrantClientProjectionExecutor\" is incompatible with protocol \"NamedQdrantQueryExecutor\"\n    \"query_named_dense\" is an incompatible type\n      Type \"(vector: Sequence[float], *, collection_name: str, vector_name: str, limit: int, filter_mapping: Mapping[str, object]) -> tuple[QdrantClientReferenceHit, ...]\" is not assignable to type \"(vector: Sequence[float], *, collection_name: str, vector_name: str, limit: int, filter_mapping: Mapping[str, object]) -> Sequence[QdrantReferenceHitLike]\"\n        Function return type \"tuple[QdrantClientReferenceHit, ...]\" is incompatible with type \"Sequence[QdrantReferenceHitLike]\"\n          \"tuple[QdrantClientReferenceHit, ...]\" is not assignable to \"Sequence[QdrantReferenceHitLike]\"\n    \"query_named_sparse\" is an incompatible type\n      Type \"(indices: Sequence[int], values: Sequence[float], *, collection_name: str, vector_name: str, limit: int, filter_mapping: Mapping[str, object]) -> tuple[QdrantClientReferenceHit, ...]\" is not assignable to type \"(indices: Sequence[int], values: Sequence[float], *, collection_name: str, vector_name: str, limit: int, filter_mapping: Mapping[str, object]) -> Sequence[QdrantReferenceHitLike]\"\n        Function return type \"tuple[QdrantClientReferenceHit, ...]\" is incompatible with type \"Sequence[QdrantReferenceHitLike]\"\n  ...",
-            "range": {
-                "start": {
-                    "line": 350,
-                    "character": 58
-                },
-                "end": {
-                    "line": 350,
-                    "character": 73
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/multi_laboratory_evidence_contradiction_detection_0287.py",
-            "severity": "error",
-            "message": "Argument of type \"tuple[str, *tuple[str, ...]]\" cannot be assigned to parameter \"object\" of type \"tuple[str, str, str]\" in function \"append\"\n  \"tuple[str, *tuple[str, ...]]\" is not assignable to \"tuple[str, str, str]\"\n    Tuple size mismatch; expected 3 but received indeterminate",
-            "range": {
-                "start": {
-                    "line": 118,
-                    "character": 16
-                },
-                "end": {
-                    "line": 118,
-                    "character": 51
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/multi_laboratory_evidence_provenance_contract_0287.py",
-            "severity": "error",
-            "message": "Argument of type \"LaboratoryVisitStatus\" cannot be assigned to parameter \"visit_status\" of type \"MultiLaboratoryEvidenceVisitStatus\" in function \"__init__\"\n  Type \"LaboratoryVisitStatus\" is not assignable to type \"MultiLaboratoryEvidenceVisitStatus\"\n    Type \"Literal['cancelled']\" is not assignable to type \"MultiLaboratoryEvidenceVisitStatus\"\n      \"Literal['cancelled']\" is not assignable to type \"Literal['completed']\"\n      \"Literal['cancelled']\" is not assignable to type \"Literal['failed']\"\n      \"Literal['cancelled']\" is not assignable to type \"Literal['needs_context']\"\n      \"Literal['cancelled']\" is not assignable to type \"Literal['needs_specialist']\"\n      \"Literal['cancelled']\" is not assignable to type \"Literal['rejected']\"",
-            "range": {
-                "start": {
-                    "line": 351,
-                    "character": 21
-                },
-                "end": {
-                    "line": 351,
-                    "character": 34
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/multi_laboratory_evidence_provenance_contract_0287.py",
-            "severity": "error",
-            "message": "Argument of type \"str | None\" cannot be assigned to parameter \"origin_laboratory_ref\" of type \"str\" in function \"__init__\"\n  Type \"str | None\" is not assignable to type \"str\"\n    \"None\" is not assignable to \"str\"",
-            "range": {
-                "start": {
-                    "line": 352,
-                    "character": 30
-                },
-                "end": {
-                    "line": 352,
-                    "character": 59
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/multi_laboratory_evidence_provenance_contract_0287.py",
-            "severity": "error",
-            "message": "Argument of type \"str | None\" cannot be assigned to parameter \"target_laboratory_ref\" of type \"str\" in function \"__init__\"\n  Type \"str | None\" is not assignable to type \"str\"\n    \"None\" is not assignable to \"str\"",
-            "range": {
-                "start": {
-                    "line": 353,
-                    "character": 30
-                },
-                "end": {
-                    "line": 353,
-                    "character": 59
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/native_love_laboratory_second_specialist_0287.py",
-            "severity": "error",
-            "message": "Function with declared return type \"LoveConceptAffectAnalysis\" must return value on all code paths\n  \"None\" is not assignable to \"LoveConceptAffectAnalysis\"",
-            "range": {
-                "start": {
-                    "line": 220,
-                    "character": 9
-                },
-                "end": {
-                    "line": 220,
-                    "character": 34
-                }
-            },
-            "rule": "reportReturnType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/native_love_laboratory_second_specialist_0287.py",
-            "severity": "error",
-            "message": "Argument of type \"str\" cannot be assigned to parameter \"status\" of type \"LoveFindingStatus\" in function \"__init__\"\n  Type \"str\" is not assignable to type \"LoveFindingStatus\"\n    \"str\" is not assignable to type \"Literal['observed']\"\n    \"str\" is not assignable to type \"Literal['inferred']\"\n    \"str\" is not assignable to type \"Literal['absent']\"\n    \"str\" is not assignable to type \"Literal['contradicted']\"",
-            "range": {
-                "start": {
-                    "line": 1620,
-                    "character": 15
-                },
-                "end": {
-                    "line": 1620,
-                    "character": 35
                 }
             },
             "rule": "reportArgumentType"
@@ -451,100 +243,20 @@
             "rule": "reportArgumentType"
         },
         {
-            "file": "/home/eric/projet/git/autodoc/src/inference/openvino_factory.py",
+            "file": "/home/eric/projet/git/autodoc/src/observability/operational_report.py",
             "severity": "error",
-            "message": "Argument of type \"OpenVINOBackend\" cannot be assigned to parameter \"backend\" of type \"InferenceBackend\" in function \"register\"\n  \"OpenVINOBackend\" is incompatible with protocol \"InferenceBackend\"\n    \"name\" is invariant because it is mutable\n    \"name\" is an incompatible type\n      \"property\" is not assignable to \"str\"",
+            "message": "Argument of type \"DataclassInstance | type[DataclassInstance]\" cannot be assigned to parameter \"obj\" of type \"DataclassInstance\" in function \"asdict\"\n  Type \"DataclassInstance | type[DataclassInstance]\" is not assignable to type \"DataclassInstance\"\n    \"__dataclass_fields__\" is defined as a ClassVar in protocol",
             "range": {
                 "start": {
-                    "line": 75,
-                    "character": 34
-                },
-                "end": {
-                    "line": 75,
-                    "character": 41
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/inference/simple_tokenizer.py",
-            "severity": "error",
-            "message": "Argument of type \"DeterministicTokenizer\" cannot be assigned to parameter \"tokenizer\" of type \"TextTokenizer\" in function \"register\"\n  \"DeterministicTokenizer\" is incompatible with protocol \"TextTokenizer\"\n    \"name\" is not read-only in protocol\n    \"name\" is writable in protocol",
-            "range": {
-                "start": {
-                    "line": 142,
+                    "line": 51,
                     "character": 22
                 },
                 "end": {
-                    "line": 142,
-                    "character": 31
+                    "line": 51,
+                    "character": 27
                 }
             },
             "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/observability/operational_report.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"to_dict\" for class \"type[DataclassInstance]\"\n  Attribute \"to_dict\" is unknown",
-            "range": {
-                "start": {
-                    "line": 50,
-                    "character": 52
-                },
-                "end": {
-                    "line": 50,
-                    "character": 59
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/observability/operational_report.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"to_dict\" for class \"type[DataclassInstance]\"\n  Attribute \"to_dict\" is unknown",
-            "range": {
-                "start": {
-                    "line": 51,
-                    "character": 21
-                },
-                "end": {
-                    "line": 51,
-                    "character": 28
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/observability/operational_report.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"to_mapping\" for class \"type[DataclassInstance]\"\n  Attribute \"to_mapping\" is unknown",
-            "range": {
-                "start": {
-                    "line": 52,
-                    "character": 55
-                },
-                "end": {
-                    "line": 52,
-                    "character": 65
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/observability/operational_report.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"to_mapping\" for class \"type[DataclassInstance]\"\n  Attribute \"to_mapping\" is unknown",
-            "range": {
-                "start": {
-                    "line": 53,
-                    "character": 21
-                },
-                "end": {
-                    "line": 53,
-                    "character": 31
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
         },
         {
             "file": "/home/eric/projet/git/autodoc/src/observability/replay_bundle.py",
@@ -558,38 +270,6 @@
                 "end": {
                     "line": 65,
                     "character": 49
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/runtime/route_notification.py",
-            "severity": "error",
-            "message": "Argument of type \"str\" cannot be assigned to parameter \"backend\" of type \"ResolvedBackend\" in function \"__init__\"\n  Type \"str\" is not assignable to type \"ResolvedBackend\"\n    \"str\" is not assignable to type \"Literal['eventfd']\"\n    \"str\" is not assignable to type \"Literal['pipe']\"",
-            "range": {
-                "start": {
-                    "line": 226,
-                    "character": 20
-                },
-                "end": {
-                    "line": 226,
-                    "character": 32
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/visualization/cell_lens_projection.py",
-            "severity": "error",
-            "message": "Argument of type \"object\" cannot be assigned to parameter \"x\" of type \"ConvertibleToFloat\" in function \"__new__\"\n  Type \"object\" is not assignable to type \"ConvertibleToFloat\"\n    \"object\" is not assignable to \"str\"\n    \"object\" is incompatible with protocol \"Buffer\"\n      \"__buffer__\" is not present\n    \"object\" is incompatible with protocol \"SupportsFloat\"\n      \"__float__\" is not present\n    \"object\" is incompatible with protocol \"SupportsIndex\"\n      \"__index__\" is not present",
-            "range": {
-                "start": {
-                    "line": 202,
-                    "character": 23
-                },
-                "end": {
-                    "line": 202,
-                    "character": 28
                 }
             },
             "rule": "reportArgumentType"
@@ -1630,22 +1310,6 @@
                 "end": {
                     "line": 110,
                     "character": 48
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_fake_laboratory_recall_closed_result_frame_0274.py",
-            "severity": "error",
-            "message": "Argument of type \"EventBus\" cannot be assigned to parameter \"event_bus\" of type \"ExistingObservationBus | None\" in function \"run_fake_laboratory_recall_closure\"\n  Type \"EventBus\" is not assignable to type \"ExistingObservationBus | None\"\n    \"EventBus\" is incompatible with protocol \"ExistingObservationBus\"\n      \"publish\" is an incompatible type\n        Type \"(event: Event, *, data_blocks: tuple[MemfdDataBlock, ...] = ()) -> CoroutineType[Any, Any, None]\" is not assignable to type \"(event: object) -> CoroutineType[Any, Any, None]\"\n          Parameter 1: type \"object\" is incompatible with type \"Event\"\n    \"EventBus\" is not assignable to \"None\"",
-            "range": {
-                "start": {
-                    "line": 221,
-                    "character": 22
-                },
-                "end": {
-                    "line": 221,
-                    "character": 31
                 }
             },
             "rule": "reportArgumentType"
@@ -4961,38 +4625,6 @@
                 }
             },
             "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_qdrant_hybrid_query_adapter_0287_r7_r15_r3_r9.py",
-            "severity": "error",
-            "message": "Argument of type \"QdrantClientProjectionExecutor\" cannot be assigned to parameter \"executor\" of type \"NamedQdrantQueryExecutor\" in function \"build_love_qdrant_hybrid_query_adapter\"\n  \"QdrantClientProjectionExecutor\" is incompatible with protocol \"NamedQdrantQueryExecutor\"\n    \"query_named_dense\" is an incompatible type\n      Type \"(vector: Sequence[float], *, collection_name: str, vector_name: str, limit: int, filter_mapping: Mapping[str, object]) -> tuple[QdrantClientReferenceHit, ...]\" is not assignable to type \"(vector: Sequence[float], *, collection_name: str, vector_name: str, limit: int, filter_mapping: Mapping[str, object]) -> Sequence[QdrantReferenceHitLike]\"\n        Function return type \"tuple[QdrantClientReferenceHit, ...]\" is incompatible with type \"Sequence[QdrantReferenceHitLike]\"\n          \"tuple[QdrantClientReferenceHit, ...]\" is not assignable to \"Sequence[QdrantReferenceHitLike]\"\n    \"query_named_sparse\" is an incompatible type\n      Type \"(indices: Sequence[int], values: Sequence[float], *, collection_name: str, vector_name: str, limit: int, filter_mapping: Mapping[str, object]) -> tuple[QdrantClientReferenceHit, ...]\" is not assignable to type \"(indices: Sequence[int], values: Sequence[float], *, collection_name: str, vector_name: str, limit: int, filter_mapping: Mapping[str, object]) -> Sequence[QdrantReferenceHitLike]\"\n        Function return type \"tuple[QdrantClientReferenceHit, ...]\" is incompatible with type \"Sequence[QdrantReferenceHitLike]\"\n  ...",
-            "range": {
-                "start": {
-                    "line": 161,
-                    "character": 53
-                },
-                "end": {
-                    "line": 161,
-                    "character": 61
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_qdrant_hybrid_query_adapter_0287_r7_r15_r3_r9.py",
-            "severity": "error",
-            "message": "Argument of type \"QdrantClientProjectionExecutor\" cannot be assigned to parameter \"executor\" of type \"NamedQdrantQueryExecutor\" in function \"build_love_qdrant_hybrid_query_adapter\"\n  \"QdrantClientProjectionExecutor\" is incompatible with protocol \"NamedQdrantQueryExecutor\"\n    \"query_named_dense\" is an incompatible type\n      Type \"(vector: Sequence[float], *, collection_name: str, vector_name: str, limit: int, filter_mapping: Mapping[str, object]) -> tuple[QdrantClientReferenceHit, ...]\" is not assignable to type \"(vector: Sequence[float], *, collection_name: str, vector_name: str, limit: int, filter_mapping: Mapping[str, object]) -> Sequence[QdrantReferenceHitLike]\"\n        Function return type \"tuple[QdrantClientReferenceHit, ...]\" is incompatible with type \"Sequence[QdrantReferenceHitLike]\"\n          \"tuple[QdrantClientReferenceHit, ...]\" is not assignable to \"Sequence[QdrantReferenceHitLike]\"\n    \"query_named_sparse\" is an incompatible type\n      Type \"(indices: Sequence[int], values: Sequence[float], *, collection_name: str, vector_name: str, limit: int, filter_mapping: Mapping[str, object]) -> tuple[QdrantClientReferenceHit, ...]\" is not assignable to type \"(indices: Sequence[int], values: Sequence[float], *, collection_name: str, vector_name: str, limit: int, filter_mapping: Mapping[str, object]) -> Sequence[QdrantReferenceHitLike]\"\n        Function return type \"tuple[QdrantClientReferenceHit, ...]\" is incompatible with type \"Sequence[QdrantReferenceHitLike]\"\n  ...",
-            "range": {
-                "start": {
-                    "line": 187,
-                    "character": 53
-                },
-                "end": {
-                    "line": 187,
-                    "character": 61
-                }
-            },
-            "rule": "reportArgumentType"
         },
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_love_qdrant_live_analysis_projection_0287_r7_r15_r3_r11.py",
@@ -8835,22 +8467,6 @@
             "rule": "reportArgumentType"
         },
         {
-            "file": "/home/eric/projet/git/autodoc/tests/inference/test_openvino_backend_contract.py",
-            "severity": "error",
-            "message": "Argument of type \"OpenVINOBackend\" cannot be assigned to parameter \"backend\" of type \"InferenceBackend\" in function \"register\"\n  \"OpenVINOBackend\" is incompatible with protocol \"InferenceBackend\"\n    \"name\" is invariant because it is mutable\n    \"name\" is an incompatible type\n      \"property\" is not assignable to \"str\"",
-            "range": {
-                "start": {
-                    "line": 90,
-                    "character": 22
-                },
-                "end": {
-                    "line": 90,
-                    "character": 29
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
             "file": "/home/eric/projet/git/autodoc/tests/inference/test_openvino_embedding_existing_path_0134.py",
             "severity": "error",
             "message": "Cannot access attribute \"endswith\" for class \"object\"\n  Attribute \"endswith\" is unknown",
@@ -8865,22 +8481,6 @@
                 }
             },
             "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/inference/test_openvino_embedding_pipeline.py",
-            "severity": "error",
-            "message": "Argument of type \"FakeTokenizer\" cannot be assigned to parameter \"tokenizer\" of type \"TextTokenizer\" in function \"register\"\n  \"FakeTokenizer\" is incompatible with protocol \"TextTokenizer\"\n    \"name\" is not read-only in protocol\n    \"name\" is writable in protocol",
-            "range": {
-                "start": {
-                    "line": 85,
-                    "character": 32
-                },
-                "end": {
-                    "line": 85,
-                    "character": 47
-                }
-            },
-            "rule": "reportArgumentType"
         },
         {
             "file": "/home/eric/projet/git/autodoc/tests/inference/test_openvino_tokenizer_contract.py",
@@ -8945,70 +8545,6 @@
                 }
             },
             "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/inference/test_openvino_tokenizer_contract.py",
-            "severity": "error",
-            "message": "Argument of type \"FakeTokenizer\" cannot be assigned to parameter \"tokenizer\" of type \"TextTokenizer\" in function \"register\"\n  \"FakeTokenizer\" is incompatible with protocol \"TextTokenizer\"\n    \"name\" is not read-only in protocol\n    \"name\" is writable in protocol",
-            "range": {
-                "start": {
-                    "line": 122,
-                    "character": 22
-                },
-                "end": {
-                    "line": 122,
-                    "character": 26
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/inference/test_openvino_tokenizer_contract.py",
-            "severity": "error",
-            "message": "Argument of type \"FakeTokenizer\" cannot be assigned to parameter \"tokenizer\" of type \"TextTokenizer\" in function \"register\"\n  \"FakeTokenizer\" is incompatible with protocol \"TextTokenizer\"\n    \"name\" is not read-only in protocol\n    \"name\" is writable in protocol",
-            "range": {
-                "start": {
-                    "line": 123,
-                    "character": 22
-                },
-                "end": {
-                    "line": 123,
-                    "character": 27
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/inference/test_openvino_tokenizer_contract.py",
-            "severity": "error",
-            "message": "Argument of type \"FakeTokenizer\" cannot be assigned to parameter \"tokenizer\" of type \"TextTokenizer\" in function \"register\"\n  \"FakeTokenizer\" is incompatible with protocol \"TextTokenizer\"\n    \"name\" is not read-only in protocol\n    \"name\" is writable in protocol",
-            "range": {
-                "start": {
-                    "line": 135,
-                    "character": 26
-                },
-                "end": {
-                    "line": 135,
-                    "character": 30
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/inference/test_openvino_tokenizer_contract.py",
-            "severity": "error",
-            "message": "Type \"FakeTokenizer\" is not assignable to declared type \"TextTokenizer\"\n  \"FakeTokenizer\" is incompatible with protocol \"TextTokenizer\"\n    \"name\" is not read-only in protocol\n    \"name\" is writable in protocol",
-            "range": {
-                "start": {
-                    "line": 142,
-                    "character": 31
-                },
-                "end": {
-                    "line": 142,
-                    "character": 46
-                }
-            },
-            "rule": "reportAssignmentType"
         },
         {
             "file": "/home/eric/projet/git/autodoc/tests/inference/test_qdrant_client_projection_executor_0271.py",
@@ -15301,10 +14837,10 @@
     ],
     "summary": {
         "filesAnalyzed": 1809,
-        "errorCount": 956,
+        "errorCount": 927,
         "warningCount": 0,
         "informationCount": 0,
-        "timeInSec": 39.628
+        "timeInSec": 36.805
     }
 }
 

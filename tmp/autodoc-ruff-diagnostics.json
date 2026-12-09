@@ -2027,7 +2027,7 @@
       "applicability": "safe",
       "edits": [
         {
-          "content": "from __future__ import annotations\n\nimport asyncio\nimport json\nfrom dataclasses import asdict, dataclass, field, is_dataclass\nfrom pathlib import Path\nfrom types import MappingProxyType\nfrom typing import Any, Mapping, Sequence\n\nfrom contracts.event import Event, EventType\nfrom kernel.event_bus import EventBus\n\n",
+          "content": "from __future__ import annotations\n\nimport asyncio\nimport json\nfrom dataclasses import asdict, dataclass, field, is_dataclass\nfrom pathlib import Path\nfrom types import MappingProxyType\nfrom typing import Any, Mapping, Protocol, Sequence\n\nfrom contracts.event import Event, EventType\nfrom kernel.event_bus import EventBus\n\n",
           "end_location": {
             "column": 1,
             "row": 28
@@ -2054,7 +2054,7 @@
     "cell": null,
     "code": "UP035",
     "end_location": {
-      "column": 42,
+      "column": 52,
       "row": 22
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/closed_result_frame_eventbus_observation_0265.py",
@@ -2062,9 +2062,9 @@
       "applicability": "safe",
       "edits": [
         {
-          "content": "from typing import Any\nfrom collections.abc import Mapping, Sequence",
+          "content": "from typing import Any, Protocol\nfrom collections.abc import Mapping, Sequence",
           "end_location": {
-            "column": 42,
+            "column": 52,
             "row": 22
           },
           "location": {
@@ -2090,7 +2090,7 @@
     "code": "SIM118",
     "end_location": {
       "column": 72,
-      "row": 188
+      "row": 195
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/closed_result_frame_eventbus_observation_0265.py",
     "fix": {
@@ -2100,11 +2100,11 @@
           "content": "",
           "end_location": {
             "column": 72,
-            "row": 188
+            "row": 195
           },
           "location": {
             "column": 65,
-            "row": 188
+            "row": 195
           }
         }
       ],
@@ -2112,11 +2112,11 @@
     },
     "location": {
       "column": 52,
-      "row": 188
+      "row": 195
     },
     "message": "Use `key in dict` instead of `key in dict.keys()`",
     "name": "in-dict-keys",
-    "noqa_row": 188,
+    "noqa_row": 195,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/in-dict-keys"
   },
@@ -2230,17 +2230,17 @@
     "code": "SIM102",
     "end_location": {
       "column": 67,
-      "row": 1090
+      "row": 1094
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/context_revision_scheduler_execution_0287.py",
     "fix": null,
     "location": {
       "column": 5,
-      "row": 1089
+      "row": 1093
     },
     "message": "Use a single `if` statement instead of nested `if` statements",
     "name": "collapsible-if",
-    "noqa_row": 1089,
+    "noqa_row": 1093,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/collapsible-if"
   },
@@ -3131,17 +3131,17 @@
     "code": "I001",
     "end_location": {
       "column": 2,
-      "row": 54
+      "row": 56
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/fake_laboratory_recall_closed_result_frame_0274.py",
     "fix": {
       "applicability": "safe",
       "edits": [
         {
-          "content": "from __future__ import annotations\n\nimport hashlib\nimport json\nfrom collections.abc import Mapping, Sequence\nfrom dataclasses import dataclass, field, replace\nfrom typing import Any, Callable, Protocol\n\nfrom context.closed_result_frame_eventbus_observation_0265 import (\n    build_closed_result_frame_eventbus_observation_report,\n    publish_closed_result_frame_observation_facts,\n)\nfrom context.fake_laboratory_closed_local_handoff_0274 import (\n    FakeLaboratoryClosedHandoffResult,\n)\nfrom context.github_project_v2_source_candidate_vector_projection_0272 import (\n    EmbeddingSpaceProfile,\n    attach_profile_to_embedding,\n    validate_embedding_against_profile,\n)\nfrom context.passive_supervisor_closed_result_frame_observation_0266 import (\n    build_passive_supervisor_closed_frame_observation_report,\n)\nfrom context.passive_supervisor_visual_layout_model import (\n    build_passive_supervisor_visual_layout_model,\n)\nfrom context.passive_supervisor_visual_read_model import build_visual_read_model\nfrom context.scheduler_managed_closed_result_frame_0264 import (\n    ClosedResultFrameReportRefs,\n    SchedulerManagedClosedResultFrame,\n    compose_scheduler_managed_closed_result_frame,\n)\nfrom context.scheduler_managed_qdrant_recall_sql_rehydrate_usage_0263 import (\n    SchedulerManagedQdrantRecallSqlRehydrateRequest,\n    default_query_ref_from_embedding_report,\n    run_scheduler_managed_qdrant_recall_sql_rehydrate_usage,\n)\nfrom context.scheduler_managed_sql_ref_openvino_embedding_usage_0261 import (\n    SchedulerManagedSqlRefOpenVinoEmbeddingRequest,\n    run_scheduler_managed_sql_ref_openvino_embedding_usage,\n)\n\n",
+          "content": "from __future__ import annotations\n\nimport hashlib\nimport json\nfrom collections.abc import Mapping, Sequence\nfrom dataclasses import dataclass, field, replace\nfrom typing import Any, Callable\n\nfrom context.closed_result_frame_eventbus_observation_0265 import (\n    build_closed_result_frame_eventbus_observation_report,\n    publish_closed_result_frame_observation_facts,\n)\nfrom context.fake_laboratory_closed_local_handoff_0274 import (\n    ExistingObservationBus,\n    FakeLaboratoryClosedHandoffResult,\n)\nfrom context.github_project_v2_source_candidate_vector_projection_0272 import (\n    EmbeddingSpaceProfile,\n    attach_profile_to_embedding,\n    validate_embedding_against_profile,\n)\nfrom context.passive_supervisor_closed_result_frame_observation_0266 import (\n    build_passive_supervisor_closed_frame_observation_report,\n)\nfrom context.passive_supervisor_visual_layout_model import (\n    build_passive_supervisor_visual_layout_model,\n)\nfrom context.passive_supervisor_visual_read_model import build_visual_read_model\nfrom context.scheduler_managed_closed_result_frame_0264 import (\n    ClosedResultFrameReportRefs,\n    SchedulerManagedClosedResultFrame,\n    compose_scheduler_managed_closed_result_frame,\n)\nfrom context.scheduler_managed_qdrant_recall_sql_rehydrate_usage_0263 import (\n    SchedulerManagedQdrantRecallSqlRehydrateRequest,\n    default_query_ref_from_embedding_report,\n    run_scheduler_managed_qdrant_recall_sql_rehydrate_usage,\n)\nfrom context.scheduler_managed_sql_ref_openvino_embedding_usage_0261 import (\n    ExistingSqlContextStoreReader,\n    SchedulerManagedSqlRefOpenVinoEmbeddingRequest,\n    run_scheduler_managed_sql_ref_openvino_embedding_usage,\n)\n\n",
           "end_location": {
             "column": 1,
-            "row": 56
+            "row": 58
           },
           "location": {
             "column": 1,
@@ -3165,7 +3165,7 @@
     "cell": null,
     "code": "UP035",
     "end_location": {
-      "column": 43,
+      "column": 33,
       "row": 20
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/fake_laboratory_recall_closed_result_frame_0274.py",
@@ -3173,9 +3173,9 @@
       "applicability": "safe",
       "edits": [
         {
-          "content": "from typing import Any, Protocol\nfrom collections.abc import Callable",
+          "content": "from typing import Any\nfrom collections.abc import Callable",
           "end_location": {
-            "column": 43,
+            "column": 33,
             "row": 20
           },
           "location": {
@@ -3201,17 +3201,17 @@
     "code": "SIM102",
     "end_location": {
       "column": 52,
-      "row": 299
+      "row": 294
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/fake_laboratory_recall_closed_result_frame_0274.py",
     "fix": null,
     "location": {
       "column": 9,
-      "row": 298
+      "row": 293
     },
     "message": "Use a single `if` statement instead of nested `if` statements",
     "name": "collapsible-if",
-    "noqa_row": 298,
+    "noqa_row": 293,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/collapsible-if"
   },
@@ -8197,17 +8197,17 @@
     "code": "I001",
     "end_location": {
       "column": 38,
-      "row": 41
+      "row": 42
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/github_research_love_second_visit_dispatch_0287.py",
     "fix": {
       "applicability": "safe",
       "edits": [
         {
-          "content": "from __future__ import annotations\n\nimport hashlib\nfrom collections.abc import Mapping\nfrom dataclasses import dataclass, field\nfrom typing import Any\n\nfrom context.github_research_love_first_visit_dispatch_0287 import (\n    GitHubResearchLoveFirstVisitDispatchResult,\n    GitHubResearchLoveRuntimeResolver,\n)\nfrom context.laboratory_framework_contract_0273 import (\n    LABORATORY_VISIT_RESULT_SCHEMA,\n    LaboratoryVisitResult,\n)\nfrom context.love_imported_actions_runtime_contract_0287 import (\n    ImportedActionsRuntimePorts,\n    validate_imported_actions_runtime_ports,\n)\nfrom context.native_love_laboratory_collaboration_scheduler_binding_0287 import (\n    NativeLoveCollaborativeVisitRequestHandler,\n    submit_native_love_collaboration_visit,\n)\nfrom context.native_love_laboratory_second_specialist_0287 import (\n    NativeLoveCollaborationPreparation,\n    prepare_second_specialist_collaboration,\n)\nfrom contracts.event import EventType\n\n",
+          "content": "from __future__ import annotations\n\nimport hashlib\nfrom collections.abc import Mapping\nfrom dataclasses import dataclass, field\nfrom typing import Any, cast\n\nfrom context.github_research_love_first_visit_dispatch_0287 import (\n    GitHubResearchLoveFirstVisitDispatchResult,\n    GitHubResearchLoveRuntimeResolver,\n)\nfrom context.laboratory_framework_contract_0273 import (\n    LABORATORY_VISIT_RESULT_SCHEMA,\n    LaboratoryVisitResult,\n    LaboratoryVisitStatus,\n)\nfrom context.love_imported_actions_runtime_contract_0287 import (\n    ImportedActionsRuntimePorts,\n    validate_imported_actions_runtime_ports,\n)\nfrom context.native_love_laboratory_collaboration_scheduler_binding_0287 import (\n    NativeLoveCollaborativeVisitRequestHandler,\n    submit_native_love_collaboration_visit,\n)\nfrom context.native_love_laboratory_second_specialist_0287 import (\n    NativeLoveCollaborationPreparation,\n    prepare_second_specialist_collaboration,\n)\nfrom contracts.event import EventType\n\n",
           "end_location": {
             "column": 1,
-            "row": 43
+            "row": 44
           },
           "location": {
             "column": 1,
@@ -8232,7 +8232,7 @@
     "code": "ISC004",
     "end_location": {
       "column": 59,
-      "row": 177
+      "row": 178
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/github_research_love_second_visit_dispatch_0287.py",
     "fix": {
@@ -8242,22 +8242,22 @@
           "content": "(",
           "end_location": {
             "column": 17,
-            "row": 176
+            "row": 177
           },
           "location": {
             "column": 17,
-            "row": 176
+            "row": 177
           }
         },
         {
           "content": ")",
           "end_location": {
             "column": 59,
-            "row": 177
+            "row": 178
           },
           "location": {
             "column": 59,
-            "row": 177
+            "row": 178
           }
         }
       ],
@@ -8265,11 +8265,11 @@
     },
     "location": {
       "column": 17,
-      "row": 176
+      "row": 177
     },
     "message": "Unparenthesized implicit string concatenation in collection",
     "name": "implicit-string-concatenation-in-collection-literal",
-    "noqa_row": 176,
+    "noqa_row": 177,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/implicit-string-concatenation-in-collection-literal"
   },
@@ -8278,7 +8278,7 @@
     "code": "RUF022",
     "end_location": {
       "column": 2,
-      "row": 432
+      "row": 450
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/github_research_love_second_visit_dispatch_0287.py",
     "fix": {
@@ -8288,11 +8288,11 @@
           "content": "(\n    \"SCHEMA\",\n    \"GitHubResearchLoveSecondVisitDispatchCommand\",\n    \"GitHubResearchLoveSecondVisitDispatchError\",\n    \"GitHubResearchLoveSecondVisitDispatchResult\",\n    \"dispatch_second_love_visit_from_first_analysis\",\n)",
           "end_location": {
             "column": 2,
-            "row": 432
+            "row": 450
           },
           "location": {
             "column": 11,
-            "row": 426
+            "row": 444
           }
         }
       ],
@@ -8300,11 +8300,11 @@
     },
     "location": {
       "column": 11,
-      "row": 426
+      "row": 444
     },
     "message": "`__all__` is not sorted",
     "name": "unsorted-dunder-all",
-    "noqa_row": 426,
+    "noqa_row": 444,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/unsorted-dunder-all"
   },
@@ -10255,17 +10255,17 @@
     "code": "I001",
     "end_location": {
       "column": 2,
-      "row": 28
+      "row": 29
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/love_installed_runtime_factory_0287.py",
     "fix": {
       "applicability": "safe",
       "edits": [
         {
-          "content": "from __future__ import annotations\n\nimport inspect\nimport os\nfrom configparser import ConfigParser\nfrom dataclasses import dataclass\nfrom importlib import import_module\nfrom pathlib import Path\nfrom types import MappingProxyType\nfrom typing import Any, Callable, Mapping, Sequence\n\nfrom context.love_imported_actions_runtime_contract_0287 import (\n    IMPORTED_ACTIONS_REAL_BACKEND_ATTESTATION_SCHEMA,\n    IMPORTED_ACTIONS_RUNTIME_PORTS_SCHEMA,\n    ImportedActionsRealBackendAttestation,\n    ImportedActionsRuntimeLease,\n    ImportedActionsRuntimePorts,\n    validate_imported_actions_runtime_ports,\n)\n\n",
+          "content": "from __future__ import annotations\n\nimport inspect\nimport os\nfrom configparser import ConfigParser\nfrom dataclasses import dataclass\nfrom importlib import import_module\nfrom pathlib import Path\nfrom types import MappingProxyType\nfrom typing import Any, Callable, Mapping, Sequence\n\nfrom context.love_imported_actions_runtime_contract_0287 import (\n    IMPORTED_ACTIONS_REAL_BACKEND_ATTESTATION_SCHEMA,\n    IMPORTED_ACTIONS_RUNTIME_PORTS_SCHEMA,\n    ImportedActionsRealBackendAttestation,\n    ImportedActionsRuntimeLease,\n    ImportedActionsRuntimePorts,\n    ImportedActionsSchedulerLifecycle,\n    validate_imported_actions_runtime_ports,\n)\n\n",
           "end_location": {
             "column": 1,
-            "row": 30
+            "row": 31
           },
           "location": {
             "column": 1,
@@ -10352,6 +10352,41 @@
     "message": "`typing.Sequence` imported but unused",
     "name": "unused-import",
     "noqa_row": 19,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/unused-import"
+  },
+  {
+    "cell": null,
+    "code": "F401",
+    "end_location": {
+      "column": 38,
+      "row": 27
+    },
+    "filename": "/home/eric/projet/git/autodoc/src/context/love_installed_runtime_factory_0287.py",
+    "fix": {
+      "applicability": "safe",
+      "edits": [
+        {
+          "content": "from context.love_imported_actions_runtime_contract_0287 import (\n    IMPORTED_ACTIONS_REAL_BACKEND_ATTESTATION_SCHEMA,\n    IMPORTED_ACTIONS_RUNTIME_PORTS_SCHEMA,\n    ImportedActionsRealBackendAttestation,\n    ImportedActionsRuntimeLease,\n    ImportedActionsRuntimePorts,\n    validate_imported_actions_runtime_ports,\n)",
+          "end_location": {
+            "column": 2,
+            "row": 29
+          },
+          "location": {
+            "column": 1,
+            "row": 21
+          }
+        }
+      ],
+      "message": "Remove unused import: `context.love_imported_actions_runtime_contract_0287.ImportedActionsSchedulerLifecycle`"
+    },
+    "location": {
+      "column": 5,
+      "row": 27
+    },
+    "message": "`context.love_imported_actions_runtime_contract_0287.ImportedActionsSchedulerLifecycle` imported but unused",
+    "name": "unused-import",
+    "noqa_row": 27,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/unused-import"
   },
@@ -10675,7 +10710,7 @@
     "code": "F841",
     "end_location": {
       "column": 22,
-      "row": 301
+      "row": 304
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/love_manual_runtime_readiness_0287.py",
     "fix": {
@@ -10685,11 +10720,11 @@
           "content": "",
           "end_location": {
             "column": 1,
-            "row": 302
+            "row": 305
           },
           "location": {
             "column": 1,
-            "row": 301
+            "row": 304
           }
         }
       ],
@@ -10697,11 +10732,11 @@
     },
     "location": {
       "column": 9,
-      "row": 301
+      "row": 304
     },
     "message": "Local variable `sparse_config` is assigned to but never used",
     "name": "unused-variable",
-    "noqa_row": 301,
+    "noqa_row": 304,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/unused-variable"
   },
@@ -10710,7 +10745,7 @@
     "code": "RUF022",
     "end_location": {
       "column": 2,
-      "row": 498
+      "row": 501
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/love_manual_runtime_readiness_0287.py",
     "fix": {
@@ -10720,11 +10755,11 @@
           "content": "(\n    \"MANUAL_RUNTIME_READINESS_SCHEMA\",\n    \"BackendReadiness\",\n    \"ManualRuntimeReadinessReport\",\n    \"inspect_manual_runtime_readiness\",\n    \"inspect_openvino_readiness\",\n    \"inspect_postgresql_readiness\",\n    \"inspect_qdrant_readiness\",\n)",
           "end_location": {
             "column": 2,
-            "row": 498
+            "row": 501
           },
           "location": {
             "column": 11,
-            "row": 490
+            "row": 493
           }
         }
       ],
@@ -10732,11 +10767,11 @@
     },
     "location": {
       "column": 11,
-      "row": 490
+      "row": 493
     },
     "message": "`__all__` is not sorted",
     "name": "unsorted-dunder-all",
-    "noqa_row": 490,
+    "noqa_row": 493,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/unsorted-dunder-all"
   },
@@ -11062,7 +11097,7 @@
       "applicability": "safe",
       "edits": [
         {
-          "content": "from __future__ import annotations\n\nfrom collections.abc import Mapping, Sequence\nfrom dataclasses import dataclass\nfrom typing import Protocol\n\nfrom context.hybrid_retrieval_sql_rehydration_0287 import (\n    HYBRID_CANDIDATE_SCHEMA,\n    DenseQueryEmbedding,\n    HybridRetrievalCandidate,\n    HybridRetrievalError,\n    HybridRetrievalQuery,\n    SparseLexicalQuery,\n)\nfrom context.qdrant_canonical_profile_0287 import QdrantCollectionProfile\n\n",
+          "content": "from __future__ import annotations\n\nfrom collections.abc import Mapping, Sequence\nfrom dataclasses import dataclass\nfrom typing import Literal, Protocol\n\nfrom context.hybrid_retrieval_sql_rehydration_0287 import (\n    HYBRID_CANDIDATE_SCHEMA,\n    DenseQueryEmbedding,\n    HybridRetrievalCandidate,\n    HybridRetrievalError,\n    HybridRetrievalQuery,\n    SparseLexicalQuery,\n)\nfrom context.qdrant_canonical_profile_0287 import QdrantCollectionProfile\n\n",
           "end_location": {
             "column": 1,
             "row": 26
@@ -12715,17 +12750,17 @@
     "code": "I001",
     "end_location": {
       "column": 2,
-      "row": 87
+      "row": 88
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/native_love_laboratory_second_specialist_0287.py",
     "fix": {
       "applicability": "safe",
       "edits": [
         {
-          "content": "from __future__ import annotations\n\nimport hashlib\nimport json\nimport re\nimport unicodedata\nfrom collections.abc import Mapping, Sequence\nfrom dataclasses import dataclass, field, replace\nfrom types import MappingProxyType\nfrom typing import Any, Protocol, runtime_checkable\n\nfrom context.deterministic_fake_laboratory_provider_0273 import (\n    LaboratoryProvider,\n    LaboratoryProviderExecutionError,\n)\nfrom context.laboratory_framework_contract_0273 import (\n    LABORATORY_REGISTRY_BINDING_SCHEMA,\n    LABORATORY_VISIT_REQUEST_SCHEMA,\n    LABORATORY_VISIT_RESULT_SCHEMA,\n    LaboratoryContractError,\n    LaboratoryDescriptor,\n    LaboratoryRegistryBindingPlan,\n    LaboratoryResourceBudget,\n    LaboratoryVisitRequest,\n    LaboratoryVisitResult,\n    validate_laboratory_visit_result,\n)\nfrom context.love_study_contracts_0287 import (\n    LOVE_ANALYSIS_FINDING_SCHEMA,\n    LOVE_CONCEPT_AFFECT_ANALYSIS_CONTRACT_REF,\n    LOVE_CONCEPT_AFFECT_ANALYSIS_SCHEMA,\n    LOVE_CONCEPT_AFFECT_SPECIALIST_REF,\n    LOVE_RELATIONAL_DYNAMICS_ANALYSIS_CONTRACT_REF,\n    LOVE_RELATIONAL_DYNAMICS_ANALYSIS_SCHEMA,\n    LOVE_RELATIONAL_DYNAMICS_SPECIALIST_REF,\n    LOVE_STUDIES_LABORATORY_REF,\n    LOVE_STUDY_REQUEST_CONTRACT_REF,\n    SPECIALIST_TASK_RESULT_CONTRACT_REF,\n    LoveAnalysisFinding,\n    LoveConceptAffectAnalysis,\n    LoveRelationalDynamicsAnalysis,\n    LoveStudyRequest,\n)\nfrom context.native_love_laboratory_first_specialist_0287 import (\n    NATIVE_LOVE_LABORATORY_COMPONENT_ID,\n    NATIVE_LOVE_LABORATORY_SOURCE_PATHS,\n    LoveLaboratoryInputResolver,\n    NativeLoveLaboratoryProvider,\n    build_native_love_laboratory_descriptor,\n    build_native_love_laboratory_provider,\n)\nfrom context.scheduler_owned_runtime_registry_0257 import (\n    SchedulerOwnedRuntimeComponentRegistration,\n    SchedulerOwnedRuntimeRegistry,\n    validate_scheduler_owned_runtime_registry,\n)\nfrom context.specialist_laboratory_message_v2_0287 import (\n    SPECIALIST_ARTIFACT_REFERENCE_SCHEMA,\n    SPECIALIST_LABORATORY_CONVERSATION_V2_SCHEMA,\n    SPECIALIST_LABORATORY_MESSAGE_V2_SCHEMA,\n    SpecialistArtifactReference,\n    SpecialistLaboratoryConversationV2,\n    SpecialistLaboratoryMessageV2,\n    build_completion_message_v2,\n    compute_payload_sha256,\n    stable_idempotency_key,\n)\nfrom context.specialist_multitask_model_0287 import (\n    SPECIALIST_TASK_REQUEST_SCHEMA,\n    SPECIALIST_TASK_RESULT_SCHEMA,\n    SpecialistTaskRequest,\n    SpecialistTaskResult,\n)\n\n",
+          "content": "from __future__ import annotations\n\nimport hashlib\nimport json\nimport re\nimport unicodedata\nfrom collections.abc import Mapping, Sequence\nfrom dataclasses import dataclass, field, replace\nfrom types import MappingProxyType\nfrom typing import Any, Protocol, runtime_checkable\n\nfrom context.deterministic_fake_laboratory_provider_0273 import (\n    LaboratoryProvider,\n    LaboratoryProviderExecutionError,\n)\nfrom context.laboratory_framework_contract_0273 import (\n    LABORATORY_REGISTRY_BINDING_SCHEMA,\n    LABORATORY_VISIT_REQUEST_SCHEMA,\n    LABORATORY_VISIT_RESULT_SCHEMA,\n    LaboratoryContractError,\n    LaboratoryDescriptor,\n    LaboratoryRegistryBindingPlan,\n    LaboratoryResourceBudget,\n    LaboratoryVisitRequest,\n    LaboratoryVisitResult,\n    validate_laboratory_visit_result,\n)\nfrom context.love_study_contracts_0287 import (\n    LOVE_ANALYSIS_FINDING_SCHEMA,\n    LOVE_CONCEPT_AFFECT_ANALYSIS_CONTRACT_REF,\n    LOVE_CONCEPT_AFFECT_ANALYSIS_SCHEMA,\n    LOVE_CONCEPT_AFFECT_SPECIALIST_REF,\n    LOVE_RELATIONAL_DYNAMICS_ANALYSIS_CONTRACT_REF,\n    LOVE_RELATIONAL_DYNAMICS_ANALYSIS_SCHEMA,\n    LOVE_RELATIONAL_DYNAMICS_SPECIALIST_REF,\n    LOVE_STUDIES_LABORATORY_REF,\n    LOVE_STUDY_REQUEST_CONTRACT_REF,\n    SPECIALIST_TASK_RESULT_CONTRACT_REF,\n    LoveAnalysisFinding,\n    LoveConceptAffectAnalysis,\n    LoveFindingStatus,\n    LoveRelationalDynamicsAnalysis,\n    LoveStudyRequest,\n)\nfrom context.native_love_laboratory_first_specialist_0287 import (\n    NATIVE_LOVE_LABORATORY_COMPONENT_ID,\n    NATIVE_LOVE_LABORATORY_SOURCE_PATHS,\n    LoveLaboratoryInputResolver,\n    NativeLoveLaboratoryProvider,\n    build_native_love_laboratory_descriptor,\n    build_native_love_laboratory_provider,\n)\nfrom context.scheduler_owned_runtime_registry_0257 import (\n    SchedulerOwnedRuntimeComponentRegistration,\n    SchedulerOwnedRuntimeRegistry,\n    validate_scheduler_owned_runtime_registry,\n)\nfrom context.specialist_laboratory_message_v2_0287 import (\n    SPECIALIST_ARTIFACT_REFERENCE_SCHEMA,\n    SPECIALIST_LABORATORY_CONVERSATION_V2_SCHEMA,\n    SPECIALIST_LABORATORY_MESSAGE_V2_SCHEMA,\n    SpecialistArtifactReference,\n    SpecialistLaboratoryConversationV2,\n    SpecialistLaboratoryMessageV2,\n    build_completion_message_v2,\n    compute_payload_sha256,\n    stable_idempotency_key,\n)\nfrom context.specialist_multitask_model_0287 import (\n    SPECIALIST_TASK_REQUEST_SCHEMA,\n    SPECIALIST_TASK_RESULT_SCHEMA,\n    SpecialistTaskRequest,\n    SpecialistTaskResult,\n)\n\n",
           "end_location": {
             "column": 1,
-            "row": 89
+            "row": 90
           },
           "location": {
             "column": 1,
@@ -12750,7 +12785,7 @@
     "code": "ISC004",
     "end_location": {
       "column": 77,
-      "row": 109
+      "row": 110
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/native_love_laboratory_second_specialist_0287.py",
     "fix": {
@@ -12760,22 +12795,22 @@
           "content": "(",
           "end_location": {
             "column": 13,
-            "row": 108
+            "row": 109
           },
           "location": {
             "column": 13,
-            "row": 108
+            "row": 109
           }
         },
         {
           "content": ")",
           "end_location": {
             "column": 77,
-            "row": 109
+            "row": 110
           },
           "location": {
             "column": 77,
-            "row": 109
+            "row": 110
           }
         }
       ],
@@ -12783,11 +12818,11 @@
     },
     "location": {
       "column": 13,
-      "row": 108
+      "row": 109
     },
     "message": "Unparenthesized implicit string concatenation in collection",
     "name": "implicit-string-concatenation-in-collection-literal",
-    "noqa_row": 108,
+    "noqa_row": 109,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/implicit-string-concatenation-in-collection-literal"
   },
@@ -12796,17 +12831,17 @@
     "code": "SIM102",
     "end_location": {
       "column": 11,
-      "row": 1201
+      "row": 1203
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/native_love_laboratory_second_specialist_0287.py",
     "fix": null,
     "location": {
       "column": 5,
-      "row": 1198
+      "row": 1200
     },
     "message": "Use a single `if` statement instead of nested `if` statements",
     "name": "collapsible-if",
-    "noqa_row": 1198,
+    "noqa_row": 1200,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/collapsible-if"
   },
@@ -12815,17 +12850,17 @@
     "code": "SIM102",
     "end_location": {
       "column": 85,
-      "row": 1206
+      "row": 1208
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/native_love_laboratory_second_specialist_0287.py",
     "fix": null,
     "location": {
       "column": 5,
-      "row": 1205
+      "row": 1207
     },
     "message": "Use a single `if` statement instead of nested `if` statements",
     "name": "collapsible-if",
-    "noqa_row": 1205,
+    "noqa_row": 1207,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/collapsible-if"
   },
@@ -12834,7 +12869,7 @@
     "code": "UP012",
     "end_location": {
       "column": 62,
-      "row": 1651
+      "row": 1662
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/native_love_laboratory_second_specialist_0287.py",
     "fix": {
@@ -12844,11 +12879,11 @@
           "content": "()",
           "end_location": {
             "column": 62,
-            "row": 1651
+            "row": 1662
           },
           "location": {
             "column": 53,
-            "row": 1651
+            "row": 1662
           }
         }
       ],
@@ -12856,11 +12891,11 @@
     },
     "location": {
       "column": 13,
-      "row": 1651
+      "row": 1662
     },
     "message": "Unnecessary UTF-8 `encoding` argument to `encode`",
     "name": "unnecessary-encode-utf8",
-    "noqa_row": 1651,
+    "noqa_row": 1662,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/unnecessary-encode-utf8"
   },
@@ -12869,7 +12904,7 @@
     "code": "UP012",
     "end_location": {
       "column": 66,
-      "row": 1760
+      "row": 1771
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/native_love_laboratory_second_specialist_0287.py",
     "fix": {
@@ -12879,11 +12914,11 @@
           "content": "()",
           "end_location": {
             "column": 66,
-            "row": 1760
+            "row": 1771
           },
           "location": {
             "column": 57,
-            "row": 1760
+            "row": 1771
           }
         }
       ],
@@ -12891,11 +12926,11 @@
     },
     "location": {
       "column": 29,
-      "row": 1760
+      "row": 1771
     },
     "message": "Unnecessary UTF-8 `encoding` argument to `encode`",
     "name": "unnecessary-encode-utf8",
-    "noqa_row": 1760,
+    "noqa_row": 1771,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/unnecessary-encode-utf8"
   },
@@ -12904,7 +12939,7 @@
     "code": "UP012",
     "end_location": {
       "column": 81,
-      "row": 1766
+      "row": 1777
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/native_love_laboratory_second_specialist_0287.py",
     "fix": {
@@ -12914,11 +12949,11 @@
           "content": "()",
           "end_location": {
             "column": 81,
-            "row": 1766
+            "row": 1777
           },
           "location": {
             "column": 72,
-            "row": 1766
+            "row": 1777
           }
         }
       ],
@@ -12926,11 +12961,11 @@
     },
     "location": {
       "column": 9,
-      "row": 1766
+      "row": 1777
     },
     "message": "Unnecessary UTF-8 `encoding` argument to `encode`",
     "name": "unnecessary-encode-utf8",
-    "noqa_row": 1766,
+    "noqa_row": 1777,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/unnecessary-encode-utf8"
   },
@@ -12939,7 +12974,7 @@
     "code": "UP012",
     "end_location": {
       "column": 57,
-      "row": 1773
+      "row": 1784
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/native_love_laboratory_second_specialist_0287.py",
     "fix": {
@@ -12949,11 +12984,11 @@
           "content": "()",
           "end_location": {
             "column": 57,
-            "row": 1773
+            "row": 1784
           },
           "location": {
             "column": 48,
-            "row": 1773
+            "row": 1784
           }
         }
       ],
@@ -12961,11 +12996,11 @@
     },
     "location": {
       "column": 9,
-      "row": 1773
+      "row": 1784
     },
     "message": "Unnecessary UTF-8 `encoding` argument to `encode`",
     "name": "unnecessary-encode-utf8",
-    "noqa_row": 1773,
+    "noqa_row": 1784,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/unnecessary-encode-utf8"
   },
@@ -12974,7 +13009,7 @@
     "code": "UP012",
     "end_location": {
       "column": 60,
-      "row": 1780
+      "row": 1791
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/native_love_laboratory_second_specialist_0287.py",
     "fix": {
@@ -12984,11 +13019,11 @@
           "content": "()",
           "end_location": {
             "column": 60,
-            "row": 1780
+            "row": 1791
           },
           "location": {
             "column": 51,
-            "row": 1780
+            "row": 1791
           }
         }
       ],
@@ -12996,11 +13031,11 @@
     },
     "location": {
       "column": 9,
-      "row": 1780
+      "row": 1791
     },
     "message": "Unnecessary UTF-8 `encoding` argument to `encode`",
     "name": "unnecessary-encode-utf8",
-    "noqa_row": 1780,
+    "noqa_row": 1791,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/unnecessary-encode-utf8"
   },
@@ -13009,7 +13044,7 @@
     "code": "RUF022",
     "end_location": {
       "column": 2,
-      "row": 1812
+      "row": 1823
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/native_love_laboratory_second_specialist_0287.py",
     "fix": {
@@ -13019,11 +13054,11 @@
           "content": "(\n    \"NATIVE_LOVE_COLLABORATION_PREPARATION_SCHEMA\",\n    \"NATIVE_LOVE_COLLABORATION_RECORD_SCHEMA\",\n    \"NATIVE_LOVE_COLLABORATION_VERSION\",\n    \"NATIVE_LOVE_COLLABORATIVE_COMPONENT_ID\",\n    \"NATIVE_LOVE_COLLABORATIVE_EXECUTION_SCHEMA\",\n    \"NATIVE_LOVE_COLLABORATIVE_PROVIDER_SCHEMA\",\n    \"NATIVE_LOVE_COLLABORATIVE_SOURCE_PATHS\",\n    \"CollaborativeLoveLaboratoryInputResolver\",\n    \"InMemoryCollaborativeLoveLaboratoryInputResolver\",\n    \"NativeLoveCollaborationError\",\n    \"NativeLoveCollaborationPreparation\",\n    \"NativeLoveCollaborationRecord\",\n    \"NativeLoveCollaborativeExecutionRecord\",\n    \"NativeLoveCollaborativeLaboratoryProvider\",\n    \"build_completed_collaboration_record\",\n    \"build_concept_analysis_artifact\",\n    \"build_native_love_collaborative_binding_plan\",\n    \"build_native_love_collaborative_descriptor\",\n    \"build_native_love_collaborative_provider\",\n    \"build_native_love_collaborative_registration\",\n    \"build_relational_analysis_artifact\",\n    \"concept_analysis_from_visit_result\",\n    \"execute_native_love_collaborative_visit\",\n    \"prepare_second_specialist_collaboration\",\n    \"relational_analysis_from_visit_result\",\n    \"upgrade_native_love_collaborative_registration\",\n)",
           "end_location": {
             "column": 2,
-            "row": 1812
+            "row": 1823
           },
           "location": {
             "column": 11,
-            "row": 1785
+            "row": 1796
           }
         }
       ],
@@ -13031,11 +13066,11 @@
     },
     "location": {
       "column": 11,
-      "row": 1785
+      "row": 1796
     },
     "message": "`__all__` is not sorted",
     "name": "unsorted-dunder-all",
-    "noqa_row": 1785,
+    "noqa_row": 1796,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/unsorted-dunder-all"
   },
@@ -28922,7 +28957,7 @@
     "code": "UP012",
     "end_location": {
       "column": 77,
-      "row": 212
+      "row": 209
     },
     "filename": "/home/eric/projet/git/autodoc/src/visualization/cell_lens_projection.py",
     "fix": {
@@ -28932,11 +28967,11 @@
           "content": "()",
           "end_location": {
             "column": 77,
-            "row": 212
+            "row": 209
           },
           "location": {
             "column": 68,
-            "row": 212
+            "row": 209
           }
         }
       ],
@@ -28944,11 +28979,11 @@
     },
     "location": {
       "column": 34,
-      "row": 212
+      "row": 209
     },
     "message": "Unnecessary UTF-8 `encoding` argument to `encode`",
     "name": "unnecessary-encode-utf8",
-    "noqa_row": 212,
+    "noqa_row": 209,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/unnecessary-encode-utf8"
   },
