@@ -17211,3 +17211,23 @@ nommés, puis applique les surcharges de test via `dataclasses.replace`.
 Les scénarios de remplacement restent identiques, y compris les entrées
 volontairement invalides utilisées pour tester les refus. La validation locale
 et la mesure Pyright après correction restent attendues.
+
+
+#### E-46 — dix-huitième passe, septième tranche Pyright dans tests/context
+
+Le rapport publié après la correction Artifact Intake compte 731 erreurs Pyright,
+dont 615 dans `tests/`, 90 dans `tools/`, 17 dans `typings/` et 9 dans
+`templates/`. La suite complète a été validée à 4 794 tests réussis et un test
+ignoré ; les quatre tests ciblés Artifact Intake passent également. Le fichier
+Artifact Intake ne présente plus de diagnostic.
+
+La tranche suivante traite 18 diagnostics dans
+`tests/context/test_specialist_laboratory_transfer_contract_0284.py`. Les deux
+Protocol de lecture des contrats source déclaraient des attributs de données
+mutables, incompatibles avec les dataclasses gelées utilisées par les tests.
+Leurs membres sont maintenant exposés en propriétés en lecture seule, ce qui
+exprime le contrat de consommation sans exiger de mutabilité des producteurs.
+Le test du plan de visite indexait aussi une valeur `object` issue de
+`to_mapping()` ; son type local est désormais resserré en dictionnaire de
+chaînes pour les assertions de champs. Les scénarios et les contrats runtime
+restent inchangés. Validation complète et nouvelle mesure Pyright attendues.
