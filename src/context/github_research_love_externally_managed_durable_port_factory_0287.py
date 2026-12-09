@@ -21,6 +21,27 @@ from context.github_research_love_externally_managed_component_binding_0287 impo
     EXTERNALLY_MANAGED_DURABLE_PORTS_SCHEMA,
     GitHubResearchLoveExternallyManagedDurablePorts,
 )
+from context.github_research_love_grouped_publication_closure_0287 import (
+    GitHubResearchLoveGroupedPublicationInputProvider,
+)
+from context.github_research_love_grouped_recall_synthesis_deliverable_0287 import (
+    GitHubResearchLoveGroupedDownstreamInputProvider,
+)
+from context.github_research_love_grouped_specialist_pipeline_0287 import (
+    GitHubResearchLoveGroupedInputProvider,
+)
+from context.github_research_love_scheduler_bootstrap_0287 import (
+    GitHubResearchLoveFirstVisitInputProvider,
+)
+from context.github_research_love_externally_managed_runtime_0287 import (
+    SchedulerTemporalObservationStore,
+)
+from kernel.scheduler_canonical_continuation import (
+    SchedulerDurableContinuationStore,
+    SchedulerReadyTaskStepRunner,
+)
+
+StepRunnerBuilder = Callable[..., SchedulerReadyTaskStepRunner]
 from context.love_externally_managed_installed_backend_foundation_0287 import (
     LoveExternallyManagedInstalledBackendFoundation,
 )
@@ -43,13 +64,31 @@ class GitHubResearchLoveExternallyManagedDurableComponents:
     """Seven durable ports built around the already-open r16-r59 foundation."""
 
     schema: str
-    continuation_store: object = field(repr=False, compare=False)
-    step_runner_builder: Callable[..., object] = field(repr=False, compare=False)
-    first_visit_input_provider: object = field(repr=False, compare=False)
-    grouped_input_provider: object = field(repr=False, compare=False)
-    downstream_input_provider: object = field(repr=False, compare=False)
-    publication_input_provider: object = field(repr=False, compare=False)
-    observation_store: object = field(repr=False, compare=False)
+    continuation_store: SchedulerDurableContinuationStore = field(
+        repr=False,
+        compare=False,
+    )
+    step_runner_builder: StepRunnerBuilder = field(repr=False, compare=False)
+    first_visit_input_provider: GitHubResearchLoveFirstVisitInputProvider = field(
+        repr=False,
+        compare=False,
+    )
+    grouped_input_provider: GitHubResearchLoveGroupedInputProvider = field(
+        repr=False,
+        compare=False,
+    )
+    downstream_input_provider: GitHubResearchLoveGroupedDownstreamInputProvider = field(
+        repr=False,
+        compare=False,
+    )
+    publication_input_provider: GitHubResearchLoveGroupedPublicationInputProvider = field(
+        repr=False,
+        compare=False,
+    )
+    observation_store: SchedulerTemporalObservationStore = field(
+        repr=False,
+        compare=False,
+    )
     evidence_refs: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:

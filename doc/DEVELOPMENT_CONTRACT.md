@@ -15635,3 +15635,53 @@ code_rule_reason: les contrats de lecture et les types concrets du bus et du
                   protocole OpenRC minimal et les autorités du runtime restent
                   inchangés.
 ```
+
+
+#### E-24 — bundle intermédiaire des sept ports durables : contrats existants réutilisés
+
+Fichiers concernés :
+- `src/context/github_research_love_externally_managed_durable_port_factory_0287.py` ;
+- `tests/context/test_github_research_love_externally_managed_durable_port_factory_0287_r16_r61.py` ;
+- `tests/rules/test_github_research_love_externally_managed_durable_port_factory_0287_r16_r61_rule.py`.
+
+La baseline E-6 relevait sept diagnostics Pyright à la frontière entre le
+bundle de composants r16-r61 et le bundle de ports durable r16-r60. Les sept
+champs du bundle intermédiaire étaient déclarés `object` (et le builder
+comme `Callable[..., object]`) alors que le consommateur réutilisait déjà
+les contrats précis du Scheduler et des providers métier.
+
+Correction publiée :
+- le store de continuation réutilise `SchedulerDurableContinuationStore` ;
+- le builder réutilise le contrat `StepRunnerBuilder` déjà défini par la
+  composition installée, avec son type de retour
+  `SchedulerReadyTaskStepRunner` ;
+- les quatre providers réutilisent respectivement
+  `GitHubResearchLoveFirstVisitInputProvider`,
+  `GitHubResearchLoveGroupedInputProvider`,
+  `GitHubResearchLoveGroupedDownstreamInputProvider` et
+  `GitHubResearchLoveGroupedPublicationInputProvider` ;
+- le store d'observation réutilise `SchedulerTemporalObservationStore` ;
+- le test de règle vérifie la présence de ces sept contrats et empêche le
+  retour des annotations `object` sur les champs du bundle ;
+- le test de comportement conserve ses doubles locaux et déclare le builder
+  comme non invoqué, sans introduire de backend réel.
+
+La fabrique dynamique, les validations de ports, la preuve d'installation,
+la réutilisation de la fondation, PostgreSQL autorité durable, Qdrant
+projection/rappel et la dimension E5 de 384 restent inchangés. Aucun
+protocole, manager, Scheduler, EventBus, backend ou chemin d'exécution
+supplémentaire n'est introduit.
+
+La revue de la règle de développement ne requiert aucune règle nouvelle :
+cette correction applique les contrats déjà définis au point de composition.
+
+La validation locale pytest/Pyright/Ruff est différée à la campagne globale.
+E-24 reste ouvert jusqu'à réception des résultats.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: le bundle intermédiaire expose les sept contrats existants
+                  au lieu d'effacer leur type avec object ; aucune
+                  responsabilité ni exécution métier n'est modifiée.
+```

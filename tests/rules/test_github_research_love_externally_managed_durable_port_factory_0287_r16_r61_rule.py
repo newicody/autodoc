@@ -24,3 +24,28 @@ def test_r16_r61_source_does_not_open_or_construct_backends() -> None:
     assert "build_multilingual_e5_small_pipeline" not in source
     assert "Scheduler(" not in source
     assert "Dispatcher(" not in source
+
+
+def test_r16_r61_bundle_reuses_the_seven_existing_port_contracts() -> None:
+    source = SOURCE.read_text(encoding="utf-8")
+    expected = (
+        "SchedulerDurableContinuationStore",
+        "StepRunnerBuilder",
+        "GitHubResearchLoveFirstVisitInputProvider",
+        "GitHubResearchLoveGroupedInputProvider",
+        "GitHubResearchLoveGroupedDownstreamInputProvider",
+        "GitHubResearchLoveGroupedPublicationInputProvider",
+        "SchedulerTemporalObservationStore",
+    )
+    for contract in expected:
+        assert contract in source
+    for field in (
+        "continuation_store",
+        "step_runner_builder",
+        "first_visit_input_provider",
+        "grouped_input_provider",
+        "downstream_input_provider",
+        "publication_input_provider",
+        "observation_store",
+    ):
+        assert f"{field}: object" not in source
