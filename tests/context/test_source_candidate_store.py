@@ -59,7 +59,7 @@ def test_upsert_writes_and_reloads_source_candidate(tmp_path: Path) -> None:
     assert result.snapshot.candidate_count == 1
     assert reloaded.candidate_count == 1
     assert reloaded.find(candidate.candidate_id) is not None
-    payload = json.loads(policy.path.read_text(encoding="utf-8"))
+    payload = json.loads(policy.resolved_path.read_text(encoding="utf-8"))
     assert payload["candidate_count"] == 1
     assert payload["candidates"][0]["candidate_id"] == candidate.candidate_id
 
@@ -93,7 +93,9 @@ def test_write_source_candidate_report_is_optional_and_atomic(tmp_path: Path) ->
     candidate = _candidate("Report me")
 
     result = upsert_source_candidate(store_policy, candidate, report=report_policy)
-    report_payload = json.loads(report_policy.path.read_text(encoding="utf-8"))
+    report_path = report_policy.resolved_path
+    assert report_path is not None
+    report_payload = json.loads(report_path.read_text(encoding="utf-8"))
 
     assert report_payload["schema"] == "missipy.source_candidate.store_report.v1"
     assert report_payload["operation"] == "upsert_source_candidate"
@@ -146,3 +148,14 @@ def test_write_source_candidate_store_returns_snapshot(tmp_path: Path) -> None:
 
     assert returned is snapshot
     assert load_source_candidate_store(policy).candidate_count == 1
+
+
+def test_store_policies_expose_normalized_path_values(tmp_path: Path) -> None:
+    store_path = tmp_path / "source_candidates.json"
+    report_path = tmp_path / "report.json"
+    store_policy = SourceCandidateStorePolicy(str(store_path))
+    report_policy = SourceCandidateReportPolicy(str(report_path))
+
+    assert store_policy.resolved_path == store_path
+    assert isinstance(store_policy.resolved_path, Path)
+    assert report_policy.resolved_path == report_path
