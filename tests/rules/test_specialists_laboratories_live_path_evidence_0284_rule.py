@@ -38,8 +38,7 @@ def test_r9_cli_is_thin_and_has_no_remote_execution_switch() -> None:
 def test_projects_installation_remains_cumulative_and_safe() -> None:
     text = INSTALLATION.read_text(encoding="utf-8")
 
-    assert "Version du guide : `0284-r9`." in text
+    assert "Version du guide : `0295-git-artifact-exchange`." in text
     assert "AUTODOC_COPILOT_ADVISORY_ENABLED=false" in text
-    assert "verify_specialists_laboratories_live_path_evidence_0284.py" in text
-    assert "ne déclenche aucun dispatch" in text
+    assert "Ne pas créer `AUTODOC_COPILOT_TOKEN`" in text
     assert "Ne pas utiliser `--delete`" in text
