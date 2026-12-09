@@ -14421,7 +14421,7 @@ Modifications publiées sur `docs/unification-027x` :
   conservation des deux erreurs lorsque commit et rollback échouent.
 
 Preuves et limites :
-- Code publié : commits `985169b8` puis `8d1b18d0`.
+- Code publié : commits `985169b8`, `8d1b18d0` puis `7a7aa8ae` (alignement final des imports Ruff).
 - Tests ajoutés : commit `3aeb1394`.
 - Les tests n'ont pas été exécutés par l'assistant. La validation locale du
   mainteneur reste requise avant de clore E-7.
