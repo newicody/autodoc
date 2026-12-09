@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 import hashlib
 import math
 import time
-from typing import Any, Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
 from contracts.cell import CellState
 from contracts.event import Event, EventType
@@ -27,6 +27,11 @@ from context.context_revision_sql_authority_0287 import (
 )
 from context.hybrid_retrieval_sql_rehydration_0287 import build_sparse_lexical_query
 from context.love_openvino_e5_async_query_adapter_0287 import AsyncEmbeddingPipeline
+
+if TYPE_CHECKING:
+    from context.love_memory_evidence_liaison_synthesis_0287 import (
+        LoveAnalysisProjectionReceipt,
+    )
 
 LOVE_QDRANT_LIVE_ANALYSIS_PROJECTION_SCHEMA = (
     "missipy.love.qdrant_live_analysis_projection.v1"
@@ -191,8 +196,8 @@ class LoveQdrantLiveAnalysisProjection:
         pipeline: AsyncEmbeddingPipeline,
         writer: NamedHybridProjectionWriter,
         settings: LoveQdrantLiveAnalysisProjectionSettings | None = None,
-        receipt_factory: Callable[..., Any] | None = None,
-        event_bus: object | None = None,
+        receipt_factory: Callable[..., LoveAnalysisProjectionReceipt] | None = None,
+        event_bus: EventBus | None = None,
     ) -> None:
         if not isinstance(pipeline, AsyncEmbeddingPipeline):
             raise LoveQdrantLiveAnalysisProjectionError(
@@ -247,7 +252,7 @@ class LoveQdrantLiveAnalysisProjection:
         laboratory_ref: str,
         security_scope: str,
         projected_at: str | None = None,
-    ) -> Any:
+    ) -> LoveAnalysisProjectionReceipt:
         """Embed one SQL object and upsert one named dense+sparse Qdrant point."""
 
         for name, value in (
@@ -390,9 +395,6 @@ class LoveQdrantLiveAnalysisProjection:
         if self._event_bus is None:
             return
         try:
-            publish = getattr(self._event_bus, "publish", None)
-            if not callable(publish):
-                raise TypeError("canonical EventBus has no publish()")
             observed_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
             component_id = "qdrant:live-analysis-projection"
             state = CellState(
@@ -432,18 +434,38 @@ class LoveQdrantLiveAnalysisProjection:
                 },
                 source_class="qdrant",
             )
-            await publish(Event(
-                EventType.CELL_MESSAGE, source=component_id, dest="*",
-                payload=state, correlation_id=projection_ref,
-            ))
+            await self._event_bus.publish(
+                Event(
+                    EventType.CELL_MESSAGE,
+                    source=component_id,
+                    dest="*",
+                    payload=state,
+                    correlation_id=projection_ref,
+                )
+            )
         except Exception as exc:
             self._observation_errors.append(f"{type(exc).__name__}: {exc}")
-def _default_receipt_factory(**kwargs: object) -> Any:
+def _default_receipt_factory(
+    *,
+    schema: str,
+    projection: VectorProjectionMetadata,
+    openvino_e5_used: bool,
+    qdrant_write_performed: bool,
+    qdrant_returns_references_only: bool,
+    sql_remains_authority: bool,
+) -> LoveAnalysisProjectionReceipt:
     from context.love_memory_evidence_liaison_synthesis_0287 import (
         LoveAnalysisProjectionReceipt,
     )
 
-    return LoveAnalysisProjectionReceipt(**kwargs)
+    return LoveAnalysisProjectionReceipt(
+        schema=schema,
+        projection=projection,
+        openvino_e5_used=openvino_e5_used,
+        qdrant_write_performed=qdrant_write_performed,
+        qdrant_returns_references_only=qdrant_returns_references_only,
+        sql_remains_authority=sql_remains_authority,
+    )
 
 
 def _require_active_membership(
