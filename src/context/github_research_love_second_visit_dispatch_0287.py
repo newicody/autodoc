@@ -319,7 +319,7 @@ def _first_visit_result_from_receipt(
         visit_ref=_required_text(raw, "visit_ref"),
         laboratory_ref=_required_text(raw, "laboratory_ref"),
         specialist_ref=_required_text(raw, "specialist_ref"),
-        status=cast(LaboratoryVisitStatus, _required_text(raw, "status")),
+        status=_visit_status(raw),
         output_contract_ref=_required_text(raw, "output_contract_ref"),
         machine_result=dict(_mapping(raw.get("machine_result"))),
         human_representation=_required_text(raw, "human_representation"),
@@ -365,6 +365,23 @@ def _optional_text(value: object) -> str | None:
             "expected a non-empty string"
         )
     return value.strip()
+
+
+def _visit_status(value: Mapping[str, Any]) -> LaboratoryVisitStatus:
+    status = _required_text(value, "status")
+    allowed: tuple[LaboratoryVisitStatus, ...] = (
+        "completed",
+        "needs_context",
+        "needs_specialist",
+        "rejected",
+        "failed",
+        "cancelled",
+    )
+    if status not in allowed:
+        raise GitHubResearchLoveSecondVisitDispatchError(
+            "status is not a supported laboratory visit status"
+        )
+    return cast(LaboratoryVisitStatus, status)
 
 
 def _required_float(value: Mapping[str, Any], name: str) -> float:
