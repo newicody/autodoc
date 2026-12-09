@@ -17,7 +17,7 @@ def test_installation_is_the_current_0295_two_script_runbook() -> None:
         "tools/install_github_projectv2.py",
         "AUTODOC_BUNDLE_INSTALL_TOKEN",
         "AUTODOC_PROJECT_TOKEN",
-        "Taper INSTALLER {digest}",
+        "saisir exactement",
         "INSTALLER <digest>",
         "AUTODOC_ISSUE_COMMENT_TOKEN",
         "Ne pas utiliser `--delete`",

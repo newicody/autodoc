@@ -20,7 +20,7 @@ def test_public_meaning_is_versioned_at_the_top_level() -> None:
     assert '"first_opinion"' not in text
 
 
-def test_v2_contains_only_the_four_requested_analysis_fields() -> None:
+def test_v2_contains_declared_analysis_fields_and_validates_criteria() -> None:
     text = SCRIPT.read_text(encoding="utf-8")
 
     for marker in (
