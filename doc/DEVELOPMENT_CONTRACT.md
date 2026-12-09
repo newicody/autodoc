@@ -1,6 +1,6 @@
 # Document directeur de reprise — développement Autodoc / MissiPy
 
-> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-18 corrigés sur branche, validation locale globale attendue  
+> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-19 corrigés sur branche, validation locale globale attendue  
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
@@ -15393,4 +15393,42 @@ code_rule_update_required: false
 code_rule_reason: les deux CLI réutilisent désormais un contrat de bundle
                   minimal placé à la frontière corpus existante ; aucun
                   changement de pipeline, de modèle ou de stratégie de rebuild.
+```
+
+
+#### E-19 — construction du snapshot de continuation Scheduler : correction publiée, validation différée
+
+Fichiers concernés :
+- `src/kernel/scheduler_canonical_continuation.py` ;
+- `tests/rules/test_scheduler_canonical_continuation_0287_r16_r34_r35_rule.py`.
+
+La baseline E-6 relevait six diagnostics Pyright dans
+`SchedulerDurableGraphSnapshot.create`. Les arguments du constructeur
+étaient d'abord regroupés dans un dictionnaire inféré comme
+`dict[str, object]`, puis transmis avec `**values`, ce qui effaçait leurs
+types précis à la frontière du dataclass.
+
+Correction publiée :
+- suppression du dictionnaire intermédiaire ;
+- transmission explicite des six champs typés au constructeur ;
+- calcul du digest inchangé et toujours fondé sur les mêmes valeurs ;
+- renforcement du test de règle pour empêcher le retour d'un dépaquetage
+  dynamique `**values` dans cette fabrique.
+
+Aucun changement du graphe, de la promotion, du digest, de l'ordre des tâches,
+du nombre maximal d'étapes ou de l'autorité du Scheduler n'est introduit.
+
+Commits publiés :
+- source : `45d35c3b` ;
+- test de règle : `f3944cda`.
+
+La validation locale pytest/Pyright/Ruff est différée à la campagne globale.
+E-19 reste ouvert jusqu'à réception des résultats.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: la fabrique transmet directement les champs déjà typés ;
+                  aucun contrat de continuation ni algorithme de digest n'est
+                  modifié.
 ```
