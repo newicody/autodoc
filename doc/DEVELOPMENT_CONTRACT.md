@@ -14641,3 +14641,43 @@ code_rule_update_required: false
 code_rule_reason: lot E-9 ouvert sur un contrat Scheduler pur ; corrections
                   typées et Ruff ciblées, sans changement d'autorité ni d'effet.
 ```
+
+
+#### E-9 — corrections ciblées publiées, validation locale attendue
+
+Première passe de correction publiée sur la branche unique :
+- la valeur `CellState.load[*].value`, de type externe `object`, est
+  désormais réduite explicitement à `int | float | str` avant conversion ;
+  les booléens et valeurs d'autres types sont ignorés, les chaînes numériques
+  restent compatibles, et les contrôles de finitude et d'intervalle
+  `[0, 100]` restent en place ;
+- les imports ont été réorganisés et les accès UTC utilisent `datetime.UTC`
+  plutôt que `timezone.utc` ;
+- le helper de test accepte désormais la valeur externe `object`, et un test
+  paramétré vérifie que les valeurs numériques sont interprétées tandis que
+  `bool` n'est pas assimilé à un nombre ;
+- le test de règle pointe vers les documents sous
+  `doc/history/architecture/` et `doc/history/code-rules/`.
+
+Commits :
+- source : `1ff54f5dacae750a204761bfefdcb5f067faf802` ;
+- test comportemental : `fea139b847a5092f4e7162a55a39b9266269d6b2` ;
+- test de règle : `bbad8bd834888ecaaab7e198a8929ff62009acfe`.
+
+La baseline E-5 signalait également un diagnostic `FURB162`. La forme
+actuelle de `_parse_utc` ne contient plus le remplacement de suffixe Z
+signalé dans cette mesure ; il ne faut pas réintroduire de modification
+cosmétique si Ruff ne reproduit plus ce diagnostic. La validation locale
+doit déterminer les diagnostics encore présents sur la version courante.
+
+E-9 reste ouvert jusqu'à réception des résultats du mainteneur :
+- tests comportemental et de règle ;
+- Pyright sur le module et son test ;
+- Ruff sur le module et son test.
+
+```text
+code_rule_review: in_progress
+code_rule_update_required: false
+code_rule_reason: correction de la frontière numérique CellState et des
+                  diagnostics Ruff encore applicables ; validation locale requise.
+```
