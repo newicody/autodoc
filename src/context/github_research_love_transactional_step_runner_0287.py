@@ -303,7 +303,10 @@ def build_github_research_love_transactional_step_runner(
     task_launch_transaction: SchedulerTaskLaunchTransaction,
     handler_execution_transaction: SchedulerHandlerExecutionTransaction,
     ready_task_input_provider: GitHubResearchLoveReadyTaskExecutionInputProvider,
-    **available: object,
+    launch_service: SchedulerTaskLaunchPreparationService | None = None,
+    lifecycle_service: SchedulerHandlerInstanceLifecycleService | None = None,
+    execution_service: SchedulerHandlerExecutionService | None = None,
+    **_unused: object,
 ) -> GitHubResearchLoveTransactionalStepRunner:
     """Fabrique configurée r16-r65, liée aux transactions injectées r31/r33."""
 
@@ -313,7 +316,9 @@ def build_github_research_love_transactional_step_runner(
         task_launch_transaction=task_launch_transaction,
         handler_execution_transaction=handler_execution_transaction,
         ready_task_input_provider=ready_task_input_provider,
-        **available,
+        launch_service=launch_service,
+        lifecycle_service=lifecycle_service,
+        execution_service=execution_service,
     )
 
 

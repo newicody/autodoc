@@ -49,3 +49,15 @@ def test_no_parallel_orchestration_or_backend_is_created() -> None:
     )
     for token in forbidden:
         assert token not in combined
+
+def test_runner_factory_exposes_typed_canonical_service_ports() -> None:
+    text = RUNNER.read_text(encoding="utf-8")
+    builder = text.split("def build_github_research_love_transactional_step_runner(", 1)[1]
+
+    assert "launch_service: SchedulerTaskLaunchPreparationService | None = None" in builder
+    assert "lifecycle_service: SchedulerHandlerInstanceLifecycleService | None = None" in builder
+    assert "execution_service: SchedulerHandlerExecutionService | None = None" in builder
+    assert "**available: object" not in builder
+    assert "launch_service=launch_service" in builder
+    assert "lifecycle_service=lifecycle_service" in builder
+    assert "execution_service=execution_service" in builder

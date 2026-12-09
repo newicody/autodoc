@@ -2,6 +2,10 @@ from __future__ import annotations
 
 import pytest
 
+from kernel.scheduler_handler_execution import SchedulerHandlerExecutionService
+from kernel.scheduler_handler_instance_lifecycle import SchedulerHandlerInstanceLifecycleService
+from kernel.scheduler_task_launch_preparation import SchedulerTaskLaunchPreparationService
+
 from context.github_research_love_transactional_step_runner_0287 import (
     GitHubResearchLoveTransactionalStepRunner,
     build_github_research_love_transactional_step_runner,
@@ -55,3 +59,23 @@ def test_factory_fails_closed_without_ready_task_provider() -> None:
             task_launch_transaction=LaunchTransaction(),
             handler_execution_transaction=CompletionTransaction(),
         )
+
+def test_factory_preserves_injected_canonical_execution_service_identities() -> None:
+    launch = SchedulerTaskLaunchPreparationService()
+    lifecycle = SchedulerHandlerInstanceLifecycleService()
+    execution = SchedulerHandlerExecutionService()
+
+    runner = build_github_research_love_transactional_step_runner(
+        scheduler_ref="scheduler:canonical",
+        continuation_store=ContinuationStore(),
+        task_launch_transaction=LaunchTransaction(),
+        handler_execution_transaction=CompletionTransaction(),
+        ready_task_input_provider=InputProvider(),
+        launch_service=launch,
+        lifecycle_service=lifecycle,
+        execution_service=execution,
+    )
+
+    assert runner._launch_service is launch
+    assert runner._lifecycle_service is lifecycle
+    assert runner._execution_service is execution

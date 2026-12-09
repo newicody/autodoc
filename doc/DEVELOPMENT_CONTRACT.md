@@ -15726,3 +15726,48 @@ code_rule_reason: les adaptateurs E5 consomment des flux texte et une séquence
                   d'arguments ; les annotations reflètent ces contrats sans
                   changer le dispatch ni le comportement des commandes.
 ```
+
+
+#### E-26 — fabrique du runner transactionnel : ports de services canoniques typés
+
+Fichiers concernés :
+- `src/context/github_research_love_transactional_step_runner_0287.py` ;
+- `tests/context/test_github_research_love_transactional_step_runner_0287.py` ;
+- `tests/rules/test_0287_r16_r65_postgresql_continuation_and_runner_rules.py`.
+
+La baseline E-6 relevait trois diagnostics Pyright dans la fabrique du runner
+transactionnel. Les trois services canoniques optionnels étaient transmis
+depuis un dictionnaire `**available: object`, ce qui effaçait leurs types
+avant leur arrivée dans le constructeur du runner.
+
+Correction publiée :
+- la fabrique déclare explicitement `launch_service`,
+  `lifecycle_service` et `execution_service` avec les types canoniques
+  déjà utilisés par le constructeur ;
+- les trois services sont transmis explicitement, sans dictionnaire
+  intermédiaire ni conversion ;
+- les mots-clés additionnels non utilisés restent acceptés par
+  `**_unused: object`, conformément au constructeur existant ;
+- un test de comportement vérifie que les trois instances injectées sont
+  conservées à l'identique ;
+- le test de règle verrouille les trois ports typés et interdit le retour du
+  transfert `**available`.
+
+Le Scheduler reste seul décideur de la tâche ; les transactions SQL,
+l'ordre lancement/création/exécution/commit, les services par défaut et le
+cycle de vie restent inchangés. Aucun service d'orchestration ou backend
+supplémentaire n'est créé.
+
+La revue de la règle de développement ne requiert aucune règle nouvelle :
+la fabrique expose maintenant les mêmes ports typés que son constructeur.
+
+La validation locale pytest/Pyright/Ruff est différée à la campagne globale.
+E-26 reste ouvert jusqu'à réception des résultats.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: les services déjà canoniques sont explicitement typés à la
+                  frontière de fabrique ; le transfert dynamique est retiré
+                  sans modifier les services ni le cycle d'exécution.
+```
