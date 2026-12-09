@@ -23,11 +23,10 @@ from .e5_context_bundle import E5ContextBundle
 from .e5_context_consumer import E5ContextConsumptionPolicy, consume_e5_context_bundle
 from .e5_corpus import (
     E5CorpusBuilder,
-    E5CorpusPipelineBundle,
     E5CorpusDocument,
     E5CorpusIndex,
     E5CorpusJsonStore,
-    E5CorpusPipelineLike,
+    E5CorpusPipelineBundle,
     E5CorpusSearcher,
     E5CorpusSearchResults,
 )
