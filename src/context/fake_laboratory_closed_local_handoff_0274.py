@@ -86,12 +86,15 @@ class ExistingSqlContextStore(Protocol):
 
     def initialize_schema(self) -> None:
         """Initialize the existing schema."""
+        ...
 
     def get_record(self, context_ref: str) -> object | None:
         """Read one durable record."""
+        ...
 
     def upsert_record(self, record: SqlContextRecord) -> SqlContextStoreWriteResult:
         """Persist one record through the existing store."""
+        ...
 
 
 class ExistingObservationBus(Protocol):
@@ -847,8 +850,9 @@ def _public_mapping(value: object | None) -> dict[str, Any]:
         return {}
     if isinstance(value, Mapping):
         return dict(value)
-    if hasattr(value, "to_mapping") and callable(value.to_mapping):
-        mapped = value.to_mapping()
+    mapper = getattr(value, "to_mapping", None)
+    if callable(mapper):
+        mapped = mapper()
         if isinstance(mapped, Mapping):
             return dict(mapped)
     return {}
