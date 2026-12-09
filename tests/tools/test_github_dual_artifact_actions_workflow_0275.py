@@ -32,6 +32,12 @@ def test_scripts_build_three_separate_artifacts(tmp_path):
         "expected_result": "A built result.",
         "provided_constraints": ["Details"],
         "success_criteria": ["The three artifacts are written."],
+        "scientific_representations": ["A structured analytical representation."],
+        "data_requirements": [],
+        "analysis_requirements": [],
+        "visualization_requirements": [],
+        "evidence_requirements": [],
+        "report_outline": ["Objective", "Findings", "Conclusion"],
     }
     fake.write_text(
         "#!/usr/bin/env python3\n"

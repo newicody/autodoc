@@ -101,6 +101,12 @@ def test_valid_copilot_response_builds_non_authoritative_artifact(
         "expected_result": "A structured first opinion.",
         "provided_constraints": ["Issue content is authoritative."],
         "success_criteria": ["The v2 artifact contains four analytical fields."],
+        "scientific_representations": ["A structured analytical representation."],
+        "data_requirements": [],
+        "analysis_requirements": [],
+        "visualization_requirements": [],
+        "evidence_requirements": [],
+        "report_outline": ["Objective", "Findings", "Conclusion"],
     }
     command = _fake_command(
         tmp_path / "copilot-ok",

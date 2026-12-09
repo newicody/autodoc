@@ -1,6 +1,6 @@
 # Document directeur de reprise — développement Autodoc / MissiPy
 
-> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-32 corrigés sur branche ; validation locale globale attendue  
+> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-33 corrigés sur branche ; validation locale globale attendue  
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
@@ -16236,6 +16236,38 @@ code_rule_review: done
 code_rule_update_required: false
 code_rule_reason: géométrie limitée aux extrémités observées ou explicitement
                   associées ; aucun chemin synthétique n'est ajouté.
+validation_status: implementation_committed
+local_pytest_pyright_ruff: pending_final_batch
+```
+
+### E-33 — lot de tests d'intégration : schéma Copilot et dry-run vectoriel
+
+Les échecs non documentaires restants de la campagne historique ont révélé
+des fixtures de tests qui n'étaient plus alignées sur les contrats actuels.
+
+Corrections :
+- les trois scénarios Copilot (advisory optionnel, extraction JSONL et
+  publication des trois artefacts) fournissent maintenant les dix champs
+  du contrat First Opinion v2. Les champs analytiques optionnels peuvent
+  rester vides ; les critères de réussite, représentations scientifiques
+  et grandes lignes du rapport restent renseignés ;
+- le test du shell dry-run 0141 transmet explicitement le même texte que
+  celui utilisé pour construire son plan, afin de comparer des commandes
+  strictement identiques ;
+- le double `subprocess.run` du test 0142 accepte le paramètre
+  `capture_output` réellement utilisé par la génération du vecteur et
+  vérifie qu'il est activé.
+
+Aucune validation de production n'est assouplie : le schéma First Opinion
+reste strict, le CLI conserve ses valeurs par défaut et la génération du
+vecteur continue d'utiliser `tools/embed_e5.py` avec capture de sortie.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: mise à jour des fixtures vers le contrat First Opinion v2
+                  existant et alignement des doubles sur les appels réels ;
+                  aucun contrat de production n'est affaibli.
 validation_status: implementation_committed
 local_pytest_pyright_ruff: pending_final_batch
 ```

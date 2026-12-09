@@ -134,7 +134,15 @@ def test_0141_cli_shell_dry_run_prints_existing_commands(tmp_path: Path, capsys)
         vector_json=None,
     )
 
-    rc = main((str(tmp_path), "--model-dir", str(tmp_path / "model"), "--format", "shell"))
+    rc = main((
+        str(tmp_path),
+        "--model-dir",
+        str(tmp_path / "model"),
+        "--text",
+        "local vector indexing smoke",
+        "--format",
+        "shell",
+    ))
 
     assert rc == 0
     assert capsys.readouterr().out.splitlines() == [

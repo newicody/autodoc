@@ -101,6 +101,12 @@ def test_jsonl_cli_response_builds_advisory_artifact(tmp_path: Path) -> None:
         "expected_result": "A structured first opinion artifact.",
         "provided_constraints": ["Issue content is authoritative"],
         "success_criteria": ["The v2 artifact is written and correlated"],
+        "scientific_representations": ["A structured analytical representation."],
+        "data_requirements": [],
+        "analysis_requirements": [],
+        "visualization_requirements": [],
+        "evidence_requirements": [],
+        "report_outline": ["Objective", "Findings", "Conclusion"],
     }
     jsonl = json.dumps(
         {

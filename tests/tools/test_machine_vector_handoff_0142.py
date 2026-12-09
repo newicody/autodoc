@@ -92,7 +92,8 @@ def test_0142_generate_machine_vector_json_reuses_existing_embed_cli(monkeypatch
     _create_all_local_surfaces(tmp_path)
     output_vector = {"model": "openvino.embedding.e5-small", "vector": _unit_vector()}
 
-    def fake_run(argv, cwd, text, stdout, stderr, check):
+    def fake_run(argv, cwd, text, capture_output, check):
+        assert capture_output is True
         assert "embed_e5.py" in str(argv[1])
         assert "--format" in argv
         assert "json" in argv
