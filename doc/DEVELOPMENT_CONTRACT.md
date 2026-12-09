@@ -17106,6 +17106,11 @@ La première tranche de réconciliation des tests cible deux fichiers de tests d
 Cette tranche traite 32 occurrences d'un même défaut structurel. La prochaine mesure Pyright devra confirmer leur disparition et révéler les éventuels diagnostics sous-jacents avant d'élargir la réconciliation.
 
 
+
+#### Tranche suivante — typage du scénario de rejet Artifact Intake
+
+Le dictionnaire de paramètres muté dans `test_artifact_intake_contract_0146.py` est désormais annoté par un `TypedDict` local qui conserve les types exacts du constructeur (`str`, `Path`, `int`). Cela maintient le scénario de mutation des références invalides tout en rendant les deux expansions `**kwargs` vérifiables par Pyright ; aucun contrat de production n'est élargi.
+
 ### E-46 — dix-huitième passe, deuxième tranche Pyright dans tests/inference
 
 - Rapport de référence observé sur la branche : 879 erreurs Pyright, dont 763 dans
