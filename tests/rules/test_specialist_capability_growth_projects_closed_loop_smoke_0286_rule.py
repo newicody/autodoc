@@ -26,12 +26,12 @@ REPORT = (
 )
 ARCH = (
     ROOT
-    / "doc/architecture/"
+    / "doc/history/architecture/"
     "SPECIALIST_CAPABILITY_GROWTH_PROJECTS_CLOSED_LOOP_SMOKE_0286.md"
 )
 DOT = (
     ROOT
-    / "doc/architecture/"
+    / "doc/history/architecture/"
     "SPECIALIST_CAPABILITY_GROWTH_PROJECTS_CLOSED_LOOP_SMOKE_0286.dot"
 )
 CHANGELOG = (
@@ -41,7 +41,7 @@ CHANGELOG = (
 )
 MANIFEST = (
     ROOT
-    / "doc/manifests/MANIFEST_0286_R8_SPECIALIST_CAPABILITY_"
+    / "doc/history/manifests/MANIFEST_0286_R8_SPECIALIST_CAPABILITY_"
     "GROWTH_PROJECTS_CLOSED_LOOP_SMOKE.md"
 )
 
