@@ -65,16 +65,16 @@ def test_0146_artifact_intake_contract_validates_and_normalizes_text(tmp_path: P
 
 def test_0146_artifact_intake_contract_rejects_bad_refs(tmp_path: Path) -> None:
     kwargs: _ArtifactIntakeKwargs = {
-        artifact_ref="local/0146/demo",
-        artifact_kind="local_markdown",
-        artifact_path=tmp_path / "artifact.md",
-        text_kind="passage",
-        sql_ref="sql:artifact/vector-indexing/0146",
-        collection="autodoc_smoke_e5_384",
-        dimension=384,
-        route_root=tmp_path / "routes",
-        vector_indexing_job_ref="vector-indexing-job:artifact/0146-demo",
-        text="hello",
+        "artifact_ref": "local/0146/demo",
+        "artifact_kind": "local_markdown",
+        "artifact_path": tmp_path / "artifact.md",
+        "text_kind": "passage",
+        "sql_ref": "sql:artifact/vector-indexing/0146",
+        "collection": "autodoc_smoke_e5_384",
+        "dimension": 384,
+        "route_root": tmp_path / "routes",
+        "vector_indexing_job_ref": "vector-indexing-job:artifact/0146-demo",
+        "text": "hello",
     }
     with pytest.raises(ValueError, match="artifact_ref"):
         build_artifact_intake_contract(**kwargs)
