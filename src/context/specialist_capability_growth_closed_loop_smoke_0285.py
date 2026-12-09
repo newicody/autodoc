@@ -69,6 +69,10 @@ if TYPE_CHECKING:
         SpecialistExecutionBoundary,
         SpecialistLaboratoryVisitMode,
     )
+    from context.specialists_laboratories_existing_chain_smoke_0284 import (
+        PortableSpecialistExistingChainSmokeCommand,
+    )
+    from contracts.scheduler import SchedulerContract
 
 SPECIALIST_CAPABILITY_GROWTH_CLOSED_LOOP_SMOKE_COMMAND_SCHEMA = (
     "missipy.specialist.capability_growth_closed_loop_smoke_command.v1"
@@ -104,7 +108,7 @@ class ExistingPortableSpecialistLaboratorySmokeResultPort(Protocol):
     def issues(self) -> tuple[str, ...]: ...
 
     @property
-    def command(self) -> FakeLaboratoryClosedLoopSmokeCommand: ...
+    def command(self) -> PortableSpecialistExistingChainSmokeCommand: ...
 
     @property
     def visit_ref(self) -> str: ...
