@@ -122,7 +122,7 @@ REQUIRED_REUSE_SURFACES: tuple[AuditSurfaceRequirement, ...] = (
         path="templates/github/projects-repository/INSTALLATION.md",
         role="cumulative Projects installation guide",
         markers=(
-            "Version du guide : `0286-r4`.",
+            "Version du guide : `0295-git-artifact-exchange`.",
             "newicody/projects",
             "Ne pas utiliser `--delete`",
         ),
