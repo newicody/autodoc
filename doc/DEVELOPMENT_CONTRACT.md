@@ -13950,3 +13950,27 @@ Complément après vérification locale du mainteneur :
   dupliquer les documents ;
 - les contrôles locaux après ces trois corrections restent à confirmer.
 
+
+
+**E-4 — correction du dernier chemin documentaire du smoke R8, 2026-12-09 :**
+
+Après synchronisation du commit `bc87a728`, le mainteneur a confirmé :
+- Pyright ciblé : **0 erreur, 0 avertissement, 0 information** ;
+- Ruff ciblé : `All checks passed!` ;
+- tests ciblés : **14 réussites, 1 échec**.
+
+L'unique échec concernait le changelog R8. Le document existe sous
+`doc/history/legacy-root/CHANGELOG_0285_R8_SPECIALIST_CAPABILITY_GROWTH_CLOSED_LOOP_SMOKE.md`,
+mais le test de règle cherchait encore son ancien emplacement sous `doc/`.
+Le chemin du test a été réaligné sur l'archive dans le commit
+`b34acacc`. Aucune assertion n'est supprimée et
+aucun document n'est déplacé ou dupliqué. La validation locale après ce
+correctif reste requise.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: correction d'une référence documentaire obsolète ; le
+                  livrable historique est conservé à son emplacement réel,
+                  sans modification du code runtime ni affaiblissement du test.
+```
