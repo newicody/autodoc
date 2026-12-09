@@ -259,7 +259,10 @@ def inspect_love_qdrant_named_collection(
         if observed_dense is None:
             issues.append("canonical named dense vector is missing")
         else:
-            if int(observed_dense.get("size") or 0) != dense.dimension:
+            observed_size = observed_dense.get("size")
+            if not isinstance(observed_size, (int, float, str)):
+                issues.append("canonical dense vector dimension is not numeric")
+            elif int(observed_size or 0) != dense.dimension:
                 issues.append("canonical dense vector dimension mismatch")
             if (
                 str(observed_dense.get("distance") or "").casefold()
