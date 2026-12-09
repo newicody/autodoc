@@ -93,7 +93,7 @@ def test_0173_existing_code_surfaces_anchor_the_rebuild() -> None:
 
     for token in [
         "SchedulerRouteHandlerCommand",
-        "event_bus_observation_only",
+        "event_bus_canonical_cellular_transport",
         "extends_existing_scheduler_route_handler",
     ]:
         assert token in scheduler_handler
