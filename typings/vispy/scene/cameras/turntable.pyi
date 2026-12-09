@@ -1,6 +1,6 @@
-from .base_camera import BaseCamera
+from .perspective import Base3DRotationCamera
 
-class TurntableCamera(BaseCamera):
+class TurntableCamera(Base3DRotationCamera):
     distance: float | None
     azimuth: float
     elevation: float
