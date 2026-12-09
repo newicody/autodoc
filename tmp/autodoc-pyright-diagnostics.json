@@ -1,6 +1,6 @@
 {
     "version": "1.1.414",
-    "time": "1796795047654",
+    "time": "1796800076009",
     "generalDiagnostics": [
         {
             "file": "/home/eric/projet/git/autodoc/src/context/context_revision_scheduler_execution_0287.py",
@@ -16344,7 +16344,7 @@
         "errorCount": 1020,
         "warningCount": 1,
         "informationCount": 0,
-        "timeInSec": 41.113
+        "timeInSec": 36.758
     }
 }
 
