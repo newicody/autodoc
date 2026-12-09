@@ -17,3 +17,22 @@ def test_operational_report_keeps_unknown_hardware_explicit():
     assert report["hardware"]["status"] == "not_configured"
     assert report["scheduler_capacity_inferred_from_hardware"] is False
     assert report["unknown_values_defaulted_to_zero"] is False
+
+
+
+def test_operational_report_uses_optional_mapping_serializer():
+    class SerializedTelemetry:
+        def to_mapping(self):
+            return {"events_dispatched": 7, "source": "custom"}
+
+    report = build_operational_report(
+        components={},
+        telemetry=SerializedTelemetry(),
+        observed_at="2026-11-30T12:00:00Z",
+        cycle_id="operational-cycle:serializer",
+    )
+
+    assert report["kernel_telemetry"] == {
+        "events_dispatched": 7,
+        "source": "custom",
+    }
