@@ -14539,6 +14539,33 @@ code_rule_reason: premières corrections de désérialisation Literal, protocole
 ```
 
 
+
+
+#### Clôture E-8 — autorité SQL des révisions de contexte
+
+Validation locale finale du mainteneur après récupération du commit
+`940f15e6` :
+- tests ciblés comportementaux et règles : `12 passed in 0.22s` ;
+- Pyright sur le module et son test : `0 errors, 0 warnings, 0 informations` ;
+- Ruff sur le module et son test : `All checks passed!`.
+
+Les deux défauts révélés par la première validation sont résolus : le
+protocole accepte le curseur SQLite concret sans affaiblissement en `Any`,
+et le test de règle pointe vers les documents réellement conservés dans
+`doc/history/`. E-8 est clôturé sur la base de ces résultats explicitement
+communiqués par le mainteneur.
+
+Les garanties de périmètre restent inchangées : SQL est l'autorité durable,
+Qdrant une projection/recall, les vecteurs ne sont pas stockés en SQL et le
+module n'appelle ni Scheduler, ni ControlProxy, ni OpenVINO.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: E-8 validé localement ; douze tests ciblés passent,
+                  Pyright et Ruff sont propres sur les deux fichiers.
+```
+
 #### E-8 — ajustements après première validation locale
 
 La première validation du mainteneur après récupération de `b05f8b0d` a
