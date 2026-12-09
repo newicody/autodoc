@@ -40,7 +40,35 @@ def _registered_store() -> tuple[
     SchedulerTask,
     SchedulerDurableGraphSnapshot,
 ]:
-    connection, store, task, initial = _registered_store()
+    connection = sqlite3.connect(":memory:")
+    _shared_tables(connection)
+    store = DbApiGitHubResearchLovePostgreSqlContinuationStore(
+        connection,
+        scheduler_ref="scheduler:canonical",
+        paramstyle="qmark",
+    )
+    store.initialize_schema()
+    task = SchedulerTask.plan(
+        task_ref="scheduler-task:first",
+        command_ref="scheduler-command:research-15",
+        task_kind_ref="task-kind:research",
+        capability_ref="capability:love-first-visit",
+        contract_version=1,
+        priority=50,
+        max_attempts=1,
+        created_at=NOW,
+    )
+    graph = SchedulerTaskGraph.create(
+        graph_ref="scheduler-task-graph:research-15",
+        command_ref=task.command_ref,
+        created_at=NOW,
+        tasks=(task,),
+    )
+    initial = store.put_initial_graph(
+        graph=graph,
+        scheduler_ref="scheduler:canonical",
+        source_transaction_ref="scheduler-graph-bootstrap:research-15",
+    )
     return connection, store, task, initial
 
 

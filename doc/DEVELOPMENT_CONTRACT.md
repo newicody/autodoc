@@ -15862,3 +15862,24 @@ code_rule_reason: les Protocols des builders sont explicitement abstraits ;
                   les doubles de tests ne remplacent pas le contrat de
                   production et n'introduisent aucun cast dans le runtime.
 ```
+
+### Campagne globale — fixture PostgreSQL de continuation
+
+La première campagne complète a révélé six échecs paramétrés qui ne
+pouvaient pas atteindre le comportement du store : le helper
+`_registered_store()` du test
+`test_github_research_love_postgresql_continuation_store_0287.py`
+s'appelait récursivement. Le défaut provenait de l'ajout du helper dans le
+commit `76588c8c` ; la précision ultérieure de son type de retour n'en était
+pas la cause.
+
+Correction :
+- le helper crée désormais sa connexion SQLite en mémoire ;
+- il prépare les tables partagées, initialise le store canonique, construit
+  la tâche et son graphe, puis enregistre le snapshot initial ;
+- les six cas paramétrés réutilisent ce véritable fixture et conservent
+  leurs assertions sur le rejet des valeurs numériques SQL malformées.
+
+Ce correctif répare la préparation des tests sans modifier le store de
+production ni réduire les contrôles exercés. La campagne globale doit être
+relancée pour mesurer les résultats après cette réparation.
