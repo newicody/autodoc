@@ -99,15 +99,13 @@ class SchedulerDurableGraphSnapshot:
         graph: SchedulerTaskGraph,
         source_transaction_ref: str = "",
     ) -> SchedulerDurableGraphSnapshot:
-        values = dict(
+        return cls(
             command_ref=command_ref,
             scheduler_ref=scheduler_ref,
             durable_revision=durable_revision,
             loaded_at=loaded_at,
             graph=graph,
             source_transaction_ref=source_transaction_ref,
-        )
-        return cls(
             snapshot_digest=_snapshot_digest(
                 command_ref=command_ref,
                 scheduler_ref=scheduler_ref,
@@ -116,7 +114,6 @@ class SchedulerDurableGraphSnapshot:
                 graph_digest=graph.graph_digest,
                 source_transaction_ref=source_transaction_ref,
             ),
-            **values,
         )
 
 
