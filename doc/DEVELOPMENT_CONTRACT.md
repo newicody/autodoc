@@ -13808,3 +13808,29 @@ code_rule_reason: clôture sur preuves locales communiquées ; le prochain modul
                   est sélectionné depuis l'inventaire historique et doit être
                   re-mesuré avant toute intervention.
 ```
+
+
+**E-4 — vérification statique de l'autorité SQL de lancement, 2026-12-09 :**
+
+Le mainteneur a relancé les contrôles sur
+`src/context/scheduler_task_launch_sql_authority_0287.py` :
+- Pyright : **0 erreur, 0 avertissement, 0 information** ;
+- Ruff : `All checks passed!`.
+
+Les 16 diagnostics `reportArgumentType` de l'ancien inventaire ne sont
+donc plus présents dans cette unité. Aucun correctif de production n'est
+requis.
+
+Le candidat suivant est `src/kernel/scheduler_task_launch_preparation.py`,
+qui portait historiquement 14 diagnostics `reportArgumentType`. Cet
+inventaire reste indicatif et doit être revalidé avant toute correction.
+Tests associés :
+- `tests/kernel/test_scheduler_task_launch_preparation_0287_r16_r31.py` ;
+- `tests/rules/test_scheduler_task_launch_preparation_0287_r16_r31_rule.py`.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: contrôle statique courant propre sur l'autorité SQL ; prochain
+                  candidat issu de l'inventaire historique, à re-mesurer.
+```
