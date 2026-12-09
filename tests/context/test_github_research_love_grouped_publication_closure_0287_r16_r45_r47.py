@@ -1,20 +1,20 @@
 from __future__ import annotations
 
-from typing import cast
+from typing import Any, cast
 
 from context.github_research_scheduler_command_0287 import GitHubResearchSchedulerCommand
 from kernel.scheduler_handler_instance_lifecycle import SchedulerHandlerExecutionContext
 
 from context.github_research_love_grouped_publication_closure_0287 import (
-    CycleClosureLoader,
-    GitHubResearchLoveFinalPublicationPlan,
-    GitHubResearchLoveGroupedPublicationInputProvider,
-    PublicationAuthorizationLoader,
-    PublicationCommandLoader,
     CLOSE_CYCLE_CAPABILITY_REF,
     PREPARE_PUBLICATION_CAPABILITY_REF,
     PUBLISH_REMOTE_CAPABILITY_REF,
     ExplicitGitHubResearchLoveGroupedPublicationInputProvider,
+    GitHubResearchLoveCycleClosureResult,
+    GitHubResearchLoveFinalPublicationCommand,
+    GitHubResearchLoveFinalPublicationPlan,
+    GitHubResearchLoveGroupedPublicationInputProvider,
+    GitHubResearchLovePublicationAuthorization,
     build_github_research_love_full_grouped_scheduler_bootstrap,
 )
 
@@ -74,45 +74,59 @@ def test_full_grouped_bootstrap_catalogs_ten_capabilities() -> None:
 
 def test_explicit_publication_provider_delegates_three_loaders() -> None:
     calls: list[str] = []
+
+    def load_publication_command(
+        **_kwargs: Any,
+    ) -> GitHubResearchLoveFinalPublicationCommand:
+        calls.append("plan")
+        return cast(GitHubResearchLoveFinalPublicationCommand, object())
+
+    def load_publication_authorization(
+        **_kwargs: Any,
+    ) -> GitHubResearchLovePublicationAuthorization:
+        calls.append("publish")
+        return cast(GitHubResearchLovePublicationAuthorization, object())
+
+    def load_cycle_closure_result(
+        **_kwargs: Any,
+    ) -> GitHubResearchLoveCycleClosureResult:
+        calls.append("close")
+        return cast(GitHubResearchLoveCycleClosureResult, object())
+
     provider = ExplicitGitHubResearchLoveGroupedPublicationInputProvider(
-        publication_command_loader=cast(
-            PublicationCommandLoader,
-            lambda **_kwargs: calls.append("plan"),
-        ),
-        publication_authorization_loader=cast(
-            PublicationAuthorizationLoader,
-            lambda **_kwargs: calls.append("publish"),
-        ),
-        cycle_closure_loader=cast(
-            CycleClosureLoader,
-            lambda **_kwargs: calls.append("close"),
-        ),
+        publication_command_loader=load_publication_command,
+        publication_authorization_loader=load_publication_authorization,
+        cycle_closure_loader=load_cycle_closure_result,
     )
 
+    command: Any = object()
+    execution_context: Any = object()
+    publication_plan: Any = object()
     provider.load_publication_command(
-        command=cast(GitHubResearchSchedulerCommand, object()),
-        execution_context=cast(SchedulerHandlerExecutionContext, object()),
+        command=command,
+        execution_context=execution_context,
     )
     provider.load_publication_authorization(
-        command=cast(GitHubResearchSchedulerCommand, object()),
-        execution_context=cast(SchedulerHandlerExecutionContext, object()),
-        publication_plan=cast(GitHubResearchLoveFinalPublicationPlan, object()),
+        command=command,
+        execution_context=execution_context,
+        publication_plan=publication_plan,
     )
     provider.load_cycle_closure_result(
-        command=cast(GitHubResearchSchedulerCommand, object()),
-        execution_context=cast(SchedulerHandlerExecutionContext, object()),
+        command=command,
+        execution_context=execution_context,
     )
 
     assert calls == ["plan", "publish", "close"]
 
 
 def test_publication_provider_is_explicitly_validated() -> None:
+    incomplete_provider: Any = object()
     try:
         build_github_research_love_full_grouped_scheduler_bootstrap(
             _FirstVisitProvider(),
             _GroupedProvider(),
             _DownstreamProvider(),
-            cast(GitHubResearchLoveGroupedPublicationInputProvider, object()),
+            incomplete_provider,
         )
     except TypeError as exc:
         assert "load_publication_command" in str(exc)
