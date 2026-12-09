@@ -16797,3 +16797,31 @@ pyright_src_seventh_pass: pushed_local_validation_pending
 pytest_current: 4791_passed_1_skipped_pre_seventh_pass
 path_reference_migration: execution_not_confirmed
 ```
+
+
+#### E-46 — huitième passe ciblée Pyright dans src/
+
+Après la mesure de 12:30 UTC, trois autres frontières ont été clarifiées :
+
+- la reconstruction d'un résultat de visite de laboratoire valide désormais
+  explicitement le statut reçu contre les six valeurs permises par le contrat
+  `LaboratoryVisitStatus`, puis transmet ce type précis au résultat reconstruit ;
+- le protocole de résultat Qdrant expose ses champs en propriétés en lecture
+  seule. Cette forme exprime correctement le caractère immuable des hits et
+  permet la covariance attendue des séquences retournées par l'exécuteur ;
+- les contrôles de statut et de mapping des passes précédentes restent
+  strictement fermés : aucune valeur inconnue n'est convertie silencieusement
+  en statut valide ni acceptée comme mapping.
+
+La mesure de 956 erreurs Pyright et 2 741 diagnostics Ruff reste la dernière
+mesure locale disponible, antérieure à ces modifications. Une nouvelle
+exécution consolidée devra mesurer l'effet cumulé des septième et huitième
+passes ainsi que les éventuels diagnostics Ruff induits.
+
+```text
+pyright_src_eighth_pass: pushed_local_validation_pending
+pyright_diagnostics: 956_errors_0_warnings_pre_seventh_and_eighth_passes
+ruff_diagnostics: 2741_pre_seventh_and_eighth_passes
+pytest_current: 4791_passed_1_skipped_pre_seventh_and_eighth_passes
+path_reference_migration: execution_not_confirmed
+```
