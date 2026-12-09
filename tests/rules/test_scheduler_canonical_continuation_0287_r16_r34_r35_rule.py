@@ -35,3 +35,5 @@ def test_r16_r34_r35_lock_grouped_canonical_scheduler_boundary() -> None:
     assert "EventBus(" not in source
     assert "json.dumps" not in source
     assert "json.loads" not in source
+    assert "**values" not in source
+    assert "command_ref=command_ref" in source
