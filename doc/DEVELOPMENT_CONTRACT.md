@@ -13734,3 +13734,26 @@ code_rule_reason: correction limitée au chemin d'un document historique ;
                   les assertions existantes sont conservées et les contrôles
                   ciblés de production sont déjà propres.
 ```
+
+
+**E-4 — vérification statique du modèle de tâches, 2026-12-09 :**
+
+Le mainteneur a exécuté les contrôles ciblés sur
+`src/kernel/scheduler_task_model.py` :
+- Pyright : **0 erreur, 0 avertissement, 0 information** ;
+- Ruff : `All checks passed!`.
+
+Les 17 diagnostics `reportArgumentType` présents dans l'inventaire historique
+ne sont donc plus observés sur ce fichier. Aucun correctif de production
+n'est requis sur cette unité.
+
+La validation comportementale et documentaire reste à confirmer avec :
+- `tests/kernel/test_scheduler_task_model_0287_r16_r28.py` ;
+- `tests/rules/test_scheduler_task_model_0287_r16_r28_rule.py`.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: aucune correction de production ; contrôle statique courant
+                  propre. Les tests spécialisés restent la preuve à recueillir.
+```
