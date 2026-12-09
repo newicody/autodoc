@@ -15,7 +15,7 @@ import json
 import sqlite3
 from pathlib import Path
 import re
-from typing import Protocol, Sequence
+from typing import Protocol, Sequence, cast
 
 _SCHEMA_VERSION = "missipy.sql_context_store.v1"
 _ALLOWED_PARAMSTYLES = frozenset({"qmark", "format"})
@@ -330,7 +330,10 @@ class SQLiteSqlContextStore(DbApiSqlContextStore):
     def __init__(self, path: str | Path = ":memory:") -> None:
         self.path = path
         connection = sqlite3.connect(str(path))
-        super().__init__(connection, SqlContextStorePolicy(paramstyle="qmark"))
+        super().__init__(
+            cast(_Connection, connection),
+            SqlContextStorePolicy(paramstyle="qmark"),
+        )
 
 
 @dataclass(frozen=True, slots=True)
