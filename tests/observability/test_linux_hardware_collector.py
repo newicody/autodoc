@@ -1,5 +1,6 @@
 import asyncio
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -17,19 +18,28 @@ def test_linux_collector_reports_memory_and_cpu_baseline_as_partial(tmp_path: Pa
     collector = LinuxHardwareCollector(proc_root=tmp_path)
 
     first = collector.collect()
-    assert first["sample"]["schema"] == "missipy.hardware_sample.v1"
-    assert first["sample"]["status"] == "partial"
-    assert {item["metric"] for item in first["sample"]["metrics"]} == {
+    first_sample = cast(dict[str, object], first["sample"])
+    first_metrics = cast(list[dict[str, object]], first_sample["metrics"])
+    first_errors = cast(list[dict[str, object]], first_sample["errors"])
+    first_cells = cast(list[dict[str, object]], first["cells"])
+    assert first_sample["schema"] == "missipy.hardware_sample.v1"
+    assert first_sample["status"] == "partial"
+    assert {item["metric"] for item in first_metrics} == {
         "memory.total", "memory.available", "memory.used", "memory.utilization"
     }
-    assert first["sample"]["errors"][0]["error_type"] == "cpu_baseline_pending"
-    assert len(first["cells"]) == 2
-    assert all(cell["scheduler"]["availability"] == "unknown" for cell in first["cells"])
+    assert first_errors[0]["error_type"] == "cpu_baseline_pending"
+    assert len(first_cells) == 2
+    assert all(
+        cast(dict[str, object], cell["scheduler"])["availability"] == "unknown"
+        for cell in first_cells
+    )
 
-    (tmp_path / "stat").write_text("cpu 150 0 75 1275 0 0 0 0 0 0\n", encoding="ascii")
+    (tmp_path / "stat").write_text("cpu 150 0 75 1275 0 0 0 0 0 0\\n", encoding="ascii")
     second = collector.collect()
-    assert second["sample"]["status"] == "complete"
-    cpu = next(item for item in second["sample"]["metrics"] if item["metric"] == "cpu.utilization")
+    second_sample = cast(dict[str, object], second["sample"])
+    second_metrics = cast(list[dict[str, object]], second_sample["metrics"])
+    assert second_sample["status"] == "complete"
+    cpu = next(item for item in second_metrics if item["metric"] == "cpu.utilization")
     assert cpu["value"] == 15.0
 
 
