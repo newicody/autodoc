@@ -18,9 +18,14 @@ from importlib import import_module
 import inspect
 import os
 from types import MappingProxyType
+from typing import cast
 
 from context.love_externally_managed_installed_backend_foundation_0287 import (
     LoveExternallyManagedInstalledBackendFoundation,
+)
+from kernel.scheduler_canonical_continuation import (
+    SchedulerDurableContinuationStore,
+    SchedulerReadyTaskStepRunner,
 )
 from context.love_postgresql_shared_adapter_port_0287 import (
     LovePostgreSqlSharedAdapterPort,
@@ -50,8 +55,11 @@ class GitHubResearchLovePostgreSqlExecutionCore:
         repr=False,
         compare=False,
     )
-    continuation_store: object = field(repr=False, compare=False)
-    step_runner_builder: Callable[..., object] = field(
+    continuation_store: SchedulerDurableContinuationStore = field(
+        repr=False,
+        compare=False,
+    )
+    step_runner_builder: Callable[..., SchedulerReadyTaskStepRunner] = field(
         repr=False,
         compare=False,
     )
@@ -162,8 +170,14 @@ def build_github_research_love_postgresql_execution_core(
     return GitHubResearchLovePostgreSqlExecutionCore(
         schema=POSTGRESQL_EXECUTION_CORE_SCHEMA,
         adapter_port=adapter_port,
-        continuation_store=continuation_store,
-        step_runner_builder=step_runner_builder,
+        continuation_store=cast(
+            SchedulerDurableContinuationStore,
+            continuation_store,
+        ),
+        step_runner_builder=cast(
+            Callable[..., SchedulerReadyTaskStepRunner],
+            step_runner_builder,
+        ),
         task_launch_transaction=foundation.task_launch_transaction,
         handler_execution_transaction=foundation.handler_execution_transaction,
         evidence_refs=(
