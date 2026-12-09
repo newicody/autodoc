@@ -24,13 +24,13 @@ def test_external_projection_contract_is_target_neutral() -> None:
 
 
 def test_external_projection_contract_does_not_modify_scheduler() -> None:
-    manifest = _read("doc/manifests/MANIFEST_PHASE7_1_CHANGED_FILES.md")
+    manifest = _read("doc/history/manifests/MANIFEST_PHASE7_1_CHANGED_FILES.md")
     assert "src/kernel/scheduler.py" not in manifest
     assert "src/context/source_candidate_external_projection_contract.py" in manifest
 
 
 def test_external_projection_contract_has_architecture_source_only() -> None:
-    dot = ROOT / "doc/docs/architecture/context/59_source_candidate_external_projection_contract.dot"
-    svg = ROOT / "doc/docs/architecture/context/59_source_candidate_external_projection_contract.svg"
+    dot = ROOT / "doc/history/docs/architecture/context/59_source_candidate_external_projection_contract.dot"
+    svg = ROOT / "doc/history/docs/architecture/context/59_source_candidate_external_projection_contract.svg"
     assert dot.exists()
     assert not svg.exists()
