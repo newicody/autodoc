@@ -23,6 +23,7 @@ from .e5_context_bundle import E5ContextBundle
 from .e5_context_consumer import E5ContextConsumptionPolicy, consume_e5_context_bundle
 from .e5_corpus import (
     E5CorpusBuilder,
+    E5CorpusBundle,
     E5CorpusDocument,
     E5CorpusIndex,
     E5CorpusJsonStore,
@@ -43,20 +44,13 @@ from .e5_text import E5Text
 from .report_io import JsonReportWritePolicy, write_json_report_atomic
 
 
-class E5CorpusPipelineBundle(Protocol):
-    """Partie du bundle de pipeline requise par les opérations corpus."""
-
-    @property
-    def pipeline(self) -> E5CorpusPipelineLike: ...
-
-
 class E5CorpusPipelineBuilder(Protocol):
     """Factory injectable du bundle E5 local."""
 
     def __call__(
         self,
         config: MultilingualE5SmallPipelineConfig,
-    ) -> E5CorpusPipelineBundle:
+    ) -> E5CorpusBundle:
         """Construit un bundle E5 depuis une configuration explicite."""
         ...
 
