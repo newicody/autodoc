@@ -1,99 +1,51 @@
 {
     "version": "1.1.414",
-    "time": "1796817954707",
+    "time": "1796819129030",
     "generalDiagnostics": [
         {
             "file": "/home/eric/projet/git/autodoc/src/context/context_revision_scheduler_execution_0287.py",
             "severity": "error",
-            "message": "Function with declared return type \"TaskContextMutationReceipt\" must return value on all code paths\n  \"None\" is not assignable to \"TaskContextMutationReceipt\"",
+            "message": "Cannot access attribute \"get\" for class \"object\"\n  Attribute \"get\" is unknown",
             "range": {
                 "start": {
-                    "line": 709,
-                    "character": 54
+                    "line": 1063,
+                    "character": 13
                 },
                 "end": {
-                    "line": 709,
-                    "character": 80
+                    "line": 1063,
+                    "character": 16
                 }
             },
-            "rule": "reportReturnType"
+            "rule": "reportAttributeAccessIssue"
         },
         {
             "file": "/home/eric/projet/git/autodoc/src/context/context_revision_scheduler_execution_0287.py",
             "severity": "error",
-            "message": "Cannot access attribute \"to_mapping\" for class \"object\"\n  Attribute \"to_mapping\" is unknown",
+            "message": "Cannot access attribute \"get\" for class \"object\"\n  Attribute \"get\" is unknown",
             "range": {
                 "start": {
-                    "line": 1058,
-                    "character": 26
+                    "line": 1065,
+                    "character": 13
                 },
                 "end": {
-                    "line": 1058,
-                    "character": 36
+                    "line": 1065,
+                    "character": 16
                 }
             },
             "rule": "reportAttributeAccessIssue"
         },
         {
-            "file": "/home/eric/projet/git/autodoc/src/context/e5_context_engine_cli.py",
+            "file": "/home/eric/projet/git/autodoc/src/context/context_revision_scheduler_execution_0287.py",
             "severity": "error",
-            "message": "Cannot access attribute \"to_json_dict\" for class \"object\"\n  Attribute \"to_json_dict\" is unknown",
+            "message": "Cannot access attribute \"get\" for class \"object\"\n  Attribute \"get\" is unknown",
             "range": {
                 "start": {
-                    "line": 180,
+                    "line": 1067,
                     "character": 25
                 },
                 "end": {
-                    "line": 180,
-                    "character": 37
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/fake_laboratory_closed_local_handoff_0274.py",
-            "severity": "error",
-            "message": "Function with declared return type \"SqlContextStoreWriteResult\" must return value on all code paths\n  \"None\" is not assignable to \"SqlContextStoreWriteResult\"",
-            "range": {
-                "start": {
-                    "line": 92,
-                    "character": 57
-                },
-                "end": {
-                    "line": 92,
-                    "character": 83
-                }
-            },
-            "rule": "reportReturnType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/fake_laboratory_closed_local_handoff_0274.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"to_mapping\" for class \"object\"\n  Attribute \"to_mapping\" is unknown",
-            "range": {
-                "start": {
-                    "line": 849,
-                    "character": 55
-                },
-                "end": {
-                    "line": 849,
-                    "character": 65
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/fake_laboratory_closed_local_handoff_0274.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"to_mapping\" for class \"object\"\n  Attribute \"to_mapping\" is unknown",
-            "range": {
-                "start": {
-                    "line": 850,
-                    "character": 23
-                },
-                "end": {
-                    "line": 850,
-                    "character": 33
+                    "line": 1067,
+                    "character": 28
                 }
             },
             "rule": "reportAttributeAccessIssue"
@@ -113,38 +65,6 @@
                 }
             },
             "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/fake_laboratory_existing_scheduler_closed_loop_smoke_0274.py",
-            "severity": "error",
-            "message": "\"final_ref\" is not a known attribute of \"None\"",
-            "range": {
-                "start": {
-                    "line": 368,
-                    "character": 43
-                },
-                "end": {
-                    "line": 368,
-                    "character": 52
-                }
-            },
-            "rule": "reportOptionalMemberAccess"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/fake_laboratory_existing_scheduler_closed_loop_smoke_0274.py",
-            "severity": "error",
-            "message": "\"synthesis_ref\" is not a known attribute of \"None\"",
-            "range": {
-                "start": {
-                    "line": 370,
-                    "character": 43
-                },
-                "end": {
-                    "line": 370,
-                    "character": 56
-                }
-            },
-            "rule": "reportOptionalMemberAccess"
         },
         {
             "file": "/home/eric/projet/git/autodoc/src/context/fake_laboratory_recall_closed_result_frame_0274.py",
@@ -179,54 +99,6 @@
             "rule": "reportArgumentType"
         },
         {
-            "file": "/home/eric/projet/git/autodoc/src/context/github_controlled_advisory_issue_publication_0281.py",
-            "severity": "error",
-            "message": "Argument of type \"Any | None\" cannot be assigned to parameter \"x\" of type \"ConvertibleToFloat\" in function \"__new__\"\n  Type \"Any | None\" is not assignable to type \"ConvertibleToFloat\"\n    Type \"None\" is not assignable to type \"ConvertibleToFloat\"\n      \"None\" is not assignable to \"str\"\n      \"None\" is incompatible with protocol \"Buffer\"\n        \"__buffer__\" is not present\n      \"None\" is incompatible with protocol \"SupportsFloat\"\n        \"__float__\" is not present\n      \"None\" is incompatible with protocol \"SupportsIndex\"\n  ...",
-            "range": {
-                "start": {
-                    "line": 338,
-                    "character": 27
-                },
-                "end": {
-                    "line": 338,
-                    "character": 52
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/github_controlled_advisory_issue_publication_0281.py",
-            "severity": "error",
-            "message": "Argument of type \"Any | None\" cannot be assigned to parameter \"x\" of type \"ConvertibleToFloat\" in function \"__new__\"\n  Type \"Any | None\" is not assignable to type \"ConvertibleToFloat\"\n    Type \"None\" is not assignable to type \"ConvertibleToFloat\"\n      \"None\" is not assignable to \"str\"\n      \"None\" is incompatible with protocol \"Buffer\"\n        \"__buffer__\" is not present\n      \"None\" is incompatible with protocol \"SupportsFloat\"\n        \"__float__\" is not present\n      \"None\" is incompatible with protocol \"SupportsIndex\"",
-            "range": {
-                "start": {
-                    "line": 338,
-                    "character": 27
-                },
-                "end": {
-                    "line": 338,
-                    "character": 52
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/github_project_v2_parent_sub_ticket_mutation_plan_0282.py",
-            "severity": "error",
-            "message": "Index 0 is out of range for type tuple[()]",
-            "range": {
-                "start": {
-                    "line": 451,
-                    "character": 24
-                },
-                "end": {
-                    "line": 451,
-                    "character": 39
-                }
-            },
-            "rule": "reportGeneralTypeIssues"
-        },
-        {
             "file": "/home/eric/projet/git/autodoc/src/context/github_project_v2_source_candidate_vector_projection_0272.py",
             "severity": "error",
             "message": "Argument of type \"Any | None\" cannot be assigned to parameter \"store\" of type \"ExistingSqlContextStoreReader\" in function \"run_scheduler_managed_sql_ref_openvino_embedding_usage\"\n  Type \"Any | None\" is not assignable to type \"ExistingSqlContextStoreReader\"\n    \"None\" is incompatible with protocol \"ExistingSqlContextStoreReader\"\n      \"get_record\" is not present",
@@ -243,48 +115,16 @@
             "rule": "reportArgumentType"
         },
         {
-            "file": "/home/eric/projet/git/autodoc/src/context/github_research_love_end_to_end_acceptance_0287.py",
-            "severity": "error",
-            "message": "Argument of type \"Any | None\" cannot be assigned to parameter \"x\" of type \"ConvertibleToInt\" in function \"__new__\"\n  Type \"Any | None\" is not assignable to type \"ConvertibleToInt\"\n    Type \"None\" is not assignable to type \"ConvertibleToInt\"\n      \"None\" is not assignable to \"str\"\n      \"None\" is incompatible with protocol \"Buffer\"\n        \"__buffer__\" is not present\n      \"None\" is incompatible with protocol \"SupportsInt\"\n        \"__int__\" is not present\n      \"None\" is incompatible with protocol \"SupportsIndex\"\n  ...",
-            "range": {
-                "start": {
-                    "line": 426,
-                    "character": 31
-                },
-                "end": {
-                    "line": 426,
-                    "character": 43
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/github_research_love_end_to_end_acceptance_0287.py",
-            "severity": "error",
-            "message": "Argument of type \"Any | None\" cannot be assigned to parameter \"x\" of type \"ConvertibleToInt\" in function \"__new__\"\n  Type \"Any | None\" is not assignable to type \"ConvertibleToInt\"\n    Type \"None\" is not assignable to type \"ConvertibleToInt\"\n      \"None\" is not assignable to \"str\"\n      \"None\" is incompatible with protocol \"Buffer\"\n        \"__buffer__\" is not present\n      \"None\" is incompatible with protocol \"SupportsInt\"\n        \"__int__\" is not present\n      \"None\" is incompatible with protocol \"SupportsIndex\"",
-            "range": {
-                "start": {
-                    "line": 426,
-                    "character": 31
-                },
-                "end": {
-                    "line": 426,
-                    "character": 43
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
             "file": "/home/eric/projet/git/autodoc/src/context/github_research_love_externally_managed_durable_component_composition_0287.py",
             "severity": "error",
             "message": "Argument of type \"object\" cannot be assigned to parameter \"continuation_store\" of type \"SchedulerDurableContinuationStore\" in function \"__init__\"\n  \"object\" is incompatible with protocol \"SchedulerDurableContinuationStore\"\n    \"load_snapshot\" is not present\n    \"commit_promotion\" is not present",
             "range": {
                 "start": {
-                    "line": 217,
+                    "line": 249,
                     "character": 27
                 },
                 "end": {
-                    "line": 217,
+                    "line": 249,
                     "character": 60
                 }
             },
@@ -296,76 +136,12 @@
             "message": "Argument of type \"(...) -> object\" cannot be assigned to parameter \"step_runner_builder\" of type \"StepRunnerBuilder\" in function \"__init__\"\n  Type \"(...) -> object\" is not assignable to type \"StepRunnerBuilder\"\n    Function return type \"object\" is incompatible with type \"SchedulerReadyTaskStepRunner\"\n      \"object\" is incompatible with protocol \"SchedulerReadyTaskStepRunner\"\n        \"run_ready_task\" is not present",
             "range": {
                 "start": {
-                    "line": 218,
+                    "line": 250,
                     "character": 28
                 },
                 "end": {
-                    "line": 218,
+                    "line": 250,
                     "character": 62
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/github_research_love_externally_managed_durable_component_composition_0287.py",
-            "severity": "error",
-            "message": "Argument of type \"object\" cannot be assigned to parameter \"first_visit_input_provider\" of type \"GitHubResearchLoveFirstVisitInputProvider\" in function \"__init__\"\n  \"object\" is incompatible with protocol \"GitHubResearchLoveFirstVisitInputProvider\"\n    \"load\" is not present",
-            "range": {
-                "start": {
-                    "line": 219,
-                    "character": 35
-                },
-                "end": {
-                    "line": 219,
-                    "character": 70
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/github_research_love_externally_managed_durable_component_composition_0287.py",
-            "severity": "error",
-            "message": "Argument of type \"object\" cannot be assigned to parameter \"grouped_input_provider\" of type \"GitHubResearchLoveGroupedInputProvider\" in function \"__init__\"\n  \"object\" is incompatible with protocol \"GitHubResearchLoveGroupedInputProvider\"\n    \"load_first_dispatch_command\" is not present\n    \"load_second_dispatch_command\" is not present\n    \"load_pair_stage_input\" is not present",
-            "range": {
-                "start": {
-                    "line": 220,
-                    "character": 31
-                },
-                "end": {
-                    "line": 220,
-                    "character": 62
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/github_research_love_externally_managed_durable_component_composition_0287.py",
-            "severity": "error",
-            "message": "Argument of type \"object\" cannot be assigned to parameter \"downstream_input_provider\" of type \"GitHubResearchLoveGroupedDownstreamInputProvider\" in function \"__init__\"\n  \"object\" is incompatible with protocol \"GitHubResearchLoveGroupedDownstreamInputProvider\"\n    \"load_recall_command\" is not present\n    \"load_synthesis_command\" is not present\n    \"load_final_deliverable_command\" is not present",
-            "range": {
-                "start": {
-                    "line": 221,
-                    "character": 34
-                },
-                "end": {
-                    "line": 221,
-                    "character": 68
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/github_research_love_externally_managed_durable_component_composition_0287.py",
-            "severity": "error",
-            "message": "Argument of type \"object\" cannot be assigned to parameter \"publication_input_provider\" of type \"GitHubResearchLoveGroupedPublicationInputProvider\" in function \"__init__\"\n  \"object\" is incompatible with protocol \"GitHubResearchLoveGroupedPublicationInputProvider\"\n    \"load_publication_command\" is not present\n    \"load_publication_authorization\" is not present\n    \"load_cycle_closure_result\" is not present",
-            "range": {
-                "start": {
-                    "line": 222,
-                    "character": 35
-                },
-                "end": {
-                    "line": 222,
-                    "character": 70
                 }
             },
             "rule": "reportArgumentType"
@@ -403,22 +179,6 @@
             "rule": "reportArgumentType"
         },
         {
-            "file": "/home/eric/projet/git/autodoc/src/context/github_research_love_two_qdrant_projections_0287.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"projected_at\" for class \"object\"\n  Attribute \"projected_at\" is unknown",
-            "range": {
-                "start": {
-                    "line": 627,
-                    "character": 48
-                },
-                "end": {
-                    "line": 627,
-                    "character": 60
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
             "file": "/home/eric/projet/git/autodoc/src/context/human_readable_artifact_identity_0287.py",
             "severity": "error",
             "message": "\"object\" is not iterable\n  \"__iter__\" method not defined",
@@ -449,54 +209,6 @@
                 }
             },
             "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/love_final_deliverable_remote_publication_0287.py",
-            "severity": "error",
-            "message": "Argument of type \"Unknown | None\" cannot be assigned to parameter \"x\" of type \"ConvertibleToInt\" in function \"__new__\"\n  Type \"Unknown | None\" is not assignable to type \"ConvertibleToInt\"\n    Type \"None\" is not assignable to type \"ConvertibleToInt\"\n      \"None\" is not assignable to \"str\"\n      \"None\" is incompatible with protocol \"Buffer\"\n        \"__buffer__\" is not present\n      \"None\" is incompatible with protocol \"SupportsInt\"\n        \"__int__\" is not present\n      \"None\" is incompatible with protocol \"SupportsIndex\"\n  ...",
-            "range": {
-                "start": {
-                    "line": 316,
-                    "character": 21
-                },
-                "end": {
-                    "line": 316,
-                    "character": 51
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/love_final_deliverable_remote_publication_0287.py",
-            "severity": "error",
-            "message": "Argument of type \"Unknown | None\" cannot be assigned to parameter \"x\" of type \"ConvertibleToInt\" in function \"__new__\"\n  Type \"Unknown | None\" is not assignable to type \"ConvertibleToInt\"\n    Type \"None\" is not assignable to type \"ConvertibleToInt\"\n      \"None\" is not assignable to \"str\"\n      \"None\" is incompatible with protocol \"Buffer\"\n        \"__buffer__\" is not present\n      \"None\" is incompatible with protocol \"SupportsInt\"\n        \"__int__\" is not present\n      \"None\" is incompatible with protocol \"SupportsIndex\"",
-            "range": {
-                "start": {
-                    "line": 316,
-                    "character": 21
-                },
-                "end": {
-                    "line": 316,
-                    "character": 51
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/love_imported_actions_runtime_contract_0287.py",
-            "severity": "error",
-            "message": "Function with declared return type \"ImportedActionsRuntimeLease | ImportedActionsRuntimePorts\" must return value on all code paths\n  Type \"None\" is not assignable to type \"ImportedActionsRuntimeLease | ImportedActionsRuntimePorts\"\n    \"None\" is not assignable to \"ImportedActionsRuntimeLease\"\n    \"None\" is not assignable to \"ImportedActionsRuntimePorts\"",
-            "range": {
-                "start": {
-                    "line": 550,
-                    "character": 9
-                },
-                "end": {
-                    "line": 550,
-                    "character": 66
-                }
-            },
-            "rule": "reportReturnType"
         },
         {
             "file": "/home/eric/projet/git/autodoc/src/context/love_installed_runtime_factory_0287.py",
@@ -549,66 +261,18 @@
         {
             "file": "/home/eric/projet/git/autodoc/src/context/love_memory_evidence_liaison_synthesis_0287.py",
             "severity": "error",
-            "message": "Function with declared return type \"LoveAnalysisProjectionReceipt\" must return value on all code paths\n  \"None\" is not assignable to \"LoveAnalysisProjectionReceipt\"",
-            "range": {
-                "start": {
-                    "line": 166,
-                    "character": 9
-                },
-                "end": {
-                    "line": 166,
-                    "character": 38
-                }
-            },
-            "rule": "reportReturnType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/love_memory_evidence_liaison_synthesis_0287.py",
-            "severity": "error",
             "message": "Argument of type \"tuple[LoveAnalysisProjectionReceipt, ...]\" cannot be assigned to parameter \"projection_receipts\" of type \"tuple[LoveAnalysisProjectionReceipt, LoveAnalysisProjectionReceipt]\" in function \"finalize_love_memory_evidence_liaison_synthesis\"\n  \"tuple[LoveAnalysisProjectionReceipt, ...]\" is not assignable to \"tuple[LoveAnalysisProjectionReceipt, LoveAnalysisProjectionReceipt]\"\n    Tuple size mismatch; expected 2 but received indeterminate",
             "range": {
                 "start": {
-                    "line": 479,
+                    "line": 480,
                     "character": 28
                 },
                 "end": {
-                    "line": 479,
+                    "line": 480,
                     "character": 47
                 }
             },
             "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/love_postgresql_authority_binding_0287.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"execute\" for class \"object\"\n  Attribute \"execute\" is unknown",
-            "range": {
-                "start": {
-                    "line": 413,
-                    "character": 15
-                },
-                "end": {
-                    "line": 413,
-                    "character": 22
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/love_postgresql_authority_binding_0287.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"execute\" for class \"object\"\n  Attribute \"execute\" is unknown",
-            "range": {
-                "start": {
-                    "line": 414,
-                    "character": 15
-                },
-                "end": {
-                    "line": 414,
-                    "character": 22
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
         },
         {
             "file": "/home/eric/projet/git/autodoc/src/context/love_qdrant_hybrid_query_adapter_0287.py",
@@ -627,64 +291,16 @@
             "rule": "reportArgumentType"
         },
         {
-            "file": "/home/eric/projet/git/autodoc/src/context/love_qdrant_named_collection_control_0287.py",
-            "severity": "error",
-            "message": "Argument of type \"object | Literal[0]\" cannot be assigned to parameter \"x\" of type \"ConvertibleToInt\" in function \"__new__\"\n  Type \"object | Literal[0]\" is not assignable to type \"ConvertibleToInt\"\n    Type \"object\" is not assignable to type \"ConvertibleToInt\"\n      \"object\" is not assignable to \"str\"\n      \"object\" is incompatible with protocol \"Buffer\"\n        \"__buffer__\" is not present\n      \"object\" is incompatible with protocol \"SupportsInt\"\n        \"__int__\" is not present\n      \"object\" is incompatible with protocol \"SupportsIndex\"\n  ...",
-            "range": {
-                "start": {
-                    "line": 261,
-                    "character": 19
-                },
-                "end": {
-                    "line": 261,
-                    "character": 50
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/love_qdrant_named_collection_control_0287.py",
-            "severity": "error",
-            "message": "Argument of type \"object | Literal[0]\" cannot be assigned to parameter \"x\" of type \"ConvertibleToInt\" in function \"__new__\"\n  Type \"object | Literal[0]\" is not assignable to type \"ConvertibleToInt\"\n    Type \"object\" is not assignable to type \"ConvertibleToInt\"\n      \"object\" is not assignable to \"str\"\n      \"object\" is incompatible with protocol \"Buffer\"\n        \"__buffer__\" is not present\n      \"object\" is incompatible with protocol \"SupportsInt\"\n        \"__int__\" is not present\n      \"object\" is incompatible with protocol \"SupportsIndex\"",
-            "range": {
-                "start": {
-                    "line": 261,
-                    "character": 19
-                },
-                "end": {
-                    "line": 261,
-                    "character": 50
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/love_specialist_live_projection_binding_0287.py",
-            "severity": "error",
-            "message": "Function with declared return type \"LoveAnalysisProjectionReceipt\" must return value on all code paths\n  \"None\" is not assignable to \"LoveAnalysisProjectionReceipt\"",
-            "range": {
-                "start": {
-                    "line": 67,
-                    "character": 9
-                },
-                "end": {
-                    "line": 67,
-                    "character": 38
-                }
-            },
-            "rule": "reportReturnType"
-        },
-        {
             "file": "/home/eric/projet/git/autodoc/src/context/love_specialist_live_projection_binding_0287.py",
             "severity": "error",
             "message": "Argument of type \"LoveAnalysisAuthorityStore\" cannot be assigned to parameter \"store\" of type \"SQLiteContextRevisionAuthorityStore\" in function \"_put_relations\"\n  \"LoveAnalysisAuthorityStore\" is not assignable to \"SQLiteContextRevisionAuthorityStore\"",
             "range": {
                 "start": {
-                    "line": 265,
+                    "line": 266,
                     "character": 8
                 },
                 "end": {
-                    "line": 265,
+                    "line": 266,
                     "character": 23
                 }
             },
@@ -771,38 +387,6 @@
             "rule": "reportArgumentType"
         },
         {
-            "file": "/home/eric/projet/git/autodoc/src/context/native_love_laboratory_first_specialist_0287.py",
-            "severity": "error",
-            "message": "Function with declared return type \"LoveStudyRequest\" must return value on all code paths\n  \"None\" is not assignable to \"LoveStudyRequest\"",
-            "range": {
-                "start": {
-                    "line": 205,
-                    "character": 64
-                },
-                "end": {
-                    "line": 205,
-                    "character": 80
-                }
-            },
-            "rule": "reportReturnType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/native_love_laboratory_first_specialist_0287.py",
-            "severity": "error",
-            "message": "Function with declared return type \"SpecialistTaskRequest\" must return value on all code paths\n  \"None\" is not assignable to \"SpecialistTaskRequest\"",
-            "range": {
-                "start": {
-                    "line": 208,
-                    "character": 63
-                },
-                "end": {
-                    "line": 208,
-                    "character": 84
-                }
-            },
-            "rule": "reportReturnType"
-        },
-        {
             "file": "/home/eric/projet/git/autodoc/src/context/native_love_laboratory_second_specialist_0287.py",
             "severity": "error",
             "message": "Function with declared return type \"LoveConceptAffectAnalysis\" must return value on all code paths\n  \"None\" is not assignable to \"LoveConceptAffectAnalysis\"",
@@ -835,38 +419,6 @@
             "rule": "reportArgumentType"
         },
         {
-            "file": "/home/eric/projet/git/autodoc/src/context/prod_server_ini_validation_0241.py",
-            "severity": "error",
-            "message": "Cannot assign to attribute \"optionxform\" for class \"ConfigParser\"\n  No overloaded function matches type \"(optionstr: str) -> str\"",
-            "range": {
-                "start": {
-                    "line": 94,
-                    "character": 25
-                },
-                "end": {
-                    "line": 94,
-                    "character": 28
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/prod_server_openvino_embedding_readiness_0246.py",
-            "severity": "error",
-            "message": "Cannot assign to attribute \"optionxform\" for class \"ConfigParser\"\n  No overloaded function matches type \"(optionstr: str) -> str\"",
-            "range": {
-                "start": {
-                    "line": 91,
-                    "character": 25
-                },
-                "end": {
-                    "line": 91,
-                    "character": 28
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
             "file": "/home/eric/projet/git/autodoc/src/context/projects_copilot_specialist_integrated_smoke_0284.py",
             "severity": "error",
             "message": "Expression of type \"(intake_mapping: Mapping[str, Any]) -> CopilotAdvisoryLaboratoryProjection\" cannot be assigned to parameter of type \"ProjectionBuilder\"\n  Type \"(intake_mapping: Mapping[str, Any]) -> CopilotAdvisoryLaboratoryProjection\" is not assignable to type \"ProjectionBuilder\"\n    Function return type \"CopilotAdvisoryLaboratoryProjection\" is incompatible with type \"GitHubCopilotAdvisoryLaboratoryProjection\"\n      Type \"CopilotAdvisoryLaboratoryProjection\" is not assignable to type \"GitHubCopilotAdvisoryLaboratoryProjection\"\n        \"GitHubCopilotFirstOpinionLaboratoryProjection\" is not assignable to \"GitHubCopilotAdvisoryLaboratoryProjection\"",
@@ -881,262 +433,6 @@
                 }
             },
             "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/scheduler_managed_db_api_sql_context_store_record_adapter_0260.py",
-            "severity": "error",
-            "message": "Argument of type \"str\" cannot be assigned to parameter \"value\" of type \"dict[str, Any]\" in function \"__setitem__\"\n  \"str\" is not assignable to \"dict[str, Any]\"",
-            "range": {
-                "start": {
-                    "line": 123,
-                    "character": 8
-                },
-                "end": {
-                    "line": 123,
-                    "character": 26
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/scheduler_managed_embedding_qdrant_projection_usage_0262.py",
-            "severity": "error",
-            "message": "\"upsert_points\" is not a known attribute of \"None\"",
-            "range": {
-                "start": {
-                    "line": 250,
-                    "character": 28
-                },
-                "end": {
-                    "line": 250,
-                    "character": 41
-                }
-            },
-            "rule": "reportOptionalMemberAccess"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/scheduler_managed_sql_ref_openvino_embedding_usage_0261.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"to_mapping\" for class \"object\"\n  Attribute \"to_mapping\" is unknown",
-            "range": {
-                "start": {
-                    "line": 119,
-                    "character": 57
-                },
-                "end": {
-                    "line": 119,
-                    "character": 67
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/scheduler_managed_sql_ref_openvino_embedding_usage_0261.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"to_mapping\" for class \"object\"\n  Attribute \"to_mapping\" is unknown",
-            "range": {
-                "start": {
-                    "line": 120,
-                    "character": 25
-                },
-                "end": {
-                    "line": 120,
-                    "character": 35
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/source_candidate_intake.py",
-            "severity": "error",
-            "message": "Argument of type \"Path | str | None\" cannot be assigned to parameter \"report_path\" of type \"Path | None\" in function \"__init__\"\n  Type \"Path | str | None\" is not assignable to type \"Path | None\"\n    Type \"str\" is not assignable to type \"Path | None\"\n      \"str\" is not assignable to \"Path\"\n      \"str\" is not assignable to \"None\"",
-            "range": {
-                "start": {
-                    "line": 117,
-                    "character": 20
-                },
-                "end": {
-                    "line": 117,
-                    "character": 46
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/specialist_capability_growth_durable_history_0285.py",
-            "severity": "error",
-            "message": "Function with declared return type \"str\" must return value on all code paths\n  \"None\" is not assignable to \"str\"",
-            "range": {
-                "start": {
-                    "line": 434,
-                    "character": 36
-                },
-                "end": {
-                    "line": 434,
-                    "character": 39
-                }
-            },
-            "rule": "reportReturnType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/specialist_capability_growth_durable_history_0285.py",
-            "severity": "error",
-            "message": "Function with declared return type \"bool\" must return value on all code paths\n  \"None\" is not assignable to \"bool\"",
-            "range": {
-                "start": {
-                    "line": 438,
-                    "character": 25
-                },
-                "end": {
-                    "line": 438,
-                    "character": 29
-                }
-            },
-            "rule": "reportReturnType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/specialist_capability_growth_durable_history_0285.py",
-            "severity": "error",
-            "message": "Function with declared return type \"SpecialistCapabilityGrowthHistoryAppendResult\" must return value on all code paths\n  \"None\" is not assignable to \"SpecialistCapabilityGrowthHistoryAppendResult\"",
-            "range": {
-                "start": {
-                    "line": 443,
-                    "character": 9
-                },
-                "end": {
-                    "line": 443,
-                    "character": 54
-                }
-            },
-            "rule": "reportReturnType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/specialist_capability_growth_projects_operator_authorized_adapter_0286.py",
-            "severity": "error",
-            "message": "Function with declared return type \"SpecialistCapabilityGrowthCommentExecution\" must return value on all code paths\n  \"None\" is not assignable to \"SpecialistCapabilityGrowthCommentExecution\"",
-            "range": {
-                "start": {
-                    "line": 77,
-                    "character": 9
-                },
-                "end": {
-                    "line": 77,
-                    "character": 51
-                }
-            },
-            "rule": "reportReturnType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/specialist_capability_growth_projects_operator_authorized_adapter_0286.py",
-            "severity": "error",
-            "message": "Function with declared return type \"SpecialistCapabilityGrowthProjectV2Execution\" must return value on all code paths\n  \"None\" is not assignable to \"SpecialistCapabilityGrowthProjectV2Execution\"",
-            "range": {
-                "start": {
-                    "line": 86,
-                    "character": 9
-                },
-                "end": {
-                    "line": 86,
-                    "character": 53
-                }
-            },
-            "rule": "reportReturnType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/specialist_capability_growth_projects_publication_plan_0286.py",
-            "severity": "error",
-            "message": "Function with declared return type \"int\" must return value on all code paths\n  \"None\" is not assignable to \"int\"",
-            "range": {
-                "start": {
-                    "line": 58,
-                    "character": 28
-                },
-                "end": {
-                    "line": 58,
-                    "character": 31
-                }
-            },
-            "rule": "reportReturnType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/specialist_capability_growth_projects_publication_plan_0286.py",
-            "severity": "error",
-            "message": "Function with declared return type \"str\" must return value on all code paths\n  \"None\" is not assignable to \"str\"",
-            "range": {
-                "start": {
-                    "line": 62,
-                    "character": 22
-                },
-                "end": {
-                    "line": 62,
-                    "character": 25
-                }
-            },
-            "rule": "reportReturnType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/specialist_capability_growth_projects_publication_plan_0286.py",
-            "severity": "error",
-            "message": "Function with declared return type \"str\" must return value on all code paths\n  \"None\" is not assignable to \"str\"",
-            "range": {
-                "start": {
-                    "line": 66,
-                    "character": 26
-                },
-                "end": {
-                    "line": 66,
-                    "character": 29
-                }
-            },
-            "rule": "reportReturnType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/specialist_capability_growth_projects_review_projection_0286.py",
-            "severity": "error",
-            "message": "Function with declared return type \"str\" must return value on all code paths\n  \"None\" is not assignable to \"str\"",
-            "range": {
-                "start": {
-                    "line": 64,
-                    "character": 30
-                },
-                "end": {
-                    "line": 64,
-                    "character": 33
-                }
-            },
-            "rule": "reportReturnType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/specialist_capability_growth_projects_review_projection_0286.py",
-            "severity": "error",
-            "message": "Function with declared return type \"Mapping[str, object]\" must return value on all code paths\n  \"None\" is not assignable to \"Mapping[str, object]\"",
-            "range": {
-                "start": {
-                    "line": 67,
-                    "character": 60
-                },
-                "end": {
-                    "line": 67,
-                    "character": 80
-                }
-            },
-            "rule": "reportReturnType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/specialist_multitask_model_0287.py",
-            "severity": "error",
-            "message": "Function with declared return type \"SpecialistTaskResult\" must return value on all code paths\n  \"None\" is not assignable to \"SpecialistTaskResult\"",
-            "range": {
-                "start": {
-                    "line": 1000,
-                    "character": 57
-                },
-                "end": {
-                    "line": 1000,
-                    "character": 77
-                }
-            },
-            "rule": "reportReturnType"
         },
         {
             "file": "/home/eric/projet/git/autodoc/src/context/sql_context_store.py",
@@ -1155,52 +451,19 @@
             "rule": "reportArgumentType"
         },
         {
-            "file": "/home/eric/projet/git/autodoc/src/contracts/hardware.py",
-            "severity": "error",
-            "message": "Operator \">\" not supported for types \"int | None\" and \"int | None\"\n  Operator \">\" not supported for types \"int\" and \"None\"\n  Operator \">\" not supported for types \"None\" and \"int\"\n  Operator \">\" not supported for types \"None\" and \"None\"",
-            "range": {
-                "start": {
-                    "line": 247,
-                    "character": 11
-                },
-                "end": {
-                    "line": 247,
-                    "character": 40
-                }
-            },
-            "rule": "reportOperatorIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/contracts/hardware.py",
-            "severity": "error",
-            "message": "Operator \"-\" not supported for types \"int | None\" and \"int | None\"\n  Operator \"-\" not supported for types \"int\" and \"None\"\n  Operator \"-\" not supported for types \"None\" and \"int\"\n  Operator \"-\" not supported for types \"None\" and \"None\"",
-            "range": {
-                "start": {
-                    "line": 249,
-                    "character": 29
-                },
-                "end": {
-                    "line": 249,
-                    "character": 58
-                }
-            },
-            "rule": "reportOperatorIssue"
-        },
-        {
             "file": "/home/eric/projet/git/autodoc/src/inference/e5_ranker.py",
             "severity": "error",
-            "message": "Function with declared return type \"OpenVINOEmbeddingPipelineResult\" must return value on all code paths\n  \"None\" is not assignable to \"OpenVINOEmbeddingPipelineResult\"",
+            "message": "Statements must be separated by newlines or semicolons",
             "range": {
                 "start": {
-                    "line": 13,
-                    "character": 45
+                    "line": 14,
+                    "character": 66
                 },
                 "end": {
-                    "line": 13,
-                    "character": 76
+                    "line": 14,
+                    "character": 69
                 }
-            },
-            "rule": "reportReturnType"
+            }
         },
         {
             "file": "/home/eric/projet/git/autodoc/src/inference/openvino_factory.py",
@@ -1219,22 +482,6 @@
             "rule": "reportArgumentType"
         },
         {
-            "file": "/home/eric/projet/git/autodoc/src/inference/qdrant_client_projection_executor.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"value\" for class \"str\"\n  Attribute \"value\" is unknown",
-            "range": {
-                "start": {
-                    "line": 702,
-                    "character": 24
-                },
-                "end": {
-                    "line": 702,
-                    "character": 29
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
             "file": "/home/eric/projet/git/autodoc/src/inference/simple_tokenizer.py",
             "severity": "error",
             "message": "Argument of type \"DeterministicTokenizer\" cannot be assigned to parameter \"tokenizer\" of type \"TextTokenizer\" in function \"register\"\n  \"DeterministicTokenizer\" is incompatible with protocol \"TextTokenizer\"\n    \"name\" is not read-only in protocol\n    \"name\" is writable in protocol",
@@ -1251,36 +498,68 @@
             "rule": "reportArgumentType"
         },
         {
-            "file": "/home/eric/projet/git/autodoc/src/kernel/scheduler_handler_execution.py",
-            "severity": "warning",
-            "message": "Type variable \"ResultT\" used in generic Protocol \"SchedulerHandlerResultProjector\" should be contravariant",
+            "file": "/home/eric/projet/git/autodoc/src/observability/operational_report.py",
+            "severity": "error",
+            "message": "Cannot access attribute \"to_dict\" for class \"type[DataclassInstance]\"\n  Attribute \"to_dict\" is unknown",
             "range": {
                 "start": {
-                    "line": 84,
-                    "character": 6
+                    "line": 50,
+                    "character": 52
                 },
                 "end": {
-                    "line": 84,
-                    "character": 37
+                    "line": 50,
+                    "character": 59
                 }
             },
-            "rule": "reportInvalidTypeVarUse"
+            "rule": "reportAttributeAccessIssue"
         },
         {
             "file": "/home/eric/projet/git/autodoc/src/observability/operational_report.py",
             "severity": "error",
-            "message": "Argument of type \"DataclassInstance | type[DataclassInstance]\" cannot be assigned to parameter \"obj\" of type \"DataclassInstance\" in function \"asdict\"\n  Type \"DataclassInstance | type[DataclassInstance]\" is not assignable to type \"DataclassInstance\"\n    \"__dataclass_fields__\" is defined as a ClassVar in protocol",
+            "message": "Cannot access attribute \"to_dict\" for class \"type[DataclassInstance]\"\n  Attribute \"to_dict\" is unknown",
             "range": {
                 "start": {
-                    "line": 49,
-                    "character": 22
+                    "line": 51,
+                    "character": 21
                 },
                 "end": {
-                    "line": 49,
-                    "character": 27
+                    "line": 51,
+                    "character": 28
                 }
             },
-            "rule": "reportArgumentType"
+            "rule": "reportAttributeAccessIssue"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/src/observability/operational_report.py",
+            "severity": "error",
+            "message": "Cannot access attribute \"to_mapping\" for class \"type[DataclassInstance]\"\n  Attribute \"to_mapping\" is unknown",
+            "range": {
+                "start": {
+                    "line": 52,
+                    "character": 55
+                },
+                "end": {
+                    "line": 52,
+                    "character": 65
+                }
+            },
+            "rule": "reportAttributeAccessIssue"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/src/observability/operational_report.py",
+            "severity": "error",
+            "message": "Cannot access attribute \"to_mapping\" for class \"type[DataclassInstance]\"\n  Attribute \"to_mapping\" is unknown",
+            "range": {
+                "start": {
+                    "line": 53,
+                    "character": 21
+                },
+                "end": {
+                    "line": 53,
+                    "character": 31
+                }
+            },
+            "rule": "reportAttributeAccessIssue"
         },
         {
             "file": "/home/eric/projet/git/autodoc/src/observability/replay_bundle.py",
@@ -1310,38 +589,6 @@
                 "end": {
                     "line": 226,
                     "character": 32
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/runtime/routeproxy_reconciler.py",
-            "severity": "error",
-            "message": "Argument of type \"dict[str, Any]\" cannot be assigned to parameter \"value\" of type \"str\" in function \"__setitem__\"\n  \"dict[str, Any]\" is not assignable to \"str\"",
-            "range": {
-                "start": {
-                    "line": 49,
-                    "character": 12
-                },
-                "end": {
-                    "line": 49,
-                    "character": 30
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/runtime/routeproxy_reconciler.py",
-            "severity": "error",
-            "message": "Argument of type \"dict[str, Any]\" cannot be assigned to parameter \"value\" of type \"str\" in function \"__setitem__\"\n  \"dict[str, Any]\" is not assignable to \"str\"",
-            "range": {
-                "start": {
-                    "line": 51,
-                    "character": 12
-                },
-                "end": {
-                    "line": 51,
-                    "character": 29
                 }
             },
             "rule": "reportArgumentType"
@@ -2718,6 +1965,102 @@
                 "end": {
                     "line": 145,
                     "character": 40
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_durable_component_composition_0287_r16_r63.py",
+            "severity": "error",
+            "message": "Argument of type \"Continuation\" cannot be assigned to parameter \"continuation_store\" of type \"SchedulerDurableContinuationStore\" in function \"__init__\"\n  \"Continuation\" is incompatible with protocol \"SchedulerDurableContinuationStore\"\n    \"load_snapshot\" is an incompatible type\n      Type \"(**kwargs: Unknown) -> dict[str, Unknown]\" is not assignable to type \"(*, command_ref: str, scheduler_ref: str, loaded_at: str) -> SchedulerDurableGraphSnapshot\"\n        Function return type \"dict[str, Unknown]\" is incompatible with type \"SchedulerDurableGraphSnapshot\"\n          \"dict[str, Unknown]\" is not assignable to \"SchedulerDurableGraphSnapshot\"\n    \"commit_promotion\" is an incompatible type\n      Type \"(**kwargs: Unknown) -> dict[str, Unknown]\" is not assignable to type \"(*, snapshot: SchedulerDurableGraphSnapshot, promotion: SchedulerTaskGraphPromotion, committed_at: str, actor_ref: str, cause_ref: str) -> SchedulerDurableGraphSnapshot\"\n        Function return type \"dict[str, Unknown]\" is incompatible with type \"SchedulerDurableGraphSnapshot\"\n  ...",
+            "range": {
+                "start": {
+                    "line": 55,
+                    "character": 27
+                },
+                "end": {
+                    "line": 55,
+                    "character": 41
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_durable_component_composition_0287_r16_r63.py",
+            "severity": "error",
+            "message": "Argument of type \"(**kwargs: Unknown) -> dict[str, Unknown]\" cannot be assigned to parameter \"step_runner_builder\" of type \"StepRunnerBuilder\" in function \"__init__\"\n  Type \"(**kwargs: Unknown) -> dict[str, Unknown]\" is not assignable to type \"StepRunnerBuilder\"\n    Function return type \"dict[str, Unknown]\" is incompatible with type \"SchedulerReadyTaskStepRunner\"\n      \"dict[str, Unknown]\" is incompatible with protocol \"SchedulerReadyTaskStepRunner\"\n        \"run_ready_task\" is not present",
+            "range": {
+                "start": {
+                    "line": 56,
+                    "character": 28
+                },
+                "end": {
+                    "line": 56,
+                    "character": 51
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_durable_component_composition_0287_r16_r63.py",
+            "severity": "error",
+            "message": "Argument of type \"First\" cannot be assigned to parameter \"first_visit_input_provider\" of type \"GitHubResearchLoveFirstVisitInputProvider\" in function \"__init__\"\n  \"First\" is incompatible with protocol \"GitHubResearchLoveFirstVisitInputProvider\"\n    \"load\" is an incompatible type\n      Type \"(**kwargs: Unknown) -> dict[str, Unknown]\" is not assignable to type \"(*, command: GitHubResearchSchedulerCommand, execution_context: SchedulerHandlerExecutionContext) -> GitHubResearchLoveFirstVisitInput\"\n        Function return type \"dict[str, Unknown]\" is incompatible with type \"GitHubResearchLoveFirstVisitInput\"\n          \"dict[str, Unknown]\" is not assignable to \"GitHubResearchLoveFirstVisitInput\"",
+            "range": {
+                "start": {
+                    "line": 57,
+                    "character": 35
+                },
+                "end": {
+                    "line": 57,
+                    "character": 42
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_durable_component_composition_0287_r16_r63.py",
+            "severity": "error",
+            "message": "Argument of type \"Grouped\" cannot be assigned to parameter \"grouped_input_provider\" of type \"GitHubResearchLoveGroupedInputProvider\" in function \"__init__\"\n  \"Grouped\" is incompatible with protocol \"GitHubResearchLoveGroupedInputProvider\"\n    \"load_first_dispatch_command\" is an incompatible type\n      Type \"(**kwargs: Unknown) -> dict[str, Unknown]\" is not assignable to type \"(*, command: GitHubResearchSchedulerCommand, execution_context: SchedulerHandlerExecutionContext) -> GitHubResearchLoveFirstVisitDispatchCommand\"\n        Function return type \"dict[str, Unknown]\" is incompatible with type \"GitHubResearchLoveFirstVisitDispatchCommand\"\n          \"dict[str, Unknown]\" is not assignable to \"GitHubResearchLoveFirstVisitDispatchCommand\"\n    \"load_second_dispatch_command\" is an incompatible type\n      Type \"(**kwargs: Unknown) -> dict[str, Unknown]\" is not assignable to type \"(*, command: GitHubResearchSchedulerCommand, execution_context: SchedulerHandlerExecutionContext) -> GitHubResearchLoveSecondVisitDispatchCommand\"\n        Function return type \"dict[str, Unknown]\" is incompatible with type \"GitHubResearchLoveSecondVisitDispatchCommand\"\n  ...",
+            "range": {
+                "start": {
+                    "line": 58,
+                    "character": 31
+                },
+                "end": {
+                    "line": 58,
+                    "character": 40
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_durable_component_composition_0287_r16_r63.py",
+            "severity": "error",
+            "message": "Argument of type \"Downstream\" cannot be assigned to parameter \"downstream_input_provider\" of type \"GitHubResearchLoveGroupedDownstreamInputProvider\" in function \"__init__\"\n  \"Downstream\" is incompatible with protocol \"GitHubResearchLoveGroupedDownstreamInputProvider\"\n    \"load_recall_command\" is an incompatible type\n      Type \"(**kwargs: Unknown) -> dict[str, Unknown]\" is not assignable to type \"(*, command: GitHubResearchSchedulerCommand, execution_context: SchedulerHandlerExecutionContext) -> GitHubResearchLoveTwoAnalysisRecallCommand\"\n        Function return type \"dict[str, Unknown]\" is incompatible with type \"GitHubResearchLoveTwoAnalysisRecallCommand\"\n          \"dict[str, Unknown]\" is not assignable to \"GitHubResearchLoveTwoAnalysisRecallCommand\"\n    \"load_synthesis_command\" is an incompatible type\n      Type \"(**kwargs: Unknown) -> dict[str, Unknown]\" is not assignable to type \"(*, command: GitHubResearchSchedulerCommand, execution_context: SchedulerHandlerExecutionContext) -> GitHubResearchLoveLiaisonSynthesisCommand\"\n        Function return type \"dict[str, Unknown]\" is incompatible with type \"GitHubResearchLoveLiaisonSynthesisCommand\"\n  ...",
+            "range": {
+                "start": {
+                    "line": 59,
+                    "character": 34
+                },
+                "end": {
+                    "line": 59,
+                    "character": 46
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_durable_component_composition_0287_r16_r63.py",
+            "severity": "error",
+            "message": "Argument of type \"Publication\" cannot be assigned to parameter \"publication_input_provider\" of type \"GitHubResearchLoveGroupedPublicationInputProvider\" in function \"__init__\"\n  \"Publication\" is incompatible with protocol \"GitHubResearchLoveGroupedPublicationInputProvider\"\n    \"load_publication_command\" is an incompatible type\n      Type \"(**kwargs: Unknown) -> dict[str, Unknown]\" is not assignable to type \"(*, command: GitHubResearchSchedulerCommand, execution_context: SchedulerHandlerExecutionContext) -> GitHubResearchLoveFinalPublicationCommand\"\n        Function return type \"dict[str, Unknown]\" is incompatible with type \"GitHubResearchLoveFinalPublicationCommand\"\n          \"dict[str, Unknown]\" is not assignable to \"GitHubResearchLoveFinalPublicationCommand\"\n    \"load_publication_authorization\" is an incompatible type\n      Type \"(**kwargs: Unknown) -> dict[str, Unknown]\" is not assignable to type \"(*, command: GitHubResearchSchedulerCommand, execution_context: SchedulerHandlerExecutionContext, publication_plan: GitHubResearchLoveFinalPublicationPlan) -> GitHubResearchLovePublicationAuthorization\"\n        Function return type \"dict[str, Unknown]\" is incompatible with type \"GitHubResearchLovePublicationAuthorization\"\n  ...",
+            "range": {
+                "start": {
+                    "line": 60,
+                    "character": 35
+                },
+                "end": {
+                    "line": 60,
+                    "character": 48
                 }
             },
             "rule": "reportArgumentType"
@@ -15973,10 +15316,10 @@
     ],
     "summary": {
         "filesAnalyzed": 1809,
-        "errorCount": 997,
-        "warningCount": 1,
+        "errorCount": 957,
+        "warningCount": 0,
         "informationCount": 0,
-        "timeInSec": 36.993
+        "timeInSec": 38.693
     }
 }
 

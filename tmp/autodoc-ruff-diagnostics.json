@@ -2230,17 +2230,17 @@
     "code": "SIM102",
     "end_location": {
       "column": 67,
-      "row": 1088
+      "row": 1090
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/context_revision_scheduler_execution_0287.py",
     "fix": null,
     "location": {
       "column": 5,
-      "row": 1087
+      "row": 1089
     },
     "message": "Use a single `if` statement instead of nested `if` statements",
     "name": "collapsible-if",
-    "noqa_row": 1087,
+    "noqa_row": 1089,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/collapsible-if"
   },
@@ -2899,17 +2899,17 @@
     "code": "SIM102",
     "end_location": {
       "column": 80,
-      "row": 269
+      "row": 273
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/fake_laboratory_closed_local_handoff_0274.py",
     "fix": null,
     "location": {
       "column": 9,
-      "row": 268
+      "row": 272
     },
     "message": "Use a single `if` statement instead of nested `if` statements",
     "name": "collapsible-if",
-    "noqa_row": 268,
+    "noqa_row": 272,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/collapsible-if"
   },
@@ -2918,17 +2918,17 @@
     "code": "SIM102",
     "end_location": {
       "column": 84,
-      "row": 274
+      "row": 278
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/fake_laboratory_closed_local_handoff_0274.py",
     "fix": null,
     "location": {
       "column": 9,
-      "row": 273
+      "row": 277
     },
     "message": "Use a single `if` statement instead of nested `if` statements",
     "name": "collapsible-if",
-    "noqa_row": 273,
+    "noqa_row": 277,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/collapsible-if"
   },
@@ -2937,17 +2937,17 @@
     "code": "SIM102",
     "end_location": {
       "column": 52,
-      "row": 279
+      "row": 283
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/fake_laboratory_closed_local_handoff_0274.py",
     "fix": null,
     "location": {
       "column": 9,
-      "row": 278
+      "row": 282
     },
     "message": "Use a single `if` statement instead of nested `if` statements",
     "name": "collapsible-if",
-    "noqa_row": 278,
+    "noqa_row": 282,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/collapsible-if"
   },
@@ -5941,7 +5941,7 @@
     "code": "ISC004",
     "end_location": {
       "column": 63,
-      "row": 920
+      "row": 921
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/github_project_v2_parent_sub_ticket_mutation_plan_0282.py",
     "fix": {
@@ -5951,22 +5951,22 @@
           "content": "(",
           "end_location": {
             "column": 13,
-            "row": 919
+            "row": 920
           },
           "location": {
             "column": 13,
-            "row": 919
+            "row": 920
           }
         },
         {
           "content": ")",
           "end_location": {
             "column": 63,
-            "row": 920
+            "row": 921
           },
           "location": {
             "column": 63,
-            "row": 920
+            "row": 921
           }
         }
       ],
@@ -5974,11 +5974,11 @@
     },
     "location": {
       "column": 13,
-      "row": 919
+      "row": 920
     },
     "message": "Unparenthesized implicit string concatenation in collection",
     "name": "implicit-string-concatenation-in-collection-literal",
-    "noqa_row": 919,
+    "noqa_row": 920,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/implicit-string-concatenation-in-collection-literal"
   },
@@ -6849,7 +6849,7 @@
     "code": "RUF022",
     "end_location": {
       "column": 2,
-      "row": 472
+      "row": 474
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/github_research_love_end_to_end_acceptance_0287.py",
     "fix": {
@@ -6859,11 +6859,11 @@
           "content": "(\n    \"ACCEPTANCE_SCHEMA\",\n    \"EXPECTED_STAGE_ORDER\",\n    \"EndToEndAcceptanceCommand\",\n    \"EndToEndAcceptanceReport\",\n    \"GitHubResearchLoveEndToEndAcceptanceError\",\n    \"validate_github_research_love_end_to_end\",\n)",
           "end_location": {
             "column": 2,
-            "row": 472
+            "row": 474
           },
           "location": {
             "column": 11,
-            "row": 465
+            "row": 467
           }
         }
       ],
@@ -6871,11 +6871,11 @@
     },
     "location": {
       "column": 11,
-      "row": 465
+      "row": 467
     },
     "message": "`__all__` is not sorted",
     "name": "unsorted-dunder-all",
-    "noqa_row": 465,
+    "noqa_row": 467,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/unsorted-dunder-all"
   },
@@ -6884,17 +6884,17 @@
     "code": "I001",
     "end_location": {
       "column": 2,
-      "row": 41
+      "row": 58
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/github_research_love_externally_managed_durable_component_composition_0287.py",
     "fix": {
       "applicability": "safe",
       "edits": [
         {
-          "content": "from __future__ import annotations\n\nimport inspect\nimport os\nfrom collections.abc import Callable, Mapping\nfrom dataclasses import dataclass, field\nfrom importlib import import_module\nfrom pathlib import Path\nfrom types import MappingProxyType\n\nfrom context.github_research_love_externally_managed_durable_port_factory_0287 import (\n    EXTERNALLY_MANAGED_DURABLE_COMPONENTS_SCHEMA,\n    GitHubResearchLoveExternallyManagedDurableComponents,\n)\nfrom context.github_research_love_externally_managed_postgresql_adapter_boundary_0287 import (\n    GitHubResearchLoveExternallyManagedPostgreSqlAdapterBoundary,\n    build_github_research_love_externally_managed_postgresql_adapter_boundary,\n)\nfrom context.github_research_love_externally_managed_postgresql_execution_core_0287 import (\n    GitHubResearchLovePostgreSqlExecutionCore,\n    build_github_research_love_postgresql_execution_core,\n)\nfrom context.love_externally_managed_installed_backend_foundation_0287 import (\n    LoveExternallyManagedInstalledBackendFoundation,\n)\nfrom context.love_installed_runtime_factory_0287 import (\n    InstalledRuntimeFactorySettings,\n)\n\n",
+          "content": "from __future__ import annotations\n\nimport inspect\nimport os\nfrom collections.abc import Callable, Mapping\nfrom dataclasses import dataclass, field\nfrom importlib import import_module\nfrom pathlib import Path\nfrom types import MappingProxyType\n\nfrom context.github_research_love_externally_managed_durable_port_factory_0287 import (\n    EXTERNALLY_MANAGED_DURABLE_COMPONENTS_SCHEMA,\n    GitHubResearchLoveExternallyManagedDurableComponents,\n)\nfrom context.github_research_love_externally_managed_installed_composition_0287 import (\n    StepRunnerBuilder,\n)\nfrom context.github_research_love_externally_managed_postgresql_adapter_boundary_0287 import (\n    GitHubResearchLoveExternallyManagedPostgreSqlAdapterBoundary,\n    build_github_research_love_externally_managed_postgresql_adapter_boundary,\n)\nfrom context.github_research_love_externally_managed_postgresql_execution_core_0287 import (\n    GitHubResearchLovePostgreSqlExecutionCore,\n    build_github_research_love_postgresql_execution_core,\n)\nfrom context.github_research_love_grouped_publication_closure_0287 import (\n    GitHubResearchLoveGroupedPublicationInputProvider,\n)\nfrom context.github_research_love_grouped_recall_synthesis_deliverable_0287 import (\n    GitHubResearchLoveGroupedDownstreamInputProvider,\n)\nfrom context.github_research_love_grouped_specialist_pipeline_0287 import (\n    GitHubResearchLoveGroupedInputProvider,\n)\nfrom context.github_research_love_scheduler_bootstrap_0287 import (\n    GitHubResearchLoveFirstVisitInputProvider,\n)\nfrom context.love_externally_managed_installed_backend_foundation_0287 import (\n    LoveExternallyManagedInstalledBackendFoundation,\n)\nfrom context.love_installed_runtime_factory_0287 import (\n    InstalledRuntimeFactorySettings,\n)\nfrom kernel.scheduler_canonical_continuation import SchedulerDurableContinuationStore\n\n",
           "end_location": {
             "column": 1,
-            "row": 43
+            "row": 60
           },
           "location": {
             "column": 1,
@@ -8523,7 +8523,7 @@
     "code": "RUF022",
     "end_location": {
       "column": 2,
-      "row": 746
+      "row": 747
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/github_research_love_two_qdrant_projections_0287.py",
     "fix": {
@@ -8533,11 +8533,11 @@
           "content": "(\n    \"PLAN_SCHEMA\",\n    \"READINESS_SCHEMA\",\n    \"RECEIPT_SCHEMA\",\n    \"RESULT_SCHEMA\",\n    \"GitHubResearchLoveTwoProjectionCommand\",\n    \"GitHubResearchLoveTwoProjectionError\",\n    \"GitHubResearchLoveTwoProjectionPlan\",\n    \"GitHubResearchLoveTwoProjectionReadiness\",\n    \"GitHubResearchLoveTwoProjectionReceipt\",\n    \"GitHubResearchLoveTwoProjectionResult\",\n    \"build_github_research_love_two_projection_plan\",\n    \"execute_github_research_love_two_projections\",\n    \"inspect_github_research_love_two_projections\",\n    \"project_github_research_love_analyses\",\n)",
           "end_location": {
             "column": 2,
-            "row": 746
+            "row": 747
           },
           "location": {
             "column": 11,
-            "row": 731
+            "row": 732
           }
         }
       ],
@@ -8545,11 +8545,11 @@
     },
     "location": {
       "column": 11,
-      "row": 731
+      "row": 732
     },
     "message": "`__all__` is not sorted",
     "name": "unsorted-dunder-all",
-    "noqa_row": 731,
+    "noqa_row": 732,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/unsorted-dunder-all"
   },
@@ -9958,17 +9958,17 @@
     "code": "BLE001",
     "end_location": {
       "column": 21,
-      "row": 351
+      "row": 352
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/love_final_deliverable_remote_publication_0287.py",
     "fix": null,
     "location": {
       "column": 12,
-      "row": 351
+      "row": 352
     },
     "message": "Do not catch blind exception: `Exception`",
     "name": "blind-except",
-    "noqa_row": 351,
+    "noqa_row": 352,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/blind-except"
   },
@@ -9977,7 +9977,7 @@
     "code": "C409",
     "end_location": {
       "column": 63,
-      "row": 365
+      "row": 366
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/love_final_deliverable_remote_publication_0287.py",
     "fix": {
@@ -9987,22 +9987,22 @@
           "content": "(",
           "end_location": {
             "column": 31,
-            "row": 365
+            "row": 366
           },
           "location": {
             "column": 24,
-            "row": 365
+            "row": 366
           }
         },
         {
           "content": ")",
           "end_location": {
             "column": 63,
-            "row": 365
+            "row": 366
           },
           "location": {
             "column": 61,
-            "row": 365
+            "row": 366
           }
         }
       ],
@@ -10010,11 +10010,11 @@
     },
     "location": {
       "column": 24,
-      "row": 365
+      "row": 366
     },
     "message": "Unnecessary tuple literal passed to `tuple()` (remove the outer call to `tuple()`)",
     "name": "unnecessary-literal-within-tuple-call",
-    "noqa_row": 365,
+    "noqa_row": 366,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/unnecessary-literal-within-tuple-call"
   },
@@ -10023,17 +10023,17 @@
     "code": "BLE001",
     "end_location": {
       "column": 21,
-      "row": 425
+      "row": 426
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/love_final_deliverable_remote_publication_0287.py",
     "fix": null,
     "location": {
       "column": 12,
-      "row": 425
+      "row": 426
     },
     "message": "Do not catch blind exception: `Exception`",
     "name": "blind-except",
-    "noqa_row": 425,
+    "noqa_row": 426,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/blind-except"
   },
@@ -10042,17 +10042,17 @@
     "code": "BLE001",
     "end_location": {
       "column": 21,
-      "row": 457
+      "row": 458
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/love_final_deliverable_remote_publication_0287.py",
     "fix": null,
     "location": {
       "column": 12,
-      "row": 457
+      "row": 458
     },
     "message": "Do not catch blind exception: `Exception`",
     "name": "blind-except",
-    "noqa_row": 457,
+    "noqa_row": 458,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/blind-except"
   },
@@ -10061,17 +10061,17 @@
     "code": "TRY004",
     "end_location": {
       "column": 58,
-      "row": 622
+      "row": 623
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/love_final_deliverable_remote_publication_0287.py",
     "fix": null,
     "location": {
       "column": 9,
-      "row": 622
+      "row": 623
     },
     "message": "Prefer `TypeError` exception for invalid type",
     "name": "type-check-without-type-error",
-    "noqa_row": 622,
+    "noqa_row": 623,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/type-check-without-type-error"
   },
@@ -10220,7 +10220,7 @@
     "code": "RUF022",
     "end_location": {
       "column": 2,
-      "row": 585
+      "row": 586
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/love_imported_actions_runtime_contract_0287.py",
     "fix": {
@@ -10230,11 +10230,11 @@
           "content": "(\n    \"IMPORTED_ACTIONS_REAL_BACKEND_ATTESTATION_SCHEMA\",\n    \"IMPORTED_ACTIONS_RUNTIME_CLOSE_HOOK_SCHEMA\",\n    \"IMPORTED_ACTIONS_RUNTIME_LEASE_RECEIPT_SCHEMA\",\n    \"IMPORTED_ACTIONS_RUNTIME_LEASE_SCHEMA\",\n    \"IMPORTED_ACTIONS_RUNTIME_PORTS_SCHEMA\",\n    \"ImportedActionsRealBackendAttestation\",\n    \"ImportedActionsRuntimeCloseHook\",\n    \"ImportedActionsRuntimeContractError\",\n    \"ImportedActionsRuntimeFactory\",\n    \"ImportedActionsRuntimeLease\",\n    \"ImportedActionsRuntimeLeaseAction\",\n    \"ImportedActionsRuntimeLeaseCloseError\",\n    \"ImportedActionsRuntimeLeaseReceipt\",\n    \"ImportedActionsRuntimePorts\",\n    \"ImportedActionsSchedulerLifecycle\",\n    \"acquire_imported_actions_runtime_lease\",\n    \"validate_imported_actions_runtime_ports\",\n)",
           "end_location": {
             "column": 2,
-            "row": 585
+            "row": 586
           },
           "location": {
             "column": 11,
-            "row": 567
+            "row": 568
           }
         }
       ],
@@ -10242,11 +10242,11 @@
     },
     "location": {
       "column": 11,
-      "row": 567
+      "row": 568
     },
     "message": "`__all__` is not sorted",
     "name": "unsorted-dunder-all",
-    "noqa_row": 567,
+    "noqa_row": 568,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/unsorted-dunder-all"
   },
@@ -10815,7 +10815,7 @@
     "code": "FLY002",
     "end_location": {
       "column": 10,
-      "row": 263
+      "row": 264
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/love_memory_evidence_liaison_synthesis_0287.py",
     "fix": {
@@ -10825,11 +10825,11 @@
           "content": "f\"{self.study.objective} {self.study.subject_text}\"",
           "end_location": {
             "column": 10,
-            "row": 263
+            "row": 264
           },
           "location": {
             "column": 43,
-            "row": 261
+            "row": 262
           }
         }
       ],
@@ -10837,11 +10837,11 @@
     },
     "location": {
       "column": 43,
-      "row": 261
+      "row": 262
     },
     "message": "Consider f-string instead of string join",
     "name": "static-join-to-f-string",
-    "noqa_row": 261,
+    "noqa_row": 262,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/static-join-to-f-string"
   },
@@ -10850,7 +10850,7 @@
     "code": "C401",
     "end_location": {
       "column": 62,
-      "row": 299
+      "row": 300
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/love_memory_evidence_liaison_synthesis_0287.py",
     "fix": {
@@ -10860,22 +10860,22 @@
           "content": "{",
           "end_location": {
             "column": 16,
-            "row": 299
+            "row": 300
           },
           "location": {
             "column": 12,
-            "row": 299
+            "row": 300
           }
         },
         {
           "content": "}",
           "end_location": {
             "column": 62,
-            "row": 299
+            "row": 300
           },
           "location": {
             "column": 61,
-            "row": 299
+            "row": 300
           }
         }
       ],
@@ -10883,11 +10883,11 @@
     },
     "location": {
       "column": 12,
-      "row": 299
+      "row": 300
     },
     "message": "Unnecessary generator (rewrite as a set comprehension)",
     "name": "unnecessary-generator-set",
-    "noqa_row": 299,
+    "noqa_row": 300,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/unnecessary-generator-set"
   },
@@ -10966,17 +10966,17 @@
     "code": "S110",
     "end_location": {
       "column": 17,
-      "row": 445
+      "row": 450
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/love_postgresql_authority_binding_0287.py",
     "fix": null,
     "location": {
       "column": 9,
-      "row": 444
+      "row": 449
     },
     "message": "`try`-`except`-`pass` detected, consider logging the exception",
     "name": "try-except-pass",
-    "noqa_row": 444,
+    "noqa_row": 449,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/try-except-pass"
   },
@@ -10985,7 +10985,7 @@
     "code": "RUF022",
     "end_location": {
       "column": 2,
-      "row": 462
+      "row": 467
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/love_postgresql_authority_binding_0287.py",
     "fix": {
@@ -10995,11 +10995,11 @@
           "content": "(\n    \"LOVE_BASE_REVISION_CREATED_AT\",\n    \"LOVE_POSTGRESQL_APPLICATION_NAME\",\n    \"LOVE_POSTGRESQL_AUTHORITY_BINDING_SCHEMA\",\n    \"LOVE_POSTGRESQL_BASE_REVISION_SEED_SCHEMA\",\n    \"DbApiConnector\",\n    \"LovePostgreSqlAuthorityBinding\",\n    \"LovePostgreSqlAuthorityBindingError\",\n    \"LovePostgreSqlAuthorityBindingReceipt\",\n    \"LovePostgreSqlBaseRevisionSeedReceipt\",\n    \"LovePostgreSqlSharedAdapterPort\",\n    \"build_love_base_revision\",\n    \"ensure_love_base_revision\",\n    \"open_love_postgresql_authority\",\n)",
           "end_location": {
             "column": 2,
-            "row": 462
+            "row": 467
           },
           "location": {
             "column": 11,
-            "row": 448
+            "row": 453
           }
         }
       ],
@@ -11007,11 +11007,11 @@
     },
     "location": {
       "column": 11,
-      "row": 448
+      "row": 453
     },
     "message": "`__all__` is not sorted",
     "name": "unsorted-dunder-all",
-    "noqa_row": 448,
+    "noqa_row": 453,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/unsorted-dunder-all"
   },
@@ -12607,17 +12607,17 @@
     "code": "SIM102",
     "end_location": {
       "column": 11,
-      "row": 556
+      "row": 558
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/native_love_laboratory_first_specialist_0287.py",
     "fix": null,
     "location": {
       "column": 5,
-      "row": 553
+      "row": 555
     },
     "message": "Use a single `if` statement instead of nested `if` statements",
     "name": "collapsible-if",
-    "noqa_row": 553,
+    "noqa_row": 555,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/collapsible-if"
   },
@@ -12626,17 +12626,17 @@
     "code": "SIM102",
     "end_location": {
       "column": 85,
-      "row": 561
+      "row": 563
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/native_love_laboratory_first_specialist_0287.py",
     "fix": null,
     "location": {
       "column": 5,
-      "row": 560
+      "row": 562
     },
     "message": "Use a single `if` statement instead of nested `if` statements",
     "name": "collapsible-if",
-    "noqa_row": 560,
+    "noqa_row": 562,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/collapsible-if"
   },
@@ -12645,7 +12645,7 @@
     "code": "RUF022",
     "end_location": {
       "column": 2,
-      "row": 962
+      "row": 964
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/native_love_laboratory_first_specialist_0287.py",
     "fix": {
@@ -12655,11 +12655,11 @@
           "content": "(\n    \"NATIVE_LOVE_LABORATORY_COMPONENT_ID\",\n    \"NATIVE_LOVE_LABORATORY_EXECUTION_SCHEMA\",\n    \"NATIVE_LOVE_LABORATORY_PROVIDER_SCHEMA\",\n    \"NATIVE_LOVE_LABORATORY_SOURCE_PATHS\",\n    \"NATIVE_LOVE_LABORATORY_VERSION\",\n    \"InMemoryLoveLaboratoryInputResolver\",\n    \"LoveLaboratoryInputResolver\",\n    \"NativeLoveLaboratoryError\",\n    \"NativeLoveLaboratoryExecutionRecord\",\n    \"NativeLoveLaboratoryProvider\",\n    \"bind_native_love_laboratory_registration\",\n    \"build_native_love_laboratory_binding_plan\",\n    \"build_native_love_laboratory_descriptor\",\n    \"build_native_love_laboratory_provider\",\n    \"build_native_love_laboratory_registration\",\n    \"execute_native_love_laboratory_visit\",\n)",
           "end_location": {
             "column": 2,
-            "row": 962
+            "row": 964
           },
           "location": {
             "column": 11,
-            "row": 945
+            "row": 947
           }
         }
       ],
@@ -12667,11 +12667,11 @@
     },
     "location": {
       "column": 11,
-      "row": 945
+      "row": 947
     },
     "message": "`__all__` is not sorted",
     "name": "unsorted-dunder-all",
-    "noqa_row": 945,
+    "noqa_row": 947,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/unsorted-dunder-all"
   },
@@ -13742,21 +13742,21 @@
     "code": "I001",
     "end_location": {
       "column": 2,
-      "row": 22
+      "row": 29
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/prod_server_ini_validation_0241.py",
     "fix": {
       "applicability": "safe",
       "edits": [
         {
-          "content": "from __future__ import annotations\n\nimport configparser\nimport json\nfrom dataclasses import asdict, dataclass\nfrom pathlib import Path\nfrom typing import Any\n\nfrom context.prod_server_initial_config_requirements_0240 import (\n    production_server_initial_configuration,\n)\n\n",
+          "content": "import json\nfrom dataclasses import asdict, dataclass\nfrom pathlib import Path\nfrom typing import Any\n\nfrom context.prod_server_initial_config_requirements_0240 import (\n    production_server_initial_configuration,\n)\n\n",
           "end_location": {
             "column": 1,
-            "row": 25
+            "row": 32
           },
           "location": {
             "column": 1,
-            "row": 12
+            "row": 22
           }
         }
       ],
@@ -13764,11 +13764,11 @@
     },
     "location": {
       "column": 1,
-      "row": 12
+      "row": 22
     },
     "message": "Import block is un-sorted or un-formatted",
     "name": "unsorted-imports",
-    "noqa_row": 12,
+    "noqa_row": 22,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/unsorted-imports"
   },
@@ -13847,21 +13847,21 @@
     "code": "I001",
     "end_location": {
       "column": 23,
-      "row": 14
+      "row": 21
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/prod_server_openvino_embedding_readiness_0246.py",
     "fix": {
       "applicability": "safe",
       "edits": [
         {
-          "content": "from __future__ import annotations\n\nimport configparser\nimport json\nfrom dataclasses import asdict, dataclass\nfrom pathlib import Path\nfrom typing import Any\n\n",
+          "content": "import json\nfrom dataclasses import asdict, dataclass\nfrom pathlib import Path\nfrom typing import Any\n\n",
           "end_location": {
             "column": 1,
-            "row": 17
+            "row": 24
           },
           "location": {
             "column": 1,
-            "row": 8
+            "row": 18
           }
         }
       ],
@@ -13869,11 +13869,11 @@
     },
     "location": {
       "column": 1,
-      "row": 8
+      "row": 18
     },
     "message": "Import block is un-sorted or un-formatted",
     "name": "unsorted-imports",
-    "noqa_row": 8,
+    "noqa_row": 18,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/unsorted-imports"
   },
@@ -19487,7 +19487,7 @@
     "code": "ISC004",
     "end_location": {
       "column": 86,
-      "row": 404
+      "row": 407
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/specialist_capability_growth_projects_publication_plan_0286.py",
     "fix": {
@@ -19497,22 +19497,22 @@
           "content": "(",
           "end_location": {
             "column": 9,
-            "row": 403
+            "row": 406
           },
           "location": {
             "column": 9,
-            "row": 403
+            "row": 406
           }
         },
         {
           "content": ")",
           "end_location": {
             "column": 86,
-            "row": 404
+            "row": 407
           },
           "location": {
             "column": 86,
-            "row": 404
+            "row": 407
           }
         }
       ],
@@ -19520,11 +19520,11 @@
     },
     "location": {
       "column": 9,
-      "row": 403
+      "row": 406
     },
     "message": "Unparenthesized implicit string concatenation in collection",
     "name": "implicit-string-concatenation-in-collection-literal",
-    "noqa_row": 403,
+    "noqa_row": 406,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/implicit-string-concatenation-in-collection-literal"
   },
@@ -19533,7 +19533,7 @@
     "code": "ISC004",
     "end_location": {
       "column": 58,
-      "row": 434
+      "row": 437
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/specialist_capability_growth_projects_publication_plan_0286.py",
     "fix": {
@@ -19543,22 +19543,22 @@
           "content": "(",
           "end_location": {
             "column": 9,
-            "row": 433
+            "row": 436
           },
           "location": {
             "column": 9,
-            "row": 433
+            "row": 436
           }
         },
         {
           "content": ")",
           "end_location": {
             "column": 58,
-            "row": 434
+            "row": 437
           },
           "location": {
             "column": 58,
-            "row": 434
+            "row": 437
           }
         }
       ],
@@ -19566,11 +19566,11 @@
     },
     "location": {
       "column": 9,
-      "row": 433
+      "row": 436
     },
     "message": "Unparenthesized implicit string concatenation in collection",
     "name": "implicit-string-concatenation-in-collection-literal",
-    "noqa_row": 433,
+    "noqa_row": 436,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/implicit-string-concatenation-in-collection-literal"
   },
@@ -19579,7 +19579,7 @@
     "code": "ISC004",
     "end_location": {
       "column": 33,
-      "row": 446
+      "row": 449
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/specialist_capability_growth_projects_publication_plan_0286.py",
     "fix": {
@@ -19589,22 +19589,22 @@
           "content": "(",
           "end_location": {
             "column": 9,
-            "row": 445
+            "row": 448
           },
           "location": {
             "column": 9,
-            "row": 445
+            "row": 448
           }
         },
         {
           "content": ")",
           "end_location": {
             "column": 33,
-            "row": 446
+            "row": 449
           },
           "location": {
             "column": 33,
-            "row": 446
+            "row": 449
           }
         }
       ],
@@ -19612,11 +19612,11 @@
     },
     "location": {
       "column": 9,
-      "row": 445
+      "row": 448
     },
     "message": "Unparenthesized implicit string concatenation in collection",
     "name": "implicit-string-concatenation-in-collection-literal",
-    "noqa_row": 445,
+    "noqa_row": 448,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/implicit-string-concatenation-in-collection-literal"
   },
@@ -21715,7 +21715,7 @@
     "code": "FURB162",
     "end_location": {
       "column": 62,
-      "row": 370
+      "row": 373
     },
     "filename": "/home/eric/projet/git/autodoc/src/contracts/hardware.py",
     "fix": {
@@ -21725,11 +21725,11 @@
           "content": "",
           "end_location": {
             "column": 62,
-            "row": 370
+            "row": 373
           },
           "location": {
             "column": 46,
-            "row": 370
+            "row": 373
           }
         }
       ],
@@ -21737,11 +21737,11 @@
     },
     "location": {
       "column": 41,
-      "row": 370
+      "row": 373
     },
     "message": "Unnecessary timezone replacement with zero offset",
     "name": "fromisoformat-replace-z",
-    "noqa_row": 370,
+    "noqa_row": 373,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/fromisoformat-replace-z"
   },
@@ -21750,7 +21750,7 @@
     "code": "UP017",
     "end_location": {
       "column": 67,
-      "row": 373
+      "row": 376
     },
     "filename": "/home/eric/projet/git/autodoc/src/contracts/hardware.py",
     "fix": {
@@ -21771,11 +21771,11 @@
           "content": "UTC",
           "end_location": {
             "column": 67,
-            "row": 373
+            "row": 376
           },
           "location": {
             "column": 55,
-            "row": 373
+            "row": 376
           }
         }
       ],
@@ -21783,11 +21783,11 @@
     },
     "location": {
       "column": 55,
-      "row": 373
+      "row": 376
     },
     "message": "Use `datetime.UTC` alias",
     "name": "datetime-timezone-utc",
-    "noqa_row": 373,
+    "noqa_row": 376,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/datetime-timezone-utc"
   },
@@ -22939,6 +22939,25 @@
     "noqa_row": 243,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/blind-except"
+  },
+  {
+    "cell": null,
+    "code": "invalid-syntax",
+    "end_location": {
+      "column": 70,
+      "row": 15
+    },
+    "filename": "/home/eric/projet/git/autodoc/src/inference/e5_ranker.py",
+    "fix": null,
+    "location": {
+      "column": 67,
+      "row": 15
+    },
+    "message": "Simple statements must be separated by newlines or semicolons",
+    "name": "invalid-syntax",
+    "noqa_row": null,
+    "severity": "error",
+    "url": null
   },
   {
     "cell": null,
@@ -24941,20 +24960,39 @@
   },
   {
     "cell": null,
+    "code": "PLC0105",
+    "end_location": {
+      "column": 27,
+      "row": 48
+    },
+    "filename": "/home/eric/projet/git/autodoc/src/kernel/scheduler_handler_execution.py",
+    "fix": null,
+    "location": {
+      "column": 20,
+      "row": 48
+    },
+    "message": "`TypeVar` name \"ProjectionInputT\" does not reflect its contravariance; consider renaming it to \"ProjectionInputT_contra\"",
+    "name": "type-name-incorrect-variance",
+    "noqa_row": 48,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/type-name-incorrect-variance"
+  },
+  {
+    "cell": null,
     "code": "BLE001",
     "end_location": {
       "column": 37,
-      "row": 378
+      "row": 379
     },
     "filename": "/home/eric/projet/git/autodoc/src/kernel/scheduler_handler_execution.py",
     "fix": null,
     "location": {
       "column": 28,
-      "row": 378
+      "row": 379
     },
     "message": "Do not catch blind exception: `Exception`",
     "name": "blind-except",
-    "noqa_row": 378,
+    "noqa_row": 379,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/blind-except"
   },
@@ -24963,17 +25001,17 @@
     "code": "BLE001",
     "end_location": {
       "column": 29,
-      "row": 508
+      "row": 509
     },
     "filename": "/home/eric/projet/git/autodoc/src/kernel/scheduler_handler_execution.py",
     "fix": null,
     "location": {
       "column": 20,
-      "row": 508
+      "row": 509
     },
     "message": "Do not catch blind exception: `Exception`",
     "name": "blind-except",
-    "noqa_row": 508,
+    "noqa_row": 509,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/blind-except"
   },
@@ -24982,17 +25020,17 @@
     "code": "BLE001",
     "end_location": {
       "column": 21,
-      "row": 628
+      "row": 629
     },
     "filename": "/home/eric/projet/git/autodoc/src/kernel/scheduler_handler_execution.py",
     "fix": null,
     "location": {
       "column": 12,
-      "row": 628
+      "row": 629
     },
     "message": "Do not catch blind exception: `Exception`",
     "name": "blind-except",
-    "noqa_row": 628,
+    "noqa_row": 629,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/blind-except"
   },
@@ -25001,17 +25039,17 @@
     "code": "BLE001",
     "end_location": {
       "column": 21,
-      "row": 653
+      "row": 654
     },
     "filename": "/home/eric/projet/git/autodoc/src/kernel/scheduler_handler_execution.py",
     "fix": null,
     "location": {
       "column": 12,
-      "row": 653
+      "row": 654
     },
     "message": "Do not catch blind exception: `Exception`",
     "name": "blind-except",
-    "noqa_row": 653,
+    "noqa_row": 654,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/blind-except"
   },
@@ -25020,17 +25058,17 @@
     "code": "BLE001",
     "end_location": {
       "column": 21,
-      "row": 669
+      "row": 670
     },
     "filename": "/home/eric/projet/git/autodoc/src/kernel/scheduler_handler_execution.py",
     "fix": null,
     "location": {
       "column": 12,
-      "row": 669
+      "row": 670
     },
     "message": "Do not catch blind exception: `Exception`",
     "name": "blind-except",
-    "noqa_row": 669,
+    "noqa_row": 670,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/blind-except"
   },
@@ -25039,7 +25077,7 @@
     "code": "UP012",
     "end_location": {
       "column": 52,
-      "row": 728
+      "row": 729
     },
     "filename": "/home/eric/projet/git/autodoc/src/kernel/scheduler_handler_execution.py",
     "fix": {
@@ -25049,11 +25087,11 @@
           "content": "()",
           "end_location": {
             "column": 52,
-            "row": 728
+            "row": 729
           },
           "location": {
             "column": 43,
-            "row": 728
+            "row": 729
           }
         }
       ],
@@ -25061,11 +25099,11 @@
     },
     "location": {
       "column": 19,
-      "row": 728
+      "row": 729
     },
     "message": "Unnecessary UTF-8 `encoding` argument to `encode`",
     "name": "unnecessary-encode-utf8",
-    "noqa_row": 728,
+    "noqa_row": 729,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/unnecessary-encode-utf8"
   },
@@ -25074,7 +25112,7 @@
     "code": "FURB162",
     "end_location": {
       "column": 62,
-      "row": 747
+      "row": 748
     },
     "filename": "/home/eric/projet/git/autodoc/src/kernel/scheduler_handler_execution.py",
     "fix": {
@@ -25084,11 +25122,11 @@
           "content": "",
           "end_location": {
             "column": 62,
-            "row": 747
+            "row": 748
           },
           "location": {
             "column": 46,
-            "row": 747
+            "row": 748
           }
         }
       ],
@@ -25096,11 +25134,11 @@
     },
     "location": {
       "column": 41,
-      "row": 747
+      "row": 748
     },
     "message": "Unnecessary timezone replacement with zero offset",
     "name": "fromisoformat-replace-z",
-    "noqa_row": 747,
+    "noqa_row": 748,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/fromisoformat-replace-z"
   },
@@ -25109,7 +25147,7 @@
     "code": "UP017",
     "end_location": {
       "column": 37,
-      "row": 750
+      "row": 751
     },
     "filename": "/home/eric/projet/git/autodoc/src/kernel/scheduler_handler_execution.py",
     "fix": {
@@ -25130,11 +25168,11 @@
           "content": "UTC",
           "end_location": {
             "column": 37,
-            "row": 750
+            "row": 751
           },
           "location": {
             "column": 25,
-            "row": 750
+            "row": 751
           }
         }
       ],
@@ -25142,11 +25180,11 @@
     },
     "location": {
       "column": 25,
-      "row": 750
+      "row": 751
     },
     "message": "Use `datetime.UTC` alias",
     "name": "datetime-timezone-utc",
-    "noqa_row": 750,
+    "noqa_row": 751,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/datetime-timezone-utc"
   },
