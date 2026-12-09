@@ -107,7 +107,7 @@ class RouteNotifier:
         owns_write_fd: bool = True,
     ):
         self.route_handle = _safe_handle(route_handle)
-        self.backend = backend
+        self.backend: ResolvedBackend = backend
         self._read_fd = read_fd
         self._write_fd = write_fd
         self._owns_read_fd = owns_read_fd
