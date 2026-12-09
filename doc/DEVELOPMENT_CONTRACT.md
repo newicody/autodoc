@@ -14510,8 +14510,10 @@ publiés sur `docs/unification-027x` :
   le diagnostic Ruff `I001`.
 
 Commits publiés :
-- source : `bc349defb7cb6d1fbb29f44dadc793555cb6d095` ;
-- annotations de test : `a75ffec89aafc574edeb7674dc4f607ab6b09efa`.
+- source : `bc349defb7cb6d1fbb29f44dadc793555cb6d095`, puis
+  harmonisation du format : `6847f5ba4c6c2f4d0836c73130b879be7b7802e7` ;
+- annotations de test : `a75ffec89aafc574edeb7674dc4f607ab6b09efa`, puis
+  ordre des imports : `0862ea56246d44b6e44f2b7d07f5fe180e29c101`.
 
 Aucun comportement d'orchestration n'est ajouté. SQL reste l'autorité des
 identités, révisions et relations ; Qdrant reste une projection/recall, les
