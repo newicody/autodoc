@@ -5,7 +5,6 @@ from dataclasses import replace
 import pytest
 
 from contracts.cell import CellState
-
 from kernel.scheduler_task_admission import (
     SchedulerAdmissionReason,
     SchedulerAdmissionStatus,
@@ -246,8 +245,10 @@ def test_no_scheduler_or_handler_execution_surface_is_exposed() -> None:
 
     source = module.__file__
     assert source is not None
+    with open(source, encoding="utf-8") as source_file:
+        source_text = source_file.read()
     for forbidden in ("Dispatcher", "EventBus", "asyncio.create_task", ".execute("):
-        assert forbidden not in open(source, encoding="utf-8").read()
+        assert forbidden not in source_text
 
 
 def _hardware_cell(*, cpu: object, observed_at: str = NOW, freshness: str = "fresh") -> CellState:
