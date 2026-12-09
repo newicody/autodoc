@@ -100,11 +100,11 @@ def test_systematic_deliverables_and_code_rule_review_exist() -> None:
 
 def test_projects_installation_was_reviewed_without_unnecessary_change() -> None:
     installation = INSTALLATION.read_text(encoding="utf-8")
-    assert "Version du guide : `0286-r4`." in installation
-    assert "Version du guide : `0286-r3`." in installation
+    assert "Version du guide : `0295-git-artifact-exchange`." in installation
     assert "AUTODOC_COPILOT_ADVISORY_ENABLED=false" in installation
     assert "Ne pas utiliser `--delete`" in installation
 
     report = REPORT.read_text(encoding="utf-8")
     assert "INSTALLATION.md reviewed" in report
     assert "No update required for 0286-r5" in report
+    assert "cumulative guide remains at `0286-r4`" in report
