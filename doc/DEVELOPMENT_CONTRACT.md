@@ -16976,3 +16976,36 @@ pyright_context_revision_scheduler_execution_diagnostics: 3_pre_thirteenth_pass
 ruff_diagnostics: 2741_pre_twelfth_and_thirteenth_passes
 pytest_context_revision_scheduler_execution: local_validation_pending
 ```
+
+
+
+#### E-46 — quatorzième passe ciblée Pyright dans src/
+
+La baseline Pyright de 12:30 UTC signalait trois incompatibilités liées à la
+fermeture r4 du laboratoire fictif. La passe corrige les frontières sans créer
+de nouveau bus ni de nouvelle autorité :
+
+- `fake_laboratory_recall_closed_result_frame_0274.py` réutilise le Protocol
+  `ExistingObservationBus` déjà défini par la fermeture r3, au lieu de
+  redéclarer un protocole homonyme incompatible ;
+- le port de publication de l'adaptateur 0265 est décrit par le contrat
+  structurel minimal `publish(Event)`, ce qui accepte l'EventBus existant sans
+  imposer sa classe concrète ;
+- le store SQL r4 utilise le Protocol lecteur existant de 0261. Comme une
+  liste d'anomalies ne permet pas au vérificateur de déduire la non-nullité du
+  store, une garde explicite fail-closed précède toute demande d'embedding ;
+- un test couvre l'absence de store en mode execute et vérifie qu'aucun appel
+  OpenVINO ni recall Qdrant n'est effectué.
+
+Les corrections restent à valider localement. La baseline de 37 diagnostics
+dans `src/` est antérieure aux passes 12 à 14 ; elle ne permet pas de mesurer
+le reliquat actuel. La revue des autres diagnostics continue en distinguant
+les entrées déjà corrigées des incompatibilités encore présentes.
+
+```text
+pyright_src_fourteenth_pass: pushed_local_validation_pending
+pyright_fake_laboratory_recall_diagnostics: 2_pre_fourteenth_pass
+pyright_fake_laboratory_smoke_protocol_diagnostic: 1_pre_fourteenth_pass
+ruff_diagnostics: 2741_pre_twelfth_to_fourteenth_passes
+pytest_fake_laboratory_recall: local_validation_pending
+```
