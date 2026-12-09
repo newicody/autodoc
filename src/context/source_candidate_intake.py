@@ -108,12 +108,14 @@ def run_source_candidate_intake(command: SourceCandidateIntakeCommand) -> Source
     if command.decision is not None:
         candidate = apply_source_candidate_decision(candidate, command.decision)
 
-    report_policy = command.report_policy if command.report_policy.path is not None else None
+    report_path = command.report_policy.path
+    normalized_report_path = Path(report_path) if report_path is not None else None
+    report_policy = command.report_policy if normalized_report_path is not None else None
     write_result = upsert_source_candidate(command.store_policy, candidate, report=report_policy)
     return SourceCandidateIntakeResult(
         creation=creation,
         candidate=candidate,
         write_result=write_result,
         decision=command.decision,
-        report_path=command.report_policy.path,
+        report_path=normalized_report_path,
     )
