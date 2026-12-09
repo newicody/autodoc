@@ -16620,3 +16620,35 @@ pyright_src_first_pass: pushed_local_validation_pending
 pytest2_reference: tmp/pytest2
 ```
 ```
+
+#### E-46 — deuxième passe ciblée Pyright dans src/
+
+Après la première passe, une deuxième unité de corrections statiques a été
+poussée directement sur la branche :
+
+- `src/context/scheduler_managed_sql_ref_openvino_embedding_usage_0261.py` :
+  récupération du sérialiseur `to_mapping` avec `getattr`, puis appel
+  uniquement après vérification `callable` ; cela évite l'accès dynamique
+  non typé sur une valeur `object`.
+- `src/contracts/hardware.py` : rétrécissement explicite des trois valeurs
+  optionnelles `capacity`, `reserved` et `available` avant les comparaisons
+  arithmétiques, après conservation des contrôles d'intégrité existants.
+- `src/kernel/scheduler_handler_execution.py` : séparation du TypeVar du
+  résultat métier et du TypeVar contravariant propre au Protocol de projection ;
+  le TypeVar utilisé par le résultat générique reste inchangé.
+- `src/inference/e5_ranker.py` : corps de la méthode abstraite du Protocol
+  explicitement terminé par `...`.
+
+Cette passe ne constitue pas une nouvelle mesure Pyright : les diagnostics
+archivés restent une baseline pré-correction, et certaines entrées de cette
+baseline peuvent déjà être obsolètes après les lots précédents. Une nouvelle
+exécution locale consolidée reste nécessaire avant de chiffrer le reliquat.
+
+```text
+pyright_src_second_pass: pushed_local_validation_pending
+pyright_diagnostics: 997_errors_1_warning_baseline_pre_correction
+ruff_diagnostics: 2740_baseline_pre_correction
+pytest_current: 4791_passed_1_skipped
+path_reference_migration: execution_not_confirmed
+```
+
