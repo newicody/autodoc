@@ -46,8 +46,8 @@ et l'admission du Scheduler restent les portes d'entrée du travail.
 
 ## Installation et portée
 
-Le bundle est développé et vérifié dans Autodoc. Deux scripts
-indépendants pilotent son déploiement explicite : `tools/install_github_projects_bundle.py`
+Le bundle est développé et vérifié dans Autodoc. Deux scripts indépendants
+pilotent son déploiement explicite : `tools/install_github_projects_bundle.py`
 copie les fichiers gérés, tandis que `tools/install_github_projectv2.py`
 réconcilie les champs et vues déclarés. Leurs entrées sont interactives et
 leurs périmètres ne se chevauchent pas. Voir [INSTALLATION.md](INSTALLATION.md).
