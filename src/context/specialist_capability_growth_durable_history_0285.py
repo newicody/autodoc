@@ -434,20 +434,24 @@ class SpecialistCapabilityGrowthHistoryPort(Protocol):
     @property
     def authority_contract(self) -> str:
         """Return ``sql`` for the authoritative history destination."""
+        ...
 
     @property
     def durable(self) -> bool:
         """Whether this adapter actually performs durable writes."""
+        ...
 
     def append(
         self, command: SpecialistCapabilityGrowthHistoryAppendCommand
     ) -> SpecialistCapabilityGrowthHistoryAppendResult:
         """Append one approved revision with optimistic concurrency."""
+        ...
 
     def load(
         self, history_ref: str
     ) -> SpecialistCapabilityGrowthHistorySnapshot | None:
         """Load one complete append-only history snapshot."""
+        ...
 
 
 class DeterministicSpecialistCapabilityGrowthHistoryAdapter:
