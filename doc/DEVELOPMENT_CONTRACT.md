@@ -1,6 +1,6 @@
 # Document directeur de reprise — développement Autodoc / MissiPy
 
-> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 clôturé ; E-8 en correction ciblée  
+> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 et E-12 corrigés sur branche, validation locale globale attendue  
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
@@ -14981,37 +14981,111 @@ code_rule_reason: E-10 validé localement ; deux tests passent, Pyright et Ruff
                   sont propres sur les fichiers ciblés.
 ```
 
-#### E-11 — candidat proposé et ouvert : frontière SSE du journal cellulaire
+#### E-11 — frontière SSE du journal cellulaire : correction publiée, validation différée
 
-Le candidat suivant de la cartographie Pyright E-6 est
-`src/context/cell_snapshot_sse.py`, avec son test
-`tests/context/test_cell_snapshot_sse.py`.
+Fichiers concernés :
+- `src/context/cell_snapshot_sse.py` ;
+- `tests/context/test_cell_snapshot_sse.py` ;
+- `tests/rules/test_cell_snapshot_sse_stream_contract_rule.py` ;
+- `tests/rules/test_cell_snapshot_sse_server_rule.py` ;
+- contrat et manifestes historiques SSE sous `doc/history/`.
 
-La baseline Pyright E-5 relève un diagnostic `reportArgumentType` à la
-conversion du résultat de `read_cell_snapshot_jsonl` : le lecteur retourne
-`tuple[CellRecord, ...]`, où `CellRecord = CellSnapshot | CellState`, tandis
-que `snapshots_to_sse_text` accepte seulement `Iterable[CellSnapshot]`.
+La revue a confirmé que le lecteur JSONL retourne un journal mixte :
+`CellSnapshot | CellState`. Le contrat `missipy.cell_snapshot_sse.v1`
+décrit exclusivement le payload `missipy.cell.v1`. La politique retenue est
+donc explicite : les enregistrements `CellState` sont exclus du flux SSE v1 ;
+ils ne sont ni convertis ni sérialisés comme snapshots.
 
-Portée proposée :
-- clarifier le contrat entre le journal mixte (snapshots historiques et
-  publications cellulaires `CellState`) et le flux SSE versionné ;
-- ne pas assimiler silencieusement `CellState` à `CellSnapshot`, car leurs
-  schémas et leurs champs diffèrent ;
-- choisir et tester explicitement la politique de projection ou de rejet des
-  enregistrements `CellState`, en conservant la compatibilité des événements
-  SSE `missipy.cell_snapshot_sse.v1` si le contrat existant le requiert ;
-- conserver l'ordre, la séquence, le filtrage par limite et le caractère
-  renderer-neutral du convertisseur, sans ajouter de serveur ni de socket.
+Correction publiée :
+- le paramètre de chemin est désormais `Path`, en cohérence avec le lecteur ;
+- la projection filtre explicitement les valeurs avec
+  `isinstance(record, CellSnapshot)` avant le convertisseur SSE ;
+- la limite du lecteur reste appliquée aux enregistrements du journal avant
+  projection ; les identifiants SSE émis restent contigus dans l'ordre des
+  snapshots conservés ;
+- les tests couvrent un journal alternant snapshots et CellState, ainsi que
+  la limite appliquée avant projection ;
+- les tests de règle et les manifestes ont été réalignés sur les emplacements
+  documentaires réellement suivis sous `doc/history/`.
 
-Le lot commence par l'examen des contrats du lecteur, du writer et des tests
-existants. Aucun changement de comportement n'est engagé avant d'avoir
-établi la sémantique attendue pour les deux variantes de `CellRecord`.
-Validation locale ciblée des tests, Pyright et Ruff requise avant clôture.
+Commits publiés :
+- source : `36c9a87e` ;
+- tests comportementaux : `dd18a923`, puis formatage : `2f442610` ;
+- contrat documentaire : `22bdf9b1` ;
+- tests de règles et manifestes : `605518cb`, `966b899c`,
+  `21d38f53`, `ded4395a`.
+
+Aucun serveur, socket, nouveau canal, nouveau schéma SSE ou changement du
+lecteur JSONL n'a été ajouté. Le contrat v1 et les snapshots historiques
+restent inchangés.
+
+La validation locale pytest/Pyright/Ruff est volontairement différée à la
+campagne globale demandée par le mainteneur. E-11 reste ouvert jusqu'à cette
+validation ; aucun résultat local n'est présumé.
 
 ```text
-code_rule_review: in_progress
+code_rule_review: done
 code_rule_update_required: false
-code_rule_reason: candidat E-11 choisi sur une erreur Pyright mesurée à la
-                  frontière journal mixte / flux SSE ; la distinction entre
-                  CellState et CellSnapshot doit rester explicite.
+code_rule_reason: politique de projection explicite entre CellSnapshot et
+                  CellState ; contrat SSE v1 inchangé, aucune nouvelle règle
+                  de programmation ni exception de typage.
+```
+
+#### E-12 — frontière de désérialisation SQL des commandes Scheduler : correction publiée, validation différée
+
+Candidat issu de la cartographie E-6 :
+`src/context/github_research_scheduler_command_sql_authority_0287.py`,
+avec le test comportemental
+`tests/context/test_github_research_scheduler_command_sql_authority_0287_r16_r25.py`
+et le test de règle existant
+`tests/rules/test_github_research_scheduler_command_sql_authority_0287_r16_r25_rule.py`.
+
+La baseline E-6 identifiait huit diagnostics Pyright
+`reportArgumentType` sur des conversions de valeurs SQL typées
+`object` vers des entiers ou flottants :
+- priorité de commande ;
+- numéro d'issue GitHub ;
+- génération de contexte ;
+- budgets entiers du Scheduler ;
+- durée maximale d'exécution ;
+- TTL de route ;
+- version d'état SQL.
+
+La même unité présentait quatre diagnostics Ruff : un `I001`, deux
+`BLE001` sur les frontières DB-API et un `RUF022` sur `__all__`.
+
+Correction publiée :
+- `_sql_integer` n'accepte que les entiers Python et rejette explicitement
+  les booléens et les autres types ;
+- `_sql_float` n'accepte que les entiers/flottants, rejette les booléens et
+  les valeurs non finies ;
+- les huit lectures numériques passent par ces contrôles typés ; aucune
+  coercition de chaîne ni cast n'est introduit ;
+- les deux captures générales d'exception sont conservées aux frontières
+  DB-API, dont les hiérarchies varient selon le pilote, avec justification
+  locale `BLE001` ; les erreurs restent traduites vers l'erreur d'autorité
+  SQL existante ;
+- imports et exports publics sont ordonnés selon Ruff ;
+- un test paramétré vérifie le rejet des valeurs numériques malformées dans
+  les huit colonnes, sans modifier le schéma SQL.
+
+Commits publiés :
+- source et contrôles numériques : `01100898` ;
+- test de non-régression : `54786ceb` ;
+- alignement Ruff : `c252f13b`.
+
+Le modèle de commande, l'autorité SQL relationnelle, l'idempotence, le claim
+atomique, le Scheduler propriétaire de l'exécution et les contrats DB-API
+restent inchangés. Aucun composant ou service supplémentaire n'est ajouté.
+
+La validation locale pytest/Pyright/Ruff est volontairement différée à la
+campagne globale. E-12 reste ouvert jusqu'à réception des résultats sur
+l'ensemble des modifications publiées.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: les frontières de lecture SQL expriment désormais les types
+                  numériques réels et échouent explicitement en cas de donnée
+                  malformée ; aucune nouvelle règle ni dérogation n'est créée.
 ```
