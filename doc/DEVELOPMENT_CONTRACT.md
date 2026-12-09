@@ -14426,6 +14426,11 @@ Preuves et limites :
 - Dossier de traçabilité : `patch/0297-e7-sql-authority-rollback/` (README, métadonnées et diff).
 - Les tests n'ont pas été exécutés par l'assistant. La validation locale du
   mainteneur reste requise avant de clore E-7.
+- Premier retour local après récupération : 5 tests passent et le test de règle
+  échoue uniquement parce qu'il référence les anciens chemins
+  `doc/architecture/` et `doc/code-rules/`. Ces documents ont été déplacés sous
+  `doc/history/` ; le test a été corrigé pour suivre leurs chemins réels. Le
+  nouveau résultat local reste à confirmer.
 - Pyright et Ruff ciblés doivent confirmer la disparition des sept diagnostics
   Pyright et le traitement des cinq diagnostics Ruff. Les suppressions
   `BLE001` sont des exceptions locales motivées, pas une désactivation globale.
