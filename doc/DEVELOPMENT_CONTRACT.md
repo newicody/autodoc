@@ -17168,3 +17168,25 @@ Cette tranche traite 32 occurrences d'un même défaut structurel. La prochaine 
 - La validation locale et le nouveau rapport Pyright restent nécessaires pour
   mesurer les diagnostics résiduels et confirmer l'absence de régression.
 
+
+
+#### E-46 — dix-huitième passe, cinquième tranche Pyright dans tests/context
+
+Le rapport Pyright publié après la quatrième tranche compte 796 erreurs, dont
+680 dans `tests/`, 90 dans `tools/`, 17 dans `typings/` et 9 dans
+`templates/`. Il ne reste aucun diagnostic dans
+`tests/visualization/test_cell_lens_vispy_geometry.py` : les 68 erreurs de
+cette tranche ont disparu. Le total est passé de 879 à 796 erreurs depuis la
+mesure précédente, soit une baisse nette de 83 diagnostics.
+
+La prochaine famille homogène est
+`tests/context/test_context_revision_task_impact_0287.py` (23 diagnostics).
+Les helpers de test élargissaient à tort les états de membership et la
+signification en simples chaînes, et le helper `_change` effaçait le type
+`ContextRevisionChangeSet` en retournant `object`. Les annotations sont
+maintenant alignées sur les Literal et le type de résultat canoniques déjà
+définis par les modules de production. Aucun cast ni changement de scénario
+n'est introduit.
+
+La correction est intégrée sur la branche ; la validation locale complète et
+la nouvelle mesure Pyright restent à effectuer.
