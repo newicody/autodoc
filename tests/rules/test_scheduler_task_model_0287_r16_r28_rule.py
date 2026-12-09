@@ -5,8 +5,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/kernel/scheduler_task_model.py"
-ARCH = ROOT / "doc/architecture/SCHEDULER_TASK_MODEL_0287_R16_R28.md"
-RULE = ROOT / "doc/code-rules/0287_r16_r28_scheduler_task_model_rule.md"
+ARCH = ROOT / "doc/history/architecture/SCHEDULER_TASK_MODEL_0287_R16_R28.md"
+RULE = ROOT / "doc/history/code-rules/0287_r16_r28_scheduler_task_model_rule.md"
 
 
 def test_r16_r28_files_exist_and_lock_typed_task_structure() -> None:
