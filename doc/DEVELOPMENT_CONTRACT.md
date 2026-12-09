@@ -13645,3 +13645,57 @@ code_rule_reason: restauration des marqueurs cumulatifs avec distinction
                   workflow actuel ; aucune modification runtime ou
                   atténuation des assertions.
 ```
+
+
+
+**E-3, validation locale finale — 2026-12-09 :**
+
+Après synchronisation du commit `36af7097`, le mainteneur a communiqué :
+- tests de contexte et de règles : **13 réussites** ;
+- Pyright ciblé : **0 erreur, 0 avertissement, 0 information** ;
+- Ruff ciblé : `All checks passed!` (résultat communiqué sur la validation précédente, avant le dernier ajustement documentaire).
+
+Le dernier échec documentaire relatif à `AUTODOC_COPILOT_ADVISORY_ENABLED=false`
+a été résolu dans le guide d'installation, en conservant la distinction entre
+la politique historique et le workflow courant. Aucune assertion n'a été
+supprimée ou assouplie.
+
+**Statut : E-3 clôturée.** Le contrat d'enveloppe GitHub et ses tests sont
+validés. La correction de typage n'a pas modifié les frontières
+d'autorité ni les effets de bord.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: validation locale finale communiquée ; les marqueurs
+                  cumulatifs et les chemins documentaires sont rétablis
+                  sans désactivation de contrôle ni modification runtime.
+```
+
+### G4.3.3-E-4 — vérification de la prochaine unité de production
+
+L'inventaire Pyright conservé dans `autodoc-pyright-diagnostics.json`
+classe historiquement `src/kernel/scheduler_task_graph.py` en tête du
+reliquat de production, avec 32 diagnostics `reportArgumentType`.
+Cette sélection est provisoire : le rapport a été généré avant les commits
+`a3609286`, `340f44f6` et `54a81662`, qui ont ensuite modifié ce fichier
+(contrats explicites de fabrique, puis ajustements Ruff). Les positions et
+diagnostics du rapport ne peuvent donc pas être considérés comme l'état
+courant du fichier.
+
+Le périmètre candidat reste
+`src/kernel/scheduler_task_graph.py`, avec les tests :
+- `tests/kernel/test_scheduler_task_graph_0287_r16_r29.py` ;
+- `tests/rules/test_scheduler_task_graph_0287_r16_r29_rule.py`.
+
+Avant toute correction, le mainteneur doit relancer Pyright et Ruff sur le
+fichier courant et les deux tests ciblés. Si les 32 diagnostics ont disparu
+ou changé, la sélection E-4 sera recalculée depuis un rapport actualisé ;
+aucune correction n'est autorisée sur la seule base de diagnostics périmés.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: vérification préalable de fraîcheur de l'inventaire ; aucun
+                  code ni contrôle n'est modifié avant mesure ciblée courante.
+```
