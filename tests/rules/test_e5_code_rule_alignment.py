@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ast
 from pathlib import Path
 
 
@@ -113,7 +114,20 @@ def test_e5_pipeline_builder_protocols_are_abstract_contracts() -> None:
         ("src/inference/e5_cli.py", "E5PipelineBuilder"),
         ("src/inference/e5_rank_cli.py", "E5RankPipelineBuilder"),
     ):
-        source = _read(relative)
-        block = source.split(f"class {protocol}(Protocol):", 1)[1].split("\n\n", 1)[0]
-        assert "MultilingualE5SmallPipelineBundle" in block
-        assert "\n        ..." in block
+        module = ast.parse(_read(relative))
+        declaration = next(
+            node for node in module.body
+            if isinstance(node, ast.ClassDef) and node.name == protocol
+        )
+        call = next(
+            node for node in declaration.body
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and node.name == "__call__"
+        )
+        assert ast.unparse(call.returns) == "MultilingualE5SmallPipelineBundle"
+        assert any(
+            isinstance(statement, ast.Expr)
+            and isinstance(statement.value, ast.Constant)
+            and statement.value.value is Ellipsis
+            for statement in call.body
+        )

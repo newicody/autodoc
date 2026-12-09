@@ -10,31 +10,14 @@ from context.handlers import ContextRequestHandler
 from contracts.cell import CellState
 from contracts.event import Event, EventType
 from contracts.policy import Decision
-from contracts.scheduler import SchedulerContract
-from contracts.telemetry import TelemetryRecorder
-from observability.linux_hardware_collector import LinuxHardwareCollector
-from observability.telemetry import KernelTelemetry
+from contracts.scheduler import SCHEDULER_RUNTIME_COMPONENT_SPECS, SchedulerContract
+from contracts.telemetry import CellularProducer, NullTelemetry, TelemetryRecorder
 from policy.engine import PolicyEngine
 
 from .dispatcher import Dispatcher
 from .event_bus import EventBus
 from .queue import PriorityQueue
 from .registry import Registry
-
-# One canonical description feeds both the live runtime publication and the
-# Cell Lens declaration layer. Presence in this tuple is declaration only;
-# instantiation is still evidenced exclusively by a real published CellState.
-SCHEDULER_RUNTIME_COMPONENT_SPECS: tuple[tuple[str, str, str, str, str], ...] = (
-    ("component:dispatcher", "Dispatcher", "dispatcher", "scheduler_component", "scheduler-component"),
-    ("component:eventbus", "EventBus", "event_bus", "scheduler_component", "scheduler-component"),
-    ("component:priority-queue", "PriorityQueue", "queue", "scheduler_component", "scheduler-component"),
-    ("component:registry", "Registry", "registry", "scheduler_component", "scheduler-component"),
-    ("component:context-engine", "ContextEngine", "context_engine", "scheduler_component", "scheduler-component"),
-    ("component:policy-engine", "PolicyEngine", "policy_engine", "scheduler_component", "scheduler-component"),
-    ("component:telemetry", "Telemetry", "telemetry", "scheduler_component", "scheduler-component"),
-    ("component:hardware-collector", "HardwareCollector", "hardware_collector", "scheduler_component", "scheduler-component"),
-)
-
 
 class Scheduler(SchedulerContract):
     """Interpréteur central du micro-kernel coopératif.
@@ -56,7 +39,7 @@ class Scheduler(SchedulerContract):
         context_interval: float = 1.0,
         policy_engine: PolicyEngine | None = None,
         telemetry: TelemetryRecorder | None = None,
-        hardware_collector: LinuxHardwareCollector | None = None,
+        hardware_collector: CellularProducer | None = None,
         cellular_interval: float = 30.0,
         cellular_producers_enabled: bool = True,
     ) -> None:
@@ -71,12 +54,7 @@ class Scheduler(SchedulerContract):
         self.cellular_interval = cellular_interval
         self.cellular_producers_enabled = cellular_producers_enabled
         self.policy_engine = policy_engine or PolicyEngine()
-        self.telemetry: TelemetryRecorder = (
-            telemetry if telemetry is not None else KernelTelemetry()
-        )
-        self._cellular_telemetry = (
-            self.telemetry if isinstance(self.telemetry, KernelTelemetry) else None
-        )
+        self.telemetry: TelemetryRecorder = telemetry if telemetry is not None else NullTelemetry()
         if EventType.CONTEXT_REQUEST not in self.dispatcher.handlers:
             self.dispatcher.register(
                 EventType.CONTEXT_REQUEST,
@@ -348,7 +326,7 @@ class Scheduler(SchedulerContract):
             self._clock_task.cancel()
             with suppress(asyncio.CancelledError):
                 await self._clock_task
-        for producer in (self.hardware_collector, self._cellular_telemetry):
+        for producer in (self.hardware_collector, self.telemetry):
             if producer is None:
                 continue
             try:
@@ -363,11 +341,10 @@ class Scheduler(SchedulerContract):
         """Start configured periodic cell publishers under Scheduler authority."""
         if not self.cellular_producers_enabled:
             return
-        if self._cellular_telemetry is not None:
-            await self._cellular_telemetry.start(
-                self.event_bus,
-                interval_seconds=self.cellular_interval,
-            )
+        await self.telemetry.start(
+            self.event_bus,
+            interval_seconds=self.cellular_interval,
+        )
         if self.hardware_collector is not None:
             await self.hardware_collector.start(
                 self.event_bus,

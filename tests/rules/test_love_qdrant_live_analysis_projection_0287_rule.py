@@ -1,6 +1,10 @@
 from __future__ import annotations
 
+from pathlib import Path
 from types import SimpleNamespace
+
+ROOT = Path(__file__).resolve().parents[2]
+SOURCE = ROOT / "src/context/love_qdrant_live_analysis_projection_0287.py"
 
 import context.love_qdrant_live_analysis_projection_0287 as module
 

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Any, Protocol
 
 from contracts.event import Event
 from contracts.policy import Decision
@@ -37,7 +37,15 @@ class TelemetrySnapshot:
         return self.total_dispatch_latency_ns // self.events_dispatched
 
 
-class TelemetryRecorder(Protocol):
+class CellularProducer(Protocol):
+    """Contrat commun de cycle de vie des producteurs cellulaires."""
+
+    async def start(self, event_bus: Any, *, interval_seconds: float = 30.0) -> None: ...
+
+    async def stop(self) -> None: ...
+
+
+class TelemetryRecorder(CellularProducer, Protocol):
     def record_enqueue(self, event: Event, queue_size: int) -> None: ...
 
     def record_dequeue(self, event: Event, queue_size: int) -> None: ...
@@ -71,6 +79,12 @@ class TelemetryRecorder(Protocol):
 
 
 class NullTelemetry:
+    async def start(self, event_bus: Any, *, interval_seconds: float = 30.0) -> None:
+        return None
+
+    async def stop(self) -> None:
+        return None
+
     def record_enqueue(self, event: Event, queue_size: int) -> None:
         return None
 

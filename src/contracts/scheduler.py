@@ -5,6 +5,21 @@ from abc import ABC, abstractmethod
 from .event import Event
 
 
+# One canonical description feeds both the live runtime publication and the
+# Cell Lens declaration layer. Presence in this tuple is declaration only;
+# instantiation is still evidenced exclusively by a real published CellState.
+SCHEDULER_RUNTIME_COMPONENT_SPECS: tuple[tuple[str, str, str, str, str], ...] = (
+    ("component:dispatcher", "Dispatcher", "dispatcher", "scheduler_component", "scheduler-component"),
+    ("component:eventbus", "EventBus", "event_bus", "scheduler_component", "scheduler-component"),
+    ("component:priority-queue", "PriorityQueue", "queue", "scheduler_component", "scheduler-component"),
+    ("component:registry", "Registry", "registry", "scheduler_component", "scheduler-component"),
+    ("component:context-engine", "ContextEngine", "context_engine", "scheduler_component", "scheduler-component"),
+    ("component:policy-engine", "PolicyEngine", "policy_engine", "scheduler_component", "scheduler-component"),
+    ("component:telemetry", "Telemetry", "telemetry", "scheduler_component", "scheduler-component"),
+    ("component:hardware-collector", "HardwareCollector", "hardware_collector", "scheduler_component", "scheduler-component"),
+)
+
+
 class SchedulerContract(ABC):
     """Surface minimale exposée aux ComponentProxy."""
 

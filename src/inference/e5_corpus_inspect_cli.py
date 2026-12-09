@@ -96,7 +96,7 @@ def run_inspect(
     return 0
 
 
-def main(argv: list[str] | tuple[str, ...] | None = None) -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     """Point d'entrée console."""
     return run_inspect(argv)
 

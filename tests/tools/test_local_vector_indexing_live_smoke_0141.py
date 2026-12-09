@@ -140,6 +140,8 @@ def test_0141_cli_shell_dry_run_prints_existing_commands(tmp_path: Path, capsys)
         str(tmp_path / "model"),
         "--text",
         "local vector indexing smoke",
+        "--sql-ref",
+        "sql:smoke/vector-indexing/0141",
         "--format",
         "shell",
     ))
