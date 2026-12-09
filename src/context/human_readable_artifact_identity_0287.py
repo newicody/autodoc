@@ -198,6 +198,13 @@ def _identity(
     artifact_ref: str,
 ) -> HumanReadableArtifactIdentity:
     contract = _KIND_CONTRACTS[artifact_kind]
+    content_sections = contract["content_sections"]
+    if not isinstance(content_sections, tuple) or not all(
+        isinstance(item, str) for item in content_sections
+    ):
+        raise HumanReadableArtifactIdentityError(
+            "artifact content_sections contract must be a tuple of strings"
+        )
     actions_suffix = str(contract["actions_suffix"])
     return HumanReadableArtifactIdentity(
         schema=HUMAN_READABLE_ARTIFACT_IDENTITY_SCHEMA,
@@ -213,7 +220,7 @@ def _identity(
         filename=str(contract["filename"]),
         artifact_ref=artifact_ref,
         content_summary=str(contract["content_summary"]),
-        content_sections=tuple(str(item) for item in contract["content_sections"]),
+        content_sections=content_sections,
     )
 
 
