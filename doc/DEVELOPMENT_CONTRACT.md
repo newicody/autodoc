@@ -14892,3 +14892,33 @@ code_rule_reason: candidat E-10 choisi sur trois erreurs Pyright mesurées à
                   une frontière d'intégration ; contrat EventBus canonique
                   et observation passive à préserver.
 ```
+
+
+#### E-10 — première correction de frontière publiée
+
+Le protocole local `_SchedulerObservationPort` dans
+`src/context/autonomous_scheduler_cell_lens_0289.py` n'expose plus des
+`object` génériques :
+- `event_bus` est typé avec l'`EventBus` canonique, compatible à la fois
+  avec le contrat structurel `EventBusSubscriber` du pont et avec le type
+  concret requis par `CellLensLinuxRuntimeObserver` ;
+- `hardware_collector` est typé `LinuxHardwareCollector | None`, comme
+  l'API du Scheduler et le constructeur de l'observateur ;
+- `registry` a été retiré du protocole, car l'intégration Cell Lens ne le lit
+  ni ne l'utilise.
+
+Les gardes runtime `subscribe()`, `publish()`, `collect()` et
+`to_cell_states()` sont conservées. Aucun cast, bus secondaire, changement de
+cycle de vie ou changement de comportement n'a été introduit.
+
+Commit source : `9d100959daf11977ff2c468f82e4a502df3dc1d6`.
+
+E-10 reste ouvert jusqu'à la validation locale ciblée des deux tests
+Cell Lens, de Pyright et de Ruff.
+
+```text
+code_rule_review: in_progress
+code_rule_update_required: false
+code_rule_reason: frontière EventBus/collecteur matériel désormais typée ;
+                  revalidation locale ciblée en attente.
+```
