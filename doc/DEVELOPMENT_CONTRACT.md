@@ -13885,3 +13885,56 @@ code_rule_reason: contrôle statique courant propre sur la trame de publication 
                   prochain candidat sélectionné après exclusion des unités E-2
                   et E-3 déjà clôturées, à re-mesurer avant intervention.
 ```
+
+**E-4 — correction des contrats de types du smoke de croissance des capacités, 2026-12-09 :**
+
+La mesure locale du mainteneur sur
+src/context/specialist_capability_growth_closed_loop_smoke_0285.py
+a confirmé les 11 diagnostics historiques, plus deux diagnostics Ruff :
+I001 (ordre des imports) et F401 (import inutilisé).
+
+Analyse des causes :
+- Le protocole du résultat de laboratoire déclarait to_mapping() avec un
+  corps ne retournant aucune valeur, malgré son retour annoncé
+  Mapping[str, object].
+- Les champs visit_mode et available_execution_boundaries perdaient
+  leurs unions littérales au profit de str.
+- Le port de résultat décrivait des attributs mutables et un command: object,
+  alors que le résultat concret r5 est une dataclass gelée contenant le
+  FakeLaboratoryClosedLoopSmokeCommand.
+- Le binder r8 déclarait plusieurs dépendances injectées comme object,
+  alors que leurs contrats sont déjà définis par les modules r5 existants.
+  Cela empêchait Pyright de vérifier la délégation vers le chemin existant.
+- Le helper de normalisation des chaînes effaçait le type littéral des
+  frontières d'exécution.
+
+Correction publiée dans 9be72a09 et 54f13c34 :
+- le protocole expose des propriétés en lecture seule alignées sur le résultat
+  immuable r5 ; son contrat to_mapping() possède un corps de protocole explicite ;
+- les annotations de commande réutilisent
+  SpecialistLaboratoryVisitMode et SpecialistExecutionBoundary, et le
+  helper générique conserve les types littéraux ;
+- le binder utilise les contrats existants
+  SchedulerContract, ExistingSqlContextStore, EmbeddingSpaceProfile,
+  EmbeddingCallable, RecallExecutorFactory, ExistingObservationBus et
+  FakeLaboratoryClosedLoopSmokeCommand ;
+- les imports de types sont placés sous TYPE_CHECKING afin de préserver
+  l'import différé du module r5 et d'éviter une dépendance runtime/cycle
+  supplémentaire ;
+- le paramètre projection_executor reste Any à cette frontière car le
+  contrat de la fonction r5 appelée le déclare lui-même ainsi ; aucune
+  précision plus forte n'est actuellement fournie par son API ;
+- l'ordre des imports est corrigé et Any est utilisé uniquement pour cette
+  frontière héritée.
+
+Aucune autorité Scheduler/EventBus, aucun chemin d'exécution, aucune validation
+métier et aucune donnée persistée ne sont modifiés. Les tests ciblés doivent
+encore être exécutés localement après récupération des deux commits.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: correction des annotations et du contrat structurel à partir
+                  des ports r5 existants ; aucune règle de programmation
+                  nouvelle ni exception locale de typage non justifiée.
+```
