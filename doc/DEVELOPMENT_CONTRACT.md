@@ -13011,3 +13011,31 @@ code_rule_update_required: false
 code_rule_reason: le correctif envisagé formalise les signatures runtime
                   existantes ; aucune règle générale n'est modifiée.
 ```
+
+
+**D-2, première implémentation locale créée — en attente de validation :**
+
+Ajout de `typings/vispy/py.typed` (paquet partiel), des marqueurs de
+paquet `__init__.pyi` et de `typings/vispy/scene/visuals.pyi`.
+Le stub ne déclare que `Text`, `Markers`, `Line`, `Rectangle` et
+`Mesh`, avec héritage typé des classes source et de `Node`, et les
+paramètres runtime nécessaires au visualiseur. Il précise également les
+formes polymorphes utilisées par `Markers.set_data` et `Mesh.set_data`.
+
+Commits de création :
+- `a7c0afb6` : marqueur de paquet partiel ;
+- `e82a59e0` : paquet VisPy ;
+- `fad34b21` : paquet scene ;
+- `6382cf50` : déclarations des cinq visuels.
+
+**Statut : non validé.** La résolution effective du stub, l'absence de
+régression d'import et la réduction des diagnostics doivent être établies
+par Pyright sur l'environnement Python 3.14. Aucun diagnostic n'est
+considéré corrigé avant ce contrôle.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: stub limité aux cinq fabriques observées ; validation
+                  statique et compatibilité du paquet partiel encore requises.
+```
