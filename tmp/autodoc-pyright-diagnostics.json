@@ -1,6 +1,6 @@
 {
     "version": "1.1.414",
-    "time": "1796827028192",
+    "time": "1796827767636",
     "generalDiagnostics": [
         {
             "file": "/home/eric/projet/git/autodoc/templates/github/projects-repository/scripts/build_copilot_advisory_publication_preview.py",
@@ -9507,83 +9507,6 @@
             "rule": "reportAttributeAccessIssue"
         },
         {
-            "file": "/home/eric/projet/git/autodoc/tests/tools/test_artifact_intake_contract_0146.py",
-            "severity": "error",
-            "message": "\"{\" was not closed",
-            "range": {
-                "start": {
-                    "line": 66,
-                    "character": 36
-                },
-                "end": {
-                    "line": 66,
-                    "character": 37
-                }
-            }
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/tools/test_artifact_intake_contract_0146.py",
-            "severity": "error",
-            "message": "Type \"set[Unknown]\" is not assignable to declared type \"_ArtifactIntakeKwargs\"\n  \"set[Unknown]\" is not assignable to \"_ArtifactIntakeKwargs\"",
-            "range": {
-                "start": {
-                    "line": 66,
-                    "character": 36
-                },
-                "end": {
-                    "line": 67,
-                    "character": 20
-                }
-            },
-            "rule": "reportAssignmentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/tools/test_artifact_intake_contract_0146.py",
-            "severity": "error",
-            "message": "\"artifact_ref\" is not defined",
-            "range": {
-                "start": {
-                    "line": 67,
-                    "character": 8
-                },
-                "end": {
-                    "line": 67,
-                    "character": 20
-                }
-            },
-            "rule": "reportUndefinedVariable"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/tools/test_artifact_intake_contract_0146.py",
-            "severity": "error",
-            "message": "Statements must be separated by newlines or semicolons",
-            "range": {
-                "start": {
-                    "line": 67,
-                    "character": 20
-                },
-                "end": {
-                    "line": 67,
-                    "character": 21
-                }
-            }
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/tools/test_artifact_intake_contract_0146.py",
-            "severity": "error",
-            "message": "Expected expression",
-            "range": {
-                "start": {
-                    "line": 67,
-                    "character": 20
-                },
-                "end": {
-                    "line": 67,
-                    "character": 21
-                }
-            }
-        },
-        {
             "file": "/home/eric/projet/git/autodoc/tests/tools/test_audit_eventbus_supervision_reuse_0228.py",
             "severity": "error",
             "message": "\"__getitem__\" method not defined on type \"object\"",
@@ -11778,10 +11701,10 @@
     ],
     "summary": {
         "filesAnalyzed": 1809,
-        "errorCount": 736,
+        "errorCount": 731,
         "warningCount": 0,
         "informationCount": 0,
-        "timeInSec": 37.538
+        "timeInSec": 38.298
     }
 }
 
