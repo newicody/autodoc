@@ -13699,3 +13699,38 @@ code_rule_update_required: false
 code_rule_reason: vérification préalable de fraîcheur de l'inventaire ; aucun
                   code ni contrôle n'est modifié avant mesure ciblée courante.
 ```
+
+
+**E-4 — vérification locale communiquée, 2026-12-09 :**
+
+Le mainteneur a exécuté Pyright, Ruff et les tests ciblés sur
+`src/kernel/scheduler_task_graph.py` :
+- Pyright : **0 erreur, 0 avertissement, 0 information** ;
+- Ruff : `All checks passed!` ;
+- tests : **11 réussites, 1 échec**.
+
+L'unique échec était un chemin documentaire obsolète dans
+`tests/rules/test_scheduler_task_graph_0287_r16_r29_rule.py`.
+Le document d'architecture est bien conservé sous
+`doc/history/architecture/SCHEDULER_TASK_GRAPH_0287_R16_R29.md`.
+Le test a été réaligné sur ce chemin dans le commit
+`58759691`, sans retirer ses assertions d'architecture ni ses contrôles
+de frontière sans effets de bord.
+
+Le fichier de production candidat est donc **sans dette Pyright ciblée**.
+L'unité ne doit pas être modifiée davantage pour l'audit de typage.
+
+L'inventaire initial conservé indique ensuite
+`src/kernel/scheduler_task_model.py` avec 17 diagnostics
+`reportArgumentType`. Cet inventaire étant antérieur à plusieurs commits,
+ce fichier est un candidat à vérifier, pas un diagnostic actuel établi.
+La prochaine étape consiste à relancer Pyright et Ruff sur ce fichier et
+ses tests associés avant toute correction.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: correction limitée au chemin d'un document historique ;
+                  les assertions existantes sont conservées et les contrôles
+                  ciblés de production sont déjà propres.
+```
