@@ -24,6 +24,7 @@ from context.closed_result_frame_eventbus_observation_0265 import (
     publish_closed_result_frame_observation_facts,
 )
 from context.fake_laboratory_closed_local_handoff_0274 import (
+    ExistingObservationBus,
     FakeLaboratoryClosedHandoffResult,
 )
 from context.github_project_v2_source_candidate_vector_projection_0272 import (
@@ -49,6 +50,7 @@ from context.scheduler_managed_qdrant_recall_sql_rehydrate_usage_0263 import (
     run_scheduler_managed_qdrant_recall_sql_rehydrate_usage,
 )
 from context.scheduler_managed_sql_ref_openvino_embedding_usage_0261 import (
+    ExistingSqlContextStoreReader,
     SchedulerManagedSqlRefOpenVinoEmbeddingRequest,
     run_scheduler_managed_sql_ref_openvino_embedding_usage,
 )
@@ -65,13 +67,6 @@ LABORATORY_RECALL_CLOSURE_RESULT_SCHEMA = (
 LABORATORY_RECALL_CLOSURE_VERSION = '0274.r4'
 
 EmbeddingCallable = Callable[[str, str, str | None, str], Mapping[str, Any]]
-
-
-class ExistingObservationBus(Protocol):
-    """Existing EventBus surface accepted by the 0265 publisher."""
-
-    async def publish(self, event: object) -> None:
-        """Publish one immutable fact event."""
 
 
 class LaboratoryRecallClosureError(RuntimeError):
@@ -353,7 +348,7 @@ async def run_fake_laboratory_recall_closure(
     handoff: FakeLaboratoryClosedHandoffResult,
     command: LaboratoryRecallClosureCommand,
     *,
-    store: Any | None = None,
+    store: ExistingSqlContextStoreReader | None = None,
     passage_profile: EmbeddingSpaceProfile | None = None,
     query_profile: EmbeddingSpaceProfile | None = None,
     embedder: EmbeddingCallable | None = None,
@@ -383,6 +378,17 @@ async def run_fake_laboratory_recall_closure(
     if issues or not command.execute:
         return _result(
             issues=issues,
+            command=command,
+            sql_ref=sql_ref,
+            passage_profile=effective_passage,
+            query_profile=effective_query,
+            github_preview=handoff.github_preview,
+        )
+
+    # The issue list cannot narrow the optional port for static analysis.
+    if store is None:
+        return _result(
+            issues=('execute requires existing SQLContextStore',),
             command=command,
             sql_ref=sql_ref,
             passage_profile=effective_passage,
