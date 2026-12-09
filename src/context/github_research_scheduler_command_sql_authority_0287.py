@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+import math
 import re
 from typing import Protocol
 
@@ -388,7 +389,7 @@ class DbApiGitHubResearchSchedulerCommandStore(
             command_ref=str(root[1]),
             command_digest=str(root[2]),
             issued_at=str(root[3]),
-            priority=int(root[4]),
+            priority=self._sql_integer(root[4], "priority"),
             authorization=SchedulerAuthorization(
                 schema=str(authorization[0]),
                 policy_decision_id=str(authorization[1]),
@@ -399,7 +400,7 @@ class DbApiGitHubResearchSchedulerCommandStore(
             ),
             correlation=GitHubResearchCorrelation(
                 repository=str(correlation[0]),
-                issue_number=int(correlation[1]),
+                issue_number=self._sql_integer(correlation[1], "issue_number"),
                 run_id=str(correlation[2]),
                 conversation_ref=str(correlation[3]),
                 return_route_ref=str(correlation[4]),
@@ -410,15 +411,15 @@ class DbApiGitHubResearchSchedulerCommandStore(
                 requested_status=str(research[2]),
                 request_mode=str(research[3]),
                 parent_event_ref=str(research[4]),
-                context_generation=int(research[5]),
+                context_generation=self._sql_integer(research[5], "context_generation"),
                 context_refs=context_refs,
                 evidence_refs=evidence_refs,
                 admissibility_digest=str(research[6]),
             ),
             execution_budget=ResearchExecutionBudget(
-                max_scheduler_steps=int(budget[0]),
-                max_specialist_visits=int(budget[1]),
-                max_wall_time_s=float(budget[2]),
+                max_scheduler_steps=self._sql_integer(budget[0], "max_scheduler_steps"),
+                max_specialist_visits=self._sql_integer(budget[1], "max_specialist_visits"),
+                max_wall_time_s=self._sql_float(budget[2], "max_wall_time_s"),
             ),
             route_request=SchedulerRouteRequest(
                 schema=str(route[0]),
@@ -429,7 +430,7 @@ class DbApiGitHubResearchSchedulerCommandStore(
                 scope=str(route[5]),
                 authorized=bool(route[6]),
                 policy_decision_id=str(route[7]),
-                ttl_seconds=int(route[8]),
+                ttl_seconds=self._sql_integer(route[8], "ttl_seconds"),
                 activate=bool(route[9]),
                 requested_at=str(route[10]),
             ),
@@ -450,7 +451,7 @@ class DbApiGitHubResearchSchedulerCommandStore(
             schema=str(row[0]),
             command_ref=str(row[1]),
             state=str(row[2]),
-            state_version=int(row[3]),
+            state_version=self._sql_integer(row[3], "state_version"),
             updated_at=str(row[4]),
             claimed_by=str(row[5]),
             claimed_at=str(row[6]),
@@ -856,6 +857,27 @@ class DbApiGitHubResearchSchedulerCommandStore(
     def _commit_if_needed(self) -> None:
         if self._policy.auto_commit:
             self._connection.commit()
+
+    @staticmethod
+    def _sql_integer(value: object, field: str) -> int:
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise GitHubResearchSchedulerCommandSqlAuthorityError(
+                f"valeur SQL entière invalide pour {field}: {type(value).__name__}"
+            )
+        return value
+
+    @staticmethod
+    def _sql_float(value: object, field: str) -> float:
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise GitHubResearchSchedulerCommandSqlAuthorityError(
+                f"valeur SQL numérique invalide pour {field}: {type(value).__name__}"
+            )
+        result = float(value)
+        if not math.isfinite(result):
+            raise GitHubResearchSchedulerCommandSqlAuthorityError(
+                f"valeur SQL numérique non finie pour {field}"
+            )
+        return result
 
     def _rollback_if_possible(self) -> None:
         rollback = getattr(self._connection, "rollback", None)
