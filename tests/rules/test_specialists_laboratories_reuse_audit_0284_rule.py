@@ -1,7 +1,7 @@
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src/context/specialists_laboratories_reuse_audit_0284.py"
-DOC = ROOT / "doc/architecture/SPECIALISTS_LABORATORIES_REUSE_AUDIT_0284.md"
+DOC = ROOT / "doc/history/architecture/SPECIALISTS_LABORATORIES_REUSE_AUDIT_0284.md"
 REPORT = ROOT / "PHASE0284_R1_SPECIALISTS_LABORATORIES_REUSE_AUDIT_REPORT.md"
 
 def test_no_parallel_orchestrator_is_introduced():
