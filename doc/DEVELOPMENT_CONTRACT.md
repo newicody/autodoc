@@ -17148,3 +17148,23 @@ Cette tranche traite 32 occurrences d'un même défaut structurel. La prochaine 
   sans modifier les scénarios ni la logique de production.
 - Validation locale et rapport Pyright post-correction restent à exécuter ;
   aucune réduction de diagnostics n'est présumée.
+
+
+#### E-46 — dix-huitième passe, quatrième tranche Pyright dans tests/visualization
+
+- Rapport publié après la troisième tranche E5 : 864 erreurs Pyright, dont
+  748 dans `tests/` et aucune dans `src/`. La correction de
+  `test_e5_corpus.py` a supprimé ses 15 diagnostics ; la suite complète reste
+  à 4 794 tests réussis et un test ignoré.
+- La tranche suivante cible les 68 diagnostics de
+  `tests/visualization/test_cell_lens_vispy_geometry.py`. Deux causes
+  structurelles sont corrigées : les faux visuels exposent maintenant des
+  attributs dont les types optionnels sont explicitement déclarés et vérifiés
+  avant usage ; les dictionnaires `common` transmis par dépaquetage à
+  `CellRenderPoint` sont remplacés par des arguments nommés explicites, afin
+  d'éviter l'inférence d'une union commune trop large pour chaque champ.
+- Les assertions et comportements géométriques restent inchangés. Cette
+  modification n'étend pas les stubs VisPy et ne modifie pas le code de rendu.
+- La validation locale et le nouveau rapport Pyright restent nécessaires pour
+  mesurer les diagnostics résiduels et confirmer l'absence de régression.
+
