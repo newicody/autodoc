@@ -17339,3 +17339,17 @@ Aucun code de production ni comportement runtime n'est modifié.
 
 La validation ciblée, la suite complète et une nouvelle mesure Pyright restent
 à effectuer.
+
+
+#### E-46 — rectification de la douzième tranche Pyright
+
+La validation locale publiée au commit `dd9046b1` confirme 5 tests ciblés
+réussis et 4 794 tests réussis, 1 ignoré pour la suite complète. Le rapport
+Pyright compte 649 erreurs, sans avertissement, contre 657 auparavant.
+Huit diagnostics ont disparu ; trois subsistaient dans le test du cas procfs
+absent, où les sections du snapshot étaient encore indexées directement.
+
+Ces trois assertions utilisent maintenant une vue locale typée du snapshot,
+sans changer le scénario testé ni le collecteur de production. Une nouvelle
+validation ciblée, complète et Pyright est nécessaire pour fermer cette
+tranche.
