@@ -14957,3 +14957,61 @@ code_rule_reason: correction du test selon la sémantique existante du pont
                   captures d'exception de cycle de vie justifiées ;
                   revalidation locale requise.
 ```
+
+
+#### Clôture E-10 — typage de l'intégration Cell Lens Scheduler
+
+Validation locale finale communiquée par le mainteneur après récupération du
+commit `c21a6e96` :
+- tests ciblés : `2 passed in 0.19s` ;
+- Pyright sur le module et son test : `0 errors, 0 warnings, 0 informations` ;
+- Ruff sur le module et son test : `All checks passed!`.
+
+La frontière locale du Scheduler expose maintenant le type EventBus canonique
+et le type réel du collecteur matériel. Les publications de données
+`CellState` restent distinctes des arêtes du journal transport ; le test
+request/reply vérifie les arêtes et leurs corrélations. Les erreurs de cycle
+de vie sont enregistrées tout en permettant le nettoyage des deux ressources.
+E-10 est clôturé sur la base de cette validation locale explicite.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: E-10 validé localement ; deux tests passent, Pyright et Ruff
+                  sont propres sur les fichiers ciblés.
+```
+
+#### E-11 — candidat proposé et ouvert : frontière SSE du journal cellulaire
+
+Le candidat suivant de la cartographie Pyright E-6 est
+`src/context/cell_snapshot_sse.py`, avec son test
+`tests/context/test_cell_snapshot_sse.py`.
+
+La baseline Pyright E-5 relève un diagnostic `reportArgumentType` à la
+conversion du résultat de `read_cell_snapshot_jsonl` : le lecteur retourne
+`tuple[CellRecord, ...]`, où `CellRecord = CellSnapshot | CellState`, tandis
+que `snapshots_to_sse_text` accepte seulement `Iterable[CellSnapshot]`.
+
+Portée proposée :
+- clarifier le contrat entre le journal mixte (snapshots historiques et
+  publications cellulaires `CellState`) et le flux SSE versionné ;
+- ne pas assimiler silencieusement `CellState` à `CellSnapshot`, car leurs
+  schémas et leurs champs diffèrent ;
+- choisir et tester explicitement la politique de projection ou de rejet des
+  enregistrements `CellState`, en conservant la compatibilité des événements
+  SSE `missipy.cell_snapshot_sse.v1` si le contrat existant le requiert ;
+- conserver l'ordre, la séquence, le filtrage par limite et le caractère
+  renderer-neutral du convertisseur, sans ajouter de serveur ni de socket.
+
+Le lot commence par l'examen des contrats du lecteur, du writer et des tests
+existants. Aucun changement de comportement n'est engagé avant d'avoir
+établi la sémantique attendue pour les deux variantes de `CellRecord`.
+Validation locale ciblée des tests, Pyright et Ruff requise avant clôture.
+
+```text
+code_rule_review: in_progress
+code_rule_update_required: false
+code_rule_reason: candidat E-11 choisi sur une erreur Pyright mesurée à la
+                  frontière journal mixte / flux SSE ; la distinction entre
+                  CellState et CellSnapshot doit rester explicite.
+```
