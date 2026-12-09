@@ -1,6 +1,6 @@
 # Document directeur de reprise — développement Autodoc / MissiPy
 
-> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 en correction et validation locale attendue  
+> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 clôturé ; E-8 candidat identifié  
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
@@ -14444,8 +14444,71 @@ seul lot avant de passer au candidat suivant.
 ```text
 code_rule_review: in_progress
 code_rule_update_required: false
-code_rule_reason: E-7 corrige le contrat de lecture des entiers SQL et rend
-                  explicite l'échec du rollback ; validation locale en attente.
+code_rule_reason: E-7 validé localement : six tests ciblés passent ; Pyright
+                  sans erreur/avertissement et Ruff propre sur le module.
 ```
 
+```
+
+
+#### Clôture E-7 — autorité SQL de fin de handler
+
+Validation du mainteneur reçue après récupération du commit `ef3c0afc` :
+- les deux fichiers de tests ciblés passent : `6 passed in 0.21s` ;
+- Pyright sur le module : `0 errors, 0 warnings, 0 informations` ;
+- Ruff sur le module : `All checks passed!` ;
+- le premier échec du test de règle était uniquement dû à deux chemins
+  documentaires historiques déplacés ; le test a été corrigé et les six tests
+  passent désormais.
+E-7 est clôturé. Aucun test local n'est revendiqué au-delà de ces résultats
+explicitement fournis par le mainteneur.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: E-7 validé localement ; six tests ciblés passent, Pyright
+                  et Ruff sont propres sur le module de production.
+```
+
+#### E-8 — candidat proposé : autorité SQL des révisions de contexte
+
+Le croisement des mesures E-5 conservées avec la cartographie E-6 identifie
+`src/context/context_revision_sql_authority_0287.py` et son test
+`tests/context/test_context_revision_sql_authority_0287.py` comme prochain lot
+cohérent. Le candidat couvre les erreurs de typage aux frontières de
+désérialisation SQL et le contrat du connecteur DB-API, plutôt qu'une simple
+réduction cosmétique.
+
+Diagnostics de la baseline E-5 :
+- source : cinq erreurs Pyright — compatibilité du protocole de connexion
+  DB-API et conversion de chaînes vers les types littéraux
+  `ContextMembershipState`, `ContextRevisionStatus`,
+  `ContextSignificance` et `VectorProjectionState` ;
+- test comportemental : trois erreurs Pyright — deux helpers de fixtures
+  exposent des paramètres `str` trop larges pour les états littéraux et le
+  même désaccord de protocole entre `sqlite3.Connection` et `_Connection` ;
+- Ruff source : un `I001` sur l'ordre des imports ;
+- Ruff ne signale pas le test comportemental.
+
+Portée proposée :
+- typer explicitement les validateurs/conversions de valeurs externes vers les
+  unions littérales, en rejetant les valeurs inconnues ;
+- résoudre proprement la compatibilité DB-API/SQLite sans `Any`, cast
+  aveugle ou affaiblissement du protocole ;
+- corriger les annotations des helpers de tests avec les types littéraux
+  réels ;
+- conserver le stockage relationnel SQL comme autorité, les vecteurs hors SQL,
+  Qdrant comme projection/recall uniquement, et l'absence d'appel OpenVINO,
+  Scheduler ou ControlProxy dans ce module ;
+- conserver les tests de DAG multi-parent, rejeu idempotent, collisions,
+  métadonnées de projection et pont de compatibilité v1.
+
+Le code E-8 n'est pas modifié à ce stade. Ce candidat attend l'accord du
+mainteneur avant correction.
+
+```text
+code_rule_review: candidate
+code_rule_update_required: false
+code_rule_reason: E-8 est proposé sur la base de huit erreurs Pyright et un
+                  diagnostic Ruff dans une frontière SQL de contexte cohérente.
 ```
