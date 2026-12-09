@@ -16916,3 +16916,31 @@ ruff_diagnostics: 2741_pre_seventh_to_eleventh_passes
 pytest_current: 4791_passed_1_skipped_pre_seventh_to_eleventh_passes
 path_reference_migration: execution_not_confirmed
 ```
+
+
+
+#### E-46 — douzième passe ciblée Pyright dans src/
+
+Le rapport Pyright de référence signalait quatre diagnostics dans
+`observability/operational_report.py`. Ils provenaient du raffinement effectué
+par `dataclasses.is_dataclass` : après le contrôle, Pyright traite la valeur
+comme une instance dataclass et refuse les attributs de sérialisation
+optionnels `to_dict` et `to_mapping`, pourtant découverts dynamiquement.
+
+La recherche de ces sérialiseurs passe maintenant par une vue explicitement
+opaque (`Any`) de la même valeur. Le contrôle `callable` reste obligatoire
+avant invocation ; l'ordre de sérialisation et les replis du rapport ne changent
+pas. Un test couvre le chemin du sérialiseur structurel `to_mapping`, tandis
+que le test existant conserve la couverture de la conversion dataclass.
+
+Cette passe corrige le code et ajoute la régression, mais elle n'est pas encore
+validée localement. Le rapport Pyright disponible a été produit avant cette
+modification et ne permet donc pas d'annoncer une baisse effective du compteur.
+
+```text
+pyright_src_twelfth_pass: pushed_local_validation_pending
+pyright_diagnostics: 956_errors_0_warnings_pre_twelfth_pass
+pyright_operational_report_diagnostics: 4_pre_twelfth_pass
+ruff_diagnostics: 2741_pre_twelfth_pass
+pytest_operational_report: local_validation_pending
+```
