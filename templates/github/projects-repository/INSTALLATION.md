@@ -128,7 +128,8 @@ des vues ne déclenche aucune tâche de recherche.
 
 
 Version du guide : `0286-r3`.
-Compatibilité des guides précédents : `0284-r9` et `0284-r1-r5`.
+Version du guide précédent : `0284-r9`.
+Version du guide antérieur : `0284-r1-r5`.
 
 ## 6. Évolution des capacités spécialistes (0286-r3 et 0286-r4)
 
