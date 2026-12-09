@@ -14031,7 +14031,7 @@ Pyright et trois diagnostics Ruff.
 
 Causes et corrections publiées dans `7f590fd9` :
 - la liste d'incidents construite depuis un attribut dynamique était
-  inférée `list[Never)` ; elle est explicitement typée `list[str]` ;
+  inférée `list[Never]` ; elle est explicitement typée `list[str]` ;
 - le dictionnaire `common` effaçait la distinction entre les champs chaîne
   et les trois drapeaux booléens par défaut des dataclasses v1/v2 ; les
   arguments communs sont désormais passés explicitement, sans expansion
