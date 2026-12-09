@@ -7,7 +7,7 @@ _TOOL = _ROOT / "tools/run_github_research_love_closed_loop_0287.py"
 _DISPATCH = _ROOT / "src/context/github_research_scheduler_dispatch_0287.py"
 _RULE = (
     _ROOT
-    / "doc/code-rules/0287_r16_r42_tool_bounded_scheduler_ownership_rule.md"
+    / "doc/history/code-rules/0287_r16_r42_tool_bounded_scheduler_ownership_rule.md"
 )
 
 
