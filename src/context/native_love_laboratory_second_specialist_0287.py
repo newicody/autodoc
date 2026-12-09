@@ -577,7 +577,6 @@ def upgrade_native_love_collaborative_registration(
         source_map_complete=registry.source_map_complete,
         owner=registry.owner,
         launcher_bootstrap_only=registry.launcher_bootstrap_only,
-        eventbus_observation_only=registry.eventbus_observation_only,
         no_cli_per_component=registry.no_cli_per_component,
         creates_runtime_manager=registry.creates_runtime_manager,
         instantiates_components=registry.instantiates_components,
