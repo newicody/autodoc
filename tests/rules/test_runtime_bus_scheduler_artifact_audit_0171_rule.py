@@ -76,7 +76,7 @@ def test_0171_existing_scheduler_route_surfaces_are_present() -> None:
 
     for token in [
         "SchedulerRouteHandlerCommand",
-        "event_bus_observation_only",
+        "event_bus_canonical_cellular_transport",
         "extends_existing_scheduler_route_handler",
     ]:
         assert token in handler

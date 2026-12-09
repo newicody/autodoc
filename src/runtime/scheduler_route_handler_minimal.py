@@ -175,7 +175,7 @@ class SchedulerRouteHandlerResult:
             "wrote_anything": self.wrote_anything,
             "scheduler_is_orchestrator": True,
             "handler_is_executor": True,
-            "event_bus_observation_only": True,
+            "event_bus_canonical_cellular_transport": True,
             "dev_shm_data_plane": True,
         }
 

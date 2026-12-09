@@ -102,7 +102,7 @@ def test_0131_module_does_not_become_scheduler_or_policy() -> None:
         '"scheduler_is_orchestrator": True',
         '"handler_is_executor": True',
         '"scheduler_run_modified": False',
-        '"event_bus_observation_only": True',
+        '"event_bus_canonical_cellular_transport": True',
         '"dev_shm_data_plane": True',
     ]
     for phrase in required:
