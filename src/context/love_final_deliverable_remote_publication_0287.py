@@ -291,6 +291,7 @@ def parse_love_final_deliverable_publication_plan(
             ),
         )
 
+    existing_comment_id = raw.get("existing_comment_id")
     return LoveFinalDeliverablePublicationPlan(
         valid=bool(raw.get("valid", False)),
         action=str(raw.get("action", "blocked")),
@@ -313,8 +314,8 @@ def parse_love_final_deliverable_publication_plan(
         readback_expectation=expectation,
         existing_comment_id=(
             None
-            if raw.get("existing_comment_id") is None
-            else int(raw.get("existing_comment_id"))
+            if existing_comment_id is None
+            else int(existing_comment_id)
         ),
         existing_comment_url=str(raw.get("existing_comment_url", "")),
     )
