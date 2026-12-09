@@ -1,6 +1,6 @@
 # Document directeur de reprise — développement Autodoc / MissiPy
 
-> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-36 corrigés sur branche ; validation locale globale attendue  
+> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-37 corrigés sur branche ; validation locale globale attendue  
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
@@ -16348,6 +16348,25 @@ code_rule_review: done
 code_rule_update_required: false
 code_rule_reason: correction des chemins de lecture des tests vers les
                   archives déjà présentes ; aucune règle nouvelle.
+validation_status: implementation_committed
+local_pytest_pyright_ruff: pending_final_batch
+```
+
+
+### E-37 — lot documentaire : références d'archives SourceCandidate
+
+Les tests de règles des familles External Probe et External Projection relisent
+maintenant les manifestes et diagrammes historiques depuis leurs emplacements
+archivés sous `doc/history/`. Les fichiers exécutables SourceCandidate et les
+documents eux-mêmes ne sont pas déplacés ni réécrits. Les assertions portant sur
+le contenu des manifestes (périmètre Scheduler, fichiers déclarés et absence
+d'artefacts SVG) restent inchangées.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: alignement des chemins de lecture sur l'archivage documentaire
+                  déjà effectué ; aucun changement d'invariant.
 validation_status: implementation_committed
 local_pytest_pyright_ruff: pending_final_batch
 ```
