@@ -29,11 +29,20 @@ LOVE_QDRANT_HYBRID_QUERY_ADAPTER_SCHEMA = (
 
 
 class QdrantReferenceHitLike(Protocol):
-    point_id: str
-    sql_ref: str
-    source_ref: str
-    score: float
-    payload: Mapping[str, object]
+    @property
+    def point_id(self) -> str: ...
+
+    @property
+    def sql_ref(self) -> str: ...
+
+    @property
+    def source_ref(self) -> str: ...
+
+    @property
+    def score(self) -> float: ...
+
+    @property
+    def payload(self) -> Mapping[str, object]: ...
 
 
 class NamedQdrantQueryExecutor(Protocol):
