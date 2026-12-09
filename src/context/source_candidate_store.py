@@ -36,14 +36,14 @@ class SourceCandidateStorePolicy:
             raise ValueError("store path must not be empty")
         if not path.name:
             raise ValueError("store path must target a filename")
-
-    @property
-    def resolved_path(self) -> Path:
-        return Path(self.path)
         if self.repository is not None and not self.repository.strip():
             raise ValueError("repository must not be empty")
         if not self.encoding.strip():
             raise ValueError("encoding must not be empty")
+
+    @property
+    def resolved_path(self) -> Path:
+        return Path(self.path)
 
 
 @dataclass(frozen=True, slots=True)
