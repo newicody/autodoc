@@ -23,7 +23,7 @@ class FakeBundle:
         self.pipeline = FakePipeline()
 
 
-def fake_builder(_config) -> FakeBundle:
+def fake_builder(config) -> FakeBundle:
     return FakeBundle()
 
 
