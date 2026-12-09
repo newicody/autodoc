@@ -18,6 +18,9 @@ import os
 from types import MappingProxyType
 from typing import Any, TYPE_CHECKING
 
+from context.github_research_scheduler_command_claim_0287 import (
+    SchedulerCommandClaimStore,
+)
 from context.love_manual_runtime_configuration_0287 import (
     ManualInstalledRuntimeSettings,
     load_manual_installed_runtime_settings,
@@ -99,7 +102,7 @@ class LoveExternallyManagedInstalledBackendFoundation:
         repr=False,
         compare=False,
     )
-    command_store: object = field(repr=False, compare=False)
+    command_store: SchedulerCommandClaimStore = field(repr=False, compare=False)
     task_launch_transaction: object = field(repr=False, compare=False)
     handler_execution_transaction: object = field(repr=False, compare=False)
     projection_port: object = field(repr=False, compare=False)
@@ -241,7 +244,8 @@ def build_love_externally_managed_installed_backend_foundation(
     qdrant_executor: QdrantClientProjectionExecutor | None = None
     try:
         postgres_binding = open_love_postgresql_authority(manual, environment=env)
-        if postgres_binding.scheduler_command_store is None:
+        scheduler_command_store = postgres_binding.scheduler_command_store
+        if scheduler_command_store is None:
             raise LoveExternallyManagedInstalledBackendFoundationError(
                 "PostgreSQL binding does not expose scheduler_command_store"
             )
@@ -325,7 +329,7 @@ def build_love_externally_managed_installed_backend_foundation(
             scheduler_ref=settings.scheduler_ref,
             authority_store=postgres_binding.authority_store,
             postgresql_adapter_port=postgres_binding.shared_adapter_port,
-            command_store=postgres_binding.scheduler_command_store,
+            command_store=scheduler_command_store,
             task_launch_transaction=(
                 postgres_binding.scheduler_task_launch_transaction
             ),
