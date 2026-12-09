@@ -1,6 +1,6 @@
 # Document directeur de reprise — développement Autodoc / MissiPy
 
-> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-44 corrigés sur branche ; validation locale globale attendue  
+> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-45 corrigés sur branche ; validation locale globale attendue  
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
@@ -16487,6 +16487,23 @@ inchangées ; les tests 0210/0211, déjà alignés, n'ont pas été retouchés.
 code_rule_review: done
 code_rule_update_required: false
 code_rule_reason: alignement des références documentaires historiques.
+validation_status: implementation_committed
+local_pytest_pyright_ruff: pending_final_batch
+```
+
+
+### E-45 — lot documentaire : synthèse des références d'archives restantes
+
+Les tests de la population cellulaire synthétique, du viewer VisPy et du cycle
+de délibération orienté serveur relisent leurs contrats, guides, manifestes,
+documents d'architecture et diagrammes depuis les répertoires archivés
+correspondants. Les tests SQL et SHM examinés dans le même lot ne présentaient
+pas de références documentaires à migrer et restent inchangés.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: réalignement des chemins des tests sur les archives existantes.
 validation_status: implementation_committed
 local_pytest_pyright_ruff: pending_final_batch
 ```
