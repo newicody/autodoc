@@ -17365,3 +17365,23 @@ Réconciliation de `tests/context/test_github_research_love_externally_managed_i
 - Aucun changement de comportement ni élargissement des Protocols de production.
 
 La validation ciblée, la suite complète et le rapport Pyright restent à exécuter après synchronisation locale.
+
+
+#### E-46 — dix-huitième passe, quatorzième tranche Pyright dans tests/context
+
+Le rapport Pyright publié après la douzième tranche compte 637 erreurs, sans
+avertissement ; les diagnostics du test LinuxHardwareCollector ont disparu.
+La suite locale est validée à 4 794 tests réussis et 1 ignoré.
+
+La tranche suivante cible 12 diagnostics dans
+`tests/context/test_projects_bundle_views_and_copilot_projection_0284.py`.
+Le double `MutableConfigurationTransport.rest` laissait son argument
+`payload` sans type. L'appel à `dict(payload)` entraînait une inférence
+incorrecte des clés et valeurs comme `bytes`, puis des erreurs en cascade
+lors des mutations et de l'ajout des champs simulés. Le paramètre est
+maintenant annoté `dict[str, Any] | None`, conformément au contrat des
+payloads REST manipulés par le test. Le scénario de mutation ProjectV2 et
+les données factices restent inchangés ; aucun code de production n'est modifié.
+
+La validation ciblée, la suite complète et une nouvelle mesure Pyright restent
+à effectuer après synchronisation locale.
