@@ -14681,3 +14681,37 @@ code_rule_update_required: false
 code_rule_reason: correction de la frontière numérique CellState et des
                   diagnostics Ruff encore applicables ; validation locale requise.
 ```
+
+
+#### E-9 — ajustements après première validation locale
+
+La première validation du mainteneur après récupération de `a81a3e81`
+confirme les treize tests ciblés et Pyright sans diagnostic. Elle révèle
+quatre diagnostics Ruff, désormais corrigés :
+
+- les blocs d'import du module et du test ont été remis dans l'ordre attendu
+  par Ruff ;
+- `_parse_utc` transmet désormais directement l'horodatage ISO 8601 avec
+  suffixe `Z` à `datetime.fromisoformat`. Le contrôle préalable exige
+  toujours un horodatage textuel UTC se terminant par `Z`, puis le résultat
+  est normalisé en `UTC` ;
+- la lecture du fichier source dans le test de frontière est maintenant
+  effectuée dans un gestionnaire de contexte.
+
+Commits correctifs publiés :
+- module : `4ca0d597bf97a323c7656c68dd037639d4fe7f56` ;
+- test : `904d9021ddc6430a3d6417e6d5491593f1bd9a37`.
+
+Ces changements ne modifient ni les règles de validation de pression, ni
+l'admission pure, ni la séparation entre signal matériel et capacité de
+ressource. Le Scheduler reste seul responsable d'appliquer les décisions.
+La revalidation locale des tests, Pyright et Ruff est encore requise ;
+E-9 reste ouvert jusqu'à réception de ces résultats.
+
+```text
+code_rule_review: in_progress
+code_rule_update_required: false
+code_rule_reason: quatre diagnostics Ruff révélés par la première validation
+                  locale corrigés sans changement d'autorité ni d'effet ;
+                  revalidation locale attendue.
+```
