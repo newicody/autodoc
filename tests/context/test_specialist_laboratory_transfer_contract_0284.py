@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 
 import pytest
+from typing import cast
 
 from context.portable_specialist_contract_0284 import (
     PORTABLE_SPECIALIST_DESCRIPTOR_SCHEMA,
@@ -171,7 +172,7 @@ def test_visit_plan_maps_to_existing_laboratory_visit_fields() -> None:
     plan = build_specialist_transfer_visit_plan(
         request, target_visit_ref="laboratory-visit:partner-b"
     )
-    fields = plan.to_mapping()["laboratory_visit_request_fields"]
+    fields = cast(dict[str, str], plan.to_mapping()["laboratory_visit_request_fields"])
     assert fields["laboratory_ref"] == "laboratory:partner-b"
     assert fields["origin_laboratory_ref"] == "laboratory:local-fake"
     assert fields["target_laboratory_ref"] == "laboratory:partner-b"
