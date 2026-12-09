@@ -2,9 +2,9 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-GRAPH_DOC = ROOT / "doc" / "architecture" / "RUNTIME_CONTROLFS_SHM_CLUSTER_FABRIC_GRAPH.md"
-PLAN_DOC = ROOT / "doc" / "architecture" / "RUNTIME_CONTROLFS_SHM_PRIORITY_PLAN.md"
-ADR_DOC = ROOT / "doc" / "architecture" / "ADR-0062-controlfs-shm-routeproxy-cluster-fabric.md"
+GRAPH_DOC = ROOT / "doc" / "history" / "architecture" / "RUNTIME_CONTROLFS_SHM_CLUSTER_FABRIC_GRAPH.md"
+PLAN_DOC = ROOT / "doc" / "history" / "architecture" / "RUNTIME_CONTROLFS_SHM_PRIORITY_PLAN.md"
+ADR_DOC = ROOT / "doc" / "history" / "architecture" / "ADR-0062-controlfs-shm-routeproxy-cluster-fabric.md"
 
 
 def _read(path: Path) -> str:

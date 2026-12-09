@@ -15992,3 +15992,16 @@ archives conservées. Pour le graphe global courant, le test 0173 utilise
 la référence active `doc/architecture/current/00_global.dot` plutôt que
 la copie historique. Les contenus, marqueurs et limites documentaires ne
 sont pas réécrits.
+
+### Campagne globale — chemins archivés des règles 0154, 0225, 0102 et Cell Lens
+
+Cinq modules de règles supplémentaires recherchaient des documents historiques
+dans les anciens répertoires de `doc/` : état d'architecture 0154, clôture
+Cell Lens phase 9, contrat de topologie cellulaire 0225, architecture
+ControlFS/SHM/RouteProxy et audit ControlProxy 0102.
+
+Leurs références de fichiers sont déplacées vers les emplacements conservés
+sous `doc/history/`. Les rapports de campagne qui restent à la racine et les
+sources runtime ne sont pas déplacés. Les tests continuent de contrôler le
+contenu et les frontières d'architecture, sans réintroduire de doublons
+documentaires.

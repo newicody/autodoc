@@ -11,7 +11,7 @@ def _read(path: str) -> str:
 
 
 def test_cell_lens_phase9_closure_lists_closed_chain() -> None:
-    doc = _read("doc/reports/phase9/PART9_CELL_LENS_CLOSURE_REPORT.md")
+    doc = _read("doc/history/reports/phase9/PART9_CELL_LENS_CLOSURE_REPORT.md")
     assert "missipy.cell.v1" in doc
     assert "cell snapshot JSONL journal" in doc
     assert "replay/tail reader" in doc
@@ -22,7 +22,7 @@ def test_cell_lens_phase9_closure_lists_closed_chain() -> None:
 
 
 def test_cell_lens_phase9_closure_keeps_lens_not_lever() -> None:
-    doc = _read("doc/reports/phase9/PART9_CELL_LENS_CLOSURE_REPORT.md")
+    doc = _read("doc/history/reports/phase9/PART9_CELL_LENS_CLOSURE_REPORT.md")
     assert "visualization is a lens, not a lever" in doc
     assert "Observation:" in doc
     assert "Command:" in doc
@@ -31,7 +31,7 @@ def test_cell_lens_phase9_closure_keeps_lens_not_lever() -> None:
 
 
 def test_cell_lens_phase9_handoff_allows_only_phase10_read_only_mobile_window() -> None:
-    doc = _read("doc/maintenance/CELL_LENS_PHASE9_HANDOFF.md")
+    doc = _read("doc/history/maintenance/CELL_LENS_PHASE9_HANDOFF.md")
     assert "Phase 10 may add" in doc
     assert "local server" in doc
     assert "SSE stream" in doc
@@ -42,7 +42,7 @@ def test_cell_lens_phase9_handoff_allows_only_phase10_read_only_mobile_window() 
 
 
 def test_cell_lens_phase9_handoff_forbids_observation_command_paths() -> None:
-    doc = _read("doc/maintenance/CELL_LENS_PHASE9_HANDOFF.md")
+    doc = _read("doc/history/maintenance/CELL_LENS_PHASE9_HANDOFF.md")
     assert "typed command submitted to" in doc
     assert "Scheduler" in doc
     assert "must not travel through the EventBus" in doc
@@ -51,7 +51,7 @@ def test_cell_lens_phase9_handoff_forbids_observation_command_paths() -> None:
 
 
 def test_cell_lens_phase9_closure_manifest_has_no_runtime_changes() -> None:
-    manifest = _read("doc/manifests/MANIFEST_PART9_4_CELL_LENS_PHASE9_CLOSURE_HANDOFF.md")
+    manifest = _read("doc/history/manifests/MANIFEST_PART9_4_CELL_LENS_PHASE9_CLOSURE_HANDOFF.md")
     assert "Runtime changes" in manifest
     assert "None" in manifest
     assert ".dot" not in manifest

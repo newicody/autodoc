@@ -1,12 +1,12 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-CURRENT = ROOT / "doc" / "architecture" / "CURRENT_ARCHITECTURE_STATE_0154.md"
-ROADMAP = ROOT / "doc" / "architecture" / "P1_TO_P5_ROADMAP_0154.md"
-POLICY = ROOT / "doc" / "architecture" / "DOC_REFRESH_POLICY_0154.md"
-DOT_PIPELINE = ROOT / "doc" / "docs" / "architecture" / "runtime" / "154_current_p1_pipeline.dot"
-DOT_ROADMAP = ROOT / "doc" / "docs" / "architecture" / "runtime" / "154_p1_to_p5_roadmap.dot"
-RULE = ROOT / "doc" / "code-rules" / "0154_architecture_current_state_refresh_rule.md"
+CURRENT = ROOT / "doc" / "history" / "architecture" / "CURRENT_ARCHITECTURE_STATE_0154.md"
+ROADMAP = ROOT / "doc" / "history" / "architecture" / "P1_TO_P5_ROADMAP_0154.md"
+POLICY = ROOT / "doc" / "history" / "architecture" / "DOC_REFRESH_POLICY_0154.md"
+DOT_PIPELINE = ROOT / "doc" / "history" / "docs" / "architecture" / "runtime" / "154_current_p1_pipeline.dot"
+DOT_ROADMAP = ROOT / "doc" / "history" / "docs" / "architecture" / "runtime" / "154_p1_to_p5_roadmap.dot"
+RULE = ROOT / "doc" / "history" / "code-rules" / "0154_architecture_current_state_refresh_rule.md"
 
 
 def test_0154_current_state_docs_exist_and_keep_hierarchy() -> None:
