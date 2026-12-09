@@ -677,13 +677,13 @@ class DbApiGitHubResearchLovePostgreSqlContinuationStore:
                     command_ref=str(row[1]),
                     task_kind_ref=str(row[2]),
                     capability_ref=str(row[3]),
-                    contract_version=int(row[4]),
+                    contract_version=_sql_integer("contract_version", row[4]),
                     state=SchedulerTaskState(str(row[5])),
-                    state_version=int(row[6]),
-                    initial_priority=int(row[7]),
-                    effective_priority=int(row[8]),
-                    max_attempts=int(row[9]),
-                    attempt_count=int(row[10]),
+                    state_version=_sql_integer("state_version", row[6]),
+                    initial_priority=_sql_integer("initial_priority", row[7]),
+                    effective_priority=_sql_integer("effective_priority", row[8]),
+                    max_attempts=_sql_integer("max_attempts", row[9]),
+                    attempt_count=_sql_integer("attempt_count", row[10]),
                     created_at=str(row[11]),
                     updated_at=str(row[12]),
                     parent_task_ref=str(row[13]),
@@ -914,10 +914,19 @@ def build_github_research_love_postgresql_continuation_store(
 ) -> DbApiGitHubResearchLovePostgreSqlContinuationStore:
     """Fabrique configurée r16-r65, sans ouverture de connexion."""
 
+    authority_value = available.pop(
+        "authority_ref",
+        DEFAULT_CONTINUATION_AUTHORITY_REF,
+    )
+    if not isinstance(authority_value, str):
+        raise GitHubResearchLovePostgreSqlContinuationStoreError(
+            "authority_ref doit être une chaîne"
+        )
     return DbApiGitHubResearchLovePostgreSqlContinuationStore(
         connection,
         scheduler_ref=scheduler_ref,
         paramstyle=paramstyle,
+        authority_ref=authority_value,
         **available,
     )
 
@@ -1028,6 +1037,14 @@ def _scalar_text(value: object) -> str:
 
 def _bare_digest(value: str) -> str:
     return value.removeprefix("sha256:")
+
+
+def _sql_integer(name: str, value: object) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise GitHubResearchLovePostgreSqlContinuationStoreError(
+            f"{name} SQL doit être un entier, reçu {type(value).__name__}"
+        )
+    return value
 
 
 def _typed_ref(name: str, value: object, prefix: str = "") -> None:
