@@ -17418,3 +17418,20 @@ n'est modifié.
 
 La validation ciblée, la suite complète et une nouvelle mesure Pyright restent
 à effectuer après synchronisation locale.
+
+#### E-46 — dix-huitième passe, seizième tranche groupée Pyright dans tests/context
+
+La mesure précédente compte 618 erreurs, sans avertissement. Cette tranche
+regroupe deux tests présentant la même cause : des payloads imbriqués sont
+exposés comme \x60object\x60 dans les contrats de retour, alors que les tests
+inspectent leur structure documentée.
+
+Dans \x60test_context_engine.py\x60, les trois assertions sur le contexte d'un
+composant resserrent localement le payload vers \x60dict[str, object]\x60. Dans
+\x60test_github_project_v2_source_candidate_durable_consumer_0272.py\x60, les
+listes de handoffs, les mappings de candidats et la référence SQL sont
+resserrés à leur frontière d'inspection. Les comportements testés et les
+contrats de production restent inchangés.
+
+La validation ciblée, la suite complète et le rapport Pyright actualisé restent
+à effectuer après synchronisation locale.
