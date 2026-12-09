@@ -26,12 +26,12 @@ def test_external_probe_bundle_runbook_keeps_apply_explicit() -> None:
 
 
 def test_external_probe_bundle_runbook_manifest_uses_post_migration_path() -> None:
-    manifest = _read("doc/manifests/MANIFEST_PHASE7_14_CHANGED_FILES.md")
+    manifest = _read("doc/history/manifests/MANIFEST_PHASE7_14_CHANGED_FILES.md")
     assert "src/kernel/scheduler.py" not in manifest
     assert "doc/runbooks/SOURCE_CANDIDATE_EXTERNAL_PROBE_BUNDLE_RUNBOOK.md" in manifest
 
 
 def test_external_probe_bundle_runbook_does_not_add_dot_or_svg() -> None:
-    manifest = _read("doc/manifests/MANIFEST_PHASE7_14_CHANGED_FILES.md")
+    manifest = _read("doc/history/manifests/MANIFEST_PHASE7_14_CHANGED_FILES.md")
     assert ".dot" not in manifest
     assert ".svg" not in manifest
