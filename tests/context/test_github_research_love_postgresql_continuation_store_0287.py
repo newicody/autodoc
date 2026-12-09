@@ -9,6 +9,7 @@ from context.github_research_love_postgresql_continuation_store_0287 import (
     GitHubResearchLovePostgreSqlContinuationStoreError,
     build_github_research_love_postgresql_continuation_store,
 )
+from kernel.scheduler_canonical_continuation import SchedulerDurableGraphSnapshot
 from kernel.scheduler_task_graph import SchedulerTaskGraph
 from kernel.scheduler_task_model import SchedulerTask, SchedulerTaskState
 
@@ -37,7 +38,7 @@ def _registered_store() -> tuple[
     sqlite3.Connection,
     DbApiGitHubResearchLovePostgreSqlContinuationStore,
     SchedulerTask,
-    object,
+    SchedulerDurableGraphSnapshot,
 ]:
     connection, store, task, initial = _registered_store()
     return connection, store, task, initial
