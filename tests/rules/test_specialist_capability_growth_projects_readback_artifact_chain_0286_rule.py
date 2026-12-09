@@ -43,5 +43,5 @@ def test_fixture_is_explicitly_local_only() -> None:
 
 def test_projects_installation_remains_unchanged() -> None:
     text = INSTALLATION.read_text(encoding="utf-8")
-    assert "Version du guide : `0286-r4`." in text
+    assert "Version du guide : `0295-git-artifact-exchange`." in text
     assert "Ne pas utiliser `--delete`" in text
