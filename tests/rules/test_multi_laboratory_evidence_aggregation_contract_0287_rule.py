@@ -96,9 +96,9 @@ def test_actual_audit_progresses_cumulatively_after_r2() -> None:
     else:
         assert result.next_recommended_patch == r3
 
-def test_installation_was_reviewed_without_change() -> None:
+def test_installation_review_is_historical_and_current_guide_is_consolidated() -> None:
     text = INSTALLATION.read_text(encoding="utf-8")
-    assert "Version du guide : `0286-r4`." in text
+    assert "Version du guide : `0295-git-artifact-exchange`." in text
     assert "Ne pas utiliser `--delete`" in text
     report = REPORT.read_text(encoding="utf-8")
     assert "INSTALLATION.md reviewed" in report
