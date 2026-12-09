@@ -18,13 +18,13 @@ def test_projection_bundle_is_local_only() -> None:
 
 
 def test_projection_bundle_is_additive_and_does_not_modify_scheduler() -> None:
-    manifest = _read("doc/manifests/MANIFEST_PHASE6_14_CHANGED_FILES.md")
+    manifest = _read("doc/history/manifests/MANIFEST_PHASE6_14_CHANGED_FILES.md")
     assert "src/kernel/scheduler.py" not in manifest
     assert "src/context/source_candidate_projection_bundle.py" in manifest
 
 
 def test_projection_bundle_has_dot_source_only() -> None:
-    dot = ROOT / "doc/docs/architecture/context/54_source_candidate_projection_bundle.dot"
-    svg = ROOT / "doc/docs/architecture/context/54_source_candidate_projection_bundle.svg"
+    dot = ROOT / "doc/history/docs/architecture/context/54_source_candidate_projection_bundle.dot"
+    svg = ROOT / "doc/history/docs/architecture/context/54_source_candidate_projection_bundle.svg"
     assert dot.exists()
     assert not svg.exists()
