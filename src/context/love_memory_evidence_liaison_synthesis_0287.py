@@ -166,6 +166,7 @@ class LoveAnalysisProjectionPort(Protocol):
         laboratory_ref: str,
     ) -> LoveAnalysisProjectionReceipt:
         """Project one SQL object and return exact readback metadata."""
+        ...
 
 
 @dataclass(frozen=True, slots=True)
