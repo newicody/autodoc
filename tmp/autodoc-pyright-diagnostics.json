@@ -1,6 +1,6 @@
 {
     "version": "1.1.414",
-    "time": "1796834945053",
+    "time": "1796835600120",
     "generalDiagnostics": [
         {
             "file": "/home/eric/projet/git/autodoc/templates/github/projects-repository/scripts/build_copilot_advisory_publication_preview.py",
@@ -5445,14 +5445,14 @@
         {
             "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_rebuild_diagnostic_gate.py",
             "severity": "error",
-            "message": "Argument of type \"(config: Unknown) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5RebuildPipelineBuilder\" in function \"run_rebuild\"\n  Type \"(config: Unknown) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
+            "message": "Argument of type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5RebuildPipelineBuilder\" in function \"run_rebuild\"\n  Type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
             "range": {
                 "start": {
-                    "line": 71,
+                    "line": 73,
                     "character": 16
                 },
                 "end": {
-                    "line": 71,
+                    "line": 73,
                     "character": 28
                 }
             },
@@ -5461,7 +5461,87 @@
         {
             "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_rebuild_diagnostic_gate.py",
             "severity": "error",
-            "message": "Argument of type \"(config: Unknown) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5RebuildPipelineBuilder\" in function \"run_rebuild\"\n  Type \"(config: Unknown) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
+            "message": "Argument of type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5RebuildPipelineBuilder\" in function \"run_rebuild\"\n  Type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
+            "range": {
+                "start": {
+                    "line": 99,
+                    "character": 16
+                },
+                "end": {
+                    "line": 99,
+                    "character": 28
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_rebuild_diagnostic_gate.py",
+            "severity": "error",
+            "message": "Argument of type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5RebuildPipelineBuilder\" in function \"run_rebuild\"\n  Type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
+            "range": {
+                "start": {
+                    "line": 125,
+                    "character": 16
+                },
+                "end": {
+                    "line": 125,
+                    "character": 28
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_rebuild_diagnostic_gate.py",
+            "severity": "error",
+            "message": "Argument of type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5RebuildPipelineBuilder\" in function \"run_rebuild\"\n  Type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
+            "range": {
+                "start": {
+                    "line": 150,
+                    "character": 16
+                },
+                "end": {
+                    "line": 150,
+                    "character": 28
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_rebuild_diagnostic_gate.py",
+            "severity": "error",
+            "message": "Argument of type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5RebuildPipelineBuilder\" in function \"run_rebuild\"\n  Type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
+            "range": {
+                "start": {
+                    "line": 172,
+                    "character": 16
+                },
+                "end": {
+                    "line": 172,
+                    "character": 28
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_rebuild_report_file.py",
+            "severity": "error",
+            "message": "Argument of type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5RebuildPipelineBuilder\" in function \"run_rebuild\"\n  Type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
+            "range": {
+                "start": {
+                    "line": 68,
+                    "character": 16
+                },
+                "end": {
+                    "line": 68,
+                    "character": 28
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_rebuild_report_file.py",
+            "severity": "error",
+            "message": "Argument of type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5RebuildPipelineBuilder\" in function \"run_rebuild\"\n  Type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
             "range": {
                 "start": {
                     "line": 97,
@@ -5475,96 +5555,16 @@
             "rule": "reportArgumentType"
         },
         {
-            "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_rebuild_diagnostic_gate.py",
-            "severity": "error",
-            "message": "Argument of type \"(config: Unknown) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5RebuildPipelineBuilder\" in function \"run_rebuild\"\n  Type \"(config: Unknown) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
-            "range": {
-                "start": {
-                    "line": 123,
-                    "character": 16
-                },
-                "end": {
-                    "line": 123,
-                    "character": 28
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_rebuild_diagnostic_gate.py",
-            "severity": "error",
-            "message": "Argument of type \"(config: Unknown) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5RebuildPipelineBuilder\" in function \"run_rebuild\"\n  Type \"(config: Unknown) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
-            "range": {
-                "start": {
-                    "line": 148,
-                    "character": 16
-                },
-                "end": {
-                    "line": 148,
-                    "character": 28
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_rebuild_diagnostic_gate.py",
-            "severity": "error",
-            "message": "Argument of type \"(config: Unknown) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5RebuildPipelineBuilder\" in function \"run_rebuild\"\n  Type \"(config: Unknown) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
-            "range": {
-                "start": {
-                    "line": 170,
-                    "character": 16
-                },
-                "end": {
-                    "line": 170,
-                    "character": 28
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
             "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_rebuild_report_file.py",
             "severity": "error",
-            "message": "Argument of type \"(config: Unknown) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5RebuildPipelineBuilder\" in function \"run_rebuild\"\n  Type \"(config: Unknown) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
+            "message": "Argument of type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5RebuildPipelineBuilder\" in function \"run_rebuild\"\n  Type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
             "range": {
                 "start": {
-                    "line": 66,
+                    "line": 121,
                     "character": 16
                 },
                 "end": {
-                    "line": 66,
-                    "character": 28
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_rebuild_report_file.py",
-            "severity": "error",
-            "message": "Argument of type \"(config: Unknown) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5RebuildPipelineBuilder\" in function \"run_rebuild\"\n  Type \"(config: Unknown) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
-            "range": {
-                "start": {
-                    "line": 95,
-                    "character": 16
-                },
-                "end": {
-                    "line": 95,
-                    "character": 28
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_rebuild_report_file.py",
-            "severity": "error",
-            "message": "Argument of type \"(config: Unknown) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5RebuildPipelineBuilder\" in function \"run_rebuild\"\n  Type \"(config: Unknown) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
-            "range": {
-                "start": {
-                    "line": 119,
-                    "character": 16
-                },
-                "end": {
-                    "line": 119,
+                    "line": 121,
                     "character": 28
                 }
             },
@@ -5573,7 +5573,167 @@
         {
             "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_rebuild_search_validation_set.py",
             "severity": "error",
-            "message": "Argument of type \"(config: Unknown) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5RebuildPipelineBuilder\" in function \"run_rebuild\"\n  Type \"(config: Unknown) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
+            "message": "Argument of type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5RebuildPipelineBuilder\" in function \"run_rebuild\"\n  Type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
+            "range": {
+                "start": {
+                    "line": 78,
+                    "character": 16
+                },
+                "end": {
+                    "line": 78,
+                    "character": 28
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_rebuild_search_validation_set.py",
+            "severity": "error",
+            "message": "Argument of type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5RebuildPipelineBuilder\" in function \"run_rebuild\"\n  Type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
+            "range": {
+                "start": {
+                    "line": 114,
+                    "character": 16
+                },
+                "end": {
+                    "line": 114,
+                    "character": 28
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_rebuild_search_validation_set.py",
+            "severity": "error",
+            "message": "Argument of type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5RebuildPipelineBuilder\" in function \"run_rebuild\"\n  Type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
+            "range": {
+                "start": {
+                    "line": 140,
+                    "character": 16
+                },
+                "end": {
+                    "line": 140,
+                    "character": 28
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_rebuild_search_validation_set.py",
+            "severity": "error",
+            "message": "Argument of type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5RebuildPipelineBuilder\" in function \"run_rebuild\"\n  Type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
+            "range": {
+                "start": {
+                    "line": 168,
+                    "character": 16
+                },
+                "end": {
+                    "line": 168,
+                    "character": 28
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_rebuild_search_validation_set.py",
+            "severity": "error",
+            "message": "Argument of type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5RebuildPipelineBuilder\" in function \"run_rebuild\"\n  Type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
+            "range": {
+                "start": {
+                    "line": 192,
+                    "character": 16
+                },
+                "end": {
+                    "line": 192,
+                    "character": 28
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_search_artifact_dir.py",
+            "severity": "error",
+            "message": "Argument of type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5CorpusPipelineBuilder\" in function \"run_build\"\n  Type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
+            "range": {
+                "start": {
+                    "line": 39,
+                    "character": 16
+                },
+                "end": {
+                    "line": 39,
+                    "character": 28
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_search_artifact_dir.py",
+            "severity": "error",
+            "message": "Argument of type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5CorpusPipelineBuilder\" in function \"run_search\"\n  Type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
+            "range": {
+                "start": {
+                    "line": 79,
+                    "character": 16
+                },
+                "end": {
+                    "line": 79,
+                    "character": 28
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_search_artifact_dir.py",
+            "severity": "error",
+            "message": "Argument of type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5CorpusPipelineBuilder\" in function \"run_search\"\n  Type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
+            "range": {
+                "start": {
+                    "line": 121,
+                    "character": 16
+                },
+                "end": {
+                    "line": 121,
+                    "character": 28
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_search_artifact_dir.py",
+            "severity": "error",
+            "message": "Argument of type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5CorpusPipelineBuilder\" in function \"run_search\"\n  Type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
+            "range": {
+                "start": {
+                    "line": 143,
+                    "character": 16
+                },
+                "end": {
+                    "line": 143,
+                    "character": 28
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_search_context_file.py",
+            "severity": "error",
+            "message": "Argument of type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5CorpusPipelineBuilder\" in function \"run_build\"\n  Type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
+            "range": {
+                "start": {
+                    "line": 39,
+                    "character": 16
+                },
+                "end": {
+                    "line": 39,
+                    "character": 28
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_search_context_file.py",
+            "severity": "error",
+            "message": "Argument of type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5CorpusPipelineBuilder\" in function \"run_search\"\n  Type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
             "range": {
                 "start": {
                     "line": 76,
@@ -5587,201 +5747,9 @@
             "rule": "reportArgumentType"
         },
         {
-            "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_rebuild_search_validation_set.py",
-            "severity": "error",
-            "message": "Argument of type \"(config: Unknown) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5RebuildPipelineBuilder\" in function \"run_rebuild\"\n  Type \"(config: Unknown) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
-            "range": {
-                "start": {
-                    "line": 112,
-                    "character": 16
-                },
-                "end": {
-                    "line": 112,
-                    "character": 28
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_rebuild_search_validation_set.py",
-            "severity": "error",
-            "message": "Argument of type \"(config: Unknown) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5RebuildPipelineBuilder\" in function \"run_rebuild\"\n  Type \"(config: Unknown) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
-            "range": {
-                "start": {
-                    "line": 138,
-                    "character": 16
-                },
-                "end": {
-                    "line": 138,
-                    "character": 28
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_rebuild_search_validation_set.py",
-            "severity": "error",
-            "message": "Argument of type \"(config: Unknown) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5RebuildPipelineBuilder\" in function \"run_rebuild\"\n  Type \"(config: Unknown) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
-            "range": {
-                "start": {
-                    "line": 166,
-                    "character": 16
-                },
-                "end": {
-                    "line": 166,
-                    "character": 28
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_rebuild_search_validation_set.py",
-            "severity": "error",
-            "message": "Argument of type \"(config: Unknown) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5RebuildPipelineBuilder\" in function \"run_rebuild\"\n  Type \"(config: Unknown) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
-            "range": {
-                "start": {
-                    "line": 190,
-                    "character": 16
-                },
-                "end": {
-                    "line": 190,
-                    "character": 28
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_search_artifact_dir.py",
-            "severity": "error",
-            "message": "Argument of type \"(config: Unknown) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5CorpusPipelineBuilder\" in function \"run_build\"\n  Type \"(config: Unknown) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
-            "range": {
-                "start": {
-                    "line": 37,
-                    "character": 16
-                },
-                "end": {
-                    "line": 37,
-                    "character": 28
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_search_artifact_dir.py",
-            "severity": "error",
-            "message": "Argument of type \"(config: Unknown) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5CorpusPipelineBuilder\" in function \"run_search\"\n  Type \"(config: Unknown) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
-            "range": {
-                "start": {
-                    "line": 77,
-                    "character": 16
-                },
-                "end": {
-                    "line": 77,
-                    "character": 28
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_search_artifact_dir.py",
-            "severity": "error",
-            "message": "Argument of type \"(config: Unknown) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5CorpusPipelineBuilder\" in function \"run_search\"\n  Type \"(config: Unknown) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
-            "range": {
-                "start": {
-                    "line": 119,
-                    "character": 16
-                },
-                "end": {
-                    "line": 119,
-                    "character": 28
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_search_artifact_dir.py",
-            "severity": "error",
-            "message": "Argument of type \"(config: Unknown) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5CorpusPipelineBuilder\" in function \"run_search\"\n  Type \"(config: Unknown) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
-            "range": {
-                "start": {
-                    "line": 141,
-                    "character": 16
-                },
-                "end": {
-                    "line": 141,
-                    "character": 28
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
             "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_search_context_file.py",
             "severity": "error",
-            "message": "Argument of type \"(config: Unknown) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5CorpusPipelineBuilder\" in function \"run_build\"\n  Type \"(config: Unknown) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
-            "range": {
-                "start": {
-                    "line": 37,
-                    "character": 16
-                },
-                "end": {
-                    "line": 37,
-                    "character": 28
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_search_context_file.py",
-            "severity": "error",
-            "message": "Argument of type \"(config: Unknown) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5CorpusPipelineBuilder\" in function \"run_search\"\n  Type \"(config: Unknown) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
-            "range": {
-                "start": {
-                    "line": 74,
-                    "character": 16
-                },
-                "end": {
-                    "line": 74,
-                    "character": 28
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_search_context_file.py",
-            "severity": "error",
-            "message": "Argument of type \"(config: Unknown) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5CorpusPipelineBuilder\" in function \"run_search\"\n  Type \"(config: Unknown) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
-            "range": {
-                "start": {
-                    "line": 92,
-                    "character": 16
-                },
-                "end": {
-                    "line": 92,
-                    "character": 28
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_search_prompt_file.py",
-            "severity": "error",
-            "message": "Argument of type \"(config: Unknown) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5CorpusPipelineBuilder\" in function \"run_build\"\n  Type \"(config: Unknown) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
-            "range": {
-                "start": {
-                    "line": 37,
-                    "character": 16
-                },
-                "end": {
-                    "line": 37,
-                    "character": 28
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_search_prompt_file.py",
-            "severity": "error",
-            "message": "Argument of type \"(config: Unknown) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5CorpusPipelineBuilder\" in function \"run_search\"\n  Type \"(config: Unknown) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
+            "message": "Argument of type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5CorpusPipelineBuilder\" in function \"run_search\"\n  Type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
             "range": {
                 "start": {
                     "line": 94,
@@ -5797,14 +5765,14 @@
         {
             "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_search_prompt_file.py",
             "severity": "error",
-            "message": "Argument of type \"(config: Unknown) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5CorpusPipelineBuilder\" in function \"run_search\"\n  Type \"(config: Unknown) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
+            "message": "Argument of type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5CorpusPipelineBuilder\" in function \"run_build\"\n  Type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
             "range": {
                 "start": {
-                    "line": 123,
+                    "line": 39,
                     "character": 16
                 },
                 "end": {
-                    "line": 123,
+                    "line": 39,
                     "character": 28
                 }
             },
@@ -5813,14 +5781,46 @@
         {
             "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_search_prompt_file.py",
             "severity": "error",
-            "message": "Argument of type \"(config: Unknown) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5CorpusPipelineBuilder\" in function \"run_search\"\n  Type \"(config: Unknown) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
+            "message": "Argument of type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5CorpusPipelineBuilder\" in function \"run_search\"\n  Type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
             "range": {
                 "start": {
-                    "line": 136,
+                    "line": 96,
                     "character": 16
                 },
                 "end": {
-                    "line": 136,
+                    "line": 96,
+                    "character": 28
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_search_prompt_file.py",
+            "severity": "error",
+            "message": "Argument of type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5CorpusPipelineBuilder\" in function \"run_search\"\n  Type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
+            "range": {
+                "start": {
+                    "line": 125,
+                    "character": 16
+                },
+                "end": {
+                    "line": 125,
+                    "character": 28
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_search_prompt_file.py",
+            "severity": "error",
+            "message": "Argument of type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5CorpusPipelineBuilder\" in function \"run_search\"\n  Type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
+            "range": {
+                "start": {
+                    "line": 138,
+                    "character": 16
+                },
+                "end": {
+                    "line": 138,
                     "character": 28
                 }
             },
@@ -5861,14 +5861,14 @@
         {
             "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_search_report_file.py",
             "severity": "error",
-            "message": "Argument of type \"(config: Unknown) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5CorpusPipelineBuilder\" in function \"run_build\"\n  Type \"(config: Unknown) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
+            "message": "Argument of type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5CorpusPipelineBuilder\" in function \"run_build\"\n  Type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
             "range": {
                 "start": {
-                    "line": 37,
+                    "line": 39,
                     "character": 16
                 },
                 "end": {
-                    "line": 37,
+                    "line": 39,
                     "character": 28
                 }
             },
@@ -5877,14 +5877,14 @@
         {
             "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_search_report_file.py",
             "severity": "error",
-            "message": "Argument of type \"(config: Unknown) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5CorpusPipelineBuilder\" in function \"run_search\"\n  Type \"(config: Unknown) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
+            "message": "Argument of type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5CorpusPipelineBuilder\" in function \"run_search\"\n  Type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
             "range": {
                 "start": {
-                    "line": 76,
+                    "line": 78,
                     "character": 16
                 },
                 "end": {
-                    "line": 76,
+                    "line": 78,
                     "character": 28
                 }
             },
@@ -5893,14 +5893,14 @@
         {
             "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_search_report_file.py",
             "severity": "error",
-            "message": "Argument of type \"(config: Unknown) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5CorpusPipelineBuilder\" in function \"run_search\"\n  Type \"(config: Unknown) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
+            "message": "Argument of type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5CorpusPipelineBuilder\" in function \"run_search\"\n  Type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
             "range": {
                 "start": {
-                    "line": 105,
+                    "line": 107,
                     "character": 16
                 },
                 "end": {
-                    "line": 105,
+                    "line": 107,
                     "character": 28
                 }
             },
@@ -5909,14 +5909,14 @@
         {
             "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_search_report_file.py",
             "severity": "error",
-            "message": "Argument of type \"(config: Unknown) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5CorpusPipelineBuilder\" in function \"run_search\"\n  Type \"(config: Unknown) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
+            "message": "Argument of type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5CorpusPipelineBuilder\" in function \"run_search\"\n  Type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
             "range": {
                 "start": {
-                    "line": 122,
+                    "line": 124,
                     "character": 16
                 },
                 "end": {
-                    "line": 122,
+                    "line": 124,
                     "character": 28
                 }
             },
@@ -5925,14 +5925,14 @@
         {
             "file": "/home/eric/projet/git/autodoc/tests/inference/test_e5_search_report_file.py",
             "severity": "error",
-            "message": "Argument of type \"(config: Unknown) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5CorpusPipelineBuilder\" in function \"run_search\"\n  Type \"(config: Unknown) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
+            "message": "Argument of type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" cannot be assigned to parameter \"builder\" of type \"E5CorpusPipelineBuilder\" in function \"run_search\"\n  Type \"(config: MultilingualE5SmallPipelineConfig) -> FakeBundle\" is not assignable to type \"(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle\"\n    Function return type \"FakeBundle\" is incompatible with type \"E5CorpusPipelineBundle\"\n      \"FakeBundle\" is incompatible with protocol \"E5CorpusPipelineBundle\"\n        \"pipeline\" is an incompatible type\n          \"FakePipeline\" is incompatible with protocol \"E5CorpusPipelineLike\"",
             "range": {
                 "start": {
-                    "line": 140,
+                    "line": 142,
                     "character": 16
                 },
                 "end": {
-                    "line": 140,
+                    "line": 142,
                     "character": 28
                 }
             },
@@ -10984,7 +10984,7 @@
         "errorCount": 686,
         "warningCount": 0,
         "informationCount": 0,
-        "timeInSec": 36.898
+        "timeInSec": 36.734
     }
 }
 
