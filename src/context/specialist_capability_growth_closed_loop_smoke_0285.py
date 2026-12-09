@@ -13,7 +13,26 @@ from dataclasses import dataclass, field
 from hashlib import sha256
 import json
 import re
-from typing import Any, Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
+
+if TYPE_CHECKING:
+    from contracts.scheduler import SchedulerContract
+    from context.fake_laboratory_closed_local_handoff_0274 import (
+        ExistingObservationBus,
+        ExistingSqlContextStore,
+    )
+    from context.fake_laboratory_existing_scheduler_closed_loop_smoke_0274 import (
+        EmbeddingCallable,
+        FakeLaboratoryClosedLoopSmokeCommand,
+        RecallExecutorFactory,
+    )
+    from context.github_project_v2_source_candidate_vector_projection_0272 import (
+        EmbeddingSpaceProfile,
+    )
+    from context.portable_specialist_contract_0284 import (
+        SpecialistExecutionBoundary,
+        SpecialistLaboratoryVisitMode,
+    )
 
 from contracts.event import EventType
 from context.portable_specialist_revision_lineage_contract_0285 import (
@@ -79,29 +98,69 @@ class SpecialistCapabilityGrowthClosedLoopSmokeError(RuntimeError):
 class ExistingPortableSpecialistLaboratorySmokeResultPort(Protocol):
     """Structural view of the existing 0284-r5 laboratory smoke result."""
 
-    valid: bool
-    issues: tuple[str, ...]
-    command: object
-    visit_ref: str
-    provider_ref: str
-    visit_status: str
-    portable_identity_preserved: bool
-    existing_scheduler_path_verified: bool
-    fake_specialist_executed: bool
-    message_contract_closed: bool
-    durable_closed_loop_preserved: bool
-    existing_scheduler_used: bool
-    scheduler_created: bool
-    scheduler_modified: bool
-    parallel_orchestrator_created: bool
-    parallel_queue_created: bool
-    parallel_eventbus_created: bool
-    github_mutation_performed: bool
-    real_specialist_backend_used: bool
-    transfer_execution_performed: bool
+    @property
+    def valid(self) -> bool: ...
+
+    @property
+    def issues(self) -> tuple[str, ...]: ...
+
+    @property
+    def command(self) -> FakeLaboratoryClosedLoopSmokeCommand: ...
+
+    @property
+    def visit_ref(self) -> str: ...
+
+    @property
+    def provider_ref(self) -> str: ...
+
+    @property
+    def visit_status(self) -> str: ...
+
+    @property
+    def portable_identity_preserved(self) -> bool: ...
+
+    @property
+    def existing_scheduler_path_verified(self) -> bool: ...
+
+    @property
+    def fake_specialist_executed(self) -> bool: ...
+
+    @property
+    def message_contract_closed(self) -> bool: ...
+
+    @property
+    def durable_closed_loop_preserved(self) -> bool: ...
+
+    @property
+    def existing_scheduler_used(self) -> bool: ...
+
+    @property
+    def scheduler_created(self) -> bool: ...
+
+    @property
+    def scheduler_modified(self) -> bool: ...
+
+    @property
+    def parallel_orchestrator_created(self) -> bool: ...
+
+    @property
+    def parallel_queue_created(self) -> bool: ...
+
+    @property
+    def parallel_eventbus_created(self) -> bool: ...
+
+    @property
+    def github_mutation_performed(self) -> bool: ...
+
+    @property
+    def real_specialist_backend_used(self) -> bool: ...
+
+    @property
+    def transfer_execution_performed(self) -> bool: ...
 
     def to_mapping(self) -> Mapping[str, object]:
         """Return the immutable smoke evidence as a serializable mapping."""
+        ...
 
 
 ExistingPortableSpecialistLaboratoryExecutor = Callable[
@@ -134,9 +193,9 @@ class SpecialistCapabilityGrowthClosedLoopSmokeCommand:
     input_contract_ref: str
     output_contract_ref: str
     laboratory_ref: str
-    visit_mode: str
+    visit_mode: SpecialistLaboratoryVisitMode
     available_laboratory_capabilities: tuple[str, ...]
-    available_execution_boundaries: tuple[str, ...]
+    available_execution_boundaries: tuple[SpecialistExecutionBoundary, ...]
     observation_event_id: str
     conversation_ref: str
     context_refs: tuple[str, ...]
@@ -559,16 +618,17 @@ async def run_specialist_capability_growth_closed_loop_smoke(
 
 def bind_existing_portable_specialist_laboratory_executor(
     *,
-    scheduler: object,
+    scheduler: SchedulerContract,
     smoke_command_factory: Callable[
-        [SchedulerApprovedSpecialistRevisionSelectionResult], object
+        [SchedulerApprovedSpecialistRevisionSelectionResult],
+        FakeLaboratoryClosedLoopSmokeCommand,
     ],
-    store: object,
-    passage_profile: object,
-    embedder: object,
-    projection_executor: object,
-    recall_executor_factory: object,
-    event_bus: object | None = None,
+    store: ExistingSqlContextStore,
+    passage_profile: EmbeddingSpaceProfile,
+    embedder: EmbeddingCallable,
+    projection_executor: Any,
+    recall_executor_factory: RecallExecutorFactory,
+    event_bus: ExistingObservationBus | None = None,
 ) -> ExistingPortableSpecialistLaboratoryExecutor:
     """Bind r8 to the existing 0284-r5 execution path without importing it eagerly."""
 
@@ -668,7 +728,7 @@ def _non_empty(name: str, value: str) -> None:
         )
 
 
-def _strings(name: str, values: Sequence[str]) -> tuple[str, ...]:
+def _strings[T: str](name: str, values: Sequence[T]) -> tuple[T, ...]:
     normalized = tuple(dict.fromkeys(values))
     if not normalized or not all(isinstance(value, str) and value for value in normalized):
         raise SpecialistCapabilityGrowthClosedLoopSmokeError(
