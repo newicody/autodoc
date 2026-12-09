@@ -16558,10 +16558,46 @@ assertions qui restent en désaccord avec les documents historiques ou les
 contrats actifs seront traitées à partir de cette nouvelle mesure. Aucun
 résultat de validation locale n'est revendiqué à ce stade.
 
+#### Mesures locales consolidées — 9 décembre 2026
+
+La suite complète a ensuite été exécutée sur la branche après synchronisation :
+**4 791 tests réussis, 1 test ignoré, aucun échec**. Cette mesure remplace
+la référence historique tmp/pytest2 pour l'état courant de la suite.
+
+Les contrôles statiques ont également été exécutés et leurs rapports publiés
+dans tmp/ :
+
+- Ruff 0.17.6 (ruff check . --output-format json) : **2 740 diagnostics**,
+  tous signalés en erreur par Ruff.
+- Pyright 1.1.414 (Python 3.14.7) : **1 809 fichiers analysés,
+  997 erreurs et 1 avertissement**.
+
+Les principaux volumes Ruff concernent les imports non triés (I001, 1 179),
+les directives noqa devenues inutiles (RUF100, 299) et les imports
+dépréciés (UP035, 263). Pyright signale principalement des incompatibilités
+d'arguments (reportArgumentType, 554), des accès d'attributs
+(reportAttributeAccessIssue, 152) et des problèmes d'indexation
+(reportIndexIssue, 146).
+
+Ces résultats interdisent de déclarer les contrôles statiques conformes.
+Ils doivent être traités par lots ciblés, sans appliquer de correction
+automatique globale ni affaiblir les contrats de types. Les rapports complets
+sont conservés dans tmp/autodoc-ruff-diagnostics.json,
+tmp/autodoc-pyright-diagnostics.json et les versions dans
+tmp/autodoc-tool-versions.txt.
+
+L'exécution locale du script tools/maintenance/realign_archived_test_references.py
+n'est pas établie par les éléments disponibles ; elle n'est donc pas déclarée
+comme effectuée. La validation pytest est verte, mais la revue E-46 reste
+ouverte pour confirmer ce point et traiter les diagnostics statiques.
+
 ```text
 code_rule_review: in_progress
-code_rule_update_required: pending_remaining_assertions
-validation_status: implementation_pushed_local_validation_pending
-path_reference_migration: prepared
+code_rule_update_required: pending_static_analysis_and_path_migration_confirmation
+validation_status: pytest_green_static_analysis_blocked
+path_reference_migration: execution_not_confirmed
+pytest_current: 4791_passed_1_skipped
+ruff_diagnostics: 2740
+pyright_diagnostics: 997_errors_1_warning
 pytest2_reference: tmp/pytest2
 ```
