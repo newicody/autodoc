@@ -16029,3 +16029,14 @@ Les audits, règles, graphes, plans, changelogs et manifestes archivés sont
 maintenant lus sous `doc/history/`. Les références globales actives de
 l'architecture 0270 pointent vers `doc/architecture/current/00_global.dot`.
 Les rapports de phase et README conservés à la racine restent inchangés.
+
+### Campagne globale — archives des contrats 0153, 0226 et Cell Lens phase 10
+
+Les règles 0153, 0226 et Cell Lens phase 10 ainsi que les tests du bundle de
+démonstration et des profils de lancement utilisaient eux aussi des chemins
+documentaires antérieurs à la consolidation.
+
+Les références des audits, règles, graphes, changelogs, rapports, runbooks,
+démonstrations et manifestes sont maintenant dirigées vers leurs emplacements
+archivés sous `doc/history/`. Les outils exécutables restent sous
+`tools/` et ne sont pas déplacés. Le contenu historique n'est pas réécrit.

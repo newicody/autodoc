@@ -4,9 +4,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "audit_architecture_docs_and_surfaces.py"
-RULE = ROOT / "doc" / "code-rules" / "0153_architecture_docs_surface_audit_rule.md"
-DOC = ROOT / "doc" / "architecture" / "ARCHITECTURE_REFRESH_AND_DOC_AUDIT_0153.md"
-DOT = ROOT / "doc" / "docs" / "architecture" / "runtime" / "153_architecture_docs_surface_audit.dot"
+RULE = ROOT / "doc" / "history" / "code-rules" / "0153_architecture_docs_surface_audit_rule.md"
+DOC = ROOT / "doc" / "history" / "architecture" / "ARCHITECTURE_REFRESH_AND_DOC_AUDIT_0153.md"
+DOT = ROOT / "doc" / "history" / "docs" / "architecture" / "runtime" / "153_architecture_docs_surface_audit.dot"
 
 
 def test_0153_rule_files_exist() -> None:
