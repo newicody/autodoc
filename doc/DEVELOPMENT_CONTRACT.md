@@ -15883,3 +15883,19 @@ Correction :
 Ce correctif répare la préparation des tests sans modifier le store de
 production ni réduire les contrôles exercés. La campagne globale doit être
 relancée pour mesurer les résultats après cette réparation.
+
+### Campagne globale — type d'exception de la projection advisory v2
+
+Le test de projection v2 attendait `ValueError` lorsqu'un champ de tableau
+(`success_criteria` ou `provided_constraints`) recevait une chaîne. Le
+validateur partagé levait `TypeError`, contrairement aux autres validations
+de contenu de cette projection.
+
+Correction :
+- une valeur qui ne respecte pas la forme attendue par le contrat de données
+  est désormais rejetée par `ValueError` ;
+- les contrôles des éléments non textuels ou vides restent inchangés ;
+- aucune coercition silencieuse ni modification du schéma v2 n'est introduite.
+
+Le test de comportement existant couvre le cas `success_criteria`. La
+validation complète reste à relancer après le regroupement des corrections.
