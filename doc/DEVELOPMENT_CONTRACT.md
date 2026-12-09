@@ -1,6 +1,6 @@
 # Document directeur de reprise — développement Autodoc / MissiPy
 
-> **Statut :** document directeur de reprise — A2 terminé ; consolidations B–F réalisées ; audit G (Ruff/Pyright) en cours  
+> **Statut :** A2 et consolidations B–F terminés ; lots ciblés G4.3.3-A à D et unités E-1 à E-4 vérifiés ; mesure globale post-lots à établir  
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
@@ -11657,7 +11657,7 @@ distincte et ne fait pas partie de cette étape.
   dette restante, démontrer l'effectivité des règles sur les périmètres
   traités et définir la suite sans déclarer une conformité globale non prouvée.
 
-**Cartographie G4.3.2 détaillée ci-dessous ; prochaine unité candidate : G4.3.3-A — fabriques Scheduler.**
+**Cartographie G4.3.2 détaillée ci-dessous. Les lots ciblés G4.3.3-A à D et les unités E-1 à E-4 sont désormais clôturés sur leurs périmètres vérifiés ; la prochaine unité est la mesure globale post-lots G4.3.3-E-5.**
 
 
 
@@ -14120,4 +14120,69 @@ code_rule_reason: validation locale finale confirmée des quatre tests ciblés
                   (23 réussites), avec Pyright et Ruff propres sur les deux
                   derniers modules ; les références archivées ont été
                   corrigées sans suppression d'assertions.
+```
+
+
+### G4.3.3-E-5 — nouvelle mesure globale après les lots ciblés
+
+Les unités ciblées A à D et E-1 à E-4 ont été clôturées sur la base des
+résultats locaux communiqués par le mainteneur. Elles ne démontrent pas à elles
+seules la réduction globale de la dette : plusieurs candidats de l'ancien
+inventaire se sont révélés déjà propres, et les corrections des unités
+sélectionnées doivent maintenant être mesurées sur l'ensemble courant.
+
+**Aucune nouvelle correction n'est autorisée avant cette mesure.** La baseline
+G4.3.0 (1 432 erreurs et un avertissement Pyright, 1 791 fichiers analysés)
+reste un point historique de comparaison, pas un état courant présumé.
+L'ancienne mesure Ruff de E-1 est également historique et ne doit pas être
+comparée à une exécution utilisant une version ou un périmètre différents.
+
+Le mainteneur doit exécuter depuis la racine du dépôt, sur le HEAD actualisé :
+
+```bash
+git pull --ff-only
+git rev-parse --short HEAD
+pyright --version
+pyright --outputjson > /tmp/autodoc-pyright-current.json 2> /tmp/autodoc-pyright-current.stderr
+ruff --version
+ruff check . --output-format=json > /tmp/autodoc-ruff-current.json
+```
+
+Les deux commandes d'analyse peuvent retourner un code de sortie non nul
+lorsqu'elles trouvent des diagnostics ; les fichiers JSON doivent néanmoins
+être conservés. Les sorties stderr Pyright doivent être signalées si le fichier
+correspondant n'est pas vide. Les artefacts sont placés sous `/tmp` pour ne
+pas toucher aux fichiers locaux non suivis déjà présents dans le dépôt.
+
+À communiquer pour Pyright : version, nombre de fichiers analysés, erreurs,
+avertissements, informations, fichiers avec diagnostics, distribution par
+règle et par racine (`src/`, `tests/`, `tools/`, `templates/`, autres),
+ainsi que le contenu éventuel de stderr.
+
+À communiquer pour Ruff : version, nombre total de diagnostics, distribution
+par règle et par racine, en distinguant les diagnostics de production, tests,
+outils et templates. Ne pas appliquer `--fix` pendant cette mesure.
+
+La comparaison devra être faite à version et périmètre constants lorsque cela
+est possible. Tout changement de version, d'exclusions ou de périmètre sera
+explicitement signalé ; aucun chiffre ne sera présenté comme une réduction
+comparable si ces paramètres diffèrent. L'artefact brut pourra être fourni
+ensuite pour cartographier les reliquats par fichier, règle et cause racine.
+
+Critères de sortie :
+- nouvelle baseline globale reproductible enregistrée ;
+- delta avec G4.3.0 et les mesures intermédiaires interprété sans assimiler
+  les changements de périmètre à des corrections ;
+- reliquat regroupé par cause et frontière architecturale ;
+- proposition du prochain lot construite à partir des diagnostics actuels,
+  sans sélection sur le seul volume ;
+- aucune configuration Ruff/Pyright, règle d'exclusion ou CI ajoutée sans
+  décision explicite du mainteneur.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: étape de mesure et de cartographie uniquement ; aucune
+                  modification du code, des règles, de la configuration
+                  d'analyse ou de la CI.
 ```
