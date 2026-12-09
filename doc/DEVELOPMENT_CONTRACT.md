@@ -14537,3 +14537,36 @@ code_rule_reason: premières corrections de désérialisation Literal, protocole
                   DB-API/SQLite et annotations de fixtures publiées ; validation
                   locale Pyright, Ruff et tests attendue.
 ```
+
+
+#### E-8 — ajustements après première validation locale
+
+La première validation du mainteneur après récupération de `b05f8b0d` a
+confirmé que Ruff était propre et que les neuf tests comportementaux/règles
+non concernés par les chemins documentaires passaient. Elle a révélé deux
+points restant à corriger :
+
+- Pyright signalait encore le retour de `sqlite3.Connection.cursor()` face
+  au protocole `_Connection`, à deux sites (store de production et fixture).
+  Le contrat de retour du protocole accepte désormais explicitement
+  `sqlite3.Cursor` en plus du curseur DB-API structurel, sans `Any` ni cast.
+- Trois tests de règle utilisaient des chemins documentaires antérieurs à la
+  consolidation de `doc/`. Les références ont été alignées sur les
+  emplacements réellement suivis : `doc/history/legacy-root/`,
+  `doc/history/architecture/` et `doc/history/manifests/`. Le rapport
+  conservé à la racine reste inchangé.
+
+Commits correctifs publiés :
+- protocole SQLite : `5752370ff30dc9099b6e7794414608976386be8f` ;
+- chemins du test de règle : `344298b4668f87a1ac91f24aa59a9f1ce63326dd`.
+
+Ces corrections ne sont pas encore considérées comme validées. Le mainteneur
+doit relancer les tests ciblés, Pyright et Ruff après récupération de ces deux
+commits. E-8 reste ouvert jusqu'à confirmation des résultats.
+
+```text
+code_rule_review: in_progress
+code_rule_update_required: false
+code_rule_reason: correction des deux causes démontrées par la première
+                  validation locale ; revalidation locale encore attendue.
+```
