@@ -125,8 +125,7 @@ d'acceptation n'est pas encore livré.
 
 L'ouverture d'une Issue déclenche le cadrage initial. La transition ProjectV2
 vers `En cours` est une demande distincte d'exécution qui passe par les
-politiques et l'admission du Scheduler. L'installation du bundle ou des vues
-ne déclenche aucune tâche de recherche.
+politiques et l'admission du Scheduler. L'installation du bundle ou des vues ne déclenche aucune tâche de recherche.
 
 Le contrat consultatif v2 et ses limites sont décrits dans
 [COPILOT_ADVISORY_V2.md](COPILOT_ADVISORY_V2.md). Ce document ne confère
