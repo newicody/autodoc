@@ -1,7 +1,6 @@
-from .base_camera import BaseCamera
+from .perspective import Base3DRotationCamera
 
-class TurntableCamera(BaseCamera):
-    distance: float | None
+class TurntableCamera(Base3DRotationCamera):
     azimuth: float
     elevation: float
     roll: float
@@ -14,7 +13,5 @@ class TurntableCamera(BaseCamera):
         roll: float = ...,
         distance: float | None = ...,
         translate_speed: float = ...,
-        *,
-        interactive: bool = ...,
-        center: tuple[float, float, float] = ...,
+        **kwargs: object,
     ) -> None: ...
