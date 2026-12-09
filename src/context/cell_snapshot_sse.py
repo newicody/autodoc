@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import json
+from pathlib import Path
 from typing import Iterable
 
 from context.cell_snapshot import CellSnapshot
@@ -72,12 +73,15 @@ def snapshots_to_sse_text(snapshots: Iterable[CellSnapshot], *, start_sequence: 
     return "".join(chunks)
 
 
-def cell_journal_to_sse_text(path: object, *, limit: int | None = None, start_sequence: int = 0) -> str:
-    """Convert a cell snapshot JSONL journal to read-only SSE text.
+def cell_journal_to_sse_text(path: Path, *, limit: int | None = None, start_sequence: int = 0) -> str:
+    """Convert snapshot records from a mixed cell journal to read-only SSE.
 
-    This helper does not open a socket. It exists so Phase 10 can validate the
-    stream contract before adding a local server endpoint.
+    ``limit`` is applied by the journal reader before projection. CellState
+    records are deliberately excluded: SSE v1 carries only ``missipy.cell.v1``
+    snapshots and does not reinterpret component publications as snapshots.
+    This helper does not open a socket or add a server endpoint.
     """
 
-    result = read_cell_snapshot_jsonl(path, limit=limit)  # type: ignore[arg-type]
-    return snapshots_to_sse_text(result.snapshots, start_sequence=start_sequence)
+    result = read_cell_snapshot_jsonl(path, limit=limit)
+    snapshots = (record for record in result.snapshots if isinstance(record, CellSnapshot))
+    return snapshots_to_sse_text(snapshots, start_sequence=start_sequence)
