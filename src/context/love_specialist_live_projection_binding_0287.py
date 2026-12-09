@@ -67,6 +67,7 @@ class AsyncLoveAnalysisProjectionPort(Protocol):
         projected_at: str | None = None,
     ) -> LoveAnalysisProjectionReceipt:
         """Project one SQL-authoritative specialist analysis."""
+        ...
 
 
 @runtime_checkable
