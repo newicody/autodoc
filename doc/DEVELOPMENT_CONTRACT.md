@@ -12812,3 +12812,37 @@ MRO des classes concrètement instanciées (`Text`, `Markers`, `Line`,
 `Rectangle`, `Mesh`) et examiner leur constructeur avant tout changement.
 
 **D-1 reste en investigation ; aucun appel `parent=` n'est supprimé.**
+
+
+**D-1, vérification de l'implémentation VisPy — 2026-12-09 :**
+
+L'introspection complémentaire fournie par le mainteneur établit, pour
+`Text`, `Markers`, `Line`, `Rectangle` et `Mesh` :
+- chaque classe a le MRO `Classe -> VisualNode -> Node -> Visual -> ...`
+  (avec la classe visuelle concrète propre à chaque type) ;
+- le constructeur de la classe générée et son `__init__` exposent
+  `(*args, **kwargs)` ;
+- `VisualNode.__init__` accepte explicitement `parent=None` ;
+- `Node.__init__` accepte explicitement `parent=None` ;
+- les constructeurs visuels concrets ne prennent pas `parent` : le wrapper
+  généré l'extrait des kwargs puis transmet le parent à
+  `VisualNode.__init__`.
+
+La lecture du code source de VisPy `vispy/scene/visuals.py` confirme
+`create_visual_node` : il retire `parent` et `name` des kwargs, appelle le
+constructeur du visuel, puis appelle `VisualNode.__init__(parent=parent,
+name=name)`. Les 83 occurrences relevées dans le visualiseur sont donc
+conformes au contrat runtime ; les 45 diagnostics statiques associés ne
+justifient aucune suppression de `parent`.
+
+**Prochaine preuve requise :** obtenir les diagnostics Pyright exacts du
+fichier seul (règle, ligne, message et types), puis identifier les stubs
+effectivement utilisés. La correction devra être localisée à la frontière
+de typage VisPy, sans modifier la sémantique du graphe de scène.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: API runtime et implémentation du wrapper VisPy examinées ;
+                  aucune règle de code n'est modifiée.
+```
