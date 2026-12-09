@@ -49,6 +49,7 @@ def test_transition_docs_make_r16_r24_non_canonical() -> None:
 
     assert "non canonique" in architecture
     assert "PostgreSQL" in architecture
-    assert "Ne plus lancer" in readme
-    assert "typed-command-ready-for-sql" in readme
+    assert "conservé pour historique" in readme
+    assert "[`INSTALLATION.md`](INSTALLATION.md)" in readme
+    assert "file locale" in architecture
     assert "--allow-legacy-filesystem-handoff" in legacy_tool
