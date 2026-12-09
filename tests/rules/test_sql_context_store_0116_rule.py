@@ -31,8 +31,8 @@ def test_0116_manifest_does_not_touch_kernel_or_route_runtime() -> None:
         "src/context/sql_context_store.py",
         "tests/runtime/test_sql_context_store_minimal.py",
         "tests/rules/test_sql_context_store_0116_rule.py",
-        "doc/history/architecture/SQL_CONTEXT_STORE_0116.md",
-        "doc/history/docs/architecture/runtime/109_sql_context_store_minimal.dot",
+        "doc/architecture/SQL_CONTEXT_STORE_0116.md",
+        "doc/docs/architecture/runtime/109_sql_context_store_minimal.dot",
     ]
     for phrase in required:
         assert phrase in text
