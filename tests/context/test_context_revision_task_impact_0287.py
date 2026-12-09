@@ -6,13 +6,16 @@ from context.context_revision_sql_authority_0287 import (
     CONTEXT_REVISION_MEMBERSHIP_SCHEMA,
     CONTEXT_REVISION_SCHEMA,
     ContextRevision,
+    ContextMembershipState,
     ContextRevisionMembership,
+    ContextSignificance,
 )
 from context.context_revision_task_impact_0287 import (
     CONTEXT_IMPACT_PLAN_SCHEMA,
     CONTEXT_REVISION_CHANGE_SET_SCHEMA,
     SCHEDULER_CONTEXT_IMPACT_DECISION_SCHEMA,
     TASK_CONTEXT_BINDING_SCHEMA,
+    ContextRevisionChangeSet,
     ContextTaskImpactError,
     assess_task_context_impact,
     build_context_impact_plan,
@@ -28,7 +31,7 @@ from context.specialist_multitask_model_0287 import (
 
 def _membership(
     object_ref: str,
-    state: str = "active",
+    state: ContextMembershipState = "active",
     replacement_ref: str | None = None,
 ) -> ContextRevisionMembership:
     return ContextRevisionMembership(
@@ -44,7 +47,7 @@ def _revision(
     *,
     parent_refs: tuple[str, ...] = (),
     memberships: tuple[ContextRevisionMembership, ...] = (),
-    significance: str = "minor",
+    significance: ContextSignificance = "minor",
 ) -> ContextRevision:
     return ContextRevision(
         schema=CONTEXT_REVISION_SCHEMA,
@@ -80,7 +83,7 @@ def _task(context_refs: tuple[str, ...] = ("sql:object-a",)) -> SpecialistTaskRe
     )
 
 
-def _change() -> tuple[ContextRevision, ContextRevision, object]:
+def _change() -> tuple[ContextRevision, ContextRevision, ContextRevisionChangeSet]:
     previous = _revision(
         "context-revision:r1",
         memberships=(
