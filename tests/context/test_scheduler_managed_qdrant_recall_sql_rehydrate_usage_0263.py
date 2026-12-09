@@ -4,6 +4,7 @@ from context.scheduler_managed_qdrant_recall_sql_rehydrate_usage_0263 import (
     DemoQdrantRecallExecutor,
     SchedulerManagedQdrantRecallSqlRehydrateRequest,
     default_query_ref_from_embedding_report,
+    record_to_public_mapping,
     run_scheduler_managed_qdrant_recall_sql_rehydrate_usage,
 )
 
@@ -92,3 +93,17 @@ def test_recall_execute_requires_policy_decision_id() -> None:
 
     assert result.valid is False
     assert "execute requires policy_decision_id" in result.issues
+
+class MappedRecord:
+    def to_mapping(self):
+        return {
+            "context_ref": "sql:inference_context:mapped",
+            "body": "Mapped body",
+        }
+
+
+def test_record_to_public_mapping_uses_existing_mapping_method() -> None:
+    assert record_to_public_mapping(MappedRecord()) == {
+        "context_ref": "sql:inference_context:mapped",
+        "body": "Mapped body",
+    }

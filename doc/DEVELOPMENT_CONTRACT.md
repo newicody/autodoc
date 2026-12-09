@@ -15771,3 +15771,45 @@ code_rule_reason: les services déjà canoniques sont explicitement typés à la
                   frontière de fabrique ; le transfert dynamique est retiré
                   sans modifier les services ni le cycle d'exécution.
 ```
+
+
+#### E-27 — réhydratation SQL après rappel Qdrant : accès dynamique et exécuteur resserrés
+
+Fichiers concernés :
+- `src/context/scheduler_managed_qdrant_recall_sql_rehydrate_usage_0263.py` ;
+- `tests/context/test_scheduler_managed_qdrant_recall_sql_rehydrate_usage_0263.py` ;
+- `tests/rules/test_scheduler_managed_qdrant_recall_sql_rehydrate_usage_0263_rule.py`.
+
+La baseline E-6 relevait trois diagnostics Pyright dans la frontière de
+réhydratation : deux accès directs à `to_mapping` sur des valeurs génériques
+`object`, et un accès à `search_vector` alors que l'exécuteur reste
+optionnel dans la signature.
+
+Correction publiée :
+- la méthode de projection publique est récupérée une seule fois par
+  `getattr`, puis appelée uniquement après vérification `callable` ;
+- après validation de la requête et retour anticipé sur toute anomalie,
+  l'invariant d'exécution exige explicitement l'exécuteur injecté avant
+  l'appel à `search_vector` ;
+- un test de comportement couvre la projection d'un objet exposant
+  `to_mapping` ;
+- le test de règle verrouille la récupération dynamique contrôlée et la
+  frontière non optionnelle de l'exécution.
+
+Qdrant reste un rappel de références uniquement ; le contenu est réhydraté
+depuis l'autorité SQL. Le mode dry-run, la validation de politique, les
+limites de rappel et l'absence de démarrage de backend restent inchangés.
+
+La revue de la règle de développement ne requiert aucune règle nouvelle :
+les deux accès sont explicitement contrôlés à leur frontière.
+
+La validation locale pytest/Pyright/Ruff est différée à la campagne globale.
+E-27 reste ouvert jusqu'à réception des résultats.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: l'introspection reste compatible avec les objets existants,
+                  mais son résultat est contrôlé ; l'exécuteur est non
+                  optionnel au seul point où l'exécution est autorisée.
+```

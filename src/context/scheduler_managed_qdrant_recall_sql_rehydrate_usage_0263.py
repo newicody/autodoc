@@ -202,8 +202,9 @@ def record_to_public_mapping(record: object) -> dict[str, Any]:
         return {}
     if isinstance(record, Mapping):
         return dict(record)
-    if hasattr(record, "to_mapping") and callable(record.to_mapping):
-        payload = record.to_mapping()
+    to_mapping = getattr(record, "to_mapping", None)
+    if callable(to_mapping):
+        payload = to_mapping()
         if isinstance(payload, Mapping):
             return dict(payload)
     if is_dataclass(record) and not isinstance(record, type):
@@ -285,6 +286,7 @@ def run_scheduler_managed_qdrant_recall_sql_rehydrate_usage(
             },
         )
 
+    assert executor is not None, "validated execution requires an injected Qdrant executor"
     recall = executor.search_vector(vector, target=target, policy=policy, query=query)
     sql_refs = unique_sql_context_refs_from_recall(recall, max_refs=request.limit)
     hydrated, missing = rehydrate_sql_refs(store, sql_refs)

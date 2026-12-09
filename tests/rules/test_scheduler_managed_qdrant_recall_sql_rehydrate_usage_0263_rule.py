@@ -30,3 +30,13 @@ def test_0263_docs_lock_axis() -> None:
     assert "Qdrant is recall only and carries refs" in doc
     assert "SQL remains the durable authority" in doc
     assert "0264 can compose the closed ResultFrame" in doc
+
+def test_0263_mapping_and_execution_boundaries_are_narrowed() -> None:
+    source = (ROOT / "src/context/scheduler_managed_qdrant_recall_sql_rehydrate_usage_0263.py").read_text(
+        encoding="utf-8"
+    )
+
+    assert 'to_mapping = getattr(record, "to_mapping", None)' in source
+    assert "if callable(to_mapping):" in source
+    assert "assert executor is not None" in source
+    assert "record.to_mapping()" not in source
