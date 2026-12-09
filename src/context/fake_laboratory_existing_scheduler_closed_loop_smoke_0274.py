@@ -359,16 +359,19 @@ async def run_fake_laboratory_existing_scheduler_closed_loop_smoke(
         and preview.get("remote_mutation_allowed") is False
         and preview.get("github_mutation_performed") is False
     )
+    final_artifact = deliberation.final_artifact
+    final_artifact_matches = (
+        final_artifact is not None
+        and final_ref == str(final_artifact.final_ref)
+        and synthesis_ref == str(final_artifact.synthesis_ref)
+    )
     closed_loop_complete = (
         not issues
         and recall.valid
         and recall.closed_result_frame_built
         and specialist_output_verified
         and str(recall.closed_frame.get("sql_ref", "")) == sql_ref
-        and final_ref
-        == str(deliberation.final_artifact.final_ref)
-        and synthesis_ref
-        == str(deliberation.final_artifact.synthesis_ref)
+        and final_artifact_matches
     )
 
     if not specialist_output_verified:
