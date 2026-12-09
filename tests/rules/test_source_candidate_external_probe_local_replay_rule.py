@@ -27,12 +27,12 @@ def test_external_probe_local_replay_uses_audit_event_schema() -> None:
 
 
 def test_external_probe_local_replay_manifest_uses_post_migration_path() -> None:
-    manifest = _read("doc/manifests/MANIFEST_PHASE7_18_CHANGED_FILES.md")
+    manifest = _read("doc/history/manifests/MANIFEST_PHASE7_18_CHANGED_FILES.md")
     assert "src/kernel/scheduler.py" not in manifest
     assert "src/context/source_candidate_external_probe_local_replay.py" in manifest
 
 
 def test_external_probe_local_replay_does_not_add_dot_or_svg() -> None:
-    manifest = _read("doc/manifests/MANIFEST_PHASE7_18_CHANGED_FILES.md")
+    manifest = _read("doc/history/manifests/MANIFEST_PHASE7_18_CHANGED_FILES.md")
     assert ".dot" not in manifest
     assert ".svg" not in manifest
