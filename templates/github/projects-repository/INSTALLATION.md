@@ -127,6 +127,9 @@ par les politiques et l'admission du Scheduler. L'installation du bundle ou
 des vues ne déclenche aucune tâche de recherche.
 
 
+Version du guide : `0286-r3`.
+Compatibilité des guides précédents : `0284-r9` et `0284-r1-r5`.
+
 ## 6. Évolution des capacités spécialistes (0286-r3 et 0286-r4)
 
 Le bundle ajoute un formulaire dédié
