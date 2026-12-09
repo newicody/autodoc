@@ -17231,3 +17231,20 @@ Le test du plan de visite indexait aussi une valeur `object` issue de
 `to_mapping()` ; son type local est désormais resserré en dictionnaire de
 chaînes pour les assertions de champs. Les scénarios et les contrats runtime
 restent inchangés. Validation complète et nouvelle mesure Pyright attendues.
+
+#### E-46 — dix-huitième passe, neuvième tranche Pyright dans tests/context
+
+Le rapport publié après la huitième tranche compte 713 erreurs Pyright : 597 dans
+`tests/`, 90 dans `tools/`, 17 dans `typings/` et 9 dans `templates/` ;
+`src/` reste sans diagnostic. Les 18 diagnostics de
+`tests/context/test_specialist_laboratory_transfer_contract_0284.py` ont disparu.
+
+La tranche suivante cible les 16 diagnostics de
+`tests/context/test_source_candidate.py`. Ils proviennent de l'indexation
+directe des objets imbriqués renvoyés par `to_json_dict()`, dont le contrat
+expose volontairement les valeurs sous forme de `object | None`. Les assertions
+resserrent maintenant localement les mappings imbriqués avec des casts explicites
+vers `dict[str, object | None]`. Le modèle de sérialisation de production et les
+scénarios testés ne changent pas.
+
+La validation locale et le rapport Pyright post-correction restent à effectuer.
