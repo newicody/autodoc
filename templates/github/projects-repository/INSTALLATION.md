@@ -1,6 +1,6 @@
 # Installation du bundle GitHub Projects
 
-Version du guide : `0286-r4`.
+Version du guide : `0295-git-artifact-exchange`.
 
 ## Deux installations indépendantes
 

@@ -35,7 +35,7 @@ def test_v2_runbook_and_report_lock_non_reinterpretation_boundary() -> None:
     report = REPORT.read_text(encoding="utf-8")
 
     for token in (
-        "aucun champ v1 n’est réinterprété",
+        "never maps `summary` to `concrete_objective`",
         "Le schéma v2 est validé strictement",
         "advisory_schema",
         "advisory_content_copied",

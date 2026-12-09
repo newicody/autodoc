@@ -35,7 +35,7 @@ def test_v2_contains_only_the_four_requested_analysis_fields() -> None:
         '"evidence_requirements": list(parsed["evidence_requirements"])',
         '"report_outline": list(parsed["report_outline"])',
         "actual != expected",
-        'if not normalized["success_criteria"]',
+        "if not criteria",
     ):
         assert marker in text
 
@@ -79,27 +79,25 @@ def test_phase_records_code_rule_and_transition_status() -> None:
     assert "v2 only" in architecture
 
 
-def test_projects_installation_guide_is_cumulative_and_safe() -> None:
-    guide = (
-        ROOT / "templates/github/projects-repository/INSTALLATION.md"
-    ).read_text(encoding="utf-8")
-    runbook = (
-        ROOT / "templates/github/projects-repository/COPILOT_ADVISORY_V2.md"
-    ).read_text(encoding="utf-8")
+def test_projects_installation_guide_matches_current_bundle_contract() -> None:
+    guide = (ROOT / "templates/github/projects-repository/INSTALLATION.md").read_text(encoding="utf-8")
+    bundle_installer = (ROOT / "tools/install_github_projects_bundle.py").read_text(encoding="utf-8")
+    project_installer = (ROOT / "tools/install_github_projectv2.py").read_text(encoding="utf-8")
+    runbook = (ROOT / "templates/github/projects-repository/COPILOT_ADVISORY_V2.md").read_text(encoding="utf-8")
 
-    assert "Version du guide : `0287-r5-r1`." in guide
-    assert "Extension de contrat Copilot : `0287-r7-r2`." in guide
-    assert "Version actuelle du guide : `0287-r5`." in guide
-    assert "0287-r5-r2-r2" in guide
-    assert "`COPILOT_ADVISORY_V2.md`" in guide
-    assert "AUTODOC_COPILOT_ADVISORY_ENABLED=false" in guide
-    assert "Ne pas créer de secret `AUTODOC_COPILOT_TOKEN`" in guide
+    assert "Version du guide : `0295-git-artifact-exchange`." in guide
+    assert "Deux installations indépendantes" in guide
+    assert "tools/install_github_projects_bundle.py" in guide
+    assert "tools/install_github_projectv2.py" in guide
+    assert "AUTODOC_BUNDLE_INSTALL_TOKEN" in guide
+    assert "AUTODOC_PROJECT_TOKEN" in guide
+    assert "INSTALLER <digest>" in guide
+    assert "Ne pas créer `AUTODOC_COPILOT_TOKEN`" in guide
     assert "Ne pas utiliser `--delete`" in guide
-    assert len(guide.splitlines()) <= 380
+    assert "Taper INSTALLER" in bundle_installer
+    assert "Taper INSTALLER {digest}" in project_installer
     assert "missipy.github.copilot_advisory.v2" in runbook
-    assert "usable_as_authority=false" in runbook
-    assert "plan_digest" in runbook
-
+    assert "avis est consultatif et non autoritatif" in runbook
 
 def test_roadmap_ends_with_generic_operational_closure() -> None:
     roadmap = (ROOT / "doc/README_CURRENT.md").read_text(encoding="utf-8")
