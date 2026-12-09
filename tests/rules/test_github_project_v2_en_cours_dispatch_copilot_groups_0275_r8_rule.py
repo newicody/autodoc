@@ -44,8 +44,9 @@ def test_0275_r8_board_keeps_theme_rows_and_en_cours_command() -> None:
     text = BOARD.read_text(encoding="utf-8")
 
     assert "Group by     : Thème" in text
-    assert "Vue `Résultats`" in text
-    assert "Vue `Actions serveur`" in text
+    assert "## Vue `Résultats`" in text
+    assert "## Vue `Recherches`" in text
+    assert "Vue `Actions serveur`" not in text
     assert "Recherche      → En cours" in text
     assert "Développement → En cours" in text
     assert "Production     → En cours" in text
@@ -85,4 +86,5 @@ def test_0275_r8_reuses_0272_and_keeps_scheduler_untouched() -> None:
     assert "detect_github_project_v2_snapshot_changes_0272.py" in run_once
     assert "while " not in run_once
     assert "urlopen" in dispatch
-    assert "ProjectV2 query-only → diff local" in readme
+    assert "aucune synchronisation distante" in readme
+    assert "deux scripts indépendants" in readme

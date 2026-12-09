@@ -43,9 +43,11 @@ def test_0275_r9_update_targets_existing_result_and_is_append_only() -> None:
 def test_0275_r9_board_only_shows_current_results_in_main_view() -> None:
     text = BOARD.read_text(encoding="utf-8")
 
-    assert "Vue `Résultats`" in text
+    assert "## Vue `Résultats`" in text
+    assert "## Vue `Recherches`" in text
     assert "Affichage = Résultat courant" in text
-    assert "Vue `Actions serveur`" in text
+    assert "Affichage = Action" in text
+    assert "Vue `Actions serveur`" not in text
     assert "Affichage = Action" in text
     assert "Vue `Historique`" in text
     assert "Affichage = Historique" in text
@@ -68,7 +70,7 @@ def test_0275_r9_is_interface_only() -> None:
     board = BOARD.read_text(encoding="utf-8")
     contract = CONTRACT.read_text(encoding="utf-8")
 
-    assert "n'ajoute encore aucune publication ou mutation GitHub" in board
+    assert "ne signifie pas que le parcours complet est actuellement validé" in board
     assert "phase ultérieure" in contract
     assert "Scheduler" not in contract
     assert "SQL" not in contract
