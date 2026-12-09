@@ -217,7 +217,12 @@ class MutableConfigurationTransport:
         self.views: list[str] = []
         self.next_id = 10
 
-    def rest(self, method: str, endpoint: str, payload=None):
+    def rest(
+        self,
+        method: str,
+        endpoint: str,
+        payload: dict[str, Any] | None = None,
+    ):
         if method == "GET" and endpoint == "users/newicody":
             return {"id": 42, "login": "newicody"}
         if method == "GET" and endpoint.endswith("/fields?per_page=100"):
