@@ -14795,3 +14795,35 @@ code_rule_update_required: false
 code_rule_reason: ordre exact des imports réappliqué selon les aperçus I001 ;
                   revalidation locale finale attendue.
 ```
+
+
+#### E-9 — ajustement Ruff guidé par le diff exact
+
+La validation après le commit `e321e7d4` confirme les treize tests et
+Pyright sans diagnostic. Ruff conserve deux `I001`. Cette fois, son diff
+complet a été utilisé directement :
+- le test place `from dataclasses import replace` avant l'import tiers
+  `pytest`, avec une ligne vide entre les groupes ;
+- le bloc du module de production ne demandait plus de réordonnancement,
+  mais uniquement la suppression d'une ligne vide supplémentaire avant
+  `_TYPED_REF_RE` ;
+- le test demandait également la suppression de la ligne vide superflue
+  avant `NOW`.
+
+Les deux fichiers ont été corrigés exactement selon ce diff, sans changement
+fonctionnel. Les tentatives précédentes avaient mal interprété les indications
+résumées de Ruff ; le diff complet constitue désormais la référence.
+
+Commits :
+- module : `278df6de2a6d75c53ba57df6f89248df3dda563e` ;
+- test : `4362e9845c4e58dc3ed351db82130b306dc90429`.
+
+E-9 reste ouvert jusqu'à la validation locale finale des tests, Pyright et
+Ruff après récupération de ces commits.
+
+```text
+code_rule_review: in_progress
+code_rule_update_required: false
+code_rule_reason: correction des deux I001 selon le diff exact de Ruff ;
+                  revalidation locale finale attendue.
+```
