@@ -8,10 +8,10 @@ uses no filesystem queue, and stores no JSON document or JSON column.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from dataclasses import dataclass
 import math
 import re
+from collections.abc import Sequence
+from dataclasses import dataclass
 from typing import Protocol
 
 from context.github_research_scheduler_command_0287 import (
@@ -291,7 +291,7 @@ class DbApiGitHubResearchSchedulerCommandStore(
         try:
             self._insert_command_graph(command)
             self._commit_if_needed()
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 — hiérarchies DB-API variables selon le pilote.
             self._rollback_if_possible()
             try:
                 concurrent = self.get_command(command.command_ref)
@@ -505,7 +505,7 @@ class DbApiGitHubResearchSchedulerCommandStore(
         except GitHubResearchSchedulerCommandSqlAuthorityError:
             self._rollback_if_possible()
             raise
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 — hiérarchies DB-API variables selon le pilote.
             self._rollback_if_possible()
             raise GitHubResearchSchedulerCommandSqlAuthorityError(
                 "Scheduler command SQL claim failed "
@@ -904,9 +904,9 @@ def _require_utc(name: str, value: str) -> None:
 
 __all__ = (
     "DEFAULT_SCHEDULER_COMMAND_AUTHORITY_REF",
+    "SCHEDULER_COMMAND_CLAIM_SCHEMA",
     "SCHEDULER_COMMAND_SQL_AUTHORITY_VERSION",
     "SCHEDULER_COMMAND_SQL_CLAIM_VERSION",
-    "SCHEDULER_COMMAND_CLAIM_SCHEMA",
     "SCHEDULER_COMMAND_STATE_SCHEMA",
     "DbApiGitHubResearchSchedulerCommandStore",
     "GitHubResearchSchedulerCommandSqlAuthorityError",
