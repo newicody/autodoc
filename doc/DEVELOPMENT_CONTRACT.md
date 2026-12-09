@@ -17287,3 +17287,21 @@ Cette rectification est publiée après validation locale de la suite complète
 (4 794 passed, 1 skipped). Le rapport Pyright précédemment publié comptait
 697 erreurs et conservait les 11 diagnostics du fichier ; une nouvelle mesure
 est nécessaire après cette rectification pour confirmer leur disparition.
+
+#### E-46 — dix-huitième passe, onzième tranche Pyright : factories E5 des tests CLI
+
+Le rapport Pyright publié après la rectification de la dixième tranche compte
+686 erreurs, sans avertissement ; `src/` reste à zéro diagnostic. Les 11
+diagnostics du test Grouped Publication Closure ont disparu.
+
+La tranche regroupe les diagnostics homogènes des factories de test E5 CLI :
+les fonctions `fake_builder` des tests rebuild, build et search laissaient
+leur paramètre `config` sans annotation, alors que les Protocols de factory
+exigent `MultilingualE5SmallPipelineConfig`. Les sept fichiers concernés
+reçoivent maintenant cette annotation canonique. Les bundles factices, les
+scénarios CLI et les comportements testés restent inchangés ; aucune
+modification de production n'est nécessaire.
+
+Cette tranche corrige les 29 diagnostics de compatibilité de ces factories
+répartis dans les sept fichiers. La validation ciblée, la suite complète et
+une nouvelle mesure Pyright restent à effectuer.
