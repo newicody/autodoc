@@ -13,15 +13,15 @@ not imported or invoked here.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
-from pathlib import Path
-from types import MappingProxyType
-from typing import Any, Literal, Protocol
 import hashlib
 import json
 import re
 import sqlite3
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass, field
+from pathlib import Path
+from types import MappingProxyType
+from typing import Any, Literal, Protocol, TypeGuard
 
 from context.sql_context_store import SqlContextRecord, SqlContextStorePolicy
 
@@ -63,6 +63,22 @@ _SIGNIFICANCE_VALUES = frozenset({"minor", "material", "critical"})
 _PROJECTION_STATES = frozenset(
     {"pending", "active", "stale", "failed", "deleted"}
 )
+
+def _is_membership_state(value: object) -> TypeGuard[ContextMembershipState]:
+    return isinstance(value, str) and value in _MEMBERSHIP_STATES
+
+
+def _is_revision_status(value: object) -> TypeGuard[ContextRevisionStatus]:
+    return isinstance(value, str) and value in _REVISION_STATUSES
+
+
+def _is_significance(value: object) -> TypeGuard[ContextSignificance]:
+    return isinstance(value, str) and value in _SIGNIFICANCE_VALUES
+
+
+def _is_projection_state(value: object) -> TypeGuard[VectorProjectionState]:
+    return isinstance(value, str) and value in _PROJECTION_STATES
+
 _TYPED_REF_RE = re.compile(r"^[a-z][a-z0-9-]*:[^\s].*$")
 _SHA256_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
 _IDENTIFIER_RE = re.compile(r"^[a-z][a-z0-9_.-]*$")
@@ -79,7 +95,7 @@ class _Cursor(Protocol):
     def execute(
         self,
         sql: str,
-        parameters: Sequence[object] = (),
+        parameters: Iterable[object] | Mapping[str, object] = (),
     ) -> object: ...
 
     def fetchone(self) -> Sequence[object] | None: ...
@@ -1133,10 +1149,13 @@ def _relation_from_mapping(payload: Mapping[str, Any]) -> ContextRelation:
 def _membership_from_mapping(
     payload: Mapping[str, Any],
 ) -> ContextRevisionMembership:
+    state = payload.get("state")
+    if not _is_membership_state(state):
+        raise ContextSqlAuthorityError("unsupported membership state")
     return ContextRevisionMembership(
         schema=str(payload.get("schema", "")),
         object_ref=str(payload.get("object_ref", "")),
-        state=str(payload.get("state", "")),
+        state=state,
         replacement_ref=_optional_str(payload.get("replacement_ref")),
     )
 
@@ -1145,6 +1164,12 @@ def _revision_from_mapping(payload: Mapping[str, Any]) -> ContextRevision:
     memberships_raw = payload.get("memberships")
     if not isinstance(memberships_raw, list):
         raise ContextSqlAuthorityError("revision memberships must be a list")
+    validation_status = payload.get("validation_status")
+    if not _is_revision_status(validation_status):
+        raise ContextSqlAuthorityError("unsupported revision status")
+    significance = payload.get("significance")
+    if not _is_significance(significance):
+        raise ContextSqlAuthorityError("unsupported significance value")
     return ContextRevision(
         schema=str(payload.get("schema", "")),
         revision_ref=str(payload.get("revision_ref", "")),
@@ -1155,8 +1180,8 @@ def _revision_from_mapping(payload: Mapping[str, Any]) -> ContextRevision:
         memberships=tuple(
             _membership_from_mapping(_mapping(item)) for item in memberships_raw
         ),
-        validation_status=str(payload.get("validation_status", "")),
-        significance=str(payload.get("significance", "")),
+        validation_status=validation_status,
+        significance=significance,
         evidence_refs=_string_tuple(payload.get("evidence_refs")),
         producer_task_ref=_optional_str(payload.get("producer_task_ref")),
         producer_specialist_ref=_optional_str(
@@ -1173,6 +1198,9 @@ def _revision_from_mapping(payload: Mapping[str, Any]) -> ContextRevision:
 def _projection_from_mapping(
     payload: Mapping[str, Any],
 ) -> VectorProjectionMetadata:
+    projection_state = payload.get("projection_state")
+    if not _is_projection_state(projection_state):
+        raise ContextSqlAuthorityError("unsupported projection state")
     return VectorProjectionMetadata(
         schema=str(payload.get("schema", "")),
         projection_ref=str(payload.get("projection_ref", "")),
@@ -1188,7 +1216,7 @@ def _projection_from_mapping(
         vector_name=str(payload.get("vector_name", "")),
         collection_name=str(payload.get("collection_name", "")),
         point_id=str(payload.get("point_id", "")),
-        projection_state=str(payload.get("projection_state", "")),
+        projection_state=projection_state,
         projected_at=_optional_str(payload.get("projected_at")),
         metadata=_mapping(payload.get("metadata")),
     )
