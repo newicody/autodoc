@@ -4,8 +4,8 @@ The r16-r8 unit produces an authorized SchedulerRouteRequest but deliberately
 does not dispatch it.  This unit closes that boundary in process:
 
     authorized research intake
-    -> existing Dispatcher registration
-    -> existing Scheduler.emit()
+    -> Scheduler-owned generic route handler
+    -> optional ControlProxy handler delegation
     -> existing ControlProxy Scheduler handler
     -> typed route reply
 

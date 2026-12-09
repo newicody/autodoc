@@ -16,6 +16,12 @@ class Hardware:
     def __init__(self):
         self.collect_count = 0
 
+    async def start(self, event_bus, *, interval_seconds: float = 30.0) -> None:
+        return None
+
+    async def stop(self) -> None:
+        return None
+
     def collect(self):
         self.collect_count += 1
         return {"status": "partial", "metrics": [], "errors": []}

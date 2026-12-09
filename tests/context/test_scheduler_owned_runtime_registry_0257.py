@@ -60,6 +60,9 @@ def test_registry_is_scheduler_owned_and_valid() -> None:
     assert payload["owner"] == "scheduler"
     assert payload["launcher_bootstrap_only"] is True
     assert payload["eventbus_canonical_cellular_transport"] is True
+    registrations = {item.component_id: item for item in registry.registrations}
+    assert registrations["eventbus"].role == "cellular_transport"
+    assert registrations["passive_supervisor_sink"].role == "observation"
     assert payload["no_cli_per_component"] is True
     assert payload["creates_runtime_manager"] is False
     assert payload["instantiates_components"] is False
