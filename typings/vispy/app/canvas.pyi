@@ -2,11 +2,19 @@ from vispy.util.event import EmitterGroup, EventEmitter
 
 class _CanvasEvents(EmitterGroup):
     resize: EventEmitter
+    draw: EventEmitter
     mouse_press: EventEmitter
-    mouse_wheel: EventEmitter
-    mouse_move: EventEmitter
+    mouse_double_click: EventEmitter
     mouse_release: EventEmitter
+    mouse_move: EventEmitter
+    mouse_wheel: EventEmitter
     key_press: EventEmitter
+    key_release: EventEmitter
+    touch: EventEmitter
+    stylus: EventEmitter
 
 class Canvas:
     events: _CanvasEvents
+    size: tuple[int, int]
+    def update(self) -> None: ...
+    def show(self) -> None: ...
