@@ -13,16 +13,17 @@ process lifecycle.
 
 from __future__ import annotations
 
+import inspect
+import os
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from importlib import import_module
-import inspect
-import os
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any
 
+from context.event_bus_cell_lens_live_bridge_0284 import EventBusCellLensLiveBridge
 from context.github_research_love_externally_managed_runtime_0287 import (
     BufferedPersistentHandlerInformationSink,
     ComponentStateSnapshotProvider,
@@ -39,9 +40,6 @@ from context.github_research_love_grouped_recall_synthesis_deliverable_0287 impo
 )
 from context.github_research_love_grouped_specialist_pipeline_0287 import (
     GitHubResearchLoveGroupedInputProvider,
-)
-from context.event_bus_cell_lens_live_bridge_0284 import (
-    EventBusCellLensLiveBridge,
 )
 from context.github_research_love_openrc_scheduler_service_0287 import (
     OPENRC_SCHEDULER_SERVICE_BUNDLE_SCHEMA,
@@ -60,15 +58,16 @@ from context.love_installed_runtime_factory_0287 import (
     InstalledRuntimeFactorySettings,
     load_installed_runtime_factory_settings,
 )
-from observability.linux_hardware_collector import LinuxHardwareCollector
-from observability.cell_lens_linux_runtime_observer import CellLensLinuxRuntimeObserver
-from observability.git_operational_report_publisher import GitOperationalReportPublisher
 from kernel.event_bus import EventBus
 from kernel.scheduler_canonical_continuation import (
     SchedulerCanonicalBoundedCycle,
     SchedulerDurableContinuationStore,
     SchedulerReadyTaskStepRunner,
 )
+from observability.cell_lens_linux_runtime_observer import CellLensLinuxRuntimeObserver
+from observability.git_operational_report_publisher import GitOperationalReportPublisher
+from observability.linux_hardware_collector import LinuxHardwareCollector
+
 
 EXTERNALLY_MANAGED_INSTALLED_COMPOSITION_SCHEMA = (
     "missipy.github.research_love_externally_managed_installed_composition.v1"
