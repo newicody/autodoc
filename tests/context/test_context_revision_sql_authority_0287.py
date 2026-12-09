@@ -14,6 +14,8 @@ from context.context_revision_sql_authority_0287 import (
     VECTOR_PROJECTION_METADATA_SCHEMA,
     ContextArtifactDescriptor,
     ContextAuthorityObject,
+    ContextMembershipState,
+    ContextSignificance,
     ContextRelation,
     ContextRevision,
     ContextRevisionMembership,
@@ -32,7 +34,7 @@ def _digest(text: str) -> str:
 
 def _membership(
     object_ref: str,
-    state: str = "active",
+    state: ContextMembershipState = "active",
     replacement_ref: str | None = None,
 ) -> ContextRevisionMembership:
     return ContextRevisionMembership(
@@ -48,7 +50,7 @@ def _revision(
     *,
     parents: tuple[str, ...] = (),
     memberships: tuple[ContextRevisionMembership, ...],
-    significance: str = "material",
+    significance: ContextSignificance = "material",
 ) -> ContextRevision:
     return ContextRevision(
         schema=CONTEXT_REVISION_SCHEMA,
