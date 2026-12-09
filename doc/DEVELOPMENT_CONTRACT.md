@@ -16040,3 +16040,15 @@ Les références des audits, règles, graphes, changelogs, rapports, runbooks,
 démonstrations et manifestes sont maintenant dirigées vers leurs emplacements
 archivés sous `doc/history/`. Les outils exécutables restent sous
 `tools/` et ne sont pas déplacés. Le contenu historique n'est pas réécrit.
+
+### Campagne globale — archives des contrats et vues Cell Lens
+
+Les règles des contrats d'observation enregistrée, du handoff recorder et des
+vues navigateur (standard et santé) lisaient encore leurs documents et
+manifestes dans les anciens répertoires. Les artefacts sont conservés sous
+`doc/history/contracts/`, `doc/history/server/` et
+`doc/history/manifests/`.
+
+Les tests pointent désormais vers ces emplacements archivés ; les modules
+Python et outils serveur restent référencés dans leurs répertoires actifs.
+Aucun serveur, renderer ou canal de commande n'est ajouté.

@@ -28,7 +28,7 @@ def test_browser_health_view_has_no_command_or_external_api_path() -> None:
 
 
 def test_browser_health_view_docs_keep_read_only_health_boundary() -> None:
-    doc = _read("doc/server/CELL_SNAPSHOT_BROWSER_CANVAS_HEALTH_VIEW.md")
+    doc = _read("doc/history/server/CELL_SNAPSHOT_BROWSER_CANVAS_HEALTH_VIEW.md")
     assert "read-only" in doc
     assert "health view" in doc
     assert "same missipy.cell.v1 journal" in doc
@@ -38,7 +38,7 @@ def test_browser_health_view_docs_keep_read_only_health_boundary() -> None:
 
 
 def test_browser_health_view_manifest_has_no_dependency_or_remote_surface() -> None:
-    manifest = _read("doc/manifests/MANIFEST_PART10_6_BROWSER_CANVAS_HEALTH_VIEW.md")
+    manifest = _read("doc/history/manifests/MANIFEST_PART10_6_BROWSER_CANVAS_HEALTH_VIEW.md")
     assert "tools/cell_snapshot_browser_health_view_server.py" in manifest
     assert "browser Canvas health view" in manifest
     assert "requirements" not in manifest

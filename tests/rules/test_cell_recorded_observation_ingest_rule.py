@@ -25,7 +25,7 @@ def test_recorded_observation_ingest_has_no_command_or_network_path() -> None:
 
 
 def test_recorded_observation_ingest_docs_keep_observation_boundary() -> None:
-    doc = _read("doc/contracts/CELL_RECORDED_OBSERVATION_INGEST_V1.md")
+    doc = _read("doc/history/contracts/CELL_RECORDED_OBSERVATION_INGEST_V1.md")
     assert "missipy.cell_recorded_observation_ingest.v1" in doc
     assert "missipy.cell_observation_event.v1" in doc
     assert "missipy.cell.v1 journal" in doc
@@ -35,7 +35,7 @@ def test_recorded_observation_ingest_docs_keep_observation_boundary() -> None:
 
 
 def test_recorded_observation_ingest_manifest_has_no_ui_or_network_dependency() -> None:
-    manifest = _read("doc/manifests/MANIFEST_PART11_1_RECORDED_OBSERVATION_INGEST_TO_CELL_JOURNAL.md")
+    manifest = _read("doc/history/manifests/MANIFEST_PART11_1_RECORDED_OBSERVATION_INGEST_TO_CELL_JOURNAL.md")
     assert "src/context/cell_recorded_observation_ingest.py" in manifest
     assert "tools/ingest_recorded_observations_to_cell_journal.py" in manifest
     assert "requirements" not in manifest

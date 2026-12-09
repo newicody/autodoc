@@ -25,7 +25,7 @@ def test_cell_observation_event_adapter_is_observation_only() -> None:
 
 
 def test_cell_observation_event_adapter_docs_keep_lens_and_lever_separate() -> None:
-    doc = _read("doc/contracts/CELL_OBSERVATION_EVENT_ADAPTER_V1.md")
+    doc = _read("doc/history/contracts/CELL_OBSERVATION_EVENT_ADAPTER_V1.md")
     assert "missipy.cell_observation_event.v1" in doc
     assert "observation-only" in doc
     assert "not a command" in doc
@@ -35,7 +35,7 @@ def test_cell_observation_event_adapter_docs_keep_lens_and_lever_separate() -> N
 
 
 def test_cell_observation_event_adapter_manifest_has_no_renderer_or_network() -> None:
-    manifest = _read("doc/manifests/MANIFEST_PART9_2_CELL_OBSERVATION_EVENT_ADAPTER.md")
+    manifest = _read("doc/history/manifests/MANIFEST_PART9_2_CELL_OBSERVATION_EVENT_ADAPTER.md")
     assert "src/context/cell_observation_event.py" in manifest
     assert "tools/convert_cell_observation_events.py" in manifest
     assert "VisPy" not in manifest

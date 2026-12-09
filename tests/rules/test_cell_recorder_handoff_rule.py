@@ -24,7 +24,7 @@ def test_cell_recorder_handoff_is_file_dry_run_only() -> None:
 
 
 def test_cell_recorder_handoff_docs_keep_no_live_subscription() -> None:
-    doc = _read("doc/contracts/CELL_RECORDER_HANDOFF_DRY_RUN_V1.md")
+    doc = _read("doc/history/contracts/CELL_RECORDER_HANDOFF_DRY_RUN_V1.md")
     assert "missipy.cell_recorder_handoff_dry_run.v1" in doc
     assert "dry-run" in doc
     assert "no live subscription" in doc
@@ -33,7 +33,7 @@ def test_cell_recorder_handoff_docs_keep_no_live_subscription() -> None:
 
 
 def test_cell_recorder_handoff_manifest_has_no_renderer_or_network() -> None:
-    manifest = _read("doc/manifests/MANIFEST_PART9_3_CELL_RECORDER_HANDOFF_DRY_RUN.md")
+    manifest = _read("doc/history/manifests/MANIFEST_PART9_3_CELL_RECORDER_HANDOFF_DRY_RUN.md")
     assert "src/context/cell_recorder_handoff.py" in manifest
     assert "tools/cell_recorder_handoff_dry_run.py" in manifest
     assert "VisPy" not in manifest
