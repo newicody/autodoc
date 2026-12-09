@@ -1,6 +1,6 @@
 # Document directeur de reprise — développement Autodoc / MissiPy
 
-> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-20 corrigés sur branche, validation locale globale attendue  
+> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-21 corrigés sur branche, validation locale globale attendue  
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
@@ -15480,4 +15480,55 @@ code_rule_update_required: false
 code_rule_reason: les valeurs SQL sont contrôlées selon leurs types réels
                   avant reconstruction ; l'autorité relationnelle et les
                   transactions canoniques restent inchangées.
+```
+
+
+#### E-21 — projection Qdrant live des analyses SQL : correction publiée, validation différée
+
+Fichiers concernés :
+- `src/context/love_qdrant_live_analysis_projection_0287.py` ;
+- `tests/context/test_love_qdrant_live_analysis_projection_0287_r7_r15_r3_r11.py` ;
+- `tests/rules/test_love_qdrant_live_analysis_projection_0287_rule.py`.
+
+La baseline E-6 relevait sept diagnostics Pyright :
+- un appel `publish` récupéré dynamiquement comme `object`, donc non
+  awaitable ;
+- six valeurs de la fabrique de reçu transmises comme `object` au dataclass
+  `LoveAnalysisProjectionReceipt`.
+
+Correction publiée :
+- l'injection EventBus utilise désormais le type concret du bus cellulaire
+  canonique `EventBus | None` ; après le contrôle d'absence, une variable
+  locale non optionnelle est utilisée pour publier les cellules d'activité ;
+- aucun bus secondaire ni protocole de publication parallèle n'est créé ;
+- la fabrique du reçu expose explicitement le schéma, les métadonnées de
+  projection et les quatre indicateurs booléens ; elle construit le reçu
+  champ par champ ;
+- le type de retour de `project` et de la fabrique est
+  `LoveAnalysisProjectionReceipt`, importé statiquement sous
+  `TYPE_CHECKING` pour conserver l'import runtime différé et éviter un cycle ;
+- les tests utilisent désormais le véritable reçu du domaine et le véritable
+  EventBus, plutôt qu'un faux reçu de forme trop large ;
+- le test de règle verrouille ces deux frontières typées.
+
+La vectorisation OpenVINO/E5, le schéma dense+sparse, la dimension 384,
+l'écriture Qdrant nommée, la projection de références uniquement et l'autorité
+PostgreSQL restent inchangés.
+
+Commits publiés :
+- source et fabrique typées : `9b28058e` ;
+- EventBus canonique importé et utilisé directement :
+  `837c7bb7`, `d5d64844` ;
+- tests avec le reçu réel : `0190a8d0` ;
+- test de règle : `efdec822`.
+
+La validation locale pytest/Pyright/Ruff est différée à la campagne globale.
+E-21 reste ouvert jusqu'à réception des résultats.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: la projection publie sur l'EventBus canonique et construit
+                  le reçu avec ses types de domaine explicites ; PostgreSQL
+                  reste l'autorité et Qdrant la projection.
 ```
