@@ -1,6 +1,6 @@
 # Document directeur de reprise — développement Autodoc / MissiPy
 
-> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-14 corrigés sur branche, validation locale globale attendue  
+> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-15 corrigés sur branche, validation locale globale attendue  
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
@@ -15202,4 +15202,49 @@ code_rule_update_required: false
 code_rule_reason: le CLI utilise les contrats de pipeline et de passage déjà
                   présents ; seules les frontières d'injection et de flux
                   sont précisées, sans changement fonctionnel.
+```
+
+
+#### E-15 — frontière de chemin du store SourceCandidate : correction publiée, validation différée
+
+Fichiers concernés :
+- `src/context/source_candidate_store.py` ;
+- `tests/context/test_source_candidate_store.py`.
+
+La baseline E-6 relevait sept diagnostics Pyright sur le chemin du store et
+du rapport. Les politiques acceptent intentionnellement `Path | str` (et
+`Path | str | None` pour le rapport), puis normalisent la valeur à la
+construction ; Pyright ne propage toutefois pas le raffinement à travers
+`object.__setattr__`.
+
+Correction publiée :
+- les validations de construction utilisent une variable locale `Path`
+  normalisée, tout en conservant les entrées `Path` et `str` ;
+- les politiques exposent désormais `resolved_path`, de type `Path` pour le
+  store et `Path | None` pour le rapport ;
+- lecture, écriture atomique, résultat d'upsert et rapport utilisent cette
+  frontière typée plutôt que de réexposer l'union d'entrée ;
+- les tests lisent les fichiers via `resolved_path` et vérifient la
+  normalisation des chemins fournis sous forme de chaînes ;
+- les validations existantes du repository, de l'encodage, du nom de fichier
+  et du répertoire cible sont conservées.
+
+Aucun changement de schéma JSON, d'identité de candidat, de stratégie de
+remplacement, de création atomique ou de comportement de rapport n'est
+introduit.
+
+Commits publiés :
+- frontière Path normalisée : `535eeb62` ;
+- tests : `ac8bfd22` ;
+- conservation des validations de politique après revue : `fc10b3d1`.
+
+La validation locale pytest/Pyright/Ruff est différée à la campagne globale.
+E-15 reste ouvert jusqu'à réception des résultats sur les deux fichiers.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: le type d'entrée Path | str est conservé et sa normalisation
+                  est exposée par une propriété Path explicite ; aucun
+                  relâchement ni cast n'est introduit.
 ```
