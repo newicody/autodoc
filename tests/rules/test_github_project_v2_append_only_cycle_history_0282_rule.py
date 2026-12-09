@@ -1,5 +1,4 @@
 from pathlib import Path
-import hashlib
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -14,9 +13,6 @@ OPERATIONAL_DOT = ROOT / 'doc' / 'history' / 'docs' / 'architecture' / 'runtime'
 HERITAGE_DOT = ROOT / 'doc' / 'history' / 'docs' / 'architecture' / '00_global.dot'
 MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0282_R4_PROJECT_V2_APPEND_ONLY_CYCLE_HISTORY.md'
 REPORT = ROOT / "PHASE0282_R4_PROJECT_V2_APPEND_ONLY_CYCLE_HISTORY_REPORT.md"
-
-# Exact SHA-256 of the public heritage graph used as the r4 baseline.
-HERITAGE_SHA256 = "65f279b7eb4e522e445e88749d55dd729bc17e9e964a9a8f873eaf084675070c"
 
 
 def test_history_contract_is_immutable_and_composes_r2_r3() -> None:
