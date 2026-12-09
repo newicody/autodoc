@@ -220,6 +220,7 @@ class CollaborativeLoveLaboratoryInputResolver(
         artifact: SpecialistArtifactReference,
     ) -> LoveConceptAffectAnalysis:
         """Return the analysis that exactly matches one authorized artifact."""
+        ...
 
 
 @dataclass
