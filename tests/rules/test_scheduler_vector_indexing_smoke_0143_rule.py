@@ -85,7 +85,7 @@ def test_0143_manifest_lists_operator_tool_only() -> None:
         "tools/run_scheduler_vector_indexing_smoke.py",
         "tests/tools/test_scheduler_vector_indexing_smoke_0143.py",
         "tests/rules/test_scheduler_vector_indexing_smoke_0143_rule.py",
-        "doc/history/architecture/SCHEDULER_VECTOR_INDEXING_SMOKE_0143.md",
+        "doc/architecture/SCHEDULER_VECTOR_INDEXING_SMOKE_0143.md",
     ]
     for phrase in required:
         assert phrase in text
