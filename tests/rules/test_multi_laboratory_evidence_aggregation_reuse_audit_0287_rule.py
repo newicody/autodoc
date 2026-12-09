@@ -100,9 +100,9 @@ def test_roadmap_locks_reuse_first_and_authority_split() -> None:
         assert token in text
 
 
-def test_installation_guide_was_reviewed_without_change() -> None:
+def test_installation_review_is_historical_and_current_guide_is_consolidated() -> None:
     installation = INSTALLATION.read_text(encoding="utf-8")
-    assert "Version du guide : `0286-r4`." in installation
+    assert "Version du guide : `0295-git-artifact-exchange`." in installation
     assert "Ne pas utiliser `--delete`" in installation
     report = REPORT.read_text(encoding="utf-8")
     assert "INSTALLATION.md reviewed" in report
