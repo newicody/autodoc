@@ -17248,3 +17248,22 @@ vers `dict[str, object | None]`. Le modèle de sérialisation de production et l
 scénarios testés ne changent pas.
 
 La validation locale et le rapport Pyright post-correction restent à effectuer.
+
+#### E-46 — dix-huitième passe, dixième tranche Pyright dans tests/context
+
+La mesure publiée après la neuvième tranche compte 697 erreurs Pyright : 581 dans
+`tests/`, 90 dans `tools/`, 17 dans `typings/` et 9 dans `templates/` ;
+`src/` reste sans diagnostic. Les 16 diagnostics de
+`tests/context/test_source_candidate.py` ont disparu.
+
+La tranche suivante cible 11 diagnostics dans
+`tests/context/test_github_research_love_grouped_publication_closure_0287_r16_r45_r47.py`.
+Les doubles de loaders ne respectaient pas les types de retour des callbacks
+injectés et les appels de délégation utilisaient des objets non typés. Les
+fonctions de test sont maintenant explicitement castées vers les contrats de
+loader, et les arguments simulés vers les types canoniques attendus. Le test de
+refus d'un fournisseur incomplet conserve son objet invalide à l'exécution tout
+en explicitant le contrat du paramètre pour Pyright. Aucun comportement runtime
+ni contrat de production n'est modifié.
+
+Validation locale et nouveau rapport Pyright post-correction restent attendus.
