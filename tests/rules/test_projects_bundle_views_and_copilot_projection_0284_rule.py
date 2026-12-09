@@ -59,5 +59,7 @@ def test_mutation_adapters_require_operator_gates_and_reuse_0281() -> None:
     ):
         assert token in combined
     installation = INSTALLATION.read_text(encoding="utf-8")
-    assert "publish_github_advisory_issue_comment_0281.py" in installation
-    assert "Le workflow ne publie pas lui-même son avis" in installation
+    assert "Version du guide : `0295-git-artifact-exchange`." in installation
+    assert "tools/install_github_projects_bundle.py" in installation
+    assert "tools/install_github_projectv2.py" in installation
+    assert "AUTODOC_ISSUE_COMMENT_TOKEN" in installation
