@@ -14092,3 +14092,32 @@ code_rule_reason: correction des références d'archive et de l'attente
                   formulation réellement publiée dans le guide et conserve
                   les assertions sur les livrables et les frontières d'autorité.
 ```
+
+
+**E-4 — validation locale finale des projections opérateur et observation, 2026-12-09 :**
+
+Après synchronisation du commit `a169b890`, le mainteneur confirme que les
+quatre tests ciblés des projections opérateur et observation réussissent :
+**23 passed in 0.51s**. Les deux références documentaires et l'attente sur
+le guide d'installation corrigées dans `6698f070` sont donc validées
+localement.
+
+Les contrôles statiques précédemment communiqués sur les deux modules sont
+également propres : Pyright **0 erreur, 0 avertissement, 0 information** et
+Ruff `All checks passed!`. La projection d'observation n'avait pas présenté
+de diagnostic dans la mesure initiale ; la projection opérateur a été
+corrigée dans `7f590fd9` puis vérifiée sans diagnostic.
+
+**E-4 est clôturée** pour le périmètre retenu. Cette clôture signifie que les
+unités ciblées et leurs tests associés ont été vérifiés selon les résultats
+locaux communiqués ; elle ne prétend pas constituer une nouvelle mesure
+globale Pyright/Ruff ni une validation de tous les modules du dépôt.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: validation locale finale confirmée des quatre tests ciblés
+                  (23 réussites), avec Pyright et Ruff propres sur les deux
+                  derniers modules ; les références archivées ont été
+                  corrigées sans suppression d'assertions.
+```
