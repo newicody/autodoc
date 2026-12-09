@@ -50,10 +50,14 @@ def _mapping(value: Any) -> Any:
         return {"value": repr(value)}
     if is_dataclass(value):
         return asdict(value)
-    serializer = getattr(value, "to_dict", None)
+    # is_dataclass(value) narrows value to DataclassInstance in Pyright.
+    # Keep dynamic serializer discovery on an explicitly opaque view so
+    # optional protocols remain structural and do not constrain dataclasses.
+    serializer_target: Any = value
+    serializer = getattr(serializer_target, "to_dict", None)
     if callable(serializer):
         return serializer()
-    serializer = getattr(value, "to_mapping", None)
+    serializer = getattr(serializer_target, "to_mapping", None)
     if callable(serializer):
         return serializer()
     if isinstance(value, dict):
