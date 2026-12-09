@@ -2,12 +2,14 @@ from __future__ import annotations
 
 from io import StringIO
 from types import SimpleNamespace
+from typing import Any
 
 from inference.e5_corpus_cli import build_search_parser, run_build, run_search
+from inference.e5_pipeline import MultilingualE5SmallPipelineConfig
 
 
 class FakePipeline:
-    async def embed_text(self, text: str) -> object:
+    async def embed_text(self, text: str) -> Any:
         if "arnaque" in text or "baiser" in text:
             values = (1.0, 0.0)
         else:
@@ -25,7 +27,7 @@ class FakeBundle:
         self.pipeline = FakePipeline()
 
 
-def fake_builder(_config) -> FakeBundle:
+def fake_builder(_config: MultilingualE5SmallPipelineConfig) -> FakeBundle:
     return FakeBundle()
 
 
