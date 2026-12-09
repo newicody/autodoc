@@ -13500,3 +13500,44 @@ code_rule_update_required: false
 code_rule_reason: clôture d'une correction locale de contrat de retour et
                   d'ordre d'import ; aucune règle générale n'est modifiée.
 ```
+
+
+**E-3, première implémentation du contrat d'enveloppe — en attente de validation locale :**
+
+Le module utilise maintenant `_GitHubIssueEnvelope`, un `TypedDict` qui
+décrit les six champs normalisés remis au constructeur de la requête.
+L'extraction des mappings imbriqués est conditionnée par
+`_is_string_mapping`, un `TypeGuard` qui vérifie également que leurs clés
+sont des chaînes. La conversion du numéro d'Issue est isolée dans
+`_issue_number_value`, qui n'accepte que les types scalaires convertibles
+explicitement reconnus et transforme les conversions invalides en erreur de
+contrat. Le parseur conserve le libellé courant dans une variable affinée.
+
+Les trois formes d'entrée sont conservées : artefact
+`missipy.github.authoritative_request.v1`, événement GitHub avec
+`issue/repository/sender`, et Issue brute accompagnée des paramètres
+`repository/actor`. Aucun droit d'approbation, de révision, de dispatch,
+d'écriture SQL/Qdrant ou de mutation GitHub n'est ajouté.
+
+Commits d'implémentation :
+- `274d0712` : contrat d'enveloppe et affinage des mappings ;
+- `43c202ef` : conservation du contexte de section dans le parseur et ordre
+  des imports.
+
+**Validation locale requise avant clôture :**
+- Pyright ciblé sur le module ;
+- Ruff ciblé sur le module ;
+- les deux fichiers de tests de contexte et de règles identifiés plus haut.
+
+Aucun résultat local n'est présumé. Si les tests révèlent une différence de
+comportement sur les formes d'entrée, corriger dans cette même unité avant
+d'élargir l'audit.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: le contrat d'entrée est exprimé par TypedDict et TypeGuard ;
+                  les conversions sont explicites, sans Any, cast ni ignore.
+                  Les trois formes d'entrée et les frontières non autoritatives
+                  sont conservées ; les validations locales restent en attente.
+```
