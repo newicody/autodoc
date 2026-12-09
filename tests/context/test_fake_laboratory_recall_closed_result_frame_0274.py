@@ -294,3 +294,27 @@ def test_command_rejects_uncontrolled_effects() -> None:
         LaboratoryRecallClosureCommand(execute=True)
     with pytest.raises(Exception, match='publish_observations requires execute'):
         LaboratoryRecallClosureCommand(publish_observations=True)
+
+
+def test_execute_without_sql_store_fails_closed_before_embedding() -> None:
+    handoff, _store = asyncio.run(build_r3_handoff())
+    result = asyncio.run(
+        run_fake_laboratory_recall_closure(
+            handoff,
+            LaboratoryRecallClosureCommand(
+                execute=True,
+                policy_decision_id='policy:0274:r4:missing-store',
+            ),
+            store=None,
+            passage_profile=passage_profile(),
+            embedder=embedder,
+            recall_executor=DemoQdrantRecallExecutor(
+                sql_refs=(handoff.sql_record['context_ref'],)
+            ),
+        )
+    )
+
+    assert result.valid is False
+    assert 'execute requires existing SQLContextStore' in result.issues
+    assert result.query_openvino_call_performed is False
+    assert result.qdrant_recall_performed is False
