@@ -6,9 +6,8 @@ import json
 import sys
 from collections.abc import Sequence
 from dataclasses import dataclass
-from io import TextIOBase
 from pathlib import Path
-from typing import Protocol
+from typing import Protocol, TextIO
 
 from .e5_cli_contracts import (
     E5CliModelPolicy,
@@ -17,7 +16,13 @@ from .e5_cli_contracts import (
     E5SearchValidationPolicy,
     source_selection_policy_from_cli,
 )
-from .e5_corpus import E5CorpusBuilder, E5CorpusIndex, E5CorpusJsonStore
+from .e5_corpus import (
+    E5CorpusBuilder,
+    E5CorpusDocument,
+    E5CorpusIndex,
+    E5CorpusJsonStore,
+    E5CorpusPipelineBundle,
+)
 from .e5_corpus_inspect import (
     E5CorpusDiagnosticGateResult,
     evaluate_e5_corpus_diagnostic_gate,
@@ -26,13 +31,13 @@ from .e5_corpus_inspect import (
 from .e5_corpus_lock import E5CorpusBuildLock
 from .e5_incremental import E5IncrementalBuildStats, E5IncrementalCorpusBuilder
 from .e5_pipeline import (
-    MultilingualE5SmallPipelineBundle,
     MultilingualE5SmallPipelineConfig,
     build_multilingual_e5_small_pipeline,
 )
 from .e5_profile import MULTILINGUAL_E5_SMALL_ENV
 from .e5_search_validation import E5SearchValidationQueryResult, validate_e5_search_queries
 from .e5_sources import SUPPORTED_E5_SOURCE_EXTENSIONS
+from .e5_text import E5Text
 from .report_io import JsonReportWritePolicy, write_json_report_atomic
 
 
@@ -47,8 +52,12 @@ class E5CorpusRebuildSearchValidationError(ValueError):
 class E5RebuildPipelineBuilder(Protocol):
     """Factory injectable du bundle E5 local pour rebuild sûr."""
 
-    def __call__(self, config: MultilingualE5SmallPipelineConfig) -> MultilingualE5SmallPipelineBundle:
+    def __call__(
+        self,
+        config: MultilingualE5SmallPipelineConfig,
+    ) -> E5CorpusPipelineBundle:
         """Construit un bundle E5 depuis une configuration explicite."""
+        ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -259,8 +268,8 @@ def build_rebuild_parser() -> argparse.ArgumentParser:
 async def run_rebuild_async(
     argv: Sequence[str],
     *,
-    stdout: TextIOBase,
-    stderr: TextIOBase,
+    stdout: TextIO,
+    stderr: TextIO,
     builder: E5RebuildPipelineBuilder = build_multilingual_e5_small_pipeline,
     store: E5CorpusJsonStore | None = None,
 ) -> int:
@@ -327,7 +336,7 @@ async def run_rebuild_async(
 
 async def _rebuild_candidate(
     command: E5RebuildCommand,
-    passages: Sequence[object],
+    passages: Sequence[str | E5Text | E5CorpusDocument],
     target: Path,
     staging: Path,
     json_store: E5CorpusJsonStore,
@@ -376,8 +385,8 @@ async def _rebuild_candidate(
 
 
 async def _build_index(
-    bundle: MultilingualE5SmallPipelineBundle,
-    passages: Sequence[object],
+    bundle: E5CorpusPipelineBundle,
+    passages: Sequence[str | E5Text | E5CorpusDocument],
     previous_index: E5CorpusIndex | None,
 ) -> tuple[E5CorpusIndex, E5IncrementalBuildStats | None]:
     if previous_index is None:
@@ -391,7 +400,7 @@ async def _build_index(
 
 
 async def _validate_candidate(
-    bundle: MultilingualE5SmallPipelineBundle,
+    bundle: E5CorpusPipelineBundle,
     index: E5CorpusIndex,
     queries: Sequence[str],
     limit: int,
@@ -439,8 +448,8 @@ def _diagnostic_gate_text_lines(gate: E5CorpusDiagnosticGateResult) -> tuple[str
 def run_rebuild(
     argv: Sequence[str] | None = None,
     *,
-    stdout: TextIOBase | None = None,
-    stderr: TextIOBase | None = None,
+    stdout: TextIO | None = None,
+    stderr: TextIO | None = None,
     builder: E5RebuildPipelineBuilder = build_multilingual_e5_small_pipeline,
     store: E5CorpusJsonStore | None = None,
 ) -> int:
@@ -545,7 +554,7 @@ def _add_common_model_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--max-length", type=int, default=128, help="Longueur maximale de tokenization.")
 
 
-def _write_output(stdout: TextIOBase, fmt: str, json_data: dict[str, object], text: str) -> None:
+def _write_output(stdout: TextIO, fmt: str, json_data: dict[str, object], text: str) -> None:
     if fmt == "json":
         stdout.write(json.dumps(json_data, ensure_ascii=False, sort_keys=True))
         stdout.write("\n")
