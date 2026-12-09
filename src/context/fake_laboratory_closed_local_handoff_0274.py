@@ -102,6 +102,7 @@ class ExistingObservationBus(Protocol):
 
     async def publish(self, event: Event) -> None:
         """Publish one immutable observation fact."""
+        ...
 
 
 EmbeddingCallable = Callable[[str, str, str | None, str], Mapping[str, Any]]
