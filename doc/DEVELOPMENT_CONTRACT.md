@@ -14597,3 +14597,47 @@ code_rule_update_required: false
 code_rule_reason: correction des deux causes démontrées par la première
                   validation locale ; revalidation locale encore attendue.
 ```
+
+
+#### E-9 — lot proposé et ouvert : admission pure des tâches Scheduler
+
+Après clôture E-8, le candidat suivant retenu dans la cartographie E-6 est
+`src/kernel/scheduler_task_admission.py`, avec son test comportemental
+`tests/kernel/test_scheduler_task_admission_0287_r16_r30.py` et son test de
+règle associé.
+
+Justification du choix :
+- le module porte une décision pure d'admission : budgets, échéances,
+  backoff, équité, disponibilité des ressources et pression matérielle ;
+- il ne lance aucun handler et ne devient pas une autorité d'orchestration ;
+  le Scheduler vivant reste seul responsable d'appliquer le plan ;
+- les diagnostics de la baseline E-5 sont circonscrits à deux erreurs
+  Pyright autour de la conversion d'une valeur externe potentiellement
+  optionnelle en flottant, et quatre diagnostics Ruff : imports (`I001`),
+  conversion UTC (`FURB162`) et deux usages de `timezone.utc` (`UP017`).
+
+Portée E-9 :
+- rétrécir explicitement la valeur `object` lue depuis `CellState.load`
+  avant conversion numérique, en préservant le rejet des booléens, des
+  valeurs non numériques, des valeurs non finies et des pressions hors
+  intervalle ;
+- traiter les trois familles Ruff localement, sans appliquer de correction
+  automatique globale ni modifier les règles du projet ;
+- vérifier les tests comportementaux et la règle documentaire existants,
+  en corrigeant leurs chemins historiques si nécessaire ;
+- préserver la séparation stricte entre signal de pression matérielle et
+  capacité de ressource : les cellules matérielles ajustent seulement la
+  priorité, elles ne créent ni ne réduisent la capacité ;
+- ne pas introduire d'appel EventBus, d'exécution de handler, de transport,
+  de mutation de tâche ou de persistance dans ce planificateur pur.
+
+Aucun changement de code n'est encore revendiqué au titre de E-9 dans cette
+section. Les corrections seront limitées aux diagnostics démontrés et
+validées localement avant clôture.
+
+```text
+code_rule_review: in_progress
+code_rule_update_required: false
+code_rule_reason: lot E-9 ouvert sur un contrat Scheduler pur ; corrections
+                  typées et Ruff ciblées, sans changement d'autorité ni d'effet.
+```
