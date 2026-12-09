@@ -1,0 +1,312 @@
+ 
+(python) eric@bareaux ~/projet/git/autodoc $ git pull --ff-only origin docs/unification-027x
+python -m pytest -q
+remote: Enumerating objects: 337, done.
+remote: Counting objects: 100% (337/337), done.
+remote: Compressing objects: 100% (286/286), done.
+remote: Total 286 (delta 226), reused 0 (delta 0), pack-reused 0 (from 0)
+Réception d'objets: 100% (286/286), 35.67 KiO | 2.55 MiO/s, fait.
+Résolution des deltas: 100% (226/226), complété avec 49 objets locaux.
+Depuis https://github.com/newicody/autodoc
+ * branch              docs/unification-027x -> FETCH_HEAD
+   1616f038..c3b29512  docs/unification-027x -> origin/docs/unification-027x
+Mise à jour 1616f038..c3b29512
+Fast-forward
+ src/context/multi_laboratory_evidence_aggregation_reuse_audit_0287.py             |  2 +-
+ templates/github/projects-repository/README.md                                    |  3 +++
+ .../test_authorized_github_research_scheduler_intake_queue_0287_r16_r24_rule.py   |  6 +++---
+ tests/rules/test_controlproxy_simplification_lock_0101_rule.py                    |  2 +-
+ tests/rules/test_copilot_advisory_v1_v2_intake_compatibility_0287_r7_r3_rule.py   | 14 +++++++++++---
+ tests/rules/test_copilot_advisory_v2_board_issue_publication_0287_r7_r6_rule.py   |  8 ++++++--
+ tests/rules/test_copilot_advisory_v2_installation_budget_0287_r7_r6_r1_rule.py    | 35 +++++++++++++++++------------------
+ .../test_copilot_advisory_v2_operator_laboratory_projection_0287_r7_r4_rule.py    | 10 ++++++----
+ tests/rules/test_documentation_compatibility_markers_0287_r7_r2_r2_rule.py        | 16 ++++++++--------
+ tests/rules/test_github_project_connector_config_split_0284_rule.py               | 12 ++++++------
+ tests/rules/test_github_project_v2_append_only_cycle_history_0282_rule.py         | 10 ++++------
+ .../rules/test_github_project_v2_en_cours_dispatch_copilot_groups_0275_r8_rule.py |  2 +-
+ tests/rules/test_github_project_v2_source_candidate_gate_0272_rule.py             |  8 ++++----
+ ...github_research_love_publication_evidence_digest_boundary_0287_r16_r56_rule.py |  2 +-
+ .../test_github_research_scheduler_command_sql_authority_0287_r16_r25_rule.py     |  5 ++++-
+ .../test_github_research_scheduler_command_transition_0287_r16_r24_r1_rule.py     |  5 +++--
+ tests/rules/test_love_actions_closed_loop_resolution_0287_r7_r15_r2_r1_rule.py    | 15 +++++----------
+ tests/rules/test_love_memory_evidence_liaison_synthesis_0287_r7_r12_rule.py       |  8 +++++++-
+ tests/rules/test_love_tool_bounded_scheduler_owner_0287_r16_r42_rule.py           |  2 +-
+ tests/rules/test_multi_laboratory_evidence_aggregation_contract_0287_rule.py      |  4 ++--
+ tests/rules/test_multi_laboratory_evidence_aggregation_reuse_audit_0287_rule.py   |  4 ++--
+ tests/rules/test_multi_laboratory_evidence_contradiction_detection_0287_rule.py   | 18 +++++++-----------
+ tests/rules/test_multi_laboratory_evidence_digest_deduplication_0287_rule.py      |  2 +-
+ tests/rules/test_multi_laboratory_evidence_provenance_contract_0287_rule.py       |  2 +-
+ tests/rules/test_passive_bus_supervisor_cellular_snapshot_0220_rule.py            |  2 +-
+ tests/rules/test_post_copilot_roadmap_refresh_0281_rule.py                        |  4 ++--
+ .../rules/test_projects_bundle_manifest_drift_audit_0287_r7_r15_r3_r16_r2_rule.py |  4 ++--
+ tests/rules/test_projects_bundle_readiness_0287_r7_r15_r2_r2_rule.py              | 36 ++++++++++++++++--------------------
+ .../test_projects_bundle_transient_python_ignore_0287_r7_r15_r3_r16_r2_r2_rule.py |  2 +-
+ tests/rules/test_projects_bundle_views_and_copilot_projection_0284_rule.py        |  6 ++++--
+ tests/rules/test_projects_copilot_advisory_publication_0287_rule.py               | 11 ++++++-----
+ tests/rules/test_projects_installation_copilot_safe_default_0284_rule.py          | 14 +++++---------
+ tests/rules/test_projects_view_owner_endpoint_finalization_0287_r5_r2_r2_rule.py  | 16 ++++++----------
+ tests/rules/test_scheduler_vector_indexing_result_frame_0144_rule.py              |  2 +-
+ tests/rules/test_scheduler_vector_indexing_smoke_0143_rule.py                     |  2 +-
+ tests/rules/test_server_oriented_deliberation_cycle_0124_rule.py                  |  2 +-
+ .../test_specialist_capability_growth_projects_closed_loop_smoke_0286_rule.py     |  2 +-
+ ...est_specialist_capability_growth_projects_readback_artifact_chain_0286_rule.py |  2 +-
+ .../test_specialist_capability_growth_projects_readback_readiness_0286_rule.py    |  2 +-
+ tests/rules/test_specialist_capability_growth_projectv2_fields_views_0286_rule.py |  9 +++------
+ tests/rules/test_specialist_capability_growth_proposal_contract_0285_rule.py      |  8 +++++++-
+ tests/rules/test_specialist_capability_growth_reuse_audit_0285_rule.py            | 13 ++++++++++---
+ tests/rules/test_specialist_liaison_synthesis_0123_r2_rule.py                     |  4 ++--
+ ...test_specialists_laboratories_documentation_compatibility_markers_0284_rule.py |  4 ++--
+ tests/rules/test_specialists_laboratories_live_path_evidence_0284_rule.py         |  5 ++---
+ tests/rules/test_sql_context_hydrator_0117_rule.py                                |  4 ++--
+ tests/rules/test_sql_context_store_0116_rule.py                                   |  4 ++--
+ tests/rules/test_vector_collection_registry_0127_rule.py                          |  2 +-
+ tests/rules/test_vector_contract_indexing_plan_0126_rule.py                       |  2 +-
+ tests/rules/test_vector_indexing_job_plan_0128_rule.py                            |  2 +-
+ tests/rules/test_vector_indexing_openvino_existing_path_0135_rule.py              |  4 ++--
+ tests/rules/test_vector_indexing_qdrant_existing_path_0136_rule.py                |  4 ++--
+ 52 files changed, 191 insertions(+), 176 deletions(-)
+..................................................................................................................... [  2%]
+..................................................................................................................... [  4%]
+..................................................................................................................... [  7%]
+..................................................................................................................... [  9%]
+..................................................................................................................... [ 12%]
+..................................................................................................................... [ 14%]
+..................................................................................................................... [ 17%]
+..................................................................................................................... [ 19%]
+..................................................................................................................... [ 21%]
+..................................................................................................................... [ 24%]
+..................................................................................................................... [ 26%]
+..................................................................................................................... [ 29%]
+..................................................................................................................... [ 31%]
+..................................................................................................................... [ 34%]
+..................................................................................................................... [ 36%]
+..............s...................................................................................................... [ 39%]
+..................................................................................................................... [ 41%]
+..................................................................................................................... [ 43%]
+.................................................................................................................FF.. [ 46%]
+..F..................................F............................................................................... [ 48%]
+..................................................................................................................... [ 51%]
+......F.............................................................................................................. [ 53%]
+..................................................................................................................... [ 56%]
+...........................................................................F......................................... [ 58%]
+......................................................................F.............................................. [ 61%]
+................F..........................................................................F...............F......... [ 63%]
+....................F................................................................................................ [ 65%]
+..................................................................................................................... [ 68%]
+..................................................................................................................... [ 70%]
+..................................................................................................................... [ 73%]
+.................................................................................................F................... [ 75%]
+...F................................................................................................................. [ 78%]
+..................................................................................................................... [ 80%]
+..................................................................................................................... [ 83%]
+..................................................................................................................... [ 85%]
+..................................................................................................................... [ 87%]
+..................................................................................................................... [ 90%]
+..................................................................................................................... [ 92%]
+..................................................................................................................... [ 95%]
+..................................................................................................................... [ 97%]
+................................................................................................................      [100%]
+========================================================= FAILURES ==========================================================
+_____________________________ test_phase_delivers_systematic_artifacts_and_updates_installation _____________________________
+
+    def test_phase_delivers_systematic_artifacts_and_updates_installation() -> None:
+        report = ROOT / "PHASE0287_R7_R6_COPILOT_ADVISORY_V2_BOARD_ISSUE_PUBLICATION_REPORT.md"
+        architecture = ROOT / 'doc' / 'history' / 'architecture' / 'COPILOT_ADVISORY_V2_BOARD_ISSUE_PUBLICATION_0287_R7_R6.md'
+        manifest = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0287_R7_R6_COPILOT_ADVISORY_V2_BOARD_ISSUE_PUBLICATION.md'
+        guide = ROOT / "templates/github/projects-repository/INSTALLATION.md"
+        runbook = ROOT / "templates/github/projects-repository/COPILOT_ADVISORY_V2.md"
+        current = ROOT / 'doc' / 'history' / 'legacy-root' / 'README_CURRENT.md'
+        for path in (report, architecture, manifest):
+            assert path.exists()
+        guide_text = guide.read_text(encoding="utf-8")
+        runbook_text = runbook.read_text(encoding="utf-8")
+        assert "Version du guide : `0295-git-artifact-exchange`." in guide_text
+>       assert "COPILOT_ADVISORY_V2.md" in guide_text
+E       assert 'COPILOT_ADVISORY_V2.md' in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-exchange`.\n\n## Deux installations...on\nprise en charge par l'installateur et aucune suppression distante n'est\nnécessaire à l'installation cumulative.\n"
+
+tests/rules/test_copilot_advisory_v2_board_issue_publication_0287_r7_r6_rule.py:72: AssertionError
+____________________________ test_current_installation_guide_stays_within_the_locked_line_budget ____________________________
+
+    def test_current_installation_guide_stays_within_the_locked_line_budget() -> None:
+        text = INSTALLATION.read_text(encoding="utf-8")
+        assert len(text.splitlines()) < 380
+        assert "Version du guide : `0295-git-artifact-exchange`." in text
+>       assert "COPILOT_ADVISORY_V2.md" in text
+E       assert 'COPILOT_ADVISORY_V2.md' in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-exchange`.\n\n## Deux installations...on\nprise en charge par l'installateur et aucune suppression distante n'est\nnécessaire à l'installation cumulative.\n"
+
+tests/rules/test_copilot_advisory_v2_installation_budget_0287_r7_r6_r1_rule.py:14: AssertionError
+___________________________________ test_runbook_and_report_lock_the_transition_boundary ____________________________________
+
+    def test_runbook_and_report_lock_the_transition_boundary() -> None:
+        runbook = RUNBOOK.read_text(encoding="utf-8")
+        report = REPORT.read_text(encoding="utf-8")
+    
+        assert "Le premier avis Copilot est un cadrage consultatif" in runbook
+        for token in (
+            "operator/laboratory projection",
+            "publication preview boundary",
+            "missipy.github.copilot_advisory_laboratory_context.v2",
+            "The first-opinion projection",
+            "live_path_status: transition",
+            "code_rule_review: done",
+        ):
+>           assert token in report
+E           AssertionError: assert 'publication preview boundary' in '# Phase 0287-r7-r4 — Copilot advisory v2 operator/laboratory projection\n\n## Objective\n\nExtend the existing 0281 o...tor/laboratory projection only. Controlled publication\nrendering and planning for preview v2 remain the next patch.\n'
+
+tests/rules/test_copilot_advisory_v2_operator_laboratory_projection_0287_r7_r4_rule.py:77: AssertionError
+________________________ test_current_installation_and_historical_compatibility_record_are_separate _________________________
+
+    def test_current_installation_and_historical_compatibility_record_are_separate() -> None:
+        installation = INSTALLATION.read_text(encoding="utf-8")
+        report = REPORT.read_text(encoding="utf-8")
+    
+        assert "Version du guide : `0295-git-artifact-exchange`." in installation
+>       assert "COPILOT_ADVISORY_V2.md" in installation
+E       assert 'COPILOT_ADVISORY_V2.md' in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-exchange`.\n\n## Deux installations...on\nprise en charge par l'installateur et aucune suppression distante n'est\nnécessaire à l'installation cumulative.\n"
+
+tests/rules/test_documentation_compatibility_markers_0287_r7_r2_r2_rule.py:15: AssertionError
+__________________________________ test_0275_r8_reuses_0272_and_keeps_scheduler_untouched ___________________________________
+
+    def test_0275_r8_reuses_0272_and_keeps_scheduler_untouched() -> None:
+        contract = CONTRACT.read_text(encoding="utf-8")
+        dispatch = DISPATCH.read_text(encoding="utf-8")
+        run_once = RUN_ONCE.read_text(encoding="utf-8")
+        readme = README.read_text(encoding="utf-8")
+    
+        assert "consumes_existing_0272_change_set" in contract
+        assert "scheduler_modified" in contract
+        assert "scheduler_run_modified" in contract
+        assert "run_github_project_v2_query_only_snapshot_0272.py" in run_once
+        assert "detect_github_project_v2_snapshot_changes_0272.py" in run_once
+        assert "while " not in run_once
+        assert "urlopen" in dispatch
+        assert "aucune synchronisation distante" in readme
+>       assert "Deux scripts indépendants" in readme
+E       AssertionError: assert 'Deux scripts indépendants' in '# Bundle GitHub Projects — source Autodoc\n\nCe répertoire est la source canonique du bundle destiné à une installati...politique de suppression bornée sont décrits dans\n[PROJECTS_BUNDLE_DRIFT_AUDIT.md](PROJECTS_BUNDLE_DRIFT_AUDIT.md).\n'
+
+tests/rules/test_github_project_v2_en_cours_dispatch_copilot_groups_0275_r8_rule.py:90: AssertionError
+_______________________ test_current_installation_guide_remains_separate_from_love_runtime_operations _______________________
+
+    def test_current_installation_guide_remains_separate_from_love_runtime_operations() -> None:
+        text = INSTALLATION.read_text(encoding="utf-8")
+        assert "Version du guide : `0295-git-artifact-exchange`." in text
+        assert "tools/install_github_projects_bundle.py" in text
+        assert "tools/install_github_projectv2.py" in text
+>       assert "L'installation du bundle ou des vues ne déclenche aucune tâche de recherche" in text
+E       assert "L'installation du bundle ou des vues ne déclenche aucune tâche de recherche" in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-exchange`.\n\n## Deux installations...on\nprise en charge par l'installateur et aucune suppression distante n'est\nnécessaire à l'installation cumulative.\n"
+
+tests/rules/test_love_actions_closed_loop_resolution_0287_r7_r15_r2_r1_rule.py:122: AssertionError
+__________________________________ test_installation_guide_is_consolidated_and_token_safe ___________________________________
+
+    def test_installation_guide_is_consolidated_and_token_safe() -> None:
+        text = INSTALLATION.read_text(encoding="utf-8")
+        assert "Version du guide : `0295-git-artifact-exchange`." in text
+        assert len(text.splitlines()) < 380
+        for marker in (
+            "AUTODOC_BUNDLE_INSTALL_TOKEN",
+            "AUTODOC_PROJECT_TOKEN",
+            "Ne pas créer `AUTODOC_COPILOT_TOKEN`",
+            "Ne pas utiliser `--delete`",
+            "fine-grained PAT",
+        ):
+            assert marker in text
+>       assert "ne constitue pas un commutateur de leur exécution" in text
+E       assert 'ne constitue pas un commutateur de leur exécution' in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-exchange`.\n\n## Deux installations...on\nprise en charge par l'installateur et aucune suppression distante n'est\nnécessaire à l'installation cumulative.\n"
+
+tests/rules/test_multi_laboratory_evidence_contradiction_detection_0287_rule.py:114: AssertionError
+__________________________________________ test_0220_traceability_docs_are_present __________________________________________
+
+    def test_0220_traceability_docs_are_present() -> None:
+        required_paths = [
+            "doc/history/architecture/PASSIVE_BUS_SUPERVISOR_CELLULAR_SNAPSHOT_0220.md",
+            "doc/code-rules/0220_passive_bus_supervisor_cellular_snapshot_rule.md",
+            "doc/docs/architecture/runtime/220_passive_bus_supervisor_cellular_snapshot.dot",
+            "doc/CHANGELOG_0220_PASSIVE_BUS_SUPERVISOR_CELLULAR_SNAPSHOT.md",
+            "doc/manifests/MANIFEST_0220_CHANGED_FILES.md",
+            "PHASE0220_TEST_REPORT.md",
+        ]
+        for relative_path in required_paths:
+>           assert (ROOT / relative_path).exists(), relative_path
+E           AssertionError: doc/code-rules/0220_passive_bus_supervisor_cellular_snapshot_rule.md
+E           assert False
+E            +  where False = exists()
+E            +    where exists = (PosixPath('/home/eric/projet/git/autodoc') / 'doc/code-rules/0220_passive_bus_supervisor_cellular_snapshot_rule.md').exists
+
+tests/rules/test_passive_bus_supervisor_cellular_snapshot_0220_rule.py:60: AssertionError
+____________________________________ test_bundle_documentation_names_manifest_and_audit _____________________________________
+
+    def test_bundle_documentation_names_manifest_and_audit() -> None:
+        readme = (BUNDLE / "README.md").read_text(encoding="utf-8")
+        installation = (BUNDLE / "INSTALLATION.md").read_text(encoding="utf-8")
+        runbook = (BUNDLE / "PROJECTS_BUNDLE_DRIFT_AUDIT.md").read_text(encoding="utf-8")
+    
+        assert len(installation.splitlines()) < 380
+        for marker in (
+            "Ne pas utiliser `--delete`",
+            "projects_bundle_manifest.json",
+            "audit_projects_bundle_drift.py",
+        ):
+            assert marker in installation
+        assert "PROJECTS_BUNDLE_DRIFT_AUDIT.md" in readme
+        assert "safe_delete_candidates" in runbook
+        for marker in (
+            "projects_bundle_manifest.json",
+            "audit_projects_bundle_drift.py",
+            "PROJECTS_BUNDLE_DRIFT_AUDIT.md",
+        ):
+>           assert marker in readme
+E           AssertionError: assert 'audit_projects_bundle_drift.py' in '# Bundle GitHub Projects — source Autodoc\n\nCe répertoire est la source canonique du bundle destiné à une installati...politique de suppression bornée sont décrits dans\n[PROJECTS_BUNDLE_DRIFT_AUDIT.md](PROJECTS_BUNDLE_DRIFT_AUDIT.md).\n'
+
+tests/rules/test_projects_bundle_manifest_drift_audit_0287_r7_r15_r3_r16_r2_rule.py:90: AssertionError
+______________________________ test_installation_links_current_advisory_runbook_within_budget _______________________________
+
+    def test_installation_links_current_advisory_runbook_within_budget():
+        text = INSTALLATION.read_text(encoding="utf-8")
+>       assert "COPILOT_ADVISORY_V2.md" in text
+E       assert 'COPILOT_ADVISORY_V2.md' in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-exchange`.\n\n## Deux installations...on\nprise en charge par l'installateur et aucune suppression distante n'est\nnécessaire à l'installation cumulative.\n"
+
+tests/rules/test_projects_copilot_advisory_publication_0287_rule.py:69: AssertionError
+_____________________________________ test_remaining_installation_markers_are_restored ______________________________________
+
+    def test_remaining_installation_markers_are_restored() -> None:
+        text = INSTALLATION.read_text(encoding="utf-8")
+    
+        assert "Version du guide : `0295-git-artifact-exchange`." in text
+        assert "AUTODOC_COPILOT_ADVISORY_ENABLED=false" in text
+        assert "AUTODOC_COPILOT_ADVISORY_ENABLED=true" not in text
+>       assert "ne constitue pas un commutateur de leur exécution" in text
+E       assert 'ne constitue pas un commutateur de leur exécution' in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-exchange`.\n\n## Deux installations...on\nprise en charge par l'installateur et aucune suppression distante n'est\nnécessaire à l'installation cumulative.\n"
+
+tests/rules/test_projects_view_owner_endpoint_finalization_0287_r5_r2_r2_rule.py:35: AssertionError
+_________________________________________ test_projects_installation_remains_at_r4 __________________________________________
+
+    def test_projects_installation_remains_at_r4() -> None:
+        text = INSTALLATION.read_text(encoding="utf-8")
+>       assert "Version du guide : `0286-r4`." in text
+E       assert 'Version du guide : `0286-r4`.' in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-exchange`.\n\n## Deux installations...on\nprise en charge par l'installateur et aucune suppression distante n'est\nnécessaire à l'installation cumulative.\n"
+
+tests/rules/test_specialist_capability_growth_projects_cli_audit_alignment_0286_rule.py:58: AssertionError
+____________________________ test_projects_installation_was_reviewed_without_unnecessary_change _____________________________
+
+    def test_projects_installation_was_reviewed_without_unnecessary_change() -> None:
+        installation = INSTALLATION.read_text(encoding="utf-8")
+>       assert "Version du guide : `0286-r4`." in installation
+E       assert 'Version du guide : `0286-r4`.' in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-exchange`.\n\n## Deux installations...on\nprise en charge par l'installateur et aucune suppression distante n'est\nnécessaire à l'installation cumulative.\n"
+
+tests/rules/test_specialist_capability_growth_projects_publication_plan_0286_rule.py:103: AssertionError
+================================================== short test summary info ==================================================
+FAILED tests/rules/test_copilot_advisory_v2_board_issue_publication_0287_r7_r6_rule.py::test_phase_delivers_systematic_artifacts_and_updates_installation - assert 'COPILOT_ADVISORY_V2.md' in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-ex...
+FAILED tests/rules/test_copilot_advisory_v2_installation_budget_0287_r7_r6_r1_rule.py::test_current_installation_guide_stays_within_the_locked_line_budget - assert 'COPILOT_ADVISORY_V2.md' in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-ex...
+FAILED tests/rules/test_copilot_advisory_v2_operator_laboratory_projection_0287_r7_r4_rule.py::test_runbook_and_report_lock_the_transition_boundary - AssertionError: assert 'publication preview boundary' in '# Phase 0287-r7-r4 — Copilot advisory v2 operator/laboratory p...
+FAILED tests/rules/test_documentation_compatibility_markers_0287_r7_r2_r2_rule.py::test_current_installation_and_historical_compatibility_record_are_separate - assert 'COPILOT_ADVISORY_V2.md' in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-ex...
+FAILED tests/rules/test_github_project_v2_en_cours_dispatch_copilot_groups_0275_r8_rule.py::test_0275_r8_reuses_0272_and_keeps_scheduler_untouched - AssertionError: assert 'Deux scripts indépendants' in '# Bundle GitHub Projects — source Autodoc\n\nCe répertoire est la...
+FAILED tests/rules/test_love_actions_closed_loop_resolution_0287_r7_r15_r2_r1_rule.py::test_current_installation_guide_remains_separate_from_love_runtime_operations - assert "L'installation du bundle ou des vues ne déclenche aucune tâche de recherche" in "# Installation du bundle GitHub...
+FAILED tests/rules/test_multi_laboratory_evidence_contradiction_detection_0287_rule.py::test_installation_guide_is_consolidated_and_token_safe - assert 'ne constitue pas un commutateur de leur exécution' in "# Installation du bundle GitHub Projects\n\nVersion du gu...
+FAILED tests/rules/test_passive_bus_supervisor_cellular_snapshot_0220_rule.py::test_0220_traceability_docs_are_present - AssertionError: doc/code-rules/0220_passive_bus_supervisor_cellular_snapshot_rule.md
+FAILED tests/rules/test_projects_bundle_manifest_drift_audit_0287_r7_r15_r3_r16_r2_rule.py::test_bundle_documentation_names_manifest_and_audit - AssertionError: assert 'audit_projects_bundle_drift.py' in '# Bundle GitHub Projects — source Autodoc\n\nCe répertoire e...
+FAILED tests/rules/test_projects_copilot_advisory_publication_0287_rule.py::test_installation_links_current_advisory_runbook_within_budget - assert 'COPILOT_ADVISORY_V2.md' in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-ex...
+FAILED tests/rules/test_projects_view_owner_endpoint_finalization_0287_r5_r2_r2_rule.py::test_remaining_installation_markers_are_restored - assert 'ne constitue pas un commutateur de leur exécution' in "# Installation du bundle GitHub Projects\n\nVersion du gu...
+FAILED tests/rules/test_specialist_capability_growth_projects_cli_audit_alignment_0286_rule.py::test_projects_installation_remains_at_r4 - assert 'Version du guide : `0286-r4`.' in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-arti...
+FAILED tests/rules/test_specialist_capability_growth_projects_publication_plan_0286_rule.py::test_projects_installation_was_reviewed_without_unnecessary_change - assert 'Version du guide : `0286-r4`.' in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-arti...
+13 failed, 4778 passed, 1 skipped in 52.16s
+(python) eric@bareaux ~/projet/git/autodoc $ 
