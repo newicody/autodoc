@@ -23,7 +23,7 @@ from context.github_research_love_grouped_publication_closure_0287 import (
     GITHUB_RESEARCH_LOVE_FULL_GROUPED_HANDLER_TYPES,
 )
 from context.scheduler_owned_runtime_registry_0257 import CANONICAL_COMPONENT_SPECS
-from kernel.scheduler import SCHEDULER_RUNTIME_COMPONENT_SPECS
+from contracts.scheduler import SCHEDULER_RUNTIME_COMPONENT_SPECS
 from visualization.cell_lens_layout import CellCluster, cluster_cell_points, unit_hash
 from visualization.cell_lens_projection import (
     CellRenderPoint,
