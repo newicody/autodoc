@@ -1,6 +1,6 @@
 import asyncio
-from dataclasses import dataclass
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 
@@ -17,37 +17,18 @@ from context.context_revision_sql_authority_0287 import (
     ContextRevisionMembership,
 )
 from context.hybrid_retrieval_sql_rehydration_0287 import build_sparse_lexical_query
+from context.love_memory_evidence_liaison_synthesis_0287 import LoveAnalysisProjectionReceipt
 from context.love_qdrant_live_analysis_projection_0287 import (
     LoveQdrantLiveAnalysisProjection,
     LoveQdrantLiveAnalysisProjectionError,
 )
 
 
-@dataclass(frozen=True)
-class _Receipt:
-    schema: str
-    projection: object
-    openvino_e5_used: bool
-    qdrant_write_performed: bool
-    qdrant_returns_references_only: bool
-    sql_remains_authority: bool
-
-    def to_mapping(self) -> dict[str, object]:
-        return {
-            "schema": self.schema,
-            "projection": self.projection.to_mapping(),
-            "openvino_e5_used": self.openvino_e5_used,
-            "qdrant_write_performed": self.qdrant_write_performed,
-            "qdrant_returns_references_only": self.qdrant_returns_references_only,
-            "sql_remains_authority": self.sql_remains_authority,
-        }
-
-
 class _Pipeline:
     def __init__(self) -> None:
         self.texts: list[str] = []
 
-    async def embed_text(self, text: str) -> object:
+    async def embed_text(self, text: str) -> Any:
         self.texts.append(text)
         vector = SimpleNamespace(
             values=(1.0,) + (0.0,) * 383,
@@ -61,7 +42,7 @@ class _Writer:
     def __init__(self) -> None:
         self.calls: list[dict[str, object]] = []
 
-    def upsert_named_hybrid_point(self, **kwargs: object) -> object:
+    def upsert_named_hybrid_point(self, **kwargs: Any) -> Any:
         self.calls.append(dict(kwargs))
         return SimpleNamespace(
             acknowledged=True,
@@ -104,19 +85,24 @@ def _revision(*, state: str = "active") -> ContextRevision:
     )
 
 
-def _project(adapter: LoveQdrantLiveAnalysisProjection, **overrides: object) -> object:
-    values = {
-        "revision": _revision(),
-        "branch_ref": "branch:main",
-        "project_ref": "project:autodoc",
-        "conversation_ref": "conversation:love-test",
-        "specialist_ref": "specialist:love-concept-affect",
-        "laboratory_ref": "laboratory:love-studies",
-        "security_scope": "security-scope:project",
-        "projected_at": "2026-07-17T18:00:00+02:00",
-    }
-    values.update(overrides)
-    return asyncio.run(adapter.project(_object(), **values))
+def _project(
+    adapter: LoveQdrantLiveAnalysisProjection,
+    *,
+    revision: ContextRevision | None = None,
+) -> LoveAnalysisProjectionReceipt:
+    return asyncio.run(
+        adapter.project(
+            _object(),
+            revision=revision or _revision(),
+            branch_ref="branch:main",
+            project_ref="project:autodoc",
+            conversation_ref="conversation:love-test",
+            specialist_ref="specialist:love-concept-affect",
+            laboratory_ref="laboratory:love-studies",
+            security_scope="security-scope:project",
+            projected_at="2026-07-17T18:00:00+02:00",
+        )
+    )
 
 
 def test_projects_passage_dense_and_same_sparse_lexical_scheme() -> None:
@@ -125,7 +111,6 @@ def test_projects_passage_dense_and_same_sparse_lexical_scheme() -> None:
     adapter = LoveQdrantLiveAnalysisProjection(
         pipeline=pipeline,
         writer=writer,
-        receipt_factory=_Receipt,
     )
 
     receipt = _project(adapter)
