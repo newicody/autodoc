@@ -1,6 +1,6 @@
 {
     "version": "1.1.414",
-    "time": "1796836815688",
+    "time": "1796837095719",
     "generalDiagnostics": [
         {
             "file": "/home/eric/projet/git/autodoc/templates/github/projects-repository/scripts/build_copilot_advisory_publication_preview.py",
@@ -1189,15 +1189,15 @@
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_externally_managed_installed_composition_0287_r16_r58.py",
             "severity": "error",
-            "message": "Cannot access attribute \"passive_observers\" for class \"ExternallyManagedResearchRuntime\"\n  Attribute \"passive_observers\" is unknown",
+            "message": "Cannot access attribute \"stats\" for class \"RuntimePassiveObserver\"\n  Attribute \"stats\" is unknown",
             "range": {
                 "start": {
-                    "line": 169,
-                    "character": 39
+                    "line": 266,
+                    "character": 18
                 },
                 "end": {
-                    "line": 169,
-                    "character": 56
+                    "line": 266,
+                    "character": 23
                 }
             },
             "rule": "reportAttributeAccessIssue"
@@ -1205,15 +1205,15 @@
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_externally_managed_installed_composition_0287_r16_r58.py",
             "severity": "error",
-            "message": "Cannot access attribute \"event_bus\" for class \"CanonicalSchedulerProcess\"\n  Attribute \"event_bus\" is unknown",
+            "message": "Cannot access attribute \"stats\" for class \"RuntimePassiveObserver\"\n  Attribute \"stats\" is unknown",
             "range": {
                 "start": {
-                    "line": 177,
-                    "character": 53
+                    "line": 267,
+                    "character": 18
                 },
                 "end": {
-                    "line": 177,
-                    "character": 62
+                    "line": 267,
+                    "character": 23
                 }
             },
             "rule": "reportAttributeAccessIssue"
@@ -1221,159 +1221,15 @@
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_externally_managed_installed_composition_0287_r16_r58.py",
             "severity": "error",
-            "message": "Cannot access attribute \"event_bus\" for class \"CanonicalSchedulerProcess\"\n  Attribute \"event_bus\" is unknown",
+            "message": "Cannot access attribute \"stats\" for class \"RuntimePassiveObserver\"\n  Attribute \"stats\" is unknown",
             "range": {
                 "start": {
-                    "line": 179,
-                    "character": 63
+                    "line": 268,
+                    "character": 18
                 },
                 "end": {
-                    "line": 179,
-                    "character": 72
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_externally_managed_installed_composition_0287_r16_r58.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"scheduler\" for class \"ExternallyManagedResearchRuntime\"\n  Attribute \"scheduler\" is unknown",
-            "range": {
-                "start": {
-                    "line": 180,
-                    "character": 34
-                },
-                "end": {
-                    "line": 180,
-                    "character": 43
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_externally_managed_installed_composition_0287_r16_r58.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"bootstrap\" for class \"ExternallyManagedResearchRuntime\"\n  Attribute \"bootstrap\" is unknown",
-            "range": {
-                "start": {
-                    "line": 181,
-                    "character": 38
-                },
-                "end": {
-                    "line": 181,
-                    "character": 47
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_externally_managed_installed_composition_0287_r16_r58.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"bootstrap\" for class \"ExternallyManagedResearchRuntime\"\n  Attribute \"bootstrap\" is unknown",
-            "range": {
-                "start": {
-                    "line": 182,
-                    "character": 38
-                },
-                "end": {
-                    "line": 182,
-                    "character": 47
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_externally_managed_installed_composition_0287_r16_r58.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"initialized\" for class \"SchedulerTemporalObservationStore\"\n  Attribute \"initialized\" is unknown",
-            "range": {
-                "start": {
-                    "line": 183,
-                    "character": 40
-                },
-                "end": {
-                    "line": 183,
-                    "character": 51
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_externally_managed_installed_composition_0287_r16_r58.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"passive_observers\" for class \"ExternallyManagedResearchRuntime\"\n  Attribute \"passive_observers\" is unknown",
-            "range": {
-                "start": {
-                    "line": 202,
-                    "character": 36
-                },
-                "end": {
-                    "line": 202,
-                    "character": 53
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_externally_managed_installed_composition_0287_r16_r58.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"event_bus\" for class \"CanonicalSchedulerProcess\"\n  Attribute \"event_bus\" is unknown",
-            "range": {
-                "start": {
-                    "line": 215,
-                    "character": 35
-                },
-                "end": {
-                    "line": 215,
-                    "character": 44
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_externally_managed_installed_composition_0287_r16_r58.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"event_bus\" for class \"CanonicalSchedulerProcess\"\n  Attribute \"event_bus\" is unknown",
-            "range": {
-                "start": {
-                    "line": 223,
-                    "character": 35
-                },
-                "end": {
-                    "line": 223,
-                    "character": 44
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_externally_managed_installed_composition_0287_r16_r58.py",
-            "severity": "error",
-            "message": "Type \"list[dict[str, Unknown]]\" is not assignable to return type \"tuple[Mapping[str, Any], ...]\"\n  \"list[dict[str, Unknown]]\" is not assignable to \"tuple[Mapping[str, Any], ...]\"",
-            "range": {
-                "start": {
-                    "line": 292,
-                    "character": 15
-                },
-                "end": {
-                    "line": 304,
-                    "character": 10
-                }
-            },
-            "rule": "reportReturnType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_externally_managed_installed_composition_0287_r16_r58.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"build_scientific_framing_assessment\" for class \"ExternallyManagedResearchRuntime\"\n  Attribute \"build_scientific_framing_assessment\" is unknown",
-            "range": {
-                "start": {
-                    "line": 318,
-                    "character": 40
-                },
-                "end": {
-                    "line": 318,
-                    "character": 75
+                    "line": 268,
+                    "character": 23
                 }
             },
             "rule": "reportAttributeAccessIssue"
@@ -10341,10 +10197,10 @@
     ],
     "summary": {
         "filesAnalyzed": 1809,
-        "errorCount": 646,
+        "errorCount": 637,
         "warningCount": 0,
         "informationCount": 0,
-        "timeInSec": 36.942
+        "timeInSec": 36.165
     }
 }
 
