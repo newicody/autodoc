@@ -36,6 +36,15 @@ data: {"schema":"missipy.cell_snapshot_sse.v1","snapshot":{...missipy.cell.v1...
 
 Each SSE event carries one cell snapshot.
 
+## Mixed journal projection
+
+The JSONL reader accepts both historical `missipy.cell.v1` snapshots and
+component-published `missipy.cell_state.v1` records. SSE v1 projects only the
+former. `CellState` records are skipped explicitly; they are not coerced or
+serialized under the snapshot payload. The reader's `limit` is applied to
+journal records before this projection, and emitted event IDs remain contiguous
+in snapshot order.
+
 ## Boundary rule
 
 The contract may format text. It must not open sockets, expose a server
