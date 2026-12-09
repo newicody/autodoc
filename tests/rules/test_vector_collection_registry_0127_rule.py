@@ -34,7 +34,7 @@ def test_0127_manifest_does_not_touch_kernel_or_runtime_clients() -> None:
         "src/context/vector_collection_registry.py",
         "tests/runtime/test_vector_collection_registry.py",
         "tests/rules/test_vector_collection_registry_0127_rule.py",
-        "doc/architecture/VECTOR_COLLECTION_REGISTRY_0127.md",
+        "doc/history/architecture/VECTOR_COLLECTION_REGISTRY_0127.md",
     ]
     for phrase in required:
         assert phrase in text
