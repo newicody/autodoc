@@ -561,11 +561,16 @@ async def run_fake_laboratory_recall_closure(
                 visual_mapping
             )
             if command.publish_observations and not issues:
-                published = await publish_closed_result_frame_observation_facts(
-                    event_bus,
-                    observation.facts,
-                )
-                published_ids = tuple(event.id for event in published)
+                if event_bus is None:
+                    issues.append(
+                        'publish_observations requires the existing EventBus'
+                    )
+                else:
+                    published = await publish_closed_result_frame_observation_facts(
+                        event_bus,
+                        observation.facts,
+                    )
+                    published_ids = tuple(event.id for event in published)
 
     return _result(
         issues=issues,
