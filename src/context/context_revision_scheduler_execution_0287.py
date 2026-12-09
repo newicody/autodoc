@@ -1057,10 +1057,12 @@ async def _prepare_route_if_required(
     reply = await _call_maybe_async(route_requester, request)
     if not isinstance(reply, Mapping):
         mapper = getattr(reply, "to_mapping", None)
-        if callable(mapper):
-            reply = mapper()
-        else:
+        if not callable(mapper):
             raise ContextImpactExecutionError("route adapter reply must be a mapping")
+        mapped_reply = mapper()
+        if not isinstance(mapped_reply, Mapping):
+            raise ContextImpactExecutionError("route adapter to_mapping() must return a mapping")
+        reply = mapped_reply
     if reply.get("status") != "ready":
         raise ContextImpactExecutionError("route adapter did not return ready")
     if reply.get("policy_decision_id") != command.authorization.policy_decision_id:
