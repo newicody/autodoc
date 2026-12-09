@@ -30,11 +30,16 @@ class SourceCandidateStorePolicy:
     create_parent_dirs: bool = True
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "path", Path(self.path))
-        if not str(self.path).strip():
+        path = Path(self.path)
+        object.__setattr__(self, "path", path)
+        if not str(path).strip():
             raise ValueError("store path must not be empty")
-        if not self.path.name:
+        if not path.name:
             raise ValueError("store path must target a filename")
+
+    @property
+    def resolved_path(self) -> Path:
+        return Path(self.path)
         if self.repository is not None and not self.repository.strip():
             raise ValueError("repository must not be empty")
         if not self.encoding.strip():
@@ -50,12 +55,16 @@ class SourceCandidateReportPolicy:
     create_parent_dirs: bool = True
 
     def __post_init__(self) -> None:
-        if self.path is not None:
-            object.__setattr__(self, "path", Path(self.path))
-        if self.path is not None and not self.path.name:
+        path = Path(self.path) if self.path is not None else None
+        object.__setattr__(self, "path", path)
+        if path is not None and not path.name:
             raise ValueError("report path must target a filename")
         if not self.encoding.strip():
             raise ValueError("encoding must not be empty")
+
+    @property
+    def resolved_path(self) -> Path | None:
+        return Path(self.path) if self.path is not None else None
 
 
 @dataclass(frozen=True, slots=True)
@@ -154,9 +163,10 @@ class SourceCandidateStoreReport:
 
 def load_source_candidate_store(policy: SourceCandidateStorePolicy) -> SourceCandidateStoreSnapshot:
     """Charge un store JSON local ou retourne un snapshot vide si le fichier manque."""
-    if not policy.path.exists():
+    path = policy.resolved_path
+    if not path.exists():
         return SourceCandidateStoreSnapshot(repository=policy.repository)
-    payload = json.loads(policy.path.read_text(encoding=policy.encoding))
+    payload = json.loads(path.read_text(encoding=policy.encoding))
     if not isinstance(payload, dict):
         raise ValueError("source candidate store payload must be an object")
     return source_candidate_store_snapshot_from_json_dict(payload)
@@ -168,7 +178,7 @@ def write_source_candidate_store(
 ) -> SourceCandidateStoreSnapshot:
     """Écrit atomiquement un snapshot SourceCandidate local."""
     _write_json_atomic(
-        path=policy.path,
+        path=policy.resolved_path,
         payload=snapshot.to_json_dict(),
         encoding=policy.encoding,
         create_parent_dirs=policy.create_parent_dirs,
@@ -187,7 +197,7 @@ def upsert_source_candidate(
     next_snapshot, inserted, replaced_candidate = snapshot.with_candidate(candidate)
     write_source_candidate_store(policy, next_snapshot)
     result = SourceCandidateStoreWriteResult(
-        path=policy.path,
+        path=policy.resolved_path,
         snapshot=next_snapshot,
         candidate=candidate,
         inserted=inserted,
@@ -203,10 +213,11 @@ def write_source_candidate_store_report(
     report: SourceCandidateStoreReport,
 ) -> SourceCandidateStoreReport:
     """Écrit atomiquement le rapport optionnel d'une opération SourceCandidate."""
-    if policy.path is None:
+    path = policy.resolved_path
+    if path is None:
         return report
     _write_json_atomic(
-        path=policy.path,
+        path=path,
         payload=report.to_json_dict(),
         encoding=policy.encoding,
         create_parent_dirs=policy.create_parent_dirs,
