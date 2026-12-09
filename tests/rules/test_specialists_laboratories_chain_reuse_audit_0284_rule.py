@@ -14,12 +14,12 @@ TOOL = (
 )
 ARCHITECTURE = (
     ROOT
-    / "doc/architecture/"
+    / "doc/history/architecture/"
     "SPECIALISTS_LABORATORIES_CHAIN_REUSE_AUDIT_0284.md"
 )
 MANIFEST = (
     ROOT
-    / "doc/manifests/"
+    / "doc/history/manifests/"
     "MANIFEST_0284_R1_SPECIALISTS_LABORATORIES_CHAIN_REUSE_AUDIT.md"
 )
 CHANGELOG = (
