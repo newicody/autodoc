@@ -30,6 +30,6 @@ def test_external_probe_bundle_cli_uses_existing_bundle_module() -> None:
 
 
 def test_external_probe_bundle_cli_manifest_uses_post_migration_path() -> None:
-    manifest = _read("doc/manifests/MANIFEST_PHASE7_12_CHANGED_FILES.md")
+    manifest = _read("doc/history/manifests/MANIFEST_PHASE7_12_CHANGED_FILES.md")
     assert "src/kernel/scheduler.py" not in manifest
     assert "tools/source_candidate_external_probe_bundle_cli.py" in manifest
