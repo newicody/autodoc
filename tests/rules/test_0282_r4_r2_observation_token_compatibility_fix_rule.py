@@ -4,7 +4,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 GRAPH = (
     ROOT
-    / "doc/docs/architecture/runtime/"
+    / "doc/history/docs/architecture/runtime/"
     "174_rebuilt_runtime_global_current_state.dot"
 )
 REPORT = (

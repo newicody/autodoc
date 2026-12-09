@@ -1,6 +1,6 @@
 # Document directeur de reprise — développement Autodoc / MissiPy
 
-> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-23 corrigés sur branche, validation locale globale attendue  
+> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-28 corrigés sur branche ; E-29 en cours, validation locale globale attendue  
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
@@ -16095,3 +16095,51 @@ bus/Scheduler) lisaient leurs livrables dans les anciens répertoires.
 Les documents d'architecture, règles, graphes, changelogs et manifestes
 sont désormais lus depuis `doc/history/`. Les sources runtime et les
 rapports de phase conservés à la racine restent inchangés.
+
+### E-29 — lot groupé : références documentaires archivées et contrat abstrait E5
+
+Cette unité regroupe des corrections indépendantes qui partagent le même
+objectif : faire correspondre les tests à l'organisation documentaire
+effective et verrouiller le contrat E5 déjà annoncé par E-28.
+
+Corrections :
+- les règles 0088 relisent le manifeste sous
+  `doc/history/manifests/` et l'alignement sous
+  `doc/history/legacy-root/` ; le rapport de phase conservé à la racine
+  reste inchangé ;
+- les règles 0282-r4 et 0282-r4-r2 relisent les couches, l'état
+  d'architecture et le graphe depuis leurs emplacements archivés respectifs ;
+- la règle E5 relit le `code_rule.md` conservé sous
+  `doc/history/code-rules/` ;
+- `E5PipelineBuilder.__call__` termine désormais son corps de Protocol
+  par `...`, comme le contrat analogue de ranking. Il s'agit d'une
+  déclaration abstraite ; la fabrique de production et le comportement CLI
+  ne changent pas.
+
+Périmètre modifié : trois familles de règles documentaires, le contrat E5
+et le présent document de suivi. Aucun document historique n'est déplacé ou
+dupliqué ; aucune frontière Scheduler/EventBus, aucun backend et aucun flux
+d'exécution ne sont modifiés.
+
+#### Qualification des rapports de validation antérieurs
+
+Le rapport `tmp/pytest` (701 échecs, 4 090 réussites, 1 ignoré) a été
+déposé à 07:31. Des corrections fonctionnelles et des réalignements de chemins
+documentaires ont ensuite été publiés entre 07:57 et 08:11. Ce rapport ne
+constitue donc pas une mesure du HEAD actuel.
+
+Les diagnostics Pyright/Ruff déposés ne portent pas de SHA source explicite.
+Certains diagnostics décrivent des signatures antérieures aux corrections
+E-25 à E-28 présentes sur la branche ; ils ne permettent donc pas de
+prononcer la clôture de ces unités. Une campagne locale unique, sur le HEAD
+final regroupé, reste nécessaire.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: réalignement des chemins de tests vers les archives
+                  existantes et déclaration abstraite d'un Protocol déjà
+                  prévu ; aucun principe de développement nouveau.
+validation_status: implementation_committed
+local_pytest_pyright_ruff: pending_final_batch
+```

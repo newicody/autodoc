@@ -4,9 +4,9 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-MANIFEST = ROOT / "doc/manifests/MANIFEST_0088_CHANGED_FILES.md"
+MANIFEST = ROOT / "doc/history/manifests/MANIFEST_0088_CHANGED_FILES.md"
 REPORT = ROOT / "PHASE0088_TEST_REPORT.md"
-ALIGNMENT = ROOT / "doc/0088_CODE_RULE_ALIGNMENT.md"
+ALIGNMENT = ROOT / "doc/history/legacy-root/0088_CODE_RULE_ALIGNMENT.md"
 HANDLER = ROOT / "src/runtime/controlproxy_scheduler_handler.py"
 
 

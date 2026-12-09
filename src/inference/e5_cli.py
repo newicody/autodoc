@@ -23,6 +23,7 @@ class E5PipelineBuilder(Protocol):
 
     def __call__(self, config: MultilingualE5SmallPipelineConfig) -> MultilingualE5SmallPipelineBundle:
         """Construit le pipeline depuis une configuration explicite."""
+        ...
 
 
 @dataclass(frozen=True, slots=True)

@@ -1,9 +1,9 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-LAYERS = ROOT / "doc/ARCHITECTURE_LAYERS.md"
-CURRENT = ROOT / "doc/architecture/CURRENT_ARCHITECTURE_STATE_0154.md"
-GRAPH = ROOT / "doc/docs/architecture/runtime/174_rebuilt_runtime_global_current_state.dot"
+LAYERS = ROOT / "doc/history/legacy-root/ARCHITECTURE_LAYERS.md"
+CURRENT = ROOT / "doc/history/architecture/CURRENT_ARCHITECTURE_STATE_0154.md"
+GRAPH = ROOT / "doc/history/docs/architecture/runtime/174_rebuilt_runtime_global_current_state.dot"
 REPORT = ROOT / "PHASE0282_R4_R1_DOCUMENTATION_COMPATIBILITY_FIX_REPORT.md"
 
 
