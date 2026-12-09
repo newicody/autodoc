@@ -13859,3 +13859,29 @@ code_rule_reason: contrôle statique courant propre sur la préparation du
                   lancement ; candidat suivant sélectionné depuis l'inventaire
                   historique et à re-mesurer avant intervention.
 ```
+
+
+**E-4 — vérification statique de la trame de publication GitHub, 2026-12-09 :**
+
+Le mainteneur a relancé les contrôles sur
+`src/context/github_project_push_frame.py` :
+- Pyright : **0 erreur, 0 avertissement, 0 information** ;
+- Ruff : `All checks passed!`.
+
+Les 13 diagnostics de l'ancien inventaire ne sont donc plus présents.
+Aucun correctif de production n'est requis.
+
+Les candidats historiques suivants déjà traités dans les unités E-2 et E-3
+ne sont pas rouverts. Le prochain candidat de production non encore traité
+dans cette sélection est
+`src/context/specialist_capability_growth_closed_loop_smoke_0285.py`
+(11 diagnostics dans l'inventaire archivé). Ce nombre reste indicatif :
+relancer Pyright et Ruff sur le fichier actuel avant toute correction.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: contrôle statique courant propre sur la trame de publication ;
+                  prochain candidat sélectionné après exclusion des unités E-2
+                  et E-3 déjà clôturées, à re-mesurer avant intervention.
+```
