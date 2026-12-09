@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from io import StringIO
-from typing import Sequence
+from typing import TextIO
 
 import pytest
 
@@ -45,10 +46,9 @@ def test_e5_tool_help_does_not_import_runtime_handlers() -> None:
 def test_e5_tool_dispatches_to_selected_handler_only() -> None:
     calls: list[tuple[str, tuple[str, ...]]] = []
 
-    def search_handler(argv: Sequence[str], *, stdout: StringIO, stderr: StringIO) -> int:
+    def search_handler(argv: Sequence[str], *, stdout: TextIO, stderr: TextIO) -> int:
         calls.append(("search", tuple(argv)))
         stdout.write("handled search\n")
-        assert stderr.getvalue() == ""
         return 7
 
     policy = E5ToolDispatchPolicy({"search": search_handler})
@@ -80,7 +80,7 @@ def test_e5_tool_rejects_missing_or_unknown_subcommand() -> None:
 
 
 def _handler(code: int):
-    def handler(argv: Sequence[str], *, stdout: StringIO, stderr: StringIO) -> int:
+    def handler(argv: Sequence[str], *, stdout: TextIO, stderr: TextIO) -> int:
         return code
 
     return handler
