@@ -14062,3 +14062,33 @@ code_rule_reason: correction des contrats de types et des diagnostics Ruff
                   et le caractère unsafe du remplacement suggéré. Le contrôle
                   documentaire suit l'archive réelle sans réduire le test.
 ```
+
+**E-4 — réalignement du test de règle de la projection d'observation r7, 2026-12-09 :**
+
+Après les corrections de la projection opérateur, le mainteneur a confirmé
+Pyright **0/0/0** et Ruff `All checks passed!` sur les deux candidats.
+Les 23 tests ciblés de contexte et de règles donnent 21 réussites et deux
+échecs, tous deux dans le test de règle de
+`specialist_capability_growth_observation_projection_0285.py`.
+
+Les deux attentes obsolètes ont été corrigées dans `6698f070` :
+- les chemins d'architecture, DOT, manifeste et changelog suivent désormais
+  leurs emplacements réels sous `doc/history/` ;
+- le test d'installation vérifie désormais la phrase actuelle du guide
+  (`L'installation est séparée en deux opérations et deux scripts.`),
+  plutôt qu'un ancien intitulé qui n'existe plus.
+
+Aucune assertion de comportement n'est supprimée ; aucun document n'est
+déplacé, dupliqué ou modifié. Le test continue de vérifier la présence des
+livrables et la revue du guide d'installation du bundle. Les quatre tests
+ciblés doivent être relancés localement après récupération pour confirmer
+la correction.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: correction des références d'archive et de l'attente
+                  documentaire devenue obsolète ; le test vérifie la
+                  formulation réellement publiée dans le guide et conserve
+                  les assertions sur les livrables et les frontières d'autorité.
+```
