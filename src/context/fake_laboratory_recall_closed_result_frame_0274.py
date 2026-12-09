@@ -17,7 +17,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 import hashlib
 import json
-from typing import Any, Callable, Protocol
+from typing import Any, Callable
 
 from context.closed_result_frame_eventbus_observation_0265 import (
     build_closed_result_frame_eventbus_observation_report,
