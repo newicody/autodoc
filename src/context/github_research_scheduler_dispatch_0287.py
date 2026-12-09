@@ -155,7 +155,7 @@ def register_existing_scheduler_route_handler(
         return str(binder(handler))
     except (TypeError, ValueError, RuntimeError) as exc:
         raise GitHubResearchSchedulerDispatchError(
-            f"cannot bind ControlProxy route handler: {exc}"
+            f"route-handler binding failed: {exc}"
         ) from exc
 
 
