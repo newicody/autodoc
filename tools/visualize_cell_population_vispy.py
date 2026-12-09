@@ -210,18 +210,28 @@ def _transport_component_positions(
     }
     # Passive observer endpoints (for example observer:cell-lens) are a
     # telemetry destination, not a component inbox or an application node.
+    observed_components = set(grouped)
     participants = {
         endpoint
         for event in events
-        for endpoint in (
-            event.source,
-            event.destination,
-            *event.component_refs,
-        )
+        for endpoint in (event.source, *event.component_refs)
         if endpoint
         and endpoint not in {"*", "all", "broadcast"}
         and not _is_passive_observer_endpoint(endpoint)
     }
+    for event in events:
+        destination = event.destination
+        if (
+            destination
+            and destination not in {"*", "all", "broadcast"}
+            and not _is_passive_observer_endpoint(destination)
+            and (
+                destination in observed_components
+                or destination.startswith(("scheduler:", "handler:", "external:"))
+                or destination in event.component_refs
+            )
+        ):
+            participants.add(destination)
     for component in sorted(participants):
         positions.setdefault(component, _stable_transport_anchor(component))
     return positions
@@ -298,34 +308,45 @@ def _relationship_geometry(
     *,
     virtual_only: bool = False,
 ) -> list[tuple[float, float]]:
-    """Draw only explicit process/component bindings, never provenance links."""
-    if not virtual_only:
-        return []
+    """Draw explicit visible associations, never provenance or inferred edges."""
     positions: dict[str, tuple[float, float]] = {}
     component_positions: dict[str, list[tuple[float, float]]] = {}
     for point in points:
         position = (point.x, point.y)
         if point.component_id:
             component_positions.setdefault(point.component_id, []).append(position)
-            typed_ref = point.component_id if point.component_id.startswith('component:') else 'component:' + point.component_id
+            typed_ref = (
+                point.component_id
+                if point.component_id.startswith("component:")
+                else "component:" + point.component_id
+            )
             positions[typed_ref] = position
             positions[point.component_id] = position
         for reference in (point.cell_id, point.process_ref, point.resource_ref):
             if reference:
                 positions[reference] = position
     for component, values in component_positions.items():
-        center = (sum(p[0] for p in values) / len(values), sum(p[1] for p in values) / len(values))
+        center = (
+            sum(position[0] for position in values) / len(values),
+            sum(position[1] for position in values) / len(values),
+        )
         positions[component] = center
-        if not component.startswith('component:'):
-            positions['component:' + component] = center
+        if not component.startswith("component:"):
+            positions["component:" + component] = center
+
+    accepted_kinds = (
+        {"virtual-process-component-binding"}
+        if virtual_only
+        else {"explicit-component-process-binding", "host-resource-association"}
+    )
     segments: list[tuple[float, float]] = []
     seen: set[tuple[str, str]] = set()
     for point in points:
         source = (point.x, point.y)
         for interaction in point.interactions:
-            if interaction.get("kind") != "virtual-process-component-binding":
+            if interaction.get("kind") not in accepted_kinds:
                 continue
-            target_ref = interaction.get('target')
+            target_ref = interaction.get("target")
             if not isinstance(target_ref, str) or target_ref not in positions:
                 continue
             if target_ref in {point.cell_id, point.component_id}:

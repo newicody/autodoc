@@ -1,6 +1,6 @@
 # Document directeur de reprise — développement Autodoc / MissiPy
 
-> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-31 corrigés sur branche ; validation locale globale attendue  
+> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-32 corrigés sur branche ; validation locale globale attendue  
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
@@ -16206,6 +16206,36 @@ code_rule_update_required: false
 code_rule_reason: correction des métadonnées de présentation et normalisation
                   d'identité ; la topologie observée reste exclusivement
                   issue des publications et échanges réels.
+validation_status: implementation_committed
+local_pytest_pyright_ruff: pending_final_batch
+```
+
+### E-32 — lot fonctionnel Cell Lens : transports et associations explicites
+
+La campagne a révélé deux écarts dans la géométrie construite depuis les journaux :
+
+- un destinataire `component:unknown` recevait un point d'ancrage synthétique
+  uniquement parce qu'il figurait comme destination dans un événement. La
+  géométrie traite maintenant les sources, les composants observés, les
+  références explicitement associées et les destinations externes ou
+  Scheduler/handlers connues ; une destination de composant inconnue reste
+  sans ancrage et produit seulement l'impulsion d'origine ;
+- la fonction de relations ignorait les associations explicites visibles
+  lorsqu'elles n'étaient pas virtuelles. Elle trace maintenant les relations
+  `explicit-component-process-binding` et `host-resource-association`
+  seulement si leur cible est présente dans les cellules visibles. Le mode
+  `virtual_only` reste réservé à `virtual-process-component-binding`.
+
+Les déclarations d'architecture ne créent toujours aucune arête de transport.
+Aucune relation de provenance, cible invisible ou dépendance statique n'est
+convertie en tunnel actif. Les règles restent compatibles avec la séparation
+entre observations, associations explicites et messages EventBus.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: géométrie limitée aux extrémités observées ou explicitement
+                  associées ; aucun chemin synthétique n'est ajouté.
 validation_status: implementation_committed
 local_pytest_pyright_ruff: pending_final_batch
 ```
