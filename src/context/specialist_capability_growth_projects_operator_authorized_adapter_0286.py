@@ -77,6 +77,7 @@ class SpecialistCapabilityGrowthGitHubExecutionPort(Protocol):
         marker: str,
     ) -> SpecialistCapabilityGrowthCommentExecution:
         """Create or replay the append-only Issue comment."""
+        ...
 
     def apply_projectv2_fields(
         self,
@@ -86,6 +87,7 @@ class SpecialistCapabilityGrowthGitHubExecutionPort(Protocol):
         field_values: tuple[tuple[str, str], ...],
     ) -> SpecialistCapabilityGrowthProjectV2Execution:
         """Set or replay the bounded ProjectV2 field values."""
+        ...
 
 
 @dataclass(frozen=True, slots=True)
