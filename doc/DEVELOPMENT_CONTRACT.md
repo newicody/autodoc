@@ -13578,3 +13578,34 @@ code_rule_reason: le correctif de typage est contrôlé par Pyright ; la règle
                   documents historiques. Les échecs documentaires ont été
                   corrigés à la source sans réduire les assertions.
 ```
+
+
+**E-3, deuxième validation locale et correction documentaire du bundle — 2026-12-09 :**
+
+Le retour local après synchronisation de `f71fc542` confirme :
+- Pyright ciblé : 0 erreur, 0 avertissement, 0 information ;
+- Ruff ciblé : `All checks passed!` ;
+- tests ciblés : 12 réussites et un échec documentaire.
+
+L'unique échec restant concerne le README du bundle GitHub Projects :
+le test cumulatif vérifie explicitement que
+`specialist-capability-growth.yml` figure dans le README comme dans le
+guide d'installation. Le guide était à jour, mais le README ne nommait pas
+encore le formulaire dédié.
+
+Le README a été complété dans sa section « Contenu » pour identifier
+explicitement le formulaire et rappeler qu'il exprime une demande sans
+approbation ni autorisation d'exécution. Commit :
+`8fd5512234dbc974d86f0cbcc86905f9a2bf769b`.
+
+**Statut : E-3 reste ouverte jusqu'à la nouvelle validation locale complète.**
+Aucun test n'a été supprimé ou assoupli ; le comportement runtime du module
+n'a pas été modifié dans cette correction documentaire.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: documentation du contenu réel du bundle ; le formulaire
+                  existant et ses frontières non autoritatives sont
+                  explicités sans changement de code runtime ni de règle.
+```
