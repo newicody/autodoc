@@ -12792,3 +12792,23 @@ code_rule_update_required: false
 code_rule_reason: D-1 est une investigation de signatures et de stubs ;
                   aucune règle ni exception de code n'est modifiée.
 ```
+
+
+**Résultat D-1, première observation runtime — 2026-12-09 :**
+
+Le mainteneur a exécuté l'introspection dans l'environnement de référence :
+- VisPy **0.16.2** ;
+- module chargé depuis
+  `/home/eric/python/lib/python3.14/site-packages/vispy/__init__.py` ;
+- parmi les classes directement exposées par `scene.visuals`, seules
+  `Node(parent=None, name=None, transforms=None)` et
+  `VisualNode(parent=None, name=None)` déclarent explicitement le paramètre
+  `parent` dans leur signature inspectée.
+
+Cette observation ne démontre pas une incompatibilité runtime des 45 appels :
+les classes concrètes peuvent hériter du mécanisme de parenté et ne pas
+répéter le paramètre dans leur signature. Il faut relever les signatures et
+MRO des classes concrètement instanciées (`Text`, `Markers`, `Line`,
+`Rectangle`, `Mesh`) et examiner leur constructeur avant tout changement.
+
+**D-1 reste en investigation ; aucun appel `parent=` n'est supprimé.**
