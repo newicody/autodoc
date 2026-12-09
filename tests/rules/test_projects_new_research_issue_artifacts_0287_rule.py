@@ -28,7 +28,7 @@ def test_only_new_projects_research_issues_trigger_automatically() -> None:
         "contains(github.event.issue.body, '### Question ou objectif')",
         "contains(github.event.issue.body, '### Résultat attendu')",
         'title: "[Recherche] "',
-        "Un avis Copilot séparé est produit automatiquement",
+        'AUTODOC_COPILOT_REQUIRED_RESOLVED: "true"',
     ):
         assert marker in workflow or marker in research_form
 
@@ -132,18 +132,19 @@ def test_artifact_identity_separates_issues_and_runs() -> None:
     assert issue_41_run_101.workflow_run_id == "101"
 
 
-def test_installation_documents_projects_repository_and_view_boundary() -> None:
-    text = README.read_text(encoding="utf-8") + INSTALLATION.read_text(
-        encoding="utf-8"
-    )
+def test_installation_documents_current_issue_and_projectv2_boundaries() -> None:
+    installation = INSTALLATION.read_text(encoding="utf-8")
+    workflow = WORKFLOW.read_text(encoding="utf-8")
+    board = (ROOT / "templates/github/projects-repository/PROJECT_BOARD_TEMPLATE.md").read_text(encoding="utf-8")
+    readme = README.read_text(encoding="utf-8")
 
-    for marker in (
-        "newicody/projects",
-        "issues.opened",
-        "[Recherche]",
-        "trois artefacts Actions distincts par Issue et par run",
-        "Les vues ProjectV2 préparées restent la surface de classement",
-        "AUTODOC_ISSUE_COMMENT_TOKEN",
-        "--event issues",
-    ):
-        assert marker in text
+    assert "newicody/projects" in installation
+    assert "issues:" in workflow and "- opened" in workflow
+    assert "[Recherche]" in workflow
+    assert "- name: Upload authoritative request" in workflow
+    assert "- name: Upload optional Copilot advisory" in workflow
+    assert "- name: Upload manifest" in workflow
+    assert "AUTODOC_ISSUE_COMMENT_TOKEN" in workflow
+    assert "## Vue `Résultats`" in board
+    assert "## Vue `Recherches`" in board
+    assert "Aucun déploiement n'est lancé automatiquement pendant le développement." in readme
