@@ -410,9 +410,14 @@ def _prepare_postgresql_schema(
             "PostgreSQL connection must expose cursor()"
         )
     cursor = cursor_factory()
+    execute = getattr(cursor, "execute", None)
+    if not callable(execute):
+        raise LovePostgreSqlAuthorityBindingError(
+            "PostgreSQL cursor must expose execute()"
+        )
     try:
-        cursor.execute(f"CREATE SCHEMA IF NOT EXISTS {identifier}")
-        cursor.execute(f"SET search_path TO {identifier}")
+        execute(f"CREATE SCHEMA IF NOT EXISTS {identifier}")
+        execute(f"SET search_path TO {identifier}")
     finally:
         close = getattr(cursor, "close", None)
         if callable(close):
