@@ -14,7 +14,7 @@ MANIFEST = (
 )
 CHANGELOG = (
     ROOT
-    / "doc/history/"
+    / "doc/history/legacy-root/"
     "CHANGELOG_0283_R1_QDRANT_REAL_BINDING_REUSE_AUDIT.md"
 )
 REPORT = (
