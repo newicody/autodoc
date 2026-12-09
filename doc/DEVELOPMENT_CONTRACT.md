@@ -17104,3 +17104,28 @@ La mesure publiée après la dix-septième passe confirme 911 erreurs Pyright, a
 La première tranche de réconciliation des tests cible deux fichiers de tests du CLI E5 : `tests/inference/test_e5_corpus_cli.py` et `tests/inference/test_e5_rebuild_cli.py`. Leurs fabriques injectées `fake_builder` nommaient leur paramètre `_config`, alors que les Protocols de fabrique déclarent `config`. Pyright applique la compatibilité des signatures appelables et signale ce désaccord à chaque injection. Les deux paramètres sont renommés `config`, sans modifier le comportement des faux bundles ni celui des tests.
 
 Cette tranche traite 32 occurrences d'un même défaut structurel. La prochaine mesure Pyright devra confirmer leur disparition et révéler les éventuels diagnostics sous-jacents avant d'élargir la réconciliation.
+
+
+### E-46 — dix-huitième passe, deuxième tranche Pyright dans tests/inference
+
+- Rapport de référence observé sur la branche : 879 erreurs Pyright, dont 763 dans
+  `tests/`; la première tranche E5 a supprimé 32 diagnostics et ramené la surface
+  `src/` à zéro erreur.
+- La famille suivante concerne les factories injectées dans sept tests CLI E5
+  (rebuild et recherche). Leurs paramètres étaient nommés `_config`, alors que
+  les Protocols `E5RebuildPipelineBuilder` et `E5CorpusPipelineBuilder`
+  déclarent le paramètre contractuel `config`. Pyright signale l'incompatibilité
+  de signature à chaque point d'injection.
+- Correction limitée au renommage du paramètre local `_config` en `config` dans
+  les sept fonctions `fake_builder`. Aucun changement de comportement, de type
+  de retour ou de contrat runtime.
+- Fichiers concernés :
+  `tests/inference/test_e5_rebuild_diagnostic_gate.py`,
+  `tests/inference/test_e5_rebuild_report_file.py`,
+  `tests/inference/test_e5_rebuild_search_validation_set.py`,
+  `tests/inference/test_e5_search_artifact_dir.py`,
+  `tests/inference/test_e5_search_context_file.py`,
+  `tests/inference/test_e5_search_prompt_file.py` et
+  `tests/inference/test_e5_search_report_file.py`.
+- Validation locale et nouveau rapport Pyright attendus ; aucun résultat de test
+  ni de diagnostic post-correction n'est présumé à ce stade.
