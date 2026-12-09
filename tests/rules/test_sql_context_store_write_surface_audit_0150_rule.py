@@ -4,7 +4,7 @@ from pathlib import Path
 
 CONTRACT = Path("src/context/sql_context_store_write_surface_contract.py")
 TOOL = Path("tools/run_sql_context_store_write_surface_audit.py")
-DOC = Path("doc/code-rules/0150_sql_context_store_write_surface_audit_rule.md")
+DOC = Path("doc/history/code-rules/0150_sql_context_store_write_surface_audit_rule.md")
 
 
 def test_0150_files_exist() -> None:
