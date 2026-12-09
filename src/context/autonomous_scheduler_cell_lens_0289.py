@@ -3,12 +3,11 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Protocol
 
-from observability.linux_process_collector import LinuxProcessCollector
-
 from context.event_bus_cell_lens_live_bridge_0284 import EventBusCellLensLiveBridge
 from kernel.event_bus import EventBus
 from observability.cell_lens_linux_runtime_observer import CellLensLinuxRuntimeObserver
 from observability.linux_hardware_collector import LinuxHardwareCollector
+from observability.linux_process_collector import LinuxProcessCollector
 
 
 class _SchedulerObservationPort(Protocol):
@@ -64,7 +63,7 @@ class AutonomousSchedulerCellLens0289:
             await self.bridge.start()
             await self.observer.start()
             self.started = True
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 — record startup failure and roll back partial startup.
             self.errors.append(f"start {type(exc).__name__}: {exc}")
             await self.stop()
 
@@ -72,11 +71,11 @@ class AutonomousSchedulerCellLens0289:
         # Stop the producer before draining and closing the passive journal tap.
         try:
             await self.observer.stop()
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 — continue cleanup after observer shutdown failure.
             self.errors.append(f"observer stop {type(exc).__name__}: {exc}")
         try:
             await self.bridge.stop()
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 — record bridge shutdown failure without masking cleanup.
             self.errors.append(f"bridge stop {type(exc).__name__}: {exc}")
         self.started = False
 
