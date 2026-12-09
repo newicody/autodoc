@@ -73,7 +73,7 @@ def test_handler_result_mapping_locks_scheduler_and_eventbus_boundaries(tmp_path
 
     assert mapping["scheduler_is_orchestrator"] is True
     assert mapping["handler_is_executor"] is True
-    assert mapping["event_bus_observation_only"] is True
+    assert mapping["event_bus_canonical_cellular_transport"] is True
     assert mapping["dev_shm_data_plane"] is True
     assert mapping["wrote_anything"] is True
 
