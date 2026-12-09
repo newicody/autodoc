@@ -63,7 +63,13 @@ def test_r12_systematic_deliverables_are_present_and_consistent() -> None:
         text = path.read_text(encoding="utf-8")
         assert "0287-r7-r12" in text
     manifest = MANIFEST.read_text(encoding="utf-8")
-    for path in (MODULE, REPORT, ARCH, DOT, CHANGELOG):
+    for path in (MODULE, REPORT):
         assert str(path.relative_to(ROOT)) in manifest
+    for historical_path in (
+        "doc/architecture/LOVE_MEMORY_EVIDENCE_LIAISON_SYNTHESIS_0287_R7_R12.md",
+        "doc/architecture/LOVE_MEMORY_EVIDENCE_LIAISON_SYNTHESIS_0287_R7_R12.dot",
+        "doc/CHANGELOG_0287_R7_R12_LOVE_MEMORY_EVIDENCE_LIAISON_SYNTHESIS.md",
+    ):
+        assert historical_path in manifest
     assert "INSTALLATION.md" in manifest
     assert "reviewed and unchanged" in manifest
