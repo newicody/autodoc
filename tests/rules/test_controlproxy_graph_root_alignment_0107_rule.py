@@ -1,10 +1,10 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-DOC = ROOT / "doc" / "architecture" / "CONTROLPROXY_GRAPH_ROOT_ALIGNMENT_0107.md"
-PLAN = ROOT / "doc" / "architecture" / "CONTROLPROXY_OPERATIONAL_PLAN_0107.md"
-DOT = ROOT / "doc" / "docs" / "architecture" / "runtime" / "97_controlproxy_root_alignment.dot"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0107_CHANGED_FILES.md"
+DOC = ROOT / "doc" / "history" / "architecture" / "CONTROLPROXY_GRAPH_ROOT_ALIGNMENT_0107.md"
+PLAN = ROOT / "doc" / "history" / "architecture" / "CONTROLPROXY_OPERATIONAL_PLAN_0107.md"
+DOT = ROOT / "doc" / "history" / "docs" / "architecture" / "runtime" / "97_controlproxy_root_alignment.dot"
+MANIFEST = ROOT / "doc" / "history" / "manifests" / "MANIFEST_0107_CHANGED_FILES.md"
 
 
 def _read(path: Path) -> str:

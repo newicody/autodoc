@@ -3,10 +3,10 @@ from __future__ import annotations
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-DOC = ROOT / "doc" / "architecture" / "CONTROLPROXY_GRAPH_ALIGNMENT_0097.md"
-DOT = ROOT / "doc" / "architecture" / "RUNTIME_CONTROLFS_SHM_CLUSTER_FABRIC_GRAPH_0097.dot"
-PLAN = ROOT / "doc" / "architecture" / "CONTROLPROXY_OPERATIONAL_PLAN_0097.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0097_CHANGED_FILES.md"
+DOC = ROOT / "doc" / "history" / "architecture" / "CONTROLPROXY_GRAPH_ALIGNMENT_0097.md"
+DOT = ROOT / "doc" / "history" / "architecture" / "RUNTIME_CONTROLFS_SHM_CLUSTER_FABRIC_GRAPH_0097.dot"
+PLAN = ROOT / "doc" / "history" / "architecture" / "CONTROLPROXY_OPERATIONAL_PLAN_0097.md"
+MANIFEST = ROOT / "doc" / "history" / "manifests" / "MANIFEST_0097_CHANGED_FILES.md"
 REPORT = ROOT / "PHASE0097_TEST_REPORT.md"
 
 

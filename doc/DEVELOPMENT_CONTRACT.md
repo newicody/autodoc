@@ -16005,3 +16005,15 @@ sous `doc/history/`. Les rapports de campagne qui restent à la racine et les
 sources runtime ne sont pas déplacés. Les tests continuent de contrôler le
 contenu et les frontières d'architecture, sans réintroduire de doublons
 documentaires.
+
+### Campagne globale — archives des contrats ControlProxy et EventBus
+
+Les règles historiques 0097, 0101, 0107, 0224 et 0227 recherchaient encore
+leurs audits, plans, règles, graphes DOT, changelogs ou manifestes dans les
+anciens répertoires de `doc/`. Ces artefacts sont présents sous
+`doc/history/` ; leurs rapports de campagne conservés à la racine restent
+à leur emplacement.
+
+Les cinq modules de tests pointent désormais vers ces archives. Les
+assertions textuelles et les références historiques inscrites dans les
+manifestes ne sont pas modifiées.
