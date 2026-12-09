@@ -1,6 +1,6 @@
 {
     "version": "1.1.414",
-    "time": "1796836669318",
+    "time": "1796836815688",
     "generalDiagnostics": [
         {
             "file": "/home/eric/projet/git/autodoc/templates/github/projects-repository/scripts/build_copilot_advisory_publication_preview.py",
@@ -6003,54 +6003,6 @@
             "rule": "reportArgumentType"
         },
         {
-            "file": "/home/eric/projet/git/autodoc/tests/observability/test_linux_hardware_collector.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 49,
-                    "character": 11
-                },
-                "end": {
-                    "line": 49,
-                    "character": 27
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/observability/test_linux_hardware_collector.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 50,
-                    "character": 11
-                },
-                "end": {
-                    "line": 50,
-                    "character": 27
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/observability/test_linux_hardware_collector.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 51,
-                    "character": 11
-                },
-                "end": {
-                    "line": 51,
-                    "character": 27
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
             "file": "/home/eric/projet/git/autodoc/tests/observability/test_replay_reader.py",
             "severity": "error",
             "message": "Cannot assign to attribute \"events\" for class \"ReplayPlan\"\n  Attribute \"events\" is read-only",
@@ -10389,10 +10341,10 @@
     ],
     "summary": {
         "filesAnalyzed": 1809,
-        "errorCount": 649,
+        "errorCount": 646,
         "warningCount": 0,
         "informationCount": 0,
-        "timeInSec": 37.107
+        "timeInSec": 36.942
     }
 }
 
