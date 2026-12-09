@@ -8,31 +8,12 @@ orchestrator.  Runtime dependencies are injected through the existing ports.
 
 from __future__ import annotations
 
+import json
+import re
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from hashlib import sha256
-import json
-import re
 from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
-
-if TYPE_CHECKING:
-    from contracts.scheduler import SchedulerContract
-    from context.fake_laboratory_closed_local_handoff_0274 import (
-        ExistingObservationBus,
-        ExistingSqlContextStore,
-    )
-    from context.fake_laboratory_existing_scheduler_closed_loop_smoke_0274 import (
-        EmbeddingCallable,
-        FakeLaboratoryClosedLoopSmokeCommand,
-        RecallExecutorFactory,
-    )
-    from context.github_project_v2_source_candidate_vector_projection_0272 import (
-        EmbeddingSpaceProfile,
-    )
-    from context.portable_specialist_contract_0284 import (
-        SpecialistExecutionBoundary,
-        SpecialistLaboratoryVisitMode,
-    )
 
 from contracts.event import EventType
 from context.portable_specialist_revision_lineage_contract_0285 import (
@@ -70,6 +51,25 @@ from context.specialist_capability_growth_operator_gate_0285 import (
 from context.specialist_capability_growth_proposal_contract_0285 import (
     SpecialistCapabilityGrowthProposal,
 )
+
+if TYPE_CHECKING:
+    from contracts.scheduler import SchedulerContract
+    from context.fake_laboratory_closed_local_handoff_0274 import (
+        ExistingObservationBus,
+        ExistingSqlContextStore,
+    )
+    from context.fake_laboratory_existing_scheduler_closed_loop_smoke_0274 import (
+        EmbeddingCallable,
+        FakeLaboratoryClosedLoopSmokeCommand,
+        RecallExecutorFactory,
+    )
+    from context.github_project_v2_source_candidate_vector_projection_0272 import (
+        EmbeddingSpaceProfile,
+    )
+    from context.portable_specialist_contract_0284 import (
+        SpecialistExecutionBoundary,
+        SpecialistLaboratoryVisitMode,
+    )
 
 SPECIALIST_CAPABILITY_GROWTH_CLOSED_LOOP_SMOKE_COMMAND_SCHEMA = (
     "missipy.specialist.capability_growth_closed_loop_smoke_command.v1"
