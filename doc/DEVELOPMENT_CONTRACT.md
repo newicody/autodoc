@@ -1,6 +1,6 @@
 # Document directeur de reprise — développement Autodoc / MissiPy
 
-> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 et E-12 corrigés sur branche, validation locale globale attendue  
+> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-13 corrigés sur branche, validation locale globale attendue  
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
@@ -15088,4 +15088,65 @@ code_rule_update_required: false
 code_rule_reason: les frontières de lecture SQL expriment désormais les types
                   numériques réels et échouent explicitement en cas de donnée
                   malformée ; aucune nouvelle règle ni dérogation n'est créée.
+```
+
+
+#### E-13 — typage de la composition des ports durables installés : correction publiée, validation différée
+
+Fichiers concernés :
+- `src/context/love_externally_managed_installed_backend_foundation_0287.py` ;
+- `src/context/github_research_love_externally_managed_component_binding_0287.py` ;
+- `tests/context/test_github_research_love_externally_managed_component_binding_0287_r16_r60.py` ;
+- `tests/rules/test_github_research_love_externally_managed_component_binding_0287_r16_r60_rule.py`.
+
+La baseline E-6 relevait huit erreurs Pyright à la composition de la fondation
+installée avec les ports durables : le store de claim, le store de continuation,
+le builder de step runner, les quatre fournisseurs d'entrée et le store
+d'observations étaient exposés comme `object` ou callable retournant
+`object`, alors que la composition possède déjà les protocoles exacts.
+
+Correction publiée :
+- `LoveExternallyManagedInstalledBackendFoundation.command_store` utilise
+  désormais le protocole existant `SchedulerCommandClaimStore` ; la valeur
+  optionnelle issue du binding PostgreSQL est contrôlée puis conservée dans
+  une variable locale typée avant construction de la fondation ;
+- le bundle `GitHubResearchLoveExternallyManagedDurablePorts` réutilise les
+  contrats déjà définis pour continuation, step runner, fournisseurs de
+  première visite, groupe, aval, publication et observation ;
+- les gardes runtime de présence des méthodes restent en place ; aucun
+  nouveau protocole, registre ou adaptateur n'est ajouté ;
+- l'échec de fermeture d'une ressource pendant le nettoyage est conservé dans
+  les notes de l'erreur primaire ; les callbacks suivants sont toujours
+  exécutés dans l'ordre inverse, sans masquer la cause initiale ;
+- les doubles de tests implémentent les ports typés et un test vérifie qu'un
+  échec de fermeture reste visible sans interrompre le nettoyage ;
+- le test de règle verrouille la réutilisation des protocoles existants.
+
+Les diagnostics Ruff de cette unité sont également traités :
+- imports réordonnés et import inutilisé supprimé ;
+- le `try/except/pass` silencieux remplacé par une collecte des erreurs de
+  fermeture ;
+- la capture large est bornée à la frontière de fermeture de ressources et
+  justifiée localement.
+
+Commits publiés :
+- fondation et port de claim : `b45fffb3` ;
+- composition typée et nettoyage : `b0d3d6d9`, puis import inutilisé retiré
+  dans `9f5d4d4a` ;
+- tests comportementaux : `ed914395` ;
+- test de règle : `103e6e09`.
+
+Le Scheduler canonique, la fondation PostgreSQL/OpenVINO/Qdrant, les dix
+handlers, les protocoles de cycle de vie et les responsabilités OpenRC restent
+inchangés. Aucun backend, EventBus ou ordonnanceur supplémentaire n'est créé.
+
+La validation locale pytest/Pyright/Ruff est différée à la campagne globale.
+E-13 reste ouvert jusqu'à réception des résultats sur l'ensemble des commits.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: la composition réutilise les ports structurés déjà présents ;
+                  les erreurs de fermeture sont rendues visibles sans
+                  compromettre le nettoyage ni l'exception primaire.
 ```
