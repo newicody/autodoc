@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import asyncio
-from typing import Any, AsyncGenerator
+from typing import Any, AsyncGenerator, cast
 
 import pytest
 
+from context.collector import ContextCollector
 from context.engine import ContextEngine
 from contracts.component import Component
+from contracts.context import GlobalContextSnapshot
 from contracts.event import Event, EventType
 from kernel.dispatcher import Dispatcher
 from kernel.event_bus import EventBus
@@ -40,7 +42,7 @@ async def test_context_engine_uses_event_path_for_snapshot() -> None:
     scheduler_task = asyncio.create_task(scheduler.run())
     try:
         engine = ContextEngine(registry, scheduler, bus)
-        snapshot = await engine.execute_tick()
+        snapshot = cast(GlobalContextSnapshot, await engine.execute_tick())
         reply_event = await asyncio.wait_for(replies.get(), timeout=1.0)
 
         assert "Ctx" in snapshot.components
@@ -79,7 +81,8 @@ async def test_context_collector_broadcasts_once_and_correlates_each_reply() -> 
 
     scheduler_task = asyncio.create_task(scheduler.run())
     try:
-        contexts = await scheduler.context_engine.collector.collect()
+        collector = cast(ContextCollector, scheduler.context_engine.collector)
+        contexts = await collector.collect()
         replies = [await asyncio.wait_for(observed.get(), timeout=1.0) for _ in range(2)]
 
         assert set(contexts) == {"Ctx", "Ctx2"}
@@ -105,7 +108,8 @@ async def test_context_collector_can_address_one_component() -> None:
 
     scheduler_task = asyncio.create_task(scheduler.run())
     try:
-        contexts = await scheduler.context_engine.collector.collect("Ctx2")
+        collector = cast(ContextCollector, scheduler.context_engine.collector)
+        contexts = await collector.collect("Ctx2")
         assert set(contexts) == {"Ctx2"}
         assert contexts["Ctx2"]["component"]["status"] == "ready"
     finally:
