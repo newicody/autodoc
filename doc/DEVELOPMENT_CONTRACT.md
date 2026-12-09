@@ -14738,3 +14738,32 @@ code_rule_update_required: false
 code_rule_reason: deux diagnostics I001 résiduels corrigés selon l'ordre
                   isort ; validation locale finale encore attendue.
 ```
+
+
+#### E-9 — troisième ajustement Ruff après revalidation
+
+La validation après le commit `081be33b` confirme de nouveau les treize tests
+et Pyright sans diagnostic, mais Ruff reproduit les deux diagnostics `I001`.
+La correction précédente avait mal interprété l'ordre attendu : dans le bloc
+standard, isort trie les modules par nom (y compris les imports directs et
+les imports `from`), et les imports tiers suivent les imports standards.
+
+Les deux blocs ont été réorganisés en conséquence :
+- le module de production place `collections`, `dataclasses`, `datetime`,
+  `enum`, puis `hashlib`, `math` et `re` ;
+- le test place `dataclasses` avant l'import tiers `pytest`.
+
+Commits correctifs :
+- module : `02644465567483b157a0858b193c74252ab91347` ;
+- test : `e7bfb3257770568df3b350682373c29b30d48c27`.
+
+Aucun comportement ni contrat métier n'a été modifié. E-9 reste ouvert dans
+l'attente d'une nouvelle validation locale complète.
+
+```text
+code_rule_review: in_progress
+code_rule_update_required: false
+code_rule_reason: deux I001 reproduits après la précédente correction ; ordre
+                  isort révisé en triant les modules standards par nom ;
+                  revalidation locale finale attendue.
+```
