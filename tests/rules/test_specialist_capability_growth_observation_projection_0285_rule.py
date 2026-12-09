@@ -3,10 +3,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/specialist_capability_growth_observation_projection_0285.py"
 REPORT = ROOT / "PHASE0285_R7_SPECIALIST_CAPABILITY_GROWTH_OBSERVATION_PROJECTION_REPORT.md"
-DOC = ROOT / "doc/architecture/SPECIALIST_CAPABILITY_GROWTH_OBSERVATION_PROJECTION_0285.md"
-DOT = ROOT / "doc/architecture/SPECIALIST_CAPABILITY_GROWTH_OBSERVATION_PROJECTION_0285.dot"
-MANIFEST = ROOT / "doc/manifests/MANIFEST_0285_R7_SPECIALIST_CAPABILITY_GROWTH_OBSERVATION_PROJECTION.md"
-CHANGELOG = ROOT / "doc/CHANGELOG_0285_R7_SPECIALIST_CAPABILITY_GROWTH_OBSERVATION_PROJECTION.md"
+DOC = ROOT / "doc/history/architecture/SPECIALIST_CAPABILITY_GROWTH_OBSERVATION_PROJECTION_0285.md"
+DOT = ROOT / "doc/history/architecture/SPECIALIST_CAPABILITY_GROWTH_OBSERVATION_PROJECTION_0285.dot"
+MANIFEST = ROOT / "doc/history/manifests/MANIFEST_0285_R7_SPECIALIST_CAPABILITY_GROWTH_OBSERVATION_PROJECTION.md"
+CHANGELOG = ROOT / "doc/history/legacy-root/CHANGELOG_0285_R7_SPECIALIST_CAPABILITY_GROWTH_OBSERVATION_PROJECTION.md"
 INSTALLATION = ROOT / "templates/github/projects-repository/INSTALLATION.md"
 
 
@@ -57,7 +57,7 @@ def test_r7_systematic_delivery_files_exist_and_lock_next_phase() -> None:
 
 def test_projects_installation_is_reviewed_without_brittle_version_freeze() -> None:
     text = INSTALLATION.read_text(encoding="utf-8")
-    assert "Installation cumulative de `newicody/projects`" in text
+    assert "L'installation est séparée en deux opérations et deux scripts." in text
     assert "AUTODOC_COPILOT_ADVISORY_ENABLED=false" in text
     assert "--delete" in text
     report = REPORT.read_text(encoding="utf-8")
