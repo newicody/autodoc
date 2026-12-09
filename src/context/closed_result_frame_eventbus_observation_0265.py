@@ -19,7 +19,7 @@ from dataclasses import asdict, dataclass, field, is_dataclass
 import json
 from pathlib import Path
 from types import MappingProxyType
-from typing import Any, Mapping, Sequence
+from typing import Any, Mapping, Protocol, Sequence
 
 from contracts.event import Event, EventType
 from kernel.event_bus import EventBus
@@ -29,6 +29,13 @@ OBSERVATION_SCHEMA = "missipy.closed_result_frame_eventbus_observation.v1"
 OBSERVATION_SOURCE = "scheduler-managed-closed-result-frame-0265"
 OBSERVATION_DEST = "observability"
 OBSERVATION_EVENT_TYPE = EventType.INFERENCE_RESULT
+
+
+class ObservationEventPublisher(Protocol):
+    """Minimal existing EventBus publication surface used by this adapter."""
+
+    async def publish(self, event: Event) -> None:
+        ...
 
 
 @dataclass(frozen=True)
@@ -238,7 +245,7 @@ def build_closed_result_frame_eventbus_observation_report(
 
 
 async def publish_closed_result_frame_observation_facts(
-    event_bus: EventBus,
+    event_bus: ObservationEventPublisher,
     facts: Sequence[ClosedResultFrameObservationFact],
 ) -> tuple[Event, ...]:
     """Publish fact-only events to an existing EventBus."""
