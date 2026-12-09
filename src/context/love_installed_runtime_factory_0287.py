@@ -24,6 +24,7 @@ from context.love_imported_actions_runtime_contract_0287 import (
     ImportedActionsRealBackendAttestation,
     ImportedActionsRuntimeLease,
     ImportedActionsRuntimePorts,
+    ImportedActionsSchedulerLifecycle,
     validate_imported_actions_runtime_ports,
 )
 
