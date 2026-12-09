@@ -13609,3 +13609,39 @@ code_rule_reason: documentation du contenu réel du bundle ; le formulaire
                   existant et ses frontières non autoritatives sont
                   explicités sans changement de code runtime ni de règle.
 ```
+
+
+**E-3, troisième validation locale et restauration des marqueurs cumulatifs — 2026-12-09 :**
+
+Le retour local après `323f4164` confirme encore Pyright sans diagnostic,
+Ruff propre et 12 tests réussis sur 13. L'assertion suivante porte sur
+`AUTODOC_COPILOT_ADVISORY_ENABLED=false`, marqueur de la politique
+historique d'installation 0284-r1-r5.
+
+L'examen du document historique, de l'ancien test de règle et du workflow
+courant révèle une distinction à préserver : le marqueur 0284-r1-r5 est
+conservé pour la traçabilité cumulative, mais le workflow initial actuel
+fixe `AUTODOC_COPILOT_REQUIRED_RESOLVED: "true"` et ne lit pas
+`AUTODOC_COPILOT_ADVISORY_ENABLED`. Le guide précise maintenant cette
+différence au lieu de présenter la variable historique comme un réglage
+opérationnel actif.
+
+Le même ajustement restaure les deux marqueurs de version historiques sous
+la forme littérale attendue par le test et précise que les chemins retirés
+du manifeste sont seulement signalés : aucune suppression n'est effectuée,
+et `--delete` n'est pas une option de l'installateur.
+
+Commit : `5713d5e3387eb8307319f7de0cc873956ce1f919`.
+
+**E-3 reste ouverte** jusqu'à validation locale des deux fichiers de tests.
+Cette correction reste documentaire ; elle ne change ni le workflow ni
+l'exécution runtime.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: restauration des marqueurs cumulatifs avec distinction
+                  explicite entre historique 0284-r1-r5 et le contrat du
+                  workflow actuel ; aucune modification runtime ou
+                  atténuation des assertions.
+```
