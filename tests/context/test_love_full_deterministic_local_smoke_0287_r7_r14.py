@@ -324,34 +324,33 @@ class _Executor:
 
 
 def _command(**changes: object) -> LoveFullDeterministicLocalSmokeCommand:
-    values: dict[str, object] = {
-        "schema": LOVE_FULL_DETERMINISTIC_LOCAL_SMOKE_COMMAND_SCHEMA,
-        "repository": "newicody/projects",
-        "run_id": "r14-local-41",
-        "members": _members(),
-        "operator_decision": SourceCandidateDecision(
+    command = LoveFullDeterministicLocalSmokeCommand(
+        schema=LOVE_FULL_DETERMINISTIC_LOCAL_SMOKE_COMMAND_SCHEMA,
+        repository="newicody/projects",
+        run_id="r14-local-41",
+        members=_members(),
+        operator_decision=SourceCandidateDecision(
             action="promote",
             reason="Local deterministic proof approved.",
         ),
-        "conversation_ref": "laboratory-conversation:love-r14-41",
-        "return_route_ref": "route:github-issue-41",
-        "context_generation": 4,
-        "base_revision_ref": "context-revision:love-r14-base",
-        "branch_ref": "context-branch:main",
-        "project_ref": "project:newicody-projects",
-        "security_scope": "scope:local",
-        "artifact_storage_ref": "storage:zfs:love-r14-final",
-        "created_at": "2026-07-16T20:00:00Z",
-        "policy_decision_id": "policy:love-r14-local-proof",
-        "project_item_id": "PVTI_love41",
-        "project_field_ref": "PVTF_status",
-        "project_field_name": "Status",
-        "project_status_value": "Terminé",
-        "context_refs": ("ctx:operator-approved:41",),
-        "evidence_refs": ("evidence:issue:41",),
-    }
-    values.update(changes)
-    return LoveFullDeterministicLocalSmokeCommand(**values)
+        conversation_ref="laboratory-conversation:love-r14-41",
+        return_route_ref="route:github-issue-41",
+        context_generation=4,
+        base_revision_ref="context-revision:love-r14-base",
+        branch_ref="context-branch:main",
+        project_ref="project:newicody-projects",
+        security_scope="scope:local",
+        artifact_storage_ref="storage:zfs:love-r14-final",
+        created_at="2026-07-16T20:00:00Z",
+        policy_decision_id="policy:love-r14-local-proof",
+        project_item_id="PVTI_love41",
+        project_field_ref="PVTF_status",
+        project_field_name="Status",
+        project_status_value="Terminé",
+        context_refs=("ctx:operator-approved:41",),
+        evidence_refs=("evidence:issue:41",),
+    )
+    return replace(command, **changes)
 
 
 def _run(command: LoveFullDeterministicLocalSmokeCommand | None = None):
