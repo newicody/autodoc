@@ -87,55 +87,131 @@ class SpecialistLaboratoryMessageContractError(ValueError):
 
 
 class LaboratoryVisitRequestLike(Protocol):
-    visit_ref: str
-    laboratory_ref: str
-    specialist_ref: str
-    input_contract_ref: str
-    expected_output_contract_ref: str
-    return_route_ref: str
-    context_refs: Sequence[str]
-    evidence_refs: Sequence[str]
-    origin_laboratory_ref: str | None
-    target_laboratory_ref: str | None
-    conversation_ref: str | None
+    @property
+    def visit_ref(self) -> str: ...
+
+    @property
+    def laboratory_ref(self) -> str: ...
+
+    @property
+    def specialist_ref(self) -> str: ...
+
+    @property
+    def input_contract_ref(self) -> str: ...
+
+    @property
+    def expected_output_contract_ref(self) -> str: ...
+
+    @property
+    def return_route_ref(self) -> str: ...
+
+    @property
+    def context_refs(self) -> Sequence[str]: ...
+
+    @property
+    def evidence_refs(self) -> Sequence[str]: ...
+
+    @property
+    def origin_laboratory_ref(self) -> str | None: ...
+
+    @property
+    def target_laboratory_ref(self) -> str | None: ...
+
+    @property
+    def conversation_ref(self) -> str | None: ...
 
 
 class LaboratoryVisitResultLike(Protocol):
-    visit_ref: str
-    laboratory_ref: str
-    specialist_ref: str
-    status: str
-    output_contract_ref: str
-    machine_result: Mapping[str, Any]
-    human_representation: str
-    confidence: float
-    evidence_refs: Sequence[str]
-    requested_context_refs: Sequence[str]
-    conversation_ref: str | None
+    @property
+    def visit_ref(self) -> str: ...
+
+    @property
+    def laboratory_ref(self) -> str: ...
+
+    @property
+    def specialist_ref(self) -> str: ...
+
+    @property
+    def status(self) -> str: ...
+
+    @property
+    def output_contract_ref(self) -> str: ...
+
+    @property
+    def machine_result(self) -> Mapping[str, Any]: ...
+
+    @property
+    def human_representation(self) -> str: ...
+
+    @property
+    def confidence(self) -> float: ...
+
+    @property
+    def evidence_refs(self) -> Sequence[str]: ...
+
+    @property
+    def requested_context_refs(self) -> Sequence[str]: ...
+
+    @property
+    def conversation_ref(self) -> str | None: ...
 
 
 class SpecialistDemandFrameLike(Protocol):
-    frame_ref: str
-    route_ref: str
-    specialist_ref: str
-    request_text: str
-    context_refs: Sequence[str]
-    embedding_model_ref: str
-    qdrant_collection_ref: str
-    expected_output: str
-    depth: str
+    @property
+    def frame_ref(self) -> str: ...
+
+    @property
+    def route_ref(self) -> str: ...
+
+    @property
+    def specialist_ref(self) -> str: ...
+
+    @property
+    def request_text(self) -> str: ...
+
+    @property
+    def context_refs(self) -> Sequence[str]: ...
+
+    @property
+    def embedding_model_ref(self) -> str: ...
+
+    @property
+    def qdrant_collection_ref(self) -> str: ...
+
+    @property
+    def expected_output(self) -> str: ...
+
+    @property
+    def depth(self) -> str: ...
 
 
 class SpecialistOpinionFrameLike(Protocol):
-    frame_ref: str
-    route_ref: str
-    demand_frame_ref: str
-    specialist_ref: str
-    opinion_ref: str
-    stance: str
-    summary: str
-    context_delta_refs: Sequence[str]
-    observation_fact_refs: Sequence[str]
+    @property
+    def frame_ref(self) -> str: ...
+
+    @property
+    def route_ref(self) -> str: ...
+
+    @property
+    def demand_frame_ref(self) -> str: ...
+
+    @property
+    def specialist_ref(self) -> str: ...
+
+    @property
+    def opinion_ref(self) -> str: ...
+
+    @property
+    def stance(self) -> str: ...
+
+    @property
+    def summary(self) -> str: ...
+
+    @property
+    def context_delta_refs(self) -> Sequence[str]: ...
+
+    @property
+    def observation_fact_refs(self) -> Sequence[str]: ...
 
 
 @dataclass(frozen=True, slots=True)
