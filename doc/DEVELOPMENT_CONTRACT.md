@@ -1,6 +1,6 @@
 # Document directeur de reprise — développement Autodoc / MissiPy
 
-> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-13 corrigés sur branche, validation locale globale attendue  
+> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-14 corrigés sur branche, validation locale globale attendue  
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
@@ -15149,4 +15149,57 @@ code_rule_update_required: false
 code_rule_reason: la composition réutilise les ports structurés déjà présents ;
                   les erreurs de fermeture sont rendues visibles sans
                   compromettre le nettoyage ni l'exception primaire.
+```
+
+
+#### E-14 — frontière de typage du CLI corpus E5 : correction publiée, validation différée
+
+Fichiers concernés :
+- `src/inference/e5_corpus_cli.py` ;
+- `src/inference/e5_cli_contracts.py` ;
+- `tests/inference/test_e5_corpus_cli.py`.
+
+La baseline E-6 relevait huit diagnostics Pyright :
+- un retour absent dans la méthode de protocole `E5CorpusPipelineBuilder.__call__` ;
+- un résultat de recherche transmis sous le type `object` ;
+- deux passages de corpus exposés sous `Sequence[object]` ;
+- quatre paramètres de flux CLI trop étroits (`TextIOBase`) pour accepter les flux standard `sys.stdout` et `sys.stderr`.
+
+Correction publiée :
+- le protocole de fabrique déclare explicitement son corps abstrait ;
+- le CLI dépend d'un petit contrat structurel de bundle exposant uniquement le
+  pipeline E5 requis ; le pipeline réutilise le protocole existant
+  `E5CorpusPipelineLike` ;
+- le résultat de recherche utilise `E5CorpusSearchResults` ;
+- les passages acceptés sont exprimés avec les types existants
+  `str | E5Text | E5CorpusDocument` ; la politique de collecte expose plus
+  précisément `str | E5CorpusDocument`, correspondant à ses deux sources
+  réelles ;
+- les flux CLI utilisent `typing.TextIO`, compatible avec les flux standard
+  et les flux mémoire utilisés par les tests ;
+- le faux bundle de test est aligné sur le contrat structurel, sans modifier
+  le pipeline OpenVINO ni la construction E5.
+
+Aucune modification de préfixe E5, de vectorisation, de stockage JSON,
+d'indexation incrémentale, de classement ou de sortie CLI n'a été effectuée.
+Le contrat reste renderer-neutral et le pipeline OpenVINO reste la
+dépendance d'exécution réelle.
+
+Commits publiés :
+- politique de collecte typée : `c4151a0b` ;
+- CLI et protocole de bundle : `e168988c`, import concret inutile retiré
+  dans `e2177482` ;
+- double de test typé : `767d89d1` ;
+- ordre des imports : `f4289755`.
+
+La validation locale pytest/Pyright/Ruff est différée à la campagne globale.
+E-14 reste ouvert jusqu'à réception des résultats sur les fichiers ciblés et
+sur le dépôt complet.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: le CLI utilise les contrats de pipeline et de passage déjà
+                  présents ; seules les frontières d'injection et de flux
+                  sont précisées, sans changement fonctionnel.
 ```
