@@ -228,7 +228,9 @@ class MutableConfigurationTransport:
         if method == "GET" and endpoint.endswith("/fields?per_page=100"):
             return list(self.fields)
         if method == "POST" and endpoint.endswith("/fields"):
-            value = dict(payload)
+            assert payload is not None
+            value: dict[str, Any] = {}
+            value.update(payload)
             value["id"] = self.next_id
             self.next_id += 1
             if "single_select_options" in value:
@@ -239,8 +241,11 @@ class MutableConfigurationTransport:
             self.fields.append(value)
             return value
         if method == "POST" and endpoint.endswith("/views"):
+            assert payload is not None
             self.views.append(str(payload["name"]))
-            return {"value": dict(payload)}
+            value: dict[str, Any] = {}
+            value.update(payload)
+            return {"value": value}
         raise AssertionError((method, endpoint, payload))
 
     def graphql(self, query: str, variables):
