@@ -6,13 +6,14 @@ from typing import Protocol
 from observability.linux_process_collector import LinuxProcessCollector
 
 from context.event_bus_cell_lens_live_bridge_0284 import EventBusCellLensLiveBridge
+from kernel.event_bus import EventBus
 from observability.cell_lens_linux_runtime_observer import CellLensLinuxRuntimeObserver
+from observability.linux_hardware_collector import LinuxHardwareCollector
 
 
 class _SchedulerObservationPort(Protocol):
-    event_bus: object
-    hardware_collector: object
-    registry: object
+    event_bus: EventBus
+    hardware_collector: LinuxHardwareCollector | None
 
 
 class AutonomousSchedulerCellLens0289:
