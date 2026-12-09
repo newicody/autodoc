@@ -15919,3 +15919,21 @@ Correction :
 
 Le test OpenRC existant vérifie que les tâches de publication restent
 absentes après démarrage. La campagne complète doit confirmer ce correctif.
+
+### Campagne globale — composition Cell Lens et journaux distincts
+
+Deux assertions d'un ancien test de composition ne reflétaient plus les
+responsabilités du runtime :
+- la composition installe le pont EventBus vers les journaux et l'observateur
+  Linux des processus/ressources ; ce sont deux consommateurs passifs
+  complémentaires, pas un doublon ;
+- les publications `CELL_MESSAGE` portant un `CellState` alimentent le
+  journal des cellules, tandis que le journal de transport enregistre les
+  événements EventBus qui matérialisent des échanges. Un état cellulaire
+  n'est pas à lui seul une arête de transport.
+
+Les tests ont été réalignés sur ces contrats : ils vérifient les deux
+observateurs, recherchent la cellule OpenVINO parmi les snapshots produits
+au démarrage, et publient un événement opérationnel distinct pour exercer
+le journal de transport. Aucun consommateur ni format de production n'est
+supprimé ou fusionné.

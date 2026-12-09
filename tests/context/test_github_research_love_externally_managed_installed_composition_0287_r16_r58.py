@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
+from context.event_bus_cell_lens_live_bridge_0284 import EventBusCellLensLiveBridge
 from context.github_research_love_externally_managed_installed_composition_0287 import (
     EXTERNALLY_MANAGED_COMPONENTS_SCHEMA,
     GitHubResearchLoveExternallyManagedInstalledComponents,
@@ -25,6 +26,7 @@ from context.love_installed_runtime_factory_0287 import (
 from contracts.cell import CellState
 from contracts.event import Event, EventType
 from kernel.event_bus import EventBus
+from observability.cell_lens_linux_runtime_observer import CellLensLinuxRuntimeObserver
 
 
 class Scheduler:
@@ -165,12 +167,17 @@ def test_composition_builds_one_service_with_ten_handlers() -> None:
     )
 
     assert bundle.service.scheduler is components.scheduler
-    assert len(bundle.service.runtime.passive_observers) == 1
-    assert bundle.service.runtime.passive_observers[0].journal_path == (
+    observers = bundle.service.runtime.passive_observers
+    assert len(observers) == 2
+    bridge, runtime_observer = observers
+    assert isinstance(bridge, EventBusCellLensLiveBridge)
+    assert bridge.journal_path == (
         Path("/tmp/autodoc-cell-lens-test")
         / ".var" / "state" / "cell-lens" / "cells.jsonl"
     )
-    assert bundle.service.runtime.passive_observers[0]._event_bus is components.scheduler.event_bus
+    assert bridge._event_bus is components.scheduler.event_bus
+    assert isinstance(runtime_observer, CellLensLinuxRuntimeObserver)
+    assert runtime_observer._event_bus is components.scheduler.event_bus
     assert bundle.service.runtime.scheduler is components.scheduler
     assert len(bundle.service.runtime.bootstrap.handler_refs) == 10
     assert len(bundle.service.runtime.bootstrap.capability_refs) == 10
@@ -214,21 +221,40 @@ def test_composition_bridge_observes_cellular_messages_on_the_scheduler_bus(tmp_
                 payload=state.to_json_dict(),
             )
         )
-        await bridge.flush()
+        await components.scheduler.event_bus.publish(
+            Event(
+                EventType.OPERATIONAL_REPORT,
+                source="component:openvino",
+                dest="broadcast",
+                payload={"stage": "completed"},
+                metadata={"source_class": "openvino", "stage": "completed"},
+            )
+        )
         await bundle.service.runtime.stop()
 
     asyncio.run(scenario())
 
     cells = root / ".var" / "state" / "cell-lens" / "cells.jsonl"
     transport = cells.with_name("cell-transport.jsonl")
-    cell_record = json.loads(cells.read_text(encoding="utf-8").splitlines()[0])
-    transport_record = json.loads(transport.read_text(encoding="utf-8").splitlines()[0])
+    cell_records = [
+        json.loads(line) for line in cells.read_text(encoding="utf-8").splitlines()
+    ]
+    transport_records = [
+        json.loads(line) for line in transport.read_text(encoding="utf-8").splitlines()
+    ]
+    cell_record = next(
+        record for record in cell_records
+        if record["component_id"] == "component:openvino"
+    )
+    transport_record = next(
+        record for record in transport_records
+        if record["source"] == "component:openvino"
+    )
     assert cell_record["schema"] == "missipy.cell_state.v1"
-    assert cell_record["component_id"] == "component:openvino"
-    assert transport_record["source"] == "component:openvino"
     assert transport_record["destination"] == "broadcast"
-    assert bridge.stats.written_count == 1
-    assert bridge.stats.transport_written_count == 1
+    assert transport_record["event_type"] == "OPERATIONAL_REPORT"
+    assert bridge.stats.written_count >= 1
+    assert bridge.stats.transport_written_count >= 1
     assert bridge.stats.errors == ()
 
 
