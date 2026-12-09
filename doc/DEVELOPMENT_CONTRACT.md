@@ -13459,11 +13459,40 @@ de diagnostics Pyright, après exclusion des périmètres déjà clôturés A à
 et E-2. À défaut de fichier de production dominant, la sélection sera
 réexaminée par cause racine et couche.
 
-**État : sélection en attente de l'inventaire par fichier.** Le mainteneur
-doit fournir les premiers fichiers classés par nombre de diagnostics
-Pyright (avec règle et message), ainsi que les fichiers Ruff associés au
-candidat retenu. Aucun nom de fichier ni correctif E-3 n'est présumé avant
-cette preuve.
+**Sélection E-3 établie sur les rapports complets fournis le 2026-12-09 :**
+
+Les rapports postérieurs à E-2 donnent le reliquat suivant :
+- Pyright 1.1.414 : 1 166 erreurs, 1 avertissement, 0 information,
+  sur 1 808 fichiers analysés ;
+- Ruff : 2 762 diagnostics sur 1 268 fichiers.
+
+Le plus grand regroupement Pyright est un test VisPy (68 diagnostics) ;
+il n'est pas retenu comme première unité de production. Les deux fichiers
+de production les plus chargés totalisent chacun 11 diagnostics. Le choix
+est porté sur
+`src/context/github_specialist_capability_growth_issue_contract_0286.py`,
+qui concentre 11 diagnostics Pyright :
+- 7 diagnostics `reportArgumentType` liés aux valeurs extraites de mappings
+  JSON/GitHub insuffisamment affinées ;
+- 4 diagnostics `reportAttributeAccessIssue` sur des appels `.get`
+  appliqués à des valeurs encore typées `object`.
+
+Le même fichier porte un diagnostic Ruff `I001` sur ses imports. Le périmètre
+est cohérent : extraction et normalisation de l'enveloppe GitHub, avec les
+tests dédiés
+`tests/context/test_github_specialist_capability_growth_issue_contract_0286.py`
+et
+`tests/rules/test_github_specialist_capability_growth_issue_contract_0286_rule.py`.
+L'examen initial confirme que ce module est une frontière d'entrée non
+autoritative : il ne doit ni approuver une révision, ni déclencher le
+Scheduler, ni écrire dans SQL/Qdrant ou GitHub.
+
+**État : candidat E-3 sélectionné ; analyse de correction à poursuivre.**
+Aucun correctif n'est encore proposé ni appliqué. La prochaine étape est
+d'établir des types précis pour les formes d'enveloppe effectivement prises
+en charge, sans cast de convenance ni modification du comportement de
+validation, puis de vérifier les cas de tests existants et les invariants
+de la règle dédiée.
 
 ```text
 code_rule_review: done
