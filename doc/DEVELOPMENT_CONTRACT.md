@@ -13757,3 +13757,24 @@ code_rule_update_required: false
 code_rule_reason: aucune correction de production ; contrôle statique courant
                   propre. Les tests spécialisés restent la preuve à recueillir.
 ```
+
+
+**E-4 — correction des références documentaires du modèle de tâches :**
+
+Le mainteneur a exécuté les tests ciblés de
+`scheduler_task_model.py` : **9 réussites, 2 échecs**. Les deux échecs
+étaient exclusivement des `FileNotFoundError` dans le test de règle :
+les documents d'architecture et de règle sont archivés sous
+`doc/history/architecture/` et `doc/history/code-rules/`.
+
+Correction publiée dans `c6d5cb42` : les deux constantes de chemin du test
+pointent désormais vers ces emplacements réels. Les assertions métier et
+les contrôles de conformité sont inchangés. La validation après correction
+reste à effectuer localement.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: correction des chemins de fixtures documentaires uniquement ;
+                  aucun changement du modèle ou des assertions de règle.
+```
