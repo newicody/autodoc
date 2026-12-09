@@ -83,30 +83,26 @@ def test_cli_is_query_only_and_has_no_execute_or_mutation_surface() -> None:
         assert forbidden not in text
 
 
-def test_installation_uses_real_preview_digest_and_readiness_command() -> None:
+def test_current_installation_uses_the_confirmed_projectv2_installer() -> None:
     text = INSTALLATION.read_text(encoding="utf-8")
     for required in (
-        "/tmp/projectv2-configuration-preview.json",
-        "jq -r '.plan_digest // empty'",
-        '--confirm-plan-digest "$PLAN_DIGEST"',
-        "check_projects_bundle_readiness.py",
-        "projectv2_exact",
-        "authoritative_ready",
-        "copilot_ready",
-        "manual_dispatch_only",
-        "github_owned_allowed",
+        "Version du guide : `0295-git-artifact-exchange`.",
+        "tools/install_github_projectv2.py",
+        "AUTODOC_PROJECT_TOKEN",
+        "INSTALLER <digest>",
+        "Le réconciliateur recalcule le plan",
     ):
         assert required in text
-    legacy_heading = "### Compatibilité des anciens exemples — ne pas exécuter"
-    assert legacy_heading in text
-    safe_command = '--confirm-plan-digest "$PLAN_DIGEST"'
-    legacy_placeholder = "--confirm-plan-digest '<PLAN_DIGEST>'"
-    legacy_empty = "--confirm-plan-digest ''"
-    assert text.index(safe_command) < text.index(legacy_heading)
-    assert text.count(legacy_placeholder) == 1
-    assert text.count(legacy_empty) == 1
-    assert text.index(legacy_heading) < text.index(legacy_placeholder)
-    assert text.index(legacy_heading) < text.index(legacy_empty)
+
+    history = REPORT.read_text(encoding="utf-8")
+    for required in (
+        "preview reconciliation",
+        "extract .plan_digest",
+        "require a non-empty value",
+        "execute the unchanged plan with that exact digest",
+        "read-only",
+    ):
+        assert required in history
 
 
 def test_report_contains_mandatory_code_rule_review_fields() -> None:
