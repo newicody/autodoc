@@ -13,24 +13,43 @@ no internal JSON storage or JSONL queue is introduced.
 
 from __future__ import annotations
 
+import inspect
+import os
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from importlib import import_module
-import inspect
-import os
 from pathlib import Path
 from types import MappingProxyType
-from typing import Any
 
 from context.github_research_love_externally_managed_installed_composition_0287 import (
     EXTERNALLY_MANAGED_COMPONENTS_SCHEMA,
     GitHubResearchLoveExternallyManagedInstalledComponents,
+    StepRunnerBuilder,
+)
+from context.github_research_love_externally_managed_runtime_0287 import (
+    SchedulerTemporalObservationStore,
+)
+from context.github_research_love_grouped_publication_closure_0287 import (
+    GitHubResearchLoveGroupedPublicationInputProvider,
+)
+from context.github_research_love_grouped_recall_synthesis_deliverable_0287 import (
+    GitHubResearchLoveGroupedDownstreamInputProvider,
+)
+from context.github_research_love_grouped_specialist_pipeline_0287 import (
+    GitHubResearchLoveGroupedInputProvider,
+)
+from context.github_research_love_scheduler_bootstrap_0287 import (
+    GitHubResearchLoveFirstVisitInputProvider,
+)
+from context.github_research_scheduler_command_claim_0287 import (
+    SchedulerCommandClaimStore,
 )
 from context.love_externally_managed_installed_backend_foundation_0287 import (
     LoveExternallyManagedInstalledBackendFoundation,
     build_love_externally_managed_installed_backend_foundation,
 )
 from context.love_installed_runtime_factory_0287 import InstalledRuntimeFactorySettings
+from kernel.scheduler_canonical_continuation import SchedulerDurableContinuationStore
 
 EXTERNALLY_MANAGED_DURABLE_PORTS_SCHEMA = (
     "missipy.github.research_love_externally_managed_durable_ports.v1"
@@ -53,13 +72,13 @@ class GitHubResearchLoveExternallyManagedDurablePorts:
     base_revision_ref: str
     collection_name: str
     embedding_dimension: int
-    continuation_store: object = field(repr=False, compare=False)
-    step_runner_builder: Callable[..., object] = field(repr=False, compare=False)
-    first_visit_input_provider: object = field(repr=False, compare=False)
-    grouped_input_provider: object = field(repr=False, compare=False)
-    downstream_input_provider: object = field(repr=False, compare=False)
-    publication_input_provider: object = field(repr=False, compare=False)
-    observation_store: object = field(repr=False, compare=False)
+    continuation_store: SchedulerDurableContinuationStore = field(repr=False, compare=False)
+    step_runner_builder: StepRunnerBuilder = field(repr=False, compare=False)
+    first_visit_input_provider: GitHubResearchLoveFirstVisitInputProvider = field(repr=False, compare=False)
+    grouped_input_provider: GitHubResearchLoveGroupedInputProvider = field(repr=False, compare=False)
+    downstream_input_provider: GitHubResearchLoveGroupedDownstreamInputProvider = field(repr=False, compare=False)
+    publication_input_provider: GitHubResearchLoveGroupedPublicationInputProvider = field(repr=False, compare=False)
+    observation_store: SchedulerTemporalObservationStore = field(repr=False, compare=False)
     evidence_refs: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
@@ -191,8 +210,12 @@ def build_github_research_love_externally_managed_installed_components(
                 tuple(foundation.evidence_refs) + tuple(provided.evidence_refs)
             ),
         )
-    except Exception:
-        _close_foundation(foundation)
+    except Exception as primary_error:
+        for close_error in _close_foundation(foundation):
+            primary_error.add_note(
+                "Échec secondaire de fermeture d'une ressource installée : "
+                f"{type(close_error).__name__}: {close_error}"
+            )
         raise
 
 
@@ -302,12 +325,14 @@ def _supported_keywords(
 
 def _close_foundation(
     foundation: LoveExternallyManagedInstalledBackendFoundation,
-) -> None:
-    for callback in reversed(tuple(getattr(foundation, "close_callbacks", ()))):
+) -> tuple[Exception, ...]:
+    errors: list[Exception] = []
+    for callback in reversed(tuple(foundation.close_callbacks)):
         try:
             callback()
-        except Exception:
-            pass
+        except Exception as exc:  # noqa: BLE001 — les callbacks ferment plusieurs backends DB-API.
+            errors.append(exc)
+    return tuple(errors)
 
 
 def _methods(value: object, names: tuple[str, ...]) -> None:
