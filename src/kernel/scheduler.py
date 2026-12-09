@@ -14,7 +14,7 @@ from contracts.scheduler import SCHEDULER_RUNTIME_COMPONENT_SPECS, SchedulerCont
 from contracts.telemetry import CellularProducer, NullTelemetry, TelemetryRecorder
 from policy.engine import PolicyEngine
 
-from .dispatcher import Dispatcher
+from .dispatcher import Dispatcher, Handler
 from .event_bus import EventBus
 from .queue import PriorityQueue
 from .registry import Registry
@@ -67,11 +67,24 @@ class Scheduler(SchedulerContract):
         self._dispatch_error_count = 0
         self._observation_errors: list[str] = []
         self.received_route_requests: dict[str, Event] = {}
+        self._scheduler_route_request_handler = _SchedulerRouteRequestHandler(self)
         if EventType.SCHEDULER_ROUTE_REQUEST not in self.dispatcher.handlers:
             self.dispatcher.register(
                 EventType.SCHEDULER_ROUTE_REQUEST,
-                _SchedulerRouteRequestHandler(self),
+                self._scheduler_route_request_handler,
             )
+
+    def bind_route_request_handler(self, handler: Handler) -> str:
+        """Delegate specialized route requests through the Scheduler-owned handler."""
+
+        if not callable(getattr(handler, "handle", None)):
+            raise TypeError("route request handler must expose handle()")
+        current = self.dispatcher.handlers.get(EventType.SCHEDULER_ROUTE_REQUEST)
+        if current is not self._scheduler_route_request_handler:
+            raise RuntimeError(
+                "Scheduler route handler slot is not owned by the default Scheduler handler"
+            )
+        return self._scheduler_route_request_handler.bind(handler)
 
     @property
     def running(self) -> bool:
@@ -372,12 +385,23 @@ class Scheduler(SchedulerContract):
 
 
 class _SchedulerRouteRequestHandler:
-    """Retain routed input Events for Scheduler-owned follow-up decisions."""
+    """Retain routed input Events and optionally delegate to a specialized handler."""
 
     def __init__(self, scheduler: Scheduler) -> None:
         self.scheduler = scheduler
+        self._delegate: Handler | None = None
 
-    async def handle(self, event: Event) -> dict[str, object]:
+    def bind(self, handler: Handler) -> str:
+        if self._delegate is handler or self._delegate == handler:
+            return "replay"
+        if self._delegate is not None:
+            raise ValueError("a different Scheduler route handler is already bound")
+        self._delegate = handler
+        return "registered"
+
+    async def handle(self, event: Event) -> object:
         key = event.correlation_id or event.id
         self.scheduler.received_route_requests[key] = event
+        if self._delegate is not None:
+            return await self._delegate.handle(event)
         return {"ok": True, "received": True, "event_id": event.id}

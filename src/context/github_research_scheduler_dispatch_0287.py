@@ -138,27 +138,25 @@ def register_existing_scheduler_route_handler(
     """
 
     ports = validate_imported_actions_runtime_ports(runtime_ports)
-    dispatcher = ports.dispatcher
-    handlers = getattr(dispatcher, "handlers", None)
-    current = (
-        handlers.get(EventType.SCHEDULER_ROUTE_REQUEST)
-        if isinstance(handlers, Mapping)
-        else None
-    )
-    if current is not None:
-        if isinstance(current, ControlProxySchedulerRouteRequestHandler):
-            return "replay"
+    scheduler = ports.scheduler
+    if getattr(scheduler, "dispatcher", None) is not ports.dispatcher:
         raise GitHubResearchSchedulerDispatchError(
-            "SCHEDULER_ROUTE_REQUEST already has a different handler"
+            "runtime ports dispatcher is not the Scheduler-owned dispatcher"
         )
-
-    dispatcher.register(
-        EventType.SCHEDULER_ROUTE_REQUEST,
-        ControlProxySchedulerRouteRequestHandler(
-            route_request_handler=route_request_handler,
-        ),
+    binder = getattr(scheduler, "bind_route_request_handler", None)
+    if not callable(binder):
+        raise GitHubResearchSchedulerDispatchError(
+            "existing Scheduler does not expose its route-handler binding"
+        )
+    handler = ControlProxySchedulerRouteRequestHandler(
+        route_request_handler=route_request_handler,
     )
-    return "registered"
+    try:
+        return str(binder(handler))
+    except (TypeError, ValueError, RuntimeError) as exc:
+        raise GitHubResearchSchedulerDispatchError(
+            f"cannot bind ControlProxy route handler: {exc}"
+        ) from exc
 
 
 async def dispatch_authorized_research_through_existing_scheduler(

@@ -130,8 +130,10 @@ async def test_authorized_research_is_emitted_through_real_scheduler_objects(
 def test_registration_is_idempotent_and_rejects_foreign_handler(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    dispatcher = Dispatcher(EventBus())
-    ports = SimpleNamespace(scheduler=object(), dispatcher=dispatcher)
+    event_bus = EventBus()
+    dispatcher = Dispatcher(event_bus)
+    scheduler = Scheduler(PriorityQueue(), dispatcher, event_bus, Registry())
+    ports = SimpleNamespace(scheduler=scheduler, dispatcher=dispatcher)
     monkeypatch.setattr(
         module,
         "validate_imported_actions_runtime_ports",
@@ -153,10 +155,19 @@ def test_registration_is_idempotent_and_rejects_foreign_handler(
         == "replay"
     )
 
+    with pytest.raises(
+        module.GitHubResearchSchedulerDispatchError,
+        match="different Scheduler route handler",
+    ):
+        register_existing_scheduler_route_handler(
+            ports,  # type: ignore[arg-type]
+            route_request_handler=lambda value: value,
+        )
+
     dispatcher.handlers[EventType.SCHEDULER_ROUTE_REQUEST] = SimpleNamespace()
     with pytest.raises(
         module.GitHubResearchSchedulerDispatchError,
-        match="different handler",
+        match="route-handler binding",
     ):
         register_existing_scheduler_route_handler(
             ports,  # type: ignore[arg-type]
