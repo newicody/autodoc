@@ -36,4 +36,7 @@ def test_r16_r25_locks_relational_typed_command_authority() -> None:
     assert '"scheduler_command_json_storage_used": False' in binding
     assert "Aucune de ces tables ne contient de colonne JSON" in architecture
     assert "Réserver JSON aux frontières GitHub" in rule
-    assert "Persistance PostgreSQL relationnelle — r16-r25" in readme
+    assert "Autorité SQL des commandes de recherche GitHub" in architecture
+    assert "Aucune de ces tables ne contient de colonne JSON" in architecture
+    assert "conservé pour historique" in readme
+    assert "[`INSTALLATION.md`](INSTALLATION.md)" in readme
