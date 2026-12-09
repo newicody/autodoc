@@ -16732,3 +16732,30 @@ pytest_current: 4791_passed_1_skipped
 path_reference_migration: execution_not_confirmed
 ```
 
+#### E-46 — sixième passe ciblée Pyright dans src/
+
+Une sixième passe a clarifié cinq frontières de données sans changer les
+contrats fonctionnels :
+
+- normalisation de `report_policy.path` en `Path | None` avant de construire
+  le résultat d'intake ;
+- extraction sûre du statut de réponse Qdrant, qu'il soit une chaîne ou un
+  enum exposant `value` ;
+- distinction entre une instance dataclass et une classe dataclass avant
+  l'appel à `dataclasses.asdict` ;
+- annotation explicite de la projection de réconciliation RouteProxy comme
+  mapping de valeurs hétérogènes ;
+- annotation explicite du payload SQL sérialisé, qui contient des valeurs
+  hétérogènes et non uniquement des dictionnaires.
+
+Le statut des mesures reste inchangé : aucune exécution locale récente de
+Pyright/Ruff n'a encore établi le nouveau nombre de diagnostics.
+
+```text
+pyright_src_sixth_pass: pushed_local_validation_pending
+pyright_diagnostics: 997_errors_1_warning_baseline_pre_correction
+ruff_diagnostics: 2740_baseline_pre_correction
+pytest_current: 4791_passed_1_skipped
+path_reference_migration: execution_not_confirmed
+```
+
