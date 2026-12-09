@@ -12910,3 +12910,37 @@ code_rule_update_required: false
 code_rule_reason: contrat runtime confirmé et cause statique identifiée ;
                   aucune règle de code modifiée.
 ```
+
+
+### G4.3.3-D-2 — frontière de typage VisPy (en cours)
+
+Le code installé de VisPy 0.16.2 confirme que `create_visual_node`
+construit dynamiquement une classe héritant de `VisualNode` et du visuel
+source, mais annonce à tort un retour limité au type source `_T`.
+L'adaptation ne doit donc pas altérer le graphe runtime.
+
+Avant de choisir le mécanisme local, établir la résolution effective de
+Pyright dans l'environnement du mainteneur :
+- version de Pyright exécutée ;
+- fichier de configuration éventuellement chargé ;
+- chemins de recherche et origine résolue pour `vispy.scene.visuals` ;
+- présence éventuelle de stubs tiers ou locaux qui remplaceraient
+  l'annotation Python installée.
+
+Ne pas ajouter de stubPath, de configuration Pyright globale, de
+`Any` de convenance ni de cast massif sur la seule base de l'hypothèse.
+Comparer ensuite les options au plus petit périmètre : stub local ciblant
+uniquement la fabrique dynamique, ou adaptation typée confinée au
+visualiseur. Toute solution doit préserver les signatures spécifiques
+des visuels et permettre à Pyright de détecter les mauvais arguments.
+
+Fichier candidat : `tools/visualize_cell_population_vispy.py`.
+Aucune modification de code n'est engagée tant que la résolution Pyright
+n'est pas établie.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: frontière de typage en investigation ; aucune règle ni
+                  exception locale ajoutée à ce stade.
+```
