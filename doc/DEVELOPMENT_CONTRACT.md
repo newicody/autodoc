@@ -13239,3 +13239,12 @@ code_rule_reason: correction des annotations et des branches de caméra selon
                   consommée, sans Any de convenance ni modification du
                   comportement métier.
 ```
+
+
+Complément avant validation : deux constructions de pose de caméra conservaient
+encore des tuples générés par compréhension, et la caméra nouvellement créée
+était relue via la propriété polymorphe ViewBox.camera. Elles ont été
+remplacées par des coordonnées explicites à trois éléments et par une variable
+locale TurntableCamera conservant le type concret. Le commit correspondant est
+88f5db9d. Cette précision fait partie de la même unité D-2 ; la validation
+Pyright reste en attente.
