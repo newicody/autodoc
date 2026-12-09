@@ -99,23 +99,19 @@ def test_actual_audit_progresses_cumulatively_after_r5() -> None:
     else:
         assert result.next_recommended_patch == r6
 
-def test_installation_guide_is_now_shorter_and_token_focused() -> None:
+def test_installation_guide_is_consolidated_and_token_safe() -> None:
     text = INSTALLATION.read_text(encoding="utf-8")
-    assert "Version actuelle du guide : `0287-r5`." in text
+    assert "Version du guide : `0295-git-artifact-exchange`." in text
     assert len(text.splitlines()) < 380
     for marker in (
-        "gh auth refresh -h github.com -s project",
-        'export GITHUB_TOKEN="$(gh auth token -h github.com)"',
-        'export AUTODOC_PROJECT_TOKEN="$GITHUB_TOKEN"',
-        "`AUTODOC_COPILOT_TOKEN`",
+        "AUTODOC_BUNDLE_INSTALL_TOKEN",
+        "AUTODOC_PROJECT_TOKEN",
+        "Ne pas créer `AUTODOC_COPILOT_TOKEN`",
         "Ne pas utiliser `--delete`",
-        "Version du guide : `0286-r4`.",
-        "Version du guide : `0286-r3`.",
-        "Version du guide : `0284-r9`.",
-        "Version du guide : `0284-r1-r5`.",
+        "fine-grained PAT",
     ):
         assert marker in text
-    assert "non utilisé par le workflow actuel" in text
+    assert "ne constitue pas un commutateur de leur exécution" in text
 
 
 def test_workflow_really_uses_automatic_github_token() -> None:
