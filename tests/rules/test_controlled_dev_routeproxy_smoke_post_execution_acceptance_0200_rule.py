@@ -3,9 +3,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "accept_controlled_dev_routeproxy_smoke_post_execution.py"
-DOC = ROOT / "doc" / "architecture" / "CONTROLLED_DEV_ROUTE_PROXY_SMOKE_POST_EXECUTION_ACCEPTANCE_0200.md"
-RULE = ROOT / "doc" / "code-rules" / "0200_controlled_dev_routeproxy_smoke_post_execution_acceptance_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0200_CHANGED_FILES.md"
+DOC = ROOT / "doc" / "history" / "architecture" / "CONTROLLED_DEV_ROUTE_PROXY_SMOKE_POST_EXECUTION_ACCEPTANCE_0200.md"
+RULE = ROOT / "doc" / "history" / "code-rules" / "0200_controlled_dev_routeproxy_smoke_post_execution_acceptance_rule.md"
+MANIFEST = ROOT / "doc" / "history" / "manifests" / "MANIFEST_0200_CHANGED_FILES.md"
 
 
 def test_0200_tool_is_post_execution_acceptance_only() -> None:

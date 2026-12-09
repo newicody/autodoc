@@ -3,9 +3,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "run_controlled_dev_routeproxy_smoke.py"
-DOC = ROOT / "doc" / "architecture" / "CONTROLLED_DEV_ROUTE_PROXY_SMOKE_EXECUTION_0199.md"
-RULE = ROOT / "doc" / "code-rules" / "0199_controlled_dev_routeproxy_smoke_execution_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0199_CHANGED_FILES.md"
+DOC = ROOT / "doc" / "history" / "architecture" / "CONTROLLED_DEV_ROUTE_PROXY_SMOKE_EXECUTION_0199.md"
+RULE = ROOT / "doc" / "history" / "code-rules" / "0199_controlled_dev_routeproxy_smoke_execution_rule.md"
+MANIFEST = ROOT / "doc" / "history" / "manifests" / "MANIFEST_0199_CHANGED_FILES.md"
 
 
 def test_0199_tool_executes_only_existing_pipeline_surface() -> None:

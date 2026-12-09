@@ -3,9 +3,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "plan_provenance_repair.py"
-DOC = ROOT / "doc" / "architecture" / "PROVENANCE_REPAIR_PLAN_0208.md"
-RULE = ROOT / "doc" / "code-rules" / "0208_provenance_repair_plan_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0208_CHANGED_FILES.md"
+DOC = ROOT / "doc" / "history" / "architecture" / "PROVENANCE_REPAIR_PLAN_0208.md"
+RULE = ROOT / "doc" / "history" / "code-rules" / "0208_provenance_repair_plan_rule.md"
+MANIFEST = ROOT / "doc" / "history" / "manifests" / "MANIFEST_0208_CHANGED_FILES.md"
 
 
 def test_0208_tool_is_forward_only_plan_only() -> None:

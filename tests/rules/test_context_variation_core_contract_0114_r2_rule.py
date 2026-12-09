@@ -4,9 +4,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src/context/context_variation_core.py"
-DOC = ROOT / "doc/architecture/CONTEXT_VARIATION_CORE_CONTRACT_0114_R2.md"
-DOT = ROOT / "doc/docs/architecture/runtime/107_context_variation_core_contract.dot"
-MANIFEST = ROOT / "doc/manifests/MANIFEST_0114_R2_CHANGED_FILES.md"
+DOC = ROOT / "doc/history/architecture/CONTEXT_VARIATION_CORE_CONTRACT_0114_R2.md"
+DOT = ROOT / "doc/history/docs/architecture/runtime/107_context_variation_core_contract.dot"
+MANIFEST = ROOT / "doc/history/manifests/MANIFEST_0114_R2_CHANGED_FILES.md"
 
 
 def _read(path: Path) -> str:

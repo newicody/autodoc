@@ -3,9 +3,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "plan_sql_qdrant_projection.py"
-DOC = ROOT / "doc" / "architecture" / "SQL_QDRANT_PROJECTION_PLAN_0211.md"
-RULE = ROOT / "doc" / "code-rules" / "0211_sql_qdrant_projection_plan_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0211_CHANGED_FILES.md"
+DOC = ROOT / "doc" / "history" / "architecture" / "SQL_QDRANT_PROJECTION_PLAN_0211.md"
+RULE = ROOT / "doc" / "history" / "code-rules" / "0211_sql_qdrant_projection_plan_rule.md"
+MANIFEST = ROOT / "doc" / "history" / "manifests" / "MANIFEST_0211_CHANGED_FILES.md"
 
 
 def test_0211_tool_is_projection_plan_only() -> None:
