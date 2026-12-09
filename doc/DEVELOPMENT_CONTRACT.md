@@ -13834,3 +13834,28 @@ code_rule_update_required: false
 code_rule_reason: contrôle statique courant propre sur l'autorité SQL ; prochain
                   candidat issu de l'inventaire historique, à re-mesurer.
 ```
+
+
+**E-4 — vérification statique de la préparation du lancement, 2026-12-09 :**
+
+Le mainteneur a relancé les contrôles sur
+`src/kernel/scheduler_task_launch_preparation.py` :
+- Pyright : **0 erreur, 0 avertissement, 0 information** ;
+- Ruff : `All checks passed!`.
+
+Les 14 diagnostics `reportArgumentType` de l'ancien inventaire ne sont
+donc plus présents. Aucun correctif de production n'est requis.
+
+Le prochain candidat de production issu du rapport historique est
+`src/context/github_project_push_frame.py` (13 diagnostics dans cet
+inventaire). Les diagnostics actuels ne sont pas connus : relancer Pyright
+et Ruff sur ce fichier avant toute correction. Ne pas déduire leur présence
+du rapport ancien.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: contrôle statique courant propre sur la préparation du
+                  lancement ; candidat suivant sélectionné depuis l'inventaire
+                  historique et à re-mesurer avant intervention.
+```
