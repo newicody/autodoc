@@ -19,6 +19,9 @@ import re
 from types import MappingProxyType
 from typing import Any, Protocol
 
+from context.love_imported_actions_runtime_contract_0287 import (
+    ImportedActionsRuntimePorts,
+)
 from context.github_research_love_first_visit_dispatch_0287 import (
     GitHubResearchLoveFirstVisitSurface,
     build_first_love_visit_surface_from_github_research,
@@ -212,7 +215,7 @@ class GitHubResearchLoveTaskGraphBuild:
 class GitHubResearchLoveFirstVisitInput:
     """Entrées existantes nécessaires au constructeur de surface de visite."""
 
-    runtime_ports: object = field(repr=False, compare=False)
+    runtime_ports: ImportedActionsRuntimePorts = field(repr=False, compare=False)
     work_package: Mapping[str, Any]
     scheduler_intake: Mapping[str, Any]
     scheduler_dispatch: Mapping[str, Any]
