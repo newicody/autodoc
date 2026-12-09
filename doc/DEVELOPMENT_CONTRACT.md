@@ -12944,3 +12944,29 @@ code_rule_update_required: false
 code_rule_reason: frontière de typage en investigation ; aucune règle ni
                   exception locale ajoutée à ce stade.
 ```
+
+
+**D-2, résolution Pyright confirmée par l'environnement — 2026-12-09 :**
+
+- Pyright : `1.1.414`.
+- Le chemin `stubPath` annoncé est `<racine>/typings`, mais le dépôt
+  ne contient pas ce dossier à sa racine.
+- Les chemins Python incluent bien
+  `/home/eric/python/lib/python3.14/site-packages`.
+- Aucun stub VisPy alternatif n'apparaît dans les résolutions affichées ;
+  Pyright analyse le module Python installé.
+- L'import IPython manquant (`IPython.config.application`) est un
+  diagnostic de dépendance annexe, distinct de la fabrique VisPy.
+
+La solution ne doit pas déposer un stub partiel qui remplacerait le module
+`vispy.scene.visuals` sans réexporter son API. Avant de fixer la frontière,
+relever les classes visuelles source exactes, leurs modules et les
+signatures d'initialisation. Les cinq fabriques du visualiseur concernées
+sont `Text`, `Markers`, `Line`, `Rectangle` et `Mesh`.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: observation de résolution seulement ; aucun contournement
+                  de typage introduit.
+```
