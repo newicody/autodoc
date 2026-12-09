@@ -230,10 +230,10 @@ def _transport_component_positions(
 def _transport_geometry(
     events: tuple[CellTransportEvent, ...],
     points: tuple[CellRenderPoint, ...],
-) -> tuple[list[tuple[float, float]], list[tuple[float, float, float, float, float]]]:
+) -> tuple[list[tuple[float, float]], list[tuple[float, float, float, float, int]]]:
     positions = _transport_component_positions(events, points)
     segments: list[tuple[float, float]] = []
-    particles: list[tuple[float, float, float, float, float]] = []
+    particles: list[tuple[float, float, float, float, int]] = []
     for event in events:
         if _is_passive_observer_endpoint(event.source):
             continue
@@ -767,8 +767,9 @@ def run_vispy_viewer(
     }
 
     def _camera_pose(camera: Any) -> tuple[tuple[float, float, float], float, float, float]:
+        center = camera.center
         return (
-            tuple(float(value) for value in camera.center),
+            (float(center[0]), float(center[1]), float(center[2])),
             float(camera.distance), float(camera.elevation), float(camera.azimuth),
         )
 
@@ -862,13 +863,14 @@ def run_vispy_viewer(
         camera = view.camera
         factor = max(0.10, min(10.0, float(factor)))
         if isinstance(camera, scene.cameras.TurntableCamera):
-            camera.distance = max(1.2, min(10000.0, float(camera.distance) * factor))
+            distance = camera.distance
+            if distance is None:
+                return
+            camera.distance = max(1.2, min(10000.0, distance * factor))
             if camera_focus.get("target") is None:
                 camera_focus["global_distance"] = float(camera.distance)
-        else:
-            rect = getattr(camera, "rect", None)
-            if rect is None:
-                return
+        elif isinstance(camera, scene.cameras.PanZoomCamera):
+            rect = camera.rect
             center_x = (float(rect.left) + float(rect.right)) * 0.5
             center_y = (float(rect.bottom) + float(rect.top)) * 0.5
             half_width = max(0.01, (float(rect.right) - float(rect.left)) * 0.5 * factor)
@@ -906,8 +908,11 @@ def run_vispy_viewer(
         camera = view.camera
         width, height = (max(1.0, float(value)) for value in canvas.size)
         if isinstance(camera, scene.cameras.TurntableCamera):
+            distance = camera.distance
+            if distance is None:
+                return
             scale = (
-                2.0 * float(camera.distance)
+                2.0 * distance
                 * math.tan(math.radians(float(camera.fov)) * 0.5) / height
             )
             azimuth = math.radians(float(camera.azimuth))
@@ -918,12 +923,18 @@ def run_vispy_viewer(
                 math.cos(azimuth) * math.sin(elevation),
                 math.cos(elevation),
             )
-            center = tuple(float(value) for value in camera.center)
-            camera.center = tuple(
-                center[i] - scale * (dx * right[i] - dy * up[i])
-                for i in range(3)
+            camera_center = camera.center
+            center = (
+                float(camera_center[0]),
+                float(camera_center[1]),
+                float(camera_center[2]),
             )
-        else:
+            camera.center = (
+                center[0] - scale * (dx * right[0] - dy * up[0]),
+                center[1] - scale * (dx * right[1] - dy * up[1]),
+                center[2] - scale * (dx * right[2] - dy * up[2]),
+            )
+        elif isinstance(camera, scene.cameras.PanZoomCamera):
             rect = camera.rect
             world_per_pixel_x = (float(rect.right) - float(rect.left)) / width
             world_per_pixel_y = (float(rect.top) - float(rect.bottom)) / height
@@ -991,16 +1002,24 @@ def run_vispy_viewer(
     def _camera_bounds() -> tuple[float, float, float, float]:
         """Return an XY viewport for both PanZoom and perspective cameras."""
         camera = view.camera
-        rect = getattr(camera, "rect", None)
-        if rect is not None:
+        if isinstance(camera, scene.cameras.PanZoomCamera):
+            rect = camera.rect
             return (
                 float(rect.left), float(rect.right),
                 float(rect.bottom), float(rect.top),
             )
+        if not isinstance(camera, scene.cameras.TurntableCamera):
+            return (-1.0, 1.0, -1.0, 1.0)
         # TurntableCamera has no rect: derive its perspective viewport from
         # vertical FOV, camera distance and canvas aspect ratio.
-        center = tuple(float(value) for value in camera.center)
-        distance = max(0.1, float(camera.distance))
+        camera_center = camera.center
+        center = (
+            float(camera_center[0]),
+            float(camera_center[1]),
+            float(camera_center[2]),
+        )
+        camera_distance = camera.distance
+        distance = max(0.1, camera_distance if camera_distance is not None else 1.0)
         half_height = distance * math.tan(math.radians(float(camera.fov)) * 0.5)
         width, height = canvas.size
         aspect = max(0.1, float(width) / max(1.0, float(height)))
@@ -2030,8 +2049,8 @@ def run_vispy_viewer(
             or any(
                 event.observation_kind != "git_exchange"
                 and item["ref"] in {event.source, event.destination, *event.component_refs}
-                and (_journal_datetime(event.observed_at) is not None)
-                and 0.0 <= (declaration_clock - _journal_datetime(event.observed_at)).total_seconds() <= 3.0
+                and (event_time := _journal_datetime(event.observed_at)) is not None
+                and 0.0 <= (declaration_clock - event_time).total_seconds() <= 3.0
                 for event in _events_at_cursor()[-1000:]
             )
         }
@@ -3833,10 +3852,11 @@ def run_vispy_viewer(
             return
         if key in {"2", "map", "2d"} and camera_mode["value"] == "3d":
             saved = camera_mode["saved_range"]
-            view.camera = "panzoom"
-            view.camera.interactive = False
+            panzoom_camera = scene.cameras.PanZoomCamera()
+            panzoom_camera.interactive = False
+            view.camera = panzoom_camera
             if saved is not None:
-                view.camera.set_range(
+                panzoom_camera.set_range(
                     x=(saved[0], saved[1]),
                     y=(saved[2], saved[3]),
                 )
