@@ -50,12 +50,12 @@ def _mapping(value: Any) -> Any:
         return {"value": repr(value)}
     if is_dataclass(value):
         return asdict(value)
-    to_dict = getattr(value, "to_dict", None)
-    if callable(to_dict):
-        return to_dict()
-    to_mapping = getattr(value, "to_mapping", None)
-    if callable(to_mapping):
-        return to_mapping()
+    serializer = getattr(value, "to_dict", None)
+    if callable(serializer):
+        return serializer()
+    serializer = getattr(value, "to_mapping", None)
+    if callable(serializer):
+        return serializer()
     if isinstance(value, dict):
         return dict(value)
     if value is None:
