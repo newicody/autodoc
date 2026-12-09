@@ -3,7 +3,9 @@ from __future__ import annotations
 import json
 from io import StringIO
 from types import SimpleNamespace
+from typing import cast
 
+from inference.e5_corpus import E5CorpusPipelineBundle
 from inference.e5_pipeline import MultilingualE5SmallPipelineConfig
 
 from inference.e5_corpus_cli import build_search_parser, run_build, run_search
@@ -28,8 +30,8 @@ class FakeBundle:
         self.pipeline = FakePipeline()
 
 
-def fake_builder(config: MultilingualE5SmallPipelineConfig) -> FakeBundle:
-    return FakeBundle()
+def fake_builder(config: MultilingualE5SmallPipelineConfig) -> E5CorpusPipelineBundle:
+    return cast(E5CorpusPipelineBundle, FakeBundle())
 
 
 def _build_index(path) -> None:
