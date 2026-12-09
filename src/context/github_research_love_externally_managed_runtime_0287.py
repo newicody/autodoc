@@ -54,12 +54,19 @@ class GitHubResearchLoveExternallyManagedRuntimeError(RuntimeError):
 
 
 class FullGroupedSchedulerBootstrapView(Protocol):
-    """Vue minimale du bootstrap complet des dix handlers."""
+    """Vue minimale en lecture seule du bootstrap complet des dix handlers."""
 
-    handler_refs: tuple[str, ...]
-    capability_refs: tuple[str, ...]
-    catalog: Any
-    factory: Any
+    @property
+    def handler_refs(self) -> tuple[str, ...]: ...
+
+    @property
+    def capability_refs(self) -> tuple[str, ...]: ...
+
+    @property
+    def catalog(self) -> Any: ...
+
+    @property
+    def factory(self) -> Any: ...
 
 
 @dataclass(frozen=True, slots=True)
