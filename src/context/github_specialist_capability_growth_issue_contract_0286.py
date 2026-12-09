@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from hashlib import sha256
 import json
 import re
-from typing import Literal, TypedDict, TypeGuard
+from typing import Literal, TypeGuard, TypedDict
 
 GITHUB_SPECIALIST_CAPABILITY_GROWTH_ISSUE_REQUEST_SCHEMA = (
     "missipy.github.specialist_capability_growth_issue_request.v1"
@@ -322,6 +322,7 @@ def parse_github_issue_form_sections(body: str) -> dict[str, str]:
                     f"duplicate GitHub Issue form section: {label}"
                 )
             sections[label] = []
+            current = label
             continue
         if current is not None:
             sections[current].append(raw_line)
