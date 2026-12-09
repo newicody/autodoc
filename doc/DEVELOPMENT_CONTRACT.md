@@ -1,6 +1,6 @@
 # Document directeur de reprise — développement Autodoc / MissiPy
 
-> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-22 corrigés sur branche, validation locale globale attendue  
+> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-23 corrigés sur branche, validation locale globale attendue  
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
@@ -15577,4 +15577,61 @@ code_rule_update_required: false
 code_rule_reason: les protocoles expriment maintenant leur usage réel en lecture
                   seule et deviennent compatibles avec les dataclasses gelées ;
                   aucune donnée ni responsabilité n'est modifiée.
+```
+
+
+#### E-23 — composition du runtime externe : ports EventBus, Cell Lens et bootstrap typés
+
+Fichiers concernés :
+- `src/context/github_research_love_externally_managed_installed_composition_0287.py` ;
+- `src/context/github_research_love_externally_managed_runtime_0287.py` ;
+- `tests/context/test_github_research_love_externally_managed_installed_composition_0287_r16_r58.py` ;
+- `tests/rules/test_github_research_love_externally_managed_installed_composition_0287_r16_r58_rule.py`.
+
+La baseline E-6 relevait sept diagnostics de compatibilité de ports dans la
+composition du runtime installé. Les champs du bootstrap complet étaient
+exposés comme attributs mutables malgré les frames immuables ; le fournisseur
+d'état composant et les observateurs étaient trop largement typés ; les accès
+dynamiques à l'EventBus et au collecteur matériel ne fournissaient pas de
+valeurs suffisamment étroites à Cell Lens.
+
+Correction publiée :
+- `FullGroupedSchedulerBootstrapView` expose ses quatre champs en lecture
+  seule, ce qui permet aux bundles immuables existants de satisfaire le
+  protocole sans copie ni mutation ;
+- `component_state_provider` réutilise le protocole existant
+  `ComponentStateSnapshotProvider` ;
+- les observateurs passifs utilisent le contrat existant
+  `RuntimePassiveObserver` ;
+- l'EventBus récupéré sur le Scheduler est vérifié comme instance du bus
+  canonique avant d'être transmis au sink et au pont Cell Lens ;
+- le collecteur matériel est récupéré puis vérifié comme
+  `LinuxHardwareCollector` avant construction de l'observateur ;
+- les attributs opérationnels dynamiques restent configurés au même endroit
+  et avec les mêmes valeurs, via `setattr`, sans élargir le protocole minimal
+  du cycle de vie OpenRC ;
+- les doubles de tests sont typés et le test de règle verrouille les ports
+  existants et la vérification du bus.
+
+Aucun Scheduler, EventBus, dispatcher, manager, cycle de vie ou transport
+supplémentaire n'est introduit. OpenRC conserve son protocole minimal
+`run/running/shutdown` ; le Scheduler existant reste l'unique autorité.
+
+Commits publiés :
+- protocole bootstrap en lecture seule : `9eb7690a` ;
+- composition et ports runtime : `cf507238` ;
+- imports : `bf9d5a14` ;
+- tests : `0c565c44`, `e7521306` ;
+- test de règle : `ca581d73`.
+
+La validation locale pytest/Pyright/Ruff est différée à la campagne globale.
+E-23 reste ouvert jusqu'à réception des résultats.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: les contrats de lecture et les types concrets du bus et du
+                  collecteur reflètent les ports réellement consommés ; le
+                  protocole OpenRC minimal et les autorités du runtime restent
+                  inchangés.
 ```
