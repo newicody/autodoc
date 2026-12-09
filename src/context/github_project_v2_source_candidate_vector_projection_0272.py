@@ -387,6 +387,14 @@ def run_project_v2_source_candidate_vector_projection(
             sql_ref=sql_ref,
             profile=effective_profile,
         )
+    # The accumulated issue list does not narrow the optional injected port.
+    if store is None:
+        return _result(
+            issues=("an existing SQLContextStore object is required",),
+            command=command,
+            sql_ref=sql_ref,
+            profile=effective_profile,
+        )
 
     embedding_request = SchedulerManagedSqlRefOpenVinoEmbeddingRequest(
         sql_ref=sql_ref,
