@@ -17305,3 +17305,18 @@ modification de production n'est nécessaire.
 Cette tranche corrige les 29 diagnostics de compatibilité de ces factories
 répartis dans les sept fichiers. La validation ciblée, la suite complète et
 une nouvelle mesure Pyright restent à effectuer.
+
+#### E-46 — rectification de la onzième tranche Pyright : bundle E5 factice
+
+La mesure publiée après la première correction des factories E5 reste à 686
+erreurs. Les 29 diagnostics ciblés n'étaient pas liés au paramètre de
+configuration, désormais correctement annoté, mais au type de retour :
+les pipelines factices des tests exposent volontairement un résultat léger
+de dimension 2 et ne satisfont donc pas structurellement le protocole de
+production `E5CorpusPipelineLike`.
+
+Les sept factories conservent leurs faux pipelines et leurs scénarios
+d'exécution. Leur résultat est maintenant adapté explicitement au contrat
+`E5CorpusPipelineBundle` par un cast local à la frontière du double de test.
+Aucun type ni comportement de production n'est modifié. La validation ciblée,
+la suite complète et une nouvelle mesure Pyright sont attendues.
