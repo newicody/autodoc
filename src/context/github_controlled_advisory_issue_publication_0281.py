@@ -335,13 +335,17 @@ def _validate_preview(preview: Mapping[str, Any]) -> tuple[str, ...]:
             preview.get(name)
         ).strip():
             issues.append(f"{name} must be non-empty")
-    try:
-        confidence = float(preview.get("confidence"))
-    except (TypeError, ValueError):
+    confidence_value = preview.get("confidence")
+    if confidence_value is None:
         issues.append("confidence must be numeric")
     else:
-        if not 0.0 <= confidence <= 1.0:
-            issues.append("confidence must be between 0 and 1")
+        try:
+            confidence = float(confidence_value)
+        except (TypeError, ValueError):
+            issues.append("confidence must be numeric")
+        else:
+            if not 0.0 <= confidence <= 1.0:
+                issues.append("confidence must be between 0 and 1")
     if preview.get("advisory_is_authority") is not False:
         issues.append("advisory_is_authority must remain false")
     if preview.get("operator_decision_required") is not True:
