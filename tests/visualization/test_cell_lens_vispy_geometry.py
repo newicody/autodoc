@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 import numpy as np
+from numpy.typing import NDArray
 
 
 class _FakeMarkers:
     def __init__(self) -> None:
-        self.data = None
-        self.kwargs = None
+        self.data: NDArray[np.float32] | None = None
+        self.kwargs: dict[str, object] | None = None
 
     def set_data(self, pos, **kwargs) -> None:
         self.data = np.asarray(pos, dtype=np.float32)
@@ -15,7 +16,7 @@ class _FakeMarkers:
 
 class _FakeLine:
     def __init__(self) -> None:
-        self.data = None
+        self.data: NDArray[np.float32] | None = None
 
     def set_data(self, *, pos) -> None:
         self.data = np.asarray(pos, dtype=np.float32)
@@ -38,6 +39,7 @@ def test_empty_marker_geometry_is_initialized_with_transparent_sentinel() -> Non
 
     assert visual.data is not None
     assert visual.data.shape == (1, 2)
+    assert visual.kwargs is not None
     assert visual.kwargs["face_color"] == (0.0, 0.0, 0.0, 0.0)
     assert visual.kwargs["edge_color"] == (0.0, 0.0, 0.0, 0.0)
 
@@ -50,6 +52,7 @@ def test_empty_line_geometry_has_nonempty_bounds_input() -> None:
         array = empty
     visual.set_data(pos=array)
 
+    assert visual.data is not None
     assert visual.data.shape == (2, 2)
     assert np.isfinite(visual.data).all()
 
@@ -103,16 +106,6 @@ def test_only_explicit_process_component_bindings_are_drawn_as_relations() -> No
     from tools.visualize_cell_population_vispy import _relationship_geometry
     from visualization.cell_lens_projection import CellRenderPoint
 
-    common = dict(
-        source_class="process",
-        lifecycle_state="observed",
-        z=0.0,
-        size=6.0,
-        health_score=None,
-        status="fresh",
-        age=None,
-        cost=None,
-    )
     process = CellRenderPoint(
         cell_id="process:42", component_id="component:process-collector",
         x=0.0, y=0.0,
@@ -122,7 +115,9 @@ def test_only_explicit_process_component_bindings_are_drawn_as_relations() -> No
             {"kind": "hardware-source", "target": "hardware-source:procfs"},
             {"kind": "scheduler-dispatch-participant", "target": "component:scheduler"},
         ),
-        **common,
+        source_class="process", lifecycle_state="observed",
+        z=0.0, size=6.0, health_score=None, status="fresh",
+        age=None, cost=None,
     )
     inference = CellRenderPoint(
         cell_id="inference-cell", component_id="component:inference",
@@ -165,23 +160,17 @@ def test_cell_message_broadcast_draws_only_to_observed_component_cells() -> None
     from tools.visualize_cell_population_vispy import _transport_geometry
     from visualization.cell_lens_projection import CellRenderPoint
 
-    common = dict(
-        source_class="component",
-        lifecycle_state="observed",
-        z=0.0,
-        size=6.0,
-        health_score=None,
-        status="fresh",
-        age=None,
-        cost=None,
-    )
     scheduler = CellRenderPoint(
         cell_id="scheduler-cell", component_id="component:scheduler",
-        x=0.0, y=0.0, interactions=(), **common,
+        x=0.0, y=0.0, interactions=(), source_class="component",
+        lifecycle_state="observed", z=0.0, size=6.0,
+        health_score=None, status="fresh", age=None, cost=None,
     )
     worker = CellRenderPoint(
         cell_id="worker-cell", component_id="component:worker",
-        x=3.0, y=0.0, interactions=(), **common,
+        x=3.0, y=0.0, interactions=(), source_class="component",
+        lifecycle_state="observed", z=0.0, size=6.0,
+        health_score=None, status="fresh", age=None, cost=None,
     )
     event = CellTransportEvent(
         event_id="broadcast-1",
