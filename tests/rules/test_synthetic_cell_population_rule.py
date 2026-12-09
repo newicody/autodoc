@@ -34,7 +34,7 @@ def test_synthetic_cell_population_emits_cell_contract_not_renderer_contract() -
 
 
 def test_synthetic_cell_population_documentation_keeps_it_replaceable() -> None:
-    doc = _read("doc/contracts/SYNTHETIC_CELL_POPULATION_GENERATOR_V1.md")
+    doc = _read("doc/history/contracts/SYNTHETIC_CELL_POPULATION_GENERATOR_V1.md")
     assert "missipy.cell_synthetic_population.v1" in doc
     assert "same missipy.cell.v1" in doc
     assert "replaceable" in doc
@@ -43,7 +43,7 @@ def test_synthetic_cell_population_documentation_keeps_it_replaceable() -> None:
 
 
 def test_synthetic_cell_population_manifest_has_no_renderer_dependency() -> None:
-    manifest = _read("doc/manifests/MANIFEST_PART8_6_SYNTHETIC_CELL_POPULATION_GENERATOR.md")
+    manifest = _read("doc/history/manifests/MANIFEST_PART8_6_SYNTHETIC_CELL_POPULATION_GENERATOR.md")
     assert "src/context/cell_snapshot_synthetic.py" in manifest
     assert "tools/generate_synthetic_cell_journal.py" in manifest
     assert "VisPy" not in manifest
