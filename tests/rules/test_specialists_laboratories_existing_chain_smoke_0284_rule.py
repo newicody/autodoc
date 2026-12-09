@@ -3,8 +3,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/specialists_laboratories_existing_chain_smoke_0284.py"
 REPORT = ROOT / "PHASE0284_R5_SPECIALISTS_LABORATORIES_EXISTING_CHAIN_SMOKE_REPORT.md"
-ARCHITECTURE = ROOT / "doc/architecture/SPECIALISTS_LABORATORIES_EXISTING_CHAIN_SMOKE_0284.md"
-MANIFEST = ROOT / "doc/manifests/MANIFEST_0284_R5_SPECIALISTS_LABORATORIES_EXISTING_CHAIN_SMOKE.md"
+ARCHITECTURE = ROOT / "doc/history/architecture/SPECIALISTS_LABORATORIES_EXISTING_CHAIN_SMOKE_0284.md"
+MANIFEST = ROOT / "doc/history/manifests/MANIFEST_0284_R5_SPECIALISTS_LABORATORIES_EXISTING_CHAIN_SMOKE.md"
 TRANSFER_CONTRACT = ROOT / "src/context/specialist_laboratory_transfer_contract_0284.py"
 
 
