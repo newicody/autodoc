@@ -1,6 +1,6 @@
 # Document directeur de reprise — développement Autodoc / MissiPy
 
-> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-21 corrigés sur branche, validation locale globale attendue  
+> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-22 corrigés sur branche, validation locale globale attendue  
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
@@ -15531,4 +15531,50 @@ code_rule_update_required: false
 code_rule_reason: la projection publie sur l'EventBus canonique et construit
                   le reçu avec ses types de domaine explicites ; PostgreSQL
                   reste l'autorité et Qdrant la projection.
+```
+
+
+#### E-22 — contrats de messages spécialiste/laboratoire : lecture seule compatible avec les frames immuables
+
+Fichiers concernés :
+- `src/context/specialist_laboratory_message_contract_0284.py` ;
+- `src/context/specialists_laboratories_existing_chain_smoke_0284.py` (consommateur vérifié) ;
+- `tests/rules/test_specialist_laboratory_message_contract_0284_rule.py`.
+
+La baseline E-6 relevait cinq diagnostics Pyright dans le smoke de chaîne
+spécialiste/laboratoire : les projections immuables de demande et de résultat
+ainsi que les frames de délibération gelées n'étaient pas assignables aux
+protocoles de message. Ces protocoles exposaient leurs champs comme attributs
+mutables, alors que les consommateurs ne font que les lire.
+
+Correction publiée :
+- les quatre protocoles existants
+  (`LaboratoryVisitRequestLike`, `LaboratoryVisitResultLike`,
+  `SpecialistDemandFrameLike` et `SpecialistOpinionFrameLike`) exposent
+  maintenant leurs champs sous forme de propriétés en lecture seule ;
+- les dataclasses gelées et les projections existantes satisfont ainsi les
+  contrats structurels sans copie, conversion, cast ou assouplissement des
+  champs ;
+- les builders de messages continuent de consommer les mêmes valeurs et
+  n'obtiennent aucun droit de mutation ;
+- un test AST vérifie que tous les champs des quatre protocoles restent
+  exposés par des propriétés.
+
+Aucun changement du format des messages, du schéma de conversation, des
+frames de délibération, du chemin Scheduler ou du transport n'est introduit.
+Les contrats de données immuables sont renforcés plutôt que relâchés.
+
+Commits publiés :
+- protocoles en lecture seule : `c48671a4` ;
+- test de règle : `18ad1eb6`.
+
+La validation locale pytest/Pyright/Ruff est différée à la campagne globale.
+E-22 reste ouvert jusqu'à réception des résultats.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: les protocoles expriment maintenant leur usage réel en lecture
+                  seule et deviennent compatibles avec les dataclasses gelées ;
+                  aucune donnée ni responsabilité n'est modifiée.
 ```
