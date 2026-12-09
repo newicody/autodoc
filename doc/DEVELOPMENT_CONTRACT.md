@@ -14311,3 +14311,90 @@ code_rule_update_required: false
 code_rule_reason: cartographie de diagnostics existants uniquement ; aucun
                   changement de code ou de politique d'analyse.
 ```
+
+
+### G4.3.3-E-6 — cartographie de production terminée
+
+Cartographie établie à partir des deux artefacts E-5 déjà fournis et conservés
+dans la bibliothèque de la conversation. Aucune nouvelle mesure ni aucun
+réenvoi n'est requis.
+
+Référence de mesure : HEAD `95986243`, Pyright `1.1.414`, Ruff `0.17.6`.
+
+#### Pyright — périmètre `src/`
+
+- 191 diagnostics : 190 erreurs et 1 avertissement ;
+- 74 fichiers concernés ;
+- répartition par règle :
+  - `reportArgumentType` : 129 ;
+  - `reportReturnType` : 28 ;
+  - `reportAttributeAccessIssue` : 23 ;
+  - `reportOptionalMemberAccess` : 4 ;
+  - `reportGeneralTypeIssues` : 3 ;
+  - `reportOperatorIssue` : 2 ;
+  - `reportAssignmentType` : 1 ;
+  - `reportInvalidTypeVarUse` : 1 avertissement.
+
+Les familles dominantes sont donc les frontières d'arguments (129), les
+contrats de retour (28) et les accès à des attributs insuffisamment typés (23).
+Elles demandent une lecture sémantique ; elles ne justifient pas un élargissement
+général des types vers `Any` ou `object`.
+
+#### Ruff — périmètre `src/`
+
+- 898 diagnostics ;
+- règles dominantes :
+  - `I001` : 289 ;
+  - `UP035` : 133 ;
+  - `TRY004` : 82 ;
+  - `UP037` : 65 ;
+  - `BLE001` : 55 ;
+  - `F401` : 52 ;
+  - `B009` : 34 ;
+  - `RUF022` : 31 ;
+  - `SIM102` : 21 ;
+  - `ISC004` : 18.
+
+La majorité des occurrences les plus fréquentes relève de la mise en forme
+des imports et de la modernisation syntaxique. En revanche, `BLE001`,
+`TRY004` et les diagnostics de gestion d'exceptions ne doivent pas être
+traités comme des changements purement cosmétiques. Le volume Ruff ne doit
+donc pas piloter seul l'ordre des lots.
+
+#### Candidat prioritaire E-7
+
+Premier lot proposé : `src/context/scheduler_handler_execution_sql_authority_0287.py`.
+
+Constats croisés dans les artefacts E-5 :
+- 7 diagnostics Pyright, tous `reportArgumentType`, concentrés sur les
+  conversions numériques de valeurs lues depuis les lignes SQL ;
+- 5 diagnostics Ruff : 1 `I001`, 3 `BLE001` et 1 `S110` ;
+- les diagnostics Ruff d'exceptions concernent les chemins d'annulation et
+  de rollback, dont un `try/except/pass` silencieux.
+
+Justification : ce module porte la persistance SQL atomique de la fin d'un
+handler Scheduler. Le lot permet d'examiner ensemble le typage des données
+issues de la frontière DB-API et la sémantique des erreurs/rollback, sans
+modifier l'autorité du Scheduler ni introduire un mécanisme parallèle.
+
+Risque et garde-fous :
+- ne pas remplacer les valeurs SQL par des conversions permissives ou des
+  assertions de type ;
+- préserver l'atomicité, le rollback, les collisions de reçu et les erreurs
+  métier explicites ;
+- ne pas masquer une erreur de rollback par un `pass` sans décision explicite
+  sur la propagation et le chaînage ;
+- conserver le contrat DB-API et les deux styles de paramètres déjà supportés.
+
+E-7 devra examiner ce seul module, ses appelants immédiats et ses tests
+contractuels pertinents. Les modifications seront limitées aux contrats
+nécessaires ; aucune correction automatique globale Ruff n'est autorisée.
+Aucun code n'est modifié par E-6 : ce candidat reste soumis à validation avant
+l'ouverture du lot de correction.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: E-6 établit une cartographie et propose un lot ; aucune
+                  modification du code ou de la politique d'analyse.
+```
