@@ -83,7 +83,7 @@ def _public_record_mapping(record: object) -> dict[str, Any]:
 
 def _result_to_mapping(result: object, fallback_record: object | None = None) -> dict[str, Any]:
     if isinstance(result, Mapping):
-        payload = dict(result)
+        payload: dict[str, Any] = dict(result)
     else:
         record = _public_record_mapping(result)
         payload = {"record": record} if record else {"result": result}
