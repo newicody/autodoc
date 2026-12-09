@@ -16526,13 +16526,15 @@ Corrections déjà intégrées sur la branche :
   implémentations concrètes ;
 - la description canonique des composants Scheduler est placée dans
   `contracts.scheduler`, tout en restant réexportée par le module Scheduler
-  pour préserver les consommateurs existants ;
+  pour préserver les consommateurs existants ; VisPy importe désormais cette
+  description depuis le contrat, sans dépendre de `kernel.scheduler` ;
 - le handler générique de demande de route reste enregistré et détenu par le
   Scheduler ; il conserve chaque demande puis délègue facultativement au
   handler ControlProxy spécialisé, avec binding idempotent et refus d'un
   handler concurrent ;
-- le registre 0257 décrit EventBus comme transport cellulaire canonique ;
-  le superviseur passif reste une surface d'observation ;
+- le registre 0257 et les métadonnées du handler de route décrivent
+  EventBus comme transport cellulaire canonique ; le superviseur et les
+  visualiseurs passifs restent des surfaces d'observation ;
 - les écarts ciblés E5, Qdrant et SQL ref du smoke 0141 sont corrigés, et le
   test de protocole E5 vérifie maintenant l'AST plutôt qu'un découpage fragile
   sur la première ligne vide.
