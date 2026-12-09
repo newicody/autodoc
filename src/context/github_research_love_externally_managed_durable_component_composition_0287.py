@@ -25,6 +25,23 @@ from context.github_research_love_externally_managed_durable_port_factory_0287 i
     EXTERNALLY_MANAGED_DURABLE_COMPONENTS_SCHEMA,
     GitHubResearchLoveExternallyManagedDurableComponents,
 )
+from context.github_research_love_externally_managed_installed_composition_0287 import (
+    StepRunnerBuilder,
+)
+from context.github_research_love_grouped_publication_closure_0287 import (
+    GitHubResearchLoveGroupedPublicationInputProvider,
+)
+from context.github_research_love_grouped_recall_synthesis_deliverable_0287 import (
+    GitHubResearchLoveGroupedDownstreamInputProvider,
+)
+from context.github_research_love_grouped_specialist_pipeline_0287 import (
+    GitHubResearchLoveGroupedInputProvider,
+)
+from context.github_research_love_scheduler_bootstrap_0287 import (
+    GitHubResearchLoveFirstVisitInputProvider,
+)
+from kernel.scheduler_canonical_continuation import SchedulerDurableContinuationStore
+
 from context.github_research_love_externally_managed_postgresql_adapter_boundary_0287 import (
     GitHubResearchLoveExternallyManagedPostgreSqlAdapterBoundary,
     build_github_research_love_externally_managed_postgresql_adapter_boundary,
@@ -59,15 +76,30 @@ class GitHubResearchLoveExternallyManagedExecutionComponents:
     """Six execution ports that reuse one already-open installed foundation."""
 
     schema: str
-    continuation_store: object = field(repr=False, compare=False)
-    step_runner_builder: Callable[..., object] = field(
+    continuation_store: SchedulerDurableContinuationStore = field(
         repr=False,
         compare=False,
     )
-    first_visit_input_provider: object = field(repr=False, compare=False)
-    grouped_input_provider: object = field(repr=False, compare=False)
-    downstream_input_provider: object = field(repr=False, compare=False)
-    publication_input_provider: object = field(repr=False, compare=False)
+    step_runner_builder: StepRunnerBuilder = field(
+        repr=False,
+        compare=False,
+    )
+    first_visit_input_provider: GitHubResearchLoveFirstVisitInputProvider = field(
+        repr=False,
+        compare=False,
+    )
+    grouped_input_provider: GitHubResearchLoveGroupedInputProvider = field(
+        repr=False,
+        compare=False,
+    )
+    downstream_input_provider: GitHubResearchLoveGroupedDownstreamInputProvider = field(
+        repr=False,
+        compare=False,
+    )
+    publication_input_provider: GitHubResearchLoveGroupedPublicationInputProvider = field(
+        repr=False,
+        compare=False,
+    )
     evidence_refs: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
