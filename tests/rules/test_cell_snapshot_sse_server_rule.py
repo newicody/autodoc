@@ -26,7 +26,7 @@ def test_cell_snapshot_sse_server_has_no_command_or_external_api_path() -> None:
 
 
 def test_cell_snapshot_sse_server_docs_keep_read_only_local_boundary() -> None:
-    doc = _read("doc/server/CELL_SNAPSHOT_SSE_LOCAL_ENDPOINT.md")
+    doc = _read("doc/history/server/CELL_SNAPSHOT_SSE_LOCAL_ENDPOINT.md")
     assert "read-only" in doc
     assert "127.0.0.1" in doc
     assert "/cells.sse" in doc
@@ -36,7 +36,7 @@ def test_cell_snapshot_sse_server_docs_keep_read_only_local_boundary() -> None:
 
 
 def test_cell_snapshot_sse_server_manifest_declares_endpoint_but_no_mobile_source_of_truth() -> None:
-    manifest = _read("doc/manifests/MANIFEST_PART10_2_LOCAL_READ_ONLY_SSE_ENDPOINT.md")
+    manifest = _read("doc/history/manifests/MANIFEST_PART10_2_LOCAL_READ_ONLY_SSE_ENDPOINT.md")
     assert "tools/cell_snapshot_sse_server.py" in manifest
     assert "local read-only endpoint" in manifest
     assert "mobile source of truth" not in manifest
