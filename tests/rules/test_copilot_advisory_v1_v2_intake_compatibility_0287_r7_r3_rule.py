@@ -35,14 +35,22 @@ def test_v2_runbook_and_report_lock_non_reinterpretation_boundary() -> None:
     report = REPORT.read_text(encoding="utf-8")
 
     for token in (
+        "missipy.github.copilot_advisory.v2",
+        "Le premier avis Copilot est un cadrage consultatif",
+        "consultatif et non autoritatif",
+        "copilot-initial.json",
+        "copilot-refined.json",
+    ):
+        assert token in runbook
+    for token in (
         "never maps `summary` to `concrete_objective`",
-        "Le schéma v2 est validé strictement",
+        "The v2 mapping is strict",
         "advisory_schema",
-        "advisory_content_copied",
+        "advisory_content_copied=false",
         "live_path_status: transition",
         "code_rule_review: done",
     ):
-        assert token in runbook or token in report
+        assert token in report
 
 
 def test_existing_run_assembly_remains_schema_neutral() -> None:
