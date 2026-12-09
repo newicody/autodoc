@@ -147,4 +147,4 @@ def test_installation_documents_current_issue_and_projectv2_boundaries() -> None
     assert "AUTODOC_ISSUE_COMMENT_TOKEN" in workflow
     assert "## Vue `Résultats`" in board
     assert "## Vue `Recherches`" in board
-    assert "Aucun déploiement n'est lancé automatiquement pendant le développement." in readme
+    assert "aucune synchronisation distante" in readme
