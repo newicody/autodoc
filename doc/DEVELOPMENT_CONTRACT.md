@@ -17088,3 +17088,11 @@ pyright_src_baseline: 4_diagnostics_pre_sixteenth_pass
 ruff_baseline: 2741_diagnostics_pre_sixteenth_pass
 pytest_sixteenth_pass: local_validation_pending
 ```
+
+#### E-46 — dix-septième passe ciblée Pyright dans src/
+
+Le relevé publié après la seizième passe donne 912 erreurs Pyright, dont une seule dans `src/`, contre 915 erreurs et quatre dans `src/` à la baseline précédente. Ruff reste à 2 741 diagnostics. La validation locale associée à la seizième passe a confirmé 4 794 tests réussis et un test ignoré.
+
+Le diagnostic restant porte sur `LoveAnalysisAuthorityStore.put_relation` dans `src/context/love_specialist_live_projection_binding_0287.py`. Le protocole local `_ContextRelationWriter`, déjà réaligné lors de la passe précédente, nomme son paramètre `item`, tandis que ce protocole consommateur le nommait encore `relation`. Le paramètre est renommé en `item` afin de respecter la compatibilité structurelle Pyright des noms de paramètres. Aucun changement de comportement ni de contrat de données n'est introduit.
+
+La prochaine mesure devra confirmer la disparition de l'unique diagnostic `src/` avant de considérer cette tranche terminée et de déplacer le traitement vers `tests/`.
