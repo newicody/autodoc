@@ -29,6 +29,13 @@ class E5CorpusPipelineLike(Protocol):
         """Produit un embedding pour un texte déjà préfixé E5."""
 
 
+class E5CorpusPipelineBundle(Protocol):
+    """Vue en lecture seule du bundle nécessaire aux outils de corpus."""
+
+    @property
+    def pipeline(self) -> E5CorpusPipelineLike: ...
+
+
 @dataclass(frozen=True, slots=True)
 class E5CorpusDocument:
     """Document/passage local à indexer avec E5."""
