@@ -27,6 +27,7 @@ from context.context_revision_sql_authority_0287 import (
 )
 from context.hybrid_retrieval_sql_rehydration_0287 import build_sparse_lexical_query
 from context.love_openvino_e5_async_query_adapter_0287 import AsyncEmbeddingPipeline
+from kernel.event_bus import EventBus
 
 if TYPE_CHECKING:
     from context.love_memory_evidence_liaison_synthesis_0287 import (
