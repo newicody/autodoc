@@ -16507,3 +16507,53 @@ code_rule_reason: réalignement des chemins des tests sur les archives existante
 validation_status: implementation_committed
 local_pytest_pyright_ruff: pending_final_batch
 ```
+
+
+### E-46 — corrections de structure et réalignement des tests (en cours)
+
+Le rapport `tmp/pytest2` reste la mesure de référence : 4 259 tests réussis,
+532 échecs et 1 test ignoré. La reprise détaillée a isolé 429 références
+documentaires distinctes obsolètes dans 286 fichiers de tests. Les destinations
+ont été résolues par nom de fichier lorsque celui-ci est unique ; les quatre
+cas ambigus sont explicitement orientés vers les archives historiques, et non
+vers les répertoires de travail `patch/` ou les documents actifs.
+
+Corrections déjà intégrées sur la branche :
+
+- le cycle de vie des producteurs cellulaires est porté par un contrat partagé ;
+  le Scheduler ne dépend plus des classes concrètes de `observability` et
+  utilise `NullTelemetry` par défaut, tandis que Launcher injecte les
+  implémentations concrètes ;
+- la description canonique des composants Scheduler est placée dans
+  `contracts.scheduler`, tout en restant réexportée par le module Scheduler
+  pour préserver les consommateurs existants ;
+- le handler générique de demande de route reste enregistré et détenu par le
+  Scheduler ; il conserve chaque demande puis délègue facultativement au
+  handler ControlProxy spécialisé, avec binding idempotent et refus d'un
+  handler concurrent ;
+- le registre 0257 décrit EventBus comme transport cellulaire canonique ;
+  le superviseur passif reste une surface d'observation ;
+- les écarts ciblés E5, Qdrant et SQL ref du smoke 0141 sont corrigés, et le
+  test de protocole E5 vérifie maintenant l'AST plutôt qu'un découpage fragile
+  sur la première ligne vide.
+
+Le script `tools/maintenance/realign_archived_test_references.py` prépare la
+migration locale des références de chemins dans les tests. Il ne modifie que
+les expressions de chemins et les arguments directs des lecteurs de fichiers ;
+les chemins historiques présents comme données de manifeste ou comme jetons
+d'assertion restent intacts.
+
+Le lot reste ouvert : le script doit être exécuté sur le checkout local, puis
+la suite pytest doit être relancée pour mesurer les échecs restants. Les
+divergences d'assertions documentaires encore présentes (notamment le bundle
+GitHub Projects 0295 et les invariants historiques) seront traitées à partir
+de cette nouvelle mesure. Aucun résultat de validation locale n'est revendiqué
+à ce stade.
+
+```text
+code_rule_review: in_progress
+code_rule_update_required: pending_remaining_assertions
+validation_status: implementation_pushed_local_validation_pending
+path_reference_migration: prepared
+pytest2_reference: tmp/pytest2
+```
