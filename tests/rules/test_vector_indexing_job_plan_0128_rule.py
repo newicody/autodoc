@@ -33,7 +33,7 @@ def test_0128_manifest_does_not_touch_kernel_or_runtime_clients() -> None:
         "src/context/vector_indexing_job_plan.py",
         "tests/runtime/test_vector_indexing_job_plan.py",
         "tests/rules/test_vector_indexing_job_plan_0128_rule.py",
-        "doc/history/architecture/VECTOR_INDEXING_JOB_PLAN_0128.md",
+        "doc/architecture/VECTOR_INDEXING_JOB_PLAN_0128.md",
     ]
     for phrase in required:
         assert phrase in text
