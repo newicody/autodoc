@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-import hashlib
-import math
-import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from enum import Enum
+import hashlib
+import math
+import re
 
 from contracts.cell import CellState
 from kernel.scheduler_task_model import SchedulerTask, SchedulerTaskState
@@ -843,7 +843,7 @@ def _parse_utc(name: str, value: object) -> datetime:
             f"{name} doit être un horodatage UTC finissant par Z"
         )
     try:
-        parsed = datetime.fromisoformat(value[:-1] + "+00:00")
+        parsed = datetime.fromisoformat(value)
     except ValueError as exc:
         raise SchedulerTaskAdmissionError(f"{name} est invalide") from exc
     return parsed.astimezone(UTC)
