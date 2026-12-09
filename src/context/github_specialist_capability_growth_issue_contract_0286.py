@@ -9,12 +9,12 @@ laboratory execution.
 
 from __future__ import annotations
 
+import json
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from hashlib import sha256
-import json
-import re
-from typing import Literal, TypeGuard, TypedDict
+from typing import Literal, TypedDict, TypeGuard
 
 GITHUB_SPECIALIST_CAPABILITY_GROWTH_ISSUE_REQUEST_SCHEMA = (
     "missipy.github.specialist_capability_growth_issue_request.v1"
