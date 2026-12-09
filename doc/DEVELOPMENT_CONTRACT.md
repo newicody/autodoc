@@ -17009,3 +17009,48 @@ pyright_fake_laboratory_smoke_protocol_diagnostic: 1_pre_fourteenth_pass
 ruff_diagnostics: 2741_pre_twelfth_to_fourteenth_passes
 pytest_fake_laboratory_recall: local_validation_pending
 ```
+
+
+
+#### E-46 — quinzième passe ciblée Pyright dans src/
+
+La mesure du 9 décembre a isolé 17 diagnostics dans `src/`. La passe suivante
+corrige les frontières de types correspondantes sans modifier les autorités
+d'exécution :
+
+- le bus d'observation du laboratoire fictif hérite maintenant du Protocol
+  `ObservationEventPublisher` canonique de l'adaptateur 0265 ;
+- la composition de projection vectorielle vérifie explicitement la présence
+  du store SQL avant l'appel d'embedding ;
+- la lecture PostgreSQL readiness déstructure les quatre champs uniquement
+  après validation de la cardinalité ;
+- la paire de reçus de projection est construite comme un tuple fixe de deux
+  éléments ; l'écriture des relations SQL dépend désormais du seul port
+  structurel `put_relation`, et non de l'implémentation SQLite concrète ;
+- le bootstrap de première visite expose le contrat
+  `ImportedActionsRuntimePorts` existant ;
+- le noyau PostgreSQL publie les types canoniques de continuation et de
+  construction du step runner après validation des objets injectés ;
+- la fabrique runtime convertit explicitement le cycle de vie déjà validé vers
+  le Literal du contrat Imported Actions ;
+- le smoke Copilot borne sa projection à la forme v1 qu'il consomme et rejette
+  explicitement une projection d'une autre forme ;
+- le store SQLite adapte sa connexion DB-API connue au Protocol interne ;
+- le rapport opérationnel exclut explicitement les objets de type avant
+  `asdict`, et le writer replay normalise les formats autorisés dans une
+  liste typée.
+
+Ces modifications sont poussées mais n'ont pas encore été exécutées dans
+l'environnement local. Les diagnostics publiés le 9 décembre restent une
+mesure antérieure à cette passe ; ils ne prouvent donc ni la disparition de
+ces 17 erreurs ni l'absence de nouveaux diagnostics Ruff/Pyright. La prochaine
+validation locale doit régénérer les deux rapports et lancer les tests ciblés
+avant de poursuivre sur `tests/`.
+
+```text
+pyright_src_fifteenth_pass: pushed_local_validation_pending
+pyright_src_baseline: 17_diagnostics_pre_fifteenth_pass
+pyright_full_baseline: 927_errors_0_warnings_pre_fifteenth_pass
+ruff_baseline: 2742_diagnostics_pre_fifteenth_pass
+pytest_fifteenth_pass: local_validation_pending
+```
