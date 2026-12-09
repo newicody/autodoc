@@ -7,14 +7,14 @@ INSTALLATION = ROOT / "templates/github/projects-repository/INSTALLATION.md"
 REPORT = ROOT / "PHASE0287_R7_R2_R2_DOCUMENTATION_COMPATIBILITY_MARKERS_REPORT.md"
 
 
-def test_installation_keeps_stable_markers_and_records_v2_extension() -> None:
-    text = INSTALLATION.read_text(encoding="utf-8")
+def test_current_installation_and_historical_compatibility_record_are_separate() -> None:
+    installation = INSTALLATION.read_text(encoding="utf-8")
+    report = REPORT.read_text(encoding="utf-8")
 
-    assert "Version du guide : `0287-r5-r1`." in text
-    assert "Extension de contrat Copilot : `0287-r7-r2`." in text
-    assert "## Compatibilité cumulative 0287-r5-r2-r2" in text
-    assert "Version actuelle du guide : `0287-r5`." in text
-    assert "`COPILOT_ADVISORY_V2.md`" in text
+    assert "Version du guide : `0295-git-artifact-exchange`." in installation
+    assert "COPILOT_ADVISORY_V2.md" in installation
+    for marker in ("0287-r5-r1", "0287-r5", "0287-r5-r2-r2", "0287-r7-r2"):
+        assert marker in report
 
 
 def test_historical_chalouf_token_is_retired_not_scheduled() -> None:
