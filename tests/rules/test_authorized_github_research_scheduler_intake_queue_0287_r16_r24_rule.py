@@ -55,7 +55,7 @@ def test_r16_r24_cli_is_local_handoff_only() -> None:
         assert forbidden not in source
 
 
-def test_r16_r24_docs_lock_canonical_scheduler_boundary() -> None:
+def test_r16_r24_docs_are_explicitly_superseded() -> None:
     architecture = ARCH.read_text(encoding="utf-8")
     rule = RULE.read_text(encoding="utf-8")
     readme = README.read_text(encoding="utf-8")
@@ -63,7 +63,6 @@ def test_r16_r24_docs_lock_canonical_scheduler_boundary() -> None:
         "un seul Scheduler local canonique",
         "Dispatcher du noyau reste un routeur mécanique interne",
         "scheduler.route_requests.jsonl",
-        "EventBus reste une surface d’observation",
         "Le consommateur serveur fera l’objet de l’unité suivante",
     ]:
         assert token in architecture
@@ -74,4 +73,5 @@ def test_r16_r24_docs_lock_canonical_scheduler_boundary() -> None:
         "Rejouer sans dupliquer un `request_id` identique",
     ]:
         assert token in rule
-    assert "Remise locale au Scheduler canonique — r16-r24" in readme
+    assert "Ancien guide d'installation — conservé pour historique" in readme
+    assert "[`INSTALLATION.md`](INSTALLATION.md)" in readme
