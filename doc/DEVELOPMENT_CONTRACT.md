@@ -12846,3 +12846,34 @@ code_rule_update_required: false
 code_rule_reason: API runtime et implémentation du wrapper VisPy examinées ;
                   aucune règle de code n'est modifiée.
 ```
+
+
+**D-1, analyse des 83 diagnostics Pyright — sortie locale du 2026-12-09 :**
+
+`pyright tools/visualize_cell_population_vispy.py` reproduit 83 erreurs,
+0 avertissement et 0 information. Les erreurs `reportCallIssue` « No
+parameter named parent » sont nombreuses ; des `reportArgumentType`
+connexes rejettent notamment des couleurs RGBA, `border_width` flottant,
+les paramètres de `Markers.set_data` et les couleurs de visuels. Cela
+concorde avec une perte du type de la classe de scène générée, et non avec
+un usage runtime invalide.
+
+L'implémentation VisPy examinée déclare
+`create_visual_node(subclass: _T) -> _T`, alors qu'elle construit
+dynamiquement une classe `(VisualNode, subclass)`. Cette annotation de
+retour décrit seulement le type de la classe visuelle source et omet
+l'interface de scène ajoutée dynamiquement. Elle est une cause probable
+commune aux faux diagnostics sur `parent` et aux signatures de paramètres
+trop étroites. À confirmer sur le code exact installé en version 0.16.2
+avant de choisir le point d'adaptation.
+
+Les diagnostics restants (caméra, événements, optionnels, géométrie,
+conversions et indexation) sont indépendants et seront traités après
+l'établissement de cette frontière.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: diagnostic de typage uniquement ; aucune règle de code
+                  modifiée et aucun contournement ajouté.
+```
