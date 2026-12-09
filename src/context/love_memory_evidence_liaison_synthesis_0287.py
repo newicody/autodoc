@@ -154,7 +154,7 @@ class LoveAnalysisProjectionReceipt:
 class _ContextRelationWriter(Protocol):
     """Minimal SQL authority capability needed to append provenance relations."""
 
-    def put_relation(self, relation: ContextRelation) -> Any: ...
+    def put_relation(self, item: ContextRelation) -> Any: ...
 
 
 class LoveAnalysisProjectionPort(Protocol):
