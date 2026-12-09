@@ -106,6 +106,39 @@ def _span(node: ast.AST, offsets: list[int]) -> tuple[int, int]:
     return start, end
 
 
+def _is_repository_root(base: ast.AST) -> bool:
+    """Return whether a path expression is explicitly rooted at this checkout."""
+    return isinstance(base, ast.Name) and base.id == "ROOT"
+
+
+def _is_negative_existence_check(
+    node: ast.AST,
+    parents: dict[ast.AST, ast.AST],
+) -> bool:
+    """Ignore paths whose absence is the behavior asserted by the test."""
+    access = parents.get(node)
+    if not (
+        isinstance(access, ast.Attribute)
+        and access.value is node
+        and access.attr in {"exists", "is_file"}
+    ):
+        return False
+    call = parents.get(access)
+    assertion = parents.get(call) if call is not None else None
+    if isinstance(assertion, ast.UnaryOp) and isinstance(assertion.op, ast.Not):
+        return True
+    if (
+        isinstance(assertion, ast.Compare)
+        and len(assertion.ops) == 1
+        and isinstance(assertion.ops[0], (ast.Eq, ast.Is))
+        and len(assertion.comparators) == 1
+        and isinstance(assertion.comparators[0], ast.Constant)
+        and assertion.comparators[0].value is False
+    ):
+        return True
+    return False
+
+
 def _collect_replacements(
     source_text: str,
     candidates: dict[str, list[str]],
@@ -113,6 +146,11 @@ def _collect_replacements(
     tree = ast.parse(source_text)
     source = source_text.encode("utf-8")
     offsets = _line_offsets(source)
+    parents = {
+        child: parent
+        for parent in ast.walk(tree)
+        for child in ast.iter_child_nodes(parent)
+    }
     replacements: dict[tuple[int, int], bytes] = {}
     unresolved = 0
 
@@ -122,6 +160,11 @@ def _collect_replacements(
             if parsed is None:
                 continue
             base, old_path = parsed
+            # Fixture paths (tmp_path, repo, etc.) are not paths in this
+            # checkout. Negative existence assertions intentionally describe
+            # artifacts that must remain absent, such as source-only SVGs.
+            if not _is_repository_root(base) or _is_negative_existence_check(node, parents):
+                continue
             if (ROOT / old_path).is_file():
                 continue
             new_path = _resolve_path(old_path, candidates)
@@ -140,7 +183,20 @@ def _collect_replacements(
             function_name = (
                 node.func.id if isinstance(node.func, ast.Name) else ""
             )
-            if function_name not in {"Path", "_read", "open"}:
+            if function_name not in {"_read", "open", "Path"}:
+                continue
+            # A bare Path(...) is often a fixture value or a path-classifier
+            # input, not a read from the repository. Only migrate it when it
+            # is immediately used to read/open a file.
+            if function_name == "Path":
+                parent = parents.get(node)
+                if not (
+                    isinstance(parent, ast.Attribute)
+                    and parent.value is node
+                    and parent.attr in {"read_text", "open"}
+                ):
+                    continue
+            if _is_negative_existence_check(node, parents):
                 continue
             argument = node.args[0]
             if not isinstance(argument, ast.Constant) or not isinstance(argument.value, str):
