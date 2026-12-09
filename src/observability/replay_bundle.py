@@ -102,10 +102,14 @@ class ReplayReportBundleWriter:
         duplicates = {fmt for fmt in result if result.count(fmt) > 1}
         if duplicates:
             raise ValueError(f"duplicate replay export formats: {sorted(duplicates)!r}")
-        unknown = tuple(fmt for fmt in result if fmt not in {"text", "json"})
-        if unknown:
-            raise ValueError(f"unsupported replay export formats: {unknown!r}")
-        return tuple(fmt for fmt in result if fmt in {"text", "json"})
+        normalized: list[ReplayExportFormat] = []
+        for fmt in result:
+            if fmt not in ("text", "json"):
+                raise ValueError(
+                    f"unsupported replay export format: {fmt!r}"
+                )
+            normalized.append(fmt)
+        return tuple(normalized)
 
     def _filename_for(self, fmt: ReplayExportFormat) -> str:
         if fmt == "text":
