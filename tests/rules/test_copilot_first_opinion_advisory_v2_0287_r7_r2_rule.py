@@ -35,7 +35,7 @@ def test_v2_contains_declared_analysis_fields_and_validates_criteria() -> None:
         '"evidence_requirements": list(parsed["evidence_requirements"])',
         '"report_outline": list(parsed["report_outline"])',
         "actual != expected",
-        "if not criteria",
+        "if not normalized[key]",
     ):
         assert marker in text
 
