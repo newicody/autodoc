@@ -14398,7 +14398,7 @@ code_rule_update_required: false
 code_rule_reason: E-6 établit une cartographie et propose un lot ; aucune
                   modification du code ou de la politique d'analyse.
 
-#### E-7 — correction de l'autorité SQL de fin de handler (en cours)
+#### E-7 — correction de l'autorité SQL de fin de handler (clôturé)
 
 Le mainteneur a validé l'ouverture du lot E-7. La correction est limitée au
 module `src/context/scheduler_handler_execution_sql_authority_0287.py` et à
@@ -14424,28 +14424,19 @@ Preuves et limites :
 - Code publié : commits `985169b8`, `8d1b18d0` puis `7a7aa8ae` (alignement final des imports Ruff).
 - Tests ajoutés : commit `3aeb1394`.
 - Dossier de traçabilité : `patch/0297-e7-sql-authority-rollback/` (README, métadonnées et diff).
-- Les tests n'ont pas été exécutés par l'assistant. La validation locale du
-  mainteneur reste requise avant de clore E-7.
-- Premier retour local après récupération : 5 tests passent et le test de règle
-  échoue uniquement parce qu'il référence les anciens chemins
-  `doc/architecture/` et `doc/code-rules/`. Ces documents ont été déplacés sous
-  `doc/history/` ; le test a été corrigé pour suivre leurs chemins réels. Le
-  nouveau résultat local reste à confirmer.
-- Pyright et Ruff ciblés doivent confirmer la disparition des sept diagnostics
-  Pyright et le traitement des cinq diagnostics Ruff. Les suppressions
-  `BLE001` sont des exceptions locales motivées, pas une désactivation globale.
+- Validation locale du mainteneur : les deux fichiers de tests ciblés passent
+  (`6 passed in 0.21s`) ; Pyright rapporte zéro erreur et zéro avertissement ;
+  Ruff confirme `All checks passed!`.
+- Le premier échec du test de règle provenait de deux chemins documentaires
+  historiques déplacés ; le test a été corrigé pour suivre `doc/history/`.
 - L'atomicité, le rejeu idempotent, les collisions de reçu, les styles
   `qmark`/`format` et l'autorité exclusive du Scheduler restent inchangés.
 
-Prochaine action : récupérer la branche, exécuter les deux tests ciblés, puis
-les contrôles Pyright/Ruff sur le module. Si un résultat diverge, corriger ce
-seul lot avant de passer au candidat suivant.
-
 ```text
-code_rule_review: in_progress
+code_rule_review: done
 code_rule_update_required: false
-code_rule_reason: E-7 validé localement : six tests ciblés passent ; Pyright
-                  sans erreur/avertissement et Ruff propre sur le module.
+code_rule_reason: E-7 validé localement ; six tests ciblés passent, Pyright
+                  et Ruff sont propres sur le module de production.
 ```
 
 ```
