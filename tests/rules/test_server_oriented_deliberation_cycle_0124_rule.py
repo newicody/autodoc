@@ -34,7 +34,7 @@ def test_0124_manifest_does_not_touch_kernel_or_add_runtime_clients() -> None:
         "src/context/server_oriented_deliberation_cycle.py",
         "tests/runtime/test_server_oriented_deliberation_cycle.py",
         "tests/rules/test_server_oriented_deliberation_cycle_0124_rule.py",
-        "doc/history/architecture/SERVER_ORIENTED_DELIBERATION_CYCLE_0124.md",
+        "doc/architecture/SERVER_ORIENTED_DELIBERATION_CYCLE_0124.md",
     ]
     for phrase in required:
         assert phrase in text
