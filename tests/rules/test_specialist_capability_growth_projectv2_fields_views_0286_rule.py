@@ -41,12 +41,9 @@ def test_review_surface_contains_no_authority_or_execution_claim() -> None:
 
 def test_installation_is_cumulative_and_preview_first() -> None:
     text = INSTALLATION.read_text(encoding="utf-8")
-    assert "Version du guide : `0286-r4`." in text
-    assert "Version du guide : `0286-r3`." in text
-    assert "Version du guide : `0284-r9`." in text
-    assert "Version du guide : `0284-r1-r5`." in text
-    assert "Révisions spécialistes" in text
-    assert "--confirm-plan-digest '<PLAN_DIGEST>'" in text
+    assert "Version du guide : `0295-git-artifact-exchange`." in text
+    assert "tools/install_github_projectv2.py" in text
+    assert "INSTALLER <digest>" in text
     assert "Ne pas utiliser `--delete`" in text
     assert "AUTODOC_COPILOT_ADVISORY_ENABLED=false" in text
 
