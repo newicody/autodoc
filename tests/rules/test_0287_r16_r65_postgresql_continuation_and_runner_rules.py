@@ -22,6 +22,9 @@ def test_continuation_uses_normalized_sql_without_json_storage() -> None:
     assert "open(\"" not in text
     assert ".jsonl" not in text
     assert "pickle" not in text
+    assert "_sql_integer(" in text
+    assert "int(row[" not in text
+    assert 'available.pop("authority_ref"' in text
 
 
 def test_runner_reuses_canonical_services_and_transactions() -> None:
