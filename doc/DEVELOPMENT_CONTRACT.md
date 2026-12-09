@@ -1,6 +1,6 @@
 # Document directeur de reprise — développement Autodoc / MissiPy
 
-> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-19 corrigés sur branche, validation locale globale attendue  
+> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-20 corrigés sur branche, validation locale globale attendue  
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
@@ -15431,4 +15431,53 @@ code_rule_update_required: false
 code_rule_reason: la fabrique transmet directement les champs déjà typés ;
                   aucun contrat de continuation ni algorithme de digest n'est
                   modifié.
+```
+
+
+#### E-20 — désérialisation SQL du graphe de continuation PostgreSQL : correction publiée, validation différée
+
+Fichiers concernés :
+- `src/context/github_research_love_postgresql_continuation_store_0287.py` ;
+- `tests/context/test_github_research_love_postgresql_continuation_store_0287.py` ;
+- `tests/rules/test_0287_r16_r65_postgresql_continuation_and_runner_rules.py`.
+
+La baseline E-6 relevait sept diagnostics Pyright :
+- six conversions `int(row[n])` de valeurs DB-API typées `object` lors de la
+  reconstruction des tâches ;
+- une valeur `authority_ref` extraite de `**available` et transmise au
+  constructeur sans validation de son type.
+
+Correction publiée :
+- `_sql_integer` accepte uniquement un entier Python et rejette booléens,
+  chaînes et autres types au lieu de les convertir implicitement ;
+- les six champs numériques relus (`contract_version`, `state_version`,
+  priorités initiale/effective, nombre maximal de tentatives et nombre de
+  tentatives) passent par cette frontière ;
+- la fabrique extrait explicitement `authority_ref` des options disponibles,
+  vérifie qu'il s'agit d'une chaîne et conserve la compatibilité des autres
+  options ignorées par le constructeur ;
+- les tests couvrent les six colonnes malformées et le rejet d'une référence
+  d'autorité non textuelle ;
+- le test de règle interdit le retour aux conversions directes
+  `int(row[...])`.
+
+La connexion DB-API partagée, les transactions de promotion, la révision
+durable dérivée des commits, les tables normalisées et le digest du graphe
+restent inchangés. Aucun driver, stockage JSON, Scheduler ou service
+supplémentaire n'est créé.
+
+Commits publiés :
+- source : `d161776c` ;
+- tests : `76588c8c`, puis annotation du helper dans `9c32e9de` ;
+- test de règle : `c6ea9e28`.
+
+La validation locale pytest/Pyright/Ruff est différée à la campagne globale.
+E-20 reste ouvert jusqu'à réception des résultats.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: les valeurs SQL sont contrôlées selon leurs types réels
+                  avant reconstruction ; l'autorité relationnelle et les
+                  transactions canoniques restent inchangées.
 ```
