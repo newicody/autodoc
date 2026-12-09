@@ -1,6 +1,6 @@
 {
     "version": "1.1.414",
-    "time": "1796855865567",
+    "time": "1796858042217",
     "generalDiagnostics": [
         {
             "file": "/home/eric/projet/git/autodoc/templates/github/projects-repository/scripts/build_copilot_advisory_publication_preview.py",
@@ -197,162 +197,50 @@
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_context_engine.py",
             "severity": "error",
-            "message": "Cannot access attribute \"components\" for class \"InferenceContext\"\n  Attribute \"components\" is unknown",
+            "message": "\"__getitem__\" method not defined on type \"object\"",
             "range": {
                 "start": {
-                    "line": 45,
-                    "character": 33
+                    "line": 88,
+                    "character": 15
                 },
                 "end": {
-                    "line": 45,
+                    "line": 88,
                     "character": 43
                 }
             },
-            "rule": "reportAttributeAccessIssue"
+            "rule": "reportIndexIssue"
         },
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_context_engine.py",
             "severity": "error",
-            "message": "Cannot access attribute \"components\" for class \"object\"\n  Attribute \"components\" is unknown",
+            "message": "\"__getitem__\" method not defined on type \"object\"",
             "range": {
                 "start": {
-                    "line": 45,
-                    "character": 33
+                    "line": 89,
+                    "character": 15
                 },
                 "end": {
-                    "line": 45,
-                    "character": 43
+                    "line": 89,
+                    "character": 44
                 }
             },
-            "rule": "reportAttributeAccessIssue"
+            "rule": "reportIndexIssue"
         },
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_context_engine.py",
             "severity": "error",
-            "message": "Cannot access attribute \"components\" for class \"InferenceContext\"\n  Attribute \"components\" is unknown",
+            "message": "\"__getitem__\" method not defined on type \"object\"",
             "range": {
                 "start": {
-                    "line": 46,
-                    "character": 24
+                    "line": 113,
+                    "character": 15
                 },
                 "end": {
-                    "line": 46,
-                    "character": 34
+                    "line": 113,
+                    "character": 44
                 }
             },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_context_engine.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"components\" for class \"object\"\n  Attribute \"components\" is unknown",
-            "range": {
-                "start": {
-                    "line": 46,
-                    "character": 24
-                },
-                "end": {
-                    "line": 46,
-                    "character": 34
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_context_engine.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"components\" for class \"InferenceContext\"\n  Attribute \"components\" is unknown",
-            "range": {
-                "start": {
-                    "line": 47,
-                    "character": 24
-                },
-                "end": {
-                    "line": 47,
-                    "character": 34
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_context_engine.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"components\" for class \"object\"\n  Attribute \"components\" is unknown",
-            "range": {
-                "start": {
-                    "line": 47,
-                    "character": 24
-                },
-                "end": {
-                    "line": 47,
-                    "character": 34
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_context_engine.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"collect\" for class \"object\"\n  Attribute \"collect\" is unknown",
-            "range": {
-                "start": {
-                    "line": 81,
-                    "character": 60
-                },
-                "end": {
-                    "line": 81,
-                    "character": 67
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_context_engine.py",
-            "severity": "error",
-            "message": "\"collect\" is not a known attribute of \"None\"",
-            "range": {
-                "start": {
-                    "line": 81,
-                    "character": 60
-                },
-                "end": {
-                    "line": 81,
-                    "character": 67
-                }
-            },
-            "rule": "reportOptionalMemberAccess"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_context_engine.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"collect\" for class \"object\"\n  Attribute \"collect\" is unknown",
-            "range": {
-                "start": {
-                    "line": 107,
-                    "character": 60
-                },
-                "end": {
-                    "line": 107,
-                    "character": 67
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_context_engine.py",
-            "severity": "error",
-            "message": "\"collect\" is not a known attribute of \"None\"",
-            "range": {
-                "start": {
-                    "line": 107,
-                    "character": 60
-                },
-                "end": {
-                    "line": 107,
-                    "character": 67
-                }
-            },
-            "rule": "reportOptionalMemberAccess"
+            "rule": "reportIndexIssue"
         },
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_context_engine_contract_lock.py",
@@ -10005,10 +9893,10 @@
     ],
     "summary": {
         "filesAnalyzed": 1809,
-        "errorCount": 625,
+        "errorCount": 618,
         "warningCount": 0,
         "informationCount": 0,
-        "timeInSec": 36.258
+        "timeInSec": 36.402
     }
 }
 
