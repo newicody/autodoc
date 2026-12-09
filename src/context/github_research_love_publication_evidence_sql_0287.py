@@ -14,12 +14,12 @@ are never written or read again by this unit.  SQL remains the durable authority
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from dataclasses import dataclass, field
 import hashlib
 import json
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from types import MappingProxyType
-from typing import Any, Protocol, runtime_checkable
+from typing import Any, Protocol, TypedDict, runtime_checkable
 
 from context.context_revision_sql_authority_0287 import (
     CONTEXT_ARTIFACT_DESCRIPTOR_SCHEMA,
@@ -56,6 +56,16 @@ RECEIPT_SCHEMA = (
     "missipy.github.research_love_publication_evidence_sql_receipt.v1"
 )
 RESULT_SCHEMA = "missipy.github.research_love_cycle_closure_result.v1"
+
+
+class _ValidatedRemotePublication(TypedDict):
+    publication_plan: Mapping[str, Any]
+    remote: Mapping[str, Any]
+    readback: Mapping[str, Any]
+    project_snapshot: Mapping[str, Any]
+    plan_digest: str
+    lineage_digest: str
+
 
 _ALLOWED_REMOTE_ACTIONS = frozenset(
     {"created_and_projected", "created_issue", "projected", "replay"}
@@ -753,7 +763,7 @@ def _validated_remote_publication(
     value: Mapping[str, Any],
     *,
     final: Mapping[str, Mapping[str, Any]],
-) -> dict[str, Mapping[str, Any] | str]:
+) -> _ValidatedRemotePublication:
     if value.get("schema") != FINAL_REMOTE_PUBLICATION_RESULT_SCHEMA:
         raise GitHubResearchLovePublicationEvidenceError(
             "unsupported final remote publication result schema"
@@ -839,14 +849,14 @@ def _validated_remote_publication(
         raise GitHubResearchLovePublicationEvidenceError(
             "final SQL plan/receipt digest mismatch"
         )
-    return {
-        "publication_plan": publication_plan,
-        "remote": remote,
-        "readback": readback,
-        "project_snapshot": project_snapshot,
-        "plan_digest": typed_plan_digest,
-        "lineage_digest": _required_text(value, "lineage_digest"),
-    }
+    return _ValidatedRemotePublication(
+        publication_plan=publication_plan,
+        remote=remote,
+        readback=readback,
+        project_snapshot=project_snapshot,
+        plan_digest=typed_plan_digest,
+        lineage_digest=_required_text(value, "lineage_digest"),
+    )
 
 
 def _store(
@@ -982,6 +992,10 @@ def _plan_digest(
 
 __all__ = (
     "EVIDENCE_SCHEMA",
+    "PLAN_SCHEMA",
+    "READINESS_SCHEMA",
+    "RECEIPT_SCHEMA",
+    "RESULT_SCHEMA",
     "GitHubResearchLoveCycleClosureResult",
     "GitHubResearchLovePublicationEvidenceCommand",
     "GitHubResearchLovePublicationEvidenceError",
@@ -989,10 +1003,6 @@ __all__ = (
     "GitHubResearchLovePublicationEvidenceReadiness",
     "GitHubResearchLovePublicationEvidenceReceipt",
     "GitHubResearchLovePublicationEvidenceStore",
-    "PLAN_SCHEMA",
-    "READINESS_SCHEMA",
-    "RECEIPT_SCHEMA",
-    "RESULT_SCHEMA",
     "build_github_research_love_publication_evidence_plan",
     "close_github_research_love_cycle",
     "execute_github_research_love_publication_evidence",
