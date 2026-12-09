@@ -1,7 +1,12 @@
-from types import SimpleNamespace
 import sqlite3
+from types import SimpleNamespace
 
-from context.scheduler_handler_execution_sql_authority_0287 import DbApiSchedulerHandlerExecutionTransaction
+import pytest
+
+from context.scheduler_handler_execution_sql_authority_0287 import (
+    DbApiSchedulerHandlerExecutionTransaction,
+    SchedulerHandlerExecutionSqlAuthorityError,
+)
 from kernel.scheduler_task_model import SchedulerTaskState, SchedulerTaskAttemptState
 
 
@@ -40,3 +45,39 @@ def test_success_is_persisted_and_resources_are_released_atomically():
     assert c.execute('SELECT status FROM scheduler_resource_reservations').fetchone() == ('released',)
     assert c.execute('SELECT reserved FROM scheduler_resource_inventory').fetchone() == (0,)
     assert tx.commit_outcome(outcome=outcome,released_at='2026-07-19T10:01:01Z') == receipt
+
+
+
+class _FailingRollbackConnection:
+    def __init__(self, connection: sqlite3.Connection) -> None:
+        self._connection = connection
+
+    def cursor(self) -> sqlite3.Cursor:
+        return self._connection.cursor()
+
+    def commit(self) -> None:
+        raise RuntimeError("commit failed")
+
+    def rollback(self) -> None:
+        raise RuntimeError("rollback failed")
+
+
+@pytest.mark.parametrize("value", [True, "1", None])
+def test_sql_integer_rejects_values_outside_db_integer_contract(value: object) -> None:
+    with pytest.raises(SchedulerHandlerExecutionSqlAuthorityError):
+        DbApiSchedulerHandlerExecutionTransaction._sql_integer(value, "reserved")
+
+
+def test_failed_rollback_preserves_primary_and_rollback_errors() -> None:
+    connection = _FailingRollbackConnection(sqlite3.connect(":memory:"))
+    transaction = DbApiSchedulerHandlerExecutionTransaction(connection)
+
+    with pytest.raises(SchedulerHandlerExecutionSqlAuthorityError) as captured:
+        transaction.initialize_schema()
+
+    cause = captured.value.__cause__
+    assert isinstance(cause, ExceptionGroup)
+    assert [str(error) for error in cause.exceptions] == [
+        "commit failed",
+        "rollback failed",
+    ]
