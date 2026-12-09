@@ -1,6 +1,6 @@
 {
     "version": "1.1.414",
-    "time": "1796855159712",
+    "time": "1796855865567",
     "generalDiagnostics": [
         {
             "file": "/home/eric/projet/git/autodoc/templates/github/projects-repository/scripts/build_copilot_advisory_publication_preview.py",
@@ -3825,198 +3825,6 @@
                 }
             },
             "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_projects_bundle_views_and_copilot_projection_0284.py",
-            "severity": "error",
-            "message": "No overloads for \"__init__\" match the provided arguments",
-            "range": {
-                "start": {
-                    "line": 230,
-                    "character": 20
-                },
-                "end": {
-                    "line": 230,
-                    "character": 33
-                }
-            },
-            "rule": "reportCallIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_projects_bundle_views_and_copilot_projection_0284.py",
-            "severity": "error",
-            "message": "Argument of type \"dict[str, Any] | None\" cannot be assigned to parameter \"iterable\" of type \"Iterable[list[bytes]]\" in function \"__init__\"\n  Type \"dict[str, Any] | None\" is not assignable to type \"Iterable[list[bytes]]\"\n    \"dict[str, Any]\" is not assignable to \"Iterable[list[bytes]]\"\n      Type parameter \"_T_co@Iterable\" is covariant, but \"str\" is not a subtype of \"list[bytes]\"\n        \"str\" is not assignable to \"list[bytes]\"",
-            "range": {
-                "start": {
-                    "line": 230,
-                    "character": 25
-                },
-                "end": {
-                    "line": 230,
-                    "character": 32
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_projects_bundle_views_and_copilot_projection_0284.py",
-            "severity": "error",
-            "message": "Argument of type \"Literal['id']\" cannot be assigned to parameter \"key\" of type \"bytes\" in function \"__setitem__\"\n  \"Literal['id']\" is not assignable to \"bytes\"",
-            "range": {
-                "start": {
-                    "line": 231,
-                    "character": 12
-                },
-                "end": {
-                    "line": 231,
-                    "character": 23
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_projects_bundle_views_and_copilot_projection_0284.py",
-            "severity": "error",
-            "message": "Argument of type \"int\" cannot be assigned to parameter \"value\" of type \"bytes\" in function \"__setitem__\"\n  \"int\" is not assignable to \"bytes\"",
-            "range": {
-                "start": {
-                    "line": 231,
-                    "character": 12
-                },
-                "end": {
-                    "line": 231,
-                    "character": 23
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_projects_bundle_views_and_copilot_projection_0284.py",
-            "severity": "error",
-            "message": "Argument of type \"Literal['options']\" cannot be assigned to parameter \"key\" of type \"bytes\" in function \"__setitem__\"\n  \"Literal['options']\" is not assignable to \"bytes\"",
-            "range": {
-                "start": {
-                    "line": 234,
-                    "character": 16
-                },
-                "end": {
-                    "line": 234,
-                    "character": 32
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_projects_bundle_views_and_copilot_projection_0284.py",
-            "severity": "error",
-            "message": "Argument of type \"list[dict[str, Unknown]]\" cannot be assigned to parameter \"value\" of type \"bytes\" in function \"__setitem__\"\n  \"list[dict[str, Unknown]]\" is not assignable to \"bytes\"",
-            "range": {
-                "start": {
-                    "line": 234,
-                    "character": 16
-                },
-                "end": {
-                    "line": 234,
-                    "character": 32
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_projects_bundle_views_and_copilot_projection_0284.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"int\"",
-            "range": {
-                "start": {
-                    "line": 235,
-                    "character": 77
-                },
-                "end": {
-                    "line": 235,
-                    "character": 83
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_projects_bundle_views_and_copilot_projection_0284.py",
-            "severity": "error",
-            "message": "Argument of type \"Literal['single_select_options']\" cannot be assigned to parameter \"key\" of type \"bytes\" in function \"__getitem__\"\n  \"Literal['single_select_options']\" is not assignable to \"bytes\"",
-            "range": {
-                "start": {
-                    "line": 236,
-                    "character": 51
-                },
-                "end": {
-                    "line": 236,
-                    "character": 81
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_projects_bundle_views_and_copilot_projection_0284.py",
-            "severity": "error",
-            "message": "Argument of type \"dict[bytes, bytes]\" cannot be assigned to parameter \"object\" of type \"dict[str, Any]\" in function \"append\"\n  \"dict[bytes, bytes]\" is not assignable to \"dict[str, Any]\"\n    Type parameter \"_KT@dict\" is invariant, but \"bytes\" is not the same as \"str\"",
-            "range": {
-                "start": {
-                    "line": 238,
-                    "character": 31
-                },
-                "end": {
-                    "line": 238,
-                    "character": 36
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_projects_bundle_views_and_copilot_projection_0284.py",
-            "severity": "error",
-            "message": "Object of type \"None\" is not subscriptable",
-            "range": {
-                "start": {
-                    "line": 241,
-                    "character": 34
-                },
-                "end": {
-                    "line": 241,
-                    "character": 41
-                }
-            },
-            "rule": "reportOptionalSubscript"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_projects_bundle_views_and_copilot_projection_0284.py",
-            "severity": "error",
-            "message": "No overloads for \"__init__\" match the provided arguments",
-            "range": {
-                "start": {
-                    "line": 242,
-                    "character": 29
-                },
-                "end": {
-                    "line": 242,
-                    "character": 42
-                }
-            },
-            "rule": "reportCallIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_projects_bundle_views_and_copilot_projection_0284.py",
-            "severity": "error",
-            "message": "Argument of type \"dict[str, Any] | None\" cannot be assigned to parameter \"iterable\" of type \"Iterable[list[bytes]]\" in function \"__init__\"\n  Type \"dict[str, Any] | None\" is not assignable to type \"Iterable[list[bytes]]\"\n    \"dict[str, Any]\" is not assignable to \"Iterable[list[bytes]]\"\n      Type parameter \"_T_co@Iterable\" is covariant, but \"str\" is not a subtype of \"list[bytes]\"\n        \"str\" is not assignable to \"list[bytes]\"",
-            "range": {
-                "start": {
-                    "line": 242,
-                    "character": 34
-                },
-                "end": {
-                    "line": 242,
-                    "character": 41
-                }
-            },
-            "rule": "reportArgumentType"
         },
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_projects_copilot_specialist_integrated_smoke_0284.py",
@@ -10197,10 +10005,10 @@
     ],
     "summary": {
         "filesAnalyzed": 1809,
-        "errorCount": 637,
+        "errorCount": 625,
         "warningCount": 0,
         "informationCount": 0,
-        "timeInSec": 37.161
+        "timeInSec": 36.258
     }
 }
 
