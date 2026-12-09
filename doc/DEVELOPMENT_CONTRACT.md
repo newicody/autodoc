@@ -13938,3 +13938,15 @@ code_rule_reason: correction des annotations et du contrat structurel à partir
                   des ports r5 existants ; aucune règle de programmation
                   nouvelle ni exception locale de typage non justifiée.
 ```
+
+Complément après vérification locale du mainteneur :
+- le résultat concret r5 expose dans son champ command le
+  PortableSpecialistExistingChainSmokeCommand (et non la commande interne
+  FakeLaboratoryClosedLoopSmokeCommand). Le protocole r8 a été aligné sur ce
+  contrat exact dans 7bc70a9 puis 717b775 ;
+- le contrôle de livrables pointait vers doc/architecture alors que les deux
+  documents ont été archivés sous doc/history/architecture. Le test a été
+  corrigé pour suivre leur emplacement réel dans 74171bb, sans déplacer ni
+  dupliquer les documents ;
+- les contrôles locaux après ces trois corrections restent à confirmer.
+
