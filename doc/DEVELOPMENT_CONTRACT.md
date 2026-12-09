@@ -13191,3 +13191,51 @@ code_rule_update_required: false
 code_rule_reason: alignement des stubs partiels sur les exports et le
                   contrat Canvas de VisPy 0.16.2 ; aucun code runtime modifié.
 ```
+
+
+**D-2, sixième retour Pyright et correction des diagnostics résiduels — 2026-12-09 :**
+
+La sortie locale après les premiers stubs d'API VisPy est descendue à **15
+diagnostics**. Les erreurs de résolution de ViewBox, de hiérarchie caméra
+et d'émetteurs d'événements ne figurent plus dans le résultat. Les erreurs
+restantes ont été regroupées par cause :
+
+- coordonnées 3D construites par itération : le type tuple variable ne prouvait
+  pas les trois coordonnées exigées ; remplacement par une construction
+  explicite à trois éléments ;
+- dimensions physiques HiDPI : ajout de physical_size au contrat Canvas ;
+- distance de TurntableCamera : la propriété est réellement optionnelle ;
+  les opérations de zoom et de translation s'arrêtent proprement si elle vaut
+  None, au lieu de forcer une conversion ;
+- viewport : les branches PanZoom et Turntable sont maintenant discriminées
+  explicitement par leur classe ; le chemin PanZoom utilise un objet caméra
+  concret au lieu de laisser la variable se réduire au littéral "panzoom" ;
+- date d'observation : le résultat du parseur est capturé une seule fois avant
+  soustraction, afin de conserver le rétrécissement du type ;
+- horodatage de transport : le dernier élément des chemins est un timestamp
+  nanoseconde entier ; l'annotation erronée en float a été corrigée en
+  int, sans conversion artificielle des clés.
+
+Le stub Canvas expose désormais physical_size. Le stub PanZoom expose un
+rectangle avec ses quatre bornes numériques. Le code du visualiseur utilise
+les classes de caméra réelles et conserve la sémantique des distances
+optionnelles.
+
+Commits :
+- f97758ce : corrections du visualiseur VisPy ;
+- 46ba0170 : dimensions physiques Canvas ;
+- b8b2aecf : rectangle PanZoom précisément typé.
+
+**Statut : en attente de validation locale.** Relancer Pyright sur
+tools/visualize_cell_population_vispy.py. Cette sortie déterminera si
+D-2 peut être clôturé ou si des diagnostics supplémentaires restent à
+corriger. Aucun résultat de test local n'est présumé.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: correction des annotations et des branches de caméra selon
+                  les types réels ; les stubs restent limités à l'API VisPy
+                  consommée, sans Any de convenance ni modification du
+                  comportement métier.
+```
