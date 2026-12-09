@@ -2,11 +2,25 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import TypedDict
 
 import pytest
 
 from context.artifact_intake_contract import ArtifactIntakeContract, build_artifact_intake_contract
 from tools.run_local_artifact_vector_indexing_runner import build_local_artifact_vector_indexing_plan, main
+
+
+class _ArtifactIntakeKwargs(TypedDict):
+    artifact_ref: str
+    artifact_kind: str
+    artifact_path: Path
+    text_kind: str
+    sql_ref: str
+    collection: str
+    dimension: int
+    route_root: Path
+    vector_indexing_job_ref: str
+    text: str
 
 
 def _make_repo(tmp_path: Path) -> Path:
@@ -50,7 +64,7 @@ def test_0146_artifact_intake_contract_validates_and_normalizes_text(tmp_path: P
 
 
 def test_0146_artifact_intake_contract_rejects_bad_refs(tmp_path: Path) -> None:
-    kwargs = dict(
+    kwargs: _ArtifactIntakeKwargs = {
         artifact_ref="local/0146/demo",
         artifact_kind="local_markdown",
         artifact_path=tmp_path / "artifact.md",
@@ -61,7 +75,7 @@ def test_0146_artifact_intake_contract_rejects_bad_refs(tmp_path: Path) -> None:
         route_root=tmp_path / "routes",
         vector_indexing_job_ref="vector-indexing-job:artifact/0146-demo",
         text="hello",
-    )
+    }
     with pytest.raises(ValueError, match="artifact_ref"):
         build_artifact_intake_contract(**kwargs)
     kwargs["artifact_ref"] = "artifact:local/0146/demo"
