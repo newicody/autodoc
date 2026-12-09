@@ -15951,3 +15951,16 @@ Correction :
   introduire un double artificiel ni modifier le contrat de production ;
 - les assertions sur la charge utile sans corps SQL, le préfixe E5,
   l'appartenance active et les publications EventBus restent inchangées.
+
+### Campagne globale — test de silence du rapport opérationnel
+
+Le test historique du Scheduler vérifie l'absence de collecte matérielle et
+de publication opérationnelle sans demande explicite. Depuis l'ajout du cycle
+de vie des producteurs cellulaires, le Scheduler peut démarrer ces producteurs
+indépendamment du rapport opérationnel ; le double matériel de ce test ne
+fournissait d'ailleurs pas leur interface `start/stop`.
+
+Le test précise maintenant `cellular_producers_enabled=False` afin d'isoler
+le contrat qu'il vérifie : aucune collecte ni publication de rapport sans
+requête opérationnelle. Le test dédié aux producteurs cellulaires continue,
+lui, de vérifier leur démarrage et leur arrêt sous autorité du Scheduler.

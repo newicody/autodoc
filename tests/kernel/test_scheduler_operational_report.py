@@ -93,6 +93,7 @@ async def test_scheduler_stays_silent_without_an_explicit_operational_request():
         context_interval=60.0,
         telemetry=NullTelemetry(),
         hardware_collector=hardware,
+        cellular_producers_enabled=False,
     )
     reports = bus.subscribe(EventType.OPERATIONAL_REPORT)
     running = asyncio.create_task(scheduler.run())
