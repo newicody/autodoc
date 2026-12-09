@@ -55,7 +55,7 @@ def test_installation_keeps_current_version_before_historical_marker() -> None:
 
     historical = "Version du guide : `0284-r1-r5`."
     assert historical in source[current.end() :]
-    assert "| `0284-r9` |" in source
+    assert "Version du guide : `0284-r9`." in source
 
 
 def test_phase_documents_lock_non_runtime_boundaries() -> None:
