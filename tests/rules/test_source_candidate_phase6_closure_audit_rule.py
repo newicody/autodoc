@@ -18,13 +18,13 @@ def test_phase6_closure_audit_is_local_only() -> None:
 
 
 def test_phase6_closure_audit_does_not_modify_scheduler() -> None:
-    manifest = _read("doc/manifests/MANIFEST_PHASE6_18_CHANGED_FILES.md")
+    manifest = _read("doc/history/manifests/MANIFEST_PHASE6_18_CHANGED_FILES.md")
     assert "src/kernel/scheduler.py" not in manifest
     assert "src/context/source_candidate_phase6_closure_audit.py" in manifest
 
 
 def test_phase6_closure_audit_has_architecture_source_only() -> None:
-    dot = ROOT / "doc/docs/architecture/context/58_source_candidate_phase6_closure_audit.dot"
-    svg = ROOT / "doc/docs/architecture/context/58_source_candidate_phase6_closure_audit.svg"
+    dot = ROOT / "doc/history/docs/architecture/context/58_source_candidate_phase6_closure_audit.dot"
+    svg = ROOT / "doc/history/docs/architecture/context/58_source_candidate_phase6_closure_audit.svg"
     assert dot.exists()
     assert not svg.exists()
