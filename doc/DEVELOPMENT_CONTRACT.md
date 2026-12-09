@@ -13128,3 +13128,37 @@ code_rule_update_required: false
 code_rule_reason: stubs limités aux interfaces VisPy effectivement utilisées ;
                   aucune règle générale ni aucun comportement runtime modifié.
 ```
+
+**D-2, quatrième validation utilisateur et correction de l'héritage des stubs — 2026-12-09 :**
+
+La quatrième sortie Pyright est descendue à **25 diagnostics**. Les API
+de caméra sont désormais résolues, mais l'assignation à `ViewBox.camera`
+montrait que le stub précédent modélisait incorrectement l'héritage :
+`TurntableCamera` hérite en réalité de `Base3DRotationCamera`, lui-même
+sous-classe de `PerspectiveCamera` et `BaseCamera`.
+
+Correction alignée sur VisPy 0.16.2 :
+- ajout de `PerspectiveCamera` et `Base3DRotationCamera` ;
+- rattachement de `TurntableCamera` à `Base3DRotationCamera` ;
+- export des classes de caméra depuis `scene.cameras` ;
+- déclaration directe de `app.Timer` dans le stub du paquet ;
+- déclaration des six événements effectivement connectés par le visualiseur
+  sur le type d'événements de `Canvas`.
+
+Les déclarations suivent les classes et attributs de la source VisPy 0.16.2.
+Elles ne changent aucun code d'exécution. Commits de cette correction :
+- `98f71997` : hiérarchie des caméras perspective/3D ;
+- `e840fb44`, `10f72d74` : héritage Turntable et exports ;
+- `a9d68dde` : export direct de Timer ;
+- `f76b92dd` : événements Canvas.
+
+**Statut : en attente de validation locale.** Il faut vérifier que
+l'héritage de caméra, les événements Canvas et `app.Timer` sont désormais
+reconnus avant de poursuivre sur les diagnostics indépendants.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: correction des stubs ciblés selon l'API VisPy 0.16.2 ;
+                  aucun changement runtime ni dérogation aux règles.
+```
