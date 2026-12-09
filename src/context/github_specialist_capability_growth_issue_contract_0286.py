@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from hashlib import sha256
 import json
 import re
-from typing import Literal
+from typing import Literal, TypedDict, TypeGuard
 
 GITHUB_SPECIALIST_CAPABILITY_GROWTH_ISSUE_REQUEST_SCHEMA = (
     "missipy.github.specialist_capability_growth_issue_request.v1"
@@ -82,6 +82,39 @@ _CONTEXT_PREFIXES = ("context:", "sql:")
 
 class GitHubSpecialistCapabilityGrowthIssueContractError(ValueError):
     """Raised when an Issue cannot form a safe normalized request."""
+
+
+class _GitHubIssueEnvelope(TypedDict):
+    repository: str
+    issue_number: int
+    issue_url: str
+    title: str
+    body: str
+    actor: str
+
+
+def _is_string_mapping(value: object) -> TypeGuard[Mapping[str, object]]:
+    return isinstance(value, Mapping) and all(
+        isinstance(key, str) for key in value
+    )
+
+
+def _text_value(value: object, *, default: str = "") -> str:
+    return str(value or default)
+
+
+def _issue_number_value(value: object) -> int:
+    candidate = value or 0
+    if not isinstance(candidate, (str, int, float, bytes, bytearray)):
+        raise GitHubSpecialistCapabilityGrowthIssueContractError(
+            "GitHub Issue number must be an integer"
+        )
+    try:
+        return int(candidate)
+    except (TypeError, ValueError, OverflowError) as error:
+        raise GitHubSpecialistCapabilityGrowthIssueContractError(
+            "GitHub Issue number must be an integer"
+        ) from error
 
 
 @dataclass(frozen=True, slots=True)
@@ -283,12 +316,12 @@ def parse_github_issue_form_sections(body: str) -> dict[str, str]:
     for raw_line in body.splitlines():
         heading = _HEADING_RE.match(raw_line)
         if heading:
-            current = heading.group("label").strip()
-            if current in sections:
+            label = heading.group("label").strip()
+            if label in sections:
                 raise GitHubSpecialistCapabilityGrowthIssueContractError(
-                    f"duplicate GitHub Issue form section: {current}"
+                    f"duplicate GitHub Issue form section: {label}"
                 )
-            sections[current] = []
+            sections[label] = []
             continue
         if current is not None:
             sections[current].append(raw_line)
@@ -400,47 +433,39 @@ def _extract_issue_envelope(
     *,
     repository: str | None,
     actor: str | None,
-) -> dict[str, object]:
-    if not isinstance(source, Mapping):
-        raise GitHubSpecialistCapabilityGrowthIssueContractError(
-            "source must be a mapping"
-        )
+) -> _GitHubIssueEnvelope:
     if source.get("schema") == "missipy.github.authoritative_request.v1":
         issue = source
-        repository_name = str(repository or source.get("repository") or "").strip()
-        actor_name = str(actor or source.get("actor") or "").strip()
-        number = int(source.get("issue_number") or 0)
-        url = str(source.get("issue_url") or "")
-    elif isinstance(source.get("issue"), Mapping):
-        issue = source["issue"]
-        repository_block = source.get("repository")
-        sender_block = source.get("sender")
-        repository_name = str(
-            repository
-            or (
-                repository_block.get("full_name")
-                if isinstance(repository_block, Mapping)
-                else ""
-            )
-            or ""
+        repository_name = _text_value(
+            repository or source.get("repository")
         ).strip()
-        actor_name = str(
-            actor
-            or (
-                sender_block.get("login")
-                if isinstance(sender_block, Mapping)
-                else ""
-            )
-            or ""
-        ).strip()
-        number = int(issue.get("number") or 0)
-        url = str(issue.get("html_url") or "")
+        actor_name = _text_value(actor or source.get("actor")).strip()
+        number = _issue_number_value(source.get("issue_number"))
+        url = _text_value(source.get("issue_url"))
     else:
-        issue = source
-        repository_name = str(repository or "").strip()
-        actor_name = str(actor or "").strip()
-        number = int(issue.get("number") or 0)
-        url = str(issue.get("html_url") or "")
+        issue_value = source.get("issue")
+        if _is_string_mapping(issue_value):
+            issue = issue_value
+            repository_value = source.get("repository")
+            sender_value = source.get("sender")
+            repository_block = (
+                repository_value if _is_string_mapping(repository_value) else {}
+            )
+            sender_block = (
+                sender_value if _is_string_mapping(sender_value) else {}
+            )
+            repository_name = _text_value(
+                repository or repository_block.get("full_name")
+            ).strip()
+            actor_name = _text_value(
+                actor or sender_block.get("login")
+            ).strip()
+        else:
+            issue = source
+            repository_name = _text_value(repository).strip()
+            actor_name = _text_value(actor).strip()
+        number = _issue_number_value(issue.get("number"))
+        url = _text_value(issue.get("html_url"))
 
     if not _REPOSITORY_RE.fullmatch(repository_name):
         raise GitHubSpecialistCapabilityGrowthIssueContractError(
@@ -454,8 +479,8 @@ def _extract_issue_envelope(
         raise GitHubSpecialistCapabilityGrowthIssueContractError(
             "GitHub actor is required"
         )
-    title = str(issue.get("title") or "").strip()
-    body = str(issue.get("body") or "")
+    title = _text_value(issue.get("title")).strip()
+    body = _text_value(issue.get("body"))
     if not title:
         raise GitHubSpecialistCapabilityGrowthIssueContractError(
             "GitHub Issue title is required"
