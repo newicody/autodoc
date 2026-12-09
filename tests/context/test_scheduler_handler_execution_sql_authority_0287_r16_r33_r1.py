@@ -47,7 +47,6 @@ def test_success_is_persisted_and_resources_are_released_atomically():
     assert tx.commit_outcome(outcome=outcome,released_at='2026-07-19T10:01:01Z') == receipt
 
 
-
 class _FailingRollbackConnection:
     def __init__(self, connection: sqlite3.Connection) -> None:
         self._connection = connection
