@@ -42,13 +42,13 @@ def test_projects_bundle_has_cumulative_installation_guide() -> None:
     installation = INSTALLATION.read_text(encoding="utf-8")
 
     assert "INSTALLATION.md" in readme
-    assert "mode opératoire cumulatif" in installation
-    assert "templates/github/projects-repository" in installation
-    assert "/home/eric/projet/git/projects" in installation
-    assert "rsync -aivn" in installation
+    assert "Deux installations indépendantes" in installation
+    assert "tools/install_github_projects_bundle.py" in installation
+    assert "tools/install_github_projectv2.py" in installation
+    assert "AUTODOC_BUNDLE_INSTALL_TOKEN" in installation
+    assert "AUTODOC_PROJECT_TOKEN" in installation
     assert "Ne pas utiliser `--delete`" in installation
-    assert "github_projects_workflow_dispatch.ini" in installation
-    assert "AUTODOC_COPILOT_ADVISORY_ENABLED=true" in installation
+    assert "AUTODOC_COPILOT_ADVISORY_ENABLED=true" not in installation
 
 
 def test_phase_declares_no_runtime_or_scheduler_change() -> None:
