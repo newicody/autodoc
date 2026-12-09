@@ -1,6 +1,6 @@
 # Document directeur de reprise — développement Autodoc / MissiPy
 
-> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-40 corrigés sur branche ; validation locale globale attendue  
+> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-41 corrigés sur branche ; validation locale globale attendue  
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
@@ -16419,6 +16419,24 @@ les contrats Projects et les assertions de périmètre ne sont pas modifiés.
 code_rule_review: done
 code_rule_update_required: false
 code_rule_reason: réalignement documentaire des tests historiques uniquement.
+validation_status: implementation_committed
+local_pytest_pyright_ruff: pending_final_batch
+```
+
+
+### E-41 — lot documentaire : contrats spécialistes et ProjectV2
+
+Les tests de règles des livrables ProjectV2 0286, des contrats de croissance
+des capacités 0285, du transfert de laboratoire 0284, de la liaison spécialiste
+0123-r2 et de la clôture de chaîne des laboratoires utilisent désormais les
+chemins d'archives existants. Le test d'analyse approfondie 0287, déjà aligné,
+n'a pas été modifié. Les contenus historiques et les assertions métier restent
+inchangés.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: correction des références documentaires historiques uniquement.
 validation_status: implementation_committed
 local_pytest_pyright_ruff: pending_final_batch
 ```
