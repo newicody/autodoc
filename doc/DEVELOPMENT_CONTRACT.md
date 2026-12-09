@@ -13162,3 +13162,32 @@ code_rule_update_required: false
 code_rule_reason: correction des stubs ciblés selon l'API VisPy 0.16.2 ;
                   aucun changement runtime ni dérogation aux règles.
 ```
+
+**Cinquième validation utilisateur et correction des exports de paquets — 2026-12-09 :**
+
+La cinquième sortie Pyright est descendue de 25 à **23 diagnostics** :
+`app.Timer` est maintenant correctement résolu. En revanche, la caméra
+et les événements restent typés via les classes de base, car les stubs
+précédents ne reproduisaient pas complètement les exports utilisés par
+les modules runtime.
+
+Nouvelle correction ciblée :
+- `TurntableCamera` déclare explicitement le contrat `BaseCamera`, qui
+  est le type accepté par le setter `ViewBox.camera` ;
+- `vispy.app` réexporte désormais `Canvas`, `KeyEvent` et `MouseEvent`,
+  conformément à `vispy/app/__init__.py` de VisPy 0.16.2 ;
+- `Canvas.events` décrit les émetteurs réellement initialisés par le
+  constructeur Canvas, y compris les événements consommés par SceneCanvas.
+
+Cette correction est déclarative uniquement. La sortie Pyright locale
+est nécessaire pour confirmer que les exports sont suivis par la chaîne
+de résolution du stub partiel. Les autres diagnostics restent ouverts.
+
+Commits : `af2973de`, `eacacfd5`, `84a2c280`.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: alignement des stubs partiels sur les exports et le
+                  contrat Canvas de VisPy 0.16.2 ; aucun code runtime modifié.
+```
