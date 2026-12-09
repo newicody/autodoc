@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from types import SimpleNamespace
+from typing import cast
 
 import pytest
 
@@ -14,6 +15,7 @@ from inference.e5_corpus import (
     E5CorpusSearcher,
     make_corpus_document_id,
 )
+from inference.embedding_pipeline import OpenVINOEmbeddingPipelineResult
 from inference.e5_text import E5Text
 
 
@@ -21,7 +23,7 @@ class FakePipeline:
     def __init__(self) -> None:
         self.seen: list[str] = []
 
-    async def embed_text(self, text: str) -> object:
+    async def embed_text(self, text: str) -> OpenVINOEmbeddingPipelineResult:
         self.seen.append(text)
         if text.startswith("query:") and ("arnaque" in text or "baiser" in text):
             values = (1.0, 0.0, 0.0)
@@ -31,11 +33,15 @@ class FakePipeline:
             values = (0.0, 1.0, 0.0)
         else:
             values = (0.0, 0.0, 1.0)
-        return SimpleNamespace(
-            model="fake-e5",
-            backend="fake-backend",
-            tokenizer_name="fake-tokenizer",
-            vector=SimpleNamespace(values=values, dimension=len(values), normalized=True, l2_norm=1.0),
+        return cast(
+            OpenVINOEmbeddingPipelineResult,
+            SimpleNamespace(
+                text=text,
+                model="fake-e5",
+                backend="fake-backend",
+                tokenizer_name="fake-tokenizer",
+                vector=SimpleNamespace(values=values, dimension=len(values), normalized=True, l2_norm=1.0),
+            ),
         )
 
 
