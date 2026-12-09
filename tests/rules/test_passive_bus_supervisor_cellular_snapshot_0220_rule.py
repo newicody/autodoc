@@ -51,9 +51,9 @@ def test_0220_traceability_docs_are_present() -> None:
     required_paths = [
         "doc/history/architecture/PASSIVE_BUS_SUPERVISOR_CELLULAR_SNAPSHOT_0220.md",
         "doc/history/code-rules/0220_passive_bus_supervisor_cellular_snapshot_rule.md",
-        "doc/docs/architecture/runtime/220_passive_bus_supervisor_cellular_snapshot.dot",
-        "doc/CHANGELOG_0220_PASSIVE_BUS_SUPERVISOR_CELLULAR_SNAPSHOT.md",
-        "doc/manifests/MANIFEST_0220_CHANGED_FILES.md",
+        "doc/architecture/runtime/220_passive_bus_supervisor_cellular_snapshot.dot",
+        "doc/history/legacy-root/CHANGELOG_0220_PASSIVE_BUS_SUPERVISOR_CELLULAR_SNAPSHOT.md",
+        "doc/history/manifests/MANIFEST_0220_CHANGED_FILES.md",
         "PHASE0220_TEST_REPORT.md",
     ]
     for relative_path in required_paths:
