@@ -128,8 +128,8 @@ des vues ne déclenche aucune tâche de recherche.
 
 
 Version du guide : `0286-r3`.
-Version du guide précédent : `0284-r9`.
-Version du guide antérieur : `0284-r1-r5`.
+Version du guide : `0284-r9`.
+Version du guide : `0284-r1-r5`.
 
 ## 6. Évolution des capacités spécialistes (0286-r3 et 0286-r4)
 
@@ -151,3 +151,21 @@ déjà décrits ci-dessus. La vue peut nécessiter une finition manuelle si
 l'API ProjectV2 ne permet pas de configurer certains réglages de présentation.
 Les champs et vues restent une projection de revue : PostgreSQL conserve
 l'autorité durable et le Scheduler reste l'unique autorité d'orchestration.
+
+
+## 7. Compatibilité historique et chemins retirés
+
+Le marqueur historique `AUTODOC_COPILOT_ADVISORY_ENABLED=false`
+correspond au défaut d'installation défini en 0284-r1-r5. Il est conservé
+pour la traçabilité cumulative ; **il n'est pas lu par les workflows actuels
+de ce bundle** et ne constitue donc pas un commutateur de leur exécution.
+Le workflow initial courant fixe explicitement
+`AUTODOC_COPILOT_REQUIRED_RESOLVED: "true"`. Toute évolution de ce
+comportement doit être faite dans le workflow et ses contrôles, pas en
+ajoutant un secret ou une variable supposée active.
+
+L'installateur suit exclusivement les chemins actifs du manifeste. Les
+chemins retirés sont signalés pour revue, jamais supprimés automatiquement.
+**Ne pas utiliser `--delete`** : cette option n'est pas une opération
+prise en charge par l'installateur et aucune suppression distante n'est
+nécessaire à l'installation cumulative.
