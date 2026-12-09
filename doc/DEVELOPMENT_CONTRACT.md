@@ -13778,3 +13778,33 @@ code_rule_update_required: false
 code_rule_reason: correction des chemins de fixtures documentaires uniquement ;
                   aucun changement du modèle ou des assertions de règle.
 ```
+
+
+**E-4 — validation locale finale du modèle de tâches, 2026-12-09 :**
+
+Après correction des deux chemins documentaires dans `c6d5cb42`, le
+mainteneur confirme **11 tests réussis** pour
+`tests/kernel/test_scheduler_task_model_0287_r16_r28.py` et
+`tests/rules/test_scheduler_task_model_0287_r16_r28_rule.py`.
+Combiné à Pyright (0/0/0) et Ruff (`All checks passed!`), cela clôt
+l'unité `scheduler_task_model.py`. Aucun changement du modèle n'a été
+nécessaire.
+
+Le prochain candidat de production issu de l'inventaire historique est
+`src/context/scheduler_task_launch_sql_authority_0287.py`
+(16 diagnostics `reportArgumentType` dans le rapport archivé). Ses tests
+associés sont :
+- `tests/context/test_scheduler_task_launch_sql_authority_0287_r16_r31_r1.py` ;
+- `tests/rules/test_scheduler_task_launch_sql_authority_0287_r16_r31_r1_rule.py`.
+
+Ces diagnostics sont une piste de sélection, pas un état courant établi.
+Avant toute correction, relancer Pyright et Ruff sur le module actuel ;
+les tests seront exécutés ensuite selon les résultats réellement observés.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: clôture sur preuves locales communiquées ; le prochain module
+                  est sélectionné depuis l'inventaire historique et doit être
+                  re-mesuré avant toute intervention.
+```
