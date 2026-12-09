@@ -4,7 +4,7 @@ import asyncio
 import json
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from context.event_bus_cell_lens_live_bridge_0284 import EventBusCellLensLiveBridge
 from context.github_research_love_externally_managed_installed_composition_0287 import (
@@ -15,6 +15,7 @@ from context.github_research_love_externally_managed_installed_composition_0287 
 )
 from context.github_research_love_externally_managed_runtime_0287 import (
     ComponentStateSnapshotProvider,
+    GitHubResearchLoveExternallyManagedRuntime,
 )
 from context.github_research_love_openrc_scheduler_service_0287 import (
     OpenRcSchedulerServiceSettings,
@@ -167,7 +168,12 @@ def test_composition_builds_one_service_with_ten_handlers() -> None:
     )
 
     assert bundle.service.scheduler is components.scheduler
-    observers = bundle.service.runtime.passive_observers
+    runtime = cast(
+        GitHubResearchLoveExternallyManagedRuntime,
+        bundle.service.runtime,
+    )
+    scheduler = cast(Scheduler, components.scheduler)
+    observers = runtime.passive_observers
     assert len(observers) == 2
     bridge, runtime_observer = observers
     assert isinstance(bridge, EventBusCellLensLiveBridge)
@@ -175,13 +181,13 @@ def test_composition_builds_one_service_with_ten_handlers() -> None:
         Path("/tmp/autodoc-cell-lens-test")
         / ".var" / "state" / "cell-lens" / "cells.jsonl"
     )
-    assert bridge._event_bus is components.scheduler.event_bus
+    assert bridge._event_bus is scheduler.event_bus
     assert isinstance(runtime_observer, CellLensLinuxRuntimeObserver)
-    assert runtime_observer._event_bus is components.scheduler.event_bus
-    assert bundle.service.runtime.scheduler is components.scheduler
-    assert len(bundle.service.runtime.bootstrap.handler_refs) == 10
-    assert len(bundle.service.runtime.bootstrap.capability_refs) == 10
-    assert components.observation_store.initialized is True
+    assert runtime_observer._event_bus is scheduler.event_bus
+    assert runtime.scheduler is components.scheduler
+    assert len(runtime.bootstrap.handler_refs) == 10
+    assert len(runtime.bootstrap.capability_refs) == 10
+    assert cast(ObservationStore, components.observation_store).initialized is True
     assert bundle.evidence_refs == (
         "evidence:installed-runtime",
         "evidence:externally-managed-components",
@@ -200,7 +206,12 @@ def test_composition_bridge_observes_cellular_messages_on_the_scheduler_bus(tmp_
         clock=lambda: "2026-11-30T12:00:00Z",
         environment={"AUTODOC_ROOT": str(root)},
     )
-    bridge = bundle.service.runtime.passive_observers[0]
+    runtime = cast(
+        GitHubResearchLoveExternallyManagedRuntime,
+        bundle.service.runtime,
+    )
+    scheduler = cast(Scheduler, components.scheduler)
+    bridge = runtime.passive_observers[0]
 
     async def scenario() -> None:
         await bundle.service.runtime.start()
@@ -213,7 +224,7 @@ def test_composition_bridge_observes_cellular_messages_on_the_scheduler_bus(tmp_
             load={"active_jobs": 1, "queue_depth": 0},
             capabilities=("embedding.e5.384",),
         )
-        await components.scheduler.event_bus.publish(
+        await scheduler.event_bus.publish(
             Event(
                 EventType.CELL_MESSAGE,
                 source="component:openvino",
@@ -221,7 +232,7 @@ def test_composition_bridge_observes_cellular_messages_on_the_scheduler_bus(tmp_
                 payload=state.to_json_dict(),
             )
         )
-        await components.scheduler.event_bus.publish(
+        await scheduler.event_bus.publish(
             Event(
                 EventType.OPERATIONAL_REPORT,
                 source="component:openvino",
@@ -290,7 +301,7 @@ def test_scheduler_reference_mismatch_is_rejected() -> None:
 
 class ComponentStateProvider:
     def collect_component_state_snapshots(self) -> tuple[Mapping[str, Any], ...]:
-        return [{
+        return ({
             "component_ref": "component:openvino",
             "source_ref": "component-state-source:openvino-status",
             "observed_at": "2026-11-28T12:00:00Z",
@@ -302,7 +313,7 @@ class ComponentStateProvider:
             "supported_representations": ["vector embeddings"],
             "coherence_status": "coherent",
             "usage_statistics": {"requests": 4},
-        }]
+        },)
 
 
 def test_installed_runtime_exposes_component_owned_scientific_assessment() -> None:
@@ -316,7 +327,11 @@ def test_installed_runtime_exposes_component_owned_scientific_assessment() -> No
         clock=lambda: "2026-11-28T12:01:00Z",
     )
 
-    assessment = bundle.service.runtime.build_scientific_framing_assessment()
+    runtime = cast(
+        GitHubResearchLoveExternallyManagedRuntime,
+        bundle.service.runtime,
+    )
+    assessment = runtime.build_scientific_framing_assessment()
 
     assert assessment["coherence_status"] == "coherent"
     assert assessment["verified_capabilities"] == ["embedding.e5.384"]
