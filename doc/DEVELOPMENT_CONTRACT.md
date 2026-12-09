@@ -12877,3 +12877,36 @@ code_rule_update_required: false
 code_rule_reason: diagnostic de typage uniquement ; aucune règle de code
                   modifiée et aucun contournement ajouté.
 ```
+
+
+**D-1, annotation dynamique confirmée sur l'installation de référence — 2026-12-09 :**
+
+La sortie Python fournie confirme directement, dans
+`/home/eric/python/lib/python3.14/site-packages/vispy/scene/visuals.py`,
+que VisPy 0.16.2 déclare :
+`create_visual_node(subclass: _T) -> _T`.
+Le corps retourne pourtant `type(clsname, (VisualNode, subclass), ...)`.
+Le retour annoncé omet donc effectivement la base `VisualNode` ajoutée
+dynamiquement. Il ne s'agit pas d'une hypothèse sur un stub externe : la
+déclaration Python installée elle-même porte cette approximation de typage.
+
+La cartographie Pyright de 83 diagnostics est cohérente avec cette
+approximation : les appels générés sont vus comme les seules classes
+visuelles source, ce qui explique à la fois l'absence de `parent` et les
+signatures trop étroites de plusieurs paramètres. Les diagnostics
+indépendants de caméra, événements, valeurs optionnelles, géométrie et
+indexation restent à traiter séparément.
+
+**Décision D-1 : investigation runtime et déclaration installée terminée.
+Aucune modification du paquet VisPy installé et aucun changement de
+parentage dans le visualiseur.** Le sous-lot suivant doit définir une
+frontière de typage locale, explicite et limitée aux visuels réellement
+utilisés, puis vérifier qu'elle ne masque pas les erreurs d'usage des
+instances.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: contrat runtime confirmé et cause statique identifiée ;
+                  aucune règle de code modifiée.
+```
