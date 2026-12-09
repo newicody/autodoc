@@ -64,9 +64,11 @@ class SpecialistCapabilityGrowthClosedLoopReviewSource(Protocol):
     @property
     def smoke_digest(self) -> str:
         """Return the deterministic 0285 closed-loop evidence digest."""
+        ...
 
     def to_mapping(self, *, include_digest: bool = True) -> Mapping[str, object]:
         """Return the complete closed-loop evidence mapping."""
+        ...
 
 
 @dataclass(frozen=True, slots=True)
