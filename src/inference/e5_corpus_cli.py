@@ -19,6 +19,8 @@ from .e5_cli_contracts import (
     E5SearchRenderPolicy,
     source_selection_policy_from_cli,
 )
+from .e5_context_bundle import E5ContextBundle
+from .e5_context_consumer import E5ContextConsumptionPolicy, consume_e5_context_bundle
 from .e5_corpus import (
     E5CorpusBuilder,
     E5CorpusDocument,
@@ -28,8 +30,6 @@ from .e5_corpus import (
     E5CorpusSearcher,
     E5CorpusSearchResults,
 )
-from .e5_context_bundle import E5ContextBundle
-from .e5_context_consumer import E5ContextConsumptionPolicy, consume_e5_context_bundle
 from .e5_corpus_lock import E5CorpusBuildLock
 from .e5_incremental import E5IncrementalBuildStats, E5IncrementalCorpusBuilder
 from .e5_pipeline import (
