@@ -76,12 +76,12 @@ def test_bundle_documentation_names_manifest_and_audit() -> None:
     assert len(installation.splitlines()) < 380
     for marker in (
         "Ne pas utiliser `--delete`",
-        "PROJECTS_BUNDLE_DRIFT_AUDIT.md",
         "projects_bundle_manifest.json",
         "audit_projects_bundle_drift.py",
-        "safe_delete_candidates",
     ):
         assert marker in installation
+    assert "PROJECTS_BUNDLE_DRIFT_AUDIT.md" in readme
+    assert "safe_delete_candidates" in runbook
     for marker in (
         "projects_bundle_manifest.json",
         "audit_projects_bundle_drift.py",
