@@ -33,7 +33,6 @@ from .e5_context_consumer import E5ContextConsumptionPolicy, consume_e5_context_
 from .e5_corpus_lock import E5CorpusBuildLock
 from .e5_incremental import E5IncrementalBuildStats, E5IncrementalCorpusBuilder
 from .e5_pipeline import (
-    MultilingualE5SmallPipelineBundle,
     MultilingualE5SmallPipelineConfig,
     build_multilingual_e5_small_pipeline,
 )
