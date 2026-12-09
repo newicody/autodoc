@@ -16,7 +16,7 @@ import inspect
 import os
 from pathlib import Path
 from types import MappingProxyType
-from typing import Any, Callable, Mapping, Sequence
+from typing import Any, Callable, Mapping, Sequence, cast
 
 from context.love_imported_actions_runtime_contract_0287 import (
     IMPORTED_ACTIONS_REAL_BACKEND_ATTESTATION_SCHEMA,
@@ -396,7 +396,10 @@ def build_runtime(
         model_revision=settings.model_revision,
         qdrant_collection=settings.qdrant_collection,
         evidence_refs=settings.evidence_refs,
-        scheduler_lifecycle=settings.scheduler_lifecycle,
+        scheduler_lifecycle=cast(
+            ImportedActionsSchedulerLifecycle,
+            settings.scheduler_lifecycle,
+        ),
         embedding_dimension=settings.embedding_dimension,
         scheduler_contract_reused=True,
         sql_authority_reused=True,
