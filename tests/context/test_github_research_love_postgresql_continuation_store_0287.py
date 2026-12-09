@@ -2,8 +2,12 @@ from __future__ import annotations
 
 import sqlite3
 
+import pytest
+
 from context.github_research_love_postgresql_continuation_store_0287 import (
     DbApiGitHubResearchLovePostgreSqlContinuationStore,
+    GitHubResearchLovePostgreSqlContinuationStoreError,
+    build_github_research_love_postgresql_continuation_store,
 )
 from kernel.scheduler_task_graph import SchedulerTaskGraph
 from kernel.scheduler_task_model import SchedulerTask, SchedulerTaskState
@@ -26,6 +30,17 @@ def _shared_tables(connection: sqlite3.Connection) -> None:
     for statement in statements:
         connection.execute(statement)
     connection.commit()
+
+
+
+def _registered_store() -> tuple[
+    sqlite3.Connection,
+    DbApiGitHubResearchLovePostgreSqlContinuationStore,
+    SchedulerTask,
+    object,
+]:
+    connection, store, task, initial = _registered_store()
+    return connection, store, task, initial
 
 
 def test_register_promote_and_reload_graph_on_same_connection() -> None:
@@ -76,3 +91,41 @@ def test_register_promote_and_reload_graph_on_same_connection() -> None:
     assert committed.graph.task(task.task_ref).state is SchedulerTaskState.READY
     assert committed.graph.graph_digest == promotion.graph.graph_digest
     assert committed.source_transaction_ref.startswith("scheduler-graph-promotion:")
+
+
+@pytest.mark.parametrize(
+    "statement",
+    [
+        "UPDATE scheduler_tasks SET contract_version = ? WHERE task_ref = ?",
+        "UPDATE scheduler_tasks SET state_version = ? WHERE task_ref = ?",
+        "UPDATE scheduler_tasks SET initial_priority = ? WHERE task_ref = ?",
+        "UPDATE scheduler_tasks SET effective_priority = ? WHERE task_ref = ?",
+        "UPDATE scheduler_tasks SET max_attempts = ? WHERE task_ref = ?",
+        "UPDATE scheduler_tasks SET attempt_count = ? WHERE task_ref = ?",
+    ],
+)
+def test_snapshot_rejects_malformed_numeric_task_fields(statement: str) -> None:
+    _connection, store, task, _initial = _registered_store()
+    _connection.execute(statement, ("not-an-integer", task.task_ref))
+
+    with pytest.raises(
+        GitHubResearchLovePostgreSqlContinuationStoreError,
+        match="SQL doit être un entier",
+    ):
+        store.load_snapshot(
+            command_ref=task.command_ref,
+            scheduler_ref="scheduler:canonical",
+            loaded_at=NOW,
+        )
+
+
+def test_factory_rejects_non_string_authority_reference() -> None:
+    with pytest.raises(
+        GitHubResearchLovePostgreSqlContinuationStoreError,
+        match="authority_ref doit être une chaîne",
+    ):
+        build_github_research_love_postgresql_continuation_store(
+            sqlite3.connect(":memory:"),
+            scheduler_ref="scheduler:canonical",
+            authority_ref=object(),
+        )
