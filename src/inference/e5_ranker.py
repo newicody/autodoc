@@ -12,7 +12,7 @@ class E5EmbeddingPipelineLike(Protocol):
     """Sous-ensemble du pipeline embedding utilisé par le ranker local."""
 
     async def embed_text(self, text: str) -> OpenVINOEmbeddingPipelineResult:
-        """Produit un embedding pour un texte déjà préfixé E5."""
+        """Produit un embedding pour un texte déjà préfixé E5.""" ...
 
 
 @dataclass(frozen=True, slots=True)
