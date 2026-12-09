@@ -2,8 +2,13 @@ from __future__ import annotations
 
 import asyncio
 import json
+from collections.abc import Mapping
 from pathlib import Path
+from typing import Any
 
+from context.github_research_love_externally_managed_runtime_0287 import (
+    ComponentStateSnapshotProvider,
+)
 from context.github_research_love_externally_managed_installed_composition_0287 import (
     EXTERNALLY_MANAGED_COMPONENTS_SCHEMA,
     GitHubResearchLoveExternallyManagedInstalledComponents,
@@ -39,16 +44,16 @@ class Scheduler:
 
 
 class CommandStore:
-    def claim_next_pending(self, *, scheduler_ref: str, claimed_at: str):
+    def claim_next_pending(self, *, scheduler_ref: str, claimed_at: str) -> None:
         del scheduler_ref, claimed_at
         return None
 
 
 class ContinuationStore:
-    def load_snapshot(self, **kwargs):
+    def load_snapshot(self, **kwargs: Any) -> Any:
         raise AssertionError(kwargs)
 
-    def commit_promotion(self, **kwargs):
+    def commit_promotion(self, **kwargs: Any) -> Any:
         raise AssertionError(kwargs)
 
 
@@ -58,44 +63,44 @@ class ObservationStore:
     def initialize_schema(self) -> None:
         self.initialized = True
 
-    def append_many(self, observations) -> int:
+    def append_many(self, observations: Any) -> int:
         return len(tuple(observations))
 
 
 class Provider:
-    def load(self, **kwargs):
+    def load(self, **kwargs: Any) -> Any:
         raise AssertionError(kwargs)
 
-    def load_first_dispatch_command(self, **kwargs):
+    def load_first_dispatch_command(self, **kwargs: Any) -> Any:
         raise AssertionError(kwargs)
 
-    def load_second_dispatch_command(self, **kwargs):
+    def load_second_dispatch_command(self, **kwargs: Any) -> Any:
         raise AssertionError(kwargs)
 
-    def load_pair_stage_input(self, **kwargs):
+    def load_pair_stage_input(self, **kwargs: Any) -> Any:
         raise AssertionError(kwargs)
 
-    def load_recall_command(self, **kwargs):
+    def load_recall_command(self, **kwargs: Any) -> Any:
         raise AssertionError(kwargs)
 
-    def load_synthesis_command(self, **kwargs):
+    def load_synthesis_command(self, **kwargs: Any) -> Any:
         raise AssertionError(kwargs)
 
-    def load_final_deliverable_command(self, **kwargs):
+    def load_final_deliverable_command(self, **kwargs: Any) -> Any:
         raise AssertionError(kwargs)
 
-    def load_publication_command(self, **kwargs):
+    def load_publication_command(self, **kwargs: Any) -> Any:
         raise AssertionError(kwargs)
 
-    def load_publication_authorization(self, **kwargs):
+    def load_publication_authorization(self, **kwargs: Any) -> Any:
         raise AssertionError(kwargs)
 
-    def load_cycle_closure_result(self, **kwargs):
+    def load_cycle_closure_result(self, **kwargs: Any) -> Any:
         raise AssertionError(kwargs)
 
 
 class StepRunner:
-    async def run_ready_task(self, **kwargs):
+    async def run_ready_task(self, **kwargs: Any) -> Any:
         raise AssertionError(kwargs)
 
 
@@ -119,11 +124,11 @@ def _settings(lifecycle: str = "externally-managed") -> InstalledRuntimeFactoryS
     )
 
 
-def _components(state_provider=None) -> GitHubResearchLoveExternallyManagedInstalledComponents:
+def _components(state_provider: ComponentStateSnapshotProvider | None = None) -> GitHubResearchLoveExternallyManagedInstalledComponents:
     provider = Provider()
     observation = ObservationStore()
 
-    def build_step_runner(**kwargs):
+    def build_step_runner(**kwargs: Any) -> StepRunner:
         assert len(kwargs["bootstrap"].handler_refs) == 10
         assert kwargs["scheduler_ref"] == "scheduler:main"
         assert kwargs["information_sink"].scheduler_ref == "scheduler:main"
@@ -258,7 +263,7 @@ def test_scheduler_reference_mismatch_is_rejected() -> None:
 
 
 class ComponentStateProvider:
-    def collect_component_state_snapshots(self):
+    def collect_component_state_snapshots(self) -> tuple[Mapping[str, Any], ...]:
         return [{
             "component_ref": "component:openvino",
             "source_ref": "component-state-source:openvino-status",
