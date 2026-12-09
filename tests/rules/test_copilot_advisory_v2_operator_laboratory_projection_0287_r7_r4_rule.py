@@ -68,7 +68,7 @@ def test_runbook_and_report_lock_the_transition_boundary() -> None:
     assert "Le premier avis Copilot est un cadrage consultatif" in runbook
     for token in (
         "operator/laboratory projection",
-        "publication preview boundary",
+        "Publication preview boundary",
         "missipy.github.copilot_advisory_laboratory_context.v2",
         "The first-opinion projection",
         "live_path_status: transition",
