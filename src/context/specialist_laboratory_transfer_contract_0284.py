@@ -67,29 +67,67 @@ class SpecialistLaboratoryTransferContractError(ValueError):
 
 
 class LaboratoryTransferSourceRequestLike(Protocol):
-    visit_ref: str
-    laboratory_ref: str
-    specialist_ref: str
-    input_contract_ref: str
-    expected_output_contract_ref: str
-    return_route_ref: str
-    context_refs: Sequence[str]
-    evidence_refs: Sequence[str]
-    origin_laboratory_ref: str | None
-    target_laboratory_ref: str | None
-    conversation_ref: str | None
+    @property
+    def visit_ref(self) -> str: ...
+
+    @property
+    def laboratory_ref(self) -> str: ...
+
+    @property
+    def specialist_ref(self) -> str: ...
+
+    @property
+    def input_contract_ref(self) -> str: ...
+
+    @property
+    def expected_output_contract_ref(self) -> str: ...
+
+    @property
+    def return_route_ref(self) -> str: ...
+
+    @property
+    def context_refs(self) -> Sequence[str]: ...
+
+    @property
+    def evidence_refs(self) -> Sequence[str]: ...
+
+    @property
+    def origin_laboratory_ref(self) -> str | None: ...
+
+    @property
+    def target_laboratory_ref(self) -> str | None: ...
+
+    @property
+    def conversation_ref(self) -> str | None: ...
 
 
 class LaboratoryTransferSourceResultLike(Protocol):
-    visit_ref: str
-    laboratory_ref: str
-    specialist_ref: str
-    status: str
-    output_contract_ref: str
-    evidence_refs: Sequence[str]
-    requested_context_refs: Sequence[str]
-    requested_laboratory_refs: Sequence[str]
-    conversation_ref: str | None
+    @property
+    def visit_ref(self) -> str: ...
+
+    @property
+    def laboratory_ref(self) -> str: ...
+
+    @property
+    def specialist_ref(self) -> str: ...
+
+    @property
+    def status(self) -> str: ...
+
+    @property
+    def output_contract_ref(self) -> str: ...
+
+    @property
+    def evidence_refs(self) -> Sequence[str]: ...
+
+    @property
+    def requested_context_refs(self) -> Sequence[str]: ...
+
+    @property
+    def requested_laboratory_refs(self) -> Sequence[str]: ...
+
+    @property
+    def conversation_ref(self) -> str | None: ...
 
 
 @dataclass(frozen=True, slots=True)
