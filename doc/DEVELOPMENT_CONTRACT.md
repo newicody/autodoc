@@ -1,6 +1,6 @@
 # Document directeur de reprise — développement Autodoc / MissiPy
 
-> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-16 corrigés sur branche, validation locale globale attendue  
+> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-17 corrigés sur branche, validation locale globale attendue  
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
@@ -15294,4 +15294,45 @@ code_rule_update_required: false
 code_rule_reason: le protocole et les champs de suivi expriment désormais les
                   types de résultat déjà définis par le contrat laboratoire ;
                   aucune nouvelle abstraction ni modification de comportement.
+```
+
+
+#### E-17 — frontière des flux texte du dispatcher E5 : correction publiée, validation différée
+
+Fichiers concernés :
+- `src/inference/e5_tool_cli.py` ;
+- `tests/inference/test_e5_tool_cli.py`.
+
+La baseline E-6 relevait six diagnostics Pyright à la frontière entre le
+dispatcher E5 et ses six sous-commandes. Le contrat utilisait `TextIOBase`,
+alors que les flux standard `sys.stdout` et `sys.stderr`, ainsi que les
+sous-commandes corpus, sont exposés sous le contrat `TextIO`. Le protocole
+de handler ne déclarait pas non plus explicitement son corps abstrait.
+
+Correction publiée :
+- le protocole de handler et toutes les fonctions de dispatch utilisent
+  `typing.TextIO` pour leurs flux d'entrée/sortie ;
+- le protocole `E5ToolSubcommandHandler.__call__` possède un corps abstrait
+  explicite ;
+- les six adaptateurs de sous-commandes transmettent désormais le même
+  contrat de flux sans conversion ni cast ;
+- les handlers de test utilisent le contrat `TextIO` et les assertions de
+  contenu restent effectuées par le test sur les objets `StringIO`.
+
+Le dispatch paresseux, les noms de commandes, les arguments, les codes de
+retour et l'isolation des imports restent inchangés.
+
+Commits publiés :
+- source : `7dd656b4` ;
+- tests : `eb0c8352`.
+
+La validation locale pytest/Pyright/Ruff est différée à la campagne globale.
+E-17 reste ouvert jusqu'à réception des résultats sur les deux fichiers.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: le dispatcher partage désormais le contrat de flux texte
+                  réellement utilisé par Python et ses sous-commandes ;
+                  aucune conversion ni modification de comportement.
 ```
