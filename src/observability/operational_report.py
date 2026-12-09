@@ -46,12 +46,16 @@ def build_operational_report(*, components: dict[str, Any], telemetry: Any,
 
 
 def _mapping(value: Any) -> Any:
-    if is_dataclass(value) and not isinstance(value, type):
+    if isinstance(value, type):
+        return {"value": repr(value)}
+    if is_dataclass(value):
         return asdict(value)
-    if hasattr(value, "to_dict") and callable(value.to_dict):
-        return value.to_dict()
-    if hasattr(value, "to_mapping") and callable(value.to_mapping):
-        return value.to_mapping()
+    to_dict = getattr(value, "to_dict", None)
+    if callable(to_dict):
+        return to_dict()
+    to_mapping = getattr(value, "to_mapping", None)
+    if callable(to_mapping):
+        return to_mapping()
     if isinstance(value, dict):
         return dict(value)
     if value is None:
