@@ -1,6 +1,6 @@
 # Document directeur de reprise — développement Autodoc / MissiPy
 
-> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-30 corrigés sur branche ; validation locale globale attendue  
+> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-31 corrigés sur branche ; validation locale globale attendue  
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
@@ -16170,6 +16170,42 @@ code_rule_update_required: false
 code_rule_reason: correction des références de lecture vers les archives
                   existantes ; les contenus historiques et leurs marqueurs
                   de provenance restent inchangés.
+validation_status: implementation_committed
+local_pytest_pyright_ruff: pending_final_batch
+```
+
+### E-31 — lot fonctionnel Cell Lens : identité des collecteurs et observation Qdrant
+
+La lecture détaillée du rapport pytest a isolé deux défauts fonctionnels encore
+présents dans les sources, ainsi qu'une assertion de géométrie devenue
+incompatible avec le contrat d'observation.
+
+Corrections :
+- les cellules du collecteur de processus et du collecteur matériel
+  normalisent désormais `host:bareaux` en identifiant d'hôte `bareaux`,
+  sans conserver le préfixe de type dans le slug. Les identifiants de
+  composants regroupés redeviennent stables et conformes aux tests ;
+- les publications de la projection Qdrant exposent explicitement
+  `cell_lens.zone_id = vector-projection` et leur libellé. Cela complète
+  les métadonnées de présentation sans changer la classification en trois
+  groupes, qui reste déterminée par l'identité réelle du composant ;
+- le test historique qui attendait des arêtes depuis les seules déclarations
+  du Scheduler est réaligné : les dépendances architecturales déclarées ne
+  deviennent pas des tunnels de transport observés. Les relations actives
+  restent issues des événements de transport réellement publiés.
+
+La correction ne crée aucun lien synthétique, ne change pas l'autorité du
+Scheduler et ne transforme pas Cell Lens en consommateur actif. Les cinq
+tests de géométrie qui échouaient à l'import dans le rapport ancien sont
+également à revalider sur le HEAD final : le symbole du Scheduler a depuis été
+restauré dans le module source.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: correction des métadonnées de présentation et normalisation
+                  d'identité ; la topologie observée reste exclusivement
+                  issue des publications et échanges réels.
 validation_status: implementation_committed
 local_pytest_pyright_ruff: pending_final_batch
 ```

@@ -401,7 +401,7 @@ def test_handler_transport_participants_keep_typed_identity() -> None:
 
 
 
-def test_kernel_node_is_connected_to_its_real_scheduler_components() -> None:
+def test_kernel_declarations_do_not_create_observed_relationships() -> None:
     declarations = {
         "scheduler:main": (0.0, 0.0),
         "component:dispatcher": (1.0, 0.0),
@@ -416,13 +416,11 @@ def test_kernel_node_is_connected_to_its_real_scheduler_components() -> None:
         "handler:dispatcher:scheduler_route_request": (2.0, 1.0),
     }
 
-    dependencies, handlers, _ = _architecture_relationship_geometry(declarations, ())
+    dependencies, handlers, controlproxy = _architecture_relationship_geometry(
+        declarations,
+        (),
+    )
 
-    assert ((0.0, 0.0), (1.0, 0.0)) in [
-        (dependencies[index], dependencies[index + 1])
-        for index in range(0, len(dependencies), 2)
-    ]
-    assert ((1.0, 0.0), (2.0, 0.0)) in [
-        (handlers[index], handlers[index + 1])
-        for index in range(0, len(handlers), 2)
-    ]
+    assert dependencies == []
+    assert handlers == []
+    assert controlproxy == []

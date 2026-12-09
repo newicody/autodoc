@@ -53,6 +53,7 @@ def _identity(point: CellRenderPoint) -> tuple[str, str, str, str, str]:
     # Older journals used one process/resource reference as component_id.
     # Preserve their data while placing those cells under their real publisher.
     host = str(point.host_ref or point.provenance.get("host_ref") or "unknown-host")
+    host = host.removeprefix("host:")
     host_slug = re.sub(r"[^a-z0-9]+", "-", host.lower()).strip("-") or "unknown-host"
     if point.activity_type == "process" or family == "process":
         if component_id.startswith("process:"):

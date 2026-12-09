@@ -417,6 +417,8 @@ class LoveQdrantLiveAnalysisProjection:
                     "error_type": error_type,
                     "cell_lens": {
                         "component_name": "Projection vectorielle Qdrant",
+                        "zone_id": "vector-projection",
+                        "zone_label": "Projections vectorielles",
                     },
                 },
                 load={
