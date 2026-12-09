@@ -14827,3 +14827,68 @@ code_rule_update_required: false
 code_rule_reason: correction des deux I001 selon le diff exact de Ruff ;
                   revalidation locale finale attendue.
 ```
+
+
+#### Clôture E-9 — admission pure des tâches Scheduler
+
+Validation locale finale communiquée par le mainteneur après récupération du
+commit `c07dfa86` :
+- tests comportementaux et test de règle : `13 passed in 0.16s` ;
+- Pyright sur le module et son test : `0 errors, 0 warnings, 0 informations` ;
+- Ruff sur le module et son test : `All checks passed!`.
+
+Les corrections de frontière numérique `CellState.load`, de parsing UTC et
+d'hygiène des imports sont validées. La pression matérielle n'altère que la
+priorité, jamais la capacité des ressources. Le module reste un planificateur
+pur : aucun handler, EventBus, transport, mutation de tâche ou persistance ;
+le Scheduler demeure seul responsable d'appliquer les décisions.
+E-9 est clôturé sur la base de cette validation locale explicite.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: E-9 validé localement ; treize tests passent, Pyright et
+                  Ruff sont propres sur les fichiers ciblés.
+```
+
+#### E-10 — candidat proposé et ouvert : typage de l'intégration Cell Lens Scheduler
+
+Le candidat suivant issu de la cartographie E-6 est
+`src/context/autonomous_scheduler_cell_lens_0289.py`, avec son test
+`tests/context/test_autonomous_scheduler_cell_lens_0289.py`.
+
+Justification mesurée dans la baseline Pyright E-5 : trois diagnostics
+`reportArgumentType` dans le constructeur de `AutonomousSchedulerCellLens0289` :
+- le champ `event_bus: object` du protocole Scheduler ne satisfait pas le
+  port `EventBusSubscriber` du pont Cell Lens ;
+- le même champ `object` ne satisfait pas le type EventBus attendu par
+  l'observateur Linux ;
+- le champ `hardware_collector: object` ne satisfait pas le type
+  `LinuxHardwareCollector | None` attendu par cet observateur.
+
+Portée proposée :
+- remplacer les champs `object` trop larges par les contrats structurels
+  exacts réellement requis par les deux consommateurs, ou par les types
+  concrets déjà exposés par Scheduler lorsque cela évite une duplication ;
+- conserver les contrôles runtime de compatibilité qui protègent la frontière
+  d'intégration, sans leur substituer des casts aveugles ;
+- retirer du protocole les attributs inutilisés ou les typer seulement si
+  leur usage réel le justifie ;
+- préserver l'observation strictement passive du même EventBus canonique,
+  sans créer de bus, manager ou autorité de cycle de vie supplémentaire ;
+- conserver la collecte matérielle et processus, l'ordre de démarrage/arrêt,
+  les journaux cellules/transport et les tests request/reply existants.
+
+Aucun changement de code n'est engagé au titre de E-10 à ce stade. Le lot
+commencera par vérifier les signatures exactes des deux consommateurs et les
+tests existants, puis les corrections seront limitées aux diagnostics
+reproduits. Validation locale ciblée des tests, Pyright et Ruff requise avant
+clôture.
+
+```text
+code_rule_review: in_progress
+code_rule_update_required: false
+code_rule_reason: candidat E-10 choisi sur trois erreurs Pyright mesurées à
+                  une frontière d'intégration ; contrat EventBus canonique
+                  et observation passive à préserver.
+```
