@@ -16825,3 +16825,28 @@ ruff_diagnostics: 2741_pre_seventh_and_eighth_passes
 pytest_current: 4791_passed_1_skipped_pre_seventh_and_eighth_passes
 path_reference_migration: execution_not_confirmed
 ```
+
+
+#### E-46 — neuvième passe ciblée Pyright dans src/
+
+Deux autres frontières de données ont été renforcées :
+
+- l'identité lisible d'un artefact vérifie maintenant que les sections de contenu
+  déclarées sont bien un tuple de chaînes avant de les transmettre au contrat
+  immuable ; les valeurs opaques ne sont plus converties arbitrairement en
+  chaînes pour satisfaire l'annotation ;
+- le rapport opérationnel distingue explicitement les classes des instances
+  dataclass, puis récupère les sérialiseurs optionnels par accès contrôlé et
+  vérification de leur caractère appelable.
+
+Ces changements conservent le comportement de sérialisation des instances et
+le traitement de repli des objets non sérialisables. Ils restent à mesurer par
+la prochaine exécution locale consolidée.
+
+```text
+pyright_src_ninth_pass: pushed_local_validation_pending
+pyright_diagnostics: 956_errors_0_warnings_pre_seventh_to_ninth_passes
+ruff_diagnostics: 2741_pre_seventh_to_ninth_passes
+pytest_current: 4791_passed_1_skipped_pre_seventh_to_ninth_passes
+path_reference_migration: execution_not_confirmed
+```
