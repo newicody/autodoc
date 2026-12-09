@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-import pytest
-
 from dataclasses import replace
+
+import pytest
 
 from contracts.cell import CellState
 from kernel.scheduler_task_admission import (
