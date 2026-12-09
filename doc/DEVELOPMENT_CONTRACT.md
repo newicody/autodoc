@@ -17096,3 +17096,11 @@ Le relevé publié après la seizième passe donne 912 erreurs Pyright, dont une
 Le diagnostic restant porte sur `LoveAnalysisAuthorityStore.put_relation` dans `src/context/love_specialist_live_projection_binding_0287.py`. Le protocole local `_ContextRelationWriter`, déjà réaligné lors de la passe précédente, nomme son paramètre `item`, tandis que ce protocole consommateur le nommait encore `relation`. Le paramètre est renommé en `item` afin de respecter la compatibilité structurelle Pyright des noms de paramètres. Aucun changement de comportement ni de contrat de données n'est introduit.
 
 La prochaine mesure devra confirmer la disparition de l'unique diagnostic `src/` avant de considérer cette tranche terminée et de déplacer le traitement vers `tests/`.
+
+#### E-46 — dix-huitième passe, première tranche Pyright dans tests/
+
+La mesure publiée après la dix-septième passe confirme 911 erreurs Pyright, aucune dans `src/`, et 795 dans `tests/`. Ruff reste à 2 741 diagnostics. La validation locale a confirmé 4 794 tests réussis et un test ignoré.
+
+La première tranche de réconciliation des tests cible deux fichiers de tests du CLI E5 : `tests/inference/test_e5_corpus_cli.py` et `tests/inference/test_e5_rebuild_cli.py`. Leurs fabriques injectées `fake_builder` nommaient leur paramètre `_config`, alors que les Protocols de fabrique déclarent `config`. Pyright applique la compatibilité des signatures appelables et signale ce désaccord à chaque injection. Les deux paramètres sont renommés `config`, sans modifier le comportement des faux bundles ni celui des tests.
+
+Cette tranche traite 32 occurrences d'un même défaut structurel. La prochaine mesure Pyright devra confirmer leur disparition et révéler les éventuels diagnostics sous-jacents avant d'élargir la réconciliation.
