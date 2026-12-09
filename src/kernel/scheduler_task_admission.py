@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
-from enum import Enum
 import hashlib
 import math
 import re
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from enum import Enum
 
 from contracts.cell import CellState
 from kernel.scheduler_task_model import SchedulerTask, SchedulerTaskState
@@ -679,7 +679,11 @@ def _hardware_pressure_from_cells(
                 continue
             unit = str(raw.get("unit", "")).lower()
             value = raw.get("value")
-            if unit not in {"percent", "%"} or isinstance(value, bool):
+            if (
+                unit not in {"percent", "%"}
+                or isinstance(value, bool)
+                or not isinstance(value, (int, float, str))
+            ):
                 continue
             try:
                 numeric = float(value)
@@ -842,11 +846,11 @@ def _parse_utc(name: str, value: object) -> datetime:
         parsed = datetime.fromisoformat(value[:-1] + "+00:00")
     except ValueError as exc:
         raise SchedulerTaskAdmissionError(f"{name} est invalide") from exc
-    return parsed.astimezone(timezone.utc)
+    return parsed.astimezone(UTC)
 
 
 def _format_utc(value: datetime) -> str:
-    return value.astimezone(timezone.utc).isoformat(timespec="seconds").replace(
+    return value.astimezone(UTC).isoformat(timespec="seconds").replace(
         "+00:00", "Z"
     )
 
