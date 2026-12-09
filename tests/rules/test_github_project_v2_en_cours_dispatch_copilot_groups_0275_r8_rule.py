@@ -87,4 +87,4 @@ def test_0275_r8_reuses_0272_and_keeps_scheduler_untouched() -> None:
     assert "while " not in run_once
     assert "urlopen" in dispatch
     assert "aucune synchronisation distante" in readme
-    assert "deux scripts indépendants" in readme
+    assert "Deux scripts indépendants" in readme
