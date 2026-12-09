@@ -4,10 +4,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src/runtime/route_bridge_boundary.py"
-DOC = ROOT / "doc/architecture/ROUTE_BRIDGE_BOUNDARY_0112.md"
-PLAN = ROOT / "doc/architecture/CONTROLPROXY_OPERATIONAL_PLAN_0112.md"
-DOT = ROOT / "doc/docs/architecture/runtime/102_route_bridge_boundary.dot"
-MANIFEST = ROOT / "doc/manifests/MANIFEST_0112_CHANGED_FILES.md"
+DOC = ROOT / "doc/history/architecture/ROUTE_BRIDGE_BOUNDARY_0112.md"
+PLAN = ROOT / "doc/history/architecture/CONTROLPROXY_OPERATIONAL_PLAN_0112.md"
+DOT = ROOT / "doc/history/docs/architecture/runtime/102_route_bridge_boundary.dot"
+MANIFEST = ROOT / "doc/history/manifests/MANIFEST_0112_CHANGED_FILES.md"
 
 
 def _read(path: Path) -> str:

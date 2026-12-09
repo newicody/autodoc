@@ -2,9 +2,9 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-CONTRACT = ROOT / "doc" / "architecture" / "PASSIVE_SUPERVISION_EVENTBUS_CONTRACT_0221.md"
-RULE = ROOT / "doc" / "code-rules" / "0221_passive_supervision_eventbus_contract_rule.md"
-DOT = ROOT / "doc" / "docs" / "architecture" / "runtime" / "221_passive_supervision_eventbus_contract.dot"
+CONTRACT = ROOT / "doc" / "history" / "architecture" / "PASSIVE_SUPERVISION_EVENTBUS_CONTRACT_0221.md"
+RULE = ROOT / "doc" / "history" / "code-rules" / "0221_passive_supervision_eventbus_contract_rule.md"
+DOT = ROOT / "doc" / "history" / "docs" / "architecture" / "runtime" / "221_passive_supervision_eventbus_contract.dot"
 
 
 def test_0221_contract_keeps_scheduler_upstream_authority() -> None:

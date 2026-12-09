@@ -16085,3 +16085,13 @@ référençaient encore des documents archivés à leurs anciens chemins.
 Leurs audits, plans, graphes DOT, changelogs et manifestes sont désormais lus
 sous `doc/history/`. Les rapports de phase, scripts, tests runtime et guide
 d'installation restent à leurs emplacements actifs.
+
+### Campagne globale — archives des contrats supervision, Qdrant et routage
+
+Les tests de règle 0221 (supervision EventBus), 0283 (réutilisation du
+binding Qdrant), 0112 (frontière RouteBridge) et 0171 (audit des surfaces
+bus/Scheduler) lisaient leurs livrables dans les anciens répertoires.
+
+Les documents d'architecture, règles, graphes, changelogs et manifestes
+sont désormais lus depuis `doc/history/`. Les sources runtime et les
+rapports de phase conservés à la racine restent inchangés.

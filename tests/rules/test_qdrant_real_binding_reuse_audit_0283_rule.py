@@ -4,17 +4,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 ARCHITECTURE = (
     ROOT
-    / "doc/architecture/"
+    / "doc/history/architecture/"
     "QDRANT_REAL_BINDING_REUSE_AUDIT_0283.md"
 )
 MANIFEST = (
     ROOT
-    / "doc/manifests/"
+    / "doc/history/manifests/"
     "MANIFEST_0283_R1_QDRANT_REAL_BINDING_REUSE_AUDIT.md"
 )
 CHANGELOG = (
     ROOT
-    / "doc/"
+    / "doc/history/"
     "CHANGELOG_0283_R1_QDRANT_REAL_BINDING_REUSE_AUDIT.md"
 )
 REPORT = (

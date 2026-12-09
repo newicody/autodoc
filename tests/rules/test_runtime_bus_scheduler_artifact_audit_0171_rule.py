@@ -2,9 +2,9 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-DOC = ROOT / "doc" / "architecture" / "RUNTIME_BUS_SCHEDULER_ARTIFACT_AUDIT_0171.md"
-RULE = ROOT / "doc" / "code-rules" / "0171_runtime_bus_scheduler_artifact_audit_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0171_CHANGED_FILES.md"
+DOC = ROOT / "doc" / "history" / "architecture" / "RUNTIME_BUS_SCHEDULER_ARTIFACT_AUDIT_0171.md"
+RULE = ROOT / "doc" / "history" / "code-rules" / "0171_runtime_bus_scheduler_artifact_audit_rule.md"
+MANIFEST = ROOT / "doc" / "history" / "manifests" / "MANIFEST_0171_CHANGED_FILES.md"
 VIS_ADAPTER = ROOT / "src" / "runtime" / "bus_visualization_adapter.py"
 SCHEDULER_ADAPTER = ROOT / "src" / "runtime" / "scheduler_route_adapter.py"
 SCHEDULER_HANDLER = ROOT / "src" / "runtime" / "scheduler_route_handler_minimal.py"
