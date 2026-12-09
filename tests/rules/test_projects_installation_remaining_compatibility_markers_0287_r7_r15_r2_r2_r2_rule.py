@@ -13,10 +13,10 @@ MANIFEST = ROOT / "doc/history/manifests/MANIFEST_0287_R7_R15_R2_R2_R2_PROJECTS_
 
 def test_current_installation_retains_only_explicit_historical_markers() -> None:
     text = INSTALLATION.read_text(encoding="utf-8")
-    assert "Version du guide : \`0295-git-artifact-exchange\`." in text
+    assert "Version du guide : `0295-git-artifact-exchange`." in text
     assert "AUTODOC_COPILOT_ADVISORY_ENABLED=false" in text
     assert "il n'est pas lu par les workflows actuels" in text
-    assert "Ne pas utiliser \`--delete\`" in text
+    assert "Ne pas utiliser `--delete`" in text
     assert "0287-r5-r2-r2" not in text
 
 

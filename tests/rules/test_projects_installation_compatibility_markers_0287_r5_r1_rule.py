@@ -9,7 +9,7 @@ def test_projects_installation_uses_current_0295_guide_version() -> None:
     text = INSTALLATION.read_text(encoding="utf-8")
 
     current = re.search(
-        r"^Version du guide : \`(?P<version>[^\`]+)\`\.$",
+        r"^Version du guide : `(?P<version>[^`]+)`\.$",
         text,
         flags=re.MULTILINE,
     )
@@ -17,9 +17,9 @@ def test_projects_installation_uses_current_0295_guide_version() -> None:
     assert current.group("version") == "0295-git-artifact-exchange"
 
     for historical in (
-        "Version du guide : \`0286-r3\`.",
-        "Version du guide : \`0284-r9\`.",
-        "Version du guide : \`0284-r1-r5\`.",
+        "Version du guide : `0286-r3`.",
+        "Version du guide : `0284-r9`.",
+        "Version du guide : `0284-r1-r5`.",
     ):
         assert historical in text
 
