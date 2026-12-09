@@ -17190,3 +17190,19 @@ n'est introduit.
 
 La correction est intégrée sur la branche ; la validation locale complète et
 la nouvelle mesure Pyright restent à effectuer.
+
+
+#### E-46 — dix-huitième passe, sixième tranche Pyright dans tests/context
+
+Le rapport de référence après la cinquième tranche compte 773 erreurs Pyright,
+dont 657 dans `tests/`; la tranche précédente a supprimé ses 23 diagnostics.
+Le fichier suivant, `tests/context/test_love_full_deterministic_local_smoke_0287_r7_r14.py`,
+présente 22 diagnostics au même point : une fabrique de commande construisait
+un dictionnaire `dict[str, object]`, puis le dépaquetait dans le constructeur
+typé. Pyright ne pouvait donc plus vérifier aucun champ.
+
+La fabrique construit désormais directement la dataclass avec ses arguments
+nommés, puis applique les surcharges de test via `dataclasses.replace`.
+Les scénarios de remplacement restent identiques, y compris les entrées
+volontairement invalides utilisées pour tester les refus. La validation locale
+et la mesure Pyright après correction restent attendues.
