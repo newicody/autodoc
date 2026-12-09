@@ -15,7 +15,6 @@ from dataclasses import dataclass, field
 from hashlib import sha256
 from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
-from contracts.event import EventType
 from context.portable_specialist_revision_lineage_contract_0285 import (
     PortableSpecialistRevision,
     SpecialistRevisionLineage,
@@ -51,9 +50,9 @@ from context.specialist_capability_growth_operator_gate_0285 import (
 from context.specialist_capability_growth_proposal_contract_0285 import (
     SpecialistCapabilityGrowthProposal,
 )
+from contracts.event import EventType
 
 if TYPE_CHECKING:
-    from contracts.scheduler import SchedulerContract
     from context.fake_laboratory_closed_local_handoff_0274 import (
         ExistingObservationBus,
         ExistingSqlContextStore,
