@@ -14922,3 +14922,38 @@ code_rule_update_required: false
 code_rule_reason: frontière EventBus/collecteur matériel désormais typée ;
                   revalidation locale ciblée en attente.
 ```
+
+
+#### E-10 — ajustements après première validation locale
+
+La première validation locale après récupération de `b29ca399` confirme
+Pyright sans diagnostic, mais révèle un défaut dans le test d'intégration et
+cinq diagnostics Ruff :
+- le test attendait un fichier de transport contenant les publications
+  `CellState`. Or le pont sépare volontairement les cellules de données des
+  arêtes de transport : les publications `CELL_MESSAGE` portant un
+  `CellState` n'écrivent pas dans le journal transport. Le test vérifie
+  désormais explicitement que ce journal n'est pas créé par ces seules
+  publications ; le test request/reply existant reste responsable de vérifier
+  les deux arêtes et leurs identifiants de corrélation ;
+- les imports ont été réordonnés selon le groupe attendu par Ruff ;
+- les trois captures larges d'exception du cycle de vie portent maintenant
+  une justification locale : l'échec de démarrage déclenche le nettoyage
+  partiel, et chaque étape d'arrêt est tentée même si l'étape précédente
+  échoue. Les erreurs restent enregistrées dans `self.errors`.
+
+Commits correctifs publiés :
+- intégration et captures de cycle de vie : `69d73cc3` ;
+- test de séparation cellules/transport : `8afe2063`.
+
+La revalidation locale des tests, Pyright et Ruff est requise. E-10 reste
+ouvert ; aucun résultat n'est présumé.
+
+```text
+code_rule_review: in_progress
+code_rule_update_required: false
+code_rule_reason: correction du test selon la sémantique existante du pont
+                  (CellState n'est pas une arête de transport), imports et
+                  captures d'exception de cycle de vie justifiées ;
+                  revalidation locale requise.
+```
