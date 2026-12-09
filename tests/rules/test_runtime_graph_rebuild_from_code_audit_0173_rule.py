@@ -107,9 +107,9 @@ def test_0173_existing_code_surfaces_anchor_the_rebuild() -> None:
 
 def test_0173_global_dot_is_present_but_not_modified_by_this_patch_contract() -> None:
     global_dot = GLOBAL_DOT.read_text(encoding="utf-8")
-    assert "digraph Global" in global_dot
-    assert "ROADMAP_ID: global" in global_dot
-    assert "phase0155" in global_dot
+    assert "digraph MissiPy" in global_dot
+    for token in ("Scheduler", "EventBus", "PostgreSQL", "OpenVINO_E5", "Qdrant"):
+        assert token in global_dot
 
 
 def test_0173_dot_contains_rebuild_source_priority_and_forbidden_edges() -> None:
