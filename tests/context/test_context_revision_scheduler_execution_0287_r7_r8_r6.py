@@ -218,6 +218,35 @@ def test_checkpoint_rebase_uses_route_adapter_only_when_requested() -> None:
     assert port.state("specialist-task:one").route_ref == report.items[0].route_ref
 
 
+def test_route_adapter_accepts_structural_mapping_reply() -> None:
+    checkpoint = "checkpoint:structural"
+    decision = _decision(
+        state="checkpointed",
+        action="rebase_at_checkpoint",
+        checkpoint_ref=checkpoint,
+    )
+    plan = _plan(decision)
+    port = InMemorySchedulerTaskMutationPort(
+        (_state(state="checkpointed", checkpoint_ref=checkpoint),)
+    )
+
+    class RouteReply:
+        def to_mapping(self):
+            return {
+                "status": "ready",
+                "route_handle": "structural-ready",
+                "policy_decision_id": POLICY_DECISION,
+            }
+
+    report, _, _ = _execute(
+        _command(plan, _target(route=True)),
+        port,
+        route_requester=lambda _request: RouteReply(),
+    )
+
+    assert report.items[0].route_ref == "route:structural-ready"
+
+
 def test_route_adapter_is_not_called_without_transport_transition() -> None:
     decision = _decision()
     plan = _plan(decision)
