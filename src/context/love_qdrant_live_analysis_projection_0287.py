@@ -393,7 +393,8 @@ class LoveQdrantLiveAnalysisProjection:
         self, status: str, *, projection_ref: str, sql_ref: str,
         point_id: str = "", sparse_term_count: int | None = None, error_type: str = "",
     ) -> None:
-        if self._event_bus is None:
+        event_bus = self._event_bus
+        if event_bus is None:
             return
         try:
             observed_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
@@ -435,7 +436,7 @@ class LoveQdrantLiveAnalysisProjection:
                 },
                 source_class="qdrant",
             )
-            await self._event_bus.publish(
+            await event_bus.publish(
                 Event(
                     EventType.CELL_MESSAGE,
                     source=component_id,
