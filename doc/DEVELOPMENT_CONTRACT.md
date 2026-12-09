@@ -12736,3 +12736,59 @@ code_rule_reason: correction d'espacement exactement déduite du diagnostic
                   I001 ; aucun changement fonctionnel, aucune règle nouvelle
                   ni exception locale.
 ```
+
+
+### Clôture vérifiée de G4.3.3-C-3 — 2026-12-09
+
+Le mainteneur a récupéré le commit `e7eecfd3` et confirme le résultat
+`ruff check` sur les quatre fichiers ciblés : **All checks passed**.
+
+Les preuves déjà communiquées pour cette même unité sont :
+- Pytest ciblé : **43 réussites** ;
+- Pyright ciblé sur les huit fichiers : **0 erreur, 0 avertissement,
+  0 information** ;
+- Ruff ciblé sur les quatre fichiers : **All checks passed**.
+
+La correction de validation de `issue_number`, son test de non-coercition
+(`bool`, chaîne, absence, zéro et entier négatif), les contrats structurels
+read-only et les adaptations des consommateurs sont donc validés. Les
+ajustements successifs Ruff n'ont modifié que les imports et leur espacement.
+**G4.3.3-C-3 est clôturée.**
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: règles de validation stricte des entrées, de typage précis,
+                  d'immuabilité du contrat et de conformité Ruff examinées ;
+                  tests ciblés et analyse statique confirmés par le mainteneur.
+```
+
+### Ouverture de G4.3.3-D — Cell Lens / VisPy
+
+La prochaine unité commence par une vérification d'API, sans modification
+préventive du visualiseur. La cartographie antérieure recense 83 diagnostics
+Pyright dans `tools/visualize_cell_population_vispy.py` : 45 concernent le
+mot-clé `parent` des constructeurs VisPy, les autres touchent notamment les
+types de géométrie, les attributs et les chemins optionnels.
+
+**D-1 — établir la vérité de l'environnement VisPy** :
+- relever la version VisPy réellement installée dans l'environnement de
+  référence ;
+- inspecter les signatures runtime des classes de scène concernées par
+  `parent=` et les confronter aux stubs effectivement chargés par Pyright ;
+- distinguer les incompatibilités réelles des écarts de stubs/API dynamique ;
+- ne supprimer ni remplacer `parent` avant d'avoir établi son effet sur la
+  hiérarchie des nœuds et le rendu ;
+- consigner les preuves et choisir ensuite un sous-lot de correction borné.
+
+Fichiers de départ : `tools/visualize_cell_population_vispy.py`,
+`tests/visualization/test_cell_lens_vispy_geometry.py` et les références
+VisPy/NumPy de la cartographie G4.3.2. Aucun changement de code n'est engagé
+dans D-1 avant cette vérification.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: D-1 est une investigation de signatures et de stubs ;
+                  aucune règle ni exception de code n'est modifiée.
+```
