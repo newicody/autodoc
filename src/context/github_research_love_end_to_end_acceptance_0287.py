@@ -423,6 +423,8 @@ def _matches_identity(
     issue_number = candidate.get("issue_number")
     if issue_number is None:
         issue_number = candidate.get("number")
+    if issue_number is None:
+        return False
     try:
         normalized_issue = int(issue_number)
     except (TypeError, ValueError):
