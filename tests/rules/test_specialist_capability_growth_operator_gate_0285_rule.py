@@ -4,10 +4,10 @@ import ast
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/specialist_capability_growth_operator_gate_0285.py"
 TEST = ROOT / "tests/context/test_specialist_capability_growth_operator_gate_0285.py"
-DOC = ROOT / "doc/architecture/SPECIALIST_CAPABILITY_GROWTH_OPERATOR_GATE_0285.md"
-DOT = ROOT / "doc/architecture/SPECIALIST_CAPABILITY_GROWTH_OPERATOR_GATE_0285.dot"
+DOC = ROOT / "doc/history/architecture/SPECIALIST_CAPABILITY_GROWTH_OPERATOR_GATE_0285.md"
+DOT = ROOT / "doc/history/architecture/SPECIALIST_CAPABILITY_GROWTH_OPERATOR_GATE_0285.dot"
 REPORT = ROOT / "PHASE0285_R4_SPECIALIST_CAPABILITY_GROWTH_OPERATOR_GATE_REPORT.md"
-MANIFEST = ROOT / "doc/manifests/MANIFEST_0285_R4_SPECIALIST_CAPABILITY_GROWTH_OPERATOR_GATE.md"
+MANIFEST = ROOT / "doc/history/manifests/MANIFEST_0285_R4_SPECIALIST_CAPABILITY_GROWTH_OPERATOR_GATE.md"
 CHANGELOG = ROOT / "doc/CHANGELOG_0285_R4_SPECIALIST_CAPABILITY_GROWTH_OPERATOR_GATE.md"
 INSTALLATION = ROOT / "templates/github/projects-repository/INSTALLATION.md"
 
