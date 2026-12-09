@@ -625,7 +625,8 @@ def _resolve_pair_projected_at(
             projection=projection,
             expected=expected,
         )
-        timestamps.append((name, str(projection.projected_at or "")))
+        projected_at = getattr(projection, "projected_at", None)
+        timestamps.append((name, str(projected_at or "")))
 
     if not timestamps:
         return requested_projected_at
