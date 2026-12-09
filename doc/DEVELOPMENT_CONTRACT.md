@@ -16889,3 +16889,30 @@ ruff_diagnostics: 2741_pre_seventh_to_tenth_passes
 pytest_current: 4791_passed_1_skipped_pre_seventh_to_tenth_passes
 path_reference_migration: execution_not_confirmed
 ```
+
+
+#### E-46 — onzième passe ciblée Pyright dans src/
+
+Une passe complémentaire a précisé deux contrats de lecture et une frontière
+de sérialisation :
+
+- les Protocols de registre exposent maintenant les noms de backend et de
+  tokenizer comme propriétés en lecture seule, compatibles avec les objets
+  concrets immuables enregistrés ;
+- les sérialiseurs facultatifs du rapport opérationnel sont récupérés une seule
+  fois par `getattr`, puis invoqués uniquement après contrôle `callable`,
+  évitant de redemander au vérificateur un attribut dynamique sur une valeur
+  opaque.
+
+Les corrections des statuts de visite, des findings, des tuples de readiness,
+des paires de contradiction, des formats replay et du type de backend de
+notification font partie de la même séquence de travail. La validation reste
+en attente d'une mesure locale après synchronisation.
+
+```text
+pyright_src_eleventh_pass: pushed_local_validation_pending
+pyright_diagnostics: 956_errors_0_warnings_pre_seventh_to_eleventh_passes
+ruff_diagnostics: 2741_pre_seventh_to_eleventh_passes
+pytest_current: 4791_passed_1_skipped_pre_seventh_to_eleventh_passes
+path_reference_migration: execution_not_confirmed
+```
