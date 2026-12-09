@@ -8,6 +8,13 @@ OpenVINO, load a model, tokenize text, run inference, or read model files.
 from __future__ import annotations
 
 import configparser
+
+
+class _CaseSensitiveConfigParser(configparser.ConfigParser):
+    """ConfigParser variant that preserves option-name casing."""
+
+    def optionxform(self, optionstr: str) -> str:
+        return optionstr
 import json
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -88,8 +95,7 @@ def _split_csv(value: str) -> tuple[str, ...]:
 def load_embedding_ini(path: Path) -> configparser.ConfigParser:
     """Load the OpenVINO embedding INI with a stdlib parser."""
 
-    parser = configparser.ConfigParser()
-    parser.optionxform = str
+    parser = _CaseSensitiveConfigParser()
     with path.open("r", encoding="utf-8") as handle:
         parser.read_file(handle)
     return parser
