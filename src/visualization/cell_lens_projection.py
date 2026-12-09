@@ -197,12 +197,9 @@ def project_cell_snapshots(
 
 
 def _optional_nonnegative_number(value: object) -> float | None:
-    if value is None or isinstance(value, bool):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
-    try:
-        number = float(value)
-    except (TypeError, ValueError):
-        return None
+    number = float(value)
     return number if math.isfinite(number) and number >= 0 else None
 
 
