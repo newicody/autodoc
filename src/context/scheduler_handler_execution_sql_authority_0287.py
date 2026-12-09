@@ -4,8 +4,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Protocol
 
-from kernel.scheduler_handler_execution import SchedulerHandlerExecutionOutcome
 from kernel.scheduler_handler_execution_completion import SchedulerHandlerExecutionCommit
+from kernel.scheduler_handler_execution import SchedulerHandlerExecutionOutcome
 
 
 class SchedulerHandlerExecutionSqlAuthorityError(RuntimeError):
@@ -51,8 +51,11 @@ class DbApiSchedulerHandlerExecutionTransaction:
         try:
             for sql in statements: self._execute(sql)
             self._connection.commit()
-        except Exception as exc:
-            self._rollback(); raise SchedulerHandlerExecutionSqlAuthorityError(f"initialisation impossible ({type(exc).__name__})") from None
+        except Exception as exc:  # noqa: BLE001 — frontière DB-API multi-driver.
+            self._rollback(exc)
+            raise SchedulerHandlerExecutionSqlAuthorityError(
+                f"initialisation impossible ({type(exc).__name__})"
+            ) from None
 
     def commit_outcome(self, *, outcome: SchedulerHandlerExecutionOutcome[object], released_at: str) -> SchedulerHandlerExecutionCommit:
         ticket = outcome.lease.created.ticket
@@ -79,10 +82,14 @@ class DbApiSchedulerHandlerExecutionTransaction:
                 ("transaction_ref","scheduler_ref","command_ref","task_ref","attempt_ref","reservation_ref","outcome_ref","outcome_digest","terminal_ref","task_state","task_state_version","close_succeeded","released_at","commit_digest"),
                 (expected.transaction_ref,expected.scheduler_ref,expected.command_ref,expected.task_ref,expected.attempt_ref,expected.reservation_ref,outcome.outcome_ref,outcome.outcome_digest,outcome.terminal_ref,expected.task_state,expected.task_state_version,outcome.close_receipt.closed,released_at,expected.commit_digest))
             self._connection.commit(); return expected
-        except SchedulerHandlerExecutionSqlAuthorityError:
-            self._rollback(); raise
-        except Exception as exc:
-            self._rollback(); raise SchedulerHandlerExecutionSqlAuthorityError(f"transaction de fin annulée ({type(exc).__name__})") from None
+        except SchedulerHandlerExecutionSqlAuthorityError as exc:
+            self._rollback(exc)
+            raise
+        except Exception as exc:  # noqa: BLE001 — les pilotes DB-API ont des hiérarchies distinctes.
+            self._rollback(exc)
+            raise SchedulerHandlerExecutionSqlAuthorityError(
+                f"transaction de fin annulée ({type(exc).__name__})"
+            ) from None
 
     def _terminal_bundle(self, outcome):
         return outcome.completion or outcome.failure_outcome or outcome.interruption
@@ -130,8 +137,20 @@ class DbApiSchedulerHandlerExecutionTransaction:
         reqs=self._fetchall("SELECT resource_ref, amount FROM scheduler_resource_reservation_requirements WHERE reservation_ref="+self._p+" ORDER BY ordinal",(ref,))
         for resource_ref, amount in reqs:
             current=self._fetchone("SELECT reserved, state_version FROM scheduler_resource_inventory WHERE resource_ref="+self._p,(resource_ref,))
-            if current is None or int(current[0]) < int(amount): raise SchedulerHandlerExecutionSqlAuthorityError("inventaire incohérent")
-            changed=self._count("UPDATE scheduler_resource_inventory SET reserved="+self._p+", state_version=state_version+1, updated_at="+self._p+" WHERE resource_ref="+self._p+" AND reserved="+self._p+" AND state_version="+self._p,(int(current[0])-int(amount),released_at,resource_ref,int(current[0]),int(current[1])))
+            if current is None:
+                raise SchedulerHandlerExecutionSqlAuthorityError("inventaire incohérent")
+            reserved = self._sql_integer(current[0], "reserved")
+            required = self._sql_integer(amount, "amount")
+            version = self._sql_integer(current[1], "state_version")
+            if reserved < required:
+                raise SchedulerHandlerExecutionSqlAuthorityError("inventaire incohérent")
+            changed = self._count(
+                "UPDATE scheduler_resource_inventory SET reserved=" + self._p
+                + ", state_version=state_version+1, updated_at=" + self._p
+                + " WHERE resource_ref=" + self._p + " AND reserved=" + self._p
+                + " AND state_version=" + self._p,
+                (reserved - required, released_at, resource_ref, reserved, version),
+            )
             if changed != 1: raise SchedulerHandlerExecutionSqlAuthorityError("conflit de libération")
         if self._count("UPDATE scheduler_resource_reservations SET status='released' WHERE reservation_ref="+self._p+" AND status='active'",(ref,)) != 1: raise SchedulerHandlerExecutionSqlAuthorityError("conflit de réservation")
 
@@ -142,7 +161,17 @@ class DbApiSchedulerHandlerExecutionTransaction:
     def _load(self, transaction_ref: str):
         row=self._fetchone("SELECT scheduler_ref,command_ref,task_ref,attempt_ref,reservation_ref,outcome_ref,task_state,task_state_version,released_at FROM scheduler_handler_execution_transactions WHERE transaction_ref="+self._p,(transaction_ref,))
         if row is None: return None
-        return SchedulerHandlerExecutionCommit.create(scheduler_ref=str(row[0]),command_ref=str(row[1]),task_ref=str(row[2]),attempt_ref=str(row[3]),reservation_ref=str(row[4]),outcome_ref=str(row[5]),task_state=str(row[6]),task_state_version=int(row[7]),released_at=str(row[8]))
+        return SchedulerHandlerExecutionCommit.create(
+            scheduler_ref=str(row[0]),
+            command_ref=str(row[1]),
+            task_ref=str(row[2]),
+            attempt_ref=str(row[3]),
+            reservation_ref=str(row[4]),
+            outcome_ref=str(row[5]),
+            task_state=str(row[6]),
+            task_state_version=self._sql_integer(row[7], "task_state_version"),
+            released_at=str(row[8]),
+        )
 
     def _insert(self, table, columns, values): self._execute(f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({', '.join(self._p for _ in columns)})",values)
     def _execute(self, sql, params=()):
@@ -161,9 +190,25 @@ class DbApiSchedulerHandlerExecutionTransaction:
         c=self._connection.cursor()
         try: c.execute(sql,params); return c.fetchall()
         finally: c.close()
-    def _rollback(self):
-        try: self._connection.rollback()
-        except Exception: pass
+    @staticmethod
+    def _sql_integer(value: object, field: str) -> int:
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise SchedulerHandlerExecutionSqlAuthorityError(
+                f"valeur SQL entière invalide pour {field}: {type(value).__name__}"
+            )
+        return value
+
+    def _rollback(self, primary_error: Exception) -> None:
+        try:
+            self._connection.rollback()
+        except Exception as rollback_error:  # noqa: BLE001 — même frontière DB-API.
+            failures = ExceptionGroup(
+                "échec primaire et échec du rollback SQL",
+                [primary_error, rollback_error],
+            )
+            raise SchedulerHandlerExecutionSqlAuthorityError(
+                "rollback impossible ; état transactionnel indéterminé"
+            ) from failures
 
 
 __all__=["DbApiSchedulerHandlerExecutionTransaction","SchedulerHandlerExecutionSqlAuthorityError"]
