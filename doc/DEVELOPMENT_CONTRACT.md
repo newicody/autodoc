@@ -1,6 +1,6 @@
 # Document directeur de reprise — développement Autodoc / MissiPy
 
-> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 clôturé ; E-8 candidat identifié  
+> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 clôturé ; E-8 en correction ciblée  
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
@@ -14494,12 +14494,44 @@ Portée proposée :
 - conserver les tests de DAG multi-parent, rejeu idempotent, collisions,
   métadonnées de projection et pont de compatibilité v1.
 
-Le code E-8 n'est pas modifié à ce stade. Ce candidat attend l'accord du
-mainteneur avant correction.
+#### E-8 — correction ciblée engagée
+
+Le mainteneur a validé l'ouverture de E-8. Les premiers changements sont
+publiés sur `docs/unification-027x` :
+- les valeurs SQL désérialisées vers les quatre unions `Literal` passent par
+  des prédicats `TypeGuard` dédiés ; une valeur inconnue ou d'un type inattendu
+  est rejetée explicitement avant la construction du modèle ;
+- le protocole de curseur DB-API accepte désormais les paramètres sous la
+  forme `Iterable[object] | Mapping[str, object]`, compatible avec la
+  signature d'exécution SQLite et les tuples transmis par le store ;
+- les fixtures de tests utilisent les alias `ContextMembershipState` et
+  `ContextSignificance`, au lieu d'annotations `str` trop larges ;
+- l'ordre des imports du module de production a été réorganisé pour traiter
+  le diagnostic Ruff `I001`.
+
+Commits publiés :
+- source : `bc349defb7cb6d1fbb29f44dadc793555cb6d095` ;
+- annotations de test : `a75ffec89aafc574edeb7674dc4f607ab6b09efa`.
+
+Aucun comportement d'orchestration n'est ajouté. SQL reste l'autorité des
+identités, révisions et relations ; Qdrant reste une projection/recall, les
+vecteurs ne sont pas stockés en SQL, et ce module n'appelle ni Scheduler,
+ni ControlProxy, ni OpenVINO.
+
+Validation locale encore requise :
+- tests comportementaux du module et éventuels tests de règle associés ;
+- Pyright sur le module et son test ;
+- Ruff sur le module et son test.
+
+Les résultats ne sont pas présumés : le mainteneur doit les communiquer après
+récupération des commits. Si le protocole DB-API reste incompatible, corriger
+la signature au plus près de la frontière sans introduire `Any`, cast
+aveugle ou relâchement du contrat.
 
 ```text
-code_rule_review: candidate
+code_rule_review: in_progress
 code_rule_update_required: false
-code_rule_reason: E-8 est proposé sur la base de huit erreurs Pyright et un
-                  diagnostic Ruff dans une frontière SQL de contexte cohérente.
+code_rule_reason: premières corrections de désérialisation Literal, protocole
+                  DB-API/SQLite et annotations de fixtures publiées ; validation
+                  locale Pyright, Ruff et tests attendue.
 ```
