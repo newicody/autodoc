@@ -15964,3 +15964,16 @@ Le test précise maintenant `cellular_producers_enabled=False` afin d'isoler
 le contrat qu'il vérifie : aucune collecte ni publication de rapport sans
 requête opérationnelle. Le test dédié aux producteurs cellulaires continue,
 lui, de vérifier leur démarrage et leur arrêt sous autorité du Scheduler.
+
+### Campagne globale — règles documentaires de l'architecture 0099
+
+Le dépôt conserve les livrables historiques de l'audit 0099 sous
+`doc/history/`, conformément à la séparation entre références stables et
+archives. Le test de règle cherchait encore les quatre artefacts dans leurs
+anciens emplacements sous `doc/`, ce qui faisait échouer toute la famille
+avant même la vérification du contenu.
+
+Les chemins du test pointent désormais vers les copies archivées exactes
+(audit, plan, graphe DOT et manifeste). Les marqueurs historiques du contenu
+et les limites « documentation/règle uniquement » restent inchangés ; aucun
+document n'est réintroduit à la racine documentaire.
