@@ -46,8 +46,8 @@ def test_0135_manifest_changes_tests_and_docs_only() -> None:
     required = [
         "tests/inference/test_vector_indexing_openvino_existing_path_0135.py",
         "tests/rules/test_vector_indexing_openvino_existing_path_0135_rule.py",
-        "doc/history/architecture/VECTOR_INDEXING_OPENVINO_EXISTING_PATH_0135.md",
-        "doc/history/code-rules/0135_vector_indexing_openvino_existing_path_rule.md",
+        "doc/architecture/VECTOR_INDEXING_OPENVINO_EXISTING_PATH_0135.md",
+        "doc/code-rules/0135_vector_indexing_openvino_existing_path_rule.md",
     ]
     for phrase in required:
         assert phrase in text
