@@ -17399,3 +17399,22 @@ le remplissent avec `update`. Cela évite l'inférence erronée de la surcharge
 
 La validation ciblée, la suite complète et une nouvelle mesure Pyright restent
 à effectuer après synchronisation locale.
+
+#### E-46 — dix-huitième passe, quinzième tranche Pyright dans tests/context
+
+La mesure publiée après la quatorzième tranche compte 625 erreurs Pyright,
+sans avertissement ; le test ProjectV2 ne présente plus aucun diagnostic et
+\x60src/\x60 reste à zéro. La correction suivante cible les 10 diagnostics de
+\x60tests/context/test_context_engine.py\x60.
+
+Les assertions de ce test portent sur le snapshot concret produit par le
+\x60ContextReducer\x60, alors que l'API historique de \x60ContextEngine.execute_tick\x60
+expose un retour élargi pour couvrir plusieurs chemins de compatibilité. Le test
+resserre donc localement ce résultat vers \x60GlobalContextSnapshot\x60. De même,
+les appels directs à \x60collect\x60 passent par le collecteur concret installé
+par le Scheduler ; le test explicite cette frontière avec un cast local vers
+\x60ContextCollector\x60. Aucun contrat de production ni comportement runtime
+n'est modifié.
+
+La validation ciblée, la suite complète et une nouvelle mesure Pyright restent
+à effectuer après synchronisation locale.
