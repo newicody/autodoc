@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pytest
+from typing import cast
 
 from context.source_candidate import (
     SourceCandidateDecision,
@@ -31,14 +32,17 @@ def test_source_candidate_builds_deterministic_local_contract() -> None:
     assert first.candidate.status == "new"
     assert first.candidate.origin.repository == "newicody/autodoc"
     payload = first.to_json_dict()
+    candidate_payload = cast(dict[str, object | None], payload["candidate"])
+    origin_payload = cast(dict[str, object | None], candidate_payload["origin"])
+    metadata_payload = cast(dict[str, object | None], candidate_payload["metadata"])
     assert payload["schema"] == "missipy.source_candidate.creation.v1"
-    assert payload["candidate"]["schema"] == "missipy.source_candidate.v1"
-    assert payload["candidate"]["origin"]["kind"] == "artifact_dir"
-    assert payload["candidate"]["origin"]["repository"] == "newicody/autodoc"
-    assert payload["candidate"]["labels"] == ["e5", "context"]
-    assert payload["candidate"]["metadata"]["selected_item_count"] == 5
-    assert payload["candidate"]["terminal"] is False
-    assert payload["candidate"]["actionable"] is True
+    assert candidate_payload["schema"] == "missipy.source_candidate.v1"
+    assert origin_payload["kind"] == "artifact_dir"
+    assert origin_payload["repository"] == "newicody/autodoc"
+    assert candidate_payload["labels"] == ["e5", "context"]
+    assert metadata_payload["selected_item_count"] == 5
+    assert candidate_payload["terminal"] is False
+    assert candidate_payload["actionable"] is True
 
 
 def test_source_candidate_policy_can_disable_default_repository() -> None:
@@ -69,7 +73,9 @@ def test_source_candidate_decision_returns_new_terminal_candidate() -> None:
     assert decided.actionable is False
     assert decided.decision is not None
     assert decided.decision.action == "archive"
-    assert decided.to_json_dict()["decision"]["resulting_status"] == "archived"
+    decided_payload = decided.to_json_dict()
+    decision_payload = cast(dict[str, object | None], decided_payload["decision"])
+    assert decision_payload["resulting_status"] == "archived"
 
 
 def test_source_candidate_merge_decision_can_target_existing_context() -> None:
