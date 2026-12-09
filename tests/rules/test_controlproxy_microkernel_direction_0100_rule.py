@@ -3,10 +3,10 @@ from __future__ import annotations
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-AUDIT = ROOT / "doc" / "architecture" / "CONTROLPROXY_MICROKERNEL_DIRECTION_AUDIT_0100.md"
-PLAN = ROOT / "doc" / "architecture" / "CONTROLPROXY_OPERATIONAL_PLAN_0100.md"
-DOT = ROOT / "doc" / "docs" / "architecture" / "runtime" / "91_controlproxy_microkernel_direction.dot"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0100_CHANGED_FILES.md"
+AUDIT = ROOT / "doc" / "history" / "architecture" / "CONTROLPROXY_MICROKERNEL_DIRECTION_AUDIT_0100.md"
+PLAN = ROOT / "doc" / "history" / "architecture" / "CONTROLPROXY_OPERATIONAL_PLAN_0100.md"
+DOT = ROOT / "doc" / "history" / "docs" / "architecture" / "runtime" / "91_controlproxy_microkernel_direction.dot"
+MANIFEST = ROOT / "doc" / "history" / "manifests" / "MANIFEST_0100_CHANGED_FILES.md"
 
 
 def _read(path: Path) -> str:

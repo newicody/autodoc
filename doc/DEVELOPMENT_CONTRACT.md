@@ -16075,3 +16075,13 @@ Les références des audits, règles, plans, graphes, changelogs et manifestes
 ont été redirigées vers les archives existantes. Le guide d'installation
 ProjectV2, les rapports de phase à la racine et les modules source actifs
 restent à leur emplacement actuel.
+
+### Campagne globale — archives des audits ControlProxy, ProjectV2 et laboratoire
+
+Les tests de règle 0100 et 0108, de l'avis Copilot v2 r7-r2, de l'audit
+ProjectV2 0282 et de l'audit d'agrégation multi-laboratoire 0287 r1
+référençaient encore des documents archivés à leurs anciens chemins.
+
+Leurs audits, plans, graphes DOT, changelogs et manifestes sont désormais lus
+sous `doc/history/`. Les rapports de phase, scripts, tests runtime et guide
+d'installation restent à leurs emplacements actifs.

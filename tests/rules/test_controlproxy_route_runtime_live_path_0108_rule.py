@@ -3,11 +3,11 @@ from __future__ import annotations
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-DOC = ROOT / "doc" / "architecture" / "CONTROLPROXY_ROUTE_RUNTIME_LIVE_PATH_0108.md"
-PLAN = ROOT / "doc" / "architecture" / "CONTROLPROXY_OPERATIONAL_PLAN_0108.md"
-DOT = ROOT / "doc" / "docs" / "architecture" / "runtime" / "98_controlproxy_route_runtime_live_path.dot"
+DOC = ROOT / "doc" / "history" / "architecture" / "CONTROLPROXY_ROUTE_RUNTIME_LIVE_PATH_0108.md"
+PLAN = ROOT / "doc" / "history" / "architecture" / "CONTROLPROXY_OPERATIONAL_PLAN_0108.md"
+DOT = ROOT / "doc" / "history" / "docs" / "architecture" / "runtime" / "98_controlproxy_route_runtime_live_path.dot"
 TEST = ROOT / "tests" / "runtime" / "test_controlproxy_route_runtime_live_path.py"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0108_CHANGED_FILES.md"
+MANIFEST = ROOT / "doc" / "history" / "manifests" / "MANIFEST_0108_CHANGED_FILES.md"
 REPORT = ROOT / "PHASE0108_TEST_REPORT.md"
 
 
