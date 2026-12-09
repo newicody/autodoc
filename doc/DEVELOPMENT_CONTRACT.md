@@ -13039,3 +13039,24 @@ code_rule_update_required: false
 code_rule_reason: stub limité aux cinq fabriques observées ; validation
                   statique et compatibilité du paquet partiel encore requises.
 ```
+
+
+**D-2, correction du paquet partiel après le premier essai :**
+
+La première validation utilisateur a donné 95 erreurs et révélé que les
+`__init__.pyi` vides masquaient les exports runtime de `vispy` et
+`vispy.scene` (`app`, `SceneCanvas`, `cameras`, `visuals`). Ces
+deux fichiers vides ont été supprimés dans les commits `e9e3fda2` et
+`8eeb3086`. Le marqueur `partial` et le stub ciblé
+`vispy/scene/visuals.pyi` sont conservés afin que les initialiseurs runtime
+restent la source des exports du paquet.
+
+Le résultat statique de cette seconde version n'est pas encore connu.
+Validation utilisateur requise après synchronisation.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: correction de résolution du paquet partiel ; aucune règle
+                  de codage générale modifiée.
+```
