@@ -7,7 +7,6 @@ import pytest
 
 from context.cell_snapshot import CellSnapshot
 from context.cell_snapshot_journal import CellSnapshotJournalWriter
-from contracts.cell import CellState
 from context.cell_snapshot_sse import (
     CELL_SNAPSHOT_SSE_EVENT_NAME,
     CELL_SNAPSHOT_SSE_SCHEMA,
@@ -17,6 +16,7 @@ from context.cell_snapshot_sse import (
     snapshot_to_sse_event,
     snapshots_to_sse_text,
 )
+from contracts.cell import CellState
 
 
 def _snapshot(index: int) -> CellSnapshot:
@@ -30,7 +30,6 @@ def _snapshot(index: int) -> CellSnapshot:
         lifecycle_state="running",
         observed_at=f"2026-07-03T10:00:0{index}Z",
     )
-
 
 
 def _cell_state(index: int) -> CellState:
@@ -92,6 +91,7 @@ def test_cell_journal_to_sse_text_reads_existing_journal(tmp_path: Path) -> None
 def test_cell_snapshot_sse_event_rejects_wrong_schema() -> None:
     with pytest.raises(ValueError, match="unsupported cell snapshot SSE schema"):
         CellSnapshotSseEvent(event_id="1", data=_snapshot(1), schema="missipy.cell_snapshot_sse.v2")
+
 
 def test_cell_journal_to_sse_text_projects_only_snapshot_records(tmp_path: Path) -> None:
     path = tmp_path / "mixed-cells.jsonl"
