@@ -699,9 +699,8 @@ def _write_acknowledged(response: object) -> bool:
     if response is False or response is None:
         return False
     status = getattr(response, "status", "")
-    if hasattr(status, "value"):
-        status = status.value
-    text = str(status).lower()
+    status_value = getattr(status, "value", status)
+    text = str(status_value).lower()
     return not text or text in {"acknowledged", "completed"}
 
 
