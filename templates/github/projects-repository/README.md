@@ -9,6 +9,8 @@ n'est effectuée pendant le développement du bundle.
 
 - `.github/ISSUE_TEMPLATE/` : formulaires de recherche, thème, actualisation
   et évolution de capacité spécialiste ;
+- `.github/ISSUE_TEMPLATE/specialist-capability-growth.yml` : demande dédiée
+d'évolution de capacité spécialiste, sans approbation ni autorisation d'exécution ;
 - `.github/workflows/autodoc-controlled-research.yml` : cadrage initial à
   l'ouverture d'une Issue de recherche ;
 - `.github/workflows/autodoc-copilot-refinement.yml` : reformulation unique
