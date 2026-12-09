@@ -25,7 +25,9 @@ from typing import Any
 
 from context.github_research_love_externally_managed_runtime_0287 import (
     BufferedPersistentHandlerInformationSink,
+    ComponentStateSnapshotProvider,
     GitHubResearchLoveExternallyManagedRuntime,
+    RuntimePassiveObserver,
     SchedulerTemporalObservationStore,
 )
 from context.github_research_love_grouped_publication_closure_0287 import (
@@ -61,6 +63,7 @@ from context.love_installed_runtime_factory_0287 import (
 from observability.linux_hardware_collector import LinuxHardwareCollector
 from observability.cell_lens_linux_runtime_observer import CellLensLinuxRuntimeObserver
 from observability.git_operational_report_publisher import GitOperationalReportPublisher
+from kernel.event_bus import EventBus
 from kernel.scheduler_canonical_continuation import (
     SchedulerCanonicalBoundedCycle,
     SchedulerDurableContinuationStore,
@@ -137,7 +140,11 @@ class GitHubResearchLoveExternallyManagedInstalledComponents:
         compare=False,
     )
     evidence_refs: tuple[str, ...] = ()
-    component_state_provider: object | None = field(default=None, repr=False, compare=False)
+    component_state_provider: ComponentStateSnapshotProvider | None = field(
+        default=None,
+        repr=False,
+        compare=False,
+    )
 
     def __post_init__(self) -> None:
         if self.schema != EXTERNALLY_MANAGED_COMPONENTS_SCHEMA:
@@ -258,10 +265,16 @@ def compose_github_research_love_externally_managed_service(
         )
 
     components.observation_store.initialize_schema()
+    event_bus_value = getattr(components.scheduler, "event_bus", None)
+    if event_bus_value is not None and not isinstance(event_bus_value, EventBus):
+        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
+            "le Scheduler expose un EventBus non canonique"
+        )
+    event_bus: EventBus | None = event_bus_value
     information_sink = BufferedPersistentHandlerInformationSink(
         scheduler_ref=settings.scheduler_ref,
         clock=runtime_clock,
-        event_bus=getattr(components.scheduler, "event_bus", None),
+        event_bus=event_bus,
     )
     step_runner = components.step_runner_builder(
         **_supported_keywords(
@@ -272,7 +285,7 @@ def compose_github_research_love_externally_managed_service(
                 "scheduler_ref": settings.scheduler_ref,
                 # The existing canonical bus is offered to providers that
                 # construct direct E5 adapters; no replacement bus is made.
-                "event_bus": getattr(components.scheduler, "event_bus", None),
+                "event_bus": event_bus,
             },
         )
     )
@@ -295,14 +308,22 @@ def compose_github_research_love_externally_managed_service(
         clock=runtime_clock,
         component_state_provider=components.component_state_provider,
     )
-    observers: tuple[object, ...] = ()
+    observers: tuple[RuntimePassiveObserver, ...] = ()
     journal_value = str(env.get(CELL_LENS_JOURNAL_PATH_ENV, "")).strip()
     root_value = str(env.get(AUTODOC_ROOT_ENV, "")).strip()
     if journal_value or root_value:
-        event_bus = getattr(components.scheduler, "event_bus", None)
-        if event_bus is None or not callable(getattr(event_bus, "subscribe", None)):
+        if event_bus is None:
             raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
                 "le Scheduler doit exposer son EventBus existant pour Cell Lens"
+            )
+        hardware_collector = getattr(
+            components.scheduler,
+            "hardware_collector",
+            None,
+        )
+        if not isinstance(hardware_collector, LinuxHardwareCollector):
+            raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
+                "le Scheduler doit exposer son collecteur matériel Linux"
             )
         journal_path = (
             Path(journal_value)
@@ -313,7 +334,7 @@ def compose_github_research_love_externally_managed_service(
             EventBusCellLensLiveBridge(event_bus, journal_path),
             CellLensLinuxRuntimeObserver(
                 event_bus,
-                hardware_collector=components.scheduler.hardware_collector,
+                hardware_collector=hardware_collector,
             ),
         )
 
@@ -343,8 +364,8 @@ def _configure_operational_reporting(scheduler: CanonicalSchedulerProcess, envir
             "le Scheduler canonique ne fournit pas le port de rapport opérationnel requis: "
             + ", ".join(missing)
         )
-    scheduler.operational_interval = 30.0
-    scheduler.hardware_collector = LinuxHardwareCollector()
+    setattr(scheduler, "operational_interval", 30.0)
+    setattr(scheduler, "hardware_collector", LinuxHardwareCollector())
     worktree = str(environment.get(OPERATIONAL_GIT_WORKTREE_ENV, "")).strip()
     branch = str(environment.get(OPERATIONAL_GIT_BRANCH_ENV, "")).strip()
     if bool(worktree) != bool(branch):
@@ -352,14 +373,14 @@ def _configure_operational_reporting(scheduler: CanonicalSchedulerProcess, envir
             f"configurer ensemble {OPERATIONAL_GIT_WORKTREE_ENV} et {OPERATIONAL_GIT_BRANCH_ENV}"
         )
     if worktree and branch:
-        scheduler.operational_publisher = GitOperationalReportPublisher(
+        setattr(scheduler, "operational_publisher", GitOperationalReportPublisher(
             Path(worktree),
             branch=branch,
             remote=str(environment.get(OPERATIONAL_GIT_REMOTE_ENV, "origin")).strip() or "origin",
             relative_path=str(environment.get(OPERATIONAL_GIT_PATH_ENV, "autodoc/operational/server-report.json")).strip(),
-        )
+        ))
     else:
-        scheduler.operational_publisher = None
+        setattr(scheduler, "operational_publisher", None)
 
 
 def build_github_research_love_openrc_service_bundle(
