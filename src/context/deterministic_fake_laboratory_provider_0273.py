@@ -67,9 +67,11 @@ class LaboratoryProvider(Protocol):
     @property
     def descriptor(self) -> LaboratoryDescriptor:
         """Return the immutable provider descriptor."""
+        ...
 
     def execute(self, request: LaboratoryVisitRequest) -> LaboratoryVisitResult:
         """Execute one bounded visit without owning orchestration."""
+        ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -360,7 +362,9 @@ def _build_result(
         "deterministic": True,
         "real_backend_used": False,
     }
-    kwargs: dict[str, object] = {}
+    requested_context_refs: tuple[str, ...] = ()
+    requested_specialist_refs: tuple[str, ...] = ()
+    followup_request_refs: tuple[str, ...] = ()
     if scenario == "completed":
         human = f"Deterministic fake laboratory completed visit {request.visit_ref}."
         common_machine_result["finding"] = "bounded_fake_visit_completed"
@@ -369,19 +373,15 @@ def _build_result(
     elif scenario == "needs_context":
         human = f"Deterministic fake laboratory requests additional context for {request.visit_ref}."
         common_machine_result["finding"] = "additional_context_required"
-        kwargs["requested_context_refs"] = (f"ctx:requested:{short_digest}",)
-        kwargs["followup_request_refs"] = (
-            f"laboratory-followup:context:{short_digest}",
-        )
+        requested_context_refs = (f"ctx:requested:{short_digest}",)
+        followup_request_refs = (f"laboratory-followup:context:{short_digest}",)
         status = "needs_context"
         confidence = 0.25
     elif scenario == "needs_specialist":
         human = f"Deterministic fake laboratory requests a validator for {request.visit_ref}."
         common_machine_result["finding"] = "peer_validation_required"
-        kwargs["requested_specialist_refs"] = ("specialist:validator",)
-        kwargs["followup_request_refs"] = (
-            f"laboratory-followup:specialist:{short_digest}",
-        )
+        requested_specialist_refs = ("specialist:validator",)
+        followup_request_refs = (f"laboratory-followup:specialist:{short_digest}",)
         status = "needs_specialist"
         confidence = 0.25
     elif scenario == "rejected":
@@ -406,6 +406,9 @@ def _build_result(
         human_representation=human,
         confidence=confidence,
         evidence_refs=request.evidence_refs,
+        requested_context_refs=requested_context_refs,
+        requested_specialist_refs=requested_specialist_refs,
+        followup_request_refs=followup_request_refs,
         conversation_ref=request.conversation_ref,
         parent_visit_ref=request.parent_visit_ref,
         provenance_refs=(
@@ -413,7 +416,6 @@ def _build_result(
             request.objective_ref,
             digest,
         ),
-        **kwargs,
     )
 
 
