@@ -418,7 +418,10 @@ def build_runtime(
         embedder=_get_port(provided, "embedder"),
         executor=_get_port(provided, "executor"),
         base_revision_ref=settings.base_revision_ref,
-        scheduler_lifecycle=settings.scheduler_lifecycle,
+        scheduler_lifecycle=cast(
+            ImportedActionsSchedulerLifecycle,
+            settings.scheduler_lifecycle,
+        ),
         attestation=attestation,
     )
     return validate_imported_actions_runtime_ports(ports)
