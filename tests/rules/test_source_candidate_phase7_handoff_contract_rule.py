@@ -28,12 +28,12 @@ def test_phase7_handoff_contract_freezes_boundaries() -> None:
 
 
 def test_phase7_handoff_contract_manifest_uses_post_migration_path() -> None:
-    manifest = _read("doc/manifests/MANIFEST_PHASE7_20_CHANGED_FILES.md")
+    manifest = _read("doc/history/manifests/MANIFEST_PHASE7_20_CHANGED_FILES.md")
     assert "src/kernel/scheduler.py" not in manifest
     assert "src/context/source_candidate_phase7_handoff_contract.py" in manifest
 
 
 def test_phase7_handoff_contract_does_not_add_dot_or_svg() -> None:
-    manifest = _read("doc/manifests/MANIFEST_PHASE7_20_CHANGED_FILES.md")
+    manifest = _read("doc/history/manifests/MANIFEST_PHASE7_20_CHANGED_FILES.md")
     assert ".dot" not in manifest
     assert ".svg" not in manifest
