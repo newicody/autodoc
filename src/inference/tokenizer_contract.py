@@ -176,7 +176,8 @@ class TokenizationResult:
 class TextTokenizer(Protocol):
     """Interface minimale d'un tokenizer texte injectable."""
 
-    name: str
+    @property
+    def name(self) -> str: ...
 
     def tokenize(
         self,
