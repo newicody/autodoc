@@ -1,67 +1,19 @@
 {
     "version": "1.1.414",
-    "time": "1796822701889",
+    "time": "1796823685594",
     "generalDiagnostics": [
         {
-            "file": "/home/eric/projet/git/autodoc/src/context/fake_laboratory_recall_closed_result_frame_0274.py",
+            "file": "/home/eric/projet/git/autodoc/src/context/love_specialist_live_projection_binding_0287.py",
             "severity": "error",
-            "message": "Argument of type \"ExistingObservationBus | None\" cannot be assigned to parameter \"event_bus\" of type \"ObservationEventPublisher\" in function \"publish_closed_result_frame_observation_facts\"\n  Type \"ExistingObservationBus | None\" is not assignable to type \"ObservationEventPublisher\"\n    \"None\" is incompatible with protocol \"ObservationEventPublisher\"\n      \"publish\" is not present",
+            "message": "Argument of type \"LoveAnalysisAuthorityStore\" cannot be assigned to parameter \"store\" of type \"_ContextRelationWriter\" in function \"_put_relations\"\n  \"LoveAnalysisAuthorityStore\" is incompatible with protocol \"_ContextRelationWriter\"\n    \"put_relation\" is an incompatible type\n      Type \"(relation: Any) -> Any\" is not assignable to type \"(item: ContextRelation) -> Any\"\n        Parameter name mismatch: \"item\" versus \"relation\"",
             "range": {
                 "start": {
-                    "line": 564,
-                    "character": 20
-                },
-                "end": {
-                    "line": 564,
-                    "character": 29
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/love_installed_runtime_factory_0287.py",
-            "severity": "error",
-            "message": "Argument of type \"str\" cannot be assigned to parameter \"scheduler_lifecycle\" of type \"ImportedActionsSchedulerLifecycle\" in function \"__init__\"\n  Type \"str\" is not assignable to type \"ImportedActionsSchedulerLifecycle\"\n    \"str\" is not assignable to type \"Literal['tool-bounded']\"\n    \"str\" is not assignable to type \"Literal['externally-managed']\"",
-            "range": {
-                "start": {
-                    "line": 420,
-                    "character": 28
-                },
-                "end": {
-                    "line": 420,
-                    "character": 56
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/context/love_memory_evidence_liaison_synthesis_0287.py",
-            "severity": "error",
-            "message": "Argument of type \"SQLiteContextRevisionAuthorityStore\" cannot be assigned to parameter \"store\" of type \"_ContextRelationWriter\" in function \"_put_relations\"\n  \"SQLiteContextRevisionAuthorityStore\" is incompatible with protocol \"_ContextRelationWriter\"\n    \"put_relation\" is an incompatible type\n      Type \"(item: ContextRelation) -> ContextSqlWriteResult\" is not assignable to type \"(relation: ContextRelation) -> Any\"\n        Parameter name mismatch: \"relation\" versus \"item\"",
-            "range": {
-                "start": {
-                    "line": 418,
+                    "line": 266,
                     "character": 8
                 },
                 "end": {
-                    "line": 418,
+                    "line": 266,
                     "character": 23
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/src/observability/replay_bundle.py",
-            "severity": "error",
-            "message": "Argument of type \"str\" cannot be assigned to parameter \"fmt\" of type \"ReplayExportFormat\" in function \"_export_for\"\n  Type \"str\" is not assignable to type \"ReplayExportFormat\"\n    \"str\" is not assignable to type \"Literal['text']\"\n    \"str\" is not assignable to type \"Literal['json']\"",
-            "range": {
-                "start": {
-                    "line": 65,
-                    "character": 46
-                },
-                "end": {
-                    "line": 65,
-                    "character": 49
                 }
             },
             "rule": "reportArgumentType"
@@ -14645,10 +14597,10 @@
     ],
     "summary": {
         "filesAnalyzed": 1809,
-        "errorCount": 915,
+        "errorCount": 912,
         "warningCount": 0,
         "informationCount": 0,
-        "timeInSec": 36.406
+        "timeInSec": 36.64
     }
 }
 
