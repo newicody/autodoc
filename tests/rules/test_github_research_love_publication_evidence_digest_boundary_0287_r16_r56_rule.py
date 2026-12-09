@@ -28,7 +28,7 @@ def test_r16_r56_normalizes_only_for_sql_evidence() -> None:
     source = SOURCE.read_text(encoding="utf-8")
 
     assert "typed_plan_digest = _typed_sha256_digest(" in source
-    assert '"plan_digest": typed_plan_digest' in source
+    assert "plan_digest=typed_plan_digest" in source
     assert 'remote.get("plan_digest") != plan_digest' in source
     assert 'publication_plan.get("plan_digest") != plan_digest' in source
     assert 'return "sha256:" + hexadecimal' in source
