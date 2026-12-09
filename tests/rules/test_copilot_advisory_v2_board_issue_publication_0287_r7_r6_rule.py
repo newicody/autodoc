@@ -66,8 +66,12 @@ def test_phase_delivers_systematic_artifacts_and_updates_installation() -> None:
     current = ROOT / 'doc' / 'history' / 'legacy-root' / 'README_CURRENT.md'
     for path in (report, architecture, manifest):
         assert path.exists()
-    assert "0287-r7-r6" in guide.read_text(encoding="utf-8")
-    assert "Publication v2 sur le board et l’Issue" in runbook.read_text(encoding="utf-8")
+    guide_text = guide.read_text(encoding="utf-8")
+    runbook_text = runbook.read_text(encoding="utf-8")
+    assert "Version du guide : `0295-git-artifact-exchange`." in guide_text
+    assert "COPILOT_ADVISORY_V2.md" in guide_text
+    assert "Le premier avis Copilot est un cadrage consultatif" in runbook_text
+    assert "consultatif et non autoritatif" in runbook_text
     current_text = current.read_text(encoding="utf-8")
     assert "controlled adapters implemented" in current_text
     assert "publication-surface readback/replay" in current_text
