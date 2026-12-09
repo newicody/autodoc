@@ -51,7 +51,7 @@ def test_installation_keeps_current_version_before_historical_marker() -> None:
         flags=re.MULTILINE,
     )
     assert current is not None
-    assert current.group("version") != "0284-r1-r5"
+    assert current.group("version") == "0295-git-artifact-exchange"
 
     historical = "Version du guide : `0284-r1-r5`."
     assert historical in source[current.end() :]
