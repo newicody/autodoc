@@ -14767,3 +14767,31 @@ code_rule_reason: deux I001 reproduits après la précédente correction ; ordre
                   isort révisé en triant les modules standards par nom ;
                   revalidation locale finale attendue.
 ```
+
+
+#### E-9 — quatrième ajustement Ruff après revalidation
+
+La revalidation après le troisième ajustement confirme toujours les treize
+tests et Pyright sans diagnostic. Les deux diagnostics `I001` précisent que
+Ruff attend les imports directs avant les imports `from` dans le groupe
+standard. Le test doit également conserver les imports tiers et standards
+dans un même groupe, sans ligne vide intermédiaire.
+
+Les blocs ont été alignés sur l'aperçu de correction Ruff :
+- module : `hashlib`, `math`, `re`, puis les imports standards `from ...` ;
+- test : `import pytest`, puis `from dataclasses import replace`, sans
+  séparation artificielle entre ces deux imports.
+
+Commits :
+- module : `5d03290a0a6a3fc993bd5090cfb50fb96f66a7ae` ;
+- test : `45033aeff6827f977f87936e8035e662a841c349`.
+
+Aucun comportement fonctionnel n'a été changé. E-9 reste ouvert jusqu'à la
+validation locale finale des tests, Pyright et Ruff.
+
+```text
+code_rule_review: in_progress
+code_rule_update_required: false
+code_rule_reason: ordre exact des imports réappliqué selon les aperçus I001 ;
+                  revalidation locale finale attendue.
+```
