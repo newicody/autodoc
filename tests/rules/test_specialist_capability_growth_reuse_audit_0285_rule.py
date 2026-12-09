@@ -102,9 +102,9 @@ def test_projects_installation_was_reviewed_and_needs_no_r1_deployment_change() 
     guide = INSTALLATION.read_text(encoding="utf-8")
     report = REPORT.read_text(encoding="utf-8")
 
-    assert "Version du guide : `0284-r9`." in guide
+    assert "Version du guide : `0295-git-artifact-exchange`." in guide
     assert "AUTODOC_COPILOT_ADVISORY_ENABLED=false" in guide
-    assert "verify_specialists_laboratories_live_path_evidence_0284.py" in guide
+    assert "Ne pas créer `AUTODOC_COPILOT_TOKEN`" in guide
     assert "Ne pas utiliser `--delete`" in guide
     assert "INSTALLATION reviewed: yes" in report
     assert "INSTALLATION modified: no" in report
