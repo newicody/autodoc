@@ -33,13 +33,13 @@ def test_0123_r2_manifest_does_not_touch_kernel_or_add_github_publication_review
         "src/context/specialist_liaison_synthesis.py",
         "tests/runtime/test_specialist_liaison_synthesis.py",
         "tests/rules/test_specialist_liaison_synthesis_0123_r2_rule.py",
-        "doc/history/architecture/SPECIALIST_LIAISON_SYNTHESIS_0123_R2.md",
+        "doc/architecture/SPECIALIST_LIAISON_SYNTHESIS_0123_R2.md",
     ]
     for phrase in required:
         assert phrase in text
     forbidden = [
         "src/context/github_publication_review.py",
-        "doc/history/docs/architecture/runtime/116_github_publication_review.dot",
+        "doc/docs/architecture/runtime/116_github_publication_review.dot",
         "src/kernel/scheduler.py",
         "src/kernel/dispatcher.py",
         "src/kernel/queue.py",
