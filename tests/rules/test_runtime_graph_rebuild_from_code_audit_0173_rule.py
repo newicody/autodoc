@@ -2,11 +2,11 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-DOC = ROOT / "doc" / "architecture" / "RUNTIME_GRAPH_REBUILD_FROM_CODE_AUDIT_0173.md"
-RULE = ROOT / "doc" / "code-rules" / "0173_runtime_graph_rebuild_from_code_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0173_CHANGED_FILES.md"
-DOT = ROOT / "doc" / "docs" / "architecture" / "runtime" / "173_runtime_graph_rebuild_from_code_audit.dot"
-GLOBAL_DOT = ROOT / "doc" / "docs" / "architecture" / "00_global.dot"
+DOC = ROOT / "doc" / "history" / "architecture" / "RUNTIME_GRAPH_REBUILD_FROM_CODE_AUDIT_0173.md"
+RULE = ROOT / "doc" / "history" / "code-rules" / "0173_runtime_graph_rebuild_from_code_rule.md"
+MANIFEST = ROOT / "doc" / "history" / "manifests" / "MANIFEST_0173_CHANGED_FILES.md"
+DOT = ROOT / "doc" / "history" / "docs" / "architecture" / "runtime" / "173_runtime_graph_rebuild_from_code_audit.dot"
+GLOBAL_DOT = ROOT / "doc" / "architecture" / "current" / "00_global.dot"
 VIS_ADAPTER = ROOT / "src" / "runtime" / "bus_visualization_adapter.py"
 SCHEDULER_ADAPTER = ROOT / "src" / "runtime" / "scheduler_route_adapter.py"
 SCHEDULER_HANDLER = ROOT / "src" / "runtime" / "scheduler_route_handler_minimal.py"

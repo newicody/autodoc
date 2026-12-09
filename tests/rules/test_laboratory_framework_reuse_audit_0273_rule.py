@@ -1,9 +1,9 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-ARCH = ROOT / "doc/architecture/LABORATORY_FRAMEWORK_REUSE_AUDIT_0273.md"
-GRAPH = ROOT / "doc/docs/architecture/runtime/273_r1_laboratory_framework_reuse_audit.dot"
-MANIFEST = ROOT / "doc/manifests/MANIFEST_0273_R1_LABORATORY_REUSE_AUDIT_CHANGED_FILES.md"
+ARCH = ROOT / "doc/history/architecture/LABORATORY_FRAMEWORK_REUSE_AUDIT_0273.md"
+GRAPH = ROOT / "doc/history/docs/architecture/runtime/273_r1_laboratory_framework_reuse_audit.dot"
+MANIFEST = ROOT / "doc/history/manifests/MANIFEST_0273_R1_LABORATORY_REUSE_AUDIT_CHANGED_FILES.md"
 REPORT = ROOT / "PHASE0273_R1_LABORATORY_REUSE_AUDIT_TEST_REPORT.md"
 
 

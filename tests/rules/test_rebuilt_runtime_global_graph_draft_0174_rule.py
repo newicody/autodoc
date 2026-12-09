@@ -2,11 +2,11 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-DOC = ROOT / "doc" / "architecture" / "REBUILT_RUNTIME_GLOBAL_GRAPH_DRAFT_0174.md"
-RULE = ROOT / "doc" / "code-rules" / "0174_rebuilt_runtime_global_graph_draft_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0174_CHANGED_FILES.md"
-GLOBAL = ROOT / "doc" / "docs" / "architecture" / "runtime" / "174_rebuilt_runtime_global_current_state.dot"
-SUBGRAPH_DIR = ROOT / "doc" / "docs" / "architecture" / "runtime" / "0174_subgraphs"
+DOC = ROOT / "doc" / "history" / "architecture" / "REBUILT_RUNTIME_GLOBAL_GRAPH_DRAFT_0174.md"
+RULE = ROOT / "doc" / "history" / "code-rules" / "0174_rebuilt_runtime_global_graph_draft_rule.md"
+MANIFEST = ROOT / "doc" / "history" / "manifests" / "MANIFEST_0174_CHANGED_FILES.md"
+GLOBAL = ROOT / "doc" / "history" / "docs" / "architecture" / "runtime" / "174_rebuilt_runtime_global_current_state.dot"
+SUBGRAPH_DIR = ROOT / "doc" / "history" / "docs" / "architecture" / "runtime" / "0174_subgraphs"
 
 
 REQUIRED_SUBGRAPHS = (

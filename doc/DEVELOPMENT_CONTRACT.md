@@ -15977,3 +15977,18 @@ Les chemins du test pointent désormais vers les copies archivées exactes
 (audit, plan, graphe DOT et manifeste). Les marqueurs historiques du contenu
 et les limites « documentation/règle uniquement » restent inchangés ; aucun
 document n'est réintroduit à la racine documentaire.
+
+### Campagne globale — règles des archives d'architecture et Cell Lens
+
+La même obsolescence de chemins touche plusieurs familles de règles :
+les audits 0173/0174, l'audit de réutilisation laboratoire 0273, le plan
+global d'architecture et les références d'architecture Cell Lens ont été
+déplacés sous `doc/history/`. Les règles continuaient à les lire sous
+`doc/architecture`, `doc/docs`, `doc/code-rules`,
+`doc/maintenance` et `doc/manifests`.
+
+Les chemins de ces cinq modules de règles pointent désormais vers les
+archives conservées. Pour le graphe global courant, le test 0173 utilise
+la référence active `doc/architecture/current/00_global.dot` plutôt que
+la copie historique. Les contenus, marqueurs et limites documentaires ne
+sont pas réécrits.
