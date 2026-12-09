@@ -3,8 +3,12 @@ from __future__ import annotations
 import pytest
 
 from kernel.scheduler_handler_execution import SchedulerHandlerExecutionService
-from kernel.scheduler_handler_instance_lifecycle import SchedulerHandlerInstanceLifecycleService
-from kernel.scheduler_task_launch_preparation import SchedulerTaskLaunchPreparationService
+from kernel.scheduler_handler_instance_lifecycle import (
+    SchedulerHandlerInstanceLifecycleService,
+)
+from kernel.scheduler_task_launch_preparation import (
+    SchedulerTaskLaunchPreparationService,
+)
 
 from context.github_research_love_transactional_step_runner_0287 import (
     GitHubResearchLoveTransactionalStepRunner,

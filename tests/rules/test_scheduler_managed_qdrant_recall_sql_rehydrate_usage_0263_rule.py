@@ -38,5 +38,5 @@ def test_0263_mapping_and_execution_boundaries_are_narrowed() -> None:
 
     assert 'to_mapping = getattr(record, "to_mapping", None)' in source
     assert "if callable(to_mapping):" in source
-    assert "assert executor is not None" in source
+    assert "if executor is None:" in source
     assert "record.to_mapping()" not in source

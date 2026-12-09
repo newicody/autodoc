@@ -286,7 +286,10 @@ def run_scheduler_managed_qdrant_recall_sql_rehydrate_usage(
             },
         )
 
-    assert executor is not None, "validated execution requires an injected Qdrant executor"
+    if executor is None:
+        raise RuntimeError(
+            "validated execution requires an injected Qdrant executor"
+        )
     recall = executor.search_vector(vector, target=target, policy=policy, query=query)
     sql_refs = unique_sql_context_refs_from_recall(recall, max_refs=request.limit)
     hydrated, missing = rehydrate_sql_refs(store, sql_refs)
