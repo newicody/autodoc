@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Literal, Protocol
 
 from context.hybrid_retrieval_sql_rehydration_0287 import (
     HYBRID_CANDIDATE_SCHEMA,
@@ -151,7 +151,7 @@ def build_love_qdrant_hybrid_query_adapter(
 def _candidates(
     hits: Sequence[QdrantReferenceHitLike],
     *,
-    source: str,
+    source: Literal["dense", "sparse"],
 ) -> tuple[HybridRetrievalCandidate, ...]:
     return tuple(
         HybridRetrievalCandidate(
