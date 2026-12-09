@@ -245,6 +245,9 @@ class HardwareSchedulerSnapshot:
             raise HardwareContractError("capacity, reserved and available must be all known or all unknown")
         for name, value in zip(("capacity", "reserved", "available"), values):
             _require_non_negative_int(name, value)
+        assert self.capacity is not None
+        assert self.reserved is not None
+        assert self.available is not None
         if self.reserved > self.capacity:
             raise HardwareContractError("reserved cannot exceed capacity")
         if self.available != self.capacity - self.reserved:
