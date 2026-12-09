@@ -35,7 +35,7 @@ def test_0126_manifest_does_not_touch_kernel_or_runtime_clients() -> None:
         "src/context/vector_contract_indexing_plan.py",
         "tests/runtime/test_vector_contract_indexing_plan.py",
         "tests/rules/test_vector_contract_indexing_plan_0126_rule.py",
-        "doc/architecture/VECTOR_CONTRACT_INDEXING_PLAN_0126.md",
+        "doc/history/architecture/VECTOR_CONTRACT_INDEXING_PLAN_0126.md",
     ]
     for phrase in required:
         assert phrase in text
