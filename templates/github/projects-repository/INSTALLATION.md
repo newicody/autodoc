@@ -123,10 +123,14 @@ d'acceptation n'est pas encore livré.
 
 ## Autorité fonctionnelle
 
-L'ouverture d'une Issue déclenche le cadrage initial. La transition
-ProjectV2 vers `En cours` est une demande distincte d'exécution qui passe
-par les politiques et l'admission du Scheduler. L'installation du bundle ou
-des vues ne déclenche aucune tâche de recherche.
+L'ouverture d'une Issue déclenche le cadrage initial. La transition ProjectV2
+vers `En cours` est une demande distincte d'exécution qui passe par les
+politiques et l'admission du Scheduler. L'installation du bundle ou des vues
+ne déclenche aucune tâche de recherche.
+
+Le contrat consultatif v2 et ses limites sont décrits dans
+[COPILOT_ADVISORY_V2.md](COPILOT_ADVISORY_V2.md). Ce document ne confère
+aucune autorité d'exécution et ne remplace pas l'admission du Scheduler.
 
 
 Version du guide : `0286-r3`.
@@ -160,7 +164,7 @@ l'autorité durable et le Scheduler reste l'unique autorité d'orchestration.
 Le marqueur historique `AUTODOC_COPILOT_ADVISORY_ENABLED=false`
 correspond au défaut d'installation défini en 0284-r1-r5. Il est conservé
 pour la traçabilité cumulative ; **il n'est pas lu par les workflows actuels
-de ce bundle** et ne constitue donc pas un commutateur de leur exécution.
+de ce bundle** et ne constitue pas un commutateur de leur exécution.
 Le workflow initial courant fixe explicitement
 `AUTODOC_COPILOT_REQUIRED_RESOLVED: "true"`. Toute évolution de ce
 comportement doit être faite dans le workflow et ses contrôles, pas en
