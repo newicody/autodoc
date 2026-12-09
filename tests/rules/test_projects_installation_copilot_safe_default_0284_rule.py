@@ -28,16 +28,12 @@ REPORT = (
 )
 
 
-def test_installation_starts_with_copilot_disabled() -> None:
+def test_current_installation_does_not_reactivate_the_retired_copilot_switch() -> None:
     source = INSTALLATION.read_text(encoding="utf-8")
-    assert "Version du guide : `0284-r1-r5`." in source
+    assert "Version du guide : `0295-git-artifact-exchange`." in source
     assert "AUTODOC_COPILOT_ADVISORY_ENABLED=false" in source
-    assert "Cette valeur est le défaut d'installation" in source
-    assert "Après un premier dispatch validé sans Copilot" in source
-    assert "AUTODOC_COPILOT_ADVISORY_ENABLED=true" in source
-    assert source.index("AUTODOC_COPILOT_ADVISORY_ENABLED=false") < source.index(
-        "AUTODOC_COPILOT_ADVISORY_ENABLED=true"
-    )
+    assert "il n'est pas lu par les workflows actuels" in source
+    assert "AUTODOC_COPILOT_ADVISORY_ENABLED=true" not in source
 
 
 def test_installation_and_workflow_use_ephemeral_authentication() -> None:
