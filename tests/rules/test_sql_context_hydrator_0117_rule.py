@@ -33,8 +33,8 @@ def test_0117_manifest_does_not_touch_kernel_or_runtime_authority() -> None:
         "src/context/sql_context_hydrator.py",
         "tests/runtime/test_sql_context_hydrator.py",
         "tests/rules/test_sql_context_hydrator_0117_rule.py",
-        "doc/architecture/SQL_CONTEXT_HYDRATOR_0117.md",
-        "doc/docs/architecture/runtime/110_sql_context_hydrator.dot",
+        "doc/history/architecture/SQL_CONTEXT_HYDRATOR_0117.md",
+        "doc/history/docs/architecture/runtime/110_sql_context_hydrator.dot",
     ]
     for phrase in required:
         assert phrase in text
