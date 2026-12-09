@@ -48,7 +48,7 @@ def test_copilot_workflow_uses_scoped_permissions_and_pinned_cli() -> None:
 
     assert "copilot-requests: write" in workflow
     assert 'AUTODOC_COPILOT_REQUIRED_RESOLVED: "true"' in workflow
-    assert "AUTODOC_COPILOT_REQUIRED: \${{ env.AUTODOC_COPILOT_REQUIRED_RESOLVED }}" in workflow
+    assert "AUTODOC_COPILOT_REQUIRED: ${{ env.AUTODOC_COPILOT_REQUIRED_RESOLVED }}" in workflow
     assert "AUTODOC_COPILOT_CLI_VERSION" in workflow
     assert "AUTODOC_COPILOT_TOKEN" not in guide
     assert "AUTODOC_COPILOT_ADVISORY_ENABLED=false" in guide

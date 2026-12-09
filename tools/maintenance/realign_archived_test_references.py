@@ -146,7 +146,7 @@ def _collect_replacements(
             if not isinstance(argument, ast.Constant) or not isinstance(argument.value, str):
                 continue
             old_path = PurePosixPath(argument.value).as_posix()
-            if not old_path.startswith("doc/") or (ROOT / old_path).is_file():
+            if not old_path.startswith("doc/") or not PurePosixPath(old_path).suffix or (ROOT / old_path).is_file():
                 continue
             new_path = _resolve_path(old_path, candidates)
             if new_path is None:
