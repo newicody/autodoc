@@ -12970,3 +12970,44 @@ code_rule_update_required: false
 code_rule_reason: observation de résolution seulement ; aucun contournement
                   de typage introduit.
 ```
+
+
+**D-2, signatures concrètes des visuels — 2026-12-09 :**
+
+Inspection runtime des classes de scène :
+- `Text -> VisualNode -> Node -> TextVisual -> Visual`
+- `Markers -> VisualNode -> Node -> MarkersVisual -> Visual`
+- `Line -> VisualNode -> Node -> LineVisual -> CompoundVisual`
+- `Rectangle -> VisualNode -> Node -> RectangleVisual -> PolygonVisual`
+- `Mesh -> VisualNode -> Node -> MeshVisual -> Visual`
+
+Les signatures des classes source sont non annotées. L'inférence depuis les
+valeurs par défaut rétrécit donc certains paramètres pourtant polymorphes :
+`LineVisual.color`, `RectangleVisual.border_width`, ainsi que les
+paramètres tableau/couleur/taille de `MarkersVisual.set_data`.
+Les 79 constructions recensées dans le visualiseur utilisent exclusivement
+ces cinq fabriques. Les mises à jour `set_data` concernent notamment
+`Markers` et `Mesh`.
+
+Orientation retenue pour le correctif : stub partiel local du sous-module
+`vispy.scene.visuals`, avec marqueur de paquet partiel, déclarant seulement
+les cinq classes effectivement consommées et leurs signatures nécessaires.
+Il devra :
+- faire hériter les déclarations de `Node` et de la classe visuelle source ;
+- déclarer explicitement `parent` et `name` ;
+- élargir uniquement les paramètres documentés comme polymorphes
+  (couleurs, tableaux, tailles et largeurs) ;
+- préserver les méthodes des classes source par héritage ;
+- ne pas introduire `Any`, `cast` généralisé, suppression de diagnostic
+  ni modification du paquet installé.
+
+Cette orientation reste soumise à Pyright : si le mécanisme de paquet
+partiel ne fusionne pas correctement le module installé, le stub sera
+retiré plutôt que d'ajouter une configuration globale.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: le correctif envisagé formalise les signatures runtime
+                  existantes ; aucune règle générale n'est modifiée.
+```
