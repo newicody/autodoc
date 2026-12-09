@@ -16595,9 +16595,28 @@ ouverte pour confirmer ce point et traiter les diagnostics statiques.
 code_rule_review: in_progress
 code_rule_update_required: pending_static_analysis_and_path_migration_confirmation
 validation_status: pytest_green_static_analysis_blocked
+#### E-46 — première passe ciblée Pyright dans src/
+
+Une première série de corrections ciblées a été poussée sur la branche :
+- typage explicite des six ports de la composition durable externe à partir
+  des Protocols et alias existants, sans introduire de nouveaux contrats ;
+- corps Protocol explicités avec ellipses pour les méthodes abstraites ;
+- rétrécissement explicite des méthodes dynamiques to_mapping et
+  to_json_dict avant leur appel ;
+- vérification explicite de la présence du livrable final avant comparaison
+  de ses références dans le smoke de laboratoire.
+
+Ces changements sont des corrections de typage localisées ; ils n'ont pas
+encore été validés par une nouvelle exécution locale de Pyright, Ruff ou pytest.
+Le rapport statique conservé est la mesure de référence antérieure et ne doit
+pas être présenté comme un rapport post-correction.
+
+```text
 path_reference_migration: execution_not_confirmed
 pytest_current: 4791_passed_1_skipped
-ruff_diagnostics: 2740
-pyright_diagnostics: 997_errors_1_warning
+ruff_diagnostics: 2740_baseline_pre_correction
+pyright_diagnostics: 997_errors_1_warning_baseline_pre_correction
+pyright_src_first_pass: pushed_local_validation_pending
 pytest2_reference: tmp/pytest2
+```
 ```
