@@ -4,10 +4,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src" / "runtime" / "controlproxy_route_runtime_handler.py"
-DOC = ROOT / "doc" / "architecture" / "CONTROLPROXY_ROUTE_RUNTIME_HANDLER_0104.md"
-PLAN = ROOT / "doc" / "architecture" / "CONTROLPROXY_OPERATIONAL_PLAN_0104.md"
-GRAPH = ROOT / "doc" / "docs" / "architecture" / "runtime" / "94_controlproxy_route_runtime_handler.dot"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0104_CHANGED_FILES.md"
+DOC = ROOT / "doc" / "history" / "architecture" / "CONTROLPROXY_ROUTE_RUNTIME_HANDLER_0104.md"
+PLAN = ROOT / "doc" / "history" / "architecture" / "CONTROLPROXY_OPERATIONAL_PLAN_0104.md"
+GRAPH = ROOT / "doc" / "history" / "docs" / "architecture" / "runtime" / "94_controlproxy_route_runtime_handler.dot"
+MANIFEST = ROOT / "doc" / "history" / "manifests" / "MANIFEST_0104_CHANGED_FILES.md"
 
 
 def _read(path: Path) -> str:

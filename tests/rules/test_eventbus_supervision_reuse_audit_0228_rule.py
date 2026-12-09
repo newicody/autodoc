@@ -10,7 +10,7 @@ def read(path: str) -> str:
 
 
 def test_0228_rule_requires_audit_before_runtime_sink() -> None:
-    text = read("doc/code-rules/0228_eventbus_supervision_reuse_audit_rule.md")
+    text = read("doc/history/code-rules/0228_eventbus_supervision_reuse_audit_rule.md")
     assert "audit existing EventBus" in text
     assert "reuse or extend" in text
     assert "no new bus" in text
@@ -19,7 +19,7 @@ def test_0228_rule_requires_audit_before_runtime_sink() -> None:
 
 
 def test_0228_architecture_keeps_events_jsonl_optional() -> None:
-    text = read("doc/architecture/EVENTBUS_SUPERVISION_REUSE_AUDIT_0228.md")
+    text = read("doc/history/architecture/EVENTBUS_SUPERVISION_REUSE_AUDIT_0228.md")
     assert "events.jsonl is optional" in text
     assert "snapshot is optional" in text
     assert "EventBus -> PassiveSupervisorSink -> CellularState" in text
@@ -27,7 +27,7 @@ def test_0228_architecture_keeps_events_jsonl_optional() -> None:
 
 
 def test_0228_changelog_mentions_reuse_gate() -> None:
-    text = read("doc/CHANGELOG_0228_EVENTBUS_SUPERVISION_REUSE_AUDIT.md")
+    text = read("doc/history/legacy-root/CHANGELOG_0228_EVENTBUS_SUPERVISION_REUSE_AUDIT.md")
     assert "reuse audit" in text
     assert "functional resumption gate" in text
     assert "read-only" in text

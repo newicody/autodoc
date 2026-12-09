@@ -3,9 +3,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "run_github_external_artifact_smoke.py"
-DOC = ROOT / "doc" / "architecture" / "GITHUB_EXTERNAL_ARTIFACT_SMOKE_0162.md"
-RULE = ROOT / "doc" / "code-rules" / "0162_github_external_artifact_boundary_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0162_CHANGED_FILES.md"
+DOC = ROOT / "doc" / "history" / "architecture" / "GITHUB_EXTERNAL_ARTIFACT_SMOKE_0162.md"
+RULE = ROOT / "doc" / "history" / "code-rules" / "0162_github_external_artifact_boundary_rule.md"
+MANIFEST = ROOT / "doc" / "history" / "manifests" / "MANIFEST_0162_CHANGED_FILES.md"
 
 
 def test_0162_files_exist() -> None:

@@ -1,6 +1,6 @@
 # Document directeur de reprise — développement Autodoc / MissiPy
 
-> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-29 corrigés sur branche ; E-30 en cours (lot 1/2), validation locale globale attendue  
+> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-30 corrigés sur branche ; validation locale globale attendue  
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
@@ -16160,7 +16160,7 @@ les tests pour ouvrir les artefacts sont corrigés. Les sources Python, outils,
 rapports de phase conservés à la racine et contrats d'exécution restent
 inchangés.
 
-Le second sous-lot porte sur les tests 0204, 0104, 0228, 0162 et 0119.
+Le second sous-lot réaligne les tests 0204, 0104, 0228, 0162 et 0119 sur les mêmes emplacements archivés.
 Cette unité ne réintroduit aucun document à la racine de `doc/` et ne
 modifie pas l'architecture du runtime.
 
@@ -16170,6 +16170,6 @@ code_rule_update_required: false
 code_rule_reason: correction des références de lecture vers les archives
                   existantes ; les contenus historiques et leurs marqueurs
                   de provenance restent inchangés.
-validation_status: implementation_in_progress
+validation_status: implementation_committed
 local_pytest_pyright_ruff: pending_final_batch
 ```

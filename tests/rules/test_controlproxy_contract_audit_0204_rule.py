@@ -3,9 +3,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "audit_controlproxy_contract_surfaces.py"
-DOC = ROOT / "doc" / "architecture" / "CONTROLPROXY_CONTRACT_AUDIT_0204.md"
-RULE = ROOT / "doc" / "code-rules" / "0204_controlproxy_contract_audit_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0204_CHANGED_FILES.md"
+DOC = ROOT / "doc" / "history" / "architecture" / "CONTROLPROXY_CONTRACT_AUDIT_0204.md"
+RULE = ROOT / "doc" / "history" / "code-rules" / "0204_controlproxy_contract_audit_rule.md"
+MANIFEST = ROOT / "doc" / "history" / "manifests" / "MANIFEST_0204_CHANGED_FILES.md"
 
 
 def test_0204_tool_is_controlproxy_contract_audit_only() -> None:

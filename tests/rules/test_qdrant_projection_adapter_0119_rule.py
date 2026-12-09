@@ -5,9 +5,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src" / "inference" / "qdrant_projection_adapter.py"
-DOC = ROOT / "doc" / "architecture" / "QDRANT_PROJECTION_ADAPTER_0119.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0119_CHANGED_FILES.md"
-DOT = ROOT / "doc" / "docs" / "architecture" / "runtime" / "112_qdrant_projection_adapter.dot"
+DOC = ROOT / "doc" / "history" / "architecture" / "QDRANT_PROJECTION_ADAPTER_0119.md"
+MANIFEST = ROOT / "doc" / "history" / "manifests" / "MANIFEST_0119_CHANGED_FILES.md"
+DOT = ROOT / "doc" / "history" / "docs" / "architecture" / "runtime" / "112_qdrant_projection_adapter.dot"
 
 
 def test_0119_documents_qdrant_projection_boundary() -> None:
