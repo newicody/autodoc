@@ -16652,3 +16652,25 @@ pytest_current: 4791_passed_1_skipped
 path_reference_migration: execution_not_confirmed
 ```
 
+#### E-46 — troisième passe ciblée Pyright dans src/
+
+Deux modules de validation INI ont également été corrigés :
+
+- `prod_server_ini_validation_0241.py` ;
+- `prod_server_openvino_embedding_readiness_0246.py`.
+
+Les deux utilisaient l'affectation de `str` à `ConfigParser.optionxform`,
+qui est signalée par Pyright car cette surface est une méthode. Chaque module
+emploie maintenant une petite sous-classe locale de `ConfigParser` qui
+redéfinit explicitement `optionxform` avec le type attendu et conserve le
+comportement existant de préservation de la casse des options. Aucun changement
+de format INI ni de règle de validation n'est introduit.
+
+```text
+pyright_src_third_pass: pushed_local_validation_pending
+pyright_diagnostics: 997_errors_1_warning_baseline_pre_correction
+ruff_diagnostics: 2740_baseline_pre_correction
+pytest_current: 4791_passed_1_skipped
+path_reference_migration: execution_not_confirmed
+```
+
