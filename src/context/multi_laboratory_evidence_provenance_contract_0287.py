@@ -349,9 +349,13 @@ def multi_laboratory_evidence_provenance_from_visit(
         visit_ref=request.visit_ref,
         specialist_ref=result.specialist_ref,
         source_ref=item.source_ref,
-        visit_status=result.status,
-        origin_laboratory_ref=request.origin_laboratory_ref,
-        target_laboratory_ref=request.target_laboratory_ref,
+        visit_status="completed",
+        origin_laboratory_ref=(
+            request.origin_laboratory_ref or request.laboratory_ref
+        ),
+        target_laboratory_ref=(
+            request.target_laboratory_ref or request.laboratory_ref
+        ),
         conversation_ref=request.conversation_ref,
         parent_visit_ref=request.parent_visit_ref,
         transfer_ref=transfer_ref,
