@@ -31,6 +31,6 @@ def test_current_roadmap_locks_post_copilot_closed_loop() -> None:
 def test_root_readme_points_to_current_roadmap_without_becoming_phase_doc() -> None:
     text = README.read_text(encoding="utf-8")
 
-    assert "doc/README_CURRENT.md" in text
-    assert "The active roadmap is maintained in `doc/README_CURRENT.md`." in text
+    assert "[doc/README.md](doc/README.md)" in text
+    assert "The stable reference is" in text
     assert not text.startswith("# Phase 0281")
