@@ -21,9 +21,6 @@ from context.github_research_love_externally_managed_component_binding_0287 impo
     EXTERNALLY_MANAGED_DURABLE_PORTS_SCHEMA,
     GitHubResearchLoveExternallyManagedDurablePorts,
 )
-from context.github_research_love_externally_managed_installed_composition_0287 import (
-    StepRunnerBuilder,
-)
 from context.github_research_love_grouped_publication_closure_0287 import (
     GitHubResearchLoveGroupedPublicationInputProvider,
 )
@@ -39,7 +36,12 @@ from context.github_research_love_scheduler_bootstrap_0287 import (
 from context.github_research_love_externally_managed_runtime_0287 import (
     SchedulerTemporalObservationStore,
 )
-from kernel.scheduler_canonical_continuation import SchedulerDurableContinuationStore
+from kernel.scheduler_canonical_continuation import (
+    SchedulerDurableContinuationStore,
+    SchedulerReadyTaskStepRunner,
+)
+
+StepRunnerBuilder = Callable[..., SchedulerReadyTaskStepRunner]
 from context.love_externally_managed_installed_backend_foundation_0287 import (
     LoveExternallyManagedInstalledBackendFoundation,
 )

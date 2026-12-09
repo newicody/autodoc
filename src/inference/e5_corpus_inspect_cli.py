@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TextIO
@@ -62,7 +63,7 @@ def build_inspect_parser() -> argparse.ArgumentParser:
 
 
 def run_inspect(
-    argv: list[str] | tuple[str, ...] | None = None,
+    argv: Sequence[str] | None = None,
     *,
     stdout: TextIO | None = None,
     stderr: TextIO | None = None,

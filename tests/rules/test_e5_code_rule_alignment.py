@@ -91,3 +91,19 @@ def test_e5_context_bundle_extends_search_without_new_cli_script() -> None:
     assert "class E5ContextBundle" in context
     assert "class E5ContextBundleItem" in context
     assert not (ROOT / "tools/context_e5.py").exists()
+
+def test_e5_tool_dispatch_uses_text_stream_and_sequence_contracts() -> None:
+    tool = _read("src/inference/e5_tool_cli.py")
+    inspect_cli = _read("src/inference/e5_corpus_inspect_cli.py")
+
+    for relative in ("src/inference/e5_cli.py", "src/inference/e5_rank_cli.py"):
+        text = _read(relative)
+        assert "from typing import Protocol, TextIO" in text
+        assert "TextIOBase" not in text
+        assert "stdout: TextIO" in text
+        assert "stderr: TextIO" in text
+
+    assert "stdout: TextIO" in tool
+    assert "stderr: TextIO" in tool
+    assert "argv: Sequence[str] | None = None" in inspect_cli
+    assert "argv: list[str] | tuple[str, ...] | None" not in inspect_cli

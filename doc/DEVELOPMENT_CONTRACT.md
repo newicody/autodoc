@@ -15685,3 +15685,44 @@ code_rule_reason: le bundle intermédiaire expose les sept contrats existants
                   au lieu d'effacer leur type avec object ; aucune
                   responsabilité ni exécution métier n'est modifiée.
 ```
+
+
+#### E-25 — frontière de dispatch de la CLI E5 : flux texte et séquences compatibles
+
+Fichiers concernés :
+- `src/inference/e5_cli.py` ;
+- `src/inference/e5_rank_cli.py` ;
+- `src/inference/e5_corpus_inspect_cli.py` ;
+- `tests/rules/test_e5_code_rule_alignment.py`.
+
+La baseline E-6 relevait cinq diagnostics Pyright dans le dispatcher
+`e5_tool_cli`. Les adaptateurs embed/rank exigeaient `TextIOBase` alors
+que le contrat commun de sous-commande expose correctement `TextIO`.
+L'adaptateur inspect restreignait ses arguments à `list | tuple` alors que
+le dispatcher transmet le contrat abstrait `Sequence[str]`.
+
+Correction publiée :
+- les CLI embed et rank utilisent `typing.TextIO` pour leurs entrées/sorties
+  injectées ; leur usage effectif se limite à l'écriture texte ;
+- la CLI inspect accepte `Sequence[str] | None`, puis matérialise la séquence
+  au point de passage à argparse ;
+- le test de règle verrouille l'alignement des flux et de la séquence à la
+  frontière du dispatcher.
+
+Les sous-commandes, arguments, codes de retour, imports paresseux, formats
+de sortie et wrappers de compatibilité restent inchangés. Aucun runtime E5,
+pipeline OpenVINO ou composant kernel supplémentaire n'est introduit.
+
+La revue de la règle de développement ne requiert aucune règle nouvelle :
+les adaptateurs CLI annoncent maintenant le contrat réellement consommé.
+
+La validation locale pytest/Pyright/Ruff est différée à la campagne globale.
+E-25 reste ouvert jusqu'à réception des résultats.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: les adaptateurs E5 consomment des flux texte et une séquence
+                  d'arguments ; les annotations reflètent ces contrats sans
+                  changer le dispatch ni le comportement des commandes.
+```

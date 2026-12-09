@@ -6,8 +6,7 @@ import json
 import sys
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from io import TextIOBase
-from typing import Protocol
+from typing import Protocol, TextIO
 
 from .e5_pipeline import (
     MultilingualE5SmallPipelineBundle,
@@ -159,8 +158,8 @@ def build_parser() -> argparse.ArgumentParser:
 async def run_async(
     argv: Sequence[str],
     *,
-    stdout: TextIOBase,
-    stderr: TextIOBase,
+    stdout: TextIO,
+    stderr: TextIO,
     builder: E5PipelineBuilder = build_multilingual_e5_small_pipeline,
 ) -> int:
     """Exécute la CLI avec une factory injectable pour les tests."""
@@ -212,8 +211,8 @@ async def run_async(
 def run(
     argv: Sequence[str] | None = None,
     *,
-    stdout: TextIOBase | None = None,
-    stderr: TextIOBase | None = None,
+    stdout: TextIO | None = None,
+    stderr: TextIO | None = None,
     builder: E5PipelineBuilder = build_multilingual_e5_small_pipeline,
 ) -> int:
     """Point d'entrée testable synchrone."""
