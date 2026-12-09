@@ -550,6 +550,7 @@ class ImportedActionsRuntimeFactory(Protocol):
         created_at: str,
     ) -> ImportedActionsRuntimeLease | ImportedActionsRuntimePorts:
         """Return initialized ports, preferably inside a process-local lease."""
+        ...
 
 
 def validate_imported_actions_runtime_ports(
