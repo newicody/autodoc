@@ -85,7 +85,7 @@ def _path_from_string_parts(parts: list[ast.AST]) -> tuple[ast.AST, str] | None:
         relative = PurePosixPath(components[0]).as_posix()
     else:
         relative = PurePosixPath(*components).as_posix()
-    if not relative.startswith("doc/"):
+    if not relative.startswith("doc/") or not PurePosixPath(relative).suffix:
         return None
     return parts[0], relative
 
