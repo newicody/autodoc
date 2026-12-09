@@ -3015,9 +3015,10 @@ def run_vispy_viewer(
                 end = camera_focus["transition_end"] or start
                 start_center, start_distance, start_elevation, start_azimuth = start
                 end_center, end_distance, end_elevation, end_azimuth = end
-                camera.center = tuple(
-                    start_center[i] + (end_center[i] - start_center[i]) * blend
-                    for i in range(3)
+                camera.center = (
+                    start_center[0] + (end_center[0] - start_center[0]) * blend,
+                    start_center[1] + (end_center[1] - start_center[1]) * blend,
+                    start_center[2] + (end_center[2] - start_center[2]) * blend,
                 )
                 camera.distance = start_distance + (end_distance - start_distance) * blend
                 camera.elevation = start_elevation + (end_elevation - start_elevation) * blend
@@ -3829,7 +3830,7 @@ def run_vispy_viewer(
             center_x = (x_min + x_max) * 0.5
             center_y = (y_min + y_max) * 0.5
             span = max(x_max - x_min, y_max - y_min, 1.0)
-            view.camera = scene.cameras.TurntableCamera(
+            turntable_camera = scene.cameras.TurntableCamera(
                 fov=42.0,
                 azimuth=32.0,
                 elevation=27.0,
@@ -3837,15 +3838,20 @@ def run_vispy_viewer(
                 center=(center_x, center_y, 0.0),
                 interactive=False,
             )
+            view.camera = turntable_camera
             camera_mode["saved_range"] = saved
             camera_mode["value"] = "3d"
             camera_focus.update(
                 target=None, phase=1.0, transition_start=None,
                 transition_end=None, return_pose=None,
-                global_center=tuple(float(v) for v in view.camera.center),
-                global_distance=float(view.camera.distance),
-                global_azimuth=float(view.camera.azimuth),
-                global_elevation=float(view.camera.elevation),
+                global_center=(
+                    float(turntable_camera.center[0]),
+                    float(turntable_camera.center[1]),
+                    float(turntable_camera.center[2]),
+                ),
+                global_distance=span * 1.85,
+                global_azimuth=32.0,
+                global_elevation=27.0,
             )
             canvas.title = "MissiPy Cell Lens — perspective orbit (2D: touche 2)"
             canvas.update()
