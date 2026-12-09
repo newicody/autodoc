@@ -17267,3 +17267,23 @@ en explicitant le contrat du paramètre pour Pyright. Aucun comportement runtime
 ni contrat de production n'est modifié.
 
 Validation locale et nouveau rapport Pyright post-correction restent attendus.
+
+
+#### E-46 — rectification de la dixième tranche Pyright
+
+La première correction de `test_github_research_love_grouped_publication_closure_0287_r16_r45_r47.py`
+n'a pas supprimé ses 11 diagnostics : les casts autour des lambdas laissaient
+Pyright vérifier leur type de retour contextuel, et les objets simulés restaient
+signalés aux appels des méthodes.
+
+La correction rectifiée remplace les lambdas par trois fonctions locales dont
+les signatures de retour utilisent les trois types de résultat canoniques.
+Les paramètres simulés qui ne servent qu'à vérifier la délégation sont isolés
+dans des variables locales explicitement opaques (`Any`) ; le test du
+fournisseur incomplet conserve également son objet volontairement invalide.
+Aucun code de production ni comportement runtime n'est modifié.
+
+Cette rectification est publiée après validation locale de la suite complète
+(4 794 passed, 1 skipped). Le rapport Pyright précédemment publié comptait
+697 erreurs et conservait les 11 diagnostics du fichier ; une nouvelle mesure
+est nécessaire après cette rectification pour confirmer leur disparition.
