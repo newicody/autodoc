@@ -1,6 +1,19 @@
 from __future__ import annotations
 
+from typing import cast
+
+from context.github_research_scheduler_command_0287 import GitHubResearchSchedulerCommand
+from kernel.scheduler_handler_instance_lifecycle import SchedulerHandlerExecutionContext
+
 from context.github_research_love_grouped_publication_closure_0287 import (
+    CycleClosureLoader,
+    GitHubResearchLoveCycleClosureResult,
+    GitHubResearchLoveFinalPublicationCommand,
+    GitHubResearchLoveFinalPublicationPlan,
+    GitHubResearchLoveGroupedPublicationInputProvider,
+    GitHubResearchLovePublicationAuthorization,
+    PublicationAuthorizationLoader,
+    PublicationCommandLoader,
     CLOSE_CYCLE_CAPABILITY_REF,
     PREPARE_PUBLICATION_CAPABILITY_REF,
     PUBLISH_REMOTE_CAPABILITY_REF,
@@ -65,18 +78,33 @@ def test_full_grouped_bootstrap_catalogs_ten_capabilities() -> None:
 def test_explicit_publication_provider_delegates_three_loaders() -> None:
     calls: list[str] = []
     provider = ExplicitGitHubResearchLoveGroupedPublicationInputProvider(
-        publication_command_loader=lambda **_kwargs: calls.append("plan"),
-        publication_authorization_loader=lambda **_kwargs: calls.append("publish"),
-        cycle_closure_loader=lambda **_kwargs: calls.append("close"),
+        publication_command_loader=cast(
+            PublicationCommandLoader,
+            lambda **_kwargs: calls.append("plan"),
+        ),
+        publication_authorization_loader=cast(
+            PublicationAuthorizationLoader,
+            lambda **_kwargs: calls.append("publish"),
+        ),
+        cycle_closure_loader=cast(
+            CycleClosureLoader,
+            lambda **_kwargs: calls.append("close"),
+        ),
     )
 
-    provider.load_publication_command(command=object(), execution_context=object())
-    provider.load_publication_authorization(
-        command=object(),
-        execution_context=object(),
-        publication_plan=object(),
+    provider.load_publication_command(
+        command=cast(GitHubResearchSchedulerCommand, object()),
+        execution_context=cast(SchedulerHandlerExecutionContext, object()),
     )
-    provider.load_cycle_closure_result(command=object(), execution_context=object())
+    provider.load_publication_authorization(
+        command=cast(GitHubResearchSchedulerCommand, object()),
+        execution_context=cast(SchedulerHandlerExecutionContext, object()),
+        publication_plan=cast(GitHubResearchLoveFinalPublicationPlan, object()),
+    )
+    provider.load_cycle_closure_result(
+        command=cast(GitHubResearchSchedulerCommand, object()),
+        execution_context=cast(SchedulerHandlerExecutionContext, object()),
+    )
 
     assert calls == ["plan", "publish", "close"]
 
@@ -87,7 +115,7 @@ def test_publication_provider_is_explicitly_validated() -> None:
             _FirstVisitProvider(),
             _GroupedProvider(),
             _DownstreamProvider(),
-            object(),
+            cast(GitHubResearchLoveGroupedPublicationInputProvider, object()),
         )
     except TypeError as exc:
         assert "load_publication_command" in str(exc)
