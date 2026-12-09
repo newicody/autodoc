@@ -205,9 +205,11 @@ class LoveLaboratoryInputResolver(Protocol):
 
     def resolve_study(self, request: LaboratoryVisitRequest) -> LoveStudyRequest:
         """Return the authoritative love-study request for one visit."""
+        ...
 
     def resolve_task(self, request: LaboratoryVisitRequest) -> SpecialistTaskRequest:
         """Return the Scheduler-approved task request for one visit."""
+        ...
 
 
 @dataclass(frozen=True, slots=True)
