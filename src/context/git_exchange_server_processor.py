@@ -4,18 +4,18 @@ from __future__ import annotations
 import asyncio
 import json
 import re
+import shutil
 import subprocess
 import sys
-import shutil
 import tempfile
 from collections.abc import Awaitable, Callable, Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, cast
 
-from contracts.server_component_state import ServerComponentStateSnapshot
 from contracts.cell import CellState
 from contracts.event import Event, EventType
+from contracts.server_component_state import ServerComponentStateSnapshot
 from kernel.event_bus import EventBus
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
