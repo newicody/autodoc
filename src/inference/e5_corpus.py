@@ -27,6 +27,7 @@ class E5CorpusPipelineLike(Protocol):
 
     async def embed_text(self, text: str) -> OpenVINOEmbeddingPipelineResult:
         """Produit un embedding pour un texte déjà préfixé E5."""
+        ...
 
 
 class E5CorpusPipelineBundle(Protocol):
