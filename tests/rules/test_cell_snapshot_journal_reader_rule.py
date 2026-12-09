@@ -34,7 +34,7 @@ def test_cell_snapshot_journal_reader_is_observation_only() -> None:
 
 
 def test_cell_snapshot_journal_reader_documents_replay_and_tail() -> None:
-    doc = _read("doc/contracts/CELL_SNAPSHOT_JOURNAL_READER_CONTRACT_V1.md")
+    doc = _read("doc/history/contracts/CELL_SNAPSHOT_JOURNAL_READER_CONTRACT_V1.md")
     assert "missipy.cell_snapshot_journal_reader.v1" in doc
     assert "replay" in doc
     assert "tail" in doc
@@ -43,7 +43,7 @@ def test_cell_snapshot_journal_reader_documents_replay_and_tail() -> None:
 
 
 def test_cell_snapshot_journal_reader_manifest_has_no_renderer_or_network() -> None:
-    manifest = _read("doc/manifests/MANIFEST_PART8_5_CELL_SNAPSHOT_JOURNAL_REPLAY_TAIL_READER.md")
+    manifest = _read("doc/history/manifests/MANIFEST_PART8_5_CELL_SNAPSHOT_JOURNAL_REPLAY_TAIL_READER.md")
     assert "src/context/cell_snapshot_journal_reader.py" in manifest
     assert "VisPy" not in manifest
     assert "SSE" not in manifest

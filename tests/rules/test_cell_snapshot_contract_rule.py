@@ -33,7 +33,7 @@ def test_cell_snapshot_contract_is_observation_only() -> None:
 
 
 def test_cell_snapshot_contract_docs_forbid_commands() -> None:
-    doc = _read("doc/contracts/CELL_SNAPSHOT_CONTRACT_V1.md")
+    doc = _read("doc/history/contracts/CELL_SNAPSHOT_CONTRACT_V1.md")
     assert "missipy.cell.v1" in doc
     assert "observation-only" in doc
     assert "not a command" in doc
@@ -41,7 +41,7 @@ def test_cell_snapshot_contract_docs_forbid_commands() -> None:
 
 
 def test_cell_snapshot_manifest_has_no_runtime_dependency_additions() -> None:
-    manifest = _read("doc/manifests/MANIFEST_PART8_3_CELL_SNAPSHOT_CONTRACT_V1.md")
+    manifest = _read("doc/history/manifests/MANIFEST_PART8_3_CELL_SNAPSHOT_CONTRACT_V1.md")
     assert "src/context/cell_snapshot.py" in manifest
     assert "requirements" not in manifest
     assert ".dot" not in manifest

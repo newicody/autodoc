@@ -16052,3 +16052,14 @@ manifestes dans les anciens répertoires. Les artefacts sont conservés sous
 Les tests pointent désormais vers ces emplacements archivés ; les modules
 Python et outils serveur restent référencés dans leurs répertoires actifs.
 Aucun serveur, renderer ou canal de commande n'est ajouté.
+
+### Campagne globale — archives des contrats Cell Snapshot et profils de vue
+
+Les tests de contrat du snapshot, du journal JSONL, du lecteur replay/tail
+et des profils de lancement multi-vues utilisaient encore les anciens
+emplacements des documents et manifestes.
+
+Leurs références pointent maintenant vers `doc/history/contracts/`,
+`doc/history/demo/` et `doc/history/manifests/`. Les modules de contrat,
+les outils de lecture et les profils exécutables restent dans leurs
+répertoires actifs ; seules les références de test sont corrigées.

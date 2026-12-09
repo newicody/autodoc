@@ -34,7 +34,7 @@ def test_cell_snapshot_journal_is_boundary_only() -> None:
 
 
 def test_cell_snapshot_journal_documentation_keeps_observation_and_command_separate() -> None:
-    doc = _read("doc/contracts/CELL_SNAPSHOT_JOURNAL_CONTRACT_V1.md")
+    doc = _read("doc/history/contracts/CELL_SNAPSHOT_JOURNAL_CONTRACT_V1.md")
     assert "missipy.cell_snapshot_journal.v1" in doc
     assert "best-effort" in doc
     assert "EventBus / recorder / replay" in doc
@@ -43,7 +43,7 @@ def test_cell_snapshot_journal_documentation_keeps_observation_and_command_separ
 
 
 def test_cell_snapshot_journal_manifest_has_no_renderer_dependency() -> None:
-    manifest = _read("doc/manifests/MANIFEST_PART8_4_CELL_SNAPSHOT_JSONL_JOURNAL.md")
+    manifest = _read("doc/history/manifests/MANIFEST_PART8_4_CELL_SNAPSHOT_JSONL_JOURNAL.md")
     assert "src/context/cell_snapshot_journal.py" in manifest
     assert "VisPy" not in manifest
     assert "requirements" not in manifest
