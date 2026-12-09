@@ -1,3 +1,4 @@
+import ast
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -53,3 +54,33 @@ def test_0284_r3_reports_code_rule_and_next_patch_boundaries() -> None:
         assert "qdrant_projection_recall_only: true" in text
     assert "live_path_status: n/a" in report
     assert "0284-r4-specialist-laboratory-transfer-contract" in report
+
+
+
+def test_message_input_protocols_are_read_only() -> None:
+    tree = ast.parse(SOURCE.read_text(encoding="utf-8"))
+    protocol_names = {
+        "LaboratoryVisitRequestLike",
+        "LaboratoryVisitResultLike",
+        "SpecialistDemandFrameLike",
+        "SpecialistOpinionFrameLike",
+    }
+    protocols = {
+        node.name: node
+        for node in tree.body
+        if isinstance(node, ast.ClassDef) and node.name in protocol_names
+    }
+
+    assert protocols.keys() == protocol_names
+    for protocol in protocols.values():
+        methods = [
+            node for node in protocol.body if isinstance(node, ast.FunctionDef)
+        ]
+        assert methods
+        assert all(
+            any(
+                isinstance(decorator, ast.Name) and decorator.id == "property"
+                for decorator in method.decorator_list
+            )
+            for method in methods
+        )
