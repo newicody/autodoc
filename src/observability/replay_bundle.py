@@ -105,7 +105,7 @@ class ReplayReportBundleWriter:
         unknown = tuple(fmt for fmt in result if fmt not in {"text", "json"})
         if unknown:
             raise ValueError(f"unsupported replay export formats: {unknown!r}")
-        return result
+        return tuple(fmt for fmt in result if fmt in {"text", "json"})
 
     def _filename_for(self, fmt: ReplayExportFormat) -> str:
         if fmt == "text":
