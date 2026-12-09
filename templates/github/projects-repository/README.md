@@ -59,3 +59,6 @@ déclenche pas de workflow.
 Le guide [INSTALLATION.md](INSTALLATION.md) décrit les deux scripts, leurs
 entrées interactives, les jetons requis et les confirmations. Aucun déploiement
 n'est lancé automatiquement pendant le développement.
+
+L'audit local de dérive et sa politique de suppression bornée sont décrits dans
+[PROJECTS_BUNDLE_DRIFT_AUDIT.md](PROJECTS_BUNDLE_DRIFT_AUDIT.md).
