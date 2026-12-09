@@ -7,12 +7,12 @@ CURRENT = ROOT / "doc/README_CURRENT.md"
 INSTALLATION = ROOT / "templates/github/projects-repository/INSTALLATION.md"
 ARCHITECTURE = (
     ROOT
-    / "doc/architecture/"
+    / "doc/history/architecture/"
     / "SPECIALISTS_LABORATORIES_DOCUMENTATION_COMPATIBILITY_MARKERS_0284.md"
 )
 MANIFEST = (
     ROOT
-    / "doc/manifests/"
+    / "doc/history/manifests/"
     / "MANIFEST_0284_R9_R2_SPECIALISTS_LABORATORIES_DOCUMENTATION_COMPATIBILITY_MARKERS.md"
 )
 REPORT = (
