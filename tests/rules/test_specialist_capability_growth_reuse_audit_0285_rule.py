@@ -87,8 +87,15 @@ def test_systematic_deliverables_exist_and_reference_the_same_patch() -> None:
         assert "0285-r1" in path.read_text(encoding="utf-8")
 
     manifest = MANIFEST.read_text(encoding="utf-8")
-    for path in (SOURCE, CLI, REPORT, ARCHITECTURE, PLAN, DOT, CHANGELOG):
+    for path in (SOURCE, CLI, REPORT):
         assert path.relative_to(ROOT).as_posix() in manifest
+    for historical_path in (
+        "doc/architecture/SPECIALIST_CAPABILITY_GROWTH_REUSE_AUDIT_0285.md",
+        "doc/architecture/SPECIALIST_CAPABILITY_GROWTH_DEVELOPMENT_PLAN_0285.md",
+        "doc/architecture/SPECIALIST_CAPABILITY_GROWTH_REUSE_AUDIT_0285.dot",
+        "doc/CHANGELOG_0285_R1_SPECIALIST_CAPABILITY_GROWTH_REUSE_AUDIT.md",
+    ):
+        assert historical_path in manifest
 
 
 def test_projects_installation_was_reviewed_and_needs_no_r1_deployment_change() -> None:
