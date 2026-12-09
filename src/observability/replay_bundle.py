@@ -57,7 +57,10 @@ class ReplayReportBundleWriter:
         if not target_dir.is_dir():
             raise NotADirectoryError(str(target_dir))
 
-        targets = tuple((fmt, target_dir / self._filename_for(fmt)) for fmt in format_tuple)
+        targets: tuple[tuple[ReplayExportFormat, Path], ...] = tuple(
+            (fmt, target_dir / self._filename_for(fmt))
+            for fmt in format_tuple
+        )
         manifest_target = target_dir / "manifest.json"
         self._preflight_targets(tuple(path for _, path in targets) + (manifest_target,), overwrite)
 
