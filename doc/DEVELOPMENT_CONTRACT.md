@@ -13409,6 +13409,30 @@ Commit de l'implémentation : `ab107530677990fe5906ebbf4e390c267fe8f3e1`.
 doivent être exécutés localement sur la branche de travail. Aucun résultat
 de validation n'est présumé.
 
+**E-2, première validation locale et correction Ruff résiduelle — 2026-12-09 :**
+
+Le mainteneur a communiqué les résultats suivants sur
+`src/context/github_research_love_publication_evidence_sql_0287.py` :
+- Pyright : 0 erreur, 0 avertissement, 0 information ;
+- tests ciblés : 12 réussites ;
+- Ruff : un seul diagnostic `I001`, sur le regroupement des deux alias
+  importés depuis `github_research_love_final_deliverable_sql_0287`.
+
+Le diagnostic Ruff a été corrigé en séparant ces deux imports, sans toucher
+aux symboles ni au comportement. Commit : `8fa05758488e30f428f7c97c0c0fa9903dc2ecb4`.
+
+**Statut : validation partielle.** Pyright et les tests sont validés ; Ruff
+doit être relancé sur le fichier après synchronisation pour confirmer la
+disparition de `I001`. E-2 ne sera clôturé qu'après ce dernier résultat.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: correction de formatage d'import signalée par Ruff ; aucun
+                  changement de contrat, de logique ou de comportement.
+```
+
+
 ```text
 code_rule_review: done
 code_rule_update_required: false
