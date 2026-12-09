@@ -3,9 +3,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "accept_controlled_context_recall_integration.py"
-DOC = ROOT / "doc" / "architecture" / "CONTROLLED_CONTEXT_RECALL_INTEGRATION_ACCEPTANCE_0215.md"
-RULE = ROOT / "doc" / "code-rules" / "0215_controlled_context_recall_integration_acceptance_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0215_CHANGED_FILES.md"
+DOC = ROOT / "doc" / "history" / "architecture" / "CONTROLLED_CONTEXT_RECALL_INTEGRATION_ACCEPTANCE_0215.md"
+RULE = ROOT / "doc" / "history" / "code-rules" / "0215_controlled_context_recall_integration_acceptance_rule.md"
+MANIFEST = ROOT / "doc" / "history" / "manifests" / "MANIFEST_0215_CHANGED_FILES.md"
 
 
 def test_0215_tool_accepts_context_recall_contract_without_live_recall() -> None:

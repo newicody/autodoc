@@ -4,9 +4,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src" / "context" / "github_artifact_context_bus_scheduler_intake.py"
 TOOL = ROOT / "tools" / "build_github_artifact_scheduler_intake_from_context_bus.py"
-DOC = ROOT / "doc" / "architecture" / "CONTEXT_BUS_SCHEDULER_INTAKE_READER_0178.md"
-RULE = ROOT / "doc" / "code-rules" / "0178_context_bus_scheduler_intake_reader_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0178_CHANGED_FILES.md"
+DOC = ROOT / "doc" / "history" / "architecture" / "CONTEXT_BUS_SCHEDULER_INTAKE_READER_0178.md"
+RULE = ROOT / "doc" / "history" / "code-rules" / "0178_context_bus_scheduler_intake_reader_rule.md"
+MANIFEST = ROOT / "doc" / "history" / "manifests" / "MANIFEST_0178_CHANGED_FILES.md"
 
 
 def test_0178_module_closes_direct_json_shortcut() -> None:

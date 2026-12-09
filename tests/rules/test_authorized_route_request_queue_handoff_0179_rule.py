@@ -4,9 +4,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src" / "context" / "authorized_route_request_queue.py"
 TOOL = ROOT / "tools" / "append_authorized_route_requests_from_context_bus.py"
-DOC = ROOT / "doc" / "architecture" / "AUTHORIZED_ROUTE_REQUEST_QUEUE_HANDOFF_0179.md"
-RULE = ROOT / "doc" / "code-rules" / "0179_authorized_route_request_queue_handoff_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0179_CHANGED_FILES.md"
+DOC = ROOT / "doc" / "history" / "architecture" / "AUTHORIZED_ROUTE_REQUEST_QUEUE_HANDOFF_0179.md"
+RULE = ROOT / "doc" / "history" / "code-rules" / "0179_authorized_route_request_queue_handoff_rule.md"
+MANIFEST = ROOT / "doc" / "history" / "manifests" / "MANIFEST_0179_CHANGED_FILES.md"
 
 
 def test_0179_module_materializes_authorized_queue_without_execution() -> None:

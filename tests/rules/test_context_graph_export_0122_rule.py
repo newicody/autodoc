@@ -5,9 +5,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src" / "context" / "context_graph_export.py"
-DOC = ROOT / "doc" / "architecture" / "CONTEXT_GRAPH_EXPORT_0122.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0122_CHANGED_FILES.md"
-DOT = ROOT / "doc" / "docs" / "architecture" / "runtime" / "115_context_graph_export.dot"
+DOC = ROOT / "doc" / "history" / "architecture" / "CONTEXT_GRAPH_EXPORT_0122.md"
+MANIFEST = ROOT / "doc" / "history" / "manifests" / "MANIFEST_0122_CHANGED_FILES.md"
+DOT = ROOT / "doc" / "history" / "docs" / "architecture" / "runtime" / "115_context_graph_export.dot"
 
 
 def test_0122_documents_passive_context_graph_export() -> None:

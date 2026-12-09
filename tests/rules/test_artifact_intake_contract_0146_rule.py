@@ -5,9 +5,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CONTRACT = ROOT / "src" / "context" / "artifact_intake_contract.py"
 TOOL = ROOT / "tools" / "run_local_artifact_vector_indexing_runner.py"
-DOC = ROOT / "doc" / "architecture" / "ARTIFACT_INTAKE_CONTRACT_0146.md"
-RULE = ROOT / "doc" / "code-rules" / "0146_artifact_intake_contract_rule.md"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0146_CHANGED_FILES.md"
+DOC = ROOT / "doc" / "history" / "architecture" / "ARTIFACT_INTAKE_CONTRACT_0146.md"
+RULE = ROOT / "doc" / "history" / "code-rules" / "0146_artifact_intake_contract_rule.md"
+MANIFEST = ROOT / "doc" / "history" / "manifests" / "MANIFEST_0146_CHANGED_FILES.md"
 
 
 def test_0146_contract_is_pure_and_typed() -> None:

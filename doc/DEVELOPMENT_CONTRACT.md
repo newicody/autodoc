@@ -1,6 +1,6 @@
 # Document directeur de reprise — développement Autodoc / MissiPy
 
-> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-28 corrigés sur branche ; E-29 en cours, validation locale globale attendue  
+> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-29 corrigés sur branche ; E-30 en cours (lot 1/2), validation locale globale attendue  
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
@@ -16141,5 +16141,35 @@ code_rule_reason: réalignement des chemins de tests vers les archives
                   existantes et déclaration abstraite d'un Protocol déjà
                   prévu ; aucun principe de développement nouveau.
 validation_status: implementation_committed
+local_pytest_pyright_ruff: pending_final_batch
+```
+
+### E-30 — lot groupé : références des contrats et audits archivés
+
+Cette unité regroupe douze familles de règles qui lisaient encore les documents,
+règles, graphes ou manifestes dans les anciens répertoires de `doc/`.
+
+Le premier sous-lot réaligne les tests 0146, 0179, 0178, 0122, 0213, 0215
+et 0198 sur les artefacts existants sous `doc/history/architecture/`,
+`doc/history/code-rules/`, `doc/history/manifests/` et
+`doc/history/docs/architecture/`.
+
+Les chemins historiques mentionnés comme contenu attendu dans les manifestes,
+rapports et documents ne sont pas réécrits : seuls les chemins utilisés par
+les tests pour ouvrir les artefacts sont corrigés. Les sources Python, outils,
+rapports de phase conservés à la racine et contrats d'exécution restent
+inchangés.
+
+Le second sous-lot porte sur les tests 0204, 0104, 0228, 0162 et 0119.
+Cette unité ne réintroduit aucun document à la racine de `doc/` et ne
+modifie pas l'architecture du runtime.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: correction des références de lecture vers les archives
+                  existantes ; les contenus historiques et leurs marqueurs
+                  de provenance restent inchangés.
+validation_status: implementation_in_progress
 local_pytest_pyright_ruff: pending_final_batch
 ```
