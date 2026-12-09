@@ -31,6 +31,7 @@ from typing import Any, Callable, Protocol
 from contracts.event import Event, EventType
 from context.closed_result_frame_eventbus_observation_0265 import (
     ClosedResultFrameObservationFact,
+    ObservationEventPublisher,
 )
 from context.fake_laboratory_deliberation_composition_0274 import (
     FakeLaboratoryDeliberationResult,
@@ -97,12 +98,8 @@ class ExistingSqlContextStore(Protocol):
         ...
 
 
-class ExistingObservationBus(Protocol):
+class ExistingObservationBus(ObservationEventPublisher, Protocol):
     """Existing EventBus publish surface; no EventBus is constructed here."""
-
-    async def publish(self, event: Event) -> None:
-        """Publish one immutable observation fact."""
-        ...
 
 
 EmbeddingCallable = Callable[[str, str, str | None, str], Mapping[str, Any]]
