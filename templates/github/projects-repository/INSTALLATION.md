@@ -1,5 +1,7 @@
 # Installation du bundle GitHub Projects
 
+Version du guide : `0286-r4`.
+
 ## Deux installations indépendantes
 
 L'installation est séparée en deux opérations et deux scripts. Le dépôt cible

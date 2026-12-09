@@ -24,7 +24,8 @@ def test_continuation_uses_normalized_sql_without_json_storage() -> None:
     assert "pickle" not in text
     assert "_sql_integer(" in text
     assert "int(row[" not in text
-    assert 'available.pop("authority_ref"' in text
+    assert "available.pop(" in text
+    assert '"authority_ref"' in text
 
 
 def test_runner_reuses_canonical_services_and_transactions() -> None:

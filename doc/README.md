@@ -39,7 +39,7 @@ en exploitation.
 
 Le Scheduler reste l'autorité unique d'admission et d'orchestration.
 PostgreSQL conserve l'état métier durable ; Qdrant est une projection
-reconstructible. EventBus, PassiveSupervisor et les vues VisPy sont passifs.
+reconstructible. EventBus transporte les messages cellulaires ciblés ou diffusés et publie les faits observables sur le même flux ; PassiveSupervisor et les vues VisPy restent des consommateurs passifs.
 Les laboratoires et spécialistes n'ont pas d'orchestrateur parallèle.
 
 Les objectifs non raccordés sont décrits comme tels dans la roadmap. Les

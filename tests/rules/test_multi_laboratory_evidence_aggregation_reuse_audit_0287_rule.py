@@ -24,7 +24,7 @@ REPORT = (
 )
 ARCH = (
     ROOT
-    / "doc/architecture/"
+    / "doc/history/architecture/"
     "MULTI_LABORATORY_EVIDENCE_AGGREGATION_REUSE_AUDIT_0287.md"
 )
 DOT = (

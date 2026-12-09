@@ -1,6 +1,6 @@
 # Document directeur de reprise — développement Autodoc / MissiPy
 
-> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-34 corrigés sur branche ; validation locale globale attendue  
+> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-35 corrigés sur branche ; validation locale globale attendue  
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
@@ -16294,6 +16294,39 @@ code_rule_review: done
 code_rule_update_required: false
 code_rule_reason: réalignement des chemins de lecture des tests vers les
                   archives existantes, sans altérer leur contenu.
+validation_status: implementation_committed
+local_pytest_pyright_ruff: pending_final_batch
+```
+
+### E-35 — lot documentaire : README stable, contrats actifs et audits historiques
+
+Ce lot réaligne les tests documentaires sur la structure réellement publiée :
+
+- le README racine est un point d'entrée compact ; ses tests vérifient ses
+  deux sections stables, les autorités principales et le renvoi vers
+  `doc/history/`, sans exiger le retour d'anciens chapitres de phase ;
+- la règle 0270 distingue maintenant les références actives
+  (`README.md`, `doc/README.md`, `doc/DEVELOPMENT_CONTRACT.md` et le
+  graphe courant) des archives 0270/0154 ;
+- le test de réutilisation multi-laboratoire relit ses artefacts depuis
+  `doc/history/`. Le marqueur de version du guide Projects 0286-r4 est
+  rétabli, ce qui permet à l'audit cumulatif de retrouver son ancre déclarée ;
+- le test du store PostgreSQL vérifie l'extraction de `authority_ref`
+  sans dépendre de la présentation sur une seule ligne ;
+- `doc/README.md` précise désormais la distinction architecturale :
+  EventBus transporte les messages cellulaires et publie les faits
+  observables sur le même flux ; PassiveSupervisor et VisPy restent des
+  consommateurs passifs.
+
+Les documents d'archive ne sont pas réécrits pour masquer leurs formulations
+historiques. Les tests de l'état courant s'appuient désormais sur le contrat
+actif, qui prévaut sur les snapshots archivés.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: réalignement des tests et clarification du point d'entrée
+                  documentaire courant, sans altération des archives.
 validation_status: implementation_committed
 local_pytest_pyright_ruff: pending_final_batch
 ```
