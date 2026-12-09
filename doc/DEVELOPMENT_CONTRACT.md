@@ -1,6 +1,6 @@
 # Document directeur de reprise — développement Autodoc / MissiPy
 
-> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; baseline globale E-5 établie ; cartographie du reliquat à poursuivre  
+> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 en correction et validation locale attendue  
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
@@ -14397,4 +14397,49 @@ code_rule_review: done
 code_rule_update_required: false
 code_rule_reason: E-6 établit une cartographie et propose un lot ; aucune
                   modification du code ou de la politique d'analyse.
+
+#### E-7 — correction de l'autorité SQL de fin de handler (en cours)
+
+Le mainteneur a validé l'ouverture du lot E-7. La correction est limitée au
+module `src/context/scheduler_handler_execution_sql_authority_0287.py` et à
+son test comportemental existant.
+
+Modifications publiées sur `docs/unification-027x` :
+- Les colonnes SQL utilisées comme entiers (`reserved`, `amount`,
+  `state_version` et `task_state_version`) passent par un contrôle explicite
+  qui n'accepte que les valeurs Python `int`, en excluant `bool`. Aucune
+  coercition de chaîne, valeur flottante ou objet arbitraire n'est effectuée.
+- Les exceptions DB-API restent interceptées aux frontières de transaction :
+  les hiérarchies concrètes diffèrent selon les pilotes. Les trois exceptions
+  larges sont bornées et justifiées localement par `BLE001`, sans changer le
+  contrat des pilotes.
+- Le rollback n'ignore plus ses propres échecs. Si le rollback échoue, une
+  `SchedulerHandlerExecutionSqlAuthorityError` indique que l'état
+  transactionnel est indéterminé et chaîne un `ExceptionGroup` contenant
+  l'erreur primaire et l'erreur de rollback.
+- Les tests ciblés couvrent le rejet de valeurs SQL non entières et la
+  conservation des deux erreurs lorsque commit et rollback échouent.
+
+Preuves et limites :
+- Code publié : commits `985169b8` puis `8d1b18d0`.
+- Tests ajoutés : commit `3aeb1394`.
+- Les tests n'ont pas été exécutés par l'assistant. La validation locale du
+  mainteneur reste requise avant de clore E-7.
+- Pyright et Ruff ciblés doivent confirmer la disparition des sept diagnostics
+  Pyright et le traitement des cinq diagnostics Ruff. Les suppressions
+  `BLE001` sont des exceptions locales motivées, pas une désactivation globale.
+- L'atomicité, le rejeu idempotent, les collisions de reçu, les styles
+  `qmark`/`format` et l'autorité exclusive du Scheduler restent inchangés.
+
+Prochaine action : récupérer la branche, exécuter les deux tests ciblés, puis
+les contrôles Pyright/Ruff sur le module. Si un résultat diverge, corriger ce
+seul lot avant de passer au candidat suivant.
+
+```text
+code_rule_review: in_progress
+code_rule_update_required: false
+code_rule_reason: E-7 corrige le contrat de lecture des entiers SQL et rend
+                  explicite l'échec du rollback ; validation locale en attente.
+```
+
 ```
