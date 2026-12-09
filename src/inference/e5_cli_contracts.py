@@ -7,6 +7,7 @@ from typing import Literal
 
 from .e5_answer_prompt import E5AnswerPromptPolicy
 from .e5_context_consumer import E5ContextConsumptionPolicy
+from .e5_corpus import E5CorpusDocument
 from .e5_corpus_inspect import E5CorpusDiagnosticGateConfig
 from .e5_pipeline import MultilingualE5SmallPipelineConfig
 from .e5_profile import MultilingualE5SmallLocalConfig
@@ -83,9 +84,9 @@ class E5SourceSelectionPolicy:
     def has_sources(self) -> bool:
         return bool(self.source_files or self.source_dirs)
 
-    def collect_passages(self) -> tuple[object, ...]:
+    def collect_passages(self) -> tuple[str | E5CorpusDocument, ...]:
         """Collecte les passages explicites et les sources fichiers selon la politique."""
-        passages: list[object] = list(self.passages)
+        passages: list[str | E5CorpusDocument] = list(self.passages)
         if self.passages_file is not None:
             passages.extend(read_nonempty_lines(self.passages_file))
         source_paths = (*self.source_files, *self.source_dirs)
