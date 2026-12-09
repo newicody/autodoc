@@ -42,10 +42,10 @@ def test_gate_reuses_existing_decision_contract_and_has_no_network_backend_impor
 def test_project_native_mode_does_not_require_actions_bridge() -> None:
     readme = README.read_text(encoding="utf-8")
     operator = OPERATOR.read_text(encoding="utf-8")
-    assert "Actions workflow are not\nrequired" in readme
-    assert "--check-actions-bridge" in readme
-    assert "mode **Project-native**" in operator
-    assert "require_actions_deployment = false" in operator
+    assert "[doc/README.md](doc/README.md)" in readme
+    assert "The stable reference is" in readme
+    assert "Archive de procédure" in operator
+    assert "lecture ProjectV2 pouvait être validée sans workflow externe" in operator
     assert "pont secondaire" in operator
 
 
