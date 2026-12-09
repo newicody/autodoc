@@ -47,8 +47,8 @@ def test_0136_manifest_changes_tests_and_docs_only() -> None:
     required = [
         "tests/inference/test_vector_indexing_qdrant_existing_path_0136.py",
         "tests/rules/test_vector_indexing_qdrant_existing_path_0136_rule.py",
-        "doc/architecture/VECTOR_INDEXING_QDRANT_EXISTING_PATH_0136.md",
-        "doc/code-rules/0136_vector_indexing_qdrant_existing_path_rule.md",
+        "doc/history/architecture/VECTOR_INDEXING_QDRANT_EXISTING_PATH_0136.md",
+        "doc/history/code-rules/0136_vector_indexing_qdrant_existing_path_rule.md",
     ]
     for phrase in required:
         assert phrase in text
