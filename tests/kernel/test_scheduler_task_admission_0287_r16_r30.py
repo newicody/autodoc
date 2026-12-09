@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-import pytest
 from dataclasses import replace
+
+import pytest
 
 from contracts.cell import CellState
 from kernel.scheduler_task_admission import (
@@ -20,7 +21,6 @@ from kernel.scheduler_task_admission import (
     SchedulerTaskExecutionBudget,
 )
 from kernel.scheduler_task_model import SchedulerTask, SchedulerTaskState
-
 
 NOW = "2026-07-19T12:00:00Z"
 
