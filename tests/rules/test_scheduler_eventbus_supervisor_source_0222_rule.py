@@ -36,10 +36,10 @@ def test_0222_extends_existing_supervisor_without_scheduler_control_or_new_bus()
 
 
 def test_0222_docs_lock_scheduler_upstream_path() -> None:
-    rule = _read("doc/code-rules/0222_scheduler_eventbus_supervisor_source_rule.md")
-    changelog = _read("doc/CHANGELOG_0222_SCHEDULER_EVENTBUS_SUPERVISOR_SOURCE.md")
-    architecture = _read("doc/architecture/PASSIVE_BUS_SUPERVISOR_CELLULAR_SNAPSHOT_0220.md")
-    dot = _read("doc/docs/architecture/runtime/222_scheduler_eventbus_supervisor_source.dot")
+    rule = _read("doc/history/code-rules/0222_scheduler_eventbus_supervisor_source_rule.md")
+    changelog = _read("doc/history/legacy-root/CHANGELOG_0222_SCHEDULER_EVENTBUS_SUPERVISOR_SOURCE.md")
+    architecture = _read("doc/history/architecture/PASSIVE_BUS_SUPERVISOR_CELLULAR_SNAPSHOT_0220.md")
+    dot = _read("doc/history/docs/architecture/runtime/222_scheduler_eventbus_supervisor_source.dot")
 
     assert "Scheduler is the upstream orchestration authority" in rule
     assert "Scheduler -> EventBus -> PassiveSupervisorSink" in rule

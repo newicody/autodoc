@@ -4,10 +4,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src" / "runtime" / "specialist_kernel_boundary.py"
-DOC = ROOT / "doc" / "architecture" / "SPECIALIST_KERNEL_BOUNDARY_0110.md"
-PLAN = ROOT / "doc" / "architecture" / "CONTROLPROXY_OPERATIONAL_PLAN_0110.md"
-DOT = ROOT / "doc" / "docs" / "architecture" / "runtime" / "100_specialist_kernel_boundary.dot"
-MANIFEST = ROOT / "doc" / "manifests" / "MANIFEST_0110_CHANGED_FILES.md"
+DOC = ROOT / "doc" / "history" / "architecture" / "SPECIALIST_KERNEL_BOUNDARY_0110.md"
+PLAN = ROOT / "doc" / "history" / "architecture" / "CONTROLPROXY_OPERATIONAL_PLAN_0110.md"
+DOT = ROOT / "doc" / "history" / "docs" / "architecture" / "runtime" / "100_specialist_kernel_boundary.dot"
+MANIFEST = ROOT / "doc" / "history" / "manifests" / "MANIFEST_0110_CHANGED_FILES.md"
 
 
 def _read(path: Path) -> str:

@@ -4,8 +4,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/specialist_laboratory_message_contract_0284.py"
 REPORT = ROOT / "PHASE0284_R3_SPECIALIST_LABORATORY_MESSAGE_CONTRACT_REPORT.md"
-ARCH = ROOT / "doc/architecture/SPECIALIST_LABORATORY_MESSAGE_CONTRACT_0284.md"
-MANIFEST = ROOT / "doc/manifests/MANIFEST_0284_R3_SPECIALIST_LABORATORY_MESSAGE_CONTRACT.md"
+ARCH = ROOT / "doc/history/architecture/SPECIALIST_LABORATORY_MESSAGE_CONTRACT_0284.md"
+MANIFEST = ROOT / "doc/history/manifests/MANIFEST_0284_R3_SPECIALIST_LABORATORY_MESSAGE_CONTRACT.md"
 
 
 def test_0284_r3_adds_the_missing_message_contract_and_reuses_existing_frames() -> None:

@@ -16063,3 +16063,15 @@ Leurs références pointent maintenant vers `doc/history/contracts/`,
 `doc/history/demo/` et `doc/history/manifests/`. Les modules de contrat,
 les outils de lecture et les profils exécutables restent dans leurs
 répertoires actifs ; seules les références de test sont corrigées.
+
+### Campagne globale — archives des contrats contextuels, projets et spécialistes
+
+Les règles 0222 (supervision EventBus), 0113 (variabilité du contexte),
+0287-r15-r2-r2-r1 (budget d'installation ProjectV2), 0110 (frontière
+spécialiste/kernel) et 0284-r3 (contrat de messages spécialiste/laboratoire)
+conservaient des chemins vers les anciens répertoires documentaires.
+
+Les références des audits, règles, plans, graphes, changelogs et manifestes
+ont été redirigées vers les archives existantes. Le guide d'installation
+ProjectV2, les rapports de phase à la racine et les modules source actifs
+restent à leur emplacement actuel.
