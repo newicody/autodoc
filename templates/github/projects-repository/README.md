@@ -18,7 +18,8 @@ d'évolution de capacité spécialiste, sans approbation ni autorisation d'exéc
 - `scripts/` : construction des demandes, diagnostic, audit du bundle,
   publication consultative et réconciliation ProjectV2 ;
 - `projectv2_views.json` : déclaration des champs et vues ;
-- `projects_bundle_manifest.json` : chemins gérés et retirés ;
+- `projects_bundle_manifest.json` : manifeste des chemins gérés et retirés ;
+- `scripts/audit_projects_bundle_drift.py` : audit local de dérive, en lecture seule ;
 - les documents de contrat et d'installation.
 
 ## Parcours et statut
@@ -55,6 +56,10 @@ Le réconciliateur `scripts/reconcile_projectv2_configuration.py` configure
 les champs et vues ProjectV2 ; il ne copie pas le bundle. Le diagnostic
 `scripts/check_projects_bundle_readiness.py` est en lecture seule et ne
 déclenche pas de workflow.
+
+Deux scripts indépendants couvrent séparément la copie du bundle et la
+réconciliation des vues ProjectV2 ; ils ne déclenchent aucune synchronisation
+distante pendant le développement.
 
 Le guide [INSTALLATION.md](INSTALLATION.md) décrit les deux scripts, leurs
 entrées interactives, les jetons requis et les confirmations. Aucun déploiement
