@@ -13974,3 +13974,21 @@ code_rule_reason: correction d'une référence documentaire obsolète ; le
                   livrable historique est conservé à son emplacement réel,
                   sans modification du code runtime ni affaiblissement du test.
 ```
+
+
+**E-4 — correction du chemin documentaire du manifeste R8, 2026-12-09 :**
+
+Après le commit `65aa7912`, le mainteneur a confirmé 14 tests réussis et
+un échec dans le contrôle de présence des livrables. Le manifeste existe
+sous `doc/history/manifests/MANIFEST_0285_R8_SPECIALIST_CAPABILITY_GROWTH_CLOSED_LOOP_SMOKE.md` ;
+le test le cherchait encore sous `doc/manifests/`. Le chemin est réaligné
+sur l'archive dans le commit `f38bc115`.
+Aucune assertion n'est supprimée et aucun livrable n'est déplacé. Une nouvelle
+validation locale reste nécessaire avant clôture de l'unité.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: correction de la référence vers un manifeste historique
+                  archivé ; aucune modification runtime ou réduction du test.
+```
