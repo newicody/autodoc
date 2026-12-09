@@ -87,8 +87,14 @@ def test_r2_systematic_deliverables_exist_and_manifest_them() -> None:
     for path in (*deliverables, MANIFEST):
         assert path.is_file()
     manifest = MANIFEST.read_text(encoding="utf-8")
-    for path in deliverables:
+    for path in (SOURCE, CONTEXT_TEST, REPORT):
         assert path.relative_to(ROOT).as_posix() in manifest
+    for historical_path in (
+        "doc/architecture/SPECIALIST_CAPABILITY_GROWTH_PROPOSAL_CONTRACT_0285.md",
+        "doc/architecture/SPECIALIST_CAPABILITY_GROWTH_PROPOSAL_CONTRACT_0285.dot",
+        "doc/CHANGELOG_0285_R2_SPECIALIST_CAPABILITY_GROWTH_PROPOSAL_CONTRACT.md",
+    ):
+        assert historical_path in manifest
 
 
 def test_projects_installation_was_reviewed_without_deployment_change() -> None:
