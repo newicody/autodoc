@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import cast
+
 from context.github_project_v2_change_handoff_0272 import (
     GitHubProjectV2ChangeHandoffPolicy,
     build_change_handoff_batch,
@@ -72,8 +74,10 @@ def _approved_gate(*, action: str = "promote") -> dict[str, object]:
         change_set=_change_set(),
         policy=GitHubProjectV2ChangeHandoffPolicy(),
     )
-    handoff = batch["handoffs"][0]
-    candidate_id = handoff["candidate"]["candidate_id"]
+    handoffs = cast(list[dict[str, object]], batch["handoffs"])
+    handoff = handoffs[0]
+    candidate = cast(dict[str, object], handoff["candidate"])
+    candidate_id = candidate["candidate_id"]
     command = GitHubProjectV2SourceCandidateGateCommand(
         candidate_id=str(candidate_id),
         action=action,
@@ -94,7 +98,7 @@ def test_approved_promote_gate_builds_laboratory_neutral_sql_record() -> None:
     assert payload["title"] == "Construire un chalouf"
     assert payload["metadata"]["embedding_projection_state"] == "pending"
     assert payload["metadata"]["laboratory_assignment_state"] == "unassigned"
-    assert payload["context_ref"].startswith("sql:github_artifact:")
+    assert cast(str, payload["context_ref"]).startswith("sql:github_artifact:")
 
 
 def test_execute_writes_and_rehydrates_existing_sql_store() -> None:
@@ -149,7 +153,9 @@ def test_non_approving_gate_is_rejected() -> None:
         change_set=_change_set(),
         policy=GitHubProjectV2ChangeHandoffPolicy(),
     )
-    candidate_id = batch["handoffs"][0]["candidate"]["candidate_id"]
+    handoffs = cast(list[dict[str, object]], batch["handoffs"])
+    candidate = cast(dict[str, object], handoffs[0]["candidate"])
+    candidate_id = candidate["candidate_id"]
     gate = build_gate_record(
         handoff_batch=batch,
         command=GitHubProjectV2SourceCandidateGateCommand(
