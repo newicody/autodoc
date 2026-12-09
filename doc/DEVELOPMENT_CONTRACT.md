@@ -17054,3 +17054,37 @@ pyright_full_baseline: 927_errors_0_warnings_pre_fifteenth_pass
 ruff_baseline: 2742_diagnostics_pre_fifteenth_pass
 pytest_fifteenth_pass: local_validation_pending
 ```
+
+
+
+#### E-46 — seizième passe ciblée Pyright dans src/
+
+La validation locale après la quinzième passe a confirmé 4 794 tests réussis et
+un test ignoré. Le nouveau rapport Pyright a ramené le total de 927 à 915
+diagnostics, dont seulement quatre dans `src/`. Cette passe traite ces quatre
+dernières incompatibilités :
+
+- la publication d'observations du laboratoire vérifie explicitement la
+  présence du bus existant avant l'appel asynchrone ; l'absence du port ajoute
+  une anomalie au lieu de transmettre une valeur optionnelle ;
+- la fabrique runtime applique le type Literal du cycle de vie également au
+  port final, après validation des valeurs de configuration ;
+- le Protocol minimal d'écriture des relations reprend le nom de paramètre
+  `item` de l'implémentation SQL concrète, requis par la compatibilité
+  structurelle de la signature ;
+- le plan de fichiers replay déclare explicitement le tuple des formats
+  autorisés et de leurs chemins, afin de conserver le Literal jusqu'à
+  l'exportation.
+
+Les quatre corrections sont poussées ; elles restent à valider localement.
+La baseline de cette passe est désormais connue : 915 erreurs Pyright au total,
+quatre dans `src/`, et 2 741 diagnostics Ruff. La suite de tests associée à
+cette nouvelle passe n'a pas encore été exécutée.
+
+```text
+pyright_src_sixteenth_pass: pushed_local_validation_pending
+pyright_full_baseline: 915_errors_0_warnings_pre_sixteenth_pass
+pyright_src_baseline: 4_diagnostics_pre_sixteenth_pass
+ruff_baseline: 2741_diagnostics_pre_sixteenth_pass
+pytest_sixteenth_pass: local_validation_pending
+```
