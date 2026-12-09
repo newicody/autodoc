@@ -1,6 +1,6 @@
 # Document directeur de reprise — développement Autodoc / MissiPy
 
-> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-42 corrigés sur branche ; validation locale globale attendue  
+> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-43 corrigés sur branche ; validation locale globale attendue  
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
@@ -16453,6 +16453,23 @@ vivant, déjà sans référence aux anciens répertoires, reste inchangé.
 code_rule_review: done
 code_rule_update_required: false
 code_rule_reason: réalignement des chemins des tests sur les archives existantes.
+validation_status: implementation_committed
+local_pytest_pyright_ruff: pending_final_batch
+```
+
+
+### E-43 — lot documentaire : persistance SQL et registre vectoriel
+
+Les tests de règles du store SQL 0116, de son hydrateur 0117, de l'audit de
+surface d'écriture 0150 et du registre de collections vectorielles 0127
+utilisent les chemins archivés pour les documents d'architecture, le diagramme
+runtime et la règle historique. Les autres tests SQL examinés ne contenaient
+pas ces références obsolètes et n'ont pas été modifiés.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: correction des chemins de consultation des archives seulement.
 validation_status: implementation_committed
 local_pytest_pyright_ruff: pending_final_batch
 ```
