@@ -25,13 +25,13 @@ def test_read_only_external_probe_is_fake_only_in_phase7_9() -> None:
 
 
 def test_read_only_external_probe_uses_post_migration_manifest_path() -> None:
-    manifest = _read("doc/manifests/MANIFEST_PHASE7_9_CHANGED_FILES.md")
+    manifest = _read("doc/history/manifests/MANIFEST_PHASE7_9_CHANGED_FILES.md")
     assert "src/kernel/scheduler.py" not in manifest
     assert "src/context/source_candidate_read_only_external_probe.py" in manifest
 
 
 def test_read_only_external_probe_has_architecture_source_only() -> None:
-    dot = ROOT / "doc/docs/architecture/context/65_source_candidate_read_only_external_probe.dot"
-    svg = ROOT / "doc/docs/architecture/context/65_source_candidate_read_only_external_probe.svg"
+    dot = ROOT / "doc/history/docs/architecture/context/65_source_candidate_read_only_external_probe.dot"
+    svg = ROOT / "doc/history/docs/architecture/context/65_source_candidate_read_only_external_probe.svg"
     assert dot.exists()
     assert not svg.exists()
