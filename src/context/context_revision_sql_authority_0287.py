@@ -64,6 +64,7 @@ _PROJECTION_STATES = frozenset(
     {"pending", "active", "stale", "failed", "deleted"}
 )
 
+
 def _is_membership_state(value: object) -> TypeGuard[ContextMembershipState]:
     return isinstance(value, str) and value in _MEMBERSHIP_STATES
 
@@ -78,6 +79,7 @@ def _is_significance(value: object) -> TypeGuard[ContextSignificance]:
 
 def _is_projection_state(value: object) -> TypeGuard[VectorProjectionState]:
     return isinstance(value, str) and value in _PROJECTION_STATES
+
 
 _TYPED_REF_RE = re.compile(r"^[a-z][a-z0-9-]*:[^\s].*$")
 _SHA256_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
