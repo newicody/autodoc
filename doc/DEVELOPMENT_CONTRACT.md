@@ -13060,3 +13060,32 @@ code_rule_update_required: false
 code_rule_reason: correction de résolution du paquet partiel ; aucune règle
                   de codage générale modifiée.
 ```
+
+
+**D-2, seconde validation utilisateur et diagnostic de résolution :**
+
+Après suppression des deux initialiseurs vides, Pyright revient à 83
+diagnostics. Les exports de `vispy.scene` sont de nouveau accessibles,
+mais les appels aux fabriques restent typés comme les classes source :
+`parent` absent, couleurs et largeurs trop étroitement inférées.
+Conclusion : le paquet de stubs sous `typings` doit exposer explicitement
+les symboles d'initialisation, au lieu de laisser les initialiseurs runtime
+être supposés fusionnés.
+
+Ajout de déclarations d'initialisation explicites :
+- `typings/vispy/__init__.pyi` expose les sous-modules `app` et `scene` ;
+- `typings/vispy/scene/__init__.pyi` expose `SceneCanvas`, `Node`,
+  `cameras` et `visuals`.
+
+Commit : `51cc0dd9` et `2723710c`.
+Ce changement est un essai ciblé de résolution, pas encore validé par
+Pyright. Si les déclarations explicites bloquent d'autres exports runtime,
+elles seront complétées à partir des imports effectivement consommés, pas
+par des exports génériques non vérifiés.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: compléter les symboles d'initialisation requis par les
+                  imports observés ; aucun assouplissement de contrôle.
+```
