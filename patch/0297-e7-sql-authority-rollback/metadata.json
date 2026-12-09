@@ -1,0 +1,30 @@
+{
+  "patch_id": "0297-e7-sql-authority-rollback",
+  "subject": "fix: validate DB-API integer values and preserve rollback failures",
+  "branch": "docs/unification-027x",
+  "base_commit": "0e6d6c89",
+  "head_commit_before_patch_manifest": "23b231c18b66fae6065ddda9b2a703cb7c0ea9f5",
+  "files": [
+    "doc/DEVELOPMENT_CONTRACT.md",
+    "src/context/scheduler_handler_execution_sql_authority_0287.py",
+    "tests/context/test_scheduler_handler_execution_sql_authority_0287_r16_r33_r1.py",
+    "patch/0297-e7-sql-authority-rollback/README.md",
+    "patch/0297-e7-sql-authority-rollback/metadata.json",
+    "patch/0297-e7-sql-authority-rollback/patch.diff"
+  ],
+  "tests": [
+    "tests/context/test_scheduler_handler_execution_sql_authority_0287_r16_r33_r1.py"
+  ],
+  "tests_executed": false,
+  "external_dependencies_added": false,
+  "scheduler_modified": false,
+  "runtime_modified": false,
+  "scope": "G4.3.3 E-7 SQL DB-API integer boundary and rollback error propagation",
+  "follow_up_required": [
+    "run targeted SQL authority context test",
+    "run Pyright on src/context/scheduler_handler_execution_sql_authority_0287.py",
+    "run Ruff on src/context/scheduler_handler_execution_sql_authority_0287.py",
+    "confirm qmark and format parameter styles remain valid",
+    "close E-7 only after local validation"
+  ]
+}
