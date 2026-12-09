@@ -13248,3 +13248,52 @@ remplacées par des coordonnées explicites à trois éléments et par une varia
 locale TurntableCamera conservant le type concret. Le commit correspondant est
 88f5db9d. Cette précision fait partie de la même unité D-2 ; la validation
 Pyright reste en attente.
+
+
+**D-2, validation locale finale — 2026-12-09 :**
+
+La sortie Pyright fournie après intégration des commits D-2 est :
+**0 erreur, 0 avertissement, 0 information** pour
+tools/visualize_cell_population_vispy.py. Les corrections des tuples 3D,
+dimensions Canvas, distances optionnelles, viewport PanZoom/Turntable,
+dates et horodatages sont donc validées sur l'environnement local.
+
+Le lot G4.3.3-D est clôturé pour ce périmètre. Cette validation ne vaut pas
+validation globale de tous les stubs VisPy ni de l'ensemble du dépôt.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: la sortie Pyright ciblée est nulle ; aucune règle n'a été
+                  désactivée, aucun type permissif ni cast de convenance
+                  n'a été ajouté.
+```
+
+### G4.3.3-E — Reprise mesurée des diagnostics résiduels
+
+Les lots A à D sont terminés sur leurs périmètres respectifs. Le lot E ne
+doit pas être traité à partir de l'ancienne baseline de 1 433 diagnostics :
+les corrections successives ont modifié cette population et aucun nouveau
+décompte global comparable n'a encore été fourni.
+
+**E-1 — nouvelle mesure globale avant correction :**
+
+- exécuter Pyright sur le dépôt entier, sans limiter les chemins ;
+- conserver la sortie JSON complète, afin de classer les diagnostics par
+  fichier et règle ;
+- exécuter Ruff sur le dépôt entier et conserver sa sortie complète ;
+- comparer les résultats aux diagnostics initiaux et aux périmètres A à D,
+  sans considérer un diagnostic disparu comme preuve suffisante si le fichier
+  ou la couverture n'est plus analysé.
+
+Aucune correction E ne sera engagée avant cette mesure. Les familles seront
+ensuite ordonnées par cause racine et couche (production, tests, outils,
+templates), puis traitées une unité à la fois.
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: clôture fondée sur le résultat Pyright ciblé communiqué ;
+                  E-1 est une collecte de preuve globale, sans modification
+                  de code ni affaiblissement des contrôles.
+```
