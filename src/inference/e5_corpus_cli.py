@@ -23,7 +23,7 @@ from .e5_context_bundle import E5ContextBundle
 from .e5_context_consumer import E5ContextConsumptionPolicy, consume_e5_context_bundle
 from .e5_corpus import (
     E5CorpusBuilder,
-    E5CorpusBundle,
+    E5CorpusPipelineBundle,
     E5CorpusDocument,
     E5CorpusIndex,
     E5CorpusJsonStore,
@@ -50,7 +50,7 @@ class E5CorpusPipelineBuilder(Protocol):
     def __call__(
         self,
         config: MultilingualE5SmallPipelineConfig,
-    ) -> E5CorpusBundle:
+    ) -> E5CorpusPipelineBundle:
         """Construit un bundle E5 depuis une configuration explicite."""
         ...
 
