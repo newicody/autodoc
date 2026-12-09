@@ -172,13 +172,14 @@ def _write_report(policy: E5ContextEngineCliReportPolicy, payload: dict[str, obj
 
 
 def _payload(command: E5ContextEngineCliCommand, intake: E5ContextEngineIntakeResult, status: object) -> dict[str, object]:
-    if not hasattr(status, "to_json_dict"):
+    status_serializer = getattr(status, "to_json_dict", None)
+    if not callable(status_serializer):
         raise TypeError("status must expose to_json_dict")
     return {
         "schema": "missipy.e5.context_engine_cli.v1",
         "artifact_dir": str(command.artifact_dir),
         "intake": intake.to_json_dict(),
-        "status": status.to_json_dict(),
+        "status": status_serializer(),
     }
 
 
