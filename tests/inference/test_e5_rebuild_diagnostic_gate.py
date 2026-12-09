@@ -4,6 +4,8 @@ import json
 from io import StringIO
 from types import SimpleNamespace
 
+from inference.e5_pipeline import MultilingualE5SmallPipelineConfig
+
 from inference.e5_rebuild_cli import build_rebuild_parser, rebuild_staging_path, run_rebuild
 
 
@@ -23,7 +25,7 @@ class FakeBundle:
         self.pipeline = FakePipeline()
 
 
-def fake_builder(config) -> FakeBundle:
+def fake_builder(config: MultilingualE5SmallPipelineConfig) -> FakeBundle:
     return FakeBundle()
 
 
