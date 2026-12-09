@@ -86,8 +86,8 @@ async def test_context_collector_broadcasts_once_and_correlates_each_reply() -> 
         replies = [await asyncio.wait_for(observed.get(), timeout=1.0) for _ in range(2)]
 
         assert set(contexts) == {"Ctx", "Ctx2"}
-        assert contexts["Ctx"]["component"]["status"] == "ok"
-        assert contexts["Ctx2"]["component"]["status"] == "ready"
+        assert cast(dict[str, object], contexts["Ctx"]["component"])["status"] == "ok"
+        assert cast(dict[str, object], contexts["Ctx2"]["component"])["status"] == "ready"
         assert len({reply.correlation_id for reply in replies}) == 1
         assert {reply.source for reply in replies} == {"Ctx", "Ctx2"}
     finally:
@@ -111,7 +111,7 @@ async def test_context_collector_can_address_one_component() -> None:
         collector = cast(ContextCollector, scheduler.context_engine.collector)
         contexts = await collector.collect("Ctx2")
         assert set(contexts) == {"Ctx2"}
-        assert contexts["Ctx2"]["component"]["status"] == "ready"
+        assert cast(dict[str, object], contexts["Ctx2"]["component"])["status"] == "ready"
     finally:
         await scheduler.shutdown()
         await scheduler_task
