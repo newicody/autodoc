@@ -55,7 +55,7 @@ def test_audit_can_advance_to_r7_after_cli_alignment() -> None:
 
 def test_projects_installation_remains_at_r4() -> None:
     text = INSTALLATION.read_text(encoding="utf-8")
-    assert "Version du guide : `0286-r4`." in text
+    assert "Version du guide : `0295-git-artifact-exchange`." in text
     assert "Ne pas utiliser `--delete`" in text
 
 
