@@ -283,8 +283,8 @@ async def _build_and_write_corpus(
 async def run_search_async(
     argv: Sequence[str],
     *,
-    stdout: TextIOBase,
-    stderr: TextIOBase,
+    stdout: TextIO,
+    stderr: TextIO,
     builder: E5CorpusPipelineBuilder = build_multilingual_e5_small_pipeline,
     store: E5CorpusJsonStore | None = None,
 ) -> int:
@@ -351,8 +351,8 @@ async def run_search_async(
 def run_build(
     argv: Sequence[str] | None = None,
     *,
-    stdout: TextIOBase | None = None,
-    stderr: TextIOBase | None = None,
+    stdout: TextIO | None = None,
+    stderr: TextIO | None = None,
     builder: E5CorpusPipelineBuilder = build_multilingual_e5_small_pipeline,
     store: E5CorpusJsonStore | None = None,
 ) -> int:
@@ -370,8 +370,8 @@ def run_build(
 def run_search(
     argv: Sequence[str] | None = None,
     *,
-    stdout: TextIOBase | None = None,
-    stderr: TextIOBase | None = None,
+    stdout: TextIO | None = None,
+    stderr: TextIO | None = None,
     builder: E5CorpusPipelineBuilder = build_multilingual_e5_small_pipeline,
     store: E5CorpusJsonStore | None = None,
 ) -> int:
@@ -521,7 +521,7 @@ def _add_common_model_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--max-length", type=int, default=128, help="Longueur maximale de tokenization.")
 
 
-def _write_output(stdout: TextIOBase, fmt: str, json_data: dict[str, object], text: str) -> None:
+def _write_output(stdout: TextIO, fmt: str, json_data: dict[str, object], text: str) -> None:
     if fmt == "json":
         stdout.write(json.dumps(json_data, ensure_ascii=False, sort_keys=True))
         stdout.write("\n")
