@@ -18,13 +18,13 @@ def test_handoff_dry_run_is_local_only() -> None:
 
 
 def test_handoff_dry_run_does_not_modify_scheduler() -> None:
-    manifest = _read("doc/manifests/MANIFEST_PHASE6_17_CHANGED_FILES.md")
+    manifest = _read("doc/history/manifests/MANIFEST_PHASE6_17_CHANGED_FILES.md")
     assert "src/kernel/scheduler.py" not in manifest
     assert "src/context/source_candidate_projection_handoff_dry_run.py" in manifest
 
 
 def test_handoff_dry_run_has_architecture_source_only() -> None:
-    dot = ROOT / "doc/docs/architecture/context/57_source_candidate_projection_handoff_dry_run.dot"
-    svg = ROOT / "doc/docs/architecture/context/57_source_candidate_projection_handoff_dry_run.svg"
+    dot = ROOT / "doc/history/docs/architecture/context/57_source_candidate_projection_handoff_dry_run.dot"
+    svg = ROOT / "doc/history/docs/architecture/context/57_source_candidate_projection_handoff_dry_run.svg"
     assert dot.exists()
     assert not svg.exists()
