@@ -13386,11 +13386,33 @@ Critères de clôture :
 
 Aucun autre fichier ne doit être corrigé dans E-2 sans nécessité démontrée.
 
+**Implémentation proposée, en attente de validation locale :**
+
+Le retour de `_validated_remote_publication` utilise maintenant le
+`TypedDict` privé `_ValidatedRemotePublication`, qui distingue les quatre
+champs mapping des deux champs texte (`plan_digest` et
+`lineage_digest`). La structure de données et les validations runtime
+restent inchangées ; seul le contrat statique est rendu précis.
+Le même fichier reçoit les deux corrections Ruff locales (ordre des imports
+et ordre de `__all__`).
+
+Tests existants identifiés pour ce périmètre :
+- `tests/rules/test_github_research_love_publication_evidence_sql_0287_rule.py`
+  couvre le plan, la persistance SQL, le rejeu idempotent, les frontières
+  de publication et le refus du mode preview ;
+- `tests/context/test_github_research_love_publication_evidence_digest_boundary_0287_r16_r56.py`
+  couvre la normalisation et le rejet des digests invalides.
+
+Commit de l'implémentation : `ab107530677990fe5906ebbf4e390c267fe8f3e1`.
+
+**Statut : non clôturé.** Pyright, Ruff et les deux fichiers de tests
+doivent être exécutés localement sur la branche de travail. Aucun résultat
+de validation n'est présumé.
+
 ```text
 code_rule_review: done
 code_rule_update_required: false
-code_rule_reason: E-1 établit la nouvelle mesure et E-2 cible une incohérence
-                  entre le type de retour déclaré et ses usages ; aucune
-                  règle générale n'est modifiée ni contournée.
+code_rule_reason: TypedDict précise le contrat d'une structure déjà existante ;
+                  les données, validations et effets de bord restent inchangés.
 ```
 
