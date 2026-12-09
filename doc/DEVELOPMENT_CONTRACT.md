@@ -17353,3 +17353,15 @@ Ces trois assertions utilisent maintenant une vue locale typée du snapshot,
 sans changer le scénario testé ni le collecteur de production. Une nouvelle
 validation ciblée, complète et Pyright est nécessaire pour fermer cette
 tranche.
+
+
+#### E-46 — dix-huitième passe, treizième tranche Pyright dans tests/context
+
+Réconciliation de `tests/context/test_github_research_love_externally_managed_installed_composition_0287_r16_r58.py`.
+
+- Les tests inspectent volontairement les champs concrets du runtime composé et du faux Scheduler local. Les annotations publiques restent les Protocols minimaux des frontières OpenRC et Scheduler ; les tests effectuent donc des `cast` locaux vers les implémentations concrètes avant d'inspecter ces détails.
+- L'état du faux store d'observation est lu après conversion locale vers son faux type concret.
+- Le fournisseur de snapshots retourne désormais un tuple conforme à son contrat, sans changer les données de test.
+- Aucun changement de comportement ni élargissement des Protocols de production.
+
+La validation ciblée, la suite complète et le rapport Pyright restent à exécuter après synchronisation locale.
