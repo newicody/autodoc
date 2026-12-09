@@ -100,3 +100,13 @@ def test_manifest_contains_no_generated_or_binary_artifact() -> None:
     manifest = MANIFEST.read_text(encoding="utf-8")
     for marker in ("__pycache__", ".pyc", ".pyo", ".svg"):
         assert marker not in manifest
+
+
+
+def test_fake_provider_uses_explicit_protocol_and_followup_types() -> None:
+    text = SOURCE.read_text(encoding="utf-8")
+    assert "def execute(self, request: LaboratoryVisitRequest) -> LaboratoryVisitResult:" in text
+    assert "requested_context_refs: tuple[str, ...] = ()" in text
+    assert "requested_specialist_refs: tuple[str, ...] = ()" in text
+    assert "followup_request_refs: tuple[str, ...] = ()" in text
+    assert "kwargs: dict[str, object]" not in text
