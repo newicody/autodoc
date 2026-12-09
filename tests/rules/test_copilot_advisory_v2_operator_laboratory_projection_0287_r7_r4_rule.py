@@ -65,11 +65,13 @@ def test_runbook_and_report_lock_the_transition_boundary() -> None:
     runbook = RUNBOOK.read_text(encoding="utf-8")
     report = REPORT.read_text(encoding="utf-8")
 
+    assert "Le premier avis Copilot est un cadrage consultatif" in runbook
     for token in (
-        "Projection opérateur/laboratoire",
-        "publication preview v2",
-        "aucun champ v1",
+        "operator/laboratory projection",
+        "publication preview boundary",
+        "missipy.github.copilot_advisory_laboratory_context.v2",
+        "The first-opinion projection",
         "live_path_status: transition",
         "code_rule_review: done",
     ):
-        assert token in runbook or token in report
+        assert token in report
