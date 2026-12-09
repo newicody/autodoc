@@ -248,6 +248,7 @@ def run_scheduler_managed_embedding_qdrant_projection_usage(
             batch=batch_mapping,
         )
 
+    assert executor is not None
     write_result = executor.upsert_points(batch.points, target=target, policy=policy)
     return SchedulerManagedEmbeddingQdrantProjectionResult(
         valid=True,
