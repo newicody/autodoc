@@ -77,7 +77,7 @@ def test_register_promote_and_reload_graph_on_same_connection() -> None:
     connection = sqlite3.connect(":memory:")
     _shared_tables(connection)
     store = DbApiGitHubResearchLovePostgreSqlContinuationStore(
-        connection,
+        cast(Any, connection),
         scheduler_ref="scheduler:canonical",
         paramstyle="qmark",
     )
