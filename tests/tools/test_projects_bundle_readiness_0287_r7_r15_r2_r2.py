@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SCRIPT_DIR = ROOT / "templates/github/projects-repository/scripts"
 sys.path.insert(0, str(SCRIPT_DIR))
 
-from projects_bundle_readiness_contract import (  # noqa: E402
+from projects_bundle_readiness_contract import (  # noqa: E402  # pyright: ignore[reportMissingImports]
     ActionsPolicy,
     CurrentField,
     CurrentView,
