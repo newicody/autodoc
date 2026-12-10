@@ -122,9 +122,7 @@ def _is_noise_path(path: Path, root: Path) -> bool:
     parts = path.relative_to(root).parts
     if any(part in EXCLUDED_DIR_NAMES for part in parts):
         return True
-    if path.suffix == ".pyc":
-        return True
-    return False
+    return path.suffix == ".pyc"
 
 
 def _module_name_for_python_file(path: Path, root: Path) -> str:
