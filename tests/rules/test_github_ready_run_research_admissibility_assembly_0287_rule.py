@@ -81,7 +81,9 @@ def test_ready_run_boundaries_reject_missing_role_before_assembly(
 
     monkeypatch.setattr(module, "run_github_dual_artifact_run_assembly", forbidden)
     ready = _ready_run()
-    artifacts = dict(ready["artifacts"])
+    raw_artifacts = ready["artifacts"]
+    assert isinstance(raw_artifacts, dict)
+    artifacts = dict(raw_artifacts)
     artifacts.pop("run_manifest")
     ready["artifacts"] = artifacts
 
