@@ -226,6 +226,8 @@ def _required_text(value: object, label: str) -> str:
 
 
 def _positive_int(value: object, label: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, (str, int, float)):
+        raise ValueError(f"{label} must be an integer")
     try:
         parsed = int(value)
     except (TypeError, ValueError) as exc:
