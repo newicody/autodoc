@@ -123,3 +123,17 @@ def test_openvino_runtime_is_not_imported_before_runtime_phase() -> None:
                 errors.append(f"{rel}: openvino import must stay isolated in explicit runtime module")
 
     assert errors == []
+
+def test_eventbus_is_canonical_cellular_transport_and_observation_surface() -> None:
+    rule = (ROOT / "doc/history/code-rules/code_rule.md").read_text(encoding="utf-8")
+    event_bus = (SRC / "kernel" / "event_bus.py").read_text(encoding="utf-8")
+    scheduler = (SRC / "kernel" / "scheduler.py").read_text(encoding="utf-8")
+
+    assert "Addendum — EventBus canonique et autorité d'orchestration du Scheduler" in rule
+    assert "transport cellulaire local canonique" in rule
+    assert "supersédées par cet addendum" in rule
+    assert "def subscribe_component(" in event_bus
+    assert "async def publish(" in event_bus
+    assert "def subscribe(" in event_bus
+    assert "self.policy_engine.decide(event" in scheduler
+    assert "await self.queue.put(event.priority, event)" in scheduler
