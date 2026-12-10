@@ -679,3 +679,16 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Les trois corrections conservent les fonctions et politiques de rapport; seul le chemin d'import est rendu cohérent avec les packages de premier niveau.
 - Portée de l'audit : ciblée sur cette famille de modules, pas un scan exhaustif de tous les 371 fichiers Python de `src/context`, `src/runtime` et `src/inference`. Ne pas conclure à l'absence d'autres occurrences dans le dépôt.
 - État : known_passive_supervisor_imports=patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
+
+
+## Quarante-deuxième tranche — douzième cause de collecte et audit du groupe Scheduler-managed
+
+- Après les corrections de la tranche précédente, la collecte atteint toujours 140 tests puis bloque dans `src/context/scheduler_managed_closed_result_frame_0264.py:18` sur l'import relatif `..contracts.report_io`.
+- Correction publiée : import absolu `from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic`. Commit : `93403c31b90c64e4512c457f742173032ab3f8eb`.
+- Audit statique ciblé des neuf modules `src/context/scheduler_managed_*.py` sur l'arbre Git non tronqué : trois occurrences supplémentaires exactes ont été trouvées et corrigées préventivement :
+  - `scheduler_managed_db_api_sql_context_store_binding_0260.py` — `c140f4de002c8e34e271b106eff379219a6f815f`.
+  - `scheduler_managed_qdrant_recall_sql_rehydrate_usage_0263.py` — `0bbe4bed6b8300912ded3d5e2bd17757e3767f0e`.
+  - `scheduler_managed_sql_context_store_usage_0259.py` — `0ee3af81133570c74b53513b358363447083e897`.
+- Les changements ne modifient pas les responsabilités SQL, Qdrant ou Scheduler; ils corrigent uniquement le chemin d'import du contrat de rapport.
+- Portée de l'audit : neuf modules Scheduler-managed uniquement; aucun constat d'exhaustivité sur tout `src/`.
+- État : known_scheduler_managed_imports=patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
