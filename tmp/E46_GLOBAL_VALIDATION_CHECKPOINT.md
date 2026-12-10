@@ -339,3 +339,12 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - La preuve du chemin vivant Phase 6.1-r1 est donc présente dans le code et dans un test d'intégration dédié. Elle n'a pas été exécutée dans cette session.
 - La fonction de feuille `run_source_candidate_intake` franchit explicitement la frontière du store JSON via une politique injectée ; elle ne lit pas les arguments CLI ni les flux globaux. Ce point est documenté comme frontière IO de la feuille, pas comme logique d'orchestration parallèle.
 - HEAD de branche avant ce complément : `f0354cb59793d5d19cc6a14ce9ad4af6063eef26`.
+
+
+## Complément — fermeture du cas d'échec de l'écrivain atomique
+
+- Ajout d'un test ciblé qui simule l'échec de `Path.replace()` et vérifie que le rapport cible n'est pas créé et que le fichier temporaire unique est supprimé.
+- Le test couvre désormais le chemin nominal et le nettoyage du temporaire après échec du remplacement.
+- Commit : `7b70cfe9` (test), puis `f8acc35d` (normalisation des imports).
+- Relecture distante des fichiers effectuée ; aucune exécution pytest n'est disponible depuis cette session.
+- HEAD de branche avant ce complément : `f8acc35d08658566abf840171bab7e22c9cfe091`.
