@@ -131,8 +131,9 @@ def test_compact_final_packet_rehydrates_ready_publication_view() -> None:
 
     lineage = _validated_lineage(_command(liaison=liaison))
 
-    assert lineage["packet_synthesis"]["synthesis_ref"] == _SYNTHESIS_REF
-    assert lineage["packet_synthesis"]["final_publication_ready"] is True
+    packet_synthesis = _mapping(lineage["packet_synthesis"])
+    assert packet_synthesis["synthesis_ref"] == _SYNTHESIS_REF
+    assert packet_synthesis["final_publication_ready"] is True
     assert liaison_synthesis == original
     assert liaison_synthesis["final_publication_ready"] is False
 
@@ -188,7 +189,8 @@ def test_embedded_legacy_packet_remains_supported_without_compact_ref() -> None:
 
 def test_embedded_packet_rejects_conflicting_compact_ref() -> None:
     final_deliverable = _final_deliverable()
-    packet = final_deliverable["plan"]["packet"]
+    final_plan = _mapping(final_deliverable["plan"])
+    packet = _mapping(final_plan["packet"])
     packet["synthesis"] = {
         "synthesis_ref": "synthesis:specialist-liaison:other",
         "final_publication_ready": True,
