@@ -1,4 +1,5 @@
 from dataclasses import FrozenInstanceError
+from typing import Any, cast
 
 import pytest
 
@@ -164,7 +165,7 @@ def test_root_revision_bootstraps_existing_descriptor_without_authority() -> Non
     assert mapping["approval_embedded"] is False
     assert mapping["operator_decision_required"] is False
     assert mapping["durable_state_written"] is False
-    assert len(mapping["revision_digest"]) == 64
+    assert len(cast(dict[str, Any], mapping)["revision_digest"]) == 64
 
 
 def test_non_root_revision_requires_proposal_digest_and_evidence() -> None:
