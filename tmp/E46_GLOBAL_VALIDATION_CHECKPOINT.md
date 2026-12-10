@@ -1027,3 +1027,16 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Le relevé de référence comptait 76 diagnostics UP022 ; 67 substitutions exactes ont été appliquées dans cette série (dont les deux occurrences de `apply_patch_queue.py`). Les cas sans correspondance textuelle simple restent à examiner. La prochaine mesure Ruff dira précisément combien de diagnostics ont disparu.
 - HEAD distant au moment de cette note : d2be076d7573e32237d661b4306ddfa0b95f98c8.
 - État : ruff_UP022_targeted_substitutions=67, ruff_UP022_remaining=unmeasured, ruff_remeasurement=pending, full_pytest_last_validated=4829_passed_1_skipped, pyright_last_validated=zero_diagnostics, full_revalidation=pending, final_documentation=pending.
+
+
+## Soixante-quinzième tranche — corrections Ruff ciblées après le relevé à 325 diagnostics (10 décembre 2026)
+
+- Le relevé utilisateur `tmp/e46-ruff-current.json`, commit `3ed54e99`, comptait 325 diagnostics : TRY004 179, BLE001 63, PLW1510 14, RUF009 13, SIM103 8, FLY002 7, F841 7, S110 7, FURB162 5, UP022 4, puis les groupes plus petits.
+- RUF009 : les politiques de commande E5 et d'export GitHub ont été converties en `field(default_factory=...)`, y compris les politiques de rapport construites avec arguments.
+- F841 : sept valeurs locales intentionnellement inutilisées ont été marquées explicitement par un préfixe underscore. RUF059 : la variable de géométrie non utilisée du second test est également explicitement ignorée.
+- F821 : correction d'une régression introduite pendant le renommage précédent ; le premier test de géométrie utilise à nouveau `positions`, qui est référencé dans ses assertions.
+- SIM103 : simplification des retours booléens dans les utilitaires de filtrage, détection de secrets, lecture/rejeu et maintenance documentaire.
+- FLY002 : six assemblages fixes par `str.join` remplacés par des f-strings équivalentes. RUF015 : trois sélections du premier élément remplacées par `next(generator)` ; C401 : compréhension d'ensemble directe.
+- Les changements PLW1510, S110, FURB162 et les derniers cas UP022 demandent encore une passe ciblée. Les familles TRY004 et BLE001 restent prioritaires pour une analyse sémantique.
+- HEAD distant au moment de cette note : 62aafb5b7ff480b9e9f424ad52eb1e7789c266e6.
+- État : latest_fresh_ruff_count=325_at_3ed54e99, post_measurement_fixes=published, fresh_ruff_remeasurement=pending, full_pytest_last_validated=4829_passed_1_skipped, pyright_last_validated=zero_diagnostics, full_revalidation=pending, final_documentation=pending.
