@@ -15,6 +15,7 @@ from kernel.scheduler_handler_contract import (
 )
 from kernel.scheduler_handler_instance_lifecycle import (
     ExplicitSchedulerHandlerFactory,
+    HandlerBuilder,
     SchedulerHandlerInstanceLifecycleError,
     SchedulerHandlerInstanceLifecycleService,
 )
@@ -115,7 +116,12 @@ def test_create_and_start_publish_advanced_information_without_execute() -> None
     ticket = _ticket()
     dependency = object()
     factory = ExplicitSchedulerHandlerFactory(
-        {_Handler.HANDLER_REF: lambda binding, value: _Handler(dependency)}
+        {
+            _Handler.HANDLER_REF: cast(
+                HandlerBuilder,
+                lambda binding, value: _Handler(dependency),
+            )
+        }
     )
     sink = _Sink()
     service = SchedulerHandlerInstanceLifecycleService()
