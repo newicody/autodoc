@@ -17,7 +17,7 @@ import os
 from pathlib import Path
 import sqlite3
 import sys
-from typing import Any, Mapping, Sequence
+from typing import Any, Mapping, Sequence, cast
 
 
 _SQL_CONTEXT_DB_ENV = "AUTODOC_SQL_CONTEXT_DB"
@@ -227,7 +227,7 @@ def execute_sql_context_store_controlled_write_plan(plan: SqlContextStoreControl
 
     connection = sqlite3.connect(str(plan.db_path))
     try:
-        store = DbApiSqlContextStore(connection)
+        store = DbApiSqlContextStore(cast(Any, connection))
         store.initialize_schema()
         write_result = store.upsert_record(record)
         readback = store.get_record(record.context_ref)
