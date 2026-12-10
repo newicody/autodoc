@@ -146,9 +146,11 @@ async def _run(args: argparse.Namespace) -> int:
         if watcher is not None else None
     )
     try:
-        wait_tasks = [service_task]
-        if watcher_task is not None:
-            wait_tasks.append(watcher_task)
+        wait_tasks = (
+            (service_task, watcher_task)
+            if watcher_task is not None
+            else (service_task,)
+        )
         done, _pending = await asyncio.wait(
             wait_tasks, return_when=asyncio.FIRST_COMPLETED
         )
