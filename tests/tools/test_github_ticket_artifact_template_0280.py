@@ -60,8 +60,7 @@ def test_ticket_artifact_builder_writes_valid_newline_terminated_json(
         env=env,
         check=True,
         text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
     )
 
     expected = {
