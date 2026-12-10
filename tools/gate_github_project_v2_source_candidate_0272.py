@@ -125,7 +125,7 @@ def _select_handoff_batch(
 def _read_json(path: Path) -> Mapping[str, Any]:
     payload = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(payload, Mapping):
-        raise ValueError(f"handoff batch must be a JSON object: {path}")
+        raise TypeError(f"handoff batch must be a JSON object: {path}")
     return payload
 
 
