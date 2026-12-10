@@ -17489,3 +17489,6 @@ comportement d'identité.
 
 Aucun code de production n'est modifié. La validation ciblée, la suite complète
 et le rapport Pyright post-correction restent à exécuter.
+
+
+The installed-runtime provider tests must type every fake registered port as `ImportedActionsRuntimePorts`, including identity-preservation and replacement scenarios. Keep opaque `object()` instances behind local `cast` calls; do not weaken the provider API or introduce a parallel test protocol.
