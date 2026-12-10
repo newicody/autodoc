@@ -706,6 +706,9 @@ def _resolve_embedding_runtime(
             "and demo builder together"
         )
     if all(supplied):
+        assert embedding_runner is not None
+        assert embedding_request_builder is not None
+        assert demo_embedding_builder is not None
         return (
             embedding_runner,
             embedding_request_builder,
