@@ -184,7 +184,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     theme_plan,
                 )
             )
-    except Exception as exc:  # report partial remote execution honestly
+    except Exception as exc:  # noqa: BLE001 - preserve partial remote mutation evidence
         report["operation_results"] = operation_results
         report["github_mutation_performed"] = bool(operation_results)
         report["partial_execution"] = bool(operation_results)
