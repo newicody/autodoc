@@ -64,5 +64,5 @@ rm -f /tmp/65_e5_search_report_file.svg /tmp/66_e5_code_style_alignment.svg
 ```text
 code_rule_review: done
 code_rule_update_required: true
-reason: ajout court d'application E5 sans réécriture de la philosophie initiale
+code_rule_reason: ajout court d'application E5 sans réécriture de la philosophie initiale
 ```
