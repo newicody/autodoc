@@ -1009,3 +1009,12 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Ces transformations conservent les alternatives, leur ordre et la sémantique de comparaison ; aucune règle d'exception n'a été modifiée dans cette passe.
 - HEAD distant au moment de cette note : f9fc984ea7782ad314270cb39ba335346f9b520b.
 - État : ruff_SIM102=42_patched, ruff_SIM118=7_patched, ruff_SIM117=4_patched, ruff_C408=4_patched, ruff_RUF007=2_patched, ruff_PIE810=11_patched, ruff_RUF012=1_patched, ruff_PLC0206=1_patched, ruff_remeasurement=pending, full_pytest_last_validated=4829_passed_1_skipped, pyright_last_validated=zero_diagnostics, full_revalidation=pending, final_documentation=pending.
+
+
+## Soixante-treizième tranche — modernisation des captures subprocess (10 décembre 2026)
+
+- Application ciblée de `capture_output=True` aux appels `subprocess.run` utilisant simultanément `stdout=subprocess.PIPE` et `stderr=subprocess.PIPE`.
+- **67 substitutions** publiées dans les utilitaires, scripts de déploiement GitHub et tests d'intégration. Les appels gardent leurs paramètres `check`, `cwd`, `env`, `input` et `text` ; seul le couple de flux capturés est remplacé par son équivalent standard.
+- Certains appels du relevé initial n'ont pas correspondu au motif textuel attendu et restent à vérifier à partir d'une mesure Ruff fraîche. Le nombre 67 décrit les substitutions appliquées, pas le nombre de diagnostics déjà confirmés disparus.
+- HEAD distant au moment de cette note : 65e97ec4fb118ffdee884c2a180f4ff56a9431fb.
+- État : ruff_UP022_targeted_substitutions=67, ruff_remeasurement=pending, full_pytest_last_validated=4829_passed_1_skipped, pyright_last_validated=zero_diagnostics, full_revalidation=pending, final_documentation=pending.
