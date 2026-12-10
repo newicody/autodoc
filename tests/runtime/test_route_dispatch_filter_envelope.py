@@ -109,4 +109,4 @@ def test_route_dispatch_filter_envelope_copies_metadata() -> None:
 
     assert "new" not in envelope.metadata
     with pytest.raises(TypeError):
-        envelope.metadata["blocked"] = True  # type: ignore[index]
+        cast(Any, envelope.metadata)["blocked"] = True
