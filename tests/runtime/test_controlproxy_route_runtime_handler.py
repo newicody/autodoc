@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -15,7 +16,7 @@ from runtime.controlproxy_route_runtime_handler import (
     route_prepare_decision_from_payload,
 )
 from runtime.controlproxy_scheduler_handler import ControlProxySchedulerRouteRequestHandler
-from runtime.route_runtime_manager import RouteRuntimeManager
+from runtime.route_runtime_manager import RouteRuntimeManager, RouteRuntimeManagerResult
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,7 +86,7 @@ async def test_scheduler_handler_can_delegate_to_route_runtime_manager(tmp_path:
     request_handler = build_controlproxy_route_runtime_request_handler(manager)
     handler = ControlProxySchedulerRouteRequestHandler(route_request_handler=request_handler)
 
-    result = await handler.handle(_event(_payload(_decision())))
+    result = cast(RouteRuntimeManagerResult, await handler.handle(_event(_payload(_decision()))))
 
     assert result.action == "materialize_generation"
     assert result.status == "candidate"
