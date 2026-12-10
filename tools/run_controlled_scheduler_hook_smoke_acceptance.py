@@ -249,9 +249,12 @@ def _audit_target_roots(plan: Mapping[str, Any], issues: list[str]) -> None:
         issues.append("target_isolated_runtime_root must be absolute")
     if target_runtime_root == target_isolated_runtime_root:
         issues.append("target_runtime_root and target_isolated_runtime_root must be distinct")
-    if target_runtime_root.is_absolute() and target_isolated_runtime_root.is_absolute():
-        if not _is_within_or_equal(target_isolated_runtime_root, target_runtime_root):
-            issues.append("target_isolated_runtime_root must be inside target_runtime_root")
+    if (
+        target_runtime_root.is_absolute()
+        and target_isolated_runtime_root.is_absolute()
+        and not _is_within_or_equal(target_isolated_runtime_root, target_runtime_root)
+    ):
+        issues.append("target_isolated_runtime_root must be inside target_runtime_root")
 
 
 def _audit_policy_decision_id(policy_decision_id: str, issues: list[str]) -> None:
