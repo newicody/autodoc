@@ -97,8 +97,10 @@ def test_selector_drain_without_notification_is_empty(tmp_path: Path) -> None:
 def test_drain_rejects_negative_timeout(tmp_path: Path) -> None:
     route = _route(tmp_path)
     try:
-        with RouteNotifier.create("route-a", backend="pipe") as notifier:
-            with pytest.raises(ValueError, match="timeout must be non-negative"):
+        with (
+            RouteNotifier.create("route-a", backend="pipe") as notifier,
+            pytest.raises(ValueError, match="timeout must be non-negative"),
+        ):
                 drain_notified_route_messages(route, notifier, timeout=-0.1)
     finally:
         route.close()
