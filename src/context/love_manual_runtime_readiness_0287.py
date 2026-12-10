@@ -277,7 +277,6 @@ def inspect_qdrant_readiness(
         dense_present = cfg.dense_vector_name in vectors
         sparse_present = cfg.sparse_vector_name in sparse_vectors
         selected_dense = vectors.get(cfg.dense_vector_name)
-        selected_sparse = sparse_vectors.get(cfg.sparse_vector_name)
         dense_config = (
             selected_dense if isinstance(selected_dense, Mapping) else {}
         )
