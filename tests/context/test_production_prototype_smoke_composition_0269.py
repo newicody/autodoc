@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Any, cast
 
 from context.production_prototype_smoke_composition_0269 import (
     PHASES,
@@ -57,7 +58,10 @@ def test_plan_result_is_valid_without_running_effects(tmp_path: Path) -> None:
     assert result.execute is False
     assert result.executed_step_count == 0
     assert result.planned_step_count == 9
-    assert result.to_mapping()["boundaries"]["scheduler_starts_external_services"] is False
+    payload = cast(dict[str, Any], result.to_mapping())
+    boundaries = payload["boundaries"]
+    assert isinstance(boundaries, dict)
+    assert boundaries["scheduler_starts_external_services"] is False
 
 
 def test_execute_requires_explicit_qdrant_demo_until_real_executor_exists(tmp_path: Path) -> None:
@@ -120,7 +124,7 @@ def test_execute_folds_injected_step_outcomes_without_runtime_manager(tmp_path: 
         )
 
     result = run_production_prototype_smoke(command, executor)
-    payload = result.to_mapping()
+    payload = cast(dict[str, Any], result.to_mapping())
 
     assert result.valid is True
     assert result.executed_step_count == 9
