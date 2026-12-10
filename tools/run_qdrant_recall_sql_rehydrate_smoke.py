@@ -206,7 +206,7 @@ def _extract_with_existing_qdrant_helper(payload: Mapping[str, Any]) -> list[str
         from inference.qdrant_projection_adapter import (
             unique_sql_context_refs_from_recall,  # type: ignore
         )
-    except Exception:
+    except ImportError:
         return []
     try:
         refs = unique_sql_context_refs_from_recall(payload)  # type: ignore[arg-type]
