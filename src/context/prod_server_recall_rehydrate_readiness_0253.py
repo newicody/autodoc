@@ -9,7 +9,7 @@ OpenVINO inference, publish EventBus events, or dispatch handlers.
 
 from __future__ import annotations
 
-from ..contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 
 import json
 from dataclasses import asdict, dataclass
@@ -200,6 +200,6 @@ def write_recall_rehydrate_readiness_report(*, server_config_path: Path, openvin
         "recall_rehydrate_readiness": recall_rehydrate_readiness_to_dict(report),
         "boundary": dict(RECALL_REHYDRATE_READINESS_BOUNDARY),
     }
-    path.parent.mkdir(parents=True, exist_ok=True)
-    write_json_report_atomic(JsonReportWritePolicy(path=path), payload)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    write_json_report_atomic(JsonReportWritePolicy(path=output_path), payload)
     return payload
