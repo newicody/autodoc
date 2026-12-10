@@ -328,7 +328,7 @@ def test_active_git_issue_cycle_uses_separate_active_links() -> None:
         cycle_ordinal=2,
         component_refs=("component:scheduler",),
     )
-    positions, completed, active, states = _git_exchange_geometry(
+    _positions, completed, active, states = _git_exchange_geometry(
         (event,),
         {
             "scheduler:main": (1.0, 2.0),
