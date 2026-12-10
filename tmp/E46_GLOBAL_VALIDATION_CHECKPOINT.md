@@ -198,3 +198,13 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Correction publiée : liste initialisée explicitement puis alimentée après garde `isinstance(..., list)` et cast local à la frontière de payload. Commits : `62adeddf33a2a14bbe20e2a472d0eb2006120e65` et `7d8f57ef41e3abd82dc3a8346f8811c4afc3da6c`.
 - La correction est publiée mais non encore validée par une nouvelle exécution Pyright/pytest. Ne pas annoncer zéro diagnostic avant cette mesure.
 - La dernière suite complète reste verte. Ruff demeure en attente ; les contrats et la mise à jour finale de `doc/DEVELOPMENT_CONTRACT.md` restent après la clôture Pyright.
+
+
+## Onzième tranche — correction de collision de variable Pyright (10 décembre 2026)
+- Nouvelle exécution locale Pyright 1.1.414 sur HEAD `5ec09917d678ae27f9d08bc54cddd8caca4a0736` : 1 809 fichiers analysés, 2 erreurs, 0 avertissement.
+- L'analyse des positions a révélé que les coordonnées `range.start.line` de Pyright sont indexées à partir de zéro : les positions 297 et 280 désignaient respectivement les lignes source 298 et 281, où les deux fonctions réaffectaient `tokens = surface.get("matched_tokens")`.
+- La variable `tokens` était aussi annotée plus bas comme `list[object]` dans la même portée de fonction. L'affectation initiale de la valeur optionnelle `Unknown | None` entrait donc en collision avec cette annotation.
+- Correction minimale : renommer la variable de la première boucle en `matched_tokens` dans les deux fonctions, en conservant le narrowing par `isinstance` et sans ajouter de cast ni modifier les contrats de données.
+- Commits publiés : `c8e7880eacec33bd05db6fdc8fea1b1dcc366a5e` (`plan_context_recall_integration.py`) et `3160715fdd1df0d5559abf752490be1b4f29e89a` (`plan_sql_qdrant_projection.py`).
+- Cette correction n'a pas encore été exécutée localement après publication. Le prochain contrôle doit relancer Pyright sur le HEAD contenant ces deux commits ; la suite complète précédente reste à 4 795 réussites, 1 ignoré, 0 échec, mais précède ces changements.
+- Ruff reste différé jusqu'à la clôture Pyright et des contrats. La mise à jour finale de `doc/DEVELOPMENT_CONTRACT.md` reste la dernière étape.
