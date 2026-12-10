@@ -478,3 +478,20 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Bilan de la famille auditée : aucune fuite de frontière argparse.Namespace vers les use-cases n'a été identifiée dans les CLI examinées ; les occurrences sont des traducteurs/adaptateurs de parsing. Les flux globaux restent aux points d'entrée et sont injectables. Les écritures de fichiers observées sont désormais soit centralisées dans l'écrivain atomique commun, soit protégées par temporaire unique et nettoyage.
 - Périmètre restant avant Ruff : vérifier les autres frontières IO et contrats transversaux hors de cette famille de CLI, puis figer le bilan. Ruff reste différé ; doc/DEVELOPMENT_CONTRACT.md reste la toute dernière mise à jour après validation finale.
 - État : pyright=green_on_42aa896c, full_pytest=4806_passed_1_skipped_on_42aa896c, cli_report_atomicity=corrected_pending_local_tests, global_contract_audit=in_progress, ruff=deferred, stable_development_contract=deferred_until_final_validation.
+
+## Vingt-quatrième tranche — durcissement transversal des écritures de rapports et du store local
+
+- L'extension de l'audit IO aux modules de persistance et de rapports a révélé quatre écarts supplémentaires :
+  - l'index d'artifacts External Probe et le rapport de clôture Phase 7 créaient des temporaires uniques mais ne les supprimaient pas si os.replace échouait ;
+  - le store JSON SourceCandidate utilisait un nom temporaire fixe, exposant les écritures concurrentes à une collision, même si son finally nettoyait le fichier ;
+  - le rapport de contrôle de projection avait le même oubli de nettoyage après échec de remplacement.
+- Corrections publiées :
+  - les temporaires de l'index External Probe et du rapport Phase 7 sont désormais supprimés dans un finally ;
+  - le store SourceCandidate utilise maintenant NamedTemporaryFile dans le répertoire cible, conserve l'encodage configuré, flush/fsync le contenu, remplace atomiquement la cible et nettoie le temporaire dans tous les cas ;
+  - le rapport de contrôle de projection nettoie lui aussi son temporaire après échec ;
+  - les six producteurs de rapports précédemment relevés (readiness PostgreSQL/Qdrant, binding SQL, projection Qdrant embedding, rehydrate recall SQL et usage SQL) ainsi que le publisher opérationnel Git réutilisent désormais l'écrivain atomique commun report_io, tout en conservant la création préalable des répertoires parents.
+- Tests de régression ajoutés pour les quatre chemins d'échec de remplacement : index External Probe, store SourceCandidate, clôture Phase 7 et rapport de contrôle de projection. Les tests ajoutés dans la tranche précédente couvrent aussi les deux rapports External Probe summary et External Review.
+- Commits de cette tranche : c3b55106, d442b4f4, 6f58711c, 7bb3d2cd, 6775b963, 7b70bfe4, fb5d9a3f, 5cf2e06e, 29539d3f, 97892ad4, bc081e45, 7f1cb65d, f553ea0c, 3bc94354, 821d4a34, ffccbb5d, 509d1869.
+- Revue statique complémentaire : les écrivains source_candidate_operator_bundle.py et source_candidate_operator_report_file.py utilisent déjà un temporaire unique et un nettoyage en finally ; le replay writer conserve le mode exclusif pour les nouveaux fichiers et l'écrasement explicite pour overwrite=True ; les journaux de cellules et de messages de route restent des flux append/write séquentiels, non des rapports atomiques interchangeables.
+- Aucune nouvelle validation locale n'est revendiquée pour ces commits. Les résultats Pyright et pytest à zéro échec restent ceux communiqués sur 42aa896c, avant les corrections de rapports de ces deux tranches.
+- État : report_writers_review=extended_and_corrected_pending_local_tests, source_candidate_store_collision=corrected_pending_pytest_pyright, cli_boundary_review=static_complete_for_examined_family, global_contract_audit=in_progress, ruff=deferred, stable_development_contract=deferred_until_final_validation.
