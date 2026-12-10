@@ -1,9 +1,14 @@
 from __future__ import annotations
 
 from types import SimpleNamespace
+from typing import cast
 
+from context.github_operator_laboratory_advisory_projection_0281 import (
+    GitHubCopilotAdvisoryLaboratoryProjection,
+)
 from context.projects_copilot_specialist_integrated_smoke_0284 import (
     PROJECTS_FIELD_PREVIEW_SCHEMA,
+    ProjectsCopilotSpecialistIntegratedSmokeCommand,
     _all_strings,
     _first_value_for_key,
     _project_fields_preview,
@@ -32,8 +37,8 @@ def _command() -> SimpleNamespace:
 
 def test_projects_field_preview_matches_the_copied_bundle_contract() -> None:
     preview = _project_fields_preview(
-        command=_command(),
-        projection=_projection(),
+        command=cast(ProjectsCopilotSpecialistIntegratedSmokeCommand, _command()),
+        projection=cast(GitHubCopilotAdvisoryLaboratoryProjection, _projection()),
     )
 
     assert preview["schema"] == PROJECTS_FIELD_PREVIEW_SCHEMA
