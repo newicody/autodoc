@@ -24,7 +24,7 @@ def test_audit_detects_existing_runtime_surfaces(tmp_path: Path) -> None:
     assert category_counts["route_runtime"] >= 1
     assert category_counts["scheduler"] >= 1
     assert category_counts["code_rules"] >= 1
-    scheduler_decision = [decision for decision in audit.decisions if decision.category == "scheduler"][0]
+    scheduler_decision = next(decision for decision in audit.decisions if decision.category == "scheduler")
     assert scheduler_decision.decision == "reuse_or_extend_existing"
 
 
