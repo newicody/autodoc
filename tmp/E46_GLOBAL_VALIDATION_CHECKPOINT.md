@@ -417,3 +417,16 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Commits récents : `a5193852`, `085fda81`, `7f30cbd8`, `53b6fe2f`, `3c0acacd`.
 - HEAD de branche avant ce checkpoint : `3c0acdcde6d40a7c57ac016b2fc3a95d22d1b1ac`.
 - État : E5_cli_commands=6_of_6_typed_or_contract_backed, E5_search_and_rank=finite_default_10, local_validation=awaiting_user_checkout, ruff=still_deferred_until_pyright_contract_closure.
+
+
+## Validation locale après les tranches E5 — retour utilisateur
+
+- Pull confirmé jusqu'au commit `17e78b74`.
+- Suite ciblée : 68 tests passés, 1 échec dans `test_e5_tool_dispatch_uses_text_stream_and_sequence_contracts`.
+- Suite complète : 4 805 tests passés, 1 ignoré, 1 échec — le même test.
+- Cause isolée : le test exigeait textuellement `from typing import Protocol, TextIO`, alors que les modules correctement typés importent désormais aussi `Literal` (`from typing import Literal, Protocol, TextIO`). Le contrat fonctionnel (Protocol/TextIO, flux stdout/stderr, absence de TextIOBase) est toujours respecté ; seule l'assertion de forme était trop stricte.
+- Correction publiée : le test parse maintenant l'AST et vérifie la présence des symboles `Protocol` et `TextIO` dans les imports du module `typing`, indépendamment de l'ordre ou des autres imports.
+- Commit correctif : `bfa4b911`.
+- Résultat Pyright non communiqué dans le retour utilisateur ; ne pas le considérer comme validé tant que son résumé n'est pas disponible.
+- Prochaine étape : relancer le test ciblé et la suite complète sur le commit correctif, puis récupérer le résumé Pyright. Ruff reste différé jusqu'à clôture de cette validation.
+- HEAD de branche avant ce checkpoint : `bfa4b911870a1af7fcf3c3371a26286dcb0d06f0`.
