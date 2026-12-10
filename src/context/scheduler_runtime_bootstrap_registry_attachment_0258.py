@@ -16,6 +16,8 @@ orchestrator.
 
 from __future__ import annotations
 
+from ..contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
+
 from dataclasses import dataclass, field
 import json
 from pathlib import Path
@@ -283,5 +285,5 @@ def write_scheduler_runtime_bootstrap_attachment_report(
     result = build_scheduler_runtime_bootstrap_attachment(registry_payload)
     payload = result.to_dict()
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    write_json_report_atomic(JsonReportWritePolicy(path=output), payload)
     return payload
