@@ -637,3 +637,13 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - La collecte avait atteint 140 tests avant le blocage, comme au passage précédent : le nouveau défaut se trouve dans une branche d'import atteinte plus tard, sans que ce compteur représente le total collectable.
 - Après récupération, poursuivre avec `python -m pytest --collect-only -x -q`. La suite complète attend toujours une collecte propre ; Pyright reste à recalculer sur le HEAD stabilisé et Ruff reste différé.
 - État : eighth_collection_blocker=identified_and_patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
+
+
+## Trente-huitième tranche — neuvième cause de collecte : import relatif dans la projection Qdrant pilotée par Scheduler
+
+- Le run utilisateur après récupération du commit `f6192fa8` passe les huit blocages précédents et atteint de nouveau 140 tests avant d'échouer pendant l'import de `tests/context/test_copilot_advisory_v2_operator_laboratory_projection_0287_r7_r4.py`.
+- La chaîne d'import atteint `src/context/scheduler_managed_embedding_qdrant_projection_usage_0262.py:16`, qui importait encore `..contracts.report_io`. Le package `context` étant chargé au premier niveau, le parent relatif est invalide.
+- Correction publiée : import absolu `from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic` dans ce module. Le comportement de projection et les contrats Qdrant ne sont pas modifiés.
+- Commit de code : `1bf6699f302ce783a4306928bd76b0880ae01b1d`.
+- La collecte, la suite Pytest, Pyright et Ruff restent à valider localement. Continuer l'audit direct de la branche et relancer `python -m pytest --collect-only -x -q` après récupération du commit.
+- État : ninth_collection_blocker=patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
