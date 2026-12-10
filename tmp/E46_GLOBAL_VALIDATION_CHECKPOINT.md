@@ -506,3 +506,16 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - HEAD de branche au moment de ce checkpoint : 0dc5a685c325e1c0c0d9df31c04376e1304e8694.
 - Validation locale des nouveaux commits toujours en attente ; les 4 806 tests et Pyright zéro diagnostic rapportés par l'utilisateur concernent le HEAD 42aa896c antérieur. Avant Ruff, il faudra d'abord mesurer Pyright et exécuter les tests ciblés/noyau sur le HEAD courant, corriger tout écart, puis terminer la revue des contrats transversaux. Le contrat stable reste la dernière modification.
 - État : targeted_io_inventory=77_candidate_modules_reviewed, replaceable_report_writes=centralized_or_collision_safe, append_only_journals=preserved, dynamic_validation=pending_user_checkout, ruff=deferred, stable_development_contract=deferred_until_final_validation.
+
+## Vingt-sixième tranche — placement du writer atomique dans la couche de contrats
+
+- La revue des imports a fait apparaître un problème de dépendance : importer src/inference/report_io.py depuis context ou observability exécute aussi inference/__init__.py, qui réexporte une grande partie de la pile E5/OpenVINO. Le writer JSON atomique est transversal et ne doit pas imposer cette initialisation à ses consommateurs.
+- Correction de structure publiée :
+  - implémentation commune déplacée dans src/contracts/report_io.py, couche dont le package initializer reste minimal ;
+  - src/inference/report_io.py est conservé comme façade de compatibilité et réexporte les types/fonctions historiques ;
+  - les consommateurs context et observability importent maintenant directement depuis contracts.report_io, sans charger l'API publique complète inference.
+- Aucun nouveau manager, registre ou orchestrateur n'est ajouté : il s'agit d'un module utilitaire de sérialisation atomique, avec policy et résultat immuables déjà existants.
+- Commits : 3660fe21 (implémentation partagée), 648f4d09 (façade de compatibilité), puis bcb7f27b, 900339c6, 82a858e3, c26cefe2, d1219050, 057acb3b, 4669f1d2, 2e37faa3 et 319607f5 (imports consommateurs).
+- HEAD de branche : 319607f542765915398385507b86922a635e8459.
+- La suite tests/inference/test_report_io.py existante continue de cibler la façade historique ; elle devra confirmer que les exports sont strictement compatibles. Les tests ajoutés aux autres producteurs de rapports et la mesure Pyright globale restent à exécuter sur le HEAD courant.
+- État : shared_report_io=contracts_layer, inference_compatibility_exports=preserved_pending_tests, heavy_inference_package_import_from_context=avoided, pyright_and_pytest=current_head=pending, ruff=deferred, stable_development_contract=deferred_until_final_validation.
