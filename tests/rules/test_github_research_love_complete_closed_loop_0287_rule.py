@@ -249,12 +249,7 @@ async def test_prepare_stops_immediately_on_inadmissible_research(
 
 
 def _prepared():
-    plan = SimpleNamespace(
-        plan_digest="sha256:" + "7" * 64,
-        to_mapping=lambda: {
-            "plan_digest": "sha256:" + "7" * 64,
-        },
-    )
+    plan = Stage(plan_digest="sha256:" + "7" * 64)
     stages = {
         name: Stage(valid=True)
         for name in module._STAGE_ORDER[:-1]
