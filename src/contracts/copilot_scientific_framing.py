@@ -88,7 +88,7 @@ def validate_initial_advisory(
         raise ScientificFramingContractError("initial advisory cannot be authoritative")
     digest = canonical_digest(advisory)
     identity = hashlib.sha256(
-        f"{request_ref}\0{advisory_ref}\0{digest}".encode("utf-8")
+        f"{request_ref}\0{advisory_ref}\0{digest}".encode()
     ).hexdigest()
     return FramingHandshake(
         handshake_ref=f"copilot-framing:{identity}",
