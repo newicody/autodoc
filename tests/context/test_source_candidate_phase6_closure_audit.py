@@ -3,6 +3,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
+import context.source_candidate_phase6_closure_audit as writer_module
+
 from context.source_candidate_phase6_closure_audit import (
     build_source_candidate_phase6_closure_audit,
     render_source_candidate_phase6_closure_audit,
@@ -138,3 +142,20 @@ def test_phase6_closure_audit_render_is_stable(tmp_path: Path) -> None:
 
     assert "phase 6 closure audit: PASS" in rendered
     assert "artifacts: 3" in rendered
+
+def test_atomic_writer_cleans_temporary_file_on_replace_failure(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    output = tmp_path / "report.json"
+
+    def fail_replace(source: str | Path, destination: str | Path) -> None:
+        raise OSError("simulated replace failure")
+
+    monkeypatch.setattr(writer_module.os, "replace", fail_replace)
+
+    with pytest.raises(OSError, match="simulated replace failure"):
+        writer_module._atomic_write_json(output, {"ok": True})
+
+    assert not output.exists()
+    assert list(tmp_path.glob(".report.json.*.tmp")) == []
