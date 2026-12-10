@@ -45,7 +45,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     config = _load_config(args.config)
     change_set_path, selection_errors = _select_change_set(
         explicit=args.change_set,
-        change_set_dir=config["change_set_dir"],
+        change_set_dir=cast(str | Path, config["change_set_dir"]),
     )
     policy = GitHubProjectV2ChangeHandoffPolicy(
         include_added=True,
