@@ -451,6 +451,7 @@ def execute_p1_closed_loop_plan(plan: P1ClosedLoopPlan) -> int:
             text=True,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
+            check=False,
         )
         step_log = plan.output_dir / f"0158_{command.role}.log"
         step_log.write_text(completed.stdout or "", encoding="utf-8")
