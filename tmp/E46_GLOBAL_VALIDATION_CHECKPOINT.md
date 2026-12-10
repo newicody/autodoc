@@ -981,3 +981,12 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Ces changements conservent les valeurs produites et l'ordre des éléments ; aucun correctif unsafe global n'a été appliqué.
 - HEAD distant au moment de cette note : 7d6bc2c2f5f39d3eab26a8c243fd6aa52ab86816.
 - État : ruff_SIM102_baseline=42_patched, ruff_SIM118_baseline=7_patched, ruff_simple_syntax=8_patched, fresh_ruff_remeasurement=pending, full_pytest_last_validated=4829_passed_1_skipped, pyright_last_validated=zero_diagnostics, full_revalidation=pending, final_documentation=pending.
+
+
+## Soixante-dixième tranche — corrections Ruff de typage et de syntaxe (10 décembre 2026)
+
+- Les 7 diagnostics SIM118 et 8 simplifications syntaxiques (F541, SIM210, C409, C400) ont été corrigés dans la tranche précédente.
+- Cette tranche traite trois variables déballées inutilisées (RUF059), les trois annotations `__enter__` vers `typing.Self` (PYI034), l'ordre des bases `Generic` (PYI059) et le nom du TypeVar contravariant (PLC0105).
+- Les changements de typage conservent les valeurs retournées et la variance déclarée ; les noms inutilisés sont préfixés par underscore. La vérification Pyright complète reste à refaire après la série Ruff.
+- HEAD distant au moment de cette note : 305ea109c1041ae58a93698602b0a517168752aa.
+- État : ruff_SIM102=42_patched, ruff_SIM118=7_patched, ruff_syntax=8_patched, ruff_unused_typing=8_patched, fresh_ruff_remeasurement=pending, full_pytest_last_validated=4829_passed_1_skipped, pyright_last_validated=zero_diagnostics, full_revalidation=pending, final_documentation=pending.
