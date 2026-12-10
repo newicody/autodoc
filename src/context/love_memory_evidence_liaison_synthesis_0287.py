@@ -301,7 +301,7 @@ class LoveMemoryEvidenceSynthesisResult:
             raise LoveMemoryEvidenceSynthesisError("three artifact descriptors required")
         if len(self.projection_receipts) != 2:
             raise LoveMemoryEvidenceSynthesisError("two projection receipts required")
-        if set(item.sql_ref for item in self.retrieval.items) != {
+        if {item.sql_ref for item in self.retrieval.items} != {
             self.authority_objects[0].object_ref,
             self.authority_objects[1].object_ref,
         }:
