@@ -6,7 +6,7 @@ import json
 import sys
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from typing import Protocol, TextIO
+from typing import Literal, Protocol, TextIO
 
 from .e5_pipeline import (
     MultilingualE5SmallPipelineBundle,
@@ -24,6 +24,59 @@ class E5PipelineBuilder(Protocol):
     def __call__(self, config: MultilingualE5SmallPipelineConfig) -> MultilingualE5SmallPipelineBundle:
         """Construit le pipeline depuis une configuration explicite."""
         ...
+
+
+E5EmbedRole = Literal["auto", "query", "passage"]
+E5EmbedOutputFormat = Literal["text", "json"]
+
+
+@dataclass(frozen=True, slots=True)
+class E5EmbedPolicy:
+    """Politique immuable d'embedding E5 local."""
+
+    role: E5EmbedRole = "auto"
+    model_dir: str | None = None
+    device: str = "CPU"
+    max_length: int = 128
+    preview: int = 8
+    output_format: E5EmbedOutputFormat = "text"
+    include_full_vector: bool = False
+
+    def __post_init__(self) -> None:
+        if self.role not in ("auto", "query", "passage"):
+            raise ValueError("--role must be auto, query or passage")
+        if not self.device.strip():
+            raise ValueError("--device must not be empty")
+        if self.max_length <= 0:
+            raise ValueError("--max-length must be positive")
+        if self.preview < 0:
+            raise ValueError("--preview must be >= 0")
+        if self.output_format not in ("text", "json"):
+            raise ValueError("--format must be text or json")
+
+    def to_pipeline_config(self) -> MultilingualE5SmallPipelineConfig:
+        """Construit la configuration déclarative du runtime E5."""
+        return MultilingualE5SmallPipelineConfig(
+            local=MultilingualE5SmallLocalConfig(
+                model_dir=self.model_dir,
+                device=self.device,
+                max_length=self.max_length,
+            ),
+            require_model_exists=True,
+            metadata={"cli": "missipy-embed-e5"},
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class E5EmbedCommand:
+    """Intention typée d'embedding après parsing CLI."""
+
+    text: str
+    policy: E5EmbedPolicy = E5EmbedPolicy()
+
+    def __post_init__(self) -> None:
+        if not self.text.strip():
+            raise ValueError("text must not be empty")
 
 
 @dataclass(frozen=True, slots=True)
@@ -168,39 +221,30 @@ async def run_async(
     parser = build_parser()
     args = parser.parse_args(list(argv))
 
-    if args.max_length <= 0:
-        stderr.write("--max-length must be positive\n")
+    try:
+        command = E5EmbedCommand(
+            text=args.text,
+            policy=E5EmbedPolicy(
+                role=args.role,
+                model_dir=args.model_dir,
+                device=args.device,
+                max_length=args.max_length,
+                preview=args.preview,
+                output_format=args.format,
+                include_full_vector=args.full_vector,
+            ),
+        )
+    except ValueError as exc:
+        stderr.write(f"{exc}\n")
         return 2
-    if args.preview < 0:
-        stderr.write("--preview must be >= 0\n")
-        return 2
-
-    config = MultilingualE5SmallPipelineConfig(
-        local=MultilingualE5SmallLocalConfig(
-            model_dir=args.model_dir,
-            device=args.device,
-            max_length=args.max_length,
-        ),
-        require_model_exists=True,
-        metadata={"cli": "missipy-embed-e5"},
-    )
 
     try:
-        bundle = builder(config)
-        role = "query" if args.role == "auto" else args.role
-        e5_text = ensure_e5_text(args.text, default_role=role)
-        result = await bundle.pipeline.embed_text(e5_text.prefixed)
+        output = await _run_embed_command(command, builder)
     except Exception as exc:  # pragma: no cover - message dépend des dépendances locales.
         stderr.write(f"missipy-embed-e5 failed: {exc}\n")
         return 1
 
-    output = E5CliOutput.from_result(
-        result,
-        bundle,
-        preview_size=args.preview,
-        include_values=args.full_vector and args.format == "json",
-    )
-    if args.format == "json":
+    if command.policy.output_format == "json":
         stdout.write(json.dumps(output.to_json_dict(), ensure_ascii=False, sort_keys=True))
         stdout.write("\n")
     else:
@@ -208,6 +252,25 @@ async def run_async(
         stdout.write("\n")
     return 0
 
+
+
+async def _run_embed_command(
+    command: E5EmbedCommand,
+    builder: E5PipelineBuilder,
+) -> E5CliOutput:
+    """Use-case d'embedding indépendant d'argparse et des flux CLI."""
+    role = "query" if command.policy.role == "auto" else command.policy.role
+    e5_text = ensure_e5_text(command.text, default_role=role)
+    bundle = builder(command.policy.to_pipeline_config())
+    result = await bundle.pipeline.embed_text(e5_text.prefixed)
+    return E5CliOutput.from_result(
+        result,
+        bundle,
+        preview_size=command.policy.preview,
+        include_values=(
+            command.policy.include_full_vector and command.policy.output_format == "json"
+        ),
+    )
 
 def run(
     argv: Sequence[str] | None = None,
