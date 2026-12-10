@@ -1,17 +1,12 @@
 from __future__ import annotations
 
 from pathlib import Path
-import sys
 
 import pytest
 
 
 ROOT = Path(__file__).resolve().parents[2]
-TOOLS = ROOT / "tools"
-if str(TOOLS) not in sys.path:
-    sys.path.insert(0, str(TOOLS))
-
-from cell_snapshot_browser_view_server import (  # noqa: E402
+from tools.cell_snapshot_browser_view_server import (  # noqa: E402
     BROWSER_VIEW_HTML,
     BROWSER_VIEW_PATH,
     CELL_STREAM_PATH,
