@@ -23,7 +23,7 @@ import inspect
 import json
 from pathlib import Path
 import sys
-from typing import Any, Iterable, Mapping
+from typing import Any, Iterable, Mapping, Sequence
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src"
@@ -133,7 +133,8 @@ def _run_item(index: int, item: Mapping[str, Any]) -> dict[str, Any]:
     if not _is_within(runtime_root, isolated_root):
         raise IsolatedSchedulerRouteHandlerSmokeError("handler runtime_root escaped isolated_runtime_root")
 
-    frame_paths = [Path(str(path)) for path in result_mapping.get("frame_paths", [])]
+    raw_frame_paths = result_mapping.get("frame_paths", [])
+    frame_paths = [Path(str(path)) for path in raw_frame_paths] if isinstance(raw_frame_paths, list) else []
     for path in frame_paths:
         if not _is_within(path, isolated_root):
             raise IsolatedSchedulerRouteHandlerSmokeError("handler frame path escaped isolated_runtime_root")
@@ -151,8 +152,8 @@ def _run_item(index: int, item: Mapping[str, Any]) -> dict[str, Any]:
         "routeproxy_prepared": True,
         "controlproxy_frames_written": False,
         "scheduler_modified": False,
-        "written_route_refs": list(result_mapping.get("written_route_refs", [])),
-        "denied_route_refs": list(result_mapping.get("denied_route_refs", [])),
+        "written_route_refs": list(result_mapping.get("written_route_refs", [])) if isinstance(result_mapping.get("written_route_refs", []), list) else [],
+        "denied_route_refs": list(result_mapping.get("denied_route_refs", [])) if isinstance(result_mapping.get("denied_route_refs", []), list) else [],
         "frame_paths": [str(path) for path in frame_paths],
         "result_mapping": result_mapping,
         "issues": [],
@@ -223,7 +224,7 @@ def _read_plan_items(path: Path) -> Iterable[dict[str, Any]]:
             yield item
 
 
-def _write_smoke_jsonl(path: Path, items: list[Mapping[str, Any]]) -> None:
+def _write_smoke_jsonl(path: Path, items: Sequence[Mapping[str, Any]]) -> None:
     if path.name != DEFAULT_OUTPUT_NAME:
         raise IsolatedSchedulerRouteHandlerSmokeError("output filename must be isolated_scheduler_route_handler_smoke.jsonl")
     path.parent.mkdir(parents=True, exist_ok=True)
