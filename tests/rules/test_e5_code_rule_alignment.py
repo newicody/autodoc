@@ -124,6 +124,7 @@ def test_e5_pipeline_builder_protocols_are_abstract_contracts() -> None:
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
             and node.name == "__call__"
         )
+        assert call.returns is not None
         assert ast.unparse(call.returns) == "MultilingualE5SmallPipelineBundle"
         assert any(
             isinstance(statement, ast.Expr)
