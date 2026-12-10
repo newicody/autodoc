@@ -233,7 +233,7 @@ def build_sql_context_store_persistence_record(
         strict_vector_handoff=_normalize_bool(handoff.get("strict_vector_handoff"), field_name="strict_vector_handoff"),
         sql_context_store_surface=sql_context_store_surface.to_mapping(),
         payload={
-            "source_handoff_keys": sorted(str(key) for key in handoff.keys()),
+            "source_handoff_keys": sorted(str(key) for key in handoff),
             "write_attempted": False,
             "write_status": "record_only",
         },
