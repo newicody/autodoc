@@ -385,12 +385,12 @@ def build_tool_bounded_installed_runtime(
         if qdrant_executor is not None:
             try:
                 qdrant_executor.close()
-            except Exception:
+            except Exception:  # noqa: S110 - cleanup must preserve the composition error
                 pass
         if postgres_binding is not None:
             try:
                 postgres_binding.close()
-            except Exception:
+            except Exception:  # noqa: S110 - cleanup must preserve the composition error
                 pass
         raise
 
