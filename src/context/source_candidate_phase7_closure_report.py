@@ -119,7 +119,7 @@ def write_source_candidate_phase7_closure_report(
 def read_source_candidate_phase7_closure_report(path: Path) -> dict[str, object]:
     payload = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(payload, dict):
-        raise ValueError("phase 7 closure report must be a JSON object")
+        raise TypeError("phase 7 closure report must be a JSON object")
     if payload.get("schema") != _CLOSURE_SCHEMA:
         raise ValueError("phase 7 closure report schema mismatch")
     return payload
