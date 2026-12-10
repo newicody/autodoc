@@ -125,7 +125,7 @@ def build_git_exchange_artifact(
                 "initial Copilot artifact must not have a predecessor"
             )
     else:
-        expected_ref, expected_role = expected_predecessor
+        expected_ref, _expected_role = expected_predecessor
         if predecessor_ref != expected_ref:
             raise GitArtifactExchangeError("predecessor_ref mismatch")
         if not _SHA256_RE.fullmatch(predecessor_digest):
