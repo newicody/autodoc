@@ -182,7 +182,7 @@ def build_sql_controlled_write_handler_readiness(
         openvino_config_path=str(openvino_config_path),
         ready=True,
         handler_frame=frame,
-        issues=tuple(),
+        issues=(),
     )
 
 
