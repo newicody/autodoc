@@ -128,7 +128,7 @@ def _is_audit_self_pattern(path: str, evidence: str) -> bool:
     normalized = path.replace("\\", "/")
     stripped = evidence.strip()
     return normalized in AUDIT_SELF_PATTERN_PATHS and (
-        stripped.startswith('r"') or stripped.startswith("r'")
+        stripped.startswith(('r"', "r'"))
     )
 
 
