@@ -3,6 +3,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
+import context.source_candidate_operator_external_review_report as report_module
+
 from context.source_candidate_operator_external_review_report import (
     build_source_candidate_operator_external_review_report,
     read_source_candidate_operator_external_review_report,
@@ -180,9 +184,6 @@ def test_operator_external_review_report_render_is_stable(tmp_path: Path) -> Non
     assert "repository: newicody/autodoc" in text
     assert "operator_not_confirmed" in text
 
-import pytest
-
-import context.source_candidate_operator_external_review_report as report_module
 
 
 def test_operator_external_review_report_cleans_temporary_file_on_replace_failure(
