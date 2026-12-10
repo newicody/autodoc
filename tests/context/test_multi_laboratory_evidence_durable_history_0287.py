@@ -73,7 +73,7 @@ def test_first_append_and_sql_authority_contract():
 
 def test_second_append_continues_digest_chain():
     adapter = DeterministicMultiLaboratoryEvidenceHistoryAdapter()
-    _first = adapter.append(_command(1))
+    first = adapter.append(_command(1))
     second = adapter.append(
         _command(2, count=1, head=first.snapshot.head_entry_digest)
     )
@@ -111,7 +111,7 @@ def test_reused_entry_ref_with_other_content_conflicts():
 
 def test_optimistic_count_and_head_are_enforced():
     adapter = DeterministicMultiLaboratoryEvidenceHistoryAdapter()
-    first = adapter.append(_command(1))
+    _first = adapter.append(_command(1))
     with pytest.raises(
         MultiLaboratoryEvidenceHistoryConflictError,
         match="expected_entry_count",
