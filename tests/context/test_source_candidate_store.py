@@ -7,8 +7,6 @@ import pytest
 
 import context.source_candidate_store as store_module
 
-import pytest
-
 from context.source_candidate import (
     SourceCandidateDecision,
     SourceCandidateInput,
