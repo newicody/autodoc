@@ -121,8 +121,7 @@ class GhGraphQLTransport:
             [self._command, "api", "graphql", "--input", "-"],
             input=payload,
             text=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            capture_output=True,
             env=env,
             check=False,
         )
