@@ -11,7 +11,7 @@ from tools import resolve_github_research_project_target_0287 as tool
 
 
 class FakeAdapter:
-    requests = []
+    requests: ClassVar[list[Any]] = []
 
     def __init__(self, *, gh_command: str, token_env: str) -> None:
         self.gh_command = gh_command
