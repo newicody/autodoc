@@ -41,10 +41,10 @@ def _fixture(tmp_path: Path) -> tuple[Path, Path]:
         "copilot_advisory": "8422776906",
         "run_manifest": "8422777017",
     }
-    for role in _IDS:
+    for role, current_artifact_id in _IDS.items():
         for generation, artifact_id in (
             ("old", old_ids[role]),
-            ("new", _IDS[role]),
+            ("new", current_artifact_id),
         ):
             staging = tmp_path / "staging" / artifact_id
             staging.mkdir(parents=True)
