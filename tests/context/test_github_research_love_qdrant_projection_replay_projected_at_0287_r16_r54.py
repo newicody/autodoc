@@ -68,7 +68,16 @@ def _projection(
     projected_at: str | None,
 ) -> _Projection:
     return _Projection(
-        **_expected(identity, source),
+        source_ref=source,
+        source_content_digest="sha256:" + "a" * 64,
+        model_ref="model:multilingual-e5-small",
+        model_revision="installed",
+        dimension=384,
+        normalized=True,
+        vector_name="dense_e5_v1",
+        collection_name="autodoc_context_e5_384_hybrid_v1",
+        point_id=identity.point_id,
+        projection_state="active",
         projected_at=projected_at,
     )
 
