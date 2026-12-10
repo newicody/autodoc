@@ -22,7 +22,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
-from typing import Any
+from typing import Any, cast
 
 _ROOT = Path(__file__).resolve().parents[1]
 _SRC = _ROOT / "src"
@@ -672,7 +672,7 @@ def _load_runtime_factory(reference: str) -> ImportedActionsRuntimeFactory:
         raise LoveActionsClosedLoopPreviewError(
             f"runtime factory is not callable: {reference}"
         )
-    return factory
+    return cast(ImportedActionsRuntimeFactory, factory)
 
 
 def _select_artifacts(
