@@ -241,7 +241,7 @@ async def run_build_async(
             with build_lock:
                 lock_path = str(build_lock.path)
                 path, index, stats = await _build_and_write_corpus(command, passages, json_store, builder)
-    except Exception as exc:  # pragma: no cover - dépend des dépendances locales.
+    except Exception as exc:  # noqa: BLE001 - CLI boundary reports local corpus/runtime failures
         stderr.write(f"missipy-build-e5-corpus failed: {exc}\n")
         return 1
 
@@ -311,7 +311,7 @@ async def run_search_async(
             limit=command.search.limit,
             min_score=command.search.min_score,
         )
-    except Exception as exc:  # pragma: no cover - dépend des dépendances locales.
+    except Exception as exc:  # noqa: BLE001 - CLI boundary reports local corpus/runtime failures
         stderr.write(f"missipy-search-e5-corpus failed: {exc}\n")
         return 1
 
