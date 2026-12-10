@@ -74,10 +74,11 @@ def _read_blob(repository: str, branch: str, path: str, *, env: Mapping[str, str
         raise ValueError("Git tree entry has no blob SHA")
 
     blob = _gh_json(f"repos/{repository}/git/blobs/{blob_sha}", env=env)
-    if blob.get("encoding") != "base64" or not isinstance(blob.get("content"), str):
+    blob_content = blob.get("content")
+    if blob.get("encoding") != "base64" or not isinstance(blob_content, str):
         raise ValueError("GitHub blob response has unexpected encoding or content")
     try:
-        return base64.b64decode(blob["content"], validate=False)
+        return base64.b64decode(blob_content, validate=False)
     except (ValueError, TypeError) as exc:
         raise ValueError("GitHub blob content is not valid base64") from exc
 
