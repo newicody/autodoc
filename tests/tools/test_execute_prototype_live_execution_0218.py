@@ -50,6 +50,7 @@ class _FakeQdrantHandler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         if self.path == "/collections/autodoc_prototype_live/points/search":
             point = type(self).point
+            assert point is not None
             self._json(200, {"result": [{"id": point["id"], "score": 1.0, "payload": point["payload"]}], "status": "ok"})
             return
         self._json(404, {"status": "not_found"})
@@ -73,7 +74,8 @@ class _Server:
         self.server = HTTPServer(("127.0.0.1", 0), _FakeQdrantHandler)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
-        host, port = self.server.server_address
+        address = self.server.server_address
+        host, port = address[0], address[1]
         self.url = f"http://{host}:{port}"
         return self
 
