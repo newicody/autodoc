@@ -199,11 +199,11 @@ def _validate_policy(policy: SourceCandidateGithubProjectionPayloadPolicy) -> No
 def _contract_items(payload: Mapping[str, Any]) -> tuple[Mapping[str, Any], ...]:
     raw_items = payload.get("items")
     if not isinstance(raw_items, Sequence) or isinstance(raw_items, (str, bytes, bytearray)):
-        raise ValueError("external projection contract items must be a list")
+        raise TypeError("external projection contract items must be a list")
     items: list[Mapping[str, Any]] = []
     for item in raw_items:
         if not isinstance(item, Mapping):
-            raise ValueError("external projection contract item must be an object")
+            raise TypeError("external projection contract item must be an object")
         items.append(item)
     return tuple(items)
 
@@ -211,7 +211,7 @@ def _contract_items(payload: Mapping[str, Any]) -> tuple[Mapping[str, Any], ...]
 def _read_json_object(path: Path) -> Mapping[str, Any]:
     payload = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(payload, Mapping):
-        raise ValueError(f"JSON payload must be an object: {path}")
+        raise TypeError(f"JSON payload must be an object: {path}")
     return payload
 
 
