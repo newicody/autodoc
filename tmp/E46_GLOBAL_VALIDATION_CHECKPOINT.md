@@ -869,3 +869,14 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Prochaine validation nécessaire : exécution réelle de la suite complète avec `python -m pytest -q`. La collecte seule ne valide ni les assertions ni les effets d'exécution.
 - Après résultat de la suite complète : traiter les échecs fonctionnels éventuels, puis relancer Pyright sur un rapport frais et reprendre Ruff. La documentation stable et le checkpoint final seront consolidés à la fin.
 - État : full_collection=passed, collected_tests=4830, full_pytest=pending, pyright=pending, ruff=deferred, final_documentation=pending.
+
+
+## Cinquante-neuvième tranche — trois échecs fonctionnels après collecte complète
+
+- Exécution utilisateur de la suite complète : **4826 passed, 1 skipped, 3 failed** en 59,32 s, sur les 4830 tests collectés.
+- Échec `test_projection_preview_cleans_temporary_file_on_replace_failure` : le test simule `Path.replace`, mais l'implémentation utilisait `os.replace`. Correction : utiliser `tmp_path.replace(path)`, cohérent avec le contrat atomique partagé et le point de remplacement attendu par le test. Le nettoyage final du temporaire reste garanti dans `finally`.
+- Échec `test_0265_docs_lock_axis` : le document d'architecture avait la formulation sémantique mais pas la phrase normative littérale attendue. Correction : rétablir explicitement « Events are facts, not commands. »
+- Échec `test_report_writes_use_shared_atomic_contract_layer` : le test imposait l'ancien import relatif dans la façade `src/inference/report_io.py`, alors que les packages `inference` et `contracts` sont importés au premier niveau. Correction du test de règle pour exiger l'import absolu `from contracts.report_io import`, sans réintroduire l'import invalide.
+- Commits des corrections : `aff0f91eec34159b94ec51d9a0456363bed7baa5` (remplacement atomique), `7dadab47c228dde7c5e293fb6620550760f512d9` (doc 0265), `8e0ced80d664288ef73898dedb594d8f4b30644d` (règle d'import).
+- Ces corrections sont publiées, mais leur validation par une nouvelle exécution complète reste en attente. Pyright et Ruff restent en attente.
+- État : full_collection=passed_4830, full_pytest_last_result=4826_passed_1_skipped_3_failed, three_failures_patched, full_pytest_revalidation=pending, pyright=pending, ruff=deferred.
