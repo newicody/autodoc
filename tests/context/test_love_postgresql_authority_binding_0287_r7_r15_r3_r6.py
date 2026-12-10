@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sqlite3
+from typing import Any, cast
 from pathlib import Path
 import sys
 
@@ -150,7 +151,7 @@ def test_opens_existing_db_api_authority_and_seeds_base_revision() -> None:
         }
     ]
 
-    public = binding.receipt.to_mapping()
+    public = cast(dict[str, Any], binding.receipt.to_mapping())
     assert "not-serialized" not in repr(public)
     assert public["postgresql"]["secret_value_serialized"] is False
     assert public["boundaries"]["qdrant_write_performed"] is False
