@@ -32,7 +32,7 @@ REPORT_SCHEMA = "missipy.github.research_scheduler_command_sql_persist.v1"
 def _load_mapping(path: Path) -> Mapping[str, Any]:
     payload = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(payload, Mapping):
-        raise ValueError("input report must contain a JSON object")
+        raise TypeError("input report must contain a JSON object")
     return payload
 
 
