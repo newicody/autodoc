@@ -18,6 +18,12 @@ from context.github_research_love_liaison_synthesis_0287 import (
 )
 
 
+def _mapping(value: object) -> dict[str, object]:
+    if not isinstance(value, dict):
+        raise AssertionError("expected mapping")
+    return value
+
+
 _WORK_PACKAGE_REF = "research-work-package:compact-synthesis"
 _SYNTHESIS_REF = "synthesis:specialist-liaison:compact-synthesis"
 _PACKET_REF = "publication:final-synthesis:compact-synthesis"
@@ -120,19 +126,22 @@ def _command(
 
 def test_compact_final_packet_rehydrates_ready_publication_view() -> None:
     liaison = _liaison()
-    original = copy.deepcopy(liaison["synthesis"])
+    liaison_synthesis = _mapping(liaison["synthesis"])
+    original = copy.deepcopy(liaison_synthesis)
 
     lineage = _validated_lineage(_command(liaison=liaison))
 
     assert lineage["packet_synthesis"]["synthesis_ref"] == _SYNTHESIS_REF
     assert lineage["packet_synthesis"]["final_publication_ready"] is True
-    assert liaison["synthesis"] == original
-    assert liaison["synthesis"]["final_publication_ready"] is False
+    assert liaison_synthesis == original
+    assert liaison_synthesis["final_publication_ready"] is False
 
 
 def test_compact_packet_rejects_cross_synthesis_correlation() -> None:
     final_deliverable = _final_deliverable()
-    final_deliverable["plan"]["packet"]["synthesis_ref"] = (
+    final_plan = _mapping(final_deliverable["plan"])
+    packet = _mapping(final_plan["packet"])
+    packet["synthesis_ref"] = (
         "synthesis:specialist-liaison:other"
     )
 
@@ -145,7 +154,9 @@ def test_compact_packet_rejects_cross_synthesis_correlation() -> None:
 
 def test_compact_packet_requires_sql_readiness_proof() -> None:
     final_deliverable = _final_deliverable()
-    final_deliverable["plan"]["boundaries"]["final_publication_ready"] = False
+    final_plan = _mapping(final_deliverable["plan"])
+    boundaries = _mapping(final_plan["boundaries"])
+    boundaries["final_publication_ready"] = False
 
     with pytest.raises(
         GitHubResearchLoveFinalRemotePublicationError,
@@ -156,7 +167,8 @@ def test_compact_packet_requires_sql_readiness_proof() -> None:
 
 def test_embedded_legacy_packet_remains_supported_without_compact_ref() -> None:
     final_deliverable = _final_deliverable()
-    packet = final_deliverable["plan"]["packet"]
+    final_plan = _mapping(final_deliverable["plan"])
+    packet = _mapping(final_plan["packet"])
     synthesis_ref = packet.pop("synthesis_ref")
     packet["synthesis"] = {
         "synthesis_ref": synthesis_ref,
