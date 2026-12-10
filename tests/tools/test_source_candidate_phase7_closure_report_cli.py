@@ -6,11 +6,7 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[2]
-TOOLS = ROOT / "tools"
-if str(TOOLS) not in sys.path:
-    sys.path.insert(0, str(TOOLS))
-
-from source_candidate_phase7_closure_report_cli import main  # noqa: E402
+from tools.source_candidate_phase7_closure_report_cli import main  # noqa: E402
 
 
 def test_phase7_closure_report_cli_writes_report(tmp_path: Path, capsys) -> None:
