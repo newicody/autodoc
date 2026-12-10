@@ -1,6 +1,6 @@
 {
     "version": "1.1.414",
-    "time": "1796879589389",
+    "time": "1796879927281",
     "generalDiagnostics": [
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_autonomous_scheduler_cell_lens_0289.py",
@@ -8,11 +8,27 @@
             "message": "Argument of type \"Scheduler\" cannot be assigned to parameter \"scheduler\" of type \"_SchedulerObservationPort\" in function \"__init__\"\n  \"Scheduler\" is incompatible with protocol \"_SchedulerObservationPort\"\n    \"hardware_collector\" is invariant because it is mutable\n    \"hardware_collector\" is an incompatible type\n      Type \"CellularProducer | None\" is not assignable to type \"LinuxHardwareCollector | None\"\n        Type \"CellularProducer\" is not assignable to type \"LinuxHardwareCollector | None\"\n          \"CellularProducer\" is not assignable to \"LinuxHardwareCollector\"",
             "range": {
                 "start": {
-                    "line": 103,
+                    "line": 44,
                     "character": 8
                 },
                 "end": {
-                    "line": 103,
+                    "line": 44,
+                    "character": 17
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/tests/context/test_autonomous_scheduler_cell_lens_0289.py",
+            "severity": "error",
+            "message": "Argument of type \"Scheduler\" cannot be assigned to parameter \"scheduler\" of type \"_SchedulerObservationPort\" in function \"__init__\"\n  \"Scheduler\" is incompatible with protocol \"_SchedulerObservationPort\"\n    \"hardware_collector\" is invariant because it is mutable\n    \"hardware_collector\" is an incompatible type\n      Type \"CellularProducer | None\" is not assignable to type \"LinuxHardwareCollector | None\"\n        Type \"CellularProducer\" is not assignable to type \"LinuxHardwareCollector | None\"\n          \"CellularProducer\" is not assignable to \"LinuxHardwareCollector\"",
+            "range": {
+                "start": {
+                    "line": 101,
+                    "character": 8
+                },
+                "end": {
+                    "line": 101,
                     "character": 17
                 }
             },
@@ -21,7 +37,7 @@
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_copilot_advisory_v2_operator_laboratory_projection_0287_r7_r4.py",
             "severity": "error",
-            "message": "Argument of type \"Decision\" cannot be assigned to parameter \"decision\" of type \"SourceCandidateDecision\" in function \"__init__\"\n  \"Decision\" is not assignable to \"SourceCandidateDecision\"",
+            "message": "\"SourceCandidateDecision\" is not defined",
             "range": {
                 "start": {
                     "line": 161,
@@ -29,26 +45,26 @@
                 },
                 "end": {
                     "line": 161,
-                    "character": 27
+                    "character": 40
                 }
             },
-            "rule": "reportArgumentType"
+            "rule": "reportUndefinedVariable"
         },
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_copilot_advisory_v2_operator_laboratory_projection_0287_r7_r4.py",
             "severity": "error",
-            "message": "Argument of type \"Laboratory\" cannot be assigned to parameter \"laboratory\" of type \"FakeLaboratoryClosedLoopSmokeCommand\" in function \"__init__\"\n  \"Laboratory\" is not assignable to \"FakeLaboratoryClosedLoopSmokeCommand\"",
+            "message": "\"FakeLaboratoryClosedLoopSmokeCommand\" is not defined",
             "range": {
                 "start": {
                     "line": 162,
-                    "character": 19
+                    "character": 24
                 },
                 "end": {
                     "line": 162,
-                    "character": 31
+                    "character": 60
                 }
             },
-            "rule": "reportArgumentType"
+            "rule": "reportUndefinedVariable"
         },
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_e5_context_attachment.py",
@@ -99,54 +115,6 @@
             "rule": "reportIndexIssue"
         },
         {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_event_bus_cell_lens_live_bridge_0284.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"payload\" for class \"object\"\n  Attribute \"payload\" is unknown",
-            "range": {
-                "start": {
-                    "line": 132,
-                    "character": 20
-                },
-                "end": {
-                    "line": 132,
-                    "character": 27
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_event_bus_cell_lens_live_bridge_0284.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"source\" for class \"object\"\n  Attribute \"source\" is unknown",
-            "range": {
-                "start": {
-                    "line": 133,
-                    "character": 20
-                },
-                "end": {
-                    "line": 133,
-                    "character": 26
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_event_bus_cell_lens_live_bridge_0284.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"dest\" for class \"object\"\n  Attribute \"dest\" is unknown",
-            "range": {
-                "start": {
-                    "line": 134,
-                    "character": 20
-                },
-                "end": {
-                    "line": 134,
-                    "character": 24
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_fake_laboratory_closed_local_handoff_0274.py",
             "severity": "error",
             "message": "Argument of type \"Dispatcher\" cannot be assigned to parameter \"dispatcher\" of type \"LaboratoryVisitDispatcher\" in function \"register_laboratory_visit_handler\"\n  \"Dispatcher\" is incompatible with protocol \"LaboratoryVisitDispatcher\"\n    \"register\" is an incompatible type\n      Type \"(event_type: EventType, handler: Handler) -> None\" is not assignable to type \"(event_type: EventType, handler: object) -> None\"\n        Parameter 2: type \"object\" is incompatible with type \"Handler\"\n          \"object\" is incompatible with protocol \"Handler\"",
@@ -177,38 +145,6 @@
                 }
             },
             "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_fake_laboratory_deliberation_composition_0274.py",
-            "severity": "error",
-            "message": "\"to_mapping\" is not a known attribute of \"None\"",
-            "range": {
-                "start": {
-                    "line": 181,
-                    "character": 29
-                },
-                "end": {
-                    "line": 181,
-                    "character": 39
-                }
-            },
-            "rule": "reportOptionalMemberAccess"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_fake_laboratory_deliberation_composition_0274.py",
-            "severity": "error",
-            "message": "\"to_mapping\" is not a known attribute of \"None\"",
-            "range": {
-                "start": {
-                    "line": 182,
-                    "character": 33
-                },
-                "end": {
-                    "line": 182,
-                    "character": 43
-                }
-            },
-            "rule": "reportOptionalMemberAccess"
         },
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_fake_laboratory_existing_scheduler_closed_loop_smoke_0274.py",
@@ -4693,10 +4629,10 @@
     ],
     "summary": {
         "filesAnalyzed": 1809,
-        "errorCount": 293,
+        "errorCount": 289,
         "warningCount": 0,
         "informationCount": 0,
-        "timeInSec": 38.79
+        "timeInSec": 38.549
     }
 }
 
