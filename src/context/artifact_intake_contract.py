@@ -10,7 +10,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Mapping
+from collections.abc import Mapping
+from typing import Any
 
 _ALLOWED_TEXT_KINDS = frozenset({"query", "passage"})
 _ALLOWED_ARTIFACT_KINDS = frozenset({"local_markdown", "local_text", "local_json"})
