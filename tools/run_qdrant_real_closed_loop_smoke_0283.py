@@ -679,7 +679,7 @@ def _run_execute(
         if session is not None:
             try:
                 session.close()
-            except Exception:
+            except Exception:  # noqa: S110 - close must not mask the smoke result
                 pass
 
 
