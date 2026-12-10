@@ -92,7 +92,7 @@ async def _run(args: argparse.Namespace) -> int:
                     _LOG.error("Cell Lens passif indisponible: %s", error)
             else:
                 _LOG.info("Cell Lens passif raccordé à l'EventBus canonique: %s", journal_path)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - passive Cell Lens startup must not prevent Scheduler startup
             # Observation is deliberately non-blocking for the canonical Scheduler.
             _LOG.exception("Cell Lens passif non démarré: %s", exc)
             cell_lens = None
