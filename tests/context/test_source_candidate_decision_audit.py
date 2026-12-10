@@ -3,6 +3,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
+import context.source_candidate_decision as decision_module
+
 from context.source_candidate import SourceCandidateDecision, SourceCandidateInput, build_source_candidate
 from context.source_candidate_decision import (
     SourceCandidateDecisionAuditPolicy,
@@ -101,3 +105,28 @@ def test_source_candidate_decision_cli_writes_audit_file(tmp_path: Path, capsys)
     assert audit_payload["candidate_id"] == candidate_id
     assert audit_payload["action"] == "inspect"
     assert "candidate_before" not in audit_payload
+
+def test_source_candidate_decision_cleans_temporary_file_on_replace_failure(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    store_policy, candidate_id = _store_with_candidate(tmp_path)
+    audit_path = tmp_path / "audit" / "decision.json"
+
+    def fail_replace(self: Path, target: str | Path) -> Path:
+        raise OSError("simulated replace failure")
+
+    monkeypatch.setattr(decision_module.Path, "replace", fail_replace)
+
+    with pytest.raises(OSError, match="simulated replace failure"):
+        run_source_candidate_decision(
+            SourceCandidateDecisionCommand(
+                store_policy=store_policy,
+                candidate_id=candidate_id,
+                decision=SourceCandidateDecision(action="archive", reason="cleanup test"),
+                audit_policy=SourceCandidateDecisionAuditPolicy(audit_path),
+            )
+        )
+
+    assert not audit_path.exists()
+    assert list(audit_path.parent.glob(".decision.json.*.tmp")) == []
