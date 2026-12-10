@@ -409,6 +409,7 @@ def execute_local_artifact_vector_indexing_plan(plan: LocalArtifactVectorIndexin
         text=True,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
+        check=False,
     )
     if completed.stdout:
         print("==> scheduler_vector_indexing_smoke")
