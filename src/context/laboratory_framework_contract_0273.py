@@ -672,11 +672,13 @@ class LaboratoryRegistryBindingPlan:
             raise LaboratoryContractError(
                 "laboratory binding must not create parallel authorities"
             )
-        if self.ready_for_registry_attachment:
-            if not self.provider_active or not self.provider_source_paths:
-                raise LaboratoryContractError(
-                    "ready registry binding requires an active provider source"
-                )
+        if (
+            self.ready_for_registry_attachment
+            and (not self.provider_active or not self.provider_source_paths)
+        ):
+            raise LaboratoryContractError(
+                "ready registry binding requires an active provider source"
+            )
         if self.provider_active and not self.provider_source_paths:
             raise LaboratoryContractError(
                 "active provider requires provider_source_paths"
