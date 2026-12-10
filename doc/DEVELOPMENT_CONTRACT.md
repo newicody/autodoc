@@ -18111,3 +18111,14 @@ le dictionnaire de requête JSON autorise explicitement des valeurs hétérogèn
 initiale absente puis l'enveloppe relue, et le faux conflit HTTP fournit un
 objet d'en-têtes `Message` conforme au contrat de `HTTPError`. Les valeurs
 JSON et le scénario de conflit idempotent restent inchangés.
+
+### Complément E-46 — scénarios négatifs de composition Love
+
+Les tests de validation des fournisseurs et de la factory transactionnelle
+exercent volontairement des appels invalides (fournisseur aval absent,
+argument obligatoire absent). Ces appels sont maintenant isolés derrière un
+`Callable[..., object]` local à la fixture négative : le test continue de
+vérifier le `TypeError` à l'exécution sans dégrader la signature canonique de
+la factory. Un faux port runtime utilisé dans un test de composition est
+également casté uniquement à son point d'injection, en conservant le type
+public `ImportedActionsRuntimePorts`.
