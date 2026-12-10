@@ -3,8 +3,6 @@ from __future__ import annotations
 import asyncio
 import json
 from pathlib import Path
-from typing import cast
-
 import pytest
 
 from context.autonomous_scheduler_cell_lens_0289 import (
