@@ -7,8 +7,8 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
+from collections.abc import Mapping
 from types import MappingProxyType
-from typing import Mapping
 
 from kernel.dispatcher import Dispatcher
 from kernel.event_bus import EventBus
