@@ -849,3 +849,14 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Commits de code : `2747175a5d35adb2516fa6b53fbfa439085d799a` (lifecycle), `980b7946ed27c446a01dd2497e640ef2d7f0c940` (generation table), `e9f8046b2c7fafc0363b7807b430ed17476805f6` (proxy runtime).
 - Les 3875 tests représentent le nombre atteint avant ce blocage, pas le total collectable. Collecte complète, suite Pytest, Pyright et Ruff restent à valider localement.
 - État : twenty_fifth_collection_blocker=patched, runtime_route_family_relative_import_audit=completed_28_modules, three_import_fixes_published, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
+
+
+## Cinquante-septième tranche — import relatif invalide dans baby_fork_controlfs
+
+- Le relevé utilisateur montre **4144 tests collectés** avant l'échec de collecte de `tests/test_baby_fork_controlfs.py`.
+- La traceback identifie `src/context/baby_fork_controlfs.py:31`, qui utilisait `from ..contracts.report_io import ...`. Le package `context` étant importé au premier niveau, cet import relatif dépasse la racine.
+- Correction publiée : import absolu `from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic`.
+- Audit des quatre modules `src/context/baby_fork_*.py` : les trois voisins `baby_fork_runtime_flow.py`, `baby_fork_runtime_projection.py` et `baby_fork_smoke_project.py` ne contiennent pas ce motif.
+- Commit de code : `ebe724d7cf9b282f70802a5ed29d5d2f6f084020`.
+- Les 4144 tests représentent le nombre atteint avant ce blocage, pas le total collectable. Collecte complète, suite Pytest, Pyright et Ruff restent à valider localement.
+- État : twenty_sixth_collection_blocker=patched, baby_fork_family_relative_import_audit=clean, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
