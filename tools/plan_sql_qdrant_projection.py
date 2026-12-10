@@ -275,7 +275,7 @@ def _audit_readiness(audit: Mapping[str, Any], issues: list[str], warnings: list
 def _select_surface(surfaces: Any, *, required_token: str) -> dict[str, Any]:
     if not isinstance(surfaces, list):
         return {}
-    for surface in surfaces:
+    for surface in surfaces or ():
         if not isinstance(surface, Mapping):
             continue
         tokens = surface.get("matched_tokens")
