@@ -388,7 +388,7 @@ class GitHubResearchLoveOpenRcServiceBundle:
                 result = callback()
                 if inspect.isawaitable(result):
                     await result
-            except Exception as exc:  # frontière de fermeture opérateur
+            except Exception as exc:  # noqa: BLE001 - finish all operator shutdown callbacks and report each failure
                 errors.append(type(exc).__name__)
         return tuple(errors)
 
