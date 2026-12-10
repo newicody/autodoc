@@ -24,7 +24,7 @@ from context.authorized_route_request_queue import (
 def _load_mapping(path: Path) -> Mapping[str, Any]:
     payload = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(payload, Mapping):
-        raise ValueError("input report must contain a JSON object")
+        raise TypeError("input report must contain a JSON object")
     return payload
 
 
