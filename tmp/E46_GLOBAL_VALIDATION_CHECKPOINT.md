@@ -446,3 +446,16 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - La revue des effets de bord est cependant seulement partielle à l'échelle de tout le dépôt. La revue des chemins vivants est documentée pour Phase 6.1-r1 et plusieurs surfaces spécialisées, mais n'est pas une preuve exhaustive de tous les use-cases.
 - Ordre de travail conservé : terminer la revue ciblée des contrats transversaux et des frontières IO ; seulement ensuite démarrer Ruff. `doc/DEVELOPMENT_CONTRACT.md` reste réservé à la dernière étape.
 - Limite : cette session ne dispose pas d'un shell pour lancer les commandes ; la validation ci-dessus est celle rapportée par l'utilisateur.
+
+
+## Audit transversal complémentaire — frontières CLI et entrées IO (10 décembre 2026)
+
+- Inventaire de l'arbre Git : 429 modules Python sous `src/`, avec 18 fichiers dont le nom contient `cli` dans les surfaces context/inference principales ; les scripts d'outillage ont été distingués des use-cases.
+- Relecture de 14 adaptateurs CLI context/inference :
+  - les occurrences de `argparse.Namespace` se trouvent dans des fonctions de traduction vers des commandes/politiques typées ou dans des helpers de parsing ;
+  - `sys.argv`, `sys.stdout` et `sys.stderr` sont lus à la frontière d'entrée/sortie, avec injection possible des flux pour les chemins testables ;
+  - les écritures temporaires relevées dans les CLI restent dans les adaptateurs de fichiers, pas dans les contrats de commande.
+- Relecture complémentaire de sept CLI d'outillage Source Candidate : aucune occurrence directe de `argparse.Namespace`, `sys.argv`, `sys.exit`, `sys.stdout`, `sys.stderr`, `write_text`, `write_bytes` ou `subprocess` dans les fichiers examinés ; ils délèguent aux surfaces de commande existantes.
+- Cette passe renforce le constat de séparation CLI/use-case pour les familles E5 et Source Candidate. Elle ne constitue pas un scan exhaustif de tous les 429 modules ni une preuve dynamique de tous les chemins IO.
+- Aucun changement de production n'a été nécessaire à partir de ces occurrences : les usages observés sont placés dans les adaptateurs ou helpers de parsing attendus. Ne pas déplacer mécaniquement les écritures de fichiers de l'adaptateur vers un nouveau service.
+- État : E5_CLI_boundary=validated_by_user_tests_and_static_review ; SourceCandidate_CLI_boundary=static_review_consistent ; global_side_effect_audit=partial_but_extended ; Pyright=0_diagnostic_on_user_validated_HEAD ; Ruff=deferred_until_contract_audit_closure.
