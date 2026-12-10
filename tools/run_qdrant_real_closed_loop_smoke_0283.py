@@ -231,7 +231,7 @@ def run_smoke(
             args,
             fixture,
             issues=[
-                "0261 embedding runtime resolution failed: "
+                "0261 embedding runtime resolution failed: " +
                 f"{type(exc).__name__}: {_safe_message(exc)}"
             ],
             configuration=configuration,
@@ -663,7 +663,7 @@ def _run_execute(
             args,
             fixture,
             issues=[
-                "closed-loop smoke failed: "
+                "closed-loop smoke failed: " +
                 f"{type(exc).__name__}: {_safe_message(exc)}"
             ],
             configuration=configuration,
