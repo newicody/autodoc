@@ -244,9 +244,9 @@ def test_command_and_plan_are_immutable() -> None:
     plan = plan_specialist_capability_growth_projects_publication(command)
 
     with pytest.raises(FrozenInstanceError):
-        command.issue_number = 9
+        setattr(command, "issue_number", 9)
     with pytest.raises(FrozenInstanceError):
-        plan.action = "replay"
+        setattr(plan, "action", "replay"
 
 
 def test_non_approved_operator_intent_is_rejected() -> None:
