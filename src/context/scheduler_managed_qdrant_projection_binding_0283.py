@@ -188,7 +188,7 @@ def run_qdrant_controlled_scheduler_projection_binding(
     except QdrantScopedExecutorFactoryError as exc:
         factory_report = exc.report.to_json_dict()
         execution_issues.extend(exc.report.issues)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - convert scoped projection and close failures into report issues
         execution_issues.append(
             "controlled projection execution failed: "
             f"{type(exc).__name__}: {_safe_message(exc)}"
@@ -198,7 +198,7 @@ def run_qdrant_controlled_scheduler_projection_binding(
             try:
                 binding.close()
                 binding_closed = True
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - convert scoped projection and close failures into report issues
                 execution_issues.append(
                     "scoped binding close failed: "
                     f"{type(exc).__name__}: {_safe_message(exc)}"
