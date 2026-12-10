@@ -246,16 +246,22 @@ class LaboratoryDescriptor:
             raise LaboratoryContractError(
                 "enabled laboratory descriptor must have availability ready"
             )
-        if self.enabled and self.execution_boundary == "remote_service":
-            if not self.network_allowed:
-                raise LaboratoryContractError(
-                    "enabled remote_service laboratory must allow network"
-                )
-        if not self.network_allowed and self.execution_boundary == "remote_service":
-            if self.availability == "ready":
-                raise LaboratoryContractError(
-                    "ready remote_service laboratory must allow network"
-                )
+        if (
+            self.enabled
+            and self.execution_boundary == "remote_service"
+            and not self.network_allowed
+        ):
+            raise LaboratoryContractError(
+                "enabled remote_service laboratory must allow network"
+            )
+        if (
+            not self.network_allowed
+            and self.execution_boundary == "remote_service"
+            and self.availability == "ready"
+        ):
+            raise LaboratoryContractError(
+                "ready remote_service laboratory must allow network"
+            )
         object.__setattr__(self, "metadata", _normalize_metadata(self.metadata))
 
     def to_mapping(self) -> dict[str, object]:
