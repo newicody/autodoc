@@ -18051,3 +18051,26 @@ Ces changements complètent la grande tranche E-46 précédente. Ils restent
 non validés par exécution dans cet environnement : aucune suite locale n'est
 disponible ici et les rapports JSON versionnés ne sont pas recalculés à partir
 de ces fichiers.
+
+
+### Complément E-46 — imports des outils de test et modules de scripts
+
+Les diagnostics `reportMissingImports` des tests d'outils provenaient de
+l'ajout dynamique du répertoire `tools/` à `sys.path`, suivi d'importations
+comme si chaque script était un module racine. Les tests concernés importent
+désormais les modules sous leur espace de noms de dépôt `tools.*`. Les
+invocations CLI conservent leurs chemins de scripts et leurs environnements
+de sous-processus : seule la résolution des imports Python dans les tests
+change.
+
+Le contrat `projects_bundle_readiness_contract` est situé dans un répertoire
+de scripts de template explicitement ajouté à `sys.path`, dont le nom de
+répertoire n'est pas un package Python importable depuis la racine. Son
+import conserve donc une suppression Pyright strictement locale à
+`reportMissingImports`, avec la raison liée à ce chargement dynamique ;
+aucune suppression globale n'est ajoutée.
+
+Cette passe traite les 16 imports manquants de la mesure de référence :
+15 basculent vers le namespace `tools.*`, et le dernier conserve l'import
+dynamique documenté. Le résultat doit être confirmé par une nouvelle mesure
+Pyright lorsque l'exécution locale sera reprise.
