@@ -38,6 +38,8 @@ This is an importable materialization primitive, not a CLI.
 
 from __future__ import annotations
 
+from ..contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
+
 from dataclasses import dataclass
 import json
 from pathlib import Path
@@ -170,10 +172,7 @@ def materialize_active_route(
         manifest_path = active_manifest_path(controlfs_root, decision.route_id)
         status_path = active_status_path(controlfs_root, decision.route_id)
 
-        manifest_path.write_text(
-            json.dumps(desired_manifest.to_mapping(), indent=2, sort_keys=True) + "\n",
-            encoding="utf-8",
-        )
+        write_json_report_atomic(JsonReportWritePolicy(path=manifest_path), desired_manifest.to_mapping())
 
         record = ActiveRouteRecord(
             schema=ACTIVE_ROUTE_STATUS_SCHEMA,
