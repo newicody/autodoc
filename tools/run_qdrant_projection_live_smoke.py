@@ -421,7 +421,7 @@ def _qdrant_request(
         return {}
     decoded = json.loads(raw)
     if not isinstance(decoded, dict):
-        raise RuntimeError("Qdrant response must be a JSON object")
+        raise TypeError("Qdrant response must be a JSON object")
     status = decoded.get("status")
     if status not in (None, "ok"):
         raise RuntimeError(f"Qdrant returned non-ok status: {status!r}")
