@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Protocol, cast
 
 from context.event_bus_cell_lens_live_bridge_0284 import EventBusCellLensLiveBridge
+from contracts.telemetry import CellularProducer
 from kernel.event_bus import EventBus
 from observability.cell_lens_linux_runtime_observer import CellLensLinuxRuntimeObserver
 from observability.linux_hardware_collector import LinuxHardwareCollector
@@ -12,7 +13,7 @@ from observability.linux_process_collector import LinuxProcessCollector
 
 class _SchedulerObservationPort(Protocol):
     event_bus: EventBus
-    hardware_collector: LinuxHardwareCollector | None
+    hardware_collector: CellularProducer | None
 
 
 class AutonomousSchedulerCellLens0289:
