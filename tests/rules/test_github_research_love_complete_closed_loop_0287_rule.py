@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any, cast
 
 import pytest
 
@@ -198,7 +199,7 @@ async def test_prepare_composes_every_existing_stage_in_order(
     result = await prepare_github_research_love_closed_loop(
         _prepare_command()
     )
-    mapping = result.to_mapping()
+    mapping = cast(dict[str, Any], result.to_mapping())
 
     assert result.valid is True
     assert result.status == "publication-confirmation-required"
