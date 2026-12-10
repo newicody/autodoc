@@ -171,7 +171,7 @@ def test_information_sink_failure_never_cancels_scheduler_decision() -> None:
     assert created.publication.published is False
     assert created.publication.error_type == "OSError"
     assert lease.publication.published is False
-    assert created.handler.execute_count == 0
+    assert cast(_Handler, created.handler).execute_count == 0
 
 
 def test_wrong_instance_type_is_rejected_and_failed_notice_is_published() -> None:
@@ -216,4 +216,4 @@ def test_start_refuses_expired_deadline_without_started_notice() -> None:
     assert [notice.phase for notice in sink.notices] == [
         HandlerLifecyclePhase.CREATED
     ]
-    assert created.handler.execute_count == 0
+    assert cast(_Handler, created.handler).execute_count == 0
