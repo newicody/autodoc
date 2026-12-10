@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import cast
+
 import pytest
 
 from context.specialist_liaison_synthesis import (
@@ -10,7 +12,7 @@ from context.specialist_liaison_synthesis import (
     build_path_trace_from_specialist_result,
     build_specialist_liaison_synthesis,
 )
-from inference.llm_specialist_adapter import LLMSpecialistTarget, build_llm_solution_candidate, build_llm_specialist_result
+from inference.llm_specialist_adapter import LLMSpecialistPrompt, LLMSpecialistTarget, build_llm_solution_candidate, build_llm_specialist_result
 
 
 class _Prompt:
@@ -135,7 +137,7 @@ def _thermal_specialist_result():
         ),
     )
     return build_llm_specialist_result(
-        prompt=_Prompt(),
+        prompt=cast(LLMSpecialistPrompt, _Prompt()),
         target=LLMSpecialistTarget(target_ref="llm:local:thermal-specialist"),
         candidates=(candidate,),
     )
