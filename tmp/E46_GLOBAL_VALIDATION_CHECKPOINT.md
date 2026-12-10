@@ -405,3 +405,15 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Relecture distante des fichiers effectuée ; tests et Pyright non exécutés dans cette session.
 - Après les tranches rank et embed, les sous-commandes E5 embed/rank/build/search/rebuild/inspect disposent chacune d'une intention typée et d'une politique ou d'un contrat équivalent.
 - HEAD de branche avant ce checkpoint : `07ee8fab554de5d422d061ede527f15b3b94a86b`.
+
+
+## Vingt-deuxième tranche — revue finale de la surface CLI E5
+
+- Relecture de `e5_tool_cli.py` et de ses six sous-commandes : embed, rank, build, search, rebuild et inspect.
+- Les commandes build/search/rebuild/inspect utilisaient déjà leurs contrats typés. Les deux écarts restants (embed et rank) ont été corrigés dans les tranches précédentes.
+- La commande search et la commande rank ont chacune une limite positive par défaut de 10 ; la validation de rebuild reste bornée à 1 requête par défaut.
+- Le parser de recherche a été reformatté après ajout de son défaut explicite ; aucun changement de comportement supplémentaire.
+- Relecture de cinq modules de production modifiés pour repérer les nouvelles lignes longues : la nouvelle ligne du parser search a été corrigée. Les lignes longues restantes dans ces modules sont préexistantes et ne sont pas élargies dans cette passe.
+- Commits récents : `a5193852`, `085fda81`, `7f30cbd8`, `53b6fe2f`, `3c0acacd`.
+- HEAD de branche avant ce checkpoint : `3c0acdcde6d40a7c57ac016b2fc3a95d22d1b1ac`.
+- État : E5_cli_commands=6_of_6_typed_or_contract_backed, E5_search_and_rank=finite_default_10, local_validation=awaiting_user_checkout, ruff=still_deferred_until_pyright_contract_closure.
