@@ -113,7 +113,7 @@ def test_tokenization_result_projects_to_embedding_raw_inputs() -> None:
 )
 def test_tokenization_result_rejects_invalid_matrices(kwargs: dict[str, object], match: str) -> None:
     with pytest.raises(ValueError, match=match):
-        TokenizationResult(tokenizer_name="fake.tokens", **kwargs)
+        TokenizationResult(tokenizer_name="fake.tokens", **cast(Any, kwargs))
 
 
 def test_tokenizer_registry_registers_and_selects_explicit_tokenizers() -> None:
