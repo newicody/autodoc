@@ -91,3 +91,21 @@ def test_read_operator_report_requires_object(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="JSON object"):
         read_operator_report(path)
+
+def test_projection_preview_cleans_temporary_file_on_replace_failure(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    path = tmp_path / "projection" / "preview.json"
+    preview = build_source_candidate_projection_preview(_report())
+
+    def fail_replace(self: Path, target: str | Path) -> Path:
+        raise OSError("simulated replace failure")
+
+    monkeypatch.setattr(Path, "replace", fail_replace)
+
+    with pytest.raises(OSError, match="simulated replace failure"):
+        write_source_candidate_projection_preview(path, preview)
+
+    assert not path.exists()
+    assert list(path.parent.glob(".preview.json.*.tmp")) == []
