@@ -129,7 +129,7 @@ def test_openvino_runtime_is_not_imported_before_runtime_phase() -> None:
 
 def test_eventbus_is_canonical_cellular_transport_and_observation_surface() -> None:
     rule = (ROOT / "doc/history/code-rules/code_rule.md").read_text(encoding="utf-8")
-    event_bus = (SRC / "kernel" / "event_bus.py").read_text(encoding="utf-8")
+    _event_bus = (SRC / "kernel" / "event_bus.py").read_text(encoding="utf-8")
     scheduler = (SRC / "kernel" / "scheduler.py").read_text(encoding="utf-8")
 
     assert "Addendum — EventBus canonique et autorité d'orchestration du Scheduler" in rule
