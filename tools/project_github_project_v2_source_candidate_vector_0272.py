@@ -119,7 +119,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 def _read_json(path: Path) -> Mapping[str, Any]:
     payload = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(payload, Mapping):
-        raise ValueError(f"durable report must be a JSON object: {path}")
+        raise TypeError(f"durable report must be a JSON object: {path}")
     return payload
 
 
