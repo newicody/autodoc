@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from typing import Any
 
 from inference.e5_pipeline import MultilingualE5SmallPipelineConfig
-from inference.e5_rank_cli import E5RankCliOutput, run
+from inference.e5_rank_cli import DEFAULT_E5_RANK_LIMIT, E5RankCliOutput, E5RankPolicy, build_parser, run
 
 
 class FakePipeline:
@@ -41,6 +41,12 @@ def make_builder(pipeline: FakePipeline):
         )
 
     return builder
+
+
+def test_rank_policy_and_parser_use_a_finite_default_limit() -> None:
+    assert E5RankPolicy().limit == DEFAULT_E5_RANK_LIMIT
+    args = build_parser().parse_args(("query", "--passage", "candidate"))
+    assert args.limit == DEFAULT_E5_RANK_LIMIT
 
 
 def test_rank_cli_text_output_orders_passages() -> None:
