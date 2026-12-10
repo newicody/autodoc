@@ -445,7 +445,7 @@ def _close_connection_quietly(connection: object | None) -> None:
     if callable(close):
         try:
             close()
-        except Exception:  # noqa: BLE001 - preserve original sanitized error
+        except Exception:  # noqa: BLE001, S110 - preserve original sanitized error
             pass
 
 
