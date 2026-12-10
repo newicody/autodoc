@@ -128,7 +128,7 @@ def write_source_candidate_projection_preview(
 def read_operator_report(path: Path) -> dict[str, Any]:
     payload = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(payload, dict):
-        raise ValueError("operator report must be a JSON object")
+        raise TypeError("operator report must be a JSON object")
     return payload
 
 
@@ -136,11 +136,11 @@ def _coerce_items(raw: object) -> tuple[Mapping[str, Any], ...]:
     if raw is None:
         return ()
     if not isinstance(raw, Sequence) or isinstance(raw, (str, bytes, bytearray)):
-        raise ValueError("operator report items must be a list")
+        raise TypeError("operator report items must be a list")
     items: list[Mapping[str, Any]] = []
     for item in raw:
         if not isinstance(item, Mapping):
-            raise ValueError("operator report item must be an object")
+            raise TypeError("operator report item must be an object")
         items.append(item)
     return tuple(items)
 
