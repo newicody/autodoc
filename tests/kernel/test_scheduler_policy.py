@@ -74,7 +74,7 @@ async def test_component_receives_policy_denial_as_explicit_decision() -> None:
     dispatcher = Dispatcher(bus)
     lifecycle = LifecycleManager()
     lifecycle.register_handlers(dispatcher)
-    adapter = InferenceAdapter(DummyInferenceBackend())
+    adapter = InferenceAdapter.from_backend(DummyInferenceBackend())
     dispatcher.register(EventType.INFERENCE_REQUEST, InferenceRequestHandler(adapter, bus))
     denied = bus.subscribe(EventType.POLICY_DENIED)
     scheduler = Scheduler(PriorityQueue(), dispatcher, bus, registry, context_interval=60.0)
