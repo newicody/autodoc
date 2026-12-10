@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TextIO
 
-from ..contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 from .e5_context_attachment import E5ContextAttachmentPolicy
 from .e5_context_engine_status import E5ContextEngineStatusPolicy, inspect_e5_context_engine
 from .e5_local_context_runtime import E5LocalContextRuntimePolicy
