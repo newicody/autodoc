@@ -37,7 +37,7 @@ def _gh_json(endpoint: str, *, env: Mapping[str, str]) -> Mapping[str, object]:
     except json.JSONDecodeError as exc:
         raise ValueError("GitHub Git API returned invalid JSON") from exc
     if not isinstance(value, Mapping):
-        raise ValueError("GitHub Git API response must be an object")
+        raise TypeError("GitHub Git API response must be an object")
     return value
 
 
@@ -57,7 +57,7 @@ def _read_blob(repository: str, branch: str, path: str, *, env: Mapping[str, str
     )
     entries = tree.get("tree")
     if not isinstance(entries, list):
-        raise ValueError("GitHub tree response has no tree entries")
+        raise TypeError("GitHub tree response has no tree entries")
     if tree.get("truncated") is True:
         raise ValueError("GitHub recursive tree was truncated; refusing an incomplete path lookup")
 
@@ -103,7 +103,7 @@ def main(argv: list[str] | None = None) -> int:
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise ValueError("Git artifact blob must contain UTF-8 JSON") from exc
     if not isinstance(envelope, Mapping):
-        raise ValueError("Git artifact envelope must be a JSON object")
+        raise TypeError("Git artifact envelope must be a JSON object")
     validate_git_exchange_artifact(envelope)
     if envelope.get("role") != args.role:
         raise ValueError("fetched artifact role mismatch")
