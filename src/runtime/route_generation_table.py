@@ -28,7 +28,7 @@ Boundaries deliberately kept out of this module:
 
 from __future__ import annotations
 
-from ..contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 
 from dataclasses import dataclass
 import json
