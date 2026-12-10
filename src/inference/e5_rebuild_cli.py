@@ -320,7 +320,7 @@ async def run_rebuild_async(
             _cleanup_staging(staging)
         stderr.write(f"candidate search validation failed: {exc}\n")
         return 2
-    except Exception as exc:  # pragma: no cover - dépend des dépendances locales.
+    except Exception as exc:  # noqa: BLE001 - CLI boundary cleans staging and reports rebuild failures
         if not command.keep_staging:
             _cleanup_staging(staging)
         stderr.write(f"missipy-rebuild-e5-corpus failed: {exc}\n")
