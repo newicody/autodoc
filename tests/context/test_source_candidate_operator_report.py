@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import cast
 
 from context.source_candidate import SourceCandidateDecision, SourceCandidateInput, build_source_candidate
 from context.source_candidate_decision import (
@@ -73,7 +74,8 @@ def test_operator_report_builds_counts_and_next_actions(tmp_path: Path) -> None:
     assert payload["decision_counts"] == {"archive": 1, "none": 1}
     assert payload["actionable_count"] == 1
     assert payload["terminal_count"] == 1
-    assert payload["next_actions"][0]["recommended_next_action"] == "inspect"
+    next_actions = cast(list[dict[str, object]], payload["next_actions"])
+    assert next_actions[0]["recommended_next_action"] == "inspect"
     assert "SourceCandidate operator report" in report.to_text()
 
 
