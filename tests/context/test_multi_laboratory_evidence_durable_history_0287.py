@@ -1,4 +1,5 @@
 from dataclasses import FrozenInstanceError
+from typing import Literal
 
 import pytest
 
@@ -16,7 +17,10 @@ from context.multi_laboratory_evidence_operator_weighting_policy_0287 import (
 )
 
 
-def _decision(index: int, outcome: str = "approve"):
+def _decision(
+    index: int,
+    outcome: Literal["approve", "reject", "defer"] = "approve",
+):
     return MultiLaboratoryEvidenceWeightingDecision(
         schema=MULTI_LABORATORY_EVIDENCE_WEIGHTING_DECISION_SCHEMA,
         decision_ref=f"decision:weighting-{index}",
@@ -142,4 +146,4 @@ def test_snapshot_is_immutable_and_boundaries_are_closed():
     assert mapping["eventbus_observation_published"] is False
     assert mapping["github_mutation_performed"] is False
     with pytest.raises(FrozenInstanceError):
-        result.snapshot.history_ref = "history:other"
+        setattr(result.snapshot, "history_ref", "history:other")
