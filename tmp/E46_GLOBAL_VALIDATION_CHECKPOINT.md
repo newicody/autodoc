@@ -932,3 +932,14 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Lecture et analyse du rapport post-correction : JSON valide, **634 diagnostics**. Répartition : TRY004 179 ; EXE001 130 ; UP022 76 ; BLE001 63 ; SIM102 42 ; ISC004 25 ; PLW1510 14 ; RUF009 13 ; PIE810 11 ; SIM103 8 ; SIM118 7 ; FLY002 7 ; F841 7 ; S110 7 ; FURB162 5 ; C408 4 ; SIM117 4 ; C401 3 ; C409 3 ; SIM115 3 ; RUF059 3 ; PYI034 3 ; RUF015 3 ; C400 2 ; RUF007 2 ; B017 2 ; B008 2 ; puis SIM210, PYI059, PLC0105, RUF012, PLC0206, F541 et EXE002 à un diagnostic chacun.
 - Les diagnostics résiduels ne sont pas un simple lot de correctifs automatiques sûrs : les familles dominantes (TRY004, BLE001, UP022) nécessitent de vérifier les contrats d'erreurs, la gestion des sous-processus et les frontières d'exception. Les corrections suivantes seront donc faites par lots ciblés avec lecture des fichiers concernés, sans --unsafe-fixes global.
 - État : full_collection=passed_4830, full_pytest_last_validated=passed_4829_skipped_1 (avant la passe Ruff), pyright_last_validated=zero_diagnostics (avant la passe Ruff), ruff_post_safe_fix=634_diagnostics, unsafe_fixes=not_applied, branch_head=bfc1b87f8cc1d4e610a11580722a710d92aa52aa, pytest_pyright_revalidation=pending, final_documentation=pending.
+
+
+## Soixante-cinquième tranche — correction des modes d'exécution Ruff (10 décembre 2026)
+
+- Les 130 diagnostics EXE001 du rapport post-correction correspondaient tous à des fichiers avec shebang mais sans bit exécutable. Les 130 chemins ont été confirmés présents dans l'arbre Git courant, puis leur mode Git a été corrigé de 100644 à 100755 sans modifier le contenu.
+- Commit de correction groupée : 0fe7c9cbda8955ed1457b39796207ca8045c12d9.
+- Le diagnostic EXE002 isolé concernait tools/github_projectv2_repository_owner_adapter_0287.py : module Python importable sans shebang, mais marqué exécutable. Son mode a été ramené à 100644, sans modifier son contenu.
+- Commit EXE002 : 603384ec28f7698be7caaf4645abd1c1cc92419a.
+- Les changements ont été publiés par mise à jour fast-forward conditionnée au HEAD attendu, sans force-push. HEAD après ces corrections : 603384ec28f7698be7caaf4645abd1c1cc92419a.
+- Le rapport Ruff post-passe sûre reste un instantané antérieur aux changements de mode ; le nombre exact résiduel doit être remesuré localement après synchronisation. Les 131 diagnostics EXE001/EXE002 de cet instantané sont traités au niveau du mode Git, à confirmer par la prochaine exécution Ruff.
+- État : ruff_mode_diagnostics_patched=131, full_pytest_revalidation=pending, pyright_revalidation=pending, fresh_ruff_measurement=pending, final_documentation=pending.
