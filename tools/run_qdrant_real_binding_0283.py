@@ -503,7 +503,7 @@ def _read_json_object(
         path.read_text(encoding="utf-8")
     )
     if not isinstance(payload, Mapping):
-        raise ValueError(
+        raise TypeError(
             "embedding report must decode to an object"
         )
     return payload
