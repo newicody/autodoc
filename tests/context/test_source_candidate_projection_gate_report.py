@@ -4,6 +4,10 @@ import json
 from collections.abc import Mapping
 from pathlib import Path
 
+import pytest
+
+import context.source_candidate_projection_gate_report as report_module
+
 from context.source_candidate_projection_gate import run_source_candidate_projection_gate
 from context.source_candidate_projection_gate_report import (
     SourceCandidateProjectionGateReportPolicy,
