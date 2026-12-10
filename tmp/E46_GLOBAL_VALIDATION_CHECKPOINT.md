@@ -912,3 +912,14 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Les règles dominantes I001, RUF100, UP035 et F401 offrent un fort potentiel de réduction mécanique. Les règles TRY004, EXE001, BLE001 et les autres transformations comportementales doivent être examinées au contexte ; aucun correctif unsafe n'est à appliquer aveuglément.
 - La mesure est une photographie avant correction Ruff. Aucune correction Ruff ni nouvelle exécution Ruff n'est encore enregistrée dans cette tranche.
 - État : full_pytest=passed_4829_skipped_1, pyright=passed_1811_files_zero_diagnostics, ruff=fresh_2810_diagnostics_safe_2177_unsafe_171_displayonly_14_unfixed_448, ruff_fixes=pending, final_documentation=pending.
+
+
+## Soixante-troisième tranche — application locale des correctifs Ruff sûrs (10 décembre 2026)
+
+- L'utilisateur a appliqué `ruff check . --fix` avec Ruff **0.17.6**, sans activer `--unsafe-fixes`.
+- La sortie console conservée dans `tmp/vv` indique **634 diagnostics restants** après cette passe et **172 suggestions de correctifs unsafe** disponibles ; aucune de ces suggestions unsafe n'a été appliquée.
+- Familles résiduelles dominantes relevées dans cette sortie : TRY004 179 ; EXE001 130 ; UP022 76 ; BLE001 63 ; SIM102 42 ; ISC004 25 ; PLW1510 14 ; RUF009 13 ; PIE810 11 ; SIM103 8 ; F841 7 ; SIM118 7 ; FLY002 7 ; S110 7.
+- Cette réduction confirme l'efficacité de la passe mécanique : le rapport de référence pré-correction recensait 2 810 diagnostics, dont 2 177 correctifs safe disponibles. Le nombre de diagnostics résiduels mesuré par la sortie console est 634 ; la différence d'une unité avec une soustraction arithmétique simple justifie de retenir les mesures Ruff réellement émises plutôt que d'inférer un total.
+- Le relevé JSON post-correction `tmp/e46-ruff-after-safe-fixes.json` a été demandé localement, mais son contenu n'est pas encore disponible dans le dépôt ou dans les éléments transmis. La sortie `tmp/vv` ne prouve donc pas encore que ce nouveau JSON a été validé.
+- Avant toute modification supplémentaire à distance, il faut synchroniser les modifications locales issues de `ruff --fix` (commit/push sur cette même branche) afin d'éviter d'écraser le travail local ou de créer une divergence.
+- État : full_pytest=passed_4829_skipped_1, pyright=passed_1811_files_zero_diagnostics, ruff=634_remaining_after_safe_autofix_console_report, unsafe_fixes=not_applied, post_fix_json=pending, final_documentation=pending.
