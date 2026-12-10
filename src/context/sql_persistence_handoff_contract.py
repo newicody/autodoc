@@ -200,5 +200,5 @@ def read_json_mapping(path: str | Path) -> dict[str, Any]:
     data = Path(path).read_text(encoding="utf-8")
     loaded = __import__("json").loads(data)
     if not isinstance(loaded, dict):
-        raise ValueError(f"expected JSON object in {path}")
+        raise TypeError(f"expected JSON object in {path}")
     return loaded
