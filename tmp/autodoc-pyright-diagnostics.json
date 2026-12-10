@@ -1,6 +1,6 @@
 {
     "version": "1.1.414",
-    "time": "1796870710579",
+    "time": "1796871051336",
     "generalDiagnostics": [
         {
             "file": "/home/eric/projet/git/autodoc/templates/github/projects-repository/scripts/build_copilot_advisory_publication_preview.py",
@@ -2001,22 +2001,6 @@
                 }
             },
             "rule": "reportOperatorIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_manual_installed_runtime_provider_0287_r7_r15_r3_r2.py",
-            "severity": "error",
-            "message": "Argument of type \"object\" cannot be assigned to parameter \"ports\" of type \"ImportedActionsRuntimePorts\" in function \"register_installed_runtime_ports\"\n  \"object\" is not assignable to \"ImportedActionsRuntimePorts\"",
-            "range": {
-                "start": {
-                    "line": 32,
-                    "character": 46
-                },
-                "end": {
-                    "line": 32,
-                    "character": 51
-                }
-            },
-            "rule": "reportArgumentType"
         },
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_love_manual_installed_runtime_provider_0287_r7_r15_r3_r2.py",
@@ -7875,150 +7859,6 @@
             "rule": "reportOptionalMemberAccess"
         },
         {
-            "file": "/home/eric/projet/git/autodoc/tools/maintenance/realign_archived_test_references.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"value\" for class \"AST\"\n  Attribute \"value\" is unknown",
-            "range": {
-                "start": {
-                    "line": 82,
-                    "character": 23
-                },
-                "end": {
-                    "line": 82,
-                    "character": 28
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tools/maintenance/realign_archived_test_references.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"lineno\" for class \"AST\"\n  Attribute \"lineno\" is unknown",
-            "range": {
-                "start": {
-                    "line": 101,
-                    "character": 16
-                },
-                "end": {
-                    "line": 101,
-                    "character": 22
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tools/maintenance/realign_archived_test_references.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"col_offset\" for class \"AST\"\n  Attribute \"col_offset\" is unknown",
-            "range": {
-                "start": {
-                    "line": 101,
-                    "character": 44
-                },
-                "end": {
-                    "line": 101,
-                    "character": 54
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tools/maintenance/realign_archived_test_references.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"end_lineno\" for class \"AST\"\n  Attribute \"end_lineno\" is unknown",
-            "range": {
-                "start": {
-                    "line": 102,
-                    "character": 16
-                },
-                "end": {
-                    "line": 102,
-                    "character": 26
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tools/maintenance/realign_archived_test_references.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"end_col_offset\" for class \"AST\"\n  Attribute \"end_col_offset\" is unknown",
-            "range": {
-                "start": {
-                    "line": 102,
-                    "character": 48
-                },
-                "end": {
-                    "line": 102,
-                    "character": 62
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tools/maintenance/realign_archived_test_references.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"lineno\" for class \"AST\"\n  Attribute \"lineno\" is unknown",
-            "range": {
-                "start": {
-                    "line": 103,
-                    "character": 25
-                },
-                "end": {
-                    "line": 103,
-                    "character": 31
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tools/maintenance/realign_archived_test_references.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"col_offset\" for class \"AST\"\n  Attribute \"col_offset\" is unknown",
-            "range": {
-                "start": {
-                    "line": 103,
-                    "character": 44
-                },
-                "end": {
-                    "line": 103,
-                    "character": 54
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tools/maintenance/realign_archived_test_references.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"end_lineno\" for class \"AST\"\n  Attribute \"end_lineno\" is unknown",
-            "range": {
-                "start": {
-                    "line": 104,
-                    "character": 23
-                },
-                "end": {
-                    "line": 104,
-                    "character": 33
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tools/maintenance/realign_archived_test_references.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"end_col_offset\" for class \"AST\"\n  Attribute \"end_col_offset\" is unknown",
-            "range": {
-                "start": {
-                    "line": 104,
-                    "character": 46
-                },
-                "end": {
-                    "line": 104,
-                    "character": 60
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
             "file": "/home/eric/projet/git/autodoc/tools/plan_context_recall_integration.py",
             "severity": "error",
             "message": "Object of type \"None\" cannot be used as iterable value",
@@ -8853,10 +8693,10 @@
     ],
     "summary": {
         "filesAnalyzed": 1809,
-        "errorCount": 553,
+        "errorCount": 543,
         "warningCount": 0,
         "informationCount": 0,
-        "timeInSec": 38.262
+        "timeInSec": 36.451
     }
 }
 
