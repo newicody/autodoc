@@ -153,7 +153,7 @@ def test_lifecycle_notice_recursively_freezes_nested_attributes() -> None:
     assert labels == ("initial",)
     assert metadata["attempt"] == 1
     with pytest.raises(TypeError):
-        metadata["attempt"] = 3
+        cast(Any, metadata)["attempt"] = 3
     with pytest.raises(AttributeError):
         labels.append("mutated")  # type: ignore[attr-defined]
 
@@ -173,7 +173,7 @@ def test_metaclass_rejects_implicit_or_incomplete_handler_declarations() -> None
 def test_metaclass_rejects_non_string_handler_references_without_coercion() -> None:
     with pytest.raises(TypeError, match="handler_ref doit être une chaîne"):
         class InvalidReferenceHandler(SchedulerHandler[ExampleCommand, ExampleResult]):
-            HANDLER_REF = 123
+            HANDLER_REF = cast(Any, 123)
             CAPABILITY_REF = "capability:invalid"
             COMMAND_TYPE = ExampleCommand
             RESULT_TYPE = ExampleResult
