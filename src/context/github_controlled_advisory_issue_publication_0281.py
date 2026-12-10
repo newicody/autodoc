@@ -304,12 +304,12 @@ def parse_issue_comment_snapshots(
         payload,
         (str, bytes, bytearray),
     ):
-        raise ValueError("comments payload must be a JSON array")
+        raise TypeError("comments payload must be a JSON array")
 
     comments: list[GitHubIssueCommentSnapshot] = []
     for item in payload:
         if not isinstance(item, Mapping):
-            raise ValueError("each comment must be a JSON object")
+            raise TypeError("each comment must be a JSON object")
         comments.append(
             GitHubIssueCommentSnapshot(
                 comment_id=int(item.get("id", 0)),
