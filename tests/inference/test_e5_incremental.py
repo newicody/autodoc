@@ -66,7 +66,7 @@ def test_incremental_builder_embeds_only_changed_and_new_documents() -> None:
     changed_second = E5CorpusDocument.from_text("moteur essence", id="stable-b")
     third = E5CorpusDocument.from_text("documentation OpenVINO", id="stable-c")
     result = asyncio.run(
-        E5IncrementalCorpusBuilder(pipeline).build(
+        E5IncrementalCorpusBuilder(cast(E5CorpusPipelineLike, pipeline)).build(
             [first, changed_second, third],
             previous_index=previous,
         )
@@ -87,7 +87,7 @@ def test_incremental_builder_counts_removed_documents() -> None:
     pipeline.seen.clear()
 
     result = asyncio.run(
-        E5IncrementalCorpusBuilder(pipeline).build(
+        E5IncrementalCorpusBuilder(cast(E5CorpusPipelineLike, pipeline)).build(
             ["arnaque vendeur"],
             previous_index=previous,
         )
