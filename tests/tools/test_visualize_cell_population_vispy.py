@@ -1,15 +1,10 @@
 from __future__ import annotations
 
 from pathlib import Path
-import sys
 
 
 ROOT = Path(__file__).resolve().parents[2]
-TOOLS = ROOT / "tools"
-if str(TOOLS) not in sys.path:
-    sys.path.insert(0, str(TOOLS))
-
-from visualize_cell_population_vispy import render_points_to_arrays, _transport_geometry, _correlated_state_updates, _relationship_geometry, _git_exchange_geometry, _is_process_record, _journal_datetime, _process_satellite_geometry, _transport_component_positions, _architecture_relationship_geometry  # noqa: E402
+from tools.visualize_cell_population_vispy import render_points_to_arrays, _transport_geometry, _correlated_state_updates, _relationship_geometry, _git_exchange_geometry, _is_process_record, _journal_datetime, _process_satellite_geometry, _transport_component_positions, _architecture_relationship_geometry  # noqa: E402
 from context.cell_transport_event import CellTransportEvent  # noqa: E402
 from visualization.cell_lens_projection import CellRenderPoint  # noqa: E402
 from visualization.cell_lens_layout import cluster_cell_points  # noqa: E402
