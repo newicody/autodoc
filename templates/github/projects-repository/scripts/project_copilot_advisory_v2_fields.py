@@ -335,7 +335,7 @@ def _readback_matches(
             return False
         try:
             return float(value) == float(mutation.value)
-        except ValueError:
+        except (TypeError, ValueError):
             return False
     return False
 
