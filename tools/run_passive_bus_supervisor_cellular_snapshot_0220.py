@@ -48,7 +48,7 @@ def _load_jsonl_events(path: Path) -> list[dict[str, Any]]:
             except json.JSONDecodeError as exc:
                 raise ValueError(f"invalid JSON on line {line_number}: {exc}") from exc
             if not isinstance(event, dict):
-                raise ValueError(f"event line {line_number} must be a JSON object")
+                raise TypeError(f"event line {line_number} must be a JSON object")
             events.append(event)
     return events
 
@@ -59,7 +59,7 @@ def _load_json_event(raw_json: str) -> dict[str, Any]:
     except json.JSONDecodeError as exc:
         raise ValueError(f"invalid --event-json value: {exc}") from exc
     if not isinstance(event, dict):
-        raise ValueError("--event-json must be a JSON object")
+        raise TypeError("--event-json must be a JSON object")
     return event
 
 
