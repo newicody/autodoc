@@ -28,6 +28,8 @@ Boundaries deliberately kept out of this module:
 
 from __future__ import annotations
 
+from ..contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
+
 from dataclasses import dataclass
 import json
 from pathlib import Path
@@ -272,7 +274,7 @@ def write_route_generation_table(
 
     path = route_generation_state_path(controlfs_root, table.route_id)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(table.to_mapping(), indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    write_json_report_atomic(JsonReportWritePolicy(path=path), table.to_mapping())
     return path
 
 
