@@ -132,7 +132,7 @@ def run_controlled_dev_routeproxy_smoke(
     if pipeline_output.exists():
         try:
             smoke = _read_json_file(pipeline_output)
-        except Exception as exc:  # pragma: no cover - defensive reporting
+        except (OSError, UnicodeError, ValueError, TypeError, KeyError) as exc:  # pragma: no cover - defensive reporting
             issues.append(f"unable to read pipeline output: {exc}")
     else:
         issues.append("pipeline output was not created")
