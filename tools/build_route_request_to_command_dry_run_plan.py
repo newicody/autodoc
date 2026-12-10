@@ -24,7 +24,7 @@ import json
 from pathlib import Path
 import re
 import sys
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src"
@@ -170,7 +170,7 @@ def _validate_builder_kwargs(kwargs: Mapping[str, Any]) -> list[str]:
     return issues
 
 
-def _write_plan_jsonl(path: Path, items: list[Mapping[str, Any]]) -> None:
+def _write_plan_jsonl(path: Path, items: Sequence[Mapping[str, Any]]) -> None:
     if path.name != DEFAULT_OUTPUT_NAME:
         raise RouteRequestToCommandDryRunPlanError("output filename must be route_request_to_command_dry_run_plan.jsonl")
     path.parent.mkdir(parents=True, exist_ok=True)
