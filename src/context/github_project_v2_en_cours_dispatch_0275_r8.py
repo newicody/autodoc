@@ -211,7 +211,7 @@ def build_en_cours_dispatch_plan(
         str(key): int(value)
         for key, value in dict(state["issue_dispatch_counts"]).items()
     }
-    changed = _mapping(_mapping(change_set.get("items")).get("changed"))
+    _changed = _mapping(_mapping(change_set.get("items")).get("changed"))
     changed_items: Sequence[object]
     if isinstance(_mapping(change_set.get("items")).get("changed"), list):
         changed_items = _mapping(change_set.get("items")).get("changed")  # type: ignore[assignment]
