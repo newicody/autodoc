@@ -256,7 +256,7 @@ def render_github_advisory_issue_comment(
         f"- Artefact : `{artifact_ref}`",
         "- Source SQL laboratoire : " +
         f"`{preview.get('laboratory_source_sql_ref', '')!s}`",
-        f"- Résultat laboratoire : " +
+        "- Résultat laboratoire : " +
         f"`{preview.get('laboratory_source_final_ref', '')!s}`",
         "",
         "</details>",
