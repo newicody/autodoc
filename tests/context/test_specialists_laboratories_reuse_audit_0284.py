@@ -6,7 +6,7 @@ def test_reuse_audit_selects_existing_chain():
     result = inspect_specialists_laboratories_reuse()
     assert result.valid is True
     assert len(result.surfaces) == 7
-    assert all(surface.reuse for surface in cast(Any, result.surfaces))
+    assert all(surface.reuse for surface in cast(tuple[Any, ...], result.surfaces))
     decisions = dict(result.decisions)
     assert decisions["scheduler_remains_only_orchestrator"] is True
     assert decisions["new_laboratory_manager_allowed"] is False
