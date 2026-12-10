@@ -27,6 +27,8 @@ Boundaries deliberately kept out of this module:
 
 from __future__ import annotations
 
+from ..contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
+
 import json
 import shutil
 from dataclasses import dataclass, replace
@@ -361,7 +363,7 @@ def _active_record(table: RouteGenerationTable) -> RouteGenerationRecord | None:
 def _write_generation_record(controlfs_root: Path | str, record: RouteGenerationRecord) -> None:
     path = route_generation_status_path(controlfs_root, record.route_id, record.generation)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(record.to_mapping(), indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    write_json_report_atomic(JsonReportWritePolicy(path=path), record.to_mapping())
 
 
 def _write_cleanup_result(result: ClosedRouteGenerationCleanupResult) -> None:
