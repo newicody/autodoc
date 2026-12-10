@@ -82,3 +82,20 @@ HEAD confirmé à la reprise : 8d5dbbe410efc5dbbd32aaec86ffdf02c17dc117
 - Derniers commits de cette tranche : `e542edf7`, `81ddbce3`, `ede696ed`, `8794c50c`, `e92a6470`, `de91c218`, `8070b9ea`, `1222a064`, `70df47e8`, `21f7b666`.
 - Ces modifications sont des corrections statiques guidées par les diagnostics et les sources relues. Elles n'ont pas été soumises à une exécution Pyright ou pytest depuis leur publication. Le rapport de 86 erreurs reste donc la base mesurée avant cette tranche, pas le compte courant.
 - Ne pas entamer Ruff avant d'avoir relancé Pyright et fermé les contrats A2. Ne pas modifier le contrat de développement avant ce bilan.
+
+## Troisième tranche — stubs VisPy et contrats SQL/Qdrant (10 décembre 2026)
+- HEAD après la tranche : `0ffe7e20be76e8be66e6ef47e57ba22a6167c5db`.
+- Les 17 diagnostics du rapport Pyright antérieur dans `typings/vispy/` ont été examinés séparément :
+  - suppression des réexports `KeyEvent` et `MouseEvent` qui n'étaient pas définis dans le stub de canvas ni utilisés par le dépôt ;
+  - correction du modèle d'héritage des visuels de scène pour refléter l'API VisPy : `VisualNode` puis la classe `*Visual`, plutôt que `Node` directement ;
+  - suppression de l'attribut générique `Node.transform`, qui entrait en conflit avec la propriété visuelle `BaseVisual.transform` ;
+  - déclaration du contrat de propriété `visible` au niveau de `VisualNode`.
+- Les corrections s'appuient sur le modèle de classes réellement utilisé par VisPy (`create_visual_node`, classes générées avec `VisualNode` et la classe visuelle). Les stubs ont été relus après publication.
+- Corrections supplémentaires guidées par les diagnostics SQL/Qdrant :
+  - typage explicite des factories de bindings factices dans les tests de projection et rappel Qdrant ;
+  - narrowing des trois fonctions injectées dans le smoke Qdrant avant leur retour ;
+  - adaptation explicite des connexions SQLite au contrat DB-API du store dans quatre outils et un test, suivant le même pattern déjà utilisé ailleurs dans les tests.
+- Commits de cette tranche : `71cc6ff4`, `44092c9f`, `1aacb05d`, `7c19cb78`, `a6d5ec77`, `08320879`, `f6298d44`, `f4a6f412`, `db271bda`, `11c8cd55`, `02174ee7`, `0ffe7e20`.
+- Limite de validation : aucun shell/runner n'est disponible dans cette session. Ces modifications ont été publiées et relues sur la branche, mais ni Pyright ni pytest n'ont été exécutés après cette tranche. Les 86 diagnostics restent donc le dernier décompte mesuré avant les corrections.
+- Ruff reste différé ; `doc/DEVELOPMENT_CONTRACT.md` reste réservé à la dernière étape, après une nouvelle mesure locale.
+
