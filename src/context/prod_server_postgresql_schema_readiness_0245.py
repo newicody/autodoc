@@ -159,7 +159,7 @@ def _table_spec_from_section(parser: Any, section: str) -> tuple[PostgreSQLTable
             create_table_sql=_create_table_sql(table, columns, primary_key),
             create_index_sql=_create_index_sql(table, required_indexes),
         ),
-        tuple(),
+        (),
     )
 
 
