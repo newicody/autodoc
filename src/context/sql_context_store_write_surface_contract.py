@@ -304,7 +304,7 @@ def _source_mentions_sql_context_store_surface(source: str) -> bool:
 
 
 def _is_sql_context_store_class_name(name: str) -> bool:
-    return name == "SQLContextStore" or name.endswith("SqlContextStore") or name.endswith("SQLContextStore")
+    return name == "SQLContextStore" or name.endswith(("SqlContextStore", "SQLContextStore"))
 
 
 def _sql_context_store_classes(
