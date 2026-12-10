@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pytest
 
+from contracts.report_io import JsonReportWritePolicy as ContractJsonReportWritePolicy
+from contracts.report_io import write_json_report_atomic as contract_write_json_report_atomic
 from inference.report_io import JsonReportWritePolicy, write_json_report_atomic, write_json_report_file
 
 
@@ -48,3 +50,6 @@ def test_write_json_report_atomic_cleans_temporary_file_when_replace_fails(tmp_p
     assert not report.exists()
     assert not tuple(tmp_path.glob(".report.json.*.tmp"))
 
+def test_inference_report_io_reexports_contract_layer() -> None:
+    assert JsonReportWritePolicy is ContractJsonReportWritePolicy
+    assert write_json_report_atomic is contract_write_json_report_atomic
