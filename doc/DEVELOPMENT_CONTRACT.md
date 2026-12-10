@@ -1,6 +1,6 @@
 # Document directeur de reprise — développement Autodoc / MissiPy
 
-> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-45 corrigés sur branche ; E-46 en réconciliation statique, suite pytest globale verte, mesures statiques à rafraîchir  
+> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-45 corrigés sur branche ; E-46 en réconciliation statique, suite pytest globale verte, dernière mesure : 213 erreurs Pyright et 2 777 diagnostics Ruff  
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
@@ -17863,3 +17863,59 @@ La cause est limitée aux imports des tests : les appels de narrowing utilisent
 `docs/unification-027x`. Le commit de rapports `30ef4fb2` a été publié malgré
 les échecs et ne constitue pas une validation verte ; les rapports Pyright/Ruff
 doivent être régénérés après la suite redevenue verte.
+
+
+## E-46 — validation verte et mesure statique après correction des imports Qdrant
+
+La validation locale publiée sur `docs/unification-027x` au commit
+`4fbd7826` confirme :
+
+- les six fichiers ciblés : **43 tests réussis** ;
+- suite complète : **4 794 réussis, 1 ignoré**, aucun échec ;
+- Pyright : **213 erreurs, 0 avertissement, 0 information**, 1 809 fichiers
+  analysés en 39,299 s. La mesure précédente était de 229 erreurs : baisse
+  de 16. `src/` reste sans diagnostic ;
+- familles dominantes : `reportArgumentType` 88,
+  `reportIndexIssue` 42, `reportAttributeAccessIssue` 22,
+  `reportMissingImports` 16, `reportIncompatibleMethodOverride` 10 ;
+- Ruff : **2 777 diagnostics**, inchangé par rapport à la mesure précédente.
+
+La correction des imports `cast` dans les deux tests Qdrant est donc validée.
+Le commit de rapport `4fbd7826` contient les deux JSON recalculés après la
+suite verte. Cette mesure remplace les rapports antérieurs publiés avec les
+tests Qdrant en échec.
+
+La réconciliation E-46 n'est pas clôturée. Les diagnostics Pyright restants
+sont désormais répartis entre `tests/`, `tools/` et `typings/` ; aucun
+diagnostic n'est actuellement signalé dans `src/`. Les 15 diagnostics des
+stubs VisPy (`scene/visuals.pyi`) restent à traiter séparément, sans masquer
+les problèmes d'héritage. Ruff reste à réconcilier ; ses principales familles
+sont `I001` (1 207), `RUF100` (299), `UP035` (263),
+`TRY004` (175), `EXE001` (130), `F401` (94) et `B009` (80).
+
+Points encore ouverts du plan :
+- poursuivre les corrections Pyright par lots groupés, en commençant par les
+  diagnostics `reportArgumentType` et `reportIndexIssue` dans les tests ;
+- traiter les stubs VisPy dans une unité séparée ;
+- analyser et réduire les diagnostics Ruff par familles cohérentes, sans
+  appliquer aveuglément les fixes non sûrs ;
+- exécuter et confirmer la migration locale des références archivées avec
+  `tools/maintenance/realign_archived_test_references.py` ;
+- reprendre l'audit documentaire recommandé
+  `0154-architecture_docs_current_state_refresh`, distinct de la
+  réconciliation statique.
+
+La suite pytest est verte, mais le plan global n'est pas clos tant que ces
+points, la revue des règles et la réconciliation Ruff/Pyright ne sont pas
+terminés.
+
+```text
+code_rule_review: in_progress
+code_rule_update_required: pending_static_analysis_and_path_migration_confirmation
+validation_status: pytest_green_pyright_213_errors_ruff_2777_diagnostics
+path_reference_migration: execution_not_confirmed
+```
+
+**Prochaine unité :** une tranche groupée de tests centrée sur les contrats
+d'arguments et les rétrécissements d'indexation, sélectionnée depuis le rapport
+Pyright 213, en évitant les stubs VisPy et les corrections Ruff dans ce lot.
