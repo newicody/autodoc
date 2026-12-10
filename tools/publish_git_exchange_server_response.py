@@ -94,6 +94,8 @@ def main(argv: list[str] | None = None) -> int:
         snapshots = tuple(ServerComponentStateSnapshot.from_mapping(item) for item in snapshot_payload)
         assessment = build_server_scientific_framing_assessment(snapshots)
     else:
+        if args.assessment is None:
+            raise ValueError("assessment path is required when component snapshots are absent")
         assessment = _load(args.assessment)
     required = {
         "coherence_status", "assessment", "supported_representations",
