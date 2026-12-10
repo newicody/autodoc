@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -111,8 +112,10 @@ def test_review_limit_and_body_preview_are_stable(tmp_path: Path) -> None:
     assert result.matched_count == 2
     assert result.returned_count == 1
     assert payload["returned_count"] == 1
-    assert payload["items"][0]["body_preview"].endswith("…")
-    assert payload["items"][0]["decision_options"] == [
+    payload_items = cast(list[object], payload["items"])
+    first_item = cast(dict[str, object], payload_items[0])
+    assert cast(str, first_item["body_preview"]).endswith("…")
+    assert first_item["decision_options"] == [
         "archive",
         "inspect",
         "merge",
@@ -144,4 +147,9 @@ def test_review_policy_accepts_valid_values(policy: SourceCandidateReviewPolicy)
 )
 def test_review_policy_rejects_invalid_values(kwargs: dict[str, object]) -> None:
     with pytest.raises(ValueError):
-        SourceCandidateReviewPolicy(**kwargs)
+        SourceCandidateReviewPolicy(
+            include_terminal=cast(bool, kwargs.get("include_terminal", False)),
+            status_filter=cast(tuple[str, ...], kwargs.get("status_filter", ())),
+            limit=cast(int, kwargs.get("limit", 20)),
+            body_preview_chars=cast(int, kwargs.get("body_preview_chars", 240)),
+        )
