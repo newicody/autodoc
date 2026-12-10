@@ -4,7 +4,7 @@ import json
 import os
 import tempfile
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -31,7 +31,7 @@ class SourceCandidateGithubExportBundlePolicy:
     gate_name: str = "remote_mutation_gate.json"
     adapter_dry_run_name: str = "github_adapter_dry_run.json"
     manifest_name: str = "manifest.json"
-    gate_policy: SourceCandidateRemoteMutationGatePolicy = SourceCandidateRemoteMutationGatePolicy()
+    gate_policy: SourceCandidateRemoteMutationGatePolicy = field(default_factory=SourceCandidateRemoteMutationGatePolicy)
 
 
 @dataclass(frozen=True)
