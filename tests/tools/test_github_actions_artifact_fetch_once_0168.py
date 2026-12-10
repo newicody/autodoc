@@ -106,8 +106,7 @@ def test_0168_fetch_fixture_downloads_and_invokes_0167_dataset_sync(tmp_path: Pa
         ],
         cwd=ROOT,
         text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         check=True,
     )
 
@@ -152,16 +151,14 @@ def test_0168_fetch_fixture_skips_already_synced_artifact(tmp_path: Path) -> Non
         [sys.executable, str(TOOL), "--config", str(config_path), "--fixture-root", str(fixture_root), "--format", "json"],
         cwd=ROOT,
         text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         check=True,
     )
     second = subprocess.run(
         [sys.executable, str(TOOL), "--config", str(config_path), "--fixture-root", str(fixture_root), "--format", "json"],
         cwd=ROOT,
         text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         check=True,
     )
 
