@@ -215,7 +215,7 @@ def test_corpus_json_store_atomic_roundtrip_and_overwrite(tmp_path) -> None:
 
     assert written == path
     assert store.read(path).to_json_dict() == index.to_json_dict()
-    assert not (tmp_path / ".corpus.json.tmp").exists()
+    assert not tuple(tmp_path.glob(".corpus.json.*.tmp"))
 
     with pytest.raises(FileExistsError):
         store.write_atomic(index, path)
@@ -236,4 +236,22 @@ def test_corpus_json_store_atomic_does_not_replace_existing_when_validation_fail
         BrokenValidationStore().write_atomic(index, path, overwrite=True)
 
     assert path.read_text(encoding="utf-8") == "old corpus\n"
-    assert not (tmp_path / ".corpus.json.tmp").exists()
+    assert not tuple(tmp_path.glob(".corpus.json.*.tmp"))
+
+def test_corpus_json_store_atomic_cleans_unique_temporary_file_on_replace_failure(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    index = asyncio.run(E5CorpusBuilder(FakePipeline()).build(["arnaque vendeur"]))
+    path = tmp_path / "corpus.json"
+
+    def fail_replace(self: Path, target: str | Path) -> Path:
+        raise OSError("simulated replace failure")
+
+    monkeypatch.setattr(Path, "replace", fail_replace)
+
+    with pytest.raises(OSError, match="simulated replace failure"):
+        E5CorpusJsonStore().write_atomic(index, path)
+
+    assert not path.exists()
+    assert not tuple(tmp_path.glob(".corpus.json.*.tmp"))
