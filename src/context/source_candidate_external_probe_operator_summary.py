@@ -73,7 +73,7 @@ def build_source_candidate_external_probe_operator_summary_from_index_payload(
 
     raw_entries = payload.get("entries")
     if not isinstance(raw_entries, Sequence) or isinstance(raw_entries, (str, bytes, bytearray)):
-        raise ValueError("external probe artifact index entries must be a list")
+        raise TypeError("external probe artifact index entries must be a list")
 
     items = tuple(_item_from_index_entry(entry) for entry in raw_entries if isinstance(entry, Mapping))
 
@@ -176,7 +176,7 @@ def _status_and_reason(
 def _read_json_object(path: Path) -> Mapping[str, Any]:
     payload = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(payload, Mapping):
-        raise ValueError(f"JSON payload must be an object: {path}")
+        raise TypeError(f"JSON payload must be an object: {path}")
     return payload
 
 
