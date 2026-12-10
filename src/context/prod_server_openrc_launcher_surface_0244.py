@@ -8,7 +8,7 @@ creating runtime components.
 
 from __future__ import annotations
 
-from ..contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 
 import json
 from dataclasses import asdict, dataclass
@@ -133,6 +133,6 @@ def write_openrc_surface_report(*, config_path: Path, initd_path: Path, output_p
         "openrc_surface": openrc_surface_to_dict(report),
         "boundary": dict(OPENRC_LAUNCHER_SURFACE_BOUNDARY),
     }
-    path.parent.mkdir(parents=True, exist_ok=True)
-    write_json_report_atomic(JsonReportWritePolicy(path=path), payload)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    write_json_report_atomic(JsonReportWritePolicy(path=output_path), payload)
     return payload
