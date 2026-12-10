@@ -175,8 +175,7 @@ class GhContentsTransport:
             [self._command, *arguments, *(["--input", "-"] if payload is not None else [])],
             input=None if payload is None else json.dumps(payload, ensure_ascii=False),
             text=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            capture_output=True,
             env=env,
             check=False,
         )
