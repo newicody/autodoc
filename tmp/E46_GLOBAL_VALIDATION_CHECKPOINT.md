@@ -972,3 +972,12 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Corrections publiées sur la branche unique. Aucune exécution Ruff/Pytest/Pyright locale n'est revendiquée ; une nouvelle mesure Ruff est nécessaire pour confirmer le résiduel.
 - HEAD distant au moment de cette note : ea40b1c9072dbaca89c4bc1fb04d17646d0f0c97.
 - État : ruff_SIM102_baseline=42_patched, ruff_remeasurement=pending, full_pytest_last_validated=4829_passed_1_skipped, pyright_last_validated=zero_diagnostics, full_revalidation=pending, final_documentation=pending.
+
+
+## Soixante-neuvième tranche — premières simplifications Ruff à faible risque (10 décembre 2026)
+
+- En complément de SIM102, les **7 diagnostics SIM118** ont été corrigés dans cinq fichiers en supprimant uniquement `.keys()` lors d'itérations ou de tests d'appartenance sur des mappings.
+- Huit simplifications syntaxiques ciblées ont également été publiées : deux préfixes f-string superflus (F541), conversion booléenne directe (SIM210), trois tuples déjà littéraux (C409) et deux compréhensions de listes directes (C400).
+- Ces changements conservent les valeurs produites et l'ordre des éléments ; aucun correctif unsafe global n'a été appliqué.
+- HEAD distant au moment de cette note : 7d6bc2c2f5f39d3eab26a8c243fd6aa52ab86816.
+- État : ruff_SIM102_baseline=42_patched, ruff_SIM118_baseline=7_patched, ruff_simple_syntax=8_patched, fresh_ruff_remeasurement=pending, full_pytest_last_validated=4829_passed_1_skipped, pyright_last_validated=zero_diagnostics, full_revalidation=pending, final_documentation=pending.
