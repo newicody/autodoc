@@ -75,7 +75,7 @@ def test_architecture_documents_lock_the_controlled_growth_boundary() -> None:
         "0285-r2-specialist-capability-growth-proposal-contract",
         "0285-r8-specialist-capability-growth-closed-loop-smoke",
     )
-    joined = "\n".join((architecture, plan, report))
+    joined = f"{architecture}\n{plan}\n{report}"
     for token in required:
         assert token in joined
 
