@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from types import SimpleNamespace
+from typing import cast
 
 import pytest
 
@@ -8,10 +9,12 @@ from context.love_externally_managed_installed_backend_foundation_0287 import (
     LoveExternallyManagedInstalledBackendFoundationError,
     validate_love_externally_managed_backend_alignment,
 )
+from context.love_installed_runtime_factory_0287 import InstalledRuntimeFactorySettings
+from context.love_manual_runtime_configuration_0287 import ManualInstalledRuntimeSettings
 
 
-def _settings(*, lifecycle: str = "externally-managed") -> SimpleNamespace:
-    return SimpleNamespace(
+def _settings(*, lifecycle: str = "externally-managed") -> InstalledRuntimeFactorySettings:
+    return cast(InstalledRuntimeFactorySettings, SimpleNamespace(
         runtime_ref="runtime:love-installed",
         scheduler_ref="scheduler:main",
         scheduler_lifecycle=lifecycle,
@@ -23,12 +26,12 @@ def _settings(*, lifecycle: str = "externally-managed") -> SimpleNamespace:
         model_revision="main",
         base_revision_ref="context-revision:base",
         qdrant_collection="autodoc-love",
-    )
+    ))
 
 
-def _manual(*, lifecycle: str = "externally-managed", dimension: int = 384):
+def _manual(*, lifecycle: str = "externally-managed", dimension: int = 384) -> ManualInstalledRuntimeSettings:
     settings = _settings(lifecycle=lifecycle)
-    return SimpleNamespace(
+    return cast(ManualInstalledRuntimeSettings, SimpleNamespace(
         runtime_ref=settings.runtime_ref,
         scheduler_ref=settings.scheduler_ref,
         scheduler_lifecycle=lifecycle,
@@ -45,7 +48,7 @@ def _manual(*, lifecycle: str = "externally-managed", dimension: int = 384):
             dimension=dimension,
         ),
         openvino=SimpleNamespace(dimension=dimension),
-    )
+    ))
 
 
 def test_externally_managed_alignment_accepts_dimension_384() -> None:
