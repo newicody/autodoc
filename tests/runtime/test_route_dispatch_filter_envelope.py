@@ -97,7 +97,7 @@ def test_require_route_dispatch_filter_envelope_raises_stable_error() -> None:
 
 
 def test_route_dispatch_filter_envelope_copies_metadata() -> None:
-    metadata = {"mutable": []}
+    metadata: dict[str, object] = {"mutable": []}
     envelope = RouteDispatchFilterEnvelope(
         route_id="route-f",
         zone="zone-control",
