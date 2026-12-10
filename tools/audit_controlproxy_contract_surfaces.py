@@ -37,7 +37,7 @@ import argparse
 import ast
 import json
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 
 
 CONTROLPROXY_CONTRACT_AUDIT_SCHEMA = "missipy.controlproxy.contract_audit.v1"
@@ -321,7 +321,7 @@ def _audit_surface(*, root: Path, spec: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-def _recommended_contract(surface_reports: list[Mapping[str, Any]]) -> dict[str, Any]:
+def _recommended_contract(surface_reports: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     by_path = {str(report.get("path")): report for report in surface_reports}
     required = (
         "src/runtime/controlproxy_scheduler_handler.py",
