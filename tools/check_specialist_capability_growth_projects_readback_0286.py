@@ -158,8 +158,7 @@ class GhQueryOnlyProjectsReadback:
                 if input_payload is not None
                 else None
             ),
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            capture_output=True,
             check=False,
         )
         if completed.returncode != 0:
