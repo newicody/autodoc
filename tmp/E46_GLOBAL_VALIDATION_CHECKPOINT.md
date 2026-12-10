@@ -880,3 +880,13 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Commits des corrections : `aff0f91eec34159b94ec51d9a0456363bed7baa5` (remplacement atomique), `7dadab47c228dde7c5e293fb6620550760f512d9` (doc 0265), `8e0ced80d664288ef73898dedb594d8f4b30644d` (règle d'import).
 - Ces corrections sont publiées, mais leur validation par une nouvelle exécution complète reste en attente. Pyright et Ruff restent en attente.
 - État : full_collection=passed_4830, full_pytest_last_result=4826_passed_1_skipped_3_failed, three_failures_patched, full_pytest_revalidation=pending, pyright=pending, ruff=deferred.
+
+
+## Soixantième tranche — suite Pytest globale validée
+
+- Après synchronisation locale de la branche jusqu'au commit de correction `9d8d5865fdecb3703eec035a7c9dec56e9292855`, l'utilisateur a relancé `python -m pytest -q`.
+- Résultat : **4829 passed, 1 skipped en 59,66 s**, aucun échec. Les trois corrections de la tranche 59 sont donc validées par la suite complète.
+- Collecte globale : 4830 tests ; exécution globale : 4829 réussis et 1 ignoré.
+- HEAD distant vérifié pendant cette reprise : `9d8d5865fdecb3703eec035a7c9dec56e9292855`.
+- Étape suivante : obtenir une mesure Pyright fraîche sur ce HEAD. Le rapport `tmp/autodoc-pyright-diagnostics.json` est un instantané antérieur (version 1.1.414, 213 erreurs initiales) et ne doit pas servir de décompte courant. Ruff reste différé jusqu'à la clôture Pyright.
+- État : full_collection=passed_4830, full_pytest=passed_4829_skipped_1, pyright=fresh_measurement_required, ruff=deferred, final_documentation=pending.
