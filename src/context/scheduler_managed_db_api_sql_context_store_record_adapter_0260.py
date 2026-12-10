@@ -289,7 +289,9 @@ class SchedulerManagedDbApiSqlContextStoreRecordAdapter:
         return _result_to_mapping(upsert_record(record), fallback_record=record)
 
 
-def adapt_db_api_sql_context_store_for_scheduler_usage_0260(store: object | None) -> object | None:
+def adapt_db_api_sql_context_store_for_scheduler_usage_0260(
+    store: object | None,
+) -> SchedulerManagedDbApiSqlContextStoreRecordAdapter | None:
     """Wrap a real DbApiSqlContextStore for the 0259 controlled_write path."""
 
     if store is None:
