@@ -1,6 +1,6 @@
 import asyncio
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -15,6 +15,7 @@ from context.context_revision_sql_authority_0287 import (
     ContextAuthorityObject,
     ContextRevision,
     ContextRevisionMembership,
+    ContextMembershipState,
 )
 from context.hybrid_retrieval_sql_rehydration_0287 import build_sparse_lexical_query
 from context.love_memory_evidence_liaison_synthesis_0287 import LoveAnalysisProjectionReceipt
@@ -76,7 +77,7 @@ def _revision(*, state: str = "active") -> ContextRevision:
             ContextRevisionMembership(
                 schema=CONTEXT_REVISION_MEMBERSHIP_SCHEMA,
                 object_ref="sql:love-analysis:test",
-                state=state,
+                state=cast(ContextMembershipState, state),
             ),
         ),
         validation_status="accepted",
@@ -138,8 +139,8 @@ def test_qdrant_payload_contains_references_but_not_sql_body() -> None:
     )
 
     receipt = _project(adapter)
-    payload = writer.calls[0]["payload"]
-    mapping = receipt.to_mapping()
+    payload = cast(dict[str, Any], writer.calls[0]["payload"])
+    mapping = cast(dict[str, Any], receipt.to_mapping())
 
     assert payload["sql_ref"] == "sql:love-analysis:test"
     assert payload["source_content_digest"] == "sha256:" + "b" * 64
