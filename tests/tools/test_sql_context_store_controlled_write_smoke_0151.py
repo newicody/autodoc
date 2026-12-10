@@ -75,7 +75,7 @@ def test_controlled_write_summary_mapping() -> None:
     record = build_sql_context_record_from_persistence_mapping(_persistence_mapping())
     connection = sqlite3.connect(":memory:")
     try:
-        store = DbApiSqlContextStore(connection)
+        store = DbApiSqlContextStore(cast(Any, connection))
         store.initialize_schema()
         result = store.upsert_record(record)
     finally:
