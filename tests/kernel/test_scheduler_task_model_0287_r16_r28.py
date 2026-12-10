@@ -53,7 +53,7 @@ def test_plan_is_immutable_deterministic_and_not_json_authority() -> None:
     assert first.state_version == 1
     assert first.attempt_count == 0
     assert first.task_digest.startswith("sha256:")
-    with pytest.raises(Exception):
+    with pytest.raises(AttributeError):
         first.state = SchedulerTaskState.READY  # type: ignore[misc]
 
 
