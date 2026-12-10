@@ -142,7 +142,7 @@ def _load_report(path: Path) -> Mapping[str, Any]:
         raise ValueError(f"invalid baby-fork report JSON: {exc}") from exc
 
     if not isinstance(report, dict):
-        raise ValueError("baby-fork report must be a JSON object")
+        raise TypeError("baby-fork report must be a JSON object")
     return report
 
 
