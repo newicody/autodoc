@@ -16595,6 +16595,12 @@ ouverte pour confirmer ce point et traiter les diagnostics statiques.
 code_rule_review: in_progress
 code_rule_update_required: pending_static_analysis_and_path_migration_confirmation
 validation_status: pytest_green_static_analysis_blocked
+
+
+#### E-46 — rectification ProjectV2 durable consumer payload
+
+Le rapport Pyright recalculé après la tranche groupée a montré que les accès imbriqués à `metadata` restaient typés `object | None` dans le test du consommateur durable ProjectV2. Le test resserre maintenant explicitement ces deux mappings `metadata` à leur frontière d'inspection, sans modifier le contrat de production ni les assertions fonctionnelles.
+
 #### E-46 — première passe ciblée Pyright dans src/
 
 Une première série de corrections ciblées a été poussée sur la branche :
