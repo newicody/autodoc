@@ -1139,3 +1139,14 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Commits publiés : `446d7542`, `42ece7a3`, `7dac6d5b`, `4aaf4324`, `19d8e1fa`, `cfc9e84c`.
 - La dernière mesure Ruff fiable reste 66 au commit `a68b0b63`. Le prochain relevé dira combien des BLE001 justifiés sont encore signalés ; aucune exécution Ruff/Pytest/Pyright locale n'est revendiquée.
 - État : latest_fresh_ruff_count=66_at_a68b0b63, BLE001_transaction_and_binding_boundaries_documented=true, latest_measurement_required=true, pytest_revalidation=pending, pyright_revalidation=pending, final_documentation=pending.
+
+
+## Tranche 86 — Ruff BLE001 : publication distante, fermeture OpenRC et CLI E5
+
+- Les frontières de publication distante du livrable Love consignent désormais explicitement que les erreurs d'écriture/readback GitHub sont transformées en reçus de résultat bloqué ou partiel, après prise en compte des mutations déjà effectuées.
+- La fermeture du service OpenRC continue de traiter toutes les callbacks opérateur même si l'une échoue, et agrège les types d'erreurs plutôt que d'interrompre le reste de la fermeture.
+- Les commandes E5 (embed, corpus build/search/inspect, rank et rebuild) explicitent leur frontière CLI : dépendances/runtime locaux, entrées corpus invalides ou échecs de rebuild sont présentés à l'utilisateur comme erreurs de commande ; le rebuild nettoie aussi son staging selon la politique.
+- Les captures sont justifiées localement, pas globalement désactivées. Les imports optionnels restent traités séparément par ImportError.
+- Commits publiés : `4038f64d`, `3f39fb07`, `bfe5eca9`, `2d7f04a8`, `7ff01015`, `f8d5f62e`, `b6d15e14`.
+- La dernière mesure Ruff fiable reste 66 au commit `a68b0b63`. Pas de nouvelle mesure ni de tests locaux revendiqués.
+- État : latest_fresh_ruff_count=66_at_a68b0b63, BLE001_remote_openrc_e5_cli_boundaries_documented=true, latest_measurement_required=true, pytest_revalidation=pending, pyright_revalidation=pending, final_documentation=pending.
