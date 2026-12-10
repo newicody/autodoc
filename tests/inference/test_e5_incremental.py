@@ -5,6 +5,7 @@ from types import SimpleNamespace
 from typing import cast
 
 from inference.e5_corpus import E5CorpusBuilder, E5CorpusDocument, E5CorpusPipelineLike
+from inference.embedding_pipeline import OpenVINOEmbeddingPipelineResult
 from inference.e5_incremental import (
     E5IncrementalCorpusBuilder,
     embedding_matches_document,
@@ -16,7 +17,7 @@ class CountingPipeline:
     def __init__(self) -> None:
         self.seen: list[str] = []
 
-    async def embed_text(self, text: str) -> object:
+    async def embed_text(self, text: str) -> OpenVINOEmbeddingPipelineResult:
         self.seen.append(text)
         if "arnaque" in text:
             values = (1.0, 0.0)
@@ -24,12 +25,12 @@ class CountingPipeline:
             values = (0.0, 1.0)
         else:
             values = (0.5, 0.5)
-        return SimpleNamespace(
+        return cast(OpenVINOEmbeddingPipelineResult, SimpleNamespace(
             model="fake-e5",
             backend="fake-backend",
             tokenizer_name="fake-tokenizer",
             vector=SimpleNamespace(values=values, dimension=2, normalized=True, l2_norm=1.0),
-        )
+        ))
 
 
 def test_incremental_builder_reuses_unchanged_embeddings() -> None:
@@ -60,7 +61,7 @@ def test_incremental_builder_embeds_only_changed_and_new_documents() -> None:
     pipeline = CountingPipeline()
     first = E5CorpusDocument.from_text("arnaque vendeur", id="stable-a")
     second = E5CorpusDocument.from_text("moteur diesel", id="stable-b")
-    previous = asyncio.run(E5CorpusBuilder(pipeline).build([first, second]))
+    previous = asyncio.run(E5CorpusBuilder(cast(E5CorpusPipelineLike, pipeline)).build([first, second]))
     pipeline.seen.clear()
 
     changed_second = E5CorpusDocument.from_text("moteur essence", id="stable-b")
