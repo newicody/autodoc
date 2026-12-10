@@ -163,7 +163,7 @@ def main() -> int:
             payload["sql_authority_scope"] = scope.to_mapping()
         if transport is not None:
             payload["qdrant_transport_policy"] = transport.to_mapping()
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - serialize managed projection execution failures
         payload = _failure_payload(args, exc)
     finally:
         close = getattr(executor, "close", None)
