@@ -50,7 +50,7 @@ def test_cli_can_explicitly_verify_optional_actions_bridge(tmp_path: Path) -> No
         "--execute", "--check-actions-bridge",
         "--policy-decision-id", "policy:test:actions-bridge",
         "--fixture-json", str(fixture), "--output", str(output), "--format", "summary",
-    ], cwd=root, text=True, capture_output=True)
+    ], cwd=root, text=True, capture_output=True, check=False)
     assert completed.returncode == 0, completed.stderr + completed.stdout
     payload = json.loads(output.read_text())
     assert payload["system_ready"] is True
