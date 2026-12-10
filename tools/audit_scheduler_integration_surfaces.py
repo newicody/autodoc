@@ -33,7 +33,7 @@ import argparse
 import ast
 import json
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 
 
 SCHEDULER_INTEGRATION_SURFACE_AUDIT_SCHEMA = "missipy.scheduler.integration_surface_audit.v1"
@@ -273,7 +273,7 @@ def _audit_surface(*, root: Path, spec: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-def _recommended_integration_path(surface_reports: list[Mapping[str, Any]]) -> dict[str, Any]:
+def _recommended_integration_path(surface_reports: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     by_role = {str(report.get("role")): report for report in surface_reports}
     command = by_role.get("scheduler_command_to_routeproxy_frames")
     adapter = by_role.get("scheduler_request_mapping_and_adapter")
