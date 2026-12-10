@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Callable
+from typing import cast
+
 from context.github_research_love_grouped_recall_synthesis_deliverable_0287 import (
     BUILD_FINAL_DELIVERABLE_CAPABILITY_REF,
     RECALL_TWO_ANALYSES_CAPABILITY_REF,
@@ -52,8 +55,9 @@ def test_complete_grouped_bootstrap_catalogs_seven_local_capabilities() -> None:
 
 
 def test_downstream_provider_is_explicitly_validated() -> None:
+    builder = cast(Callable[..., object], build_github_research_love_complete_grouped_scheduler_bootstrap)
     try:
-        build_github_research_love_complete_grouped_scheduler_bootstrap(
+        builder(
             _FirstVisitProvider(),
             _GroupedProvider(),
             object(),
