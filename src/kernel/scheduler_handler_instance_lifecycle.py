@@ -286,7 +286,7 @@ class SchedulerHandlerInstanceLifecycleService:
         attributes = _notice_attributes(ticket)
         try:
             handler = factory.create(binding=binding, ticket=ticket)
-        except Exception as exc:  # noqa: BLE001 - return a structured notice-publication failure
+        except Exception as exc:
             failed = binding.descriptor.notice(
                 HandlerLifecyclePhase.FAILED,
                 attributes={
