@@ -425,7 +425,7 @@ def _is_full_sha_reference(action: str) -> bool:
 
 
 def _action_allowed(action: str, policy: ActionsPolicy) -> bool:
-    if action.startswith("./") or action.startswith("docker://"):
+    if action.startswith(("./", "docker://")):
         return True
     if not policy.enabled:
         return False
