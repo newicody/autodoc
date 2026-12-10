@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import cast
+
 from context.github_research_scheduler_command_0287 import (
     AuthorizedSchedulerCommand,
     GitHubResearchSchedulerCommand,
@@ -108,6 +110,19 @@ def _report() -> dict[str, object]:
     }
 
 
+def _candidate(report: dict[str, object]) -> dict[str, object]:
+    results = cast(list[object], report["results"])
+    first_result = cast(dict[str, object], results[0])
+    return cast(dict[str, object], first_result["research_route_candidate"])
+
+
+def _intake_candidate(report: dict[str, object]) -> dict[str, object]:
+    results = cast(list[object], report["results"])
+    first_result = cast(dict[str, object], results[0])
+    intake = cast(dict[str, object], first_result["scheduler_intake_plan"])
+    return cast(dict[str, object], intake["candidate"])
+
+
 def _budget() -> ResearchExecutionBudget:
     return ResearchExecutionBudget(
         max_scheduler_steps=16,
@@ -157,7 +172,7 @@ def test_command_digest_is_deterministic_and_correlation_sensitive() -> None:
         execution_budget=_budget(),
     )
     changed_report = _report()
-    changed_candidate = changed_report["results"][0]["research_route_candidate"]
+    changed_candidate = _candidate(changed_report)
     changed_candidate["run_id"] = "29673341211"
     changed_candidate["conversation_ref"] = (
         "github-research-conversation:newicody-projects:54:29673341211"
@@ -170,9 +185,7 @@ def test_command_digest_is_deterministic_and_correlation_sensitive() -> None:
         "github-actions-artifact:newicody-projects:29673341211:8438033380",
         "github-actions-artifact:newicody-projects:29673341211:8438033437",
     ]
-    changed_report["results"][0]["scheduler_intake_plan"]["candidate"][
-        "run_id"
-    ] = "29673341211"
+    _intake_candidate(changed_report)["run_id"] = "29673341211"
     changed = build_typed_github_research_scheduler_command(
         scheduler_intake_report=changed_report,
         execution_budget=_budget(),
@@ -206,7 +219,7 @@ def test_budget_changes_command_identity() -> None:
 
 def test_rejects_duplicate_evidence_refs() -> None:
     report = _report()
-    candidate = report["results"][0]["research_route_candidate"]
+    candidate = _candidate(report)
     candidate["evidence_refs"] = [candidate["evidence_refs"][0]] * 2
 
     result = build_typed_github_research_scheduler_command(
@@ -220,9 +233,7 @@ def test_rejects_duplicate_evidence_refs() -> None:
 
 def test_rejects_inconsistent_intake_plan() -> None:
     report = _report()
-    report["results"][0]["scheduler_intake_plan"]["candidate"][
-        "dataset_root_ref"
-    ] = "research-work-package:different"
+    _intake_candidate(report)["dataset_root_ref"] = "research-work-package:different"
 
     result = build_typed_github_research_scheduler_command(
         scheduler_intake_report=report,
