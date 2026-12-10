@@ -74,20 +74,17 @@ def test_inspect_patch_bundle_detects_sensitive_changes(tmp_path: Path) -> None:
     patch_dir = tmp_path / "0040-demo"
     patch_dir.mkdir()
     (patch_dir / "patch.diff").write_text(
-        "\n".join(
-            [
-                "diff --git a/tests/rules/test_x.py b/tests/rules/test_x.py",
-                "+++ b/tests/rules/test_x.py",
-                "+assert True",
-                "diff --git a/requirements.txt b/requirements.txt",
-                "+++ b/requirements.txt",
-                "+newlib",
-                "diff --git a/src/kernel/scheduler.py b/src/kernel/scheduler.py",
-                "+++ b/src/kernel/scheduler.py",
-                "+change",
-            ]
-        )
-        + "\n",
+        """\
+diff --git a/tests/rules/test_x.py b/tests/rules/test_x.py
++++ b/tests/rules/test_x.py
++assert True
+diff --git a/requirements.txt b/requirements.txt
++++ b/requirements.txt
++newlib
+diff --git a/src/kernel/scheduler.py b/src/kernel/scheduler.py
++++ b/src/kernel/scheduler.py
++change
+""",
         encoding="utf-8",
     )
 
