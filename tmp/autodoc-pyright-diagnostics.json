@@ -1,6 +1,6 @@
 {
     "version": "1.1.414",
-    "time": "1796887486841",
+    "time": "1796887649390",
     "generalDiagnostics": [
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_autonomous_scheduler_cell_lens_0289.py",
@@ -3416,7 +3416,7 @@
         "errorCount": 213,
         "warningCount": 0,
         "informationCount": 0,
-        "timeInSec": 39.868
+        "timeInSec": 39.299
     }
 }
 
