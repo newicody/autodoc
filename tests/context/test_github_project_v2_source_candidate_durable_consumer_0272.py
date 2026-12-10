@@ -94,10 +94,11 @@ def test_approved_promote_gate_builds_laboratory_neutral_sql_record() -> None:
     assert validate_approved_gate_record(gate) == ()
     record = build_durable_sql_record(gate)
     payload = record.to_mapping()
+    metadata = cast(dict[str, object], payload["metadata"])
     assert payload["kind"] == "github_artifact"
     assert payload["title"] == "Construire un chalouf"
-    assert payload["metadata"]["embedding_projection_state"] == "pending"
-    assert payload["metadata"]["laboratory_assignment_state"] == "unassigned"
+    assert metadata["embedding_projection_state"] == "pending"
+    assert metadata["laboratory_assignment_state"] == "unassigned"
     assert cast(str, payload["context_ref"]).startswith("sql:github_artifact:")
 
 
@@ -141,10 +142,9 @@ def test_replay_is_idempotent_and_does_not_rewrite() -> None:
 def test_merge_preserves_target_context_without_collapsing_it() -> None:
     gate = _approved_gate(action="merge")
     record = build_durable_sql_record(gate).to_mapping()
-    assert record["metadata"]["decision_action"] == "merge"
-    assert record["metadata"]["target_context_id"] == (
-        "sql:inference_context:existing"
-    )
+    metadata = cast(dict[str, object], record["metadata"])
+    assert metadata["decision_action"] == "merge"
+    assert metadata["target_context_id"] == "sql:inference_context:existing"
     assert record["parent_ref"] is None
 
 
