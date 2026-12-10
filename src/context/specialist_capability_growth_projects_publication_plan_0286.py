@@ -402,7 +402,7 @@ def render_specialist_capability_growth_issue_comment(
         f"<!-- {marker} -->",
         "## Autodoc — révision de capacité spécialiste",
         "",
-        "> Projection de revue non autoritative. SQL conserve l’historique durable; "
+        "> Projection de revue non autoritative. SQL conserve l’historique durable; " +
         "la décision opérateur locale et le Scheduler Autodoc restent les autorités.",
         "",
         "### Révision approuvée",
@@ -432,7 +432,7 @@ def render_specialist_capability_growth_issue_comment(
         f"- Projection : `{projection.projection_digest}`",
         f"- Digest décision : `{projection.decision_digest_sha256}`",
         "",
-        "_Ce commentaire ne constitue ni une nouvelle décision, ni une autorisation "
+        "_Ce commentaire ne constitue ni une nouvelle décision, ni une autorisation " +
         "d’exécution, ni une source d’autorité durable._",
         "",
     ]
@@ -444,7 +444,7 @@ def render_specialist_capability_growth_issue_comment(
         f"<!-- {marker} -->",
         "## Autodoc — révision de capacité spécialiste",
         "",
-        "> Projection de revue non autoritative; SQL et la décision opérateur locale "
+        "> Projection de revue non autoritative; SQL et la décision opérateur locale " +
         "restent les autorités.",
         "",
         f"- Spécialiste : `{_inline_code(projection.specialist_ref)}`",
