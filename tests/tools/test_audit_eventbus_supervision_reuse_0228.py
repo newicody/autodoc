@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+from typing import Any, Mapping, cast
 from pathlib import Path
 
 from tools.audit_eventbus_supervision_reuse_0228 import build_report
@@ -37,12 +38,13 @@ def test_audit_detects_existing_surfaces_without_runtime_imports(tmp_path: Path)
     assert report["read_only"] is True
     assert report["runtime_side_effects"] is False
     assert report["scheduler_run_called"] is False
-    summary = report["surface_summary"]
+    summary = cast(Mapping[str, Any], report["surface_summary"])
     assert summary["eventbus"]["found"] is True
     assert summary["scheduler"]["found"] is True
     assert summary["passive_supervisor"]["found"] is True
-    assert "reuse_or_extend_existing_eventbus_surface_before_adding_any_bus" in report["reuse_recommendations"]
-    assert "extend_existing_passive_supervisor_cellular_state_instead_of_parallel_bridge" in report["reuse_recommendations"]
+    recommendations = cast(list[str], report["reuse_recommendations"])
+    assert "reuse_or_extend_existing_eventbus_surface_before_adding_any_bus" in recommendations
+    assert "extend_existing_passive_supervisor_cellular_state_instead_of_parallel_bridge" in recommendations
 
 
 def test_audit_cli_writes_json_report(tmp_path: Path) -> None:
