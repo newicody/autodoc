@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from collections.abc import Mapping
 from pathlib import Path
 import sys
 
@@ -44,12 +45,20 @@ def _load_sources(root: Path) -> dict[str, str]:
     return sources
 
 
-def _summary(mapping: dict[str, object]) -> str:
+def _summary(mapping: Mapping[str, object]) -> str:
+    inspected_paths = mapping["inspected_paths"]
+    completed_patch_ids = mapping["completed_patch_ids"]
+    if not isinstance(inspected_paths, (list, tuple)):
+        raise TypeError("inspected_paths must be a sequence")
+    if not isinstance(completed_patch_ids, (list, tuple)) or not all(
+        isinstance(item, str) for item in completed_patch_ids
+    ):
+        raise TypeError("completed_patch_ids must contain strings")
     return "\n".join(
         (
             f"valid: {str(mapping['valid']).lower()}",
-            f"inspected_paths: {len(mapping['inspected_paths'])}",
-            f"completed_patch_ids: {', '.join(mapping['completed_patch_ids']) or 'none'}",
+            f"inspected_paths: {len(inspected_paths)}",
+            f"completed_patch_ids: {', '.join(completed_patch_ids) or 'none'}",
             f"next_recommended_patch: {mapping['next_recommended_patch']}",
             f"source_digest: {mapping['source_digest']}",
             "installation_reviewed: true",
