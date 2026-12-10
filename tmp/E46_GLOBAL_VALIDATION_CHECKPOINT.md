@@ -900,3 +900,15 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Ruff est la prochaine étape. Le fichier `tmp/autodoc-ruff-diagnostics.json` disponible dans le dépôt contient toujours le relevé historique de 2 777 diagnostics (I001 1 207, RUF100 299, UP035 263, TRY004 175, EXE001 130, etc.). Il précède les corrections et les validations récentes ; il ne constitue pas une mesure courante et ne doit pas servir de base à des modifications automatiques.
 - La prochaine mesure doit être générée sur le HEAD courant avec Ruff 0.17.6 et conservée dans un nouveau fichier, distinct du rapport historique. Le rapport frais permettra de prioriser les corrections sûres (imports, compatibilité de typing, règles mécaniques) et de séparer les transformations sémantiques nécessitant une lecture de code.
 - État : full_collection=passed_4830, full_pytest=passed_4829_skipped_1, pyright=passed_1811_files_zero_diagnostics, ruff=fresh_measurement_required, final_documentation=pending.
+
+
+## Soixante-deuxième tranche — mesure Ruff fraîche après Pyright (10 décembre 2026)
+
+- Après synchronisation locale depuis le commit Pyright validé `95eeb724ece9fdd2efb1a86173e3f5e2211e822b`, l'utilisateur a exécuté Ruff **0.17.6** sur l'ensemble du dépôt et produit `tmp/e46-ruff-after-pyright.json` (2,5 Mo, JSON valide).
+- Mesure fraîche : **2 810 diagnostics**.
+- Répartition principale : I001 1 234 ; RUF100 299 ; UP035 248 ; TRY004 179 ; EXE001 130 ; F401 113 ; B009 82 ; UP022 76 ; BLE001 63 ; UP037 55 ; SIM102 42 ; RUF010 36 ; RUF022 32 ; ISC004 25 ; UP017 24.
+- Classification des corrections rapportée par l'utilisateur : **2 362 diagnostics avec correctif**, dont **2 177 safe**, **171 unsafe**, **14 display-only** ; **448 sans correctif**. Les totaux de catégories sont cohérents avec les 2 810 diagnostics.
+- Par rapport au relevé historique de 2 777, le rapport frais contient 33 diagnostics supplémentaires. Le relevé historique est désormais remplacé comme base de travail par cette mesure.
+- Les règles dominantes I001, RUF100, UP035 et F401 offrent un fort potentiel de réduction mécanique. Les règles TRY004, EXE001, BLE001 et les autres transformations comportementales doivent être examinées au contexte ; aucun correctif unsafe n'est à appliquer aveuglément.
+- La mesure est une photographie avant correction Ruff. Aucune correction Ruff ni nouvelle exécution Ruff n'est encore enregistrée dans cette tranche.
+- État : full_pytest=passed_4829_skipped_1, pyright=passed_1811_files_zero_diagnostics, ruff=fresh_2810_diagnostics_safe_2177_unsafe_171_displayonly_14_unfixed_448, ruff_fixes=pending, final_documentation=pending.
