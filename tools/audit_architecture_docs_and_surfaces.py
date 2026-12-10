@@ -354,7 +354,7 @@ def run(root: Path, output_dir: Path, execute: bool) -> Mapping[str, object]:
     surfaces = [_audit_surface(root, key, spec) for key, spec in SURFACES.items()]
     docs = _audit_docs(root)
     sql_ast = _audit_ast_sql_store(root)
-    payload = {
+    payload: dict[str, object] = {
         "schema": "missipy.architecture_docs_surface_audit.v1",
         "repository_root": str(root),
         "execute": execute,
