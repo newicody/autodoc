@@ -1,11 +1,12 @@
 """EventBus observation facts for the closed ResultFrame.
 
-0265 attaches observation-only EventBus facts to the 0264 closed ResultFrame.
-Events are immutable facts.  They carry no Request, do not ask for replies, and
-must not be interpreted as commands.
+0265 publishes observation facts derived from the 0264 closed ResultFrame to the
+canonical EventBus. Events are immutable facts. They carry no Request, do not
+ask for replies, and must not be interpreted as commands.
 
 Boundary:
-- EventBus is observation only.
+- EventBus is the canonical local cellular transport and observation surface.
+- This module publishes fact-only observation events; it adds no orchestration authority.
 - Events are facts, not commands.
 - 0265 does not execute SQL, OpenVINO, or Qdrant.
 - Scheduler.run is not modified.
