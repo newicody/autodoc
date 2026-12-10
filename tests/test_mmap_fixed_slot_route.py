@@ -122,6 +122,7 @@ def test_mmap_route_rejects_full_ring_by_default(tmp_path: Path) -> None:
 def test_mmap_route_drop_oldest_mode(tmp_path: Path) -> None:
     msg = _message()
     decision = _decision(msg)
+    assert decision.slot_size is not None
     route_dir = tmp_path / "routes" / "drop@g1"
     route_dir.mkdir(parents=True)
     ring = route_dir / "ring.bin"
