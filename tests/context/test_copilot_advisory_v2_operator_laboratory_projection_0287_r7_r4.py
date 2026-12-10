@@ -159,8 +159,8 @@ def _v1_intake_mapping() -> dict[str, Any]:
 
 def _command() -> subject.GitHubOperatorLaboratoryAdvisoryProjectionCommand:
     smoke = GitHubDualArtifactLaboratorySmokeCommand(
-        decision=Decision(),
-        laboratory=Laboratory(),
+        decision=SourceCandidateDecision(action="promote", reason="operator approved"),
+        laboratory=cast(FakeLaboratoryClosedLoopSmokeCommand, Laboratory()),
         policy_decision_id="policy:test:0287-r7-r4",
     )
     return subject.GitHubOperatorLaboratoryAdvisoryProjectionCommand(
