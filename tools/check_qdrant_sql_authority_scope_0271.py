@@ -88,6 +88,8 @@ def main() -> int:
         encoding="utf-8",
     )
     if args.format == "summary":
+        raw_issues = report.get("issues")
+        issues = raw_issues if isinstance(raw_issues, list) else []
         raw_scope = report.get("scope")
         scope = raw_scope if isinstance(raw_scope, dict) else {}
         raw_transport = report.get("transport")
@@ -96,7 +98,7 @@ def main() -> int:
         )
         print(
             "qdrant_sql_authority_scope_ready="
-            f"{report['valid']} issues={len(report['issues'])} "
+            f"{report['valid']} issues={len(issues)} "
             f"authority_ref={scope.get('authority_ref', '-')} "
             f"data_transport={transport.get('requested_data_transport', '-')} "
             f"strict_data_grpc={transport.get('strict_data_grpc', False)} "
