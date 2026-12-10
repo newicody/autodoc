@@ -52,8 +52,7 @@ def test_0166_tool_builds_ticket_bundle_from_issue_event(tmp_path: Path) -> None
         ],
         cwd=ROOT,
         text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         check=True,
     )
 
