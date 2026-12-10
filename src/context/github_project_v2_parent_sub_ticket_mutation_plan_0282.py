@@ -917,7 +917,7 @@ def _render_body(
             "",
             decision_lines,
             "",
-            "> Ce ticket est un cycle dérivé. "
+            "> Ce ticket est un cycle dérivé. " +
             "L’historique local append-only reste l’autorité.",
             "",
         )
