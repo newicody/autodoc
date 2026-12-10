@@ -271,12 +271,11 @@ async def test_second_issue_reuses_handler_and_appends_study(
     assert first.handler_action == "registered"
     assert second.handler_action == "replay"
     handler = dispatcher.handlers[EventType.LABORATORY_VISIT_REQUEST]
-    assert isinstance(
-        handler.provider.resolver,
-        GitHubResearchLoveRuntimeResolver,
-    )
-    assert len(handler.provider.resolver._studies) == 2
-    assert len(handler.provider.resolver._tasks) == 2
+    provider = getattr(handler, "provider")
+    resolver = getattr(provider, "resolver")
+    assert isinstance(resolver, GitHubResearchLoveRuntimeResolver)
+    assert len(resolver._studies) == 2
+    assert len(resolver._tasks) == 2
 
 
 @pytest.mark.asyncio
