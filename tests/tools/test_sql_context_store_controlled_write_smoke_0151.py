@@ -5,6 +5,7 @@ from pathlib import Path
 import sqlite3
 import subprocess
 import sys
+from typing import Any, cast
 
 from context.sql_context_store import DbApiSqlContextStore
 from context.sql_context_store_controlled_write_contract import (
@@ -57,7 +58,7 @@ def test_dbapi_sql_context_store_upsert_record_roundtrip() -> None:
     record = build_sql_context_record_from_persistence_mapping(_persistence_mapping())
     connection = sqlite3.connect(":memory:")
     try:
-        store = DbApiSqlContextStore(connection)
+        store = DbApiSqlContextStore(cast(Any, connection))
         store.initialize_schema()
         result = store.upsert_record(record)
         readback = store.get_record(record.context_ref)
