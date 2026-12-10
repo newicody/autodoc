@@ -182,7 +182,12 @@ def build_search_parser() -> argparse.ArgumentParser:
     _add_common_model_args(parser)
     parser.add_argument("query", help="Requête utilisateur. Le rôle query est appliqué si absent.")
     parser.add_argument("--index", required=True, help="Fichier JSON du corpus local.")
-    parser.add_argument("--limit", type=int, default=DEFAULT_E5_SEARCH_LIMIT, help=f"Nombre maximal de résultats (défaut : {DEFAULT_E5_SEARCH_LIMIT}).")
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=DEFAULT_E5_SEARCH_LIMIT,
+        help=f"Nombre maximal de résultats (défaut : {DEFAULT_E5_SEARCH_LIMIT}).",
+    )
     parser.add_argument("--min-score", type=float, default=None, help="Score minimal inclusif requis pour conserver un résultat.")
     parser.add_argument("--format", choices=("text", "json"), default="text", help="Format de sortie CLI.")
     parser.add_argument("--report-file", default=None, help="Écrit un rapport JSON stable de la recherche vers ce fichier si la recherche réussit.")
