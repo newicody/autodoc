@@ -233,7 +233,7 @@ def run_cli(
         return _report(
             args,
             issues=[
-                "configuration build failed: "
+                "configuration build failed: " +
                 f"{type(exc).__name__}: {_safe_message(exc)}"
             ],
         )
@@ -300,7 +300,7 @@ def run_cli(
         return _report(
             args,
             issues=[
-                "embedding report read failed: "
+                "embedding report read failed: " +
                 f"{type(exc).__name__}: {_safe_message(exc)}"
             ],
             warnings=list(readiness.warnings),
@@ -341,7 +341,7 @@ def run_cli(
         return _report(
             args,
             issues=[
-                f"{args.operation} runner failed: "
+                f"{args.operation} runner failed: " +
                 f"{type(exc).__name__}: {_safe_message(exc)}"
             ],
             warnings=list(readiness.warnings),
