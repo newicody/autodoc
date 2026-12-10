@@ -127,7 +127,7 @@ class CellTransportEvent:
         )
 
     @classmethod
-    def from_json_line(cls, line: str) -> "CellTransportEvent":
+    def from_json_line(cls, line: str) -> CellTransportEvent:
         value = json.loads(line)
         if not isinstance(value, dict):
             raise ValueError("transport journal line must contain an object")
