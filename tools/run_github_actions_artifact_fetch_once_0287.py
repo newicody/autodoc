@@ -184,8 +184,7 @@ def _run_child_json(command: Sequence[str], report_path: Path) -> dict[str, Any]
         list(command),
         cwd=_REPO_ROOT,
         text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         check=False,
     )
     payload: dict[str, Any] = {}
