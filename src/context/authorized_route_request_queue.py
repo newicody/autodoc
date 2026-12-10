@@ -28,8 +28,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 import json
 import os
+from collections.abc import Iterable, Mapping
 from pathlib import Path
-from typing import Any, Iterable, Mapping
+from typing import Any
 
 from context.github_artifact_context_bus_scheduler_intake import (
     read_github_artifact_scheduler_intake_plans_from_context_bus_jsonl,
