@@ -425,7 +425,7 @@ def plan_love_final_deliverable_publication(
         projection,
         command.project_snapshot,
     )
-    issues = tuple((*issue_issues, *project_issues))
+    issues = (*issue_issues, *project_issues)
 
     plan_digest = _plan_digest(
         command=command,
