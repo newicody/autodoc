@@ -5,10 +5,14 @@ from types import SimpleNamespace
 from typing import cast
 
 import context.love_full_deterministic_local_smoke_0287 as module
-from context.love_full_deterministic_local_smoke_0287 import LoveFullDeterministicLocalSmokeCommand
+from context.love_full_deterministic_local_smoke_0287 import (
+    LoveFullDeterministicLocalSmokeCommand,
+)
 from context.love_memory_evidence_liaison_synthesis_0287 import LoveMemoryEvidenceSynthesisCommand
 from context.qdrant_canonical_profile_0287 import QdrantCollectionProfile
-from context.native_love_laboratory_collaboration_scheduler_binding_0287 import NativeLoveCollaborationVisitDispatcher
+from context.native_love_laboratory_collaboration_scheduler_binding_0287 import (
+    NativeLoveCollaborationVisitDispatcher,
+)
 from contracts.scheduler import SchedulerContract
 
 
@@ -94,7 +98,7 @@ def test_live_wrapper_selects_explicit_async_mode(monkeypatch) -> None:
             dispatcher=cast(NativeLoveCollaborationVisitDispatcher, "dispatcher"),
             authority_store="sql",
             projection_port="projector",
-            collection="collection",
+            collection=cast(QdrantCollectionProfile, "collection"),
             embedder="embedder",
             executor="executor",
         )
