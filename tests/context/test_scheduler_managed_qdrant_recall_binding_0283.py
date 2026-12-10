@@ -199,7 +199,7 @@ def test_execute_searches_refs_rehydrates_sql_and_closes():
             limit=8,
             execute=True,
         ),
-        binding_builder=lambda *args: binding,
+        binding_builder=cast(Any, lambda *args: binding),
     )
 
     assert result.valid is True
@@ -240,7 +240,7 @@ def test_combined_binding_is_rejected_by_default():
             ),
             execute=True,
         ),
-        binding_builder=builder,
+        binding_builder=cast(Any, builder),
     )
 
     assert result.valid is False
