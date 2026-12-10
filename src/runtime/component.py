@@ -60,7 +60,7 @@ class ComponentProxy:
 
         try:
             await self._real.initialize()
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - isolate component lifecycle and inbox failures
             # Dependency checks belong to the component. A failed component
             # stays queryable through its cellular inbox, but cannot execute;
             # its failure must not abort the canonical Scheduler or siblings.
