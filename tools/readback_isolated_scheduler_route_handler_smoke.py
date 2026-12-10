@@ -26,7 +26,7 @@ import inspect
 import json
 from pathlib import Path
 import sys
-from typing import Any, Iterable, Mapping
+from typing import Any, Iterable, Mapping, Sequence
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src"
@@ -208,7 +208,7 @@ def _read_smoke_items(path: Path) -> Iterable[dict[str, Any]]:
             yield item
 
 
-def _write_readback_jsonl(path: Path, items: list[Mapping[str, Any]]) -> None:
+def _write_readback_jsonl(path: Path, items: Sequence[Mapping[str, Any]]) -> None:
     if path.name != DEFAULT_OUTPUT_NAME:
         raise IsolatedSchedulerRouteHandlerReadbackSmokeError("output filename must be isolated_scheduler_route_handler_readback_smoke.jsonl")
     path.parent.mkdir(parents=True, exist_ok=True)
