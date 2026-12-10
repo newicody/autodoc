@@ -351,7 +351,7 @@ def execute_love_final_deliverable_remote_publication(
             field_ref=plan.project_projection.field_ref,
             field_name=plan.project_projection.field_name,
         )
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - convert remote publication/readback failures into partial-result receipts
         return _result(
             command,
             valid=False,
@@ -425,7 +425,7 @@ def execute_love_final_deliverable_remote_publication(
         if project_action == "update":
             project_port.update_field(plan.project_projection)
             project_mutated = True
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - convert remote publication/readback failures into partial-result receipts
         return _result(
             command,
             valid=False,
@@ -457,7 +457,7 @@ def execute_love_final_deliverable_remote_publication(
             issue_comments=readback_comments,
             project_snapshot=readback_project,
         )
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - convert remote publication/readback failures into partial-result receipts
         return _result(
             command,
             valid=False,
