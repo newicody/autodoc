@@ -154,7 +154,7 @@ def _project(configuration: Mapping[str, Any]) -> tuple[str, int]:
 
 def _required_number(name: str, value: object) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise ValueError(f"{name} must be numeric")
+        raise TypeError(f"{name} must be numeric")
     return float(value)
 
 
@@ -221,7 +221,7 @@ query(
 
 def _extract_inventory(payload: object, *, project_number: int) -> tuple[str, str, dict[str, dict[str, Any]]]:
     if not isinstance(payload, Mapping):
-        raise ValueError("GraphQL inventory must be an object")
+        raise TypeError("GraphQL inventory must be an object")
     data = payload.get("data")
     user = data.get("user") if isinstance(data, Mapping) else None
     project = user.get("projectV2") if isinstance(user, Mapping) else None
@@ -240,7 +240,7 @@ def _extract_inventory(payload: object, *, project_number: int) -> tuple[str, st
     items = issue.get("projectItems") if isinstance(issue, Mapping) else None
     nodes = items.get("nodes") if isinstance(items, Mapping) else None
     if not isinstance(nodes, list):
-        raise ValueError("Issue ProjectV2 items are missing")
+        raise TypeError("Issue ProjectV2 items are missing")
     item_id = ""
     for node in nodes:
         if not isinstance(node, Mapping):
@@ -261,14 +261,14 @@ def _extract_inventory(payload: object, *, project_number: int) -> tuple[str, st
 def _field(configuration: Mapping[str, Any], key: str) -> str:
     projection = configuration.get("copilot_projection")
     if not isinstance(projection, Mapping):
-        raise ValueError("copilot_projection configuration is required")
+        raise TypeError("copilot_projection configuration is required")
     return _required_text(key, projection.get(key))
 
 
 def _single_select_option(field: Mapping[str, Any], name: str) -> str:
     options = field.get("options")
     if not isinstance(options, list):
-        raise ValueError("single-select field options are missing")
+        raise TypeError("single-select field options are missing")
     for option in options:
         if isinstance(option, Mapping) and option.get("name") == name:
             return _required_text("single-select option id", option.get("id"))
@@ -285,7 +285,7 @@ def _bounded(value: str, limit: int) -> str:
 def _mutation(field_name: str, kind: str, value: str | float, fields: Mapping[str, Mapping[str, Any]], *, option_name: str = "") -> FieldMutation:
     field = fields.get(field_name)
     if not isinstance(field, Mapping):
-        raise ValueError(f"ProjectV2 field not found: {field_name}")
+        raise TypeError(f"ProjectV2 field not found: {field_name}")
     field_id = _required_text(f"{field_name}.id", field.get("id"))
     option_id = _single_select_option(field, option_name) if kind == "single_select" else ""
     return FieldMutation(field_name, field_id, kind, value, option_id)
