@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pytest
+from typing import cast
 
 from context.context_variation_core import InferenceContextDraft
 from context.sql_context_hydrator import HydratedSqlContextFragment, SqlHydratedContextBundle
@@ -86,7 +87,8 @@ def test_prompt_is_built_from_draft_and_hydrated_sql_fragments() -> None:
     assert prompt.context_refs == ("sql:chunk:001", "sql:fact:001")
     assert prompt.fragment_count == 2
     assert prompt.fragments[0].projection_ref == "ctx-fragment:sql:chunk:001"
-    assert prompt.to_mapping()["fragments"][0]["context_ref"] == "sql:chunk:001"
+    fragments = cast(list[dict[str, object]], prompt.to_mapping()["fragments"])
+    assert fragments[0]["context_ref"] == "sql:chunk:001"
 
 
 def test_prompt_policy_caps_and_truncates_fragments() -> None:
