@@ -3,6 +3,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
+import context.source_candidate_phase7_closure_report as closure_module
+
 from context.source_candidate_phase7_closure_report import (
     build_source_candidate_phase7_closure_report,
     read_source_candidate_phase7_closure_report,
@@ -67,3 +71,21 @@ def test_phase7_closure_report_render_is_stable(tmp_path: Path) -> None:
     assert "source candidate phase 7 closure report" in text
     assert "status: incomplete" in text
     assert "- missing: missing.txt" in text
+
+def test_phase7_closure_report_cleans_temporary_file_on_replace_failure(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    output = tmp_path / "closure.json"
+    report = build_source_candidate_phase7_closure_report(tmp_path, required_artifacts=())
+
+    def fail_replace(source: str | Path, destination: str | Path) -> None:
+        raise OSError("simulated replace failure")
+
+    monkeypatch.setattr(closure_module.os, "replace", fail_replace)
+
+    with pytest.raises(OSError, match="simulated replace failure"):
+        write_source_candidate_phase7_closure_report(output, report)
+
+    assert not output.exists()
+    assert list(tmp_path.glob(".closure.json.*.tmp")) == []
