@@ -1,6 +1,6 @@
 {
     "version": "1.1.414",
-    "time": "1796872826385",
+    "time": "1796873419018",
     "generalDiagnostics": [
         {
             "file": "/home/eric/projet/git/autodoc/templates/github/projects-repository/scripts/build_copilot_advisory_publication_preview.py",
@@ -1646,134 +1646,6 @@
                 "end": {
                     "line": 108,
                     "character": 37
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_installed_runtime_factory_0287_r7_r15_r3_r1.py",
-            "severity": "error",
-            "message": "Cannot assign to attribute \"build\" for class \"ModuleType\"\n  Attribute \"build\" is unknown",
-            "range": {
-                "start": {
-                    "line": 99,
-                    "character": 20
-                },
-                "end": {
-                    "line": 99,
-                    "character": 25
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_installed_runtime_factory_0287_r7_r15_r3_r1.py",
-            "severity": "error",
-            "message": "Argument of type \"Literal[123]\" cannot be assigned to parameter \"run_id\" of type \"str\" in function \"build_runtime\"\n  \"Literal[123]\" is not assignable to \"str\"",
-            "range": {
-                "start": {
-                    "line": 122,
-                    "character": 15
-                },
-                "end": {
-                    "line": 122,
-                    "character": 18
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_installed_runtime_factory_0287_r7_r15_r3_r1.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"runtime_ref\" for class \"ImportedActionsRuntimeLease\"\n  Attribute \"runtime_ref\" is unknown",
-            "range": {
-                "start": {
-                    "line": 129,
-                    "character": 18
-                },
-                "end": {
-                    "line": 129,
-                    "character": 29
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_installed_runtime_factory_0287_r7_r15_r3_r1.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"scheduler\" for class \"ImportedActionsRuntimeLease\"\n  Attribute \"scheduler\" is unknown",
-            "range": {
-                "start": {
-                    "line": 130,
-                    "character": 18
-                },
-                "end": {
-                    "line": 130,
-                    "character": 27
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_installed_runtime_factory_0287_r7_r15_r3_r1.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"base_revision_ref\" for class \"ImportedActionsRuntimeLease\"\n  Attribute \"base_revision_ref\" is unknown",
-            "range": {
-                "start": {
-                    "line": 131,
-                    "character": 18
-                },
-                "end": {
-                    "line": 131,
-                    "character": 35
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_installed_runtime_factory_0287_r7_r15_r3_r1.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"scheduler_lifecycle\" for class \"ImportedActionsRuntimeLease\"\n  Attribute \"scheduler_lifecycle\" is unknown",
-            "range": {
-                "start": {
-                    "line": 132,
-                    "character": 18
-                },
-                "end": {
-                    "line": 132,
-                    "character": 37
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_installed_runtime_factory_0287_r7_r15_r3_r1.py",
-            "severity": "error",
-            "message": "Cannot assign to attribute \"build\" for class \"ModuleType\"\n  Attribute \"build\" is unknown",
-            "range": {
-                "start": {
-                    "line": 149,
-                    "character": 20
-                },
-                "end": {
-                    "line": 149,
-                    "character": 25
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_installed_runtime_factory_0287_r7_r15_r3_r1.py",
-            "severity": "error",
-            "message": "Argument of type \"Literal[123]\" cannot be assigned to parameter \"run_id\" of type \"str\" in function \"build_runtime\"\n  \"Literal[123]\" is not assignable to \"str\"",
-            "range": {
-                "start": {
-                    "line": 160,
-                    "character": 19
-                },
-                "end": {
-                    "line": 160,
-                    "character": 22
                 }
             },
             "rule": "reportArgumentType"
@@ -5155,134 +5027,6 @@
             "rule": "reportAttributeAccessIssue"
         },
         {
-            "file": "/home/eric/projet/git/autodoc/tests/runtime/test_controlproxy_route_runtime_live_path.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"action\" for class \"object\"\n  Attribute \"action\" is unknown",
-            "range": {
-                "start": {
-                    "line": 101,
-                    "character": 14
-                },
-                "end": {
-                    "line": 101,
-                    "character": 20
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/runtime/test_controlproxy_route_runtime_live_path.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"status\" for class \"object\"\n  Attribute \"status\" is unknown",
-            "range": {
-                "start": {
-                    "line": 102,
-                    "character": 14
-                },
-                "end": {
-                    "line": 102,
-                    "character": 20
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/runtime/test_controlproxy_route_runtime_live_path.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"generation\" for class \"object\"\n  Attribute \"generation\" is unknown",
-            "range": {
-                "start": {
-                    "line": 103,
-                    "character": 14
-                },
-                "end": {
-                    "line": 103,
-                    "character": 24
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/runtime/test_controlproxy_route_runtime_live_path.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"payload\" for class \"object\"\n  Attribute \"payload\" is unknown",
-            "range": {
-                "start": {
-                    "line": 104,
-                    "character": 19
-                },
-                "end": {
-                    "line": 104,
-                    "character": 26
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/runtime/test_controlproxy_route_runtime_live_path.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"action\" for class \"object\"\n  Attribute \"action\" is unknown",
-            "range": {
-                "start": {
-                    "line": 127,
-                    "character": 14
-                },
-                "end": {
-                    "line": 127,
-                    "character": 20
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/runtime/test_controlproxy_route_runtime_live_path.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"status\" for class \"object\"\n  Attribute \"status\" is unknown",
-            "range": {
-                "start": {
-                    "line": 128,
-                    "character": 14
-                },
-                "end": {
-                    "line": 128,
-                    "character": 20
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/runtime/test_controlproxy_route_runtime_live_path.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"generation\" for class \"object\"\n  Attribute \"generation\" is unknown",
-            "range": {
-                "start": {
-                    "line": 129,
-                    "character": 14
-                },
-                "end": {
-                    "line": 129,
-                    "character": 24
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/runtime/test_controlproxy_route_runtime_live_path.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"payload\" for class \"object\"\n  Attribute \"payload\" is unknown",
-            "range": {
-                "start": {
-                    "line": 130,
-                    "character": 19
-                },
-                "end": {
-                    "line": 130,
-                    "character": 26
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
             "file": "/home/eric/projet/git/autodoc/tests/runtime/test_existing_runtime_integration_audit.py",
             "severity": "error",
             "message": "\"__getitem__\" method not defined on type \"object\"",
@@ -5587,38 +5331,6 @@
             "rule": "reportGeneralTypeIssues"
         },
         {
-            "file": "/home/eric/projet/git/autodoc/tests/runtime/test_vector_indexing_job_plan.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 128,
-                    "character": 11
-                },
-                "end": {
-                    "line": 128,
-                    "character": 45
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/runtime/test_vector_indexing_job_plan.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 129,
-                    "character": 11
-                },
-                "end": {
-                    "line": 129,
-                    "character": 45
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
             "file": "/home/eric/projet/git/autodoc/tests/test_controlproxy_pump.py",
             "severity": "error",
             "message": "Cannot access attribute \"topic\" for class \"DataHandle\"\n  Attribute \"topic\" is unknown",
@@ -5832,107 +5544,11 @@
             "message": "Cannot access attribute \"topic\" for class \"DataHandle\"\n  Attribute \"topic\" is unknown",
             "range": {
                 "start": {
-                    "line": 155,
-                    "character": 53
-                },
-                "end": {
-                    "line": 155,
-                    "character": 58
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/test_scheduler_route_adapter.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"topic\" for class \"RouteMessage\"\n  Attribute \"topic\" is unknown",
-            "range": {
-                "start": {
-                    "line": 155,
-                    "character": 53
-                },
-                "end": {
-                    "line": 155,
-                    "character": 58
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/test_scheduler_route_adapter.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"topic\" for class \"DataHandle\"\n  Attribute \"topic\" is unknown",
-            "range": {
-                "start": {
-                    "line": 156,
-                    "character": 55
-                },
-                "end": {
-                    "line": 156,
-                    "character": 60
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/test_scheduler_route_adapter.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"topic\" for class \"RouteMessage\"\n  Attribute \"topic\" is unknown",
-            "range": {
-                "start": {
-                    "line": 156,
-                    "character": 55
-                },
-                "end": {
-                    "line": 156,
-                    "character": 60
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/test_scheduler_route_adapter.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"topic\" for class \"DataHandle\"\n  Attribute \"topic\" is unknown",
-            "range": {
-                "start": {
-                    "line": 157,
-                    "character": 55
-                },
-                "end": {
-                    "line": 157,
-                    "character": 60
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/test_scheduler_route_adapter.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"topic\" for class \"RouteMessage\"\n  Attribute \"topic\" is unknown",
-            "range": {
-                "start": {
-                    "line": 157,
-                    "character": 55
-                },
-                "end": {
-                    "line": 157,
-                    "character": 60
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/test_scheduler_route_adapter.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"topic\" for class \"DataHandle\"\n  Attribute \"topic\" is unknown",
-            "range": {
-                "start": {
-                    "line": 158,
+                    "line": 161,
                     "character": 60
                 },
                 "end": {
-                    "line": 158,
+                    "line": 161,
                     "character": 65
                 }
             },
@@ -5944,11 +5560,11 @@
             "message": "Cannot access attribute \"topic\" for class \"RouteMessage\"\n  Attribute \"topic\" is unknown",
             "range": {
                 "start": {
-                    "line": 158,
+                    "line": 161,
                     "character": 60
                 },
                 "end": {
-                    "line": 158,
+                    "line": 161,
                     "character": 65
                 }
             },
@@ -8069,10 +7685,10 @@
     ],
     "summary": {
         "filesAnalyzed": 1809,
-        "errorCount": 504,
+        "errorCount": 480,
         "warningCount": 0,
         "informationCount": 0,
-        "timeInSec": 37.314
+        "timeInSec": 40.188
     }
 }
 
