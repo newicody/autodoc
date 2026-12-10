@@ -1197,18 +1197,21 @@ def _validate_second_inputs(
         raise NativeLoveCollaborationError(
             "task does not carry the registered source artifact"
         )
-    if task.capability in _SECOND_ANALYSIS_CAPABILITIES:
-        if task.expected_output_contract_ref != (
-            LOVE_RELATIONAL_DYNAMICS_ANALYSIS_CONTRACT_REF
-        ):
-            raise NativeLoveCollaborationError(
-                "analysis capability requires relational output"
-            )
-    if task.capability in _SECOND_GENERIC_CAPABILITIES:
-        if task.expected_output_contract_ref != SPECIALIST_TASK_RESULT_CONTRACT_REF:
-            raise NativeLoveCollaborationError(
-                "critique and validation require generic task result"
-            )
+    if (
+        task.capability in _SECOND_ANALYSIS_CAPABILITIES
+        and task.expected_output_contract_ref
+        != LOVE_RELATIONAL_DYNAMICS_ANALYSIS_CONTRACT_REF
+    ):
+        raise NativeLoveCollaborationError(
+            "analysis capability requires relational output"
+        )
+    if (
+        task.capability in _SECOND_GENERIC_CAPABILITIES
+        and task.expected_output_contract_ref != SPECIALIST_TASK_RESULT_CONTRACT_REF
+    ):
+        raise NativeLoveCollaborationError(
+            "critique and validation require generic task result"
+        )
 
 
 def _execute_second_specialist(
