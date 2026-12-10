@@ -348,3 +348,20 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Commit : `7b70cfe9` (test), puis `f8acc35d` (normalisation des imports).
 - Relecture distante des fichiers effectuée ; aucune exécution pytest n'est disponible depuis cette session.
 - HEAD de branche avant ce complément : `f8acc35d08658566abf840171bab7e22c9cfe091`.
+
+
+## Dix-neuvième tranche — borne effective de la recherche E5
+
+- Relecture de l'addendum Phase 6-r2 et des chemins E5 de commande, politique, CLI et recherche.
+- Le contrat déclarait qu'une recherche simple devait être bornée par `limit`, mais `E5SearchPolicy.limit` et le parser CLI utilisaient `None` par défaut. Le moteur classait alors tous les hits sans plafond de résultats.
+- Correction publiée :
+  - constante `DEFAULT_E5_SEARCH_LIMIT = 10` ;
+  - `E5SearchPolicy.limit` est maintenant un entier positif obligatoire avec défaut 10 ;
+  - le parser `missipy-search-e5-corpus` applique le même défaut et l'affiche dans l'aide ;
+  - les tests couvrent le défaut de la politique et du parser ainsi que le rejet de zéro.
+- Le contrat de recherche simple reste inchangé ; aucun algorithme de scoring ni aucune stratégie de classement n'a été remplacé.
+- Les commandes de validation du rebuild possèdent déjà une limite positive par défaut (`E5SearchValidationPolicy.limit = 1`). L'inventaire des chemins source n'a pas révélé de commande MCTS/best-of-n/plan exploration active à laquelle ajouter un `SearchBudget` distinct dans cette tranche.
+- Commits : `e8391e5b` (contrat), `3d50440e` (CLI), `e105359c` et `c927a977` (tests).
+- Relecture distante des quatre fichiers effectuée ; tests non exécutés dans cette session.
+- HEAD de branche avant ce checkpoint : `c927a97758b42bf46844af7acd6d8b4536b08205`.
+- État : E5_search_command=bounded_default_10_pending_test, E5_validation_search=bounded_default_1, iterative_search_budget=not_applicable_to_current_inventory, phase6_report_metadata=18_of_18_complete, ruff=deferred, stable_development_contract=deferred_until_final_validation.
