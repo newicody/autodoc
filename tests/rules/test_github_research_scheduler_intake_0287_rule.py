@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any, Mapping, cast
 from types import SimpleNamespace
 
 import pytest
@@ -81,7 +82,7 @@ def test_admissible_research_reuses_existing_authorized_intake(
     assert str(captured["policy_decision_id"]).startswith(
         "policy-decision:github-research-auto:"
     )
-    assert captured["raw"]["status"] == "planned"
+    assert cast(Mapping[str, Any], captured["raw"])["status"] == "planned"
     assert mapping["existing_scheduler_intake_reused"] is True
     assert mapping["existing_scheduler_route_adapter_reused"] is True
     assert mapping["scheduler_command_created"] is True
