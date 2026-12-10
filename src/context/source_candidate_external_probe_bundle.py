@@ -193,7 +193,7 @@ def _expect_schema(payload: Mapping[str, Any], schema: str, path: Path) -> None:
 def _read_json_object(path: Path) -> Mapping[str, Any]:
     payload = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(payload, Mapping):
-        raise ValueError(f"JSON payload must be an object: {path}")
+        raise TypeError(f"JSON payload must be an object: {path}")
     return payload
 
 
