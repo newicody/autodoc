@@ -4,6 +4,7 @@ import asyncio
 
 import pytest
 
+from kernel.scheduler import Scheduler
 from context.autonomous_scheduler_openrc_service_0289 import (
     AutonomousSchedulerOpenRcService,
     build_autonomous_scheduler,
@@ -33,7 +34,7 @@ async def test_autonomous_scheduler_starts_without_managed_services_and_stops_cl
 
 @pytest.mark.asyncio
 async def test_autonomous_scheduler_service_rejects_noncanonical_scheduler():
-    service = AutonomousSchedulerOpenRcService(scheduler=object())
+    service = AutonomousSchedulerOpenRcService(scheduler=cast(Scheduler, object()))
     with pytest.raises(TypeError, match="Scheduler canonique"):
         await service.run(asyncio.Event())
 
