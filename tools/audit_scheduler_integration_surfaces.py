@@ -278,9 +278,14 @@ def _recommended_integration_path(surface_reports: Sequence[Mapping[str, Any]]) 
     command = by_role.get("scheduler_command_to_routeproxy_frames")
     adapter = by_role.get("scheduler_request_mapping_and_adapter")
     handshake = by_role.get("scheduler_to_route_preparation_handshake")
-    if command and adapter and handshake:
-        if not command.get("missing_required_symbols") and not adapter.get("missing_required_symbols"):
-            return {
+    if (
+        command
+        and adapter
+        and handshake
+        and not command.get("missing_required_symbols")
+        and not adapter.get("missing_required_symbols")
+    ):
+        return {
                 "path": "adapter -> command builder -> minimal handler -> readback",
                 "reuse_first": [
                     "src/runtime/scheduler_route_adapter.py",
