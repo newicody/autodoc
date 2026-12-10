@@ -1,6 +1,6 @@
 {
     "version": "1.1.414",
-    "time": "1796878641443",
+    "time": "1796879276178",
     "generalDiagnostics": [
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_autonomous_scheduler_cell_lens_0289.py",
@@ -435,22 +435,6 @@
             "rule": "reportIndexIssue"
         },
         {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_externally_managed_durable_port_factory_0287_r16_r61.py",
-            "severity": "error",
-            "message": "Argument of type \"Observation\" cannot be assigned to parameter \"observation_store\" of type \"SchedulerTemporalObservationStore\" in function \"__init__\"\n  \"Observation\" is incompatible with protocol \"SchedulerTemporalObservationStore\"\n    \"append_many\" is an incompatible type\n      Type \"(values: Any) -> int\" is not assignable to type \"(observations: Sequence[SchedulerTemporalObservation]) -> int\"\n        Parameter name mismatch: \"observations\" versus \"values\"",
-            "range": {
-                "start": {
-                    "line": 77,
-                    "character": 26
-                },
-                "end": {
-                    "line": 77,
-                    "character": 39
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_externally_managed_installed_composition_0287_r16_r58.py",
             "severity": "error",
             "message": "Cannot access attribute \"stats\" for class \"RuntimePassiveObserver\"\n  Attribute \"stats\" is unknown",
@@ -675,102 +659,6 @@
             "rule": "reportIndexIssue"
         },
         {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_full_live_local_smoke_composition_0287_r7_r15_r3_r14.py",
-            "severity": "error",
-            "message": "Argument of type \"SimpleNamespace\" cannot be assigned to parameter \"command\" of type \"LoveMemoryEvidenceSynthesisCommand\" in function \"_run_live_synthesis_path\"\n  \"SimpleNamespace\" is not assignable to \"LoveMemoryEvidenceSynthesisCommand\"",
-            "range": {
-                "start": {
-                    "line": 54,
-                    "character": 12
-                },
-                "end": {
-                    "line": 54,
-                    "character": 19
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_full_live_local_smoke_composition_0287_r7_r15_r3_r14.py",
-            "severity": "error",
-            "message": "Argument of type \"Literal['collection']\" cannot be assigned to parameter \"collection\" of type \"QdrantCollectionProfile\" in function \"_run_live_synthesis_path\"\n  \"Literal['collection']\" is not assignable to \"QdrantCollectionProfile\"",
-            "range": {
-                "start": {
-                    "line": 57,
-                    "character": 23
-                },
-                "end": {
-                    "line": 57,
-                    "character": 35
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_full_live_local_smoke_composition_0287_r7_r15_r3_r14.py",
-            "severity": "error",
-            "message": "Argument of type \"SimpleNamespace\" cannot be assigned to parameter \"command\" of type \"LoveFullDeterministicLocalSmokeCommand\" in function \"run_love_full_live_local_smoke\"\n  \"SimpleNamespace\" is not assignable to \"LoveFullDeterministicLocalSmokeCommand\"",
-            "range": {
-                "start": {
-                    "line": 82,
-                    "character": 12
-                },
-                "end": {
-                    "line": 82,
-                    "character": 29
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_full_live_local_smoke_composition_0287_r7_r15_r3_r14.py",
-            "severity": "error",
-            "message": "Argument of type \"Literal['scheduler']\" cannot be assigned to parameter \"scheduler\" of type \"SchedulerContract\" in function \"run_love_full_live_local_smoke\"\n  \"Literal['scheduler']\" is not assignable to \"SchedulerContract\"",
-            "range": {
-                "start": {
-                    "line": 83,
-                    "character": 22
-                },
-                "end": {
-                    "line": 83,
-                    "character": 33
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_full_live_local_smoke_composition_0287_r7_r15_r3_r14.py",
-            "severity": "error",
-            "message": "Argument of type \"Literal['dispatcher']\" cannot be assigned to parameter \"dispatcher\" of type \"NativeLoveCollaborationVisitDispatcher\" in function \"run_love_full_live_local_smoke\"\n  \"Literal['dispatcher']\" is incompatible with protocol \"NativeLoveCollaborationVisitDispatcher\"\n    \"register\" is not present",
-            "range": {
-                "start": {
-                    "line": 84,
-                    "character": 23
-                },
-                "end": {
-                    "line": 84,
-                    "character": 35
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_full_live_local_smoke_composition_0287_r7_r15_r3_r14.py",
-            "severity": "error",
-            "message": "Argument of type \"Literal['collection']\" cannot be assigned to parameter \"collection\" of type \"QdrantCollectionProfile\" in function \"run_love_full_live_local_smoke\"\n  \"Literal['collection']\" is not assignable to \"QdrantCollectionProfile\"",
-            "range": {
-                "start": {
-                    "line": 87,
-                    "character": 23
-                },
-                "end": {
-                    "line": 87,
-                    "character": 35
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_love_imported_actions_runtime_lease_0287_r7_r15_r3_r3.py",
             "severity": "error",
             "message": "Argument of type \"str\" cannot be assigned to parameter \"scheduler_lifecycle\" of type \"ImportedActionsSchedulerLifecycle\" in function \"__init__\"\n  Type \"str\" is not assignable to type \"ImportedActionsSchedulerLifecycle\"\n    \"str\" is not assignable to type \"Literal['tool-bounded']\"\n    \"str\" is not assignable to type \"Literal['externally-managed']\"",
@@ -910,70 +798,6 @@
                 "end": {
                     "line": 186,
                     "character": 32
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_specialist_live_projection_binding_0287_r7_r15_r3_r12.py",
-            "severity": "error",
-            "message": "Argument of type \"SimpleNamespace\" cannot be assigned to parameter \"command\" of type \"LoveMemoryEvidenceSynthesisCommand\" in function \"bind_love_specialist_analyses_live\"\n  \"SimpleNamespace\" is not assignable to \"LoveMemoryEvidenceSynthesisCommand\"",
-            "range": {
-                "start": {
-                    "line": 186,
-                    "character": 12
-                },
-                "end": {
-                    "line": 186,
-                    "character": 19
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_specialist_live_projection_binding_0287_r7_r15_r3_r12.py",
-            "severity": "error",
-            "message": "Argument of type \"_Store\" cannot be assigned to parameter \"authority_store\" of type \"LoveAnalysisAuthorityStore\" in function \"bind_love_specialist_analyses_live\"\n  \"_Store\" is incompatible with protocol \"LoveAnalysisAuthorityStore\"\n    \"get_revision\" is an incompatible type\n      Type \"(revision_ref: Unknown) -> (SimpleNamespace | None)\" is not assignable to type \"(revision_ref: str) -> (ContextRevision | None)\"\n        Function return type \"SimpleNamespace | None\" is incompatible with type \"ContextRevision | None\"\n          Type \"SimpleNamespace | None\" is not assignable to type \"ContextRevision | None\"\n    \"put_object\" is an incompatible type\n      Type \"(value: Unknown) -> None\" is not assignable to type \"(authority_object: ContextAuthorityObject) -> Any\"\n        Parameter name mismatch: \"authority_object\" versus \"value\"\n  ...",
-            "range": {
-                "start": {
-                    "line": 187,
-                    "character": 28
-                },
-                "end": {
-                    "line": 187,
-                    "character": 33
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_specialist_live_projection_binding_0287_r7_r15_r3_r12.py",
-            "severity": "error",
-            "message": "Argument of type \"_AsyncProjection\" cannot be assigned to parameter \"projection_port\" of type \"AsyncLoveAnalysisProjectionPort\" in function \"bind_love_specialist_analyses_live\"\n  \"_AsyncProjection\" is incompatible with protocol \"AsyncLoveAnalysisProjectionPort\"\n    \"project\" is an incompatible type\n      Type \"(authority_object: Unknown, **kwargs: Unknown) -> CoroutineType[Any, Any, SimpleNamespace]\" is not assignable to type \"(authority_object: ContextAuthorityObject, *, revision: ContextRevision, branch_ref: str, project_ref: str, conversation_ref: str, specialist_ref: str, laboratory_ref: str, security_scope: str, projected_at: str | None = None) -> CoroutineType[Any, Any, LoveAnalysisProjectionReceipt]\"\n        Function return type \"CoroutineType[Any, Any, SimpleNamespace]\" is incompatible with type \"CoroutineType[Any, Any, LoveAnalysisProjectionReceipt]\"\n          \"CoroutineType[Any, Any, SimpleNamespace]\" is not assignable to \"CoroutineType[Any, Any, LoveAnalysisProjectionReceipt]\"",
-            "range": {
-                "start": {
-                    "line": 188,
-                    "character": 28
-                },
-                "end": {
-                    "line": 188,
-                    "character": 37
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_specialist_live_projection_binding_0287_r7_r15_r3_r12.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 206,
-                    "character": 11
-                },
-                "end": {
-                    "line": 206,
-                    "character": 44
                 }
             },
             "rule": "reportIndexIssue"
@@ -2568,188 +2392,12 @@
             "message": "Argument of type \"SimpleNamespace\" cannot be assigned to parameter \"retrieval_execution\" of type \"LoveAsyncHybridRetrievalExecutionResult | None\" in function \"__init__\"\n  Type \"SimpleNamespace\" is not assignable to type \"LoveAsyncHybridRetrievalExecutionResult | None\"\n    \"SimpleNamespace\" is not assignable to \"LoveAsyncHybridRetrievalExecutionResult\"\n    \"SimpleNamespace\" is not assignable to \"None\"",
             "range": {
                 "start": {
-                    "line": 198,
+                    "line": 277,
                     "character": 28
                 },
                 "end": {
-                    "line": 198,
+                    "line": 277,
                     "character": 45
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/rules/test_github_research_love_liaison_synthesis_0287_rule.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 223,
-                    "character": 11
-                },
-                "end": {
-                    "line": 223,
-                    "character": 32
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/rules/test_github_research_love_liaison_synthesis_0287_rule.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 224,
-                    "character": 11
-                },
-                "end": {
-                    "line": 224,
-                    "character": 32
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/rules/test_github_research_love_liaison_synthesis_0287_rule.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 225,
-                    "character": 11
-                },
-                "end": {
-                    "line": 225,
-                    "character": 32
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/rules/test_github_research_love_liaison_synthesis_0287_rule.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 226,
-                    "character": 11
-                },
-                "end": {
-                    "line": 226,
-                    "character": 32
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/rules/test_github_research_love_liaison_synthesis_0287_rule.py",
-            "severity": "error",
-            "message": "Argument of type \"SimpleNamespace\" cannot be assigned to parameter \"retrieval_execution\" of type \"LoveAsyncHybridRetrievalExecutionResult | None\" in function \"__init__\"\n  Type \"SimpleNamespace\" is not assignable to type \"LoveAsyncHybridRetrievalExecutionResult | None\"\n    \"SimpleNamespace\" is not assignable to \"LoveAsyncHybridRetrievalExecutionResult\"\n    \"SimpleNamespace\" is not assignable to \"None\"",
-            "range": {
-                "start": {
-                    "line": 276,
-                    "character": 28
-                },
-                "end": {
-                    "line": 276,
-                    "character": 45
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/rules/test_github_research_love_sql_persistence_0287_rule.py",
-            "severity": "error",
-            "message": "Argument of type \"MemoryStore\" cannot be assigned to parameter \"authority_store\" of type \"GitHubResearchLoveSqlAuthorityStore\" in function \"inspect_github_research_love_sql_persistence\"\n  \"MemoryStore\" is incompatible with protocol \"GitHubResearchLoveSqlAuthorityStore\"\n    \"get_object\" is an incompatible type\n      Type \"(ref: str) -> (object | None)\" is not assignable to type \"(object_ref: str) -> (ContextAuthorityObject | None)\"\n        Parameter name mismatch: \"object_ref\" versus \"ref\"\n        Function return type \"object | None\" is incompatible with type \"ContextAuthorityObject | None\"\n          Type \"object | None\" is not assignable to type \"ContextAuthorityObject | None\"\n    \"put_object\" is an incompatible type\n      Type \"(item: Unknown) -> WriteResult\" is not assignable to type \"(item: ContextAuthorityObject) -> ContextSqlWriteResult\"\n  ...",
-            "range": {
-                "start": {
-                    "line": 254,
-                    "character": 61
-                },
-                "end": {
-                    "line": 254,
-                    "character": 66
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/rules/test_github_research_love_sql_persistence_0287_rule.py",
-            "severity": "error",
-            "message": "Argument of type \"MemoryStore\" cannot be assigned to parameter \"authority_store\" of type \"GitHubResearchLoveSqlAuthorityStore\" in function \"execute_github_research_love_sql_persistence\"\n  \"MemoryStore\" is incompatible with protocol \"GitHubResearchLoveSqlAuthorityStore\"\n    \"get_object\" is an incompatible type\n      Type \"(ref: str) -> (object | None)\" is not assignable to type \"(object_ref: str) -> (ContextAuthorityObject | None)\"\n        Parameter name mismatch: \"object_ref\" versus \"ref\"\n        Function return type \"object | None\" is incompatible with type \"ContextAuthorityObject | None\"\n          Type \"object | None\" is not assignable to type \"ContextAuthorityObject | None\"\n    \"put_object\" is an incompatible type\n      Type \"(item: Unknown) -> WriteResult\" is not assignable to type \"(item: ContextAuthorityObject) -> ContextSqlWriteResult\"\n  ...",
-            "range": {
-                "start": {
-                    "line": 255,
-                    "character": 57
-                },
-                "end": {
-                    "line": 255,
-                    "character": 62
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/rules/test_github_research_love_sql_persistence_0287_rule.py",
-            "severity": "error",
-            "message": "Argument of type \"MemoryStore\" cannot be assigned to parameter \"authority_store\" of type \"GitHubResearchLoveSqlAuthorityStore\" in function \"execute_github_research_love_sql_persistence\"\n  \"MemoryStore\" is incompatible with protocol \"GitHubResearchLoveSqlAuthorityStore\"\n    \"get_object\" is an incompatible type\n      Type \"(ref: str) -> (object | None)\" is not assignable to type \"(object_ref: str) -> (ContextAuthorityObject | None)\"\n        Parameter name mismatch: \"object_ref\" versus \"ref\"\n        Function return type \"object | None\" is incompatible with type \"ContextAuthorityObject | None\"\n          Type \"object | None\" is not assignable to type \"ContextAuthorityObject | None\"\n    \"put_object\" is an incompatible type\n      Type \"(item: Unknown) -> WriteResult\" is not assignable to type \"(item: ContextAuthorityObject) -> ContextSqlWriteResult\"\n  ...",
-            "range": {
-                "start": {
-                    "line": 256,
-                    "character": 58
-                },
-                "end": {
-                    "line": 256,
-                    "character": 63
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/rules/test_github_research_love_sql_persistence_0287_rule.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 263,
-                    "character": 11
-                },
-                "end": {
-                    "line": 263,
-                    "character": 43
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/rules/test_github_research_love_sql_persistence_0287_rule.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 264,
-                    "character": 11
-                },
-                "end": {
-                    "line": 264,
-                    "character": 43
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/rules/test_github_research_love_sql_persistence_0287_rule.py",
-            "severity": "error",
-            "message": "Argument of type \"MemoryStore\" cannot be assigned to parameter \"authority_store\" of type \"GitHubResearchLoveSqlAuthorityStore\" in function \"inspect_github_research_love_sql_persistence\"\n  \"MemoryStore\" is incompatible with protocol \"GitHubResearchLoveSqlAuthorityStore\"\n    \"get_object\" is an incompatible type\n      Type \"(ref: str) -> (object | None)\" is not assignable to type \"(object_ref: str) -> (ContextAuthorityObject | None)\"\n        Parameter name mismatch: \"object_ref\" versus \"ref\"\n        Function return type \"object | None\" is incompatible with type \"ContextAuthorityObject | None\"\n          Type \"object | None\" is not assignable to type \"ContextAuthorityObject | None\"\n    \"put_object\" is an incompatible type\n      Type \"(item: Unknown) -> WriteResult\" is not assignable to type \"(item: ContextAuthorityObject) -> ContextSqlWriteResult\"\n  ...",
-            "range": {
-                "start": {
-                    "line": 287,
-                    "character": 61
-                },
-                "end": {
-                    "line": 287,
-                    "character": 66
                 }
             },
             "rule": "reportArgumentType"
@@ -5173,10 +4821,10 @@
     ],
     "summary": {
         "filesAnalyzed": 1809,
-        "errorCount": 323,
+        "errorCount": 301,
         "warningCount": 0,
         "informationCount": 0,
-        "timeInSec": 36.782
+        "timeInSec": 36.002
     }
 }
 
