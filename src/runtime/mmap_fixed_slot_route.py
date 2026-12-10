@@ -24,7 +24,7 @@ The mmap file is the data surface. Notification remains future work.
 
 from __future__ import annotations
 
-from ..contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 
 from dataclasses import dataclass
 import hashlib
