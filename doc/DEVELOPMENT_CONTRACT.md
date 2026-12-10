@@ -17495,3 +17495,6 @@ The installed-runtime provider tests must type every fake registered port as `Im
 
 
 AST maintenance helpers should accept `ast.expr` where they traverse expressions and compute source spans. Narrow `ast.Constant` values explicitly before reading `.value`; avoid leaving expression nodes typed as the broader `ast.AST` when expression-specific source-location fields are required.
+
+
+For nested Scheduler report and vector-plan test payloads, keep the external mapping contract as `dict[str, object]` and narrow each nested mapping/list at the point of access with local `cast` calls. For adapters that always construct one concrete wrapper when a store is present, expose that concrete wrapper in the return annotation rather than widening it to `object | None`.
