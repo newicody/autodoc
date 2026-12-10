@@ -20,7 +20,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 import hashlib
 import json
-from typing import Any, Mapping, Sequence
+from collections.abc import Mapping, Sequence
+from typing import Any
 
 from runtime.shm_runtime_schema import (
     CONTEXT_BUS_MESSAGE_SCHEMA,
