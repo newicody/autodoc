@@ -365,3 +365,12 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Relecture distante des quatre fichiers effectuée ; tests non exécutés dans cette session.
 - HEAD de branche avant ce checkpoint : `c927a97758b42bf46844af7acd6d8b4536b08205`.
 - État : E5_search_command=bounded_default_10_pending_test, E5_validation_search=bounded_default_1, iterative_search_budget=not_applicable_to_current_inventory, phase6_report_metadata=18_of_18_complete, ruff=deferred, stable_development_contract=deferred_until_final_validation.
+
+
+## Complément — métadonnées historiques Phase 4.12
+
+- La relecture des rapports Phase 4 liés à E5 a identifié une incohérence isolée dans `PHASE4_12_TEST_REPORT.md` : le bloc de revue utilisait `reason:` au lieu du champ contractuel `code_rule_reason:`.
+- Champ corrigé et test de conformité ajouté à `tests/rules/test_e5_code_rule_alignment.py`.
+- Les rapports Phase 4 antérieurs à l'addendum qui a rendu ces champs obligatoires restent des traces historiques ; ils ne sont pas artificiellement réécrits rétroactivement.
+- Commits : `d54131fa` (rapport) et `4ce06e6b` (test).
+- HEAD de branche avant ce complément : `4ce06e6b56bd62782ff831f0bb39e99df7666f9c`.
