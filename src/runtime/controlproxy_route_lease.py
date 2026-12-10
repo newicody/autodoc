@@ -339,7 +339,7 @@ def _update_active_status(path: Path, status: dict[str, Any], lease: RouteLease,
     status["previous_lease_state"] = previous_state
     if next_state == "closed":
         status["state"] = "closed"
-    path.write_text(json.dumps(status, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    write_json_report_atomic(JsonReportWritePolicy(path=path), status)
 
 
 def _ensure_transition(current: str, next_state: str) -> None:
