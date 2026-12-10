@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import hashlib
 import sqlite3
+from typing import cast
 
 import pytest
 
 from context.context_revision_sql_authority_0287 import (
+    ContextMembershipState,
     CONTEXT_AUTHORITY_OBJECT_SCHEMA,
     CONTEXT_REVISION_MEMBERSHIP_SCHEMA,
     CONTEXT_REVISION_SCHEMA,
@@ -21,10 +23,12 @@ from context.hybrid_retrieval_sql_rehydration_0287 import (
     HYBRID_QUERY_SCHEMA,
     HYBRID_RESULT_SCHEMA,
     DenseQueryEmbedding,
+    GroupingField,
     HybridRetrievalCandidate,
     HybridRetrievalError,
     HybridRetrievalFilter,
     HybridRetrievalQuery,
+    RetrievalSource,
     build_hybrid_retrieval_report,
     build_sparse_lexical_query,
     execute_hybrid_retrieval,
@@ -102,7 +106,7 @@ def _filter() -> HybridRetrievalFilter:
     )
 
 
-def _query(*, group_by: str = "document_ref") -> HybridRetrievalQuery:
+def _query(*, group_by: GroupingField = "document_ref") -> HybridRetrievalQuery:
     return HybridRetrievalQuery(
         schema=HYBRID_QUERY_SCHEMA,
         query_ref="retrieval-query:love-1",
@@ -133,7 +137,7 @@ def _object(object_ref: str, text: str, title: str) -> ContextAuthorityObject:
 
 def _store(
     *,
-    second_state: str = "active",
+    second_state: ContextMembershipState = "active",
 ) -> tuple[
     DbApiContextRevisionAuthorityStore,
     ContextAuthorityObject,
@@ -208,7 +212,7 @@ def _payload(
 
 
 def _candidate(
-    source: str,
+    source: RetrievalSource,
     item: ContextAuthorityObject,
     *,
     point: str,
@@ -282,7 +286,8 @@ def test_sparse_query_is_deterministic_and_weighted() -> None:
 
 def test_filter_contains_revision_branch_security_and_sql_authority() -> None:
     filter_mapping = _filter().to_qdrant_filter()
-    fields = {item["key"] for item in filter_mapping["must"]}
+    must = cast(list[dict[str, object]], filter_mapping["must"])
+    fields = {cast(str, item["key"]) for item in must}
     assert {
         "context_revision_ref",
         "branch_ref",
@@ -383,9 +388,12 @@ def test_end_to_end_hybrid_search_rehydrates_sql_authority() -> None:
     assert result.items[0].body == second.body
     assert len(executor.filters) == 2
     mapping = result.to_mapping()
-    assert mapping["boundaries"]["sql_is_authority"] is True
-    assert "values" not in mapping["dense_embedding"]
-    assert mapping["query"]["query_text_serialized"] is False
+    boundaries = cast(dict[str, object], mapping["boundaries"])
+    dense_embedding = cast(dict[str, object], mapping["dense_embedding"])
+    query_mapping = cast(dict[str, object], mapping["query"])
+    assert boundaries["sql_is_authority"] is True
+    assert "values" not in dense_embedding
+    assert query_mapping["query_text_serialized"] is False
 
 
 def test_candidate_scope_mismatch_fails_closed() -> None:
@@ -487,9 +495,11 @@ def test_report_is_reference_oriented_and_has_no_qdrant_write() -> None:
         authority_store=store,
     )
     report = build_hybrid_retrieval_report(result)
-    assert report["selected_sql_refs"] == [first.object_ref]
-    assert report["boundaries"]["qdrant_write_performed"] is False
-    assert report["boundaries"]["control_proxy_modified"] is False
+    selected_sql_refs = cast(list[str], report["selected_sql_refs"])
+    boundaries = cast(dict[str, object], report["boundaries"])
+    assert selected_sql_refs == [first.object_ref]
+    assert boundaries["qdrant_write_performed"] is False
+    assert boundaries["control_proxy_modified"] is False
 
 
 def test_candidate_requires_authority_digest_in_payload() -> None:
