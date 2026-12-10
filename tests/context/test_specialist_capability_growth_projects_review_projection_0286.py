@@ -1,4 +1,5 @@
 from dataclasses import FrozenInstanceError, dataclass, replace
+from typing import Any, cast
 from copy import deepcopy
 
 import pytest
@@ -216,7 +217,7 @@ def test_projection_is_immutable() -> None:
     projection = _projection()
 
     with pytest.raises(FrozenInstanceError):
-        projection.review_status = "published"
+        setattr(cast(Any, projection), "review_status", "published")
 
 
 def test_rejects_unclosed_phase_0285_source() -> None:
