@@ -774,3 +774,13 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Correction publiée : import absolu `from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic`. La validation des attributs EventBus et la politique d'écriture du rapport restent inchangées.
 - La collecte doit être relancée après récupération du correctif. Les 882 tests sont le nombre atteint avant ce blocage, pas le total collectable.
 - État : nineteenth_collection_blocker=patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
+
+
+## Cinquantième tranche — vingtième cause de collecte : import relatif dans PostgreSQL schema readiness
+
+- Le relevé utilisateur `tmp/acv`, après récupération du commit `683f1fce`, montre **882 tests collectés** avant l'échec de collecte de `tests/context/test_prod_server_eventbus_attributes_readiness_0249.py`.
+- La chaîne d'import atteint `src/context/prod_server_postgresql_schema_readiness_0245.py:10`, qui importait encore `..contracts.report_io`. Le package `context` étant chargé au premier niveau, cet import relatif dépasse la racine.
+- Correction publiée : import absolu `from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic`. La génération de schéma SQL en lecture seule et l'écriture du rapport restent inchangées.
+- Le HEAD avait avancé par le commit utilisateur `f3abebc7eabd124a2edc2f396093ce6ff1af2a5b` (création de `tmp/acv`) ; le correctif est ajouté au-dessus, sans réécrire cet historique.
+- Les 882 tests représentent le nombre atteint avant ce blocage, pas le total collectable. Collecte complète, suite Pytest, Pyright et Ruff restent en attente d'exécution locale.
+- État : twentieth_collection_blocker=patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
