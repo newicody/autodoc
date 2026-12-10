@@ -41,6 +41,7 @@ class ControlledWriteStore:
 
 def test_record_adapter_builds_existing_sql_context_record() -> None:
     adapter = adapt_db_api_sql_context_store_for_scheduler_usage_0260(UpsertOnlyStore())
+    assert adapter is not None
     result = adapter.controlled_write(
         {
             "intent_id": "intent:0260:test",
@@ -58,6 +59,7 @@ def test_record_adapter_builds_existing_sql_context_record() -> None:
 
 def test_record_adapter_delegates_controlled_write_store() -> None:
     adapter = adapt_db_api_sql_context_store_for_scheduler_usage_0260(ControlledWriteStore())
+    assert adapter is not None
     result = adapter.controlled_write({"intent_id": "intent:0260:test", "text": "payload text"})
 
     assert result["sql_ref"] == "sql:controlled/intent:0260:test"
@@ -78,6 +80,7 @@ class SchemaBootstrapStore(UpsertOnlyStore):
 def test_record_adapter_calls_existing_schema_bootstrap_hook() -> None:
     store = SchemaBootstrapStore()
     adapter = adapt_db_api_sql_context_store_for_scheduler_usage_0260(store)
+    assert adapter is not None
 
     assert adapter.schema_bootstrap_called is True
     result = adapter.controlled_write(
