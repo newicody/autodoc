@@ -1,5 +1,6 @@
 import asyncio
 from dataclasses import FrozenInstanceError, dataclass, replace
+from typing import Any, cast
 
 import pytest
 
@@ -309,7 +310,7 @@ def test_closed_loop_composes_r2_through_r7_and_existing_laboratory_smoke() -> N
         run_specialist_capability_growth_closed_loop_smoke(
             _command(),
             history_port=history,
-            laboratory_executor=laboratory,
+            laboratory_executor=cast(Any, laboratory),
             event_bus=bus,
         )
     )
@@ -345,7 +346,7 @@ def test_non_durable_history_port_is_rejected_before_append() -> None:
             run_specialist_capability_growth_closed_loop_smoke(
                 _command(),
                 history_port=history,
-                laboratory_executor=RecordingLaboratoryExecutor(),
+                laboratory_executor=cast(Any, RecordingLaboratoryExecutor(),
                 event_bus=RecordingEventBus(),
             )
         )
@@ -364,7 +365,7 @@ def test_laboratory_execution_must_preserve_existing_scheduler_path() -> None:
                 laboratory_executor=RecordingLaboratoryExecutor(
                     existing_scheduler_path_verified=False,
                     valid=False,
-                ),
+                )),
                 event_bus=RecordingEventBus(),
             )
         )
@@ -381,7 +382,7 @@ def test_laboratory_provider_must_match_scheduler_selection() -> None:
                 history_port=DurableHistoryPort(),
                 laboratory_executor=RecordingLaboratoryExecutor(
                     provider_ref="laboratory:other"
-                ),
+                )),
                 event_bus=RecordingEventBus(),
             )
         )
@@ -392,7 +393,7 @@ def test_result_digest_is_deterministic() -> None:
         return await run_specialist_capability_growth_closed_loop_smoke(
             _command(),
             history_port=DurableHistoryPort(),
-            laboratory_executor=RecordingLaboratoryExecutor(),
+            laboratory_executor=cast(Any, RecordingLaboratoryExecutor()),
             event_bus=RecordingEventBus(),
         )
 
@@ -412,7 +413,7 @@ def test_result_is_immutable() -> None:
         )
     )
     with pytest.raises(FrozenInstanceError):
-        result.phase_0285_closed = False
+        cast(Any, result).phase_0285_closed = False
 
 
 def test_command_rejects_context_drift_from_proposal() -> None:
