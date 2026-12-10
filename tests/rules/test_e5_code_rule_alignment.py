@@ -93,6 +93,15 @@ def test_e5_unified_cli_surface_exists_without_replacing_compatibility_wrappers(
         assert (ROOT / wrapper).exists()
 
 
+def test_e5_rank_cli_uses_typed_command_and_policy() -> None:
+    rank_cli = _read("src/inference/e5_rank_cli.py")
+
+    assert "class E5RankCommand" in rank_cli
+    assert "class E5RankPolicy" in rank_cli
+    assert "async def _run_rank_command(" in rank_cli
+    assert "limit=command.policy.limit" in rank_cli
+
+
 def test_e5_context_bundle_extends_search_without_new_cli_script() -> None:
     corpus_cli = _read("src/inference/e5_corpus_cli.py")
     context = _read("src/inference/e5_context_bundle.py")
