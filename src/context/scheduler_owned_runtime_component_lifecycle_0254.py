@@ -15,6 +15,8 @@ events, or replace the existing Scheduler.
 
 from __future__ import annotations
 
+from ..contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
+
 from dataclasses import dataclass, field
 import json
 from pathlib import Path
@@ -166,5 +168,5 @@ def write_scheduler_owned_runtime_lifecycle_report(path: Path) -> dict[str, Any]
     payload["valid"] = not issues
     payload["issues"] = list(issues)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    write_json_report_atomic(JsonReportWritePolicy(path=path), payload)
     return payload
