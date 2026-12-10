@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sqlite3
+from typing import Any, cast
 
 import pytest
 
@@ -43,7 +44,7 @@ def _registered_store() -> tuple[
     connection = sqlite3.connect(":memory:")
     _shared_tables(connection)
     store = DbApiGitHubResearchLovePostgreSqlContinuationStore(
-        connection,
+        cast(Any, connection),
         scheduler_ref="scheduler:canonical",
         paramstyle="qmark",
     )
@@ -154,7 +155,7 @@ def test_factory_rejects_non_string_authority_reference() -> None:
         match="authority_ref doit être une chaîne",
     ):
         build_github_research_love_postgresql_continuation_store(
-            sqlite3.connect(":memory:"),
+            cast(Any, sqlite3.connect(":memory:")),
             scheduler_ref="scheduler:canonical",
             authority_ref=object(),
         )
