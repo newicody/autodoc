@@ -50,15 +50,18 @@ def _summary(mapping: Mapping[str, object]) -> str:
     completed_patch_ids = mapping["completed_patch_ids"]
     if not isinstance(inspected_paths, (list, tuple)):
         raise TypeError("inspected_paths must be a sequence")
-    if not isinstance(completed_patch_ids, (list, tuple)) or not all(
-        isinstance(item, str) for item in completed_patch_ids
-    ):
+    if not isinstance(completed_patch_ids, (list, tuple)):
+        raise TypeError("completed_patch_ids must be a sequence")
+    patch_ids = tuple(
+        item for item in completed_patch_ids if isinstance(item, str)
+    )
+    if len(patch_ids) != len(completed_patch_ids):
         raise TypeError("completed_patch_ids must contain strings")
     return "\n".join(
         (
             f"valid: {str(mapping['valid']).lower()}",
             f"inspected_paths: {len(inspected_paths)}",
-            f"completed_patch_ids: {', '.join(completed_patch_ids) or 'none'}",
+            f"completed_patch_ids: {', '.join(patch_ids) or 'none'}",
             f"next_recommended_patch: {mapping['next_recommended_patch']}",
             f"source_digest: {mapping['source_digest']}",
             "installation_reviewed: true",
