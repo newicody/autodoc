@@ -29,7 +29,7 @@ def test_provider_registers_one_composition_and_preserves_identity(monkeypatch) 
 
 def test_provider_rejects_replacement_by_another_composition(monkeypatch) -> None:
     _isolate_provider(monkeypatch)
-    ports = object()
+    ports = cast(ImportedActionsRuntimePorts, object())
     provider.register_installed_runtime_ports(ports)
     with pytest.raises(
         provider.ManualInstalledRuntimeProviderError,
