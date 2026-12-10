@@ -278,9 +278,7 @@ def _looks_like_secret_value(value: str) -> bool:
     lowered = stripped.lower()
     if lowered.startswith(("ghp_", "github_pat_", "gho_", "ghu_", "ghs_", "ghr_")):
         return True
-    if len(stripped) >= 40 and "_" not in stripped and stripped.upper() != stripped:
-        return True
-    return False
+    return len(stripped) >= 40 and "_" not in stripped and stripped.upper() != stripped
 
 def _contains_forbidden_secret_key(payload: Mapping[str, Any]) -> bool:
     forbidden = ("token", "secret", "authorization", "credential", "password")
