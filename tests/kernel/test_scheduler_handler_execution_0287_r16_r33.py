@@ -305,7 +305,7 @@ def test_expired_deadline_returns_timed_out_without_execute() -> None:
     assert outcome.task_state is SchedulerTaskState.TIMED_OUT
     assert outcome.interruption is not None
     assert outcome.interruption.attempt.state is SchedulerTaskAttemptState.TIMED_OUT
-    assert lease.created.handler.execute_count == 0
+    assert cast(_Handler, lease.created.handler).execute_count == 0
 
 
 def test_wrong_result_type_is_a_classified_failure() -> None:
