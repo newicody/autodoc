@@ -159,8 +159,7 @@ def run_controlled_scheduler_hook_smoke_acceptance(
         command,
         cwd=root,
         text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         check=False,
     )
 
