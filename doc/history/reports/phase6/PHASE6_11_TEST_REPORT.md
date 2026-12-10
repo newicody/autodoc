@@ -18,6 +18,7 @@ PYTHONPATH=src pytest -q
 ```text
 code_rule_review: done
 code_rule_update_required: false
+code_rule_reason: Phase 6.11 unifie les adaptateurs opérateur sans ajouter de nouveau chemin Scheduler, backend ou frontière d'effet de bord.
 live_path_status: n/a
 live_path_uses_real_backend: n/a
 external_dependencies_added: false
