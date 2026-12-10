@@ -344,7 +344,7 @@ def next_generation_for_route(controlfs_root: Path | str, route_id: str) -> int:
 def _write_generation_record(record: RouteGenerationRecord) -> None:
     path = Path(record.controlfs_generation_status_path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(record.to_mapping(), indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    write_json_report_atomic(JsonReportWritePolicy(path=path), record.to_mapping())
 
 
 def _validate_decision_for_new_generation(decision: RoutePrepareDecision) -> None:
