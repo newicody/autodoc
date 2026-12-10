@@ -1,15 +1,10 @@
 from __future__ import annotations
 
 from pathlib import Path
-import sys
 
 
 ROOT = Path(__file__).resolve().parents[2]
-TOOLS = ROOT / "tools"
-if str(TOOLS) not in sys.path:
-    sys.path.insert(0, str(TOOLS))
-
-from local_ai_dormant_cleanup import (  # noqa: E402
+from tools.local_ai_dormant_cleanup import (  # noqa: E402
     GITIGNORE_BLOCK,
     apply_cleanup_plan,
     build_cleanup_plan,
