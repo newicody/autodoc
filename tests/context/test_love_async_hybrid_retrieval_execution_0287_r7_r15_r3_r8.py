@@ -104,9 +104,10 @@ def test_async_execution_awaits_once_and_delegates_existing_composition(
     }
     assert result.retrieval is sentinel
     assert result.receipt.embedding_dimension == 384
-    assert result.receipt.to_mapping()["boundaries"][
-        "existing_hybrid_composition_reused"
-    ] is True
+    receipt_mapping = result.receipt.to_mapping()
+    boundaries = receipt_mapping["boundaries"]
+    assert isinstance(boundaries, dict)
+    assert boundaries["existing_hybrid_composition_reused"] is True
 
 
 def test_precomputed_embedding_refuses_another_query(monkeypatch) -> None:
@@ -145,5 +146,7 @@ def test_result_mapping_contains_no_raw_embedding() -> None:
     mapping = receipt.to_mapping()
 
     assert mapping["embedding_dimension"] == 384
-    assert mapping["boundaries"]["raw_vector_serialized"] is False
+    boundaries = mapping["boundaries"]
+    assert isinstance(boundaries, dict)
+    assert boundaries["raw_vector_serialized"] is False
     assert "values" not in mapping
