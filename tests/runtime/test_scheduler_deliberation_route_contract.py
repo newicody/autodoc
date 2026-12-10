@@ -82,7 +82,7 @@ def test_demand_frames_use_e5_embedding_hints_without_decision_authority() -> No
         bridge,
         request_text_by_specialist={"specialist:thermal": "Analyse thermique préliminaire."},
     )
-    thermal = [frame for frame in frames if frame.specialist_ref == "specialist:thermal"][0]
+    thermal = next(frame for frame in frames if frame.specialist_ref == "specialist:thermal")
     mapping = thermal.to_mapping()
     assert mapping["embedding_model_ref"] == "openvino:e5-small"
     assert mapping["qdrant_collection_ref"] == "qdrant:autodoc-context"
