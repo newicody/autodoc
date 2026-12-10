@@ -139,9 +139,15 @@ def test_evidence_digest_is_deterministic() -> None:
 
 def test_dimension_385_is_rejected_and_never_closes() -> None:
     integrated = _integrated_result()
-    integrated["command"]["memory"]["projection_configuration"]["target"][
-        "vector_dimension"
-    ] = 385
+    command = integrated["command"]
+    assert isinstance(command, dict)
+    memory = command["memory"]
+    assert isinstance(memory, dict)
+    projection_configuration = memory["projection_configuration"]
+    assert isinstance(projection_configuration, dict)
+    target = projection_configuration["target"]
+    assert isinstance(target, dict)
+    target["vector_dimension"] = 385
 
     result = build_specialists_laboratories_live_path_evidence(
         _command(), integrated, _sources()
@@ -184,6 +190,8 @@ def test_result_is_a_deep_json_snapshot() -> None:
         _command(), integrated, _sources()
     )
     before = deepcopy(result.to_mapping()["integrated_result"])
-    integrated["memory"]["sql_ref"] = "sql:changed"
+    memory = integrated["memory"]
+    assert isinstance(memory, dict)
+    memory["sql_ref"] = "sql:changed"
 
     assert result.to_mapping()["integrated_result"] == before
