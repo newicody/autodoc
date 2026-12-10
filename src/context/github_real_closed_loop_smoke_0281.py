@@ -428,7 +428,7 @@ def load_imported_github_run_bundle(
 
     collected = report.get("collected_files")
     if not isinstance(collected, list):
-        raise ValueError("run-group collected_files must be a JSON array")
+        raise TypeError("run-group collected_files must be a JSON array")
 
     raw_run_root = (
         dataset_raw_path / repository_slug / run_id
@@ -444,7 +444,7 @@ def load_imported_github_run_bundle(
     seen_filenames: set[str] = set()
     for item in collected:
         if not isinstance(item, Mapping):
-            raise ValueError("collected file entry must be a JSON object")
+            raise TypeError("collected file entry must be a JSON object")
         artifact_name = str(item.get("artifact_name", "")).strip()
         filename = str(item.get("filename", "")).strip()
         relative_value = str(item.get("relative_path", "")).strip()
@@ -522,7 +522,7 @@ def _read_json_mapping(path: Path, *, name: str) -> dict[str, Any]:
         raise ValueError(f"{name} is missing: {path}")
     payload = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(payload, Mapping):
-        raise ValueError(f"{name} must be a JSON object")
+        raise TypeError(f"{name} must be a JSON object")
     return dict(payload)
 
 
