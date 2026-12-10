@@ -8,7 +8,10 @@
 closed ResultFrame -> EventBus observation facts
 ```
 
-EventBus observation only. Events are facts, not commands.
+The EventBus is the canonical local cellular transport and observation surface.
+0265 publishes observation-only facts to that shared bus; those events are facts,
+not commands. This local observation use does not reduce the EventBus to an
+observation-only component or grant 0265 orchestration authority.
 
 ## Boundary
 
@@ -16,8 +19,10 @@ EventBus observation only. Events are facts, not commands.
 OpenVINO, or Qdrant. It does not modify Scheduler.run and it does not introduce
 a RuntimeManager.
 
-The EventBus is used as an observation channel only. Events have no Request and
-no reply path.
+0265 uses the EventBus publication and observer-subscription surfaces to
+publish and inspect fact-only events. These events have no Request and no reply
+path; the EventBus itself remains the shared cellular transport and observation
+surface, while Scheduler retains orchestration authority.
 
 ## Existing surfaces reused
 
