@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+from typing import Any, cast
 
 from context.github_project_v2_change_handoff_0272 import (
     GitHubProjectV2ChangeHandoffPolicy,
@@ -67,7 +68,8 @@ def test_cli_execute_writes_immutable_local_gate_record(tmp_path: Path) -> None:
     batch = _batch()
     batch_path = handoff_dir / "project-v2-handoff-batch-test.json"
     batch_path.write_text(json.dumps(batch, indent=2) + "\n", encoding="utf-8")
-    candidate_id = batch["handoffs"][0]["candidate"]["candidate_id"]
+    handoffs = cast(list[dict[str, Any]], batch["handoffs"])
+    candidate_id = handoffs[0]["candidate"]["candidate_id"]
     config = tmp_path / "config.ini"
     config.write_text(
         "\n".join((
