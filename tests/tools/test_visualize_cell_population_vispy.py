@@ -292,7 +292,7 @@ def test_git_issue_cycle_links_to_scheduler_group_and_retains_completed_exchange
         ))
     )
     scheduler_position = (1.0, 2.0)
-    positions, completed, active, states = _git_exchange_geometry(
+    _positions, completed, active, states = _git_exchange_geometry(
         events,
         {
             "component:scheduler": scheduler_position,
