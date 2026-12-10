@@ -134,7 +134,7 @@ class CellSnapshot:
     def from_json_line(cls, line: str) -> CellSnapshot:
         payload = json.loads(line)
         if not isinstance(payload, dict):
-            raise ValueError("cell snapshot JSON line must contain an object")
+            raise TypeError("cell snapshot JSON line must contain an object")
         return cls.from_mapping(payload)
 
 
@@ -145,6 +145,6 @@ def _require_non_empty(name: str, value: str) -> None:
 
 def _require_finite_number(name: str, value: float) -> None:
     if not isinstance(value, (float, int)) or isinstance(value, bool):
-        raise ValueError(f"{name} must be a finite number")
+        raise TypeError(f"{name} must be a finite number")
     if not math.isfinite(float(value)):
         raise ValueError(f"{name} must be finite")
