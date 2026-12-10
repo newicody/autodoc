@@ -230,7 +230,7 @@ class GitExchangeArtifactWatcher:
         while not stop_event.is_set():
             try:
                 await self.scan_once()
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - report scan failures and keep the watcher alive
                 if self._on_error is not None:
                     self._on_error(exc)
             try:
