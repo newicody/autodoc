@@ -107,18 +107,22 @@ def write_source_candidate_projection_preview(
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = json.dumps(preview.to_json_dict(), ensure_ascii=False, indent=2, sort_keys=True) + "\n"
 
-    with tempfile.NamedTemporaryFile(
-        "w",
-        encoding="utf-8",
-        dir=str(path.parent),
-        prefix=f".{path.name}.",
-        suffix=".tmp",
-        delete=False,
-    ) as handle:
-        tmp_name = handle.name
-        handle.write(payload)
-
-    os.replace(tmp_name, path)
+    tmp_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            "w",
+            encoding="utf-8",
+            dir=str(path.parent),
+            prefix=f".{path.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as handle:
+            tmp_path = Path(handle.name)
+            handle.write(payload)
+        os.replace(tmp_path, path)
+    finally:
+        if tmp_path is not None:
+            tmp_path.unlink(missing_ok=True)
     return path
 
 
