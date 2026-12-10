@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+from typing import Any, cast
 from types import MappingProxyType
 
 from contracts.cell import CellState
@@ -31,7 +32,7 @@ def test_inference_handler_publishes_e5_cell_state_without_vector_payload() -> N
     async def scenario():
         bus = EventBus()
         queue = bus.subscribe()
-        handler = InferenceRequestHandler(_E5Adapter(), bus)
+        handler = InferenceRequestHandler(cast(Any, _E5Adapter()), bus)
         request_event = Event(
             EventType.INFERENCE_REQUEST,
             source="component:research",
