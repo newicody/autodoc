@@ -151,7 +151,7 @@ def _timestamp(value: object) -> None:
     if not isinstance(value, str) or not value.strip():
         raise ComponentStateContractError("observed_at must be an ISO-8601 timestamp")
     try:
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(value)
     except ValueError as exc:
         raise ComponentStateContractError("observed_at must be an ISO-8601 timestamp") from exc
     if parsed.tzinfo is None:
