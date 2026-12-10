@@ -14,6 +14,7 @@ backend is introduced here.
 from __future__ import annotations
 
 import os
+from contextlib import suppress
 from collections.abc import Mapping
 from types import MappingProxyType
 from typing import TYPE_CHECKING
@@ -381,17 +382,13 @@ def build_tool_bounded_installed_runtime(
                 ),
             ),
         )
-    except Exception:  # noqa: BLE001 - cleanup must preserve the composition failure
+    except Exception:
         if qdrant_executor is not None:
-            try:
+            with suppress(Exception):
                 qdrant_executor.close()
-            except Exception:  # noqa: BLE001 - cleanup must preserve the composition failure  # noqa: S110 - cleanup must preserve the composition error
-                pass
         if postgres_binding is not None:
-            try:
+            with suppress(Exception):
                 postgres_binding.close()
-            except Exception:  # noqa: BLE001 - cleanup must preserve the composition failure  # noqa: S110 - cleanup must preserve the composition error
-                pass
         raise
 
 
