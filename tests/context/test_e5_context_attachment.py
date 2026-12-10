@@ -101,7 +101,9 @@ def test_attach_runtime_context_json_projection_is_stable(tmp_path: Path) -> Non
     assert isinstance(features, dict)
     e5_feature = features["e5_local_context"]
     assert isinstance(e5_feature, dict)
-    assert e5_feature["query"] == "OpenVINO local"
+    query = e5_feature["query"]
+    assert isinstance(query, str)
+    assert query == "OpenVINO local"
     priorities = payload["priorities"]
     assert isinstance(priorities, dict)
     assert priorities["e5_local_context"] == 20
