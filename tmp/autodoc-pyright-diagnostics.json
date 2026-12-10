@@ -1,6 +1,6 @@
 {
     "version": "1.1.414",
-    "time": "1796858042217",
+    "time": "1796869603177",
     "generalDiagnostics": [
         {
             "file": "/home/eric/projet/git/autodoc/templates/github/projects-repository/scripts/build_copilot_advisory_publication_preview.py",
@@ -193,54 +193,6 @@
                 }
             },
             "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_context_engine.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 88,
-                    "character": 15
-                },
-                "end": {
-                    "line": 88,
-                    "character": 43
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_context_engine.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 89,
-                    "character": 15
-                },
-                "end": {
-                    "line": 89,
-                    "character": 44
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_context_engine.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 113,
-                    "character": 15
-                },
-                "end": {
-                    "line": 113,
-                    "character": 44
-                }
-            },
-            "rule": "reportIndexIssue"
         },
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_context_engine_contract_lock.py",
@@ -680,11 +632,11 @@
             "message": "\"__getitem__\" method not defined on type \"object\"",
             "range": {
                 "start": {
-                    "line": 94,
+                    "line": 98,
                     "character": 11
                 },
                 "end": {
-                    "line": 94,
+                    "line": 98,
                     "character": 30
                 }
             },
@@ -696,11 +648,11 @@
             "message": "Object of type \"None\" is not subscriptable",
             "range": {
                 "start": {
-                    "line": 94,
+                    "line": 98,
                     "character": 11
                 },
                 "end": {
-                    "line": 94,
+                    "line": 98,
                     "character": 30
                 }
             },
@@ -712,11 +664,11 @@
             "message": "\"__getitem__\" method not defined on type \"object\"",
             "range": {
                 "start": {
-                    "line": 95,
+                    "line": 99,
                     "character": 11
                 },
                 "end": {
-                    "line": 95,
+                    "line": 99,
                     "character": 30
                 }
             },
@@ -728,11 +680,11 @@
             "message": "Object of type \"None\" is not subscriptable",
             "range": {
                 "start": {
-                    "line": 95,
+                    "line": 99,
                     "character": 11
                 },
                 "end": {
-                    "line": 95,
+                    "line": 99,
                     "character": 30
                 }
             },
@@ -741,46 +693,14 @@
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_github_project_v2_source_candidate_durable_consumer_0272.py",
             "severity": "error",
-            "message": "Cannot access attribute \"startswith\" for class \"object\"\n  Attribute \"startswith\" is unknown",
-            "range": {
-                "start": {
-                    "line": 96,
-                    "character": 34
-                },
-                "end": {
-                    "line": 96,
-                    "character": 44
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_project_v2_source_candidate_durable_consumer_0272.py",
-            "severity": "error",
-            "message": "\"startswith\" is not a known attribute of \"None\"",
-            "range": {
-                "start": {
-                    "line": 96,
-                    "character": 34
-                },
-                "end": {
-                    "line": 96,
-                    "character": 44
-                }
-            },
-            "rule": "reportOptionalMemberAccess"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_project_v2_source_candidate_durable_consumer_0272.py",
-            "severity": "error",
             "message": "\"__getitem__\" method not defined on type \"object\"",
             "range": {
                 "start": {
-                    "line": 139,
+                    "line": 143,
                     "character": 11
                 },
                 "end": {
-                    "line": 139,
+                    "line": 143,
                     "character": 29
                 }
             },
@@ -792,11 +712,11 @@
             "message": "Object of type \"None\" is not subscriptable",
             "range": {
                 "start": {
-                    "line": 139,
+                    "line": 143,
                     "character": 11
                 },
                 "end": {
-                    "line": 139,
+                    "line": 143,
                     "character": 29
                 }
             },
@@ -808,11 +728,11 @@
             "message": "\"__getitem__\" method not defined on type \"object\"",
             "range": {
                 "start": {
-                    "line": 140,
+                    "line": 144,
                     "character": 11
                 },
                 "end": {
-                    "line": 140,
+                    "line": 144,
                     "character": 29
                 }
             },
@@ -824,11 +744,11 @@
             "message": "Object of type \"None\" is not subscriptable",
             "range": {
                 "start": {
-                    "line": 140,
+                    "line": 144,
                     "character": 11
                 },
                 "end": {
-                    "line": 140,
+                    "line": 144,
                     "character": 29
                 }
             },
@@ -9893,10 +9813,10 @@
     ],
     "summary": {
         "filesAnalyzed": 1809,
-        "errorCount": 618,
+        "errorCount": 613,
         "warningCount": 0,
         "informationCount": 0,
-        "timeInSec": 36.402
+        "timeInSec": 36.329
     }
 }
 
