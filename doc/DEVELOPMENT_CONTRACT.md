@@ -18102,3 +18102,12 @@ séquence (`list` ou `tuple`) avant de le compter. Le contrôle explicite conser
 un échec clair en cas de rapport mal formé et évite de traiter arbitrairement
 une valeur sérialisée comme une collection. Les formats de rapport et les
 résultats d'audit ne changent pas.
+
+### Complément E-46 — annotations des fixtures de publication et HTTP
+
+Trois fixtures de tests ont été resserrées sans toucher aux implémentations :
+le dictionnaire de requête JSON autorise explicitement des valeurs hétérogènes
+(`dict[str, object]`), le cache de readback de publication accepte la valeur
+initiale absente puis l'enveloppe relue, et le faux conflit HTTP fournit un
+objet d'en-têtes `Message` conforme au contrat de `HTTPError`. Les valeurs
+JSON et le scénario de conflit idempotent restent inchangés.
