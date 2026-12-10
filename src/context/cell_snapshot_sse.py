@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import json
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable
 
 from context.cell_snapshot import CellSnapshot
 from context.cell_snapshot_journal_reader import CellRecord, read_cell_snapshot_jsonl
