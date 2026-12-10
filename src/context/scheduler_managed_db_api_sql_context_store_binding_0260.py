@@ -13,6 +13,7 @@ PostgreSQL lifecycle is external.  Scheduler does not start PostgreSQL.
 
 from __future__ import annotations
 
+from ..inference.report_io import JsonReportWritePolicy, write_json_report_atomic
 from dataclasses import dataclass, field
 import importlib
 import importlib.util
@@ -463,5 +464,5 @@ def write_scheduler_managed_db_api_sql_context_store_binding_report(
     )
     payload = result.to_dict()
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    write_json_report_atomic(JsonReportWritePolicy(path=output), payload)
     return payload
