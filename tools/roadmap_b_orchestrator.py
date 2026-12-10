@@ -519,7 +519,7 @@ def main() -> int:
                 print("Tests en échec. La prochaine étape sera une étape de debug.")
                 break
 
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - record the failed roadmap step for the operator
             state.results.append(
                 StepResult(
                     step_id=step["id"],
