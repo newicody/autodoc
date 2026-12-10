@@ -576,3 +576,13 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Le dernier run a collecté 7 tests avant l'erreur ; cela confirme que la collecte progresse jusqu'au premier module bloquant, sans encore démontrer que les autres imports sont tous valides.
 - Validation locale complète, Pyright et Ruff restent en attente. Continuer par `pytest --collect-only -x` après récupération du commit, puis traiter chaque nouvelle première traceback si elle apparaît ; ne pas assimiler les 191 erreurs initiales à des défauts indépendants.
 - État : second_collection_blocker=identified_and_patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
+
+
+## Trente-deuxième tranche — troisième cause de collecte : import relatif dans ControlProxy route lease
+
+- La nouvelle exécution utilisateur de `pytest --collect-only -x -q` passe les deux premiers points corrigés et révèle un troisième import relatif invalide dans `src/runtime/controlproxy_route_lease.py:41` : `from ..contracts.report_io ...`.
+- La chaîne de dépendances observée continue depuis `context.authorized_route_request_queue` via les modules d'intake GitHub et Scheduler, puis `runtime.scheduler_route_adapter` et `runtime.scheduler_route_handshake`, jusqu'à `runtime.controlproxy_route_lease`.
+- Correction publiée : import absolu `from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic` dans `controlproxy_route_lease.py`, commit `b979ee5a2b7441fac99717022bdf476916746bae`.
+- La collecte a de nouveau atteint 7 tests avant de s'arrêter sur ce module. Ce chiffre décrit la progression jusqu'au premier échec, pas le nombre total de tests collectables.
+- La collecte complète, la suite Pytest, Pyright et Ruff restent à valider localement. Continuer avec `pytest --collect-only -x -q` après récupération de ce commit ; ne lancer la suite complète qu'une fois la collecte achevée sans erreur.
+- État : third_collection_blocker=identified_and_patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
