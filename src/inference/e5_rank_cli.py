@@ -282,7 +282,7 @@ async def run_async(
 
     try:
         output = await _run_rank_command(command, builder)
-    except Exception as exc:  # pragma: no cover - message dépend des dépendances locales.
+    except Exception as exc:  # noqa: BLE001 - CLI boundary reports local model/runtime dependency failures
         stderr.write(f"missipy-rank-e5 failed: {exc}\n")
         return 1
 
