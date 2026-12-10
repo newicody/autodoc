@@ -294,9 +294,12 @@ def _audit_target_paths(execution: Mapping[str, Any], issues: list[str]) -> None
     ):
         issues.append("target_isolated_runtime_root must be inside target_runtime_root")
     pipeline_output = Path(str(execution.get("pipeline_output", "")))
-    if pipeline_output.is_absolute() and target_runtime_root.is_absolute():
-        if not _is_within_or_equal(pipeline_output, target_runtime_root):
-            issues.append("pipeline_output must be inside target_runtime_root")
+    if (
+        pipeline_output.is_absolute()
+        and target_runtime_root.is_absolute()
+        and not _is_within_or_equal(pipeline_output, target_runtime_root)
+    ):
+        issues.append("pipeline_output must be inside target_runtime_root")
 
 
 def _build_registry_entry(acceptance: Mapping[str, Any]) -> dict[str, Any]:
