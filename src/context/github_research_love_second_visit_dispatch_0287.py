@@ -174,7 +174,7 @@ async def dispatch_second_love_visit_from_first_analysis(
         return _invalid(
             "scheduler-not-running",
             (
-                "the existing Scheduler must already be running; "
+                "the existing Scheduler must already be running; " +
                 "r16-r11 will not start another Scheduler",
             ),
             first_dispatch=first_dispatch,
