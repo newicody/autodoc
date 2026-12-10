@@ -8,7 +8,7 @@ collections, call GitHub, or publish EventBus traffic.
 
 from __future__ import annotations
 
-from ..contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 
 import json
 from dataclasses import asdict, dataclass, field
