@@ -17542,7 +17542,11 @@ et le parcours des surfaces accepte une séquence covariante de mappings.
 
 Aucun contrat runtime ni comportement métier n'est volontairement modifié.
 La validation ciblée, la suite complète et le rapport Pyright post-correction
-restent à effectuer.
+restent à effectuer. Le premier lancement a révélé un import de protocole depuis
+le module d'exécution au lieu du module de liaison qui le définit ; l'import du
+test a été réaligné sans déplacer ni dupliquer le contrat. La mesure Pyright
+publiée ensuite est de 348 erreurs et zéro avertissement ; les tests doivent être
+relancés après cette correction.
 
 
 
