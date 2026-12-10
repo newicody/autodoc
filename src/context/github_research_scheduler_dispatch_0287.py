@@ -183,7 +183,7 @@ async def dispatch_authorized_research_through_existing_scheduler(
         return _invalid(
             "scheduler-not-running",
             (
-                "the existing Scheduler must already be running; "
+                "the existing Scheduler must already be running; " +
                 "r16-r9 will not start a second Scheduler",
             ),
             request_id=route_request.request_id,
