@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-import pytest
 from typing import cast
+
+import pytest
 
 from context.vector_indexing_job_plan import (
     VectorIndexableItem,
