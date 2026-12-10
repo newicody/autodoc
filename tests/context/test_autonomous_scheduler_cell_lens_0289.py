@@ -3,10 +3,14 @@ from __future__ import annotations
 import asyncio
 import json
 from pathlib import Path
+from typing import cast
 
 import pytest
 
-from context.autonomous_scheduler_cell_lens_0289 import AutonomousSchedulerCellLens0289
+from context.autonomous_scheduler_cell_lens_0289 import (
+    AutonomousSchedulerCellLens0289,
+    _SchedulerObservationPort,
+)
 from context.autonomous_scheduler_openrc_service_0289 import build_autonomous_scheduler
 from contracts.cell import CellState
 from contracts.event import Event, EventType
@@ -40,7 +44,7 @@ async def test_active_0289_cell_lens_uses_scheduler_event_bus_and_stops_cleanly(
     transport = tmp_path / "transport.jsonl"
     processes = _Processes()
     cell_lens = AutonomousSchedulerCellLens0289(
-        scheduler,
+        cast(_SchedulerObservationPort, scheduler),
         journal,
         transport_journal_path=transport,
         process_collector=processes,  # type: ignore[arg-type]
