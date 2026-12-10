@@ -364,7 +364,7 @@ async def run_portable_specialist_real_memory_closure(
         )
     except QdrantScopedExecutorFactoryError as exc:
         issues.extend(exc.report.issues)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - convert specialist execution and close failures into evidence
         issues.append(
             "portable specialist real-memory execution failed: "
             f"{type(exc).__name__}: {_safe_message(exc)}"
@@ -374,7 +374,7 @@ async def run_portable_specialist_real_memory_closure(
             try:
                 recall_binding.close()
                 recall_closed = True
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - convert specialist execution and close failures into evidence
                 issues.append(
                     "recall binding close failed: "
                     f"{type(exc).__name__}: {_safe_message(exc)}"
@@ -383,7 +383,7 @@ async def run_portable_specialist_real_memory_closure(
             try:
                 projection_binding.close()
                 projection_closed = True
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - convert specialist execution and close failures into evidence
                 issues.append(
                     "projection binding close failed: "
                     f"{type(exc).__name__}: {_safe_message(exc)}"
