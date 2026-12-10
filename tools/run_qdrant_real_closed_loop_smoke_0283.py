@@ -658,7 +658,7 @@ def _run_execute(
             ),
             valid=valid,
         )
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - convert closed-loop failures into a structured smoke report
         return _report(
             args,
             fixture,
@@ -679,7 +679,7 @@ def _run_execute(
         if session is not None:
             try:
                 session.close()
-            except Exception:  # noqa: S110 - close must not mask the smoke result
+            except Exception:  # noqa: BLE001, S110 - close must not mask the smoke result
                 pass
 
 
