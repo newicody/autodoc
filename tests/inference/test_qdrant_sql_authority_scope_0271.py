@@ -19,7 +19,7 @@ from inference.qdrant_sql_authority_scope import (
 
 class FakeExecutor:
     def __init__(self) -> None:
-        self.upserted = ()
+        self.upserted: tuple[QdrantProjectionPoint, ...] = ()
         self.search_query = None
         self.closed = False
 
