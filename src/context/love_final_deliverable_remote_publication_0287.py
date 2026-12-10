@@ -365,7 +365,7 @@ def execute_love_final_deliverable_remote_publication(
 
     issue_action, matched_comment, issue_issues = _issue_action(plan, comments)
     project_action, project_issues = _project_action(plan, project_snapshot)
-    preflight_issues = tuple((*issue_issues, *project_issues))
+    preflight_issues = (*issue_issues, *project_issues)
     if preflight_issues:
         return _result(
             command,
