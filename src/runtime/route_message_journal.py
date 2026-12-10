@@ -234,7 +234,7 @@ def _validate_drained_result(drained: RouteSelectorDrainResult) -> None:
 def _require_int(raw: Mapping[str, Any], field: str) -> int:
     value = raw[field]
     if not isinstance(value, int) or isinstance(value, bool):
-        raise ValueError(f"{field} must be an integer")
+        raise TypeError(f"{field} must be an integer")
     return value
 
 
