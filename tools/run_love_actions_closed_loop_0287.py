@@ -31,8 +31,6 @@ if str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))
 if str(_TOOLS) not in sys.path:
     sys.path.insert(0, str(_TOOLS))
-if str(_SRC) not in sys.path:
-    sys.path.insert(0, str(_SRC))
 
 from context.github_dual_artifact_run_assembly_0281 import (  # noqa: E402
     GitHubDualArtifactRunAssemblyCommand,
