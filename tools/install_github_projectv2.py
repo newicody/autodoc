@@ -72,7 +72,8 @@ def _read_plan(result: subprocess.CompletedProcess[str]) -> dict[str, Any]:
 
 
 def _summary(plan: dict[str, Any]) -> None:
-    project = plan.get("project") if isinstance(plan.get("project"), dict) else {}
+    project_value = plan.get("project")
+    project = project_value if isinstance(project_value, dict) else {}
     print(f"Projet : {project.get('owner', '?')} / #{project.get('number', '?')}")
     print(f"Plan valide : {'oui' if plan.get('valid') else 'non'}")
     print(f"Champs à créer : {len(plan.get('missing_fields', []))}")
