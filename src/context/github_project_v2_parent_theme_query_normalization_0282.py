@@ -291,14 +291,7 @@ def normalize_github_project_v2_parent_theme_snapshot(
             status_revision_ref = build_ticket_revision_id(
                 issue_ref,
                 "project_v2_snapshot_status",
-                "\0".join(
-                    (
-                        snapshot_ref,
-                        item_id,
-                        status_field_ref,
-                        status_name,
-                    )
-                ),
+                f"{snapshot_ref}\0{item_id}\0{status_field_ref}\0{status_name}",
             )
 
         if item_issues:
