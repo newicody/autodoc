@@ -943,3 +943,12 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Les changements ont été publiés par mise à jour fast-forward conditionnée au HEAD attendu, sans force-push. HEAD après ces corrections : 603384ec28f7698be7caaf4645abd1c1cc92419a.
 - Le rapport Ruff post-passe sûre reste un instantané antérieur aux changements de mode ; le nombre exact résiduel doit être remesuré localement après synchronisation. Les 131 diagnostics EXE001/EXE002 de cet instantané sont traités au niveau du mode Git, à confirmer par la prochaine exécution Ruff.
 - État : ruff_mode_diagnostics_patched=131, full_pytest_revalidation=pending, pyright_revalidation=pending, fresh_ruff_measurement=pending, final_documentation=pending.
+
+
+## Soixante-sixième tranche — concaténations de chaînes explicitées (10 décembre 2026)
+
+- Les 25 diagnostics ISC004 du relevé post-corrections ont été localisés dans 15 modules/fichiers de contexte, d'inférence, d'outillage et de tests.
+- Chaque concaténation implicite de deux littéraux adjacents dans une collection ou un assemblage de texte a été rendue explicite avec l'opérateur +, sans modifier l'ordre des fragments ni leur contenu. Les chaînes SQL, messages, commentaires et chemins concernés conservent leur valeur textuelle.
+- Corrections publiées sur la branche unique docs/unification-027x. Cette passe est une correction syntaxique ciblée ; elle n'a pas encore été vérifiée par une nouvelle exécution Ruff/Pytest/Pyright.
+- HEAD distant vérifié après les commits de cette tranche : 1eb02f7a5c1bd682690a2015ce6ab341fdc13f7c.
+- État : ruff_ISC004_patched=25, ruff_EXE001_EXE002_mode_patched=131, full_pytest_revalidation=pending, pyright_revalidation=pending, fresh_ruff_measurement=pending, final_documentation=pending.
