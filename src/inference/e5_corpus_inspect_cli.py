@@ -83,7 +83,7 @@ def run_inspect(
     try:
         index = corpus_store.read(command.index)
         diagnostics = inspect_e5_corpus(index, top_sources_limit=command.top_sources_limit)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - CLI boundary reports invalid or unreadable corpus inputs
         err.write(f"missipy-inspect-e5-corpus failed: {exc}\n")
         return 1
 
