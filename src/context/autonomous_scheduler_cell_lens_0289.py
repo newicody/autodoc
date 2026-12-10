@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Protocol
+from typing import Protocol, cast
 
 from context.event_bus_cell_lens_live_bridge_0284 import EventBusCellLensLiveBridge
 from kernel.event_bus import EventBus
