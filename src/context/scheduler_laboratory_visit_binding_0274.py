@@ -61,7 +61,7 @@ class LaboratorySchedulerBindingError(RuntimeError):
 class LaboratoryVisitDispatcher(Protocol):
     """Only the existing Dispatcher registration surface used by this binding."""
 
-    def register(self, event_type: EventType, handler: object) -> None:
+    def register(self, event_type: EventType, handler: Handler) -> None:
         """Register one handler on the existing Dispatcher."""
 
 
