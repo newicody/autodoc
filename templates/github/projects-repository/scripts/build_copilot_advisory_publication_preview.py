@@ -38,11 +38,11 @@ def _sha256(path: Path) -> str:
 
 
 def _confidence(value: object) -> float:
-    if isinstance(value, bool):
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
         raise ValueError("confidence must be numeric")
     try:
         confidence = float(value)
-    except (TypeError, ValueError) as exc:
+    except ValueError as exc:
         raise ValueError("confidence must be numeric") from exc
     if not 0.0 <= confidence <= 1.0:
         raise ValueError("confidence must be between 0 and 1")
