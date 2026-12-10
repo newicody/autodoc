@@ -154,5 +154,5 @@ def _mapping(
     name: str,
 ) -> Mapping[str, Any]:
     if not isinstance(value, Mapping):
-        raise RuntimeError(f"{name} must be a JSON object")
+        raise TypeError(f"{name} must be a JSON object")
     return value
