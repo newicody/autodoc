@@ -178,4 +178,4 @@ def test_report_writes_use_shared_atomic_contract_layer() -> None:
     assert "tempfile.NamedTemporaryFile" in writer or "NamedTemporaryFile" in writer
     assert "temp_path.replace(target)" in writer
     assert "temp_path.unlink(missing_ok=True)" in writer
-    assert "from ..contracts.report_io import" in compatibility
+    assert "from contracts.report_io import" in compatibility
