@@ -544,3 +544,13 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - HEAD de branche : 935a771c4d375b056aa8b3ca90dbd30e1213cfea.
 - Tous ces nouveaux tests et changements de production restent à valider localement. Les résultats 4 806 passed / 1 skipped et Pyright zéro diagnostic rapportés précédemment ne couvrent pas les commits publiés après 42aa896c.
 - État : source_io_candidate_scan=103_of_103, source_io_non_candidate_scan=327_of_327, temporary_cleanup_regressions=expanded, current_head_pytest_pyright=pending, ruff=deferred_until_fresh_pyright_and_contract_signoff, stable_development_contract=deferred_until_final_validation.
+
+## Vingt-neuvième tranche — alignement de la règle normative et couverture des tests
+
+- La source normative doc/history/code-rules/code_rule.md précise maintenant le contrat du writer partagé : contracts.report_io crée un temporaire unique dans le répertoire cible, ferme avant remplacement et nettoie après échec ; inference.report_io reste une façade de compatibilité. Les stores/adapters à sémantique spécifique (encodage, fsync, création exclusive, validation, append-only) peuvent conserver un writer dédié sous réserve de garanties équivalentes adaptées.
+- Nouveau test de règle test_report_writes_use_shared_atomic_contract_layer : vérifie l'alignement entre code_rule.md, l'implémentation contracts/report_io.py et la façade inference/report_io.py.
+- La couverture des chemins de remplacement en échec a été étendue aux writers SourceCandidate de phase6 closure audit, phase7 handoff, projection bundle, projection handoff dry-run, read-only external probe, remote mutation gate et projection preview. Les tests simulent os.replace/Path.replace en échec et vérifient l'absence de fichier temporaire résiduel.
+- Test de compatibilité ajouté : les exports historiques inference.report_io sont identiques aux types/fonctions canoniques contracts.report_io.
+- HEAD de branche : 8337fdbab89b385db4137484599d6ab493ca3750.
+- Pyright et pytest doivent maintenant être exécutés sur ce HEAD avant de commencer Ruff. Les mesures vertes rapportées par l'utilisateur (4 806 passed, 1 skipped ; Pyright 1 810 fichiers, zéro diagnostic) restent valides uniquement pour 42aa896c et ne couvrent pas les 117 commits suivants.
+- État : source_rule_atomic_io=aligned, report_writer_failure_tests=expanded, compatibility_facade=guarded, current_head_pyright_pytest=pending_user_run, ruff=not_started, stable_development_contract=deferred_until_final_validation.
