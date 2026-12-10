@@ -627,3 +627,13 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Les occurrences successives imposent toujours un audit direct des blobs de la branche de travail pour repérer les imports relatifs restants ; la recherche GitHub code indexée n'est pas une preuve d'exhaustivité.
 - Suite : récupérer ce commit puis relancer `python -m pytest --collect-only -x -q`. Ne lancer la suite complète qu'après collecte sans erreur. Pyright et Ruff restent à recalculer sur le HEAD stabilisé ; Ruff demeure différé.
 - État : seventh_collection_blocker=identified_and_patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
+
+
+## Trente-septième tranche — huitième cause de collecte : import relatif dans la façade inference.report_io
+
+- Le run utilisateur de `pytest --collect-only -x -q` après récupération du commit `8c3201bc` passe l'import de `scheduler_owned_runtime_registry_0257.py`, puis échoue dans la chaîne d'import du laboratoire GitHub sur `src/inference/report_io.py:3`.
+- Cette façade de compatibilité réexporte les types et fonctions de `contracts.report_io`, mais utilisait encore `from ..contracts.report_io import ...`. Le package `inference` est lui aussi importé au premier niveau ; cet import parent relatif provoque donc la même erreur.
+- Correction publiée : import absolu `from contracts.report_io import ...`, en conservant exactement les symboles réexportés et `__all__`, commit `951d59af`.
+- La collecte avait atteint 140 tests avant le blocage, comme au passage précédent : le nouveau défaut se trouve dans une branche d'import atteinte plus tard, sans que ce compteur représente le total collectable.
+- Après récupération, poursuivre avec `python -m pytest --collect-only -x -q`. La suite complète attend toujours une collecte propre ; Pyright reste à recalculer sur le HEAD stabilisé et Ruff reste différé.
+- État : eighth_collection_blocker=identified_and_patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
