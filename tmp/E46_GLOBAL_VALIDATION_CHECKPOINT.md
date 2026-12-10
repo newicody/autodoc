@@ -596,3 +596,13 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Une recherche GitHub du motif exact n'a retourné aucun résultat ; l'index de recherche code ne permet donc pas de conclure à l'absence d'autres occurrences, d'autant qu'il couvre la branche par défaut et non nécessairement cette branche de travail. Ne pas traiter ce résultat vide comme un audit exhaustif.
 - La collecte complète, la suite Pytest, Pyright et Ruff restent en attente d'exécution locale. Après récupération, poursuivre avec `pytest --collect-only -x -q` et corriger toute nouvelle première traceback.
 - État : fourth_collection_blocker=identified_and_patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
+
+
+## Trente-quatrième tranche — cinquième cause de collecte : import relatif dans recorded observation ingest
+
+- Le run utilisateur de `pytest --collect-only -x -q` après récupération du commit `862b3ea9` passe les quatre précédents blocages et s'arrête sur `src/context/cell_recorded_observation_ingest.py:3`, qui importe encore `..contracts.report_io`.
+- La collecte atteint désormais 38 tests avant ce nouvel arrêt, contre 25 au passage précédent. Ce nombre mesure uniquement la progression jusqu'au premier module bloquant.
+- Correction publiée : import absolu `from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic` dans `cell_recorded_observation_ingest.py`.
+- Cette nouvelle occurrence confirme que la revue par recherche d'index GitHub n'est pas exhaustive. Il faut poursuivre l'inspection de la branche de travail elle-même ; ne pas conclure à l'absence d'autres imports relatifs à partir d'une recherche code vide.
+- La collecte complète, la suite Pytest, Pyright et Ruff restent en attente d'exécution locale. Continuer avec `pytest --collect-only -x -q` après récupération du commit ; ne lancer la suite complète qu'une fois la collecte achevée sans erreur.
+- État : fifth_collection_blocker=identified_and_patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
