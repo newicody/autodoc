@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import json
+import os
+import tempfile
 from collections.abc import Mapping, Sequence
-from contextlib import suppress
 from dataclasses import dataclass, field
 from hashlib import sha256
 from pathlib import Path
@@ -392,20 +393,28 @@ class E5CorpusJsonStore:
         """
         target = Path(path)
         _ensure_writable_target(target, overwrite=overwrite)
-        temp = atomic_temp_path(target)
         content = _serialize_corpus_index(index)
-        if temp.exists():
-            temp.unlink()
+        temp_path: Path | None = None
         try:
-            temp.write_text(content, encoding="utf-8")
-            loaded = self.read(temp)
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                encoding="utf-8",
+                dir=target.parent,
+                prefix=f".{target.name}.",
+                suffix=".tmp",
+                delete=False,
+            ) as temp_file:
+                temp_path = Path(temp_file.name)
+                temp_file.write(content)
+                temp_file.flush()
+                os.fsync(temp_file.fileno())
+            loaded = self.read(temp_path)
             if loaded.to_json_dict() != index.to_json_dict():
                 raise ValueError("atomic E5 corpus validation failed")
-            temp.replace(target)
-        except Exception:
-            with suppress(FileNotFoundError):
-                temp.unlink()
-            raise
+            temp_path.replace(target)
+        finally:
+            if temp_path is not None:
+                temp_path.unlink(missing_ok=True)
         return target
 
     def read(self, path: str | Path) -> E5CorpusIndex:
