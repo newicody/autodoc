@@ -7,6 +7,7 @@ from context.authorized_route_request_queue import (
 )
 from context.authorized_route_request_queue_dry_run import (
     EXPECTED_HANDLER_SURFACES,
+    RouteRequestQueueDryRunAuditError,
     audit_authorized_route_request_queue_dry_run,
 )
 from context.github_artifact_dataset_bus_observation import (
