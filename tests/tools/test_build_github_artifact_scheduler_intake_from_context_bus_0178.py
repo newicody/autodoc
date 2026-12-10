@@ -39,8 +39,7 @@ def test_0178_tool_reads_context_bus_jsonl(tmp_path: Path) -> None:
         ],
         cwd=ROOT,
         text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         check=True,
     )
     report = json.loads(completed.stdout)
@@ -80,8 +79,7 @@ def test_0178_tool_authorized_requires_policy_id(tmp_path: Path) -> None:
         ],
         cwd=ROOT,
         text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         check=True,
     )
     report = json.loads(completed.stdout)
