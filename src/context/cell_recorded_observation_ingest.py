@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from ..contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
+
 from dataclasses import dataclass
 import json
 from pathlib import Path
@@ -129,10 +131,7 @@ def save_recorded_observation_ingest_state(
     state: CellRecordedObservationIngestState,
 ) -> None:
     state_path.parent.mkdir(parents=True, exist_ok=True)
-    state_path.write_text(
-        json.dumps(state.to_json_dict(), ensure_ascii=False, indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
-    )
+    write_json_report_atomic(JsonReportWritePolicy(path=state_path), state.to_json_dict())
 
 
 def read_recorded_observation_events_from_offset(
