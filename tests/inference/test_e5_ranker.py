@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import asyncio
 from types import SimpleNamespace
+from typing import cast
 
 import pytest
 
-from inference.e5_ranker import E5LocalRanker, dot_product
+from inference.e5_ranker import E5EmbeddingPipelineLike, E5LocalRanker, dot_product
 from inference.e5_text import E5Text
 
 
@@ -38,7 +39,7 @@ def test_dot_product_requires_same_dimension() -> None:
 
 def test_e5_ranker_prefixes_query_and_passages() -> None:
     pipeline = FakePipeline()
-    ranker = E5LocalRanker(pipeline)
+    ranker = E5LocalRanker(cast(E5EmbeddingPipelineLike, pipeline))
 
     result = asyncio.run(
         ranker.rank(
@@ -64,7 +65,7 @@ def test_e5_ranker_prefixes_query_and_passages() -> None:
 
 
 def test_e5_ranker_limit_keeps_best_results() -> None:
-    ranker = E5LocalRanker(FakePipeline())
+    ranker = E5LocalRanker(cast(E5EmbeddingPipelineLike, FakePipeline()))
 
     result = asyncio.run(
         ranker.rank(
