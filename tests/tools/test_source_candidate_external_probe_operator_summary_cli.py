@@ -6,11 +6,7 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[2]
-TOOLS = ROOT / "tools"
-if str(TOOLS) not in sys.path:
-    sys.path.insert(0, str(TOOLS))
-
-from source_candidate_external_probe_operator_summary_cli import main  # noqa: E402
+from tools.source_candidate_external_probe_operator_summary_cli import main  # noqa: E402
 
 
 def _write_index(path: Path) -> None:
