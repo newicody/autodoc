@@ -3,6 +3,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
+import context.source_candidate_external_probe_local_audit_trail as writer_module
+
 from context.source_candidate_external_probe_local_audit_trail import (
     build_source_candidate_external_probe_local_audit_event,
     build_source_candidate_external_probe_local_audit_report,
@@ -87,3 +91,20 @@ def test_local_audit_report_render_is_stable(tmp_path: Path) -> None:
     assert "external probe local audit trail" in text
     assert "event_count: 0" in text
     assert "latest_event_id: <none>" in text
+
+def test_atomic_json_writer_cleans_temporary_file_on_replace_failure(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    output = tmp_path / "report.json"
+
+    def fail_replace(source: str | Path, destination: str | Path) -> None:
+        raise OSError("simulated replace failure")
+
+    monkeypatch.setattr(writer_module.os, "replace", fail_replace)
+
+    with pytest.raises(OSError, match="simulated replace failure"):
+        writer_module._atomic_write_json(output, {"ok": True})
+
+    assert not output.exists()
+    assert list(tmp_path.glob(".report.json.*.tmp")) == []
