@@ -212,6 +212,10 @@ def test_0133_integration_decision_reuses_existing_surfaces() -> None:
     assert mapping["creates_parallel_runtime"] is False
     assert mapping["scheduler_run_modified"] is False
     assert mapping["extended_surface_path"] == "src/runtime/scheduler_route_handler_minimal.py"
-    assert "src/runtime/route_proxy_runtime_minimal.py" in mapping["reused_runtime_paths"]
-    assert "src/runtime/controlproxy_scheduler_handler.py" in mapping["reused_runtime_paths"]
-    assert "tools/audit_existing_runtime_integration.py" in mapping["audit_source_refs"]
+    reused_paths = mapping["reused_runtime_paths"]
+    audit_refs = mapping["audit_source_refs"]
+    assert isinstance(reused_paths, (list, tuple))
+    assert isinstance(audit_refs, (list, tuple))
+    assert "src/runtime/route_proxy_runtime_minimal.py" in reused_paths
+    assert "src/runtime/controlproxy_scheduler_handler.py" in reused_paths
+    assert "tools/audit_existing_runtime_integration.py" in audit_refs
