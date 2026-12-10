@@ -233,7 +233,7 @@ def _run_base_sync(
             "base sync tool did not return a JSON object"
         ) from exc
     if not isinstance(payload, Mapping):
-        raise RuntimeError("base sync tool JSON must be an object")
+        raise TypeError("base sync tool JSON must be an object")
     if completed.returncode != 0 and payload.get("status") == "ok":
         raise RuntimeError(
             "base sync tool returned non-zero with status=ok"
@@ -468,7 +468,7 @@ def _persist_run_report(
 def _read_json_mapping(path: Path) -> dict[str, Any]:
     payload = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(payload, Mapping):
-        raise RuntimeError(f"run-group report must be a JSON object: {path}")
+        raise TypeError(f"run-group report must be a JSON object: {path}")
     return dict(payload)
 
 
