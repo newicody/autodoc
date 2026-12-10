@@ -78,8 +78,7 @@ def test_0171_fetches_referenced_attachments_to_dataset_with_fixture(tmp_path: P
         ],
         cwd=ROOT,
         text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         check=True,
     )
 
