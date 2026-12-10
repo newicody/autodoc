@@ -367,7 +367,7 @@ def _read_mapping(path: Path, name: str) -> dict[str, Any]:
         raise ValueError(f"{name} file not found: {path}")
     payload = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(payload, Mapping):
-        raise ValueError(f"{name} must be a JSON object")
+        raise TypeError(f"{name} must be a JSON object")
     return dict(payload)
 
 
