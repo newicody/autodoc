@@ -78,12 +78,16 @@ def test_upserts_one_named_dense_sparse_point_without_content() -> None:
     )
 
     assert result.acknowledged is True
-    assert result.to_mapping()["boundaries"]["vectors_serialized"] is False
+    boundaries = result.to_mapping()["boundaries"]
+    assert isinstance(boundaries, dict)
+    assert boundaries["vectors_serialized"] is False
     call = client.calls[0]
     point = call["points"][0]
-    assert tuple(point.vector) == ("dense_e5_v1", "sparse_lexical_v1")
-    assert point.vector["dense_e5_v1"] == [1.0] + [0.0] * 383
-    assert point.vector["sparse_lexical_v1"].indices == [7, 11]
+    vector = point.vector
+    assert isinstance(vector, dict)
+    assert tuple(vector) == ("dense_e5_v1", "sparse_lexical_v1")
+    assert vector["dense_e5_v1"] == [1.0] + [0.0] * 383
+    assert vector["sparse_lexical_v1"].indices == [7, 11]
     assert "body" not in point.payload
     assert "content" not in point.payload
 
