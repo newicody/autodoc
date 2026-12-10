@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import cast
+
 import pytest
 
 from context.vector_contract_indexing_plan import (
@@ -74,7 +76,8 @@ def test_specialist_instruction_contract_builds_e5_passage_text() -> None:
     mapping = contract.to_mapping()
     assert mapping["sql_is_authority"] is True
     assert mapping["embedding_role"] == "passage"
-    assert mapping["human_representation"]["hide_specialist_provenance_by_default"] is True
+    human_representation = cast(dict[str, object], mapping["human_representation"])
+    assert human_representation["hide_specialist_provenance_by_default"] is True
 
 
 def test_embedded_contract_descriptor_targets_contract_collection_only() -> None:
@@ -127,9 +130,13 @@ def test_contract_instruction_packet_enriches_scheduler_route_frame_without_gith
     assert mapping["specialist_receives_machine_and_human_contracts"] is True
     assert mapping["github_exchange_only"] is True
     assert mapping["event_bus_observation_only"] is True
-    assert mapping["retrieval_plan"]["text_for_embedding"].startswith("query:")
-    assert mapping["contract_descriptors"][0]["text_for_embedding"].startswith("passage:")
-    assert [target["role"] for target in mapping["output_indexing_targets"]] == [
+    retrieval_plan = cast(dict[str, object], mapping["retrieval_plan"])
+    assert cast(str, retrieval_plan["text_for_embedding"]).startswith("query:")
+    contract_descriptors = cast(list[object], mapping["contract_descriptors"])
+    contract_descriptor = cast(dict[str, object], contract_descriptors[0])
+    assert cast(str, contract_descriptor["text_for_embedding"]).startswith("passage:")
+    output_targets = cast(list[object], mapping["output_indexing_targets"])
+    assert [cast(dict[str, object], target)["role"] for target in output_targets] == [
         "specialist_outputs",
         "deliberation_signals",
         "synthesis_candidates",
@@ -149,7 +156,7 @@ def test_specialist_output_indexing_descriptor_keeps_machine_and_human_layers() 
         bus_fact_refs=("bus:thermal/explored-axis", "specialist-path:thermal/round-1"),
     )
     mapping = descriptor.to_mapping()
-    assert mapping["text_for_embedding"].startswith("passage:")
+    assert cast(str, mapping["text_for_embedding"]).startswith("passage:")
     assert mapping["sql_is_authority"] is True
     assert mapping["human_representation_ref"] == "human-representation:technical-note"
     assert mapping["bus_fact_refs"] == ["bus:thermal/explored-axis", "specialist-path:thermal/round-1"]
