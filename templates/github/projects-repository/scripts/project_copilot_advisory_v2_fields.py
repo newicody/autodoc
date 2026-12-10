@@ -331,11 +331,11 @@ def _readback_matches(
         return entry.get("date") == str(mutation.value)
     if mutation.value_kind == "number":
         value = entry.get("number")
-        if isinstance(value, bool):
+        if isinstance(value, bool) or not isinstance(value, (int, float, str)):
             return False
         try:
             return float(value) == float(mutation.value)
-        except (TypeError, ValueError):
+        except ValueError:
             return False
     return False
 
