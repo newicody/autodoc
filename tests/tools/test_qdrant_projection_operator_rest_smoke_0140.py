@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from email.message import Message
 import math
 from pathlib import Path
 
@@ -78,7 +79,7 @@ def test_0140_qdrant_collection_conflict_is_idempotent(monkeypatch) -> None:
             url="http://127.0.0.1:6333/collections/autodoc_smoke_e5_384",
             code=409,
             msg="Conflict",
-            hdrs=None,
+            hdrs=Message(),
             fp=None,
         )
 
