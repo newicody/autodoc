@@ -133,7 +133,7 @@ class CellObservationEvent:
     def from_json_line(cls, line: str) -> CellObservationEvent:
         payload = json.loads(line)
         if not isinstance(payload, dict):
-            raise ValueError("cell observation event JSON line must contain an object")
+            raise TypeError("cell observation event JSON line must contain an object")
         return cls.from_mapping(payload)
 
 
