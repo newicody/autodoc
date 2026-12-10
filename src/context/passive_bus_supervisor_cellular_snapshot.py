@@ -8,6 +8,8 @@ SQL, Qdrant, GitHub, SHM, or proxy control planes.
 
 from __future__ import annotations
 
+from ..contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
+
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterable, Mapping
@@ -1127,7 +1129,7 @@ class PassiveSupervisorSink:
         payload = self.snapshot_payload(generated_at=generated_at, metadata=metadata)
         payload["cellular_snapshot_written"] = True
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        write_json_report_atomic(JsonReportWritePolicy(path=path), payload)
         return payload
 
     def _write_audit_event(self, event: BusSupervisorEvent) -> None:
