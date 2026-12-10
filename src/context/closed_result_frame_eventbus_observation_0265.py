@@ -194,7 +194,7 @@ def build_closed_result_frame_observation_facts(
             payload={
                 "frame_ref": frame_ref,
                 "sql_ref": sql_ref,
-                "trace_steps": tuple(str(step) for step in trace.keys()),
+                "trace_steps": tuple(str(step) for step in trace),
             },
         ),
     )
