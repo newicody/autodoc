@@ -27,7 +27,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     advisory = json.loads(args.advisory.read_text(encoding="utf-8"))
     if not isinstance(advisory, Mapping):
-        raise ValueError("Copilot advisory must be a JSON object")
+        raise TypeError("Copilot advisory must be a JSON object")
     if advisory.get("schema") != "missipy.github.copilot_advisory.v2":
         raise ValueError("unexpected Copilot advisory schema")
     envelope = build_git_exchange_artifact(
