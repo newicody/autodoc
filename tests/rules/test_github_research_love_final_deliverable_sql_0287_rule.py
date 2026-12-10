@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any, cast
 
 import pytest
 
@@ -158,7 +159,7 @@ def _liaison() -> GitHubResearchLoveLiaisonSynthesisResult:
         status="synthesized",
         issues=(),
         plan=plan,
-        mutualization=SimpleNamespace(to_mapping=lambda: {}),
+        mutualization=cast(Any, SimpleNamespace(to_mapping=lambda: {})),
         fragments=fragments,
         synthesis=synthesis,
     )
@@ -242,15 +243,15 @@ def test_execute_is_created_then_idempotent_replay(
     )
 
     readiness = inspect_github_research_love_final_deliverable(
-        store,
+        cast(Any, store),
         plan,
     )
     first = execute_github_research_love_final_deliverable(
-        store,
+        cast(Any, store),
         plan,
     )
     second = execute_github_research_love_final_deliverable(
-        store,
+        cast(Any, store),
         plan,
     )
 
@@ -259,10 +260,10 @@ def test_execute_is_created_then_idempotent_replay(
     assert second.action == "replay"
     assert first.readback_verified is True
     assert store.get_revision(plan.revision.revision_ref) == plan.revision
-    assert first.to_mapping()["boundaries"][
+    assert cast(dict[str, Any], first.to_mapping()["boundaries"])[
         "remote_publication_performed"
     ] is False
-    assert first.to_mapping()["boundaries"][
+    assert cast(dict[str, Any], first.to_mapping()["boundaries"])[
         "projectv2_mutation_performed"
     ] is False
 
@@ -273,7 +274,7 @@ def test_analysis_lineage_mismatch_fails_closed(
     store = MemoryStore(_parent())
     command = _command(store)
     broken = _analysis_sql()
-    receipt = dict(broken["receipt"])
+    receipt = dict(cast(dict[str, object], broken["receipt"]))
     receipt["second_object_ref"] = "context-object:other"
     broken["receipt"] = receipt
     command = GitHubResearchLoveFinalDeliverableCommand(
