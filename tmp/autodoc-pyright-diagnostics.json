@@ -1,6 +1,6 @@
 {
     "version": "1.1.414",
-    "time": "1796877656135",
+    "time": "1796878081411",
     "generalDiagnostics": [
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_autonomous_scheduler_cell_lens_0289.py",
@@ -366,102 +366,6 @@
                 "end": {
                     "line": 110,
                     "character": 48
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_operator_laboratory_advisory_projection_0281.py",
-            "severity": "error",
-            "message": "Argument of type \"Decision\" cannot be assigned to parameter \"decision\" of type \"SourceCandidateDecision\" in function \"__init__\"\n  \"Decision\" is not assignable to \"SourceCandidateDecision\"",
-            "range": {
-                "start": {
-                    "line": 132,
-                    "character": 17
-                },
-                "end": {
-                    "line": 132,
-                    "character": 27
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_operator_laboratory_advisory_projection_0281.py",
-            "severity": "error",
-            "message": "Argument of type \"Laboratory\" cannot be assigned to parameter \"laboratory\" of type \"FakeLaboratoryClosedLoopSmokeCommand\" in function \"__init__\"\n  \"Laboratory\" is not assignable to \"FakeLaboratoryClosedLoopSmokeCommand\"",
-            "range": {
-                "start": {
-                    "line": 133,
-                    "character": 19
-                },
-                "end": {
-                    "line": 133,
-                    "character": 31
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_operator_laboratory_advisory_projection_0281.py",
-            "severity": "error",
-            "message": "Argument of type \"Decision\" cannot be assigned to parameter \"decision\" of type \"SourceCandidateDecision\" in function \"__init__\"\n  \"Decision\" is not assignable to \"SourceCandidateDecision\"",
-            "range": {
-                "start": {
-                    "line": 286,
-                    "character": 17
-                },
-                "end": {
-                    "line": 286,
-                    "character": 27
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_operator_laboratory_advisory_projection_0281.py",
-            "severity": "error",
-            "message": "Argument of type \"Laboratory\" cannot be assigned to parameter \"laboratory\" of type \"FakeLaboratoryClosedLoopSmokeCommand\" in function \"__init__\"\n  \"Laboratory\" is not assignable to \"FakeLaboratoryClosedLoopSmokeCommand\"",
-            "range": {
-                "start": {
-                    "line": 287,
-                    "character": 19
-                },
-                "end": {
-                    "line": 287,
-                    "character": 31
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_operator_laboratory_advisory_projection_0281.py",
-            "severity": "error",
-            "message": "Argument of type \"Decision\" cannot be assigned to parameter \"decision\" of type \"SourceCandidateDecision\" in function \"__init__\"\n  \"Decision\" is not assignable to \"SourceCandidateDecision\"",
-            "range": {
-                "start": {
-                    "line": 301,
-                    "character": 21
-                },
-                "end": {
-                    "line": 301,
-                    "character": 47
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_operator_laboratory_advisory_projection_0281.py",
-            "severity": "error",
-            "message": "Argument of type \"Laboratory\" cannot be assigned to parameter \"laboratory\" of type \"FakeLaboratoryClosedLoopSmokeCommand\" in function \"__init__\"\n  \"Laboratory\" is not assignable to \"FakeLaboratoryClosedLoopSmokeCommand\"",
-            "range": {
-                "start": {
-                    "line": 302,
-                    "character": 23
-                },
-                "end": {
-                    "line": 302,
-                    "character": 35
                 }
             },
             "rule": "reportArgumentType"
@@ -1045,98 +949,18 @@
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_love_async_hybrid_recall_liaison_synthesis_0287_r7_r15_r3_r13.py",
             "severity": "error",
-            "message": "Argument of type \"SimpleNamespace\" cannot be assigned to parameter \"command\" of type \"LoveMemoryEvidenceSynthesisCommand\" in function \"run_love_async_hybrid_recall_liaison_synthesis\"\n  \"SimpleNamespace\" is not assignable to \"LoveMemoryEvidenceSynthesisCommand\"",
+            "message": "\"AsyncHybridExecutor\" is unknown import symbol",
             "range": {
                 "start": {
-                    "line": 99,
-                    "character": 12
+                    "line": 9,
+                    "character": 63
                 },
                 "end": {
-                    "line": 99,
-                    "character": 19
+                    "line": 9,
+                    "character": 82
                 }
             },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_async_hybrid_recall_liaison_synthesis_0287_r7_r15_r3_r13.py",
-            "severity": "error",
-            "message": "Argument of type \"SimpleNamespace\" cannot be assigned to parameter \"binding\" of type \"LoveSpecialistLiveProjectionBindingResult\" in function \"run_love_async_hybrid_recall_liaison_synthesis\"\n  \"SimpleNamespace\" is not assignable to \"LoveSpecialistLiveProjectionBindingResult\"",
-            "range": {
-                "start": {
-                    "line": 100,
-                    "character": 20
-                },
-                "end": {
-                    "line": 100,
-                    "character": 27
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_async_hybrid_recall_liaison_synthesis_0287_r7_r15_r3_r13.py",
-            "severity": "error",
-            "message": "Argument of type \"object\" cannot be assigned to parameter \"collection\" of type \"QdrantCollectionProfile\" in function \"run_love_async_hybrid_recall_liaison_synthesis\"\n  \"object\" is not assignable to \"QdrantCollectionProfile\"",
-            "range": {
-                "start": {
-                    "line": 101,
-                    "character": 23
-                },
-                "end": {
-                    "line": 101,
-                    "character": 31
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_async_hybrid_recall_liaison_synthesis_0287_r7_r15_r3_r13.py",
-            "severity": "error",
-            "message": "Argument of type \"object\" cannot be assigned to parameter \"embedder\" of type \"AsyncDenseQueryEmbedder\" in function \"run_love_async_hybrid_recall_liaison_synthesis\"\n  \"object\" is incompatible with protocol \"AsyncDenseQueryEmbedder\"\n    \"embed_query\" is not present",
-            "range": {
-                "start": {
-                    "line": 102,
-                    "character": 21
-                },
-                "end": {
-                    "line": 102,
-                    "character": 29
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_async_hybrid_recall_liaison_synthesis_0287_r7_r15_r3_r13.py",
-            "severity": "error",
-            "message": "Argument of type \"object\" cannot be assigned to parameter \"executor\" of type \"AsyncHybridExecutor\" in function \"run_love_async_hybrid_recall_liaison_synthesis\"\n  \"object\" is incompatible with protocol \"AsyncHybridExecutor\"\n    \"search_dense\" is not present\n    \"search_sparse\" is not present",
-            "range": {
-                "start": {
-                    "line": 103,
-                    "character": 21
-                },
-                "end": {
-                    "line": 103,
-                    "character": 29
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_async_hybrid_recall_liaison_synthesis_0287_r7_r15_r3_r13.py",
-            "severity": "error",
-            "message": "Argument of type \"object\" cannot be assigned to parameter \"authority_store\" of type \"LoveSynthesisAuthorityStore\" in function \"run_love_async_hybrid_recall_liaison_synthesis\"\n  \"object\" is incompatible with protocol \"LoveSynthesisAuthorityStore\"\n    \"get_object\" is not present\n    \"get_artifact\" is not present\n    \"get_revision\" is not present\n    \"put_object\" is not present\n    \"put_artifact\" is not present\n    \"put_revision\" is not present",
-            "range": {
-                "start": {
-                    "line": 104,
-                    "character": 28
-                },
-                "end": {
-                    "line": 104,
-                    "character": 36
-                }
-            },
-            "rule": "reportArgumentType"
+            "rule": "reportAttributeAccessIssue"
         },
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_love_async_hybrid_retrieval_execution_0287_r7_r15_r3_r8.py",
@@ -1169,102 +993,6 @@
                 }
             },
             "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_externally_managed_installed_backend_foundation_0287_r16_r59.py",
-            "severity": "error",
-            "message": "Argument of type \"SimpleNamespace\" cannot be assigned to parameter \"settings\" of type \"InstalledRuntimeFactorySettings\" in function \"validate_love_externally_managed_backend_alignment\"\n  \"SimpleNamespace\" is not assignable to \"InstalledRuntimeFactorySettings\"",
-            "range": {
-                "start": {
-                    "line": 51,
-                    "character": 55
-                },
-                "end": {
-                    "line": 51,
-                    "character": 66
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_externally_managed_installed_backend_foundation_0287_r16_r59.py",
-            "severity": "error",
-            "message": "Argument of type \"SimpleNamespace\" cannot be assigned to parameter \"manual\" of type \"ManualInstalledRuntimeSettings\" in function \"validate_love_externally_managed_backend_alignment\"\n  \"SimpleNamespace\" is not assignable to \"ManualInstalledRuntimeSettings\"",
-            "range": {
-                "start": {
-                    "line": 51,
-                    "character": 68
-                },
-                "end": {
-                    "line": 51,
-                    "character": 77
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_externally_managed_installed_backend_foundation_0287_r16_r59.py",
-            "severity": "error",
-            "message": "Argument of type \"SimpleNamespace\" cannot be assigned to parameter \"settings\" of type \"InstalledRuntimeFactorySettings\" in function \"validate_love_externally_managed_backend_alignment\"\n  \"SimpleNamespace\" is not assignable to \"InstalledRuntimeFactorySettings\"",
-            "range": {
-                "start": {
-                    "line": 60,
-                    "character": 12
-                },
-                "end": {
-                    "line": 60,
-                    "character": 47
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_externally_managed_installed_backend_foundation_0287_r16_r59.py",
-            "severity": "error",
-            "message": "Argument of type \"SimpleNamespace\" cannot be assigned to parameter \"manual\" of type \"ManualInstalledRuntimeSettings\" in function \"validate_love_externally_managed_backend_alignment\"\n  \"SimpleNamespace\" is not assignable to \"ManualInstalledRuntimeSettings\"",
-            "range": {
-                "start": {
-                    "line": 61,
-                    "character": 12
-                },
-                "end": {
-                    "line": 61,
-                    "character": 45
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_externally_managed_installed_backend_foundation_0287_r16_r59.py",
-            "severity": "error",
-            "message": "Argument of type \"SimpleNamespace\" cannot be assigned to parameter \"settings\" of type \"InstalledRuntimeFactorySettings\" in function \"validate_love_externally_managed_backend_alignment\"\n  \"SimpleNamespace\" is not assignable to \"InstalledRuntimeFactorySettings\"",
-            "range": {
-                "start": {
-                    "line": 71,
-                    "character": 12
-                },
-                "end": {
-                    "line": 71,
-                    "character": 23
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_externally_managed_installed_backend_foundation_0287_r16_r59.py",
-            "severity": "error",
-            "message": "Argument of type \"SimpleNamespace\" cannot be assigned to parameter \"manual\" of type \"ManualInstalledRuntimeSettings\" in function \"validate_love_externally_managed_backend_alignment\"\n  \"SimpleNamespace\" is not assignable to \"ManualInstalledRuntimeSettings\"",
-            "range": {
-                "start": {
-                    "line": 72,
-                    "character": 12
-                },
-                "end": {
-                    "line": 72,
-                    "character": 34
-                }
-            },
-            "rule": "reportArgumentType"
         },
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_love_full_live_local_smoke_composition_0287_r7_r15_r3_r14.py",
@@ -1393,102 +1121,6 @@
                 }
             },
             "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_live_qdrant_projection_probe_0287_r7_r15_r3_r11_r1.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 202,
-                    "character": 11
-                },
-                "end": {
-                    "line": 202,
-                    "character": 28
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_live_qdrant_projection_probe_0287_r7_r15_r3_r11_r1.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 203,
-                    "character": 11
-                },
-                "end": {
-                    "line": 203,
-                    "character": 28
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_live_qdrant_projection_probe_0287_r7_r15_r3_r11_r1.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 204,
-                    "character": 11
-                },
-                "end": {
-                    "line": 204,
-                    "character": 32
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_live_qdrant_projection_probe_0287_r7_r15_r3_r11_r1.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 205,
-                    "character": 11
-                },
-                "end": {
-                    "line": 205,
-                    "character": 32
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_live_qdrant_projection_probe_0287_r7_r15_r3_r11_r1.py",
-            "severity": "error",
-            "message": "Operator \"not in\" not supported for types \"Literal['body']\" and \"object\"",
-            "range": {
-                "start": {
-                    "line": 206,
-                    "character": 11
-                },
-                "end": {
-                    "line": 206,
-                    "character": 50
-                }
-            },
-            "rule": "reportOperatorIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_live_qdrant_projection_probe_0287_r7_r15_r3_r11_r1.py",
-            "severity": "error",
-            "message": "Operator \"not in\" not supported for types \"Literal['vector']\" and \"object\"",
-            "range": {
-                "start": {
-                    "line": 207,
-                    "character": 11
-                },
-                "end": {
-                    "line": 207,
-                    "character": 52
-                }
-            },
-            "rule": "reportOperatorIssue"
         },
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_love_manual_installed_runtime_provider_0287_r7_r15_r3_r2.py",
@@ -5941,10 +5573,10 @@
     ],
     "summary": {
         "filesAnalyzed": 1809,
-        "errorCount": 371,
+        "errorCount": 348,
         "warningCount": 0,
         "informationCount": 0,
-        "timeInSec": 40.01
+        "timeInSec": 37.734
     }
 }
 
