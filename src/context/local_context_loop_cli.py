@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TextIO
 
@@ -69,11 +69,11 @@ class LocalContextLoopCommand:
     """Commande typée : artifact-dir Phase 4 -> ContextEngine -> statut -> décision reportée."""
 
     artifact_dir: Path
-    intake: E5ContextEngineIntakePolicy = E5ContextEngineIntakePolicy()
-    status: E5ContextEngineStatusPolicy = E5ContextEngineStatusPolicy()
-    decision: LocalContextLoopDecisionPolicy = LocalContextLoopDecisionPolicy()
-    render: LocalContextLoopRenderPolicy = LocalContextLoopRenderPolicy()
-    report: LocalContextLoopReportPolicy = LocalContextLoopReportPolicy()
+    intake: E5ContextEngineIntakePolicy = field(default_factory=E5ContextEngineIntakePolicy)
+    status: E5ContextEngineStatusPolicy = field(default_factory=E5ContextEngineStatusPolicy)
+    decision: LocalContextLoopDecisionPolicy = field(default_factory=LocalContextLoopDecisionPolicy)
+    render: LocalContextLoopRenderPolicy = field(default_factory=LocalContextLoopRenderPolicy)
+    report: LocalContextLoopReportPolicy = field(default_factory=LocalContextLoopReportPolicy)
 
     def __post_init__(self) -> None:
         if not str(self.artifact_dir).strip():
