@@ -56,8 +56,8 @@ def test_cell_snapshot_sse_event_declares_versioned_schema() -> None:
 def test_cell_snapshot_sse_event_formats_sse_text() -> None:
     text = snapshot_to_sse_event(_snapshot(1), sequence=0).to_sse_text()
 
-    assert text.startswith("id: 0\nevent: cell_snapshot\ndata: ")
-    assert text.endswith("\n\n")
+    assert text.startswith("id: 0\\nevent: cell_snapshot\\ndata: ")
+    assert text.endswith("\\n\\n")
     payload = json.loads(text.split("data: ", 1)[1])
     assert payload["schema"] == "missipy.cell_snapshot_sse.v1"
     assert payload["snapshot"]["schema"] == "missipy.cell.v1"
@@ -65,9 +65,9 @@ def test_cell_snapshot_sse_event_formats_sse_text() -> None:
 
 def test_format_sse_event_rejects_multiline_id_or_event_name() -> None:
     with pytest.raises(ValueError):
-        format_sse_event(event_name="cell\nsnapshot", event_id="1", data="{}")
+        format_sse_event(event_name="cell\\nsnapshot", event_id="1", data="{}")
     with pytest.raises(ValueError):
-        format_sse_event(event_name="cell_snapshot", event_id="1\n2", data="{}")
+        format_sse_event(event_name="cell_snapshot", event_id="1\\n2", data="{}")
 
 
 def test_snapshots_to_sse_text_preserves_sequence_order() -> None:
@@ -102,8 +102,8 @@ def test_cell_journal_to_sse_text_projects_only_snapshot_records(tmp_path: Path)
 
     text = cell_journal_to_sse_text(path, start_sequence=5)
 
-    assert "id: 5\nevent: cell_snapshot" in text
-    assert "id: 6\nevent: cell_snapshot" in text
+    assert "id: 5\\nevent: cell_snapshot" in text
+    assert "id: 6\\nevent: cell_snapshot" in text
     assert "cell-2" in text
     assert "cell-4" in text
     assert "state-1" not in text
