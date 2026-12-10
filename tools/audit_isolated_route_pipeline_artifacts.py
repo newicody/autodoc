@@ -273,7 +273,7 @@ def _audit_readback_items(items: list[dict[str, Any]], *, isolated_root: Path, i
             issues.append(f"readback item {index} must not write frames")
         if item.get("scheduler_modified") is not False:
             issues.append(f"readback item {index} scheduler_modified must be false")
-        written = set(str(value) for value in item.get("written_route_refs", []))
+        written = {str(value) for value in item.get("written_route_refs", [])}
         frames = item.get("readback_frames", [])
         if len(frames) != item.get("readback_count"):
             issues.append(f"readback item {index} readback_count mismatch")
