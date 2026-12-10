@@ -113,9 +113,11 @@ class ReplaySandbox:
         return self.replay(plan).event_types
 
     def _deny_reason(self, event: ReplayEvent) -> str:
-        if self._config.allowed_types is not None:
-            if event.type not in self._config.allowed_types:
-                return "sandbox.type.not_allowed"
+        if (
+            self._config.allowed_types is not None
+            and event.type not in self._config.allowed_types
+        ):
+            return "sandbox.type.not_allowed"
 
         if event.type in self._config.denied_types:
             return "sandbox.type.denied"
