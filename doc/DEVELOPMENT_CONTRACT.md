@@ -17492,3 +17492,6 @@ et le rapport Pyright post-correction restent à exécuter.
 
 
 The installed-runtime provider tests must type every fake registered port as `ImportedActionsRuntimePorts`, including identity-preservation and replacement scenarios. Keep opaque `object()` instances behind local `cast` calls; do not weaken the provider API or introduce a parallel test protocol.
+
+
+AST maintenance helpers should accept `ast.expr` where they traverse expressions and compute source spans. Narrow `ast.Constant` values explicitly before reading `.value`; avoid leaving expression nodes typed as the broader `ast.AST` when expression-specific source-location fields are required.
