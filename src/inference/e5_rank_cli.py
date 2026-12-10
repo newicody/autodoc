@@ -46,8 +46,8 @@ class E5RankPolicy:
             raise ValueError("--device must not be empty")
         if self.max_length <= 0:
             raise ValueError("--max-length must be positive")
-        if self.limit <= 0:
-            raise ValueError("--limit must be positive")
+        if not isinstance(self.limit, int) or isinstance(self.limit, bool) or self.limit <= 0:
+            raise ValueError("--limit must be a positive integer")
         if self.output_format not in ("text", "json"):
             raise ValueError("--format must be text or json")
 
@@ -296,8 +296,6 @@ async def run_async(
     return 0
 
 
-
-
 async def _run_rank_command(
     command: E5RankCommand,
     builder: E5RankPipelineBuilder,
@@ -311,6 +309,7 @@ async def _run_rank_command(
         limit=command.policy.limit,
     )
     return E5RankCliOutput.from_results(results, bundle)
+
 
 def run(
     argv: Sequence[str] | None = None,
