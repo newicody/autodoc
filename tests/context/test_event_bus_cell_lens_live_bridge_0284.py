@@ -91,7 +91,7 @@ def test_live_bridge_records_scheduler_events_without_projecting_them_as_cells(t
 def test_live_bridge_observes_correlated_request_and_reply_round_trip(tmp_path: Path) -> None:
     journal_path = tmp_path / "cells.jsonl"
 
-    async def scenario() -> tuple[EventBusCellLensLiveBridge, object]:
+    async def scenario() -> tuple[EventBusCellLensLiveBridge, Event]:
         event_bus = EventBus()
         bridge = EventBusCellLensLiveBridge(event_bus, journal_path)
         await bridge.start()
