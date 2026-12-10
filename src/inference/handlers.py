@@ -48,7 +48,7 @@ class InferenceRequestHandler:
         )
         try:
             result = await self.adapter.infer(event.payload)
-        except Exception as exc:  # noqa: BLE001 - telemetry publication must not break inference
+        except Exception as exc:
             self._failed_count += 1
             self._last_duration_ns = max(0, time.monotonic_ns() - started_ns)
             await self._publish_cell_state(
