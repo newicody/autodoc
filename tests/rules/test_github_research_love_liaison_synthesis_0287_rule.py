@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any, cast
 
 from context.github_research_love_liaison_synthesis_0287 import (
     GitHubResearchLoveLiaisonSynthesisCommand,
@@ -196,7 +197,7 @@ def _recall(
         status="recalled",
         issues=(),
         plan=plan,
-        retrieval_execution=SimpleNamespace(),
+        retrieval_execution=cast(Any, SimpleNamespace()),
         items_by_sql_ref={
             first_item.sql_ref: first_item,
             second_item.sql_ref: second_item,
@@ -210,7 +211,7 @@ def test_builds_existing_liaison_with_two_sources_and_one_audit_fragment() -> No
             recall=_recall(),
         )
     )
-    mapping = result.to_mapping()
+    mapping = cast(dict[str, Any], result.to_mapping())
 
     assert result.valid is True
     assert result.status == "synthesized"
