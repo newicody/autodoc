@@ -12,7 +12,6 @@ mutation, event publication, route runtime, supervision or rendering.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from dataclasses import dataclass
 import hashlib
 import json
