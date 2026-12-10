@@ -71,7 +71,10 @@ def test_cli_shell_output_is_sourceable(
         "resolve_project_target_report",
         lambda **kwargs: original_resolver(
             **kwargs,
-            adapter_factory=FakeAdapter,
+            adapter_factory=cast(
+                type[tool.RepositoryOwnerGitHubCliFinalDeliverablePublicationAdapter],
+                FakeAdapter,
+            ),
         ),
     )
 
