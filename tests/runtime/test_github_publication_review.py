@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import cast
+
 import pytest
 
 from context.context_graph_export import ContextGraphNode, ContextGraphSnapshot, build_github_project_context_graph, export_context_graph_dot
@@ -15,7 +17,7 @@ from context.github_publication_review import (
     build_github_publication_review,
     render_github_publication_review_markdown,
 )
-from inference.llm_specialist_adapter import LLMSpecialistTarget, build_llm_solution_candidate, build_llm_specialist_result
+from inference.llm_specialist_adapter import LLMSpecialistPrompt, LLMSpecialistTarget, build_llm_solution_candidate, build_llm_specialist_result
 
 
 def test_github_publication_review_is_local_reviewable_and_reference_only() -> None:
@@ -138,7 +140,7 @@ def _packet(*, candidate_count: int, long_summary: bool = False):
         for index in range(1, candidate_count + 1)
     )
     specialist_result = build_llm_specialist_result(
-        prompt=prompt,
+        prompt=cast(LLMSpecialistPrompt, prompt),
         target=LLMSpecialistTarget(),
         candidates=candidates,
     )
