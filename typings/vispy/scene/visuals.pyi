@@ -15,11 +15,7 @@ _ColorLike = str | Sequence[float] | NDArray[np.generic]
 _ArrayLike = NDArray[np.generic] | Sequence[float] | Sequence[Sequence[float]]
 
 
-class VisualNode(Node):
-    @property
-    def visible(self) -> bool: ...
-    @visible.setter
-    def visible(self, value: bool) -> None: ...
+class VisualNode(Node): ...
 
 
 class Text(VisualNode, TextVisual):
