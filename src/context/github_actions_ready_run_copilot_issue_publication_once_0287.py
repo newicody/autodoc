@@ -70,7 +70,7 @@ def select_ready_run_publication_candidates(
 
     ready_runs = scan_report.get("ready_runs")
     if not isinstance(ready_runs, list):
-        raise ValueError("ready_runs must be a JSON array")
+        raise TypeError("ready_runs must be a JSON array")
 
     requested = {str(item).strip() for item in requested_run_ids if str(item).strip()}
     completed = {str(item).strip() for item in completed_keys if str(item).strip()}
@@ -100,7 +100,7 @@ def parse_ready_run_publication_candidate(
     value: object,
 ) -> ReadyRunPublicationCandidate:
     if not isinstance(value, Mapping):
-        raise ValueError("each ready_run must be a JSON object")
+        raise TypeError("each ready_run must be a JSON object")
     repository = _required_repository(value.get("repository"))
     run_id = _required_identifier("run_id", value.get("run_id"), _RUN_ID_RE)
     if value.get("status") != "ready":
@@ -112,7 +112,7 @@ def parse_ready_run_publication_candidate(
 
     artifacts = value.get("artifacts")
     if not isinstance(artifacts, Mapping):
-        raise ValueError(f"run {run_id} artifacts must be an object")
+        raise TypeError(f"run {run_id} artifacts must be an object")
     roles = tuple(sorted(str(role) for role in artifacts))
     if roles != tuple(sorted(EXPECTED_ROLES)):
         raise ValueError(f"run {run_id} must expose exactly the three expected roles")
@@ -121,7 +121,7 @@ def parse_ready_run_publication_candidate(
     for role in EXPECTED_ROLES:
         artifact = artifacts.get(role)
         if not isinstance(artifact, Mapping):
-            raise ValueError(f"run {run_id} role {role} must be an object")
+            raise TypeError(f"run {run_id} role {role} must be an object")
         artifact_run_id = _required_identifier(
             f"{role}.run_id", artifact.get("run_id"), _RUN_ID_RE
         )
@@ -187,7 +187,7 @@ def completed_publication_keys(state: Mapping[str, Any]) -> tuple[str, ...]:
         raise ValueError("unexpected publication state schema")
     completed = state.get("completed")
     if not isinstance(completed, Mapping):
-        raise ValueError("publication state completed must be an object")
+        raise TypeError("publication state completed must be an object")
     return tuple(str(key) for key in completed)
 
 
