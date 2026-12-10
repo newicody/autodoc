@@ -276,7 +276,7 @@ class EventBusCellLensLiveBridge:
                             ),
                         )
                         self._transport_written_count += 1
-                    except Exception as exc:
+                    except Exception as exc:  # noqa: BLE001 - passive journal failures must not affect EventBus producers
                         self._dropped_count += 1
                         self._errors.append(f"transport journal {type(exc).__name__}: {exc}")
 
@@ -297,7 +297,7 @@ class EventBusCellLensLiveBridge:
                     self._written_count += result.written_count
                     self._dropped_count += result.dropped_count
                     self._errors.extend(result.errors)
-            except Exception as exc:  # passive observer must not affect the producer
+            except Exception as exc:  # noqa: BLE001 - passive observer must not affect the producer
                 self._dropped_count += 1
                 self._errors.append(f"{type(exc).__name__}: {exc}")
             finally:
