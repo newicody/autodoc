@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from inference.e5_cli_contracts import (
+    DEFAULT_E5_SEARCH_LIMIT,
     E5CliModelPolicy,
     E5DiagnosticGatePolicy,
     E5SearchPolicy,
@@ -46,7 +47,8 @@ def test_source_selection_policy_merges_defaults_and_cli_values() -> None:
     assert ".tmp" in policy.excluded_file_suffixes
 
 
-def test_search_policy_validates_score_and_limit() -> None:
+def test_search_policy_defaults_to_a_finite_limit_and_validates_score() -> None:
+    assert E5SearchPolicy().limit == DEFAULT_E5_SEARCH_LIMIT
     assert E5SearchPolicy(limit=1, min_score=0.5).min_score == 0.5
     with pytest.raises(ValueError, match="--limit"):
         E5SearchPolicy(limit=0)
