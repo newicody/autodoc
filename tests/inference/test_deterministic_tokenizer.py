@@ -2,8 +2,15 @@ from __future__ import annotations
 
 import pytest
 
-from inference.simple_tokenizer import DeterministicTokenizer, register_deterministic_test_tokenizer
-from inference.tokenizer_contract import TokenizationRequest, TokenizerConfig, TokenizerRegistry
+from inference.simple_tokenizer import (
+    DeterministicTokenizer,
+    register_deterministic_test_tokenizer,
+)
+from inference.tokenizer_contract import (
+    TokenizationRequest,
+    TokenizerConfig,
+    TokenizerRegistry,
+)
 
 
 def test_deterministic_tokenizer_is_stable_without_external_vocab() -> None:

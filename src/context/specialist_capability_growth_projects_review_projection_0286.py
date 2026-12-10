@@ -9,13 +9,12 @@ operator-authorized GitHub boundaries.
 
 from __future__ import annotations
 
+import json
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from hashlib import sha256
-import json
-import re
 from typing import Protocol
-
 
 SPECIALIST_CAPABILITY_GROWTH_PROJECTS_REVIEW_PROJECTION_SCHEMA = (
     "missipy.specialist.capability_growth.projects_review_projection.v1"

@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src/runtime/controlproxy_compatibility_wrappers.py"
 DOC = ROOT / 'doc' / 'history' / 'architecture' / 'CONTROLPROXY_COMPATIBILITY_WRAPPERS_0109.md'

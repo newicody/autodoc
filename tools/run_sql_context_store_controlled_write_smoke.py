@@ -11,14 +11,14 @@ or RouteProxy runtime behavior.
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
 import json
 import os
-from pathlib import Path
 import sqlite3
 import sys
-from typing import Any, Mapping, Sequence, cast
-
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, cast
 
 _SQL_CONTEXT_DB_ENV = "AUTODOC_SQL_CONTEXT_DB"
 _DEFAULT_CONFIGURED_DB_PATH = Path(".var/local/sql_context_store.sqlite3")

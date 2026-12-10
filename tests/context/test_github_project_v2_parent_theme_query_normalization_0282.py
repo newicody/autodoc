@@ -15,7 +15,6 @@ from context.github_project_v2_query_only_snapshot_0272 import (
     validate_query_only_document,
 )
 
-
 PROJECT_ID = "PVT_kwHOA3ouXM4Ba3Ar"
 REPOSITORY = "newicody/projects"
 

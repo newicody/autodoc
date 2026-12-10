@@ -2,11 +2,11 @@ from __future__ import annotations
 
 import pytest
 
-from contracts.event import EventType
-from contracts.git_artifact_exchange import build_git_exchange_artifact
 from context.git_exchange_refined_artifact_receiver import (
     GitExchangeRefinedArtifactReceiver,
 )
+from contracts.event import EventType
+from contracts.git_artifact_exchange import build_git_exchange_artifact
 
 
 class SchedulerCapture:

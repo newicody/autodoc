@@ -10,14 +10,18 @@ src/inference/openvino_runtime.py.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import hashlib
 import math
-from pathlib import Path
 import re
-from typing import Protocol, Sequence
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Protocol
 
-from context.sql_context_hydrator import HydratedSqlContextFragment, SqlHydratedContextBundle
+from context.sql_context_hydrator import (
+    HydratedSqlContextFragment,
+    SqlHydratedContextBundle,
+)
 
 _TARGET_SCHEMA = "missipy.openvino_embedding.target.v1"
 _TEXT_SCHEMA = "missipy.openvino_embedding.text.v1"

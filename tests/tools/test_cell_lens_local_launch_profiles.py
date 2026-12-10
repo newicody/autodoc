@@ -1,10 +1,9 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import subprocess
 import sys
-
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 from tools.cell_lens_local_launch_profiles import (
@@ -13,7 +12,6 @@ from tools.cell_lens_local_launch_profiles import (
     detect_qt_platform,
     shell_command,
 )
-
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "cell_lens_local_launch_profiles.py"

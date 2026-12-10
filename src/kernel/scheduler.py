@@ -19,6 +19,7 @@ from .event_bus import EventBus
 from .queue import PriorityQueue
 from .registry import Registry
 
+
 class Scheduler(SchedulerContract):
     """Interpréteur central du micro-kernel coopératif.
 

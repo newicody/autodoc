@@ -6,8 +6,8 @@ composition and is deliberately kept outside this lifecycle service.
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass
 from collections.abc import Mapping
+from dataclasses import dataclass
 from types import MappingProxyType
 
 from kernel.dispatcher import Dispatcher

@@ -27,14 +27,12 @@ Boundaries deliberately kept out of this module:
 
 from __future__ import annotations
 
-from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
-
-import json
 import shutil
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Literal
 
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 from runtime.controlfs_manifest import normalize_route_id
 from runtime.mmap_fixed_slot_route import route_dir_for_handle
 from runtime.route_generation_lock import acquire_route_generation_lock

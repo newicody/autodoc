@@ -38,10 +38,9 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+from collections.abc import Mapping, Sequence
 from pathlib import Path
-from collections.abc import Sequence
-from typing import Any, Mapping
-
+from typing import Any
 
 FORWARD_ONLY_PROVENANCE_REPAIR_ACCEPTANCE_SCHEMA = (
     "missipy.provenance.forward_only_repair_acceptance.v1"

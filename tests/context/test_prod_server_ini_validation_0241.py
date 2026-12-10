@@ -8,7 +8,6 @@ from context.prod_server_ini_validation_0241 import (
     write_ini_validation_report,
 )
 
-
 ROOT = Path(__file__).resolve().parents[2]
 EXAMPLE = ROOT / "doc/examples/autodoc_prod_server_initial_0241.ini"
 

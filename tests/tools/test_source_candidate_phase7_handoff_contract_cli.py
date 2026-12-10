@@ -2,11 +2,9 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-import sys
-
 
 ROOT = Path(__file__).resolve().parents[2]
-from tools.source_candidate_phase7_handoff_contract_cli import main  # noqa: E402
+from tools.source_candidate_phase7_handoff_contract_cli import main
 
 
 def _write_closure(path: Path) -> None:

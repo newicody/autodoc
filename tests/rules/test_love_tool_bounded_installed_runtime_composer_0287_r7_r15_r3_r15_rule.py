@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 COMPOSER = (
     Path(__file__).parents[2]
     / "src/context/love_tool_bounded_installed_runtime_composer_0287.py"

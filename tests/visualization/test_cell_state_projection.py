@@ -3,7 +3,10 @@ from __future__ import annotations
 from pathlib import Path
 
 from context.cell_snapshot_journal import CellSnapshotJournalWriter
-from context.cell_snapshot_journal_reader import read_cell_snapshot_jsonl, tail_cell_snapshot_jsonl
+from context.cell_snapshot_journal_reader import (
+    read_cell_snapshot_jsonl,
+    tail_cell_snapshot_jsonl,
+)
 from contracts.cell import CellState
 from visualization.cell_lens_projection import project_cell_snapshots
 

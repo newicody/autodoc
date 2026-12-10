@@ -1,10 +1,10 @@
 from __future__ import annotations
 
+import hashlib
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
-import hashlib
-import re
 from typing import Any, Protocol
 
 from kernel.scheduler_task_graph import (

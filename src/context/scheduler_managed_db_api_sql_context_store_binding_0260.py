@@ -13,27 +13,27 @@ PostgreSQL lifecycle is external.  Scheduler does not start PostgreSQL.
 
 from __future__ import annotations
 
-from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
-from dataclasses import dataclass, field
 import importlib
 import importlib.util
 import inspect
-import re
 import json
-from pathlib import Path
+import re
 import sqlite3
 import sys
-from typing import Any, Mapping, Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
 
 from context.scheduler_managed_db_api_sql_context_store_record_adapter_0260 import (
     adapt_db_api_sql_context_store_for_scheduler_usage_0260,
 )
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 
 RECORD_ADAPTER_MODULE_PRESENT_0260 = True
 from context.scheduler_managed_sql_context_store_usage_0259 import (
     run_scheduler_managed_sql_context_store_usage,
 )
-
 
 EXCLUDED_DIR_NAMES: frozenset[str] = frozenset(
     {".git", ".var", ".mypy_cache", ".pytest_cache", "__pycache__", "patch", "build", "dist"}

@@ -1,4 +1,5 @@
 from pathlib import Path
+
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "run_qdrant_recall_sql_rehydrate_smoke.py"
 DOC = ROOT / 'doc' / 'history' / 'architecture' / 'QDRANT_RECALL_SQL_REHYDRATE_0159.md'

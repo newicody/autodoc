@@ -1,23 +1,25 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 from collections.abc import Mapping
-from pathlib import Path
+from dataclasses import dataclass
 from inspect import isawaitable
+from pathlib import Path
 
 from contracts.context import GlobalContextSnapshot, InferenceContext, freeze_mapping
 
 from .builder import InferenceContextBuilder
 from .collector import ContextCollector
-from .reducer import ContextReducer
-
 from .e5_context_attachment import (
     E5ContextAttachmentPolicy,
     E5ContextAttachmentResult,
     attach_e5_artifact_dir_to_context,
     attach_e5_runtime_context,
 )
-from .e5_local_context_runtime import E5LocalContextRuntimePolicy, E5LocalContextRuntimeResult
+from .e5_local_context_runtime import (
+    E5LocalContextRuntimePolicy,
+    E5LocalContextRuntimeResult,
+)
+from .reducer import ContextReducer
 
 
 @dataclass(frozen=True, slots=True)
@@ -239,7 +241,7 @@ def _inference_context_from_collected(value: object) -> InferenceContext:
     if isinstance(value, Mapping):
         features = dict(value)
     elif hasattr(value, "components"):
-        components = getattr(value, "components")
+        components = value.components
         features = dict(components) if isinstance(components, Mapping) else {"snapshot": value}
     elif value is None:
         features = {}

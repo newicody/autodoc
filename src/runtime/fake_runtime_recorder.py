@@ -20,11 +20,12 @@ Recorder/ZFS path.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from pathlib import Path
 import hashlib
 import json
-from typing import Any, Iterable, Mapping
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
 from runtime.fake_route_transport import FakeLocalRouteTransport, load_fake_bus_messages
 from runtime.shm_runtime_schema import (
@@ -33,7 +34,6 @@ from runtime.shm_runtime_schema import (
     EventBusMessage,
     RouteMessage,
 )
-
 
 RUNTIME_JOURNAL_RECORD_SCHEMA = "missipy.recorder.runtime_journal_record.v1"
 

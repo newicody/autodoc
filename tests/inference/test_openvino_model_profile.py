@@ -3,9 +3,9 @@ from __future__ import annotations
 import pytest
 
 from inference.model_profile import (
+    SUPPORTED_OPENVINO_TASKS,
     OpenVINOModelProfile,
     OpenVINOModelProfileRegistry,
-    SUPPORTED_OPENVINO_TASKS,
 )
 
 

@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "run_p1_closed_loop_operator_smoke.py"
 DOC = ROOT / "doc" / "history" / "architecture" / "P1_CLOSED_LOOP_OPERATOR_COMPOSITION_0158.md"

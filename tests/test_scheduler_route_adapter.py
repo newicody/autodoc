@@ -3,7 +3,10 @@ from typing import cast
 
 import pytest
 
-from context.baby_fork_controlfs import build_route_sizing_hints_from_messages, write_baby_fork_desired_manifests
+from context.baby_fork_controlfs import (
+    build_route_sizing_hints_from_messages,
+    write_baby_fork_desired_manifests,
+)
 from context.baby_fork_runtime_projection import build_baby_fork_runtime_projection
 from runtime.fake_route_transport import load_fake_bus_messages
 from runtime.scheduler_route_adapter import (

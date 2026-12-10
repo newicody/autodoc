@@ -9,20 +9,21 @@ only after successful GitHub readback (including idempotent replay).
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
-from typing import Any, Mapping, Sequence
+from collections.abc import Mapping, Sequence
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 _SRC_ROOT = _REPO_ROOT / "src"
 if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
-from context.github_actions_ready_run_copilot_issue_publication_once_0287 import (  # noqa: E402
+from context.github_actions_ready_run_copilot_issue_publication_once_0287 import (
     RESULT_SCHEMA,
     STATE_SCHEMA,
     completed_publication_keys,
@@ -111,7 +112,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     "marker": result.get("marker", ""),
                     "mutation_action": result.get("mutation_action", ""),
                     "readback_verified": True,
-                    "completed_at": datetime.now(timezone.utc).isoformat(),
+                    "completed_at": datetime.now(UTC).isoformat(),
                 }
                 _write_json_atomic(
                     args.state_path,

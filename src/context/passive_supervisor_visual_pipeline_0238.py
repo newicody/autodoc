@@ -13,9 +13,6 @@ control path, or persistence mutation.
 
 from __future__ import annotations
 
-from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
-
-import json
 import os
 import subprocess
 import sys
@@ -23,6 +20,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 
 VISUAL_PIPELINE_AUTHORITY_BOUNDARY: dict[str, bool] = {
     "read_only_visual_pipeline": True,

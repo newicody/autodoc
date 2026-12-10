@@ -25,16 +25,16 @@ Boundary:
 
 from __future__ import annotations
 
-from pathlib import Path
 import json
-from typing import Any, Iterable, Mapping
+from collections.abc import Iterable, Mapping
+from pathlib import Path
+from typing import Any
 
 from context.github_artifact_scheduler_intake import (
     GithubArtifactSchedulerIntakePlan,
     build_github_artifact_scheduler_intake_plan,
 )
 from runtime.shm_runtime_schema import ContextBusMessage
-
 
 GITHUB_ARTIFACT_DATASET_CONTEXT_TOPIC = "github.artifact_dataset.context"
 GITHUB_ARTIFACT_DATASET_CONTEXT_SCHEMA = "missipy.github_artifact.dataset_context.v1"

@@ -8,14 +8,14 @@ facts.  It is deliberately small: no daemon, no Scheduler mutation, no mount sca
 
 from __future__ import annotations
 
-from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
-
-from dataclasses import dataclass, field
 import hashlib
 import json
-from pathlib import Path
 import re
+from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
+
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 
 _RUNTIME_SCHEMA = "missipy.route_proxy.runtime.v1"
 _POLICY_SCHEMA = "missipy.route_proxy.runtime_policy.v1"

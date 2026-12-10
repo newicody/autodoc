@@ -16,7 +16,6 @@ from kernel.scheduler_canonical_continuation import (
 from kernel.scheduler_task_graph import SchedulerTaskGraph
 from kernel.scheduler_task_model import SchedulerTask, SchedulerTaskResult
 
-
 TIMES = iter(
     (
         "2026-07-19T20:00:00Z",

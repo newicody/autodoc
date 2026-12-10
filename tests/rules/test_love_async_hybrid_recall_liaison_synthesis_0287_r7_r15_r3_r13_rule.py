@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).parents[2]
 ASYNC_SOURCE = ROOT / "src/context/love_async_hybrid_recall_liaison_synthesis_0287.py"
 SYNC_SOURCE = ROOT / "src/context/love_memory_evidence_liaison_synthesis_0287.py"

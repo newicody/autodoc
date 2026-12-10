@@ -11,8 +11,9 @@ EventBus, shared-memory or hardware path is introduced.
 
 from __future__ import annotations
 
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from typing import Any, Callable, Mapping
+from typing import Any
 
 from context.scheduler_managed_qdrant_recall_sql_rehydrate_usage_0263 import (
     SchedulerManagedQdrantRecallSqlRehydrateRequest,
@@ -29,7 +30,6 @@ from inference.qdrant_scoped_executor_factory_0283 import (
     QdrantScopedExecutorFactoryPolicy,
     build_qdrant_scoped_executor_binding,
 )
-
 
 CONTROLLED_SCHEDULER_RECALL_BINDING_SCHEMA = (
     "missipy.qdrant.controlled_scheduler_recall_binding.v1"

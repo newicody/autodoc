@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "resolve_route_handler_surfaces.py"
 DOC = ROOT / 'doc' / 'history' / 'architecture' / 'ROUTE_HANDLER_SURFACE_RESOLVER_0183.md'

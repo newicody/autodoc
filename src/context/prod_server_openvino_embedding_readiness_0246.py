@@ -7,9 +7,9 @@ OpenVINO, load a model, tokenize text, run inference, or read model files.
 
 from __future__ import annotations
 
-from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
-
 import configparser
+
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 
 
 class _CaseSensitiveConfigParser(configparser.ConfigParser):
@@ -17,11 +17,9 @@ class _CaseSensitiveConfigParser(configparser.ConfigParser):
 
     def optionxform(self, optionstr: str) -> str:
         return optionstr
-import json
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
-
 
 OPENVINO_EMBEDDING_READINESS_VERSION = "0246.r1"
 

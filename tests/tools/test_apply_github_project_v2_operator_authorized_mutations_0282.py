@@ -6,7 +6,6 @@ from pathlib import Path
 
 import pytest
 
-
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools/apply_github_project_v2_operator_authorized_mutations_0282.py"
 SPEC = importlib.util.spec_from_file_location("operator_adapter_0282", TOOL)

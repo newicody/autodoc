@@ -16,7 +16,6 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
 
-from contracts.scheduler import SchedulerContract
 from context.github_controlled_advisory_issue_publication_0281 import (
     GitHubControlledAdvisoryIssuePublicationCommand,
     GitHubControlledAdvisoryIssuePublicationPlan,
@@ -40,6 +39,7 @@ from context.portable_specialist_real_memory_closure_0284 import (
     PortableSpecialistRealMemoryClosureResult,
     run_portable_specialist_real_memory_closure,
 )
+from contracts.scheduler import SchedulerContract
 
 PROJECTS_COPILOT_SPECIALIST_INTEGRATED_SMOKE_VERSION = "0284.r7"
 PROJECTS_COPILOT_SPECIALIST_COMMAND_SCHEMA = (

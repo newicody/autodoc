@@ -6,8 +6,14 @@ from pathlib import Path
 import pytest
 
 from contracts.report_io import JsonReportWritePolicy as ContractJsonReportWritePolicy
-from contracts.report_io import write_json_report_atomic as contract_write_json_report_atomic
-from inference.report_io import JsonReportWritePolicy, write_json_report_atomic, write_json_report_file
+from contracts.report_io import (
+    write_json_report_atomic as contract_write_json_report_atomic,
+)
+from inference.report_io import (
+    JsonReportWritePolicy,
+    write_json_report_atomic,
+    write_json_report_file,
+)
 
 
 def test_write_json_report_file_skips_none_path() -> None:

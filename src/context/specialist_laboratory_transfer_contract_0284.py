@@ -9,10 +9,10 @@ or GitHub mutation is performed here.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from dataclasses import dataclass, field
 import hashlib
 import re
+from collections.abc import Sequence
+from dataclasses import dataclass, field
 from typing import Literal, Protocol
 
 from context.portable_specialist_contract_0284 import (
@@ -662,7 +662,7 @@ def _expected_active_laboratory(
 
 def _stable_transfer_ref(source_visit_ref: str, target: str, mode: str) -> str:
     digest = hashlib.sha256(
-        f"{source_visit_ref}|{target}|{mode}".encode("utf-8")
+        f"{source_visit_ref}|{target}|{mode}".encode()
     ).hexdigest()[:16]
     return f"specialist-transfer:{digest}"
 

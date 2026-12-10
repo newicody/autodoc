@@ -13,11 +13,11 @@ never executes the laboratory.
 from __future__ import annotations
 
 import argparse
-from collections.abc import Mapping, Sequence
-from datetime import datetime, timezone
 import json
-from pathlib import Path
 import sys
+from collections.abc import Mapping, Sequence
+from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -25,12 +25,12 @@ _SRC_ROOT = _REPO_ROOT / "src"
 if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
-from context.github_research_scheduler_intake_0287 import (  # noqa: E402
+from context.github_research_scheduler_intake_0287 import (
     GitHubResearchAutomaticSchedulerPolicy,
     GitHubResearchSchedulerIntakeCommand,
     build_authorized_scheduler_intake_for_admissible_research,
 )
-from context.github_research_work_package_admissibility_0287 import (  # noqa: E402
+from context.github_research_work_package_admissibility_0287 import (
     ROUTE_CANDIDATE_SCHEMA,
 )
 
@@ -186,7 +186,7 @@ def _absolute(path: Path) -> Path:
 
 def _utc_now() -> str:
     return (
-        datetime.now(timezone.utc)
+        datetime.now(UTC)
         .replace(microsecond=0)
         .isoformat()
         .replace("+00:00", "Z")

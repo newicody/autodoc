@@ -7,9 +7,9 @@ is introduced. The audit imports and executes none of the inspected modules.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Mapping
 
 MULTI_LABORATORY_EVIDENCE_AGGREGATION_REUSE_AUDIT_SCHEMA = (
     "missipy.multi_laboratory.evidence_aggregation_reuse_audit.v1"

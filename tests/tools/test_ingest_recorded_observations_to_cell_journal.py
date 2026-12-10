@@ -1,12 +1,11 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 from context.cell_observation_event import CellObservationEvent
-
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "ingest_recorded_observations_to_cell_journal.py"

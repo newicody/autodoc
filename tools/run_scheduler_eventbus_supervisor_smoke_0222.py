@@ -21,7 +21,7 @@ for _path in (str(SRC_ROOT), str(REPO_ROOT)):
 import argparse
 import json
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -33,7 +33,7 @@ from src.context.passive_bus_supervisor_cellular_snapshot import PassiveSupervis
 
 
 def _utc_now() -> str:
-    return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    return datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
 def _parse_payload_items(items: list[str]) -> dict[str, str]:

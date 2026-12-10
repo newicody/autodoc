@@ -25,18 +25,20 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
-from pathlib import Path
 import sys
+from collections.abc import Mapping
+from pathlib import Path
 from types import ModuleType
-from typing import Any, Mapping
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from context.authorized_route_request_queue import append_authorized_route_requests_from_context_bus  # noqa: E402
-
+from context.authorized_route_request_queue import (
+    append_authorized_route_requests_from_context_bus,
+)
 
 ISOLATED_ROUTE_PIPELINE_SMOKE_SCHEMA = "missipy.route_pipeline.isolated_smoke.v1"
 DEFAULT_OUTPUT_NAME = "isolated_route_pipeline_smoke.json"

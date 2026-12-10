@@ -11,9 +11,10 @@ from __future__ import annotations
 
 import ast
 import json
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any
 
 _DEFAULT_CANDIDATE_WRITE_METHODS = (
     "persist_context_record",

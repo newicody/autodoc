@@ -6,7 +6,9 @@ from context.source_candidate_github_adapter import (
     FakeSourceCandidateGithubProjectionAdapter,
     SourceCandidateGithubProjectionAdapter,
 )
-from context.source_candidate_remote_mutation_gate import SourceCandidateRemoteMutationGatePolicy
+from context.source_candidate_remote_mutation_gate import (
+    SourceCandidateRemoteMutationGatePolicy,
+)
 
 
 def _payload() -> dict[str, object]:

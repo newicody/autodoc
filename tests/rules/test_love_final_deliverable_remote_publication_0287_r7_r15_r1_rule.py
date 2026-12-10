@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/love_final_deliverable_remote_publication_0287.py"
 TOOL = ROOT / "tools/publish_love_final_deliverable_0287.py"

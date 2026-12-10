@@ -7,11 +7,11 @@ access and never mutates GitHub, SQL, Qdrant or the Scheduler.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import hashlib
 import json
-from typing import Any, Mapping, Sequence
-
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from typing import Any
 
 CHANGE_SET_SCHEMA = "missipy.github.project_v2_snapshot_change_set.v1"
 STATE_SCHEMA = "missipy.github.project_v2_en_cours_dispatch_state.v1"

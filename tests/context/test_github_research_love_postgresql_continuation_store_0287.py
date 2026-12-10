@@ -14,7 +14,6 @@ from kernel.scheduler_canonical_continuation import SchedulerDurableGraphSnapsho
 from kernel.scheduler_task_graph import SchedulerTaskGraph
 from kernel.scheduler_task_model import SchedulerTask, SchedulerTaskState
 
-
 NOW = "2026-07-20T12:00:00Z"
 PROMOTED = "2026-07-20T12:00:01Z"
 

@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 RULE = ROOT / "doc" / "history" / "code-rules" / "0224_data_surface_eventbus_upstream_contract_rule.md"
 ARCH = ROOT / "doc" / "history" / "architecture" / "DATA_SURFACE_EVENTBUS_UPSTREAM_CONTRACT_0224.md"

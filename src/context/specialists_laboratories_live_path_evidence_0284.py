@@ -11,10 +11,10 @@ module is deterministic, standard-library only and effect free.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
 import hashlib
 import json
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 from typing import Any
 
 from context.specialists_laboratories_chain_closure_audit_0284 import (
@@ -462,10 +462,10 @@ def _digest(value: object) -> str:
 
 
 __all__ = (
-    "SPECIALISTS_LABORATORIES_LIVE_PATH_EVIDENCE_VERSION",
+    "EXPECTED_E5_DIMENSION",
     "SPECIALISTS_LABORATORIES_LIVE_PATH_EVIDENCE_COMMAND_SCHEMA",
     "SPECIALISTS_LABORATORIES_LIVE_PATH_EVIDENCE_RESULT_SCHEMA",
-    "EXPECTED_E5_DIMENSION",
+    "SPECIALISTS_LABORATORIES_LIVE_PATH_EVIDENCE_VERSION",
     "SpecialistsLaboratoriesLivePathEvidenceCommand",
     "SpecialistsLaboratoriesLivePathEvidenceError",
     "SpecialistsLaboratoriesLivePathEvidenceResult",

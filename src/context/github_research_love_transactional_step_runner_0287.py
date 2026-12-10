@@ -17,6 +17,8 @@ from dataclasses import dataclass, field
 from typing import Any, Protocol, runtime_checkable
 
 from kernel.scheduler_canonical_continuation import SchedulerDurableGraphSnapshot
+from kernel.scheduler_handler_catalog import SchedulerHandlerCatalog
+from kernel.scheduler_handler_contract import HandlerInformationSink
 from kernel.scheduler_handler_execution import (
     SchedulerCancellationSignal,
     SchedulerHandlerCloser,
@@ -33,8 +35,6 @@ from kernel.scheduler_handler_instance_lifecycle import (
     SchedulerHandlerFactory,
     SchedulerHandlerInstanceLifecycleService,
 )
-from kernel.scheduler_handler_contract import HandlerInformationSink
-from kernel.scheduler_handler_catalog import SchedulerHandlerCatalog
 from kernel.scheduler_task_admission import (
     SchedulerTaskAdmissionCandidate,
     SchedulerTaskAdmissionPlan,

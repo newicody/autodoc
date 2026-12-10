@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 ARCH = ROOT / 'doc' / 'history' / 'architecture' / 'SCHEDULER_HANDLER_CONTROLLED_EXECUTION_0287_R16_R33.md'
 RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0287_r16_r33_scheduler_handler_controlled_execution_rule.md'

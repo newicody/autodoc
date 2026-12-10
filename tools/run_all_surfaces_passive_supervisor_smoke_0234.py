@@ -6,8 +6,9 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections.abc import Iterable, Mapping
 from pathlib import Path
-from typing import Any, Iterable, Mapping
+from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SRC_ROOT = REPO_ROOT / "src"
@@ -16,7 +17,6 @@ for _path in (str(SRC_ROOT), str(REPO_ROOT)):
         sys.path.insert(0, _path)
 
 from src.context import passive_bus_supervisor_cellular_snapshot as supervision
-
 
 EXPECTED_CELL_KINDS = (
     "SCHEDULER",
@@ -240,7 +240,7 @@ def _sink_snapshot(sink: Any, generated_at: str) -> Any:
         except TypeError:
             return sink.snapshot()
     if hasattr(supervision, "build_cellular_snapshot"):
-        return supervision.build_cellular_snapshot(tuple(getattr(sink, "events")), generated_at=generated_at)
+        return supervision.build_cellular_snapshot(tuple(sink.events), generated_at=generated_at)
     raise RuntimeError("PassiveSupervisorSink has no snapshot method")
 
 

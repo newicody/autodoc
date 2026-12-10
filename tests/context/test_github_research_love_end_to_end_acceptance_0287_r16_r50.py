@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 from context.github_research_love_end_to_end_acceptance_0287 import (
-    EndToEndAcceptanceCommand,
     EXPECTED_STAGE_ORDER,
+    EndToEndAcceptanceCommand,
     validate_github_research_love_end_to_end,
 )
 

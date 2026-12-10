@@ -12,8 +12,8 @@ from context.specialist_capability_growth_projects_operator_authorized_adapter_0
 )
 from context.specialist_capability_growth_projects_publication_plan_0286 import (
     SPECIALIST_CAPABILITY_GROWTH_PROJECTS_PUBLICATION_PLAN_SCHEMA,
-    SpecialistCapabilityGrowthProjectV2FieldMutation,
     SpecialistCapabilityGrowthProjectsPublicationPlan,
+    SpecialistCapabilityGrowthProjectV2FieldMutation,
 )
 from context.specialist_capability_growth_projects_readback_readiness_0286 import (
     SPECIALIST_CAPABILITY_GROWTH_PROJECTS_READBACK_SCHEMA,

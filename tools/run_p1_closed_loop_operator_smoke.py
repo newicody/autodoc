@@ -10,13 +10,13 @@ orchestrator, OpenVINO adapter, Qdrant adapter or durable database backend.
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
 import json
-from pathlib import Path
 import subprocess
 import sys
-from typing import Any, Mapping, Sequence
-
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
 DEFAULT_MODEL_DIR = "/home/eric/model/openvino/multilingual-e5-small"
 DEFAULT_QDRANT_URL = "http://127.0.0.1:6333"

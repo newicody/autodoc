@@ -1,12 +1,10 @@
 from __future__ import annotations
 
 import asyncio
-from dataclasses import replace
 from typing import Literal
 
 import pytest
 
-from contracts.event import Event, EventType
 from context.context_revision_scheduler_execution_0287 import (
     CONTEXT_IMPACT_EXECUTION_AUTHORIZATION_SCHEMA,
     CONTEXT_IMPACT_EXECUTION_COMMAND_SCHEMA,
@@ -30,6 +28,7 @@ from context.context_revision_task_impact_0287 import (
     ContextImpactPlan,
     SchedulerContextImpactDecision,
 )
+from contracts.event import Event, EventType
 
 NOW = "2026-07-16T00:00:00Z"
 FROM = "context-revision:from"

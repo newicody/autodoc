@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src" / "context" / "authorized_route_request_queue_dry_run.py"
 TOOL = ROOT / "tools" / "audit_authorized_route_request_queue_dry_run.py"

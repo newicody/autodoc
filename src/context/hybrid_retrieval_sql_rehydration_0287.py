@@ -14,14 +14,14 @@ ControlProxy are not imported or modified by this read-side composition.
 
 from __future__ import annotations
 
+import hashlib
+import re
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from math import isfinite, log, sqrt
 from types import MappingProxyType
 from typing import Any, Literal, Protocol
-import hashlib
-import re
 
 from context.context_revision_sql_authority_0287 import (
     ContextArtifactDescriptor,
@@ -69,7 +69,7 @@ class DenseQueryEmbedder(Protocol):
         *,
         query_ref: str,
         vector_name: str,
-    ) -> "DenseQueryEmbedding": ...
+    ) -> DenseQueryEmbedding: ...
 
 
 class QdrantHybridQueryExecutor(Protocol):
@@ -77,19 +77,19 @@ class QdrantHybridQueryExecutor(Protocol):
 
     def search_dense(
         self,
-        embedding: "DenseQueryEmbedding",
+        embedding: DenseQueryEmbedding,
         *,
-        query: "HybridRetrievalQuery",
+        query: HybridRetrievalQuery,
         collection: QdrantCollectionProfile,
-    ) -> Sequence["HybridRetrievalCandidate"]: ...
+    ) -> Sequence[HybridRetrievalCandidate]: ...
 
     def search_sparse(
         self,
-        sparse_query: "SparseLexicalQuery",
+        sparse_query: SparseLexicalQuery,
         *,
-        query: "HybridRetrievalQuery",
+        query: HybridRetrievalQuery,
         collection: QdrantCollectionProfile,
-    ) -> Sequence["HybridRetrievalCandidate"]: ...
+    ) -> Sequence[HybridRetrievalCandidate]: ...
 
 
 class SqlAuthorityReader(Protocol):

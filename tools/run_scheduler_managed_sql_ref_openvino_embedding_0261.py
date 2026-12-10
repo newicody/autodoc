@@ -14,15 +14,14 @@ for _path in (str(SRC_ROOT), str(ROOT)):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
-from context.scheduler_managed_sql_ref_openvino_embedding_usage_0261 import (  # noqa: E402
+from context.scheduler_managed_sql_ref_openvino_embedding_usage_0261 import (
     SchedulerManagedSqlRefOpenVinoEmbeddingRequest,
     build_demo_embedding,
     load_json,
     run_scheduler_managed_sql_ref_openvino_embedding_usage,
     write_report,
 )
-from context.sql_context_store import SQLiteSqlContextStore  # noqa: E402
-
+from context.sql_context_store import SQLiteSqlContextStore
 
 DEFAULT_DB_PATH = ROOT / ".var/local/scheduler_managed_db_api_sql_context_store_0260.sqlite3"
 DEFAULT_BINDING_REPORT = ROOT / ".var/reports/scheduler_managed_db_api_sql_context_store_binding_0260.json"

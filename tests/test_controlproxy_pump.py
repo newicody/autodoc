@@ -1,11 +1,17 @@
 import json
 from pathlib import Path
 
-from context.baby_fork_controlfs import build_route_sizing_hints_from_messages, write_baby_fork_desired_manifests
+from context.baby_fork_controlfs import (
+    build_route_sizing_hints_from_messages,
+    write_baby_fork_desired_manifests,
+)
 from context.baby_fork_runtime_projection import build_baby_fork_runtime_projection
 from runtime.controlfs_manifest import RouteManifest, route_manifest_path
 from runtime.controlproxy_active_routes import active_status_path
-from runtime.controlproxy_pump import route_prepare_decision_from_manifest, tick_controlproxy
+from runtime.controlproxy_pump import (
+    route_prepare_decision_from_manifest,
+    tick_controlproxy,
+)
 from runtime.fake_route_transport import load_fake_bus_messages
 from runtime.shm_runtime_schema import ContextBusMessage, EventBusMessage
 

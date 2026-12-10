@@ -7,10 +7,10 @@ mutualized synthesis remains owned by the existing liaison boundary.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
 import hashlib
 import re
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any, Literal, Protocol
 
@@ -768,9 +768,9 @@ __all__ = (
     "DEEP_ANALYSIS_FRAGMENT_PROJECTION_SCHEMA",
     "DEEP_ANALYSIS_REQUEST_SCHEMA",
     "CorrelatedResearchWorkPackageLike",
+    "DeepAnalysisContractError",
     "DeepAnalysisContribution",
     "DeepAnalysisContributionKind",
-    "DeepAnalysisContractError",
     "DeepAnalysisDepth",
     "DeepAnalysisFinding",
     "DeepAnalysisFindingStatus",

@@ -6,7 +6,6 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-
 _REPORT_SCHEMA = "missipy.docs_svg_build_policy_report.v1"
 
 

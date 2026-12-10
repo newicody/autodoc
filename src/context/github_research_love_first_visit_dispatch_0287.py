@@ -16,9 +16,9 @@ or mutate GitHub.
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-import hashlib
 from typing import Any
 
 from context.correlated_research_work_package_0287 import WORK_PACKAGE_SCHEMA
@@ -47,7 +47,6 @@ from context.love_study_contracts_0287 import (
 )
 from context.native_love_laboratory_collaboration_scheduler_binding_0287 import (
     NativeLoveCollaborativeVisitRequestHandler,
-    NativeLoveCollaborationSchedulerVisitReceipt,
     register_native_love_collaboration_visit_handler,
     submit_native_love_collaboration_visit,
 )
@@ -585,12 +584,12 @@ def _invalid(
 
 
 __all__ = (
+    "SCHEMA",
     "GitHubResearchLoveFirstVisitDispatchCommand",
     "GitHubResearchLoveFirstVisitDispatchError",
     "GitHubResearchLoveFirstVisitDispatchResult",
     "GitHubResearchLoveFirstVisitSurface",
     "GitHubResearchLoveRuntimeResolver",
-    "SCHEMA",
     "build_first_love_visit_surface_from_github_research",
     "dispatch_first_love_visit_from_github_research",
 )

@@ -21,14 +21,18 @@ decodes that frame back into a validated RouteMessage.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
 import json
 import struct
-from typing import Any, Mapping
+from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import Any
 
-from runtime.shm_runtime_schema import ROUTE_MESSAGE_SCHEMA, RouteMessage, parse_runtime_message
-
+from runtime.shm_runtime_schema import (
+    ROUTE_MESSAGE_SCHEMA,
+    RouteMessage,
+    parse_runtime_message,
+)
 
 FRAME_MAGIC = b"MSPYRTF1"
 FRAME_VERSION = 1

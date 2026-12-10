@@ -6,8 +6,9 @@ from __future__ import annotations
 import argparse
 import json
 import os
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
 from context.controlled_real_qdrant_executor_reuse_audit_0271 import (
     audit_controlled_real_qdrant_executor_reuse,

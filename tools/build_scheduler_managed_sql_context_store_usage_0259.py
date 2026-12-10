@@ -14,11 +14,10 @@ for _path in (str(SRC_ROOT), str(ROOT)):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
-from context.scheduler_managed_sql_context_store_usage_0259 import (  # noqa: E402
+from context.scheduler_managed_sql_context_store_usage_0259 import (
     load_bootstrap_attachment_payload,
     run_scheduler_managed_sql_context_store_usage,
 )
-
 
 DEFAULT_BOOTSTRAP = ROOT / ".var/reports/scheduler_runtime_bootstrap_registry_attachment_0258.json"
 

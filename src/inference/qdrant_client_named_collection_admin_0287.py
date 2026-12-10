@@ -10,13 +10,12 @@ collection, vector, payload index or alias, and it never mutates aliases.
 
 from __future__ import annotations
 
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from enum import Enum
 from importlib import import_module
-import math
 from types import MappingProxyType
-from typing import Any, Callable, Mapping
-
+from typing import Any
 
 QDRANT_NAMED_COLLECTION_SHAPE_SCHEMA = (
     "missipy.qdrant.named_collection_shape.v1"
@@ -252,19 +251,19 @@ def build_qdrant_client_named_collection_admin(
     models = models_module
     if factory is None:
         package = import_module("qdrant_client")
-        factory = getattr(package, "QdrantClient")
+        factory = package.QdrantClient
     if models is None:
         models = import_module("qdrant_client.models")
     kwargs: dict[str, object] = {
-        "url": getattr(config, "url"),
-        "timeout": getattr(config, "timeout_seconds"),
+        "url": config.url,
+        "timeout": config.timeout_seconds,
         "prefer_grpc": bool(getattr(config, "prefer_grpc", False)),
         "check_compatibility": bool(
             getattr(config, "check_compatibility", True)
         ),
     }
     if kwargs["prefer_grpc"]:
-        kwargs["grpc_port"] = int(getattr(config, "grpc_port"))
+        kwargs["grpc_port"] = int(config.grpc_port)
     if api_key:
         kwargs["api_key"] = api_key
     client = factory(**kwargs)
@@ -337,7 +336,7 @@ def _enum_text(value: object) -> str:
 
 def _distance_model(models: Any, distance: str) -> object:
     name = distance.strip().upper()
-    member = getattr(getattr(models, "Distance"), name, None)
+    member = getattr(models.Distance, name, None)
     if member is None:
         raise QdrantNamedCollectionAdminError(
             f"unsupported Qdrant distance: {distance}"
@@ -347,7 +346,7 @@ def _distance_model(models: Any, distance: str) -> object:
 
 def _payload_schema_model(models: Any, index_kind: str) -> object:
     name = index_kind.strip().upper()
-    member = getattr(getattr(models, "PayloadSchemaType"), name, None)
+    member = getattr(models.PayloadSchemaType, name, None)
     if member is None:
         raise QdrantNamedCollectionAdminError(
             f"unsupported payload index kind: {index_kind}"

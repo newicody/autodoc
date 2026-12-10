@@ -21,20 +21,20 @@ from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
 import sys
-from typing import Any, Iterable, Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
+from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from runtime.scheduler_route_handler_minimal import (  # noqa: E402
+from runtime.scheduler_route_handler_minimal import (
     SchedulerRouteHandlerCommand,
     build_single_frame_route_command,
 )
-
 
 SCHEDULER_ROUTE_HANDLER_COMMAND_BUILDER_SMOKE_SCHEMA = "missipy.scheduler.route_handler.command_builder_smoke.v1"
 DEFAULT_INPUT_NAME = "route_request_to_command_dry_run_plan.jsonl"

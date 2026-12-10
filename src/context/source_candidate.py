@@ -4,7 +4,6 @@ import hashlib
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from types import MappingProxyType
-from typing import Any
 
 _ALLOWED_ORIGIN_KINDS = frozenset({"local", "file", "artifact_dir", "github", "manual"})
 _ALLOWED_STATUSES = frozenset({"new", "analyzed", "rejected", "archived", "promoted", "merged"})

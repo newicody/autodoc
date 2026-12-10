@@ -6,7 +6,6 @@ from pathlib import Path
 import pytest
 
 import context.source_candidate_read_only_external_probe as writer_module
-
 from context.source_candidate_read_only_external_probe import (
     FakeSourceCandidateReadOnlyExternalProbeAdapter,
     build_source_candidate_read_only_external_probe_request_from_file,

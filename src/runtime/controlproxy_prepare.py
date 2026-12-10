@@ -29,10 +29,11 @@ It locks the protocol:
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import json
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterable, Literal, Mapping, Sequence
+from typing import Any, Literal
 
 from runtime.controlfs_manifest import RouteManifest, normalize_route_id
 from runtime.route_frame_codec import encode_route_message_frame
@@ -44,7 +45,6 @@ from runtime.shm_runtime_schema import (
     EventBusMessage,
     RouteMessage,
 )
-
 
 ROUTE_PREPARE_REQUEST_SCHEMA = "missipy.controlproxy.route_prepare_request.v1"
 ROUTE_PREPARE_STATUS_SCHEMA = "missipy.controlproxy.route_prepare_status.v1"
@@ -82,7 +82,7 @@ class RoutePrepareRequest:
     requested_at: str
 
     @classmethod
-    def from_mapping(cls, raw: Mapping[str, Any]) -> "RoutePrepareRequest":
+    def from_mapping(cls, raw: Mapping[str, Any]) -> RoutePrepareRequest:
         required = {
             "schema",
             "request_id",
@@ -159,7 +159,7 @@ class ControlProxyZonePolicy:
     headroom_bytes: int = 256
 
     @classmethod
-    def from_mapping(cls, raw: Mapping[str, Any]) -> "ControlProxyZonePolicy":
+    def from_mapping(cls, raw: Mapping[str, Any]) -> ControlProxyZonePolicy:
         return cls(
             zone=_require_id(raw, "zone"),
             max_slot_size=_optional_positive_int(raw, "max_slot_size", 65536),

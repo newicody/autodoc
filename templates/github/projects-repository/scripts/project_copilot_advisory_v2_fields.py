@@ -8,14 +8,14 @@ fields. Its four analytical values are rendered into the existing generic
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
 import argparse
 import hashlib
 import json
 import os
-from pathlib import Path
 import sys
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from build_copilot_advisory_v2_publication_preview import (

@@ -7,7 +7,6 @@ from typing import cast
 
 from inference.e5_corpus import E5CorpusPipelineBundle
 from inference.e5_pipeline import MultilingualE5SmallPipelineConfig
-
 from inference.e5_rebuild_cli import build_rebuild_parser, run_rebuild
 
 

@@ -5,12 +5,12 @@ from types import SimpleNamespace
 from typing import cast
 
 from inference.e5_corpus import E5CorpusBuilder, E5CorpusDocument, E5CorpusPipelineLike
-from inference.embedding_pipeline import OpenVINOEmbeddingPipelineResult
 from inference.e5_incremental import (
     E5IncrementalCorpusBuilder,
     embedding_matches_document,
     make_e5_document_hash,
 )
+from inference.embedding_pipeline import OpenVINOEmbeddingPipelineResult
 
 
 class CountingPipeline:

@@ -11,9 +11,9 @@ explicit task type; global mutualized synthesis remains a later liaison step.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-import re
 from types import MappingProxyType
 from typing import Any, Literal
 
@@ -904,31 +904,31 @@ def _freeze_analysis_common(value: object) -> None:
     object.__setattr__(
         value,
         "evidence_refs",
-        _normalize_refs("evidence_refs", getattr(value, "evidence_refs"), _EVIDENCE_PREFIXES),
+        _normalize_refs("evidence_refs", value.evidence_refs, _EVIDENCE_PREFIXES),
     )
     object.__setattr__(
         value,
         "artifact_refs",
-        _normalize_refs("artifact_refs", getattr(value, "artifact_refs"), _ARTIFACT_PREFIXES),
+        _normalize_refs("artifact_refs", value.artifact_refs, _ARTIFACT_PREFIXES),
     )
 
 
 def _analysis_mapping(value: object, *, domain_fields: Mapping[str, object]) -> dict[str, object]:
     mapping = {
-        "schema": getattr(value, "schema"),
-        "analysis_ref": getattr(value, "analysis_ref"),
-        "study_ref": getattr(value, "study_ref"),
-        "specialist_ref": getattr(value, "specialist_ref"),
-        "context_revision_ref": getattr(value, "context_revision_ref"),
-        "findings": [item.to_mapping() for item in getattr(value, "findings")],
-        "uncertainties": list(getattr(value, "uncertainties")),
-        "contradictions": list(getattr(value, "contradictions")),
-        "limitations": list(getattr(value, "limitations")),
-        "recommendations": list(getattr(value, "recommendations")),
-        "evidence_refs": list(getattr(value, "evidence_refs")),
-        "artifact_refs": list(getattr(value, "artifact_refs")),
-        "local_synthesis": getattr(value, "local_synthesis"),
-        "contribution_kind": getattr(value, "contribution_kind"),
+        "schema": value.schema,
+        "analysis_ref": value.analysis_ref,
+        "study_ref": value.study_ref,
+        "specialist_ref": value.specialist_ref,
+        "context_revision_ref": value.context_revision_ref,
+        "findings": [item.to_mapping() for item in value.findings],
+        "uncertainties": list(value.uncertainties),
+        "contradictions": list(value.contradictions),
+        "limitations": list(value.limitations),
+        "recommendations": list(value.recommendations),
+        "evidence_refs": list(value.evidence_refs),
+        "artifact_refs": list(value.artifact_refs),
+        "local_synthesis": value.local_synthesis,
+        "contribution_kind": value.contribution_kind,
         "global_synthesis_claimed": False,
     }
     mapping.update(domain_fields)

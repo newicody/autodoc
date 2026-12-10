@@ -23,8 +23,6 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Protocol
 
-from contracts.event import Event, EventType, Request
-from contracts.scheduler import SchedulerContract
 from context.deterministic_fake_laboratory_provider_0273 import (
     DETERMINISTIC_FAKE_COMPONENT_ID,
     FakeLaboratoryExecutionRecord,
@@ -34,6 +32,8 @@ from context.deterministic_fake_laboratory_provider_0273 import (
 from context.laboratory_framework_contract_0273 import (
     LaboratoryVisitRequest,
 )
+from contracts.event import Event, EventType, Request
+from contracts.scheduler import SchedulerContract
 from kernel.dispatcher import Handler
 
 SCHEDULER_LABORATORY_VISIT_BINDING_VERSION = "0274.r1"
@@ -293,14 +293,14 @@ async def submit_laboratory_visit(
 
 
 __all__ = (
-    "LaboratorySchedulerBindingError",
-    "LaboratorySchedulerVisitReceipt",
-    "LaboratoryVisitDispatcher",
-    "LaboratoryVisitRequestHandler",
     "SCHEDULER_LABORATORY_EVENT_DESTINATION",
     "SCHEDULER_LABORATORY_EVENT_SOURCE",
     "SCHEDULER_LABORATORY_VISIT_BINDING_VERSION",
     "SCHEDULER_LABORATORY_VISIT_RECEIPT_SCHEMA",
+    "LaboratorySchedulerBindingError",
+    "LaboratorySchedulerVisitReceipt",
+    "LaboratoryVisitDispatcher",
+    "LaboratoryVisitRequestHandler",
     "build_laboratory_visit_event",
     "register_laboratory_visit_handler",
     "submit_laboratory_visit",

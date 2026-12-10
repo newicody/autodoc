@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-
 _OPERATOR_CLI = Path("src/context/source_candidate_operator_cli.py")
 
 

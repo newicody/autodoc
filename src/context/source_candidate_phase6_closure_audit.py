@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
-from pathlib import Path
-from typing import Any, Mapping
 import json
 import os
 import tempfile
-
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
 _AUDIT_SCHEMA = "missipy.source_candidate.phase6_closure_audit.v1"
 _HANDOFF_SCHEMA = "missipy.source_candidate.projection_handoff_dry_run.v1"

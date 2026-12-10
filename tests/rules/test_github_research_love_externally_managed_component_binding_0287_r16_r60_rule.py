@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 ARCHITECTURE = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_RESEARCH_LOVE_EXTERNALLY_MANAGED_COMPONENT_BINDING_0287_R16_R60.md'
 RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0287_r16_r60_externally_managed_component_binding_rule.md'

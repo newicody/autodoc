@@ -18,7 +18,6 @@ from .e5_profile import MULTILINGUAL_E5_SMALL_ENV, MultilingualE5SmallLocalConfi
 from .e5_ranker import E5LocalRanker, E5RankedResults
 from .e5_text import ensure_e5_text
 
-
 E5RankOutputFormat = Literal["text", "json"]
 DEFAULT_E5_RANK_LIMIT = 10
 

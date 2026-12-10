@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import asyncio
 import math
 from types import MappingProxyType
 
@@ -13,7 +12,11 @@ from inference.e5_pipeline import (
     build_multilingual_e5_small_pipeline,
 )
 from inference.e5_profile import MultilingualE5SmallLocalConfig
-from inference.tokenizer_contract import TokenizationRequest, TokenizationResult, TokenizerConfig
+from inference.tokenizer_contract import (
+    TokenizationRequest,
+    TokenizationResult,
+    TokenizerConfig,
+)
 
 
 class FakeTokenizer:

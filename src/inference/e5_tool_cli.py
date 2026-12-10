@@ -6,7 +6,6 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Protocol, TextIO
 
-
 E5_TOOL_COMMANDS: tuple[str, ...] = (
     "embed",
     "rank",

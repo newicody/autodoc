@@ -6,12 +6,13 @@ artifact references and content digests remain the correlation authority.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
 import json
 import re
 import unicodedata
-from typing import Any, Mapping
+from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import Any
 
 HUMAN_READABLE_ARTIFACT_IDENTITY_SCHEMA = (
     "autodoc.human_readable_artifact_identity.v1"

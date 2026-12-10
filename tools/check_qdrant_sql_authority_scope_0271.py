@@ -14,7 +14,7 @@ for _path in (str(SRC_ROOT), str(ROOT)):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
-from inference.qdrant_sql_authority_scope import (  # noqa: E402
+from inference.qdrant_sql_authority_scope import (
     QdrantStrictGrpcTransportPolicy,
     derive_sqlite_authority_scope,
 )

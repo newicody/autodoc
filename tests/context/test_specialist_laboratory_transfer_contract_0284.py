@@ -1,7 +1,7 @@
 from dataclasses import dataclass
+from typing import cast
 
 import pytest
-from typing import cast
 
 from context.portable_specialist_contract_0284 import (
     PORTABLE_SPECIALIST_DESCRIPTOR_SCHEMA,

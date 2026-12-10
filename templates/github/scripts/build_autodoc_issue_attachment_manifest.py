@@ -12,10 +12,9 @@ import argparse
 import hashlib
 import json
 import os
-from pathlib import Path
 import re
+from pathlib import Path
 from urllib.parse import unquote, urlparse
-
 
 MARKDOWN_LINK_RE = re.compile(r"(!?)\[([^\]]*)\]\((https?://github\.com/user-attachments/[^\s)]+)\)")
 BARE_ATTACHMENT_RE = re.compile(r"(?<!\()https?://github\.com/user-attachments/[^\s)>'\"]+")

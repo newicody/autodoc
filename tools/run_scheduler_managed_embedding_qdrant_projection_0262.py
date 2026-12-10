@@ -16,19 +16,19 @@ for _path in (str(SRC_ROOT), str(ROOT)):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
-from context.scheduler_managed_embedding_qdrant_projection_usage_0262 import (  # noqa: E402
+from context.scheduler_managed_embedding_qdrant_projection_usage_0262 import (
     DemoQdrantProjectionExecutor,
     SchedulerManagedEmbeddingQdrantProjectionRequest,
     load_json,
     run_scheduler_managed_embedding_qdrant_projection_usage,
     write_report,
 )
-from inference.qdrant_client_projection_executor import (  # noqa: E402
+from inference.qdrant_client_projection_executor import (
     QdrantClientConnectionConfig,
     QdrantClientEffectGate,
     build_qdrant_client_projection_executor,
 )
-from inference.qdrant_sql_authority_scope import (  # noqa: E402
+from inference.qdrant_sql_authority_scope import (
     QdrantStrictGrpcTransportPolicy,
     SqlAuthorityScopedQdrantExecutor,
     derive_sqlite_authority_scope,

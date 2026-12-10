@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 from context.cell_snapshot import CellSnapshot
 from context.cell_snapshot_journal import CellSnapshotJournalWriter
-
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "cell_snapshot_sse_dry_run.py"

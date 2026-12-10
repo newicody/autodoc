@@ -1,7 +1,6 @@
 from configparser import ConfigParser
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = ROOT / "config/github_project_v2_query_only.example.ini"
 DISPATCH_CONFIG = ROOT / "config/github_projects_workflow_dispatch.example.ini"

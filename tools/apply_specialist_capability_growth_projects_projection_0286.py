@@ -16,12 +16,12 @@ It creates no HTTP client and gives no authority to GitHub Projects.
 from __future__ import annotations
 
 import argparse
-from collections.abc import Mapping, Sequence
 import hashlib
 import json
-from pathlib import Path
 import subprocess
 import sys
+from collections.abc import Mapping, Sequence
+from pathlib import Path
 from typing import Any
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -29,16 +29,16 @@ _SRC_ROOT = _REPO_ROOT / "src"
 if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
-from context.specialist_capability_growth_projects_operator_authorized_adapter_0286 import (  # noqa: E402
+from context.specialist_capability_growth_projects_operator_authorized_adapter_0286 import (
     SpecialistCapabilityGrowthCommentExecution,
-    SpecialistCapabilityGrowthProjectV2Execution,
     SpecialistCapabilityGrowthProjectsOperatorExecutionCommand,
+    SpecialistCapabilityGrowthProjectV2Execution,
     execute_specialist_capability_growth_projects_publication,
 )
-from context.specialist_capability_growth_projects_publication_plan_0286 import (  # noqa: E402
+from context.specialist_capability_growth_projects_publication_plan_0286 import (
     SPECIALIST_CAPABILITY_GROWTH_PROJECTS_PUBLICATION_PLAN_SCHEMA,
-    SpecialistCapabilityGrowthProjectV2FieldMutation,
     SpecialistCapabilityGrowthProjectsPublicationPlan,
+    SpecialistCapabilityGrowthProjectV2FieldMutation,
 )
 
 ADAPTER_SCHEMA = (

@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/github_project_v2_source_candidate_vector_projection_0272.py"
 TOOL = ROOT / "tools/project_github_project_v2_source_candidate_vector_0272.py"

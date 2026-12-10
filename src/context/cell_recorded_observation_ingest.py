@@ -1,16 +1,14 @@
 from __future__ import annotations
 
-from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
-
-from dataclasses import dataclass
 import json
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from context.cell_observation_event import CellObservationEvent
 from context.cell_snapshot import CellSnapshot
 from context.cell_snapshot_journal import write_cell_snapshots_jsonl
-
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 
 CELL_RECORDED_OBSERVATION_INGEST_SCHEMA = "missipy.cell_recorded_observation_ingest.v1"
 CELL_RECORDED_OBSERVATION_STATE_SCHEMA = "missipy.cell_recorded_observation_ingest_state.v1"

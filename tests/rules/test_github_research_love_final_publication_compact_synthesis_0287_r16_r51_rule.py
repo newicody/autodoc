@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 ARCHITECTURE = (
     ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_RESEARCH_FINAL_PUBLICATION_COMPACT_SYNTHESIS_0287_R16_R51.md'

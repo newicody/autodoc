@@ -1,4 +1,3 @@
-import json
 from pathlib import Path
 
 from context.scheduler_managed_db_api_sql_context_store_binding_0260 import (
@@ -6,7 +5,6 @@ from context.scheduler_managed_db_api_sql_context_store_binding_0260 import (
     discover_db_api_sql_context_store_candidates,
     run_scheduler_managed_db_api_sql_context_store_binding,
 )
-
 
 BOOTSTRAP_PAYLOAD = {
     "scheduler_runtime_bootstrap_registry_attachment": True,

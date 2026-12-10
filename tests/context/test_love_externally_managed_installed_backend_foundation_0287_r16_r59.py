@@ -10,7 +10,9 @@ from context.love_externally_managed_installed_backend_foundation_0287 import (
     validate_love_externally_managed_backend_alignment,
 )
 from context.love_installed_runtime_factory_0287 import InstalledRuntimeFactorySettings
-from context.love_manual_runtime_configuration_0287 import ManualInstalledRuntimeSettings
+from context.love_manual_runtime_configuration_0287 import (
+    ManualInstalledRuntimeSettings,
+)
 
 
 def _settings(*, lifecycle: str = "externally-managed") -> InstalledRuntimeFactorySettings:

@@ -21,10 +21,10 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-from pathlib import Path
 import sys
-from typing import Any, Mapping, Sequence
-
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+from typing import Any
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 _SRC_ROOT = _REPO_ROOT / "src"
@@ -32,34 +32,33 @@ if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
 
-from context.source_candidate_external_probe_bundle import (  # noqa: E402
+from context.source_candidate_external_probe_bundle import (
     build_source_candidate_external_probe_bundle,
     render_source_candidate_external_probe_bundle,
 )
-from context.source_candidate_external_projection_contract import (  # noqa: E402
+from context.source_candidate_external_projection_contract import (
     SourceCandidateExternalProjectionContractPolicy,
     build_source_candidate_external_projection_contract,
     write_source_candidate_external_projection_contract,
 )
-from context.source_candidate_github_projection_payload import (  # noqa: E402
+from context.source_candidate_github_projection_payload import (
     SourceCandidateGithubProjectionPayloadPolicy,
     build_source_candidate_github_projection_payload,
     write_source_candidate_github_projection_payload,
 )
-from context.source_candidate_read_only_external_probe import (  # noqa: E402
+from context.source_candidate_read_only_external_probe import (
     FakeSourceCandidateReadOnlyExternalProbeAdapter,
     build_source_candidate_read_only_external_probe_request_from_file,
     render_source_candidate_read_only_external_probe_result,
     write_source_candidate_read_only_external_probe_request,
     write_source_candidate_read_only_external_probe_result,
 )
-from context.source_candidate_remote_mutation_gate import (  # noqa: E402
+from context.source_candidate_remote_mutation_gate import (
     SourceCandidateRemoteMutationGatePolicy,
     render_source_candidate_remote_mutation_gate,
     run_source_candidate_remote_mutation_gate,
     write_source_candidate_remote_mutation_gate_result,
 )
-
 
 DEFAULT_OUTPUT_DIR = ".var/smoke/artifacts/0164"
 DEFAULT_DEVELOPMENT_REPOSITORY = "newicody/autodoc"

@@ -15,7 +15,6 @@ from context.specialist_capability_growth_projects_review_projection_0286 import
     SpecialistCapabilityGrowthProjectsReviewProjection,
 )
 
-
 DIGEST_A = "a" * 64
 DIGEST_B = "b" * 64
 DIGEST_C = "c" * 64
@@ -244,9 +243,9 @@ def test_command_and_plan_are_immutable() -> None:
     plan = plan_specialist_capability_growth_projects_publication(command)
 
     with pytest.raises(FrozenInstanceError):
-        setattr(command, "issue_number", 9)
+        command.issue_number = 9
     with pytest.raises(FrozenInstanceError):
-        setattr(plan, "action", "replay")
+        plan.action = "replay"
 
 
 def test_non_approved_operator_intent_is_rejected() -> None:

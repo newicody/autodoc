@@ -10,7 +10,11 @@ from context.baby_fork_controlfs import (
     write_baby_fork_desired_manifests,
 )
 from context.baby_fork_runtime_projection import build_baby_fork_runtime_projection
-from runtime.controlfs_manifest import ManifestValidationError, ROUTE_MANIFEST_SCHEMA, RouteManifest
+from runtime.controlfs_manifest import (
+    ROUTE_MANIFEST_SCHEMA,
+    ManifestValidationError,
+    RouteManifest,
+)
 from runtime.controlproxy_prepare import (
     ROUTE_PREPARE_REQUEST_SCHEMA,
     ControlProxyZonePolicy,
@@ -21,7 +25,11 @@ from runtime.controlproxy_prepare import (
     write_controlproxy_decisions_to_fake_bus,
 )
 from runtime.fake_route_transport import load_fake_bus_messages
-from runtime.shm_runtime_schema import ROUTE_MESSAGE_SCHEMA, ContextBusMessage, EventBusMessage
+from runtime.shm_runtime_schema import (
+    ROUTE_MESSAGE_SCHEMA,
+    ContextBusMessage,
+    EventBusMessage,
+)
 
 
 def _base_manifest() -> dict:

@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from pathlib import Path
-from typing import Any, cast
-from types import MappingProxyType, ModuleType, SimpleNamespace
 import sys
+from pathlib import Path
+from types import MappingProxyType, ModuleType, SimpleNamespace
+from typing import Any, cast
 
 import pytest
 
@@ -98,7 +98,7 @@ def test_provider_mapping_is_composed_into_existing_runtime_contract(
         "embedder": object(),
         "executor": object(),
     }
-    setattr(provider_module, "build", lambda **_: MappingProxyType(ports))
+    provider_module.build = lambda **_: MappingProxyType(ports)
     monkeypatch.setitem(sys.modules, "installed_provider", provider_module)
 
     seen = {}
@@ -149,7 +149,7 @@ def test_provider_must_return_every_existing_port(
     _write_config(config)
     monkeypatch.setenv(factory.INSTALLED_RUNTIME_CONFIG_ENV, str(config))
     provider_module = ModuleType("installed_provider")
-    setattr(provider_module, "build", lambda **_: {"scheduler": object()})
+    provider_module.build = lambda **_: {"scheduler": object()}
     monkeypatch.setitem(sys.modules, "installed_provider", provider_module)
     monkeypatch.setattr(
         factory,

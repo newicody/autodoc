@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = ROOT / "config" / "github_project_push_frame.example.ini"
 FRAME = ROOT / "src" / "context" / "github_project_push_frame.py"

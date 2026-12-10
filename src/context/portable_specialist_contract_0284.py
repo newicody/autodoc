@@ -10,9 +10,9 @@ implementation.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-import re
 from typing import Literal
 
 PORTABLE_SPECIALIST_CONTRACT_VERSION = "0284.r2"

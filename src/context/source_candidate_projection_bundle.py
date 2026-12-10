@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
-from pathlib import Path
-from typing import Any
 import json
 import os
 import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
 from .source_candidate_projection_preview import (
     SourceCandidateProjectionPreview,
@@ -14,7 +14,6 @@ from .source_candidate_projection_preview import (
     read_operator_report,
     write_source_candidate_projection_preview,
 )
-
 
 _BUNDLE_SCHEMA = "missipy.source_candidate.projection_bundle.v1"
 

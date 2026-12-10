@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 CONTROL = ROOT / "src/context/love_qdrant_named_collection_control_0287.py"
 ADMIN = ROOT / "src/inference/qdrant_client_named_collection_admin_0287.py"

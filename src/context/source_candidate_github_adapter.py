@@ -1,14 +1,14 @@
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any, Mapping, Protocol, Sequence
+from typing import Any, Protocol
 
 from .source_candidate_remote_mutation_gate import (
     SourceCandidateRemoteMutationGatePolicy,
     SourceCandidateRemoteMutationGateResult,
     run_source_candidate_remote_mutation_gate,
 )
-
 
 _ADAPTER_PLAN_SCHEMA = "missipy.source_candidate.github_adapter_plan.v1"
 _ADAPTER_DRY_RUN_SCHEMA = "missipy.source_candidate.github_adapter_dry_run.v1"

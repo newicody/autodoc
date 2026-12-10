@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Mapping
+from typing import Any
 
 from context.scheduler_managed_sql_ref_openvino_embedding_usage_0261 import (
     SchedulerManagedSqlRefOpenVinoEmbeddingRequest,

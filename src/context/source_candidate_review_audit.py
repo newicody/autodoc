@@ -1,13 +1,16 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Iterable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from .source_candidate import SourceCandidateDecision
-from .source_candidate_review import SourceCandidateReviewItem, SourceCandidateReviewResult
+from .source_candidate_review import (
+    SourceCandidateReviewItem,
+    SourceCandidateReviewResult,
+)
 
 _REVIEW_AUDIT_SCHEMA = "missipy.source_candidate.review_audit.v1"
 _AUDIT_SCHEMA = "missipy.source_candidate.decision_audit.v1"

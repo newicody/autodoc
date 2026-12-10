@@ -14,7 +14,7 @@ for _path in (str(SRC_ROOT), str(ROOT)):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
-from context.scheduler_owned_runtime_reuse_source_map_0256 import (  # noqa: E402
+from context.scheduler_owned_runtime_reuse_source_map_0256 import (
     build_scheduler_owned_runtime_reuse_source_map,
     write_scheduler_owned_runtime_reuse_source_map_report,
 )

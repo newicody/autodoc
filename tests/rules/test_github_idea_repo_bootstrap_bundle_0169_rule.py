@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "build_github_idea_repo_bootstrap_bundle.py"
 DOC = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_IDEA_REPO_BOOTSTRAP_BUNDLE_0169.md'

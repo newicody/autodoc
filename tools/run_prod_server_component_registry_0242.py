@@ -14,7 +14,7 @@ for _path in (str(SRC_ROOT), str(REPO_ROOT)):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
-from context.prod_server_component_registry_0242 import (  # noqa: E402
+from context.prod_server_component_registry_0242 import (
     COMPONENT_REGISTRY_BOUNDARY,
     build_component_registry,
     registry_to_dict,
@@ -59,12 +59,12 @@ def main() -> int:
         if args.check_only:
             print(
                 "production_server_component_registry_valid="
-                f"{str(report.valid)} issues={issue_count} order={ordered}"
+                f"{report.valid!s} issues={issue_count} order={ordered}"
             )
         else:
             print(
                 "production_server_component_registry_written=True "
-                f"valid={str(report.valid)} issues={issue_count} output={output_path}"
+                f"valid={report.valid!s} issues={issue_count} output={output_path}"
             )
     else:
         print(json.dumps(payload, indent=2, sort_keys=True))

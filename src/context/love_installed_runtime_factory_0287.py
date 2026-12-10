@@ -9,14 +9,15 @@ against :mod:`context.love_imported_actions_runtime_contract_0287`.
 
 from __future__ import annotations
 
+import inspect
+import os
+from collections.abc import Callable, Mapping
 from configparser import ConfigParser
 from dataclasses import dataclass
 from importlib import import_module
-import inspect
-import os
 from pathlib import Path
 from types import MappingProxyType
-from typing import Any, Callable, Mapping, Sequence, cast
+from typing import Any, cast
 
 from context.love_imported_actions_runtime_contract_0287 import (
     IMPORTED_ACTIONS_REAL_BACKEND_ATTESTATION_SCHEMA,

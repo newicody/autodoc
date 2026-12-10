@@ -9,13 +9,13 @@ still requires both environment gates and the exact confirmed plan digest.
 from __future__ import annotations
 
 import argparse
-from collections.abc import Mapping, Sequence
-from datetime import date
 import importlib
 import json
 import os
-from pathlib import Path
 import sys
+from collections.abc import Mapping, Sequence
+from datetime import date
+from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,7 +23,7 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from context.github_actions_ready_run_copilot_v2_projection_0287 import (  # noqa: E402
+from context.github_actions_ready_run_copilot_v2_projection_0287 import (
     resolve_local_ready_run_projection_input,
 )
 

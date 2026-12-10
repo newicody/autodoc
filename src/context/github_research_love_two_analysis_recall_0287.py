@@ -17,20 +17,26 @@ unit, while ``to_mapping()`` exposes only references, digests and scores.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from dataclasses import dataclass, field
 import hashlib
 import json
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any
 
 from context.github_research_love_sql_persistence_0287 import (
     RECEIPT_SCHEMA as SQL_PERSISTENCE_RECEIPT_SCHEMA,
+)
+from context.github_research_love_sql_persistence_0287 import (
     RESULT_SCHEMA as SQL_PERSISTENCE_RESULT_SCHEMA,
 )
 from context.github_research_love_two_qdrant_projections_0287 import (
     PLAN_SCHEMA as TWO_PROJECTION_PLAN_SCHEMA,
+)
+from context.github_research_love_two_qdrant_projections_0287 import (
     RECEIPT_SCHEMA as TWO_PROJECTION_RECEIPT_SCHEMA,
+)
+from context.github_research_love_two_qdrant_projections_0287 import (
     RESULT_SCHEMA as TWO_PROJECTION_RESULT_SCHEMA,
 )
 from context.hybrid_retrieval_sql_rehydration_0287 import (
@@ -678,12 +684,12 @@ def _required_text(
 
 
 __all__ = (
+    "PLAN_SCHEMA",
+    "RESULT_SCHEMA",
     "GitHubResearchLoveTwoAnalysisRecallCommand",
     "GitHubResearchLoveTwoAnalysisRecallError",
     "GitHubResearchLoveTwoAnalysisRecallPlan",
     "GitHubResearchLoveTwoAnalysisRecallResult",
-    "PLAN_SCHEMA",
-    "RESULT_SCHEMA",
     "build_github_research_love_two_analysis_recall_plan",
     "recall_github_research_love_analyses",
 )

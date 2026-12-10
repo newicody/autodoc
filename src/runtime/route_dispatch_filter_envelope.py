@@ -5,7 +5,6 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any
 
-
 _FIELD_NAMES: tuple[str, ...] = ("route_id", "zone", "policy_decision_id", "authorized")
 
 

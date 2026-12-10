@@ -5,7 +5,6 @@ import os
 import tempfile
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Any
 
 from .source_candidate import (
     SourceCandidate,

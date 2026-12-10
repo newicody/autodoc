@@ -18,17 +18,19 @@ event.bus, context.bus, data.index and routes/<route_id>.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import json
 import re
-from typing import Any, Mapping
+from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import Any
 
 from contracts.data_handle import (
     DATA_HANDLE_SCHEMA,
-    DataHandle as ContractDataHandle,
     DataHandleValidationError,
 )
-
+from contracts.data_handle import (
+    DataHandle as ContractDataHandle,
+)
 
 EVENT_BUS_MESSAGE_SCHEMA = "missipy.shm.event_message.v1"
 CONTEXT_BUS_MESSAGE_SCHEMA = "missipy.shm.context_message.v1"
@@ -51,7 +53,7 @@ class DataHandle(ContractDataHandle):
     """SHM runtime compatibility type for the shared DataHandle contract."""
 
     @classmethod
-    def from_mapping(cls, raw: Mapping[str, Any]) -> "DataHandle":
+    def from_mapping(cls, raw: Mapping[str, Any]) -> DataHandle:
         try:
             return ContractDataHandle.from_mapping.__func__(cls, raw)
         except DataHandleValidationError as exc:
@@ -73,7 +75,7 @@ class EventBusMessage:
     data_handles: tuple[DataHandle, ...] = ()
 
     @classmethod
-    def from_mapping(cls, raw: Mapping[str, Any]) -> "EventBusMessage":
+    def from_mapping(cls, raw: Mapping[str, Any]) -> EventBusMessage:
         required = {"schema", "event_id", "topic", "source", "occurred_at", "zone", "payload_schema", "payload"}
         missing = sorted(required.difference(raw))
         if missing:
@@ -93,7 +95,7 @@ class EventBusMessage:
         )
 
     @classmethod
-    def from_json(cls, text: str) -> "EventBusMessage":
+    def from_json(cls, text: str) -> EventBusMessage:
         return cls.from_mapping(_json_object(text, "event message"))
 
     def to_mapping(self) -> dict[str, Any]:
@@ -128,7 +130,7 @@ class ContextBusMessage:
     data_handles: tuple[DataHandle, ...] = ()
 
     @classmethod
-    def from_mapping(cls, raw: Mapping[str, Any]) -> "ContextBusMessage":
+    def from_mapping(cls, raw: Mapping[str, Any]) -> ContextBusMessage:
         required = {"schema", "context_id", "context_version", "topic", "source", "occurred_at", "zone", "payload_schema", "payload"}
         missing = sorted(required.difference(raw))
         if missing:
@@ -149,7 +151,7 @@ class ContextBusMessage:
         )
 
     @classmethod
-    def from_json(cls, text: str) -> "ContextBusMessage":
+    def from_json(cls, text: str) -> ContextBusMessage:
         return cls.from_mapping(_json_object(text, "context message"))
 
     def to_mapping(self) -> dict[str, Any]:
@@ -185,7 +187,7 @@ class RouteMessage:
     data_handles: tuple[DataHandle, ...] = ()
 
     @classmethod
-    def from_mapping(cls, raw: Mapping[str, Any]) -> "RouteMessage":
+    def from_mapping(cls, raw: Mapping[str, Any]) -> RouteMessage:
         required = {"schema", "route_id", "message_id", "kind", "source", "target", "occurred_at", "payload_schema", "payload"}
         missing = sorted(required.difference(raw))
         if missing:
@@ -206,7 +208,7 @@ class RouteMessage:
         )
 
     @classmethod
-    def from_json(cls, text: str) -> "RouteMessage":
+    def from_json(cls, text: str) -> RouteMessage:
         return cls.from_mapping(_json_object(text, "route message"))
 
     def to_mapping(self) -> dict[str, Any]:

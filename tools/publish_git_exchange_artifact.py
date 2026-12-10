@@ -9,14 +9,14 @@ from __future__ import annotations
 
 import argparse
 import base64
-from datetime import datetime, timezone
 import json
 import os
-from pathlib import Path
 import subprocess
-from typing import Any, Mapping
-
 import sys
+from collections.abc import Mapping
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 _SRC_ROOT = _REPO_ROOT / "src"
@@ -195,7 +195,7 @@ def main(argv: list[str] | None = None) -> int:
             cycle_ordinal=args.cycle_ordinal,
             role=args.role,
             payload=payload,
-            created_at=args.created_at or datetime.now(timezone.utc).isoformat(),
+            created_at=args.created_at or datetime.now(UTC).isoformat(),
             predecessor_ref=predecessor_ref,
             predecessor_digest=predecessor_digest,
         ).to_mapping()

@@ -6,7 +6,6 @@ from pathlib import Path
 import pytest
 
 import context.source_candidate_external_probe_local_audit_trail as writer_module
-
 from context.source_candidate_external_probe_local_audit_trail import (
     build_source_candidate_external_probe_local_audit_event,
     build_source_candidate_external_probe_local_audit_report,

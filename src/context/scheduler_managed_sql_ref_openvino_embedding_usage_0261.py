@@ -14,16 +14,16 @@ Boundary:
 
 from __future__ import annotations
 
-from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
-
-from dataclasses import asdict, dataclass, field, is_dataclass
 import asyncio
 import hashlib
 import json
 import math
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import asdict, dataclass, field, is_dataclass
 from pathlib import Path
-from typing import Any, Callable, Mapping, Protocol, Sequence
+from typing import Any, Protocol
 
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 
 SQL_REF_PREFIX = "sql:"
 DEFAULT_ROLE = "passage"

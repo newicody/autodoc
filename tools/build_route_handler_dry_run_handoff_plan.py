@@ -20,17 +20,17 @@ from __future__ import annotations
 import argparse
 import ast
 import json
-from pathlib import Path
 import sys
-from typing import Any, Mapping, Sequence
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from context.authorized_route_request_queue import iter_authorized_route_request_queue  # noqa: E402
-
+from context.authorized_route_request_queue import iter_authorized_route_request_queue
 
 ROUTE_HANDLER_DRY_RUN_HANDOFF_PLAN_SCHEMA = "missipy.route_handler.dry_run_handoff_plan.v1"
 DEFAULT_HANDLER_FILE = "src/runtime/scheduler_route_handler_minimal.py"

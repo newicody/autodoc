@@ -2,12 +2,12 @@ from __future__ import annotations
 
 import pytest
 
+from context.server_scientific_framing_assessment_0287 import (
+    build_server_scientific_framing_assessment,
+)
 from contracts.server_component_state import (
     ComponentStateContractError,
     ServerComponentStateSnapshot,
-)
-from context.server_scientific_framing_assessment_0287 import (
-    build_server_scientific_framing_assessment,
 )
 
 

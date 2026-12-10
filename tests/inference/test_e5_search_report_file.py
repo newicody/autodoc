@@ -6,9 +6,8 @@ from types import SimpleNamespace
 from typing import cast
 
 from inference.e5_corpus import E5CorpusPipelineBundle
-from inference.e5_pipeline import MultilingualE5SmallPipelineConfig
-
 from inference.e5_corpus_cli import build_search_parser, run_build, run_search
+from inference.e5_pipeline import MultilingualE5SmallPipelineConfig
 
 
 class FakePipeline:

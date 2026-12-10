@@ -1,19 +1,17 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import subprocess
 import sys
-
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-from tools.cell_lens_all_view_launch_profiles import (  # noqa: E402
+from tools.cell_lens_all_view_launch_profiles import (
     CELL_LENS_ALL_VIEW_LAUNCH_PROFILES_SCHEMA,
     build_cell_lens_all_view_launch_profiles,
     detect_qt_platform,
     shell_command,
 )
-
 
 TOOL = ROOT / "tools" / "cell_lens_all_view_launch_profiles.py"
 

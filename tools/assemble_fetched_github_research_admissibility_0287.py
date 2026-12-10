@@ -11,12 +11,12 @@ command, or execute a laboratory.
 from __future__ import annotations
 
 import argparse
-from collections.abc import Mapping, Sequence
 import json
 import os
 import subprocess
-from pathlib import Path
 import sys
+from collections.abc import Mapping, Sequence
+from pathlib import Path
 from typing import Any
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -24,7 +24,7 @@ _SRC_ROOT = _REPO_ROOT / "src"
 if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
-from context.github_ready_run_research_admissibility_0287 import (  # noqa: E402
+from context.github_ready_run_research_admissibility_0287 import (
     GitHubReadyRunArtifactContent,
     GitHubReadyRunResearchAdmissibilityCommand,
     assemble_ready_run_and_evaluate_research_admissibility,

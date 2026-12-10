@@ -1,4 +1,3 @@
-import vispy.app as app
-import vispy.scene as scene
+from vispy import app, scene
 
 __all__ = ["app", "scene"]

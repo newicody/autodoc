@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 OPTIONAL = ROOT / "tests/tools/test_github_copilot_advisory_optional_0277.py"
 EXTRACTION = ROOT / "tests/tools/test_github_copilot_advisory_response_extraction_0279.py"

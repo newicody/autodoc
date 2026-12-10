@@ -11,11 +11,14 @@ maker.  SQLContextStore is durable context authority.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import hashlib
 import re
+from dataclasses import dataclass, field
 
-from context.server_oriented_deliberation_cycle import ServerOrientation, SpecialistPreliminaryOpinion
+from context.server_oriented_deliberation_cycle import (
+    ServerOrientation,
+    SpecialistPreliminaryOpinion,
+)
 
 _CYCLE_COMMAND_SCHEMA = "missipy.scheduler.deliberation_cycle_command.v1"
 _ROUND_COMMAND_SCHEMA = "missipy.scheduler.deliberation_round_command.v1"
@@ -89,7 +92,7 @@ class DeliberationCycleCommand:
         command_ref: str | None = None,
         route_cycle_root_ref: str | None = None,
         priority: int = 100,
-    ) -> "DeliberationCycleCommand":
+    ) -> DeliberationCycleCommand:
         seed = f"{orientation.orientation_ref}|{orientation.artifact_ref}|{orientation.sql_context_ref}"
         stable = _stable_suffix(seed)
         return cls(
@@ -318,7 +321,7 @@ class SpecialistOpinionFrame:
         demand_frame_ref: str,
         route_ref: str,
         frame_ref: str | None = None,
-    ) -> "SpecialistOpinionFrame":
+    ) -> SpecialistOpinionFrame:
         suffix = _stable_suffix(f"{opinion.opinion_ref}|{route_ref}|{demand_frame_ref}")
         return cls(
             frame_ref=frame_ref or f"route-frame:opinion-{suffix}",

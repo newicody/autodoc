@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "build_route_request_to_command_dry_run_plan.py"
 DOC = ROOT / 'doc' / 'history' / 'architecture' / 'ROUTE_REQUEST_TO_COMMAND_DRY_RUN_PLAN_0184.md'

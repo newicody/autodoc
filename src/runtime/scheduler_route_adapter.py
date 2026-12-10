@@ -46,10 +46,11 @@ It is a synchronous adapter function, not a resident process.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import json
+from collections.abc import Mapping
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
 from runtime.controlfs_manifest import normalize_route_id
 from runtime.scheduler_route_handshake import (
@@ -64,7 +65,6 @@ from runtime.shm_runtime_schema import (
     ContextBusMessage,
     EventBusMessage,
 )
-
 
 SCHEDULER_ROUTE_REQUEST_SCHEMA = "missipy.scheduler.route_adapter_request.v1"
 SCHEDULER_ROUTE_REPLY_SCHEMA = "missipy.scheduler.route_adapter_reply.v1"
@@ -93,7 +93,7 @@ class SchedulerRouteRequest:
     requested_at: str
 
     @classmethod
-    def from_mapping(cls, raw: Mapping[str, Any]) -> "SchedulerRouteRequest":
+    def from_mapping(cls, raw: Mapping[str, Any]) -> SchedulerRouteRequest:
         if raw.get("schema") != SCHEDULER_ROUTE_REQUEST_SCHEMA:
             raise SchedulerRouteAdapterError("unsupported Scheduler route request schema")
         request = cls(

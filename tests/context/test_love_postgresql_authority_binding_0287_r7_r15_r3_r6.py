@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import sqlite3
-from typing import Any, cast
-from pathlib import Path
 import sys
+from pathlib import Path
+from typing import Any, cast
 
 import pytest
 
@@ -12,14 +12,14 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from context.love_manual_runtime_configuration_0287 import (  # noqa: E402
+from context.love_manual_runtime_configuration_0287 import (
     MANUAL_RUNTIME_CONFIGURATION_SCHEMA,
     ManualInstalledRuntimeSettings,
     OpenVINORuntimeSettings,
     PostgreSqlRuntimeSettings,
     QdrantRuntimeSettings,
 )
-from context.love_postgresql_authority_binding_0287 import (  # noqa: E402
+from context.love_postgresql_authority_binding_0287 import (
     LovePostgreSqlAuthorityBindingError,
     ensure_love_base_revision,
     open_love_postgresql_authority,

@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 MESSAGE_V1 = ROOT / "src/context/specialist_laboratory_message_contract_0284.py"
 MESSAGE_V2 = ROOT / "src/context/specialist_laboratory_message_v2_0287.py"

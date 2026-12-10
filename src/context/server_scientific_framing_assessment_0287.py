@@ -7,7 +7,7 @@ manager, EventBus, Scheduler, or backend connection.
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from contracts.server_component_state import ServerComponentStateSnapshot
@@ -38,7 +38,7 @@ def build_server_scientific_framing_assessment(
         raise ServerScientificFramingAssessmentError(
             "component state snapshots must have unique component_ref values"
         )
-    timestamp = observed_at or datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    timestamp = observed_at or datetime.now(UTC).isoformat().replace("+00:00", "Z")
     # Validate the aggregation timestamp with the same timezone-aware rule.
     ServerComponentStateSnapshot(
         component_ref="component:assessment-aggregator",

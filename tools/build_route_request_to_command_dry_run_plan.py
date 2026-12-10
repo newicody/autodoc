@@ -21,18 +21,18 @@ from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
 import re
 import sys
-from typing import Any, Mapping, Sequence
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from context.authorized_route_request_queue import iter_authorized_route_request_queue  # noqa: E402
-
+from context.authorized_route_request_queue import iter_authorized_route_request_queue
 
 ROUTE_REQUEST_TO_COMMAND_DRY_RUN_PLAN_SCHEMA = "missipy.route_request.to_command_dry_run_plan.v1"
 DEFAULT_OUTPUT_NAME = "route_request_to_command_dry_run_plan.jsonl"

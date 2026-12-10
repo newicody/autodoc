@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 from context.sql_context_hydrator import (
-    SQLContextHydrator,
     SqlContextHydrationPolicy,
+    SQLContextHydrator,
     build_sql_context_hydration_request,
     fragment_from_sql_record,
 )
-from context.sql_context_store import SQLiteSqlContextStore, SqlContextRecord
+from context.sql_context_store import SqlContextRecord, SQLiteSqlContextStore
 
 
 def _store_with_context() -> SQLiteSqlContextStore:

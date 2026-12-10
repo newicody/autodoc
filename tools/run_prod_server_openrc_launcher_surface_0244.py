@@ -14,7 +14,7 @@ for _path in (str(SRC_ROOT), str(REPO_ROOT)):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
-from context.prod_server_openrc_launcher_surface_0244 import (  # noqa: E402
+from context.prod_server_openrc_launcher_surface_0244 import (
     OPENRC_LAUNCHER_SURFACE_BOUNDARY,
     openrc_surface_to_dict,
     validate_openrc_surface,
@@ -62,12 +62,12 @@ def main() -> int:
         if args.check_only:
             print(
                 "production_server_openrc_launcher_surface_valid="
-                f"{str(report.valid)} issues={issue_count} commands={commands}"
+                f"{report.valid!s} issues={issue_count} commands={commands}"
             )
         else:
             print(
                 "production_server_openrc_launcher_surface_written=True "
-                f"valid={str(report.valid)} issues={issue_count} output={output_path}"
+                f"valid={report.valid!s} issues={issue_count} output={output_path}"
             )
     else:
         print(json.dumps(payload, indent=2, sort_keys=True))

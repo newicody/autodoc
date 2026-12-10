@@ -13,10 +13,11 @@ opened here.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field, replace
 import hashlib
 import json
-from typing import Any, Callable, Mapping
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field, replace
+from typing import Any
 
 from context.github_project_v2_source_candidate_durable_consumer_0272 import (
     GitHubProjectV2DurableConsumerCommand,

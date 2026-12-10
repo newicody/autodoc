@@ -5,12 +5,13 @@ from collections.abc import Mapping
 from types import SimpleNamespace
 from typing import cast
 
-from context.context_revision_sql_authority_0287 import ContextRevision
-from context.love_memory_evidence_liaison_synthesis_0287 import LoveMemoryEvidenceSynthesisCommand
+from context.love_memory_evidence_liaison_synthesis_0287 import (
+    LoveMemoryEvidenceSynthesisCommand,
+)
 from context.love_specialist_live_projection_binding_0287 import (
+    LOVE_SPECIALIST_LIVE_PROJECTION_BINDING_SCHEMA,
     AsyncLoveAnalysisProjectionPort,
     LoveAnalysisAuthorityStore,
-    LOVE_SPECIALIST_LIVE_PROJECTION_BINDING_SCHEMA,
     bind_love_specialist_analyses_live,
 )
 
@@ -66,6 +67,7 @@ class _AsyncProjection:
 
 def test_binding_source_is_async_and_scheduler_neutral() -> None:
     import inspect
+
     import context.love_specialist_live_projection_binding_0287 as module
 
     text = inspect.getsource(module)

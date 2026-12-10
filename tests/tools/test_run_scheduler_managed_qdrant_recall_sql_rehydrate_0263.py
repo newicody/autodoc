@@ -5,7 +5,6 @@ from pathlib import Path
 
 from context.sql_context_store import SQLiteSqlContextStore, build_sql_context_record
 
-
 ROOT = Path(__file__).resolve().parents[2]
 
 

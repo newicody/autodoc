@@ -8,6 +8,8 @@ import pytest
 import context.github_research_love_two_analysis_recall_0287 as module
 from context.github_research_love_sql_persistence_0287 import (
     RECEIPT_SCHEMA as SQL_RECEIPT_SCHEMA,
+)
+from context.github_research_love_sql_persistence_0287 import (
     RESULT_SCHEMA as SQL_RESULT_SCHEMA,
 )
 from context.github_research_love_two_analysis_recall_0287 import (
@@ -17,7 +19,11 @@ from context.github_research_love_two_analysis_recall_0287 import (
 )
 from context.github_research_love_two_qdrant_projections_0287 import (
     PLAN_SCHEMA as PROJECTION_PLAN_SCHEMA,
+)
+from context.github_research_love_two_qdrant_projections_0287 import (
     RECEIPT_SCHEMA as PROJECTION_RECEIPT_SCHEMA,
+)
+from context.github_research_love_two_qdrant_projections_0287 import (
     RESULT_SCHEMA as PROJECTION_RESULT_SCHEMA,
 )
 from context.hybrid_retrieval_sql_rehydration_0287 import (
@@ -283,7 +289,7 @@ async def test_missing_expected_analysis_fails_closed(
     async def fake_execute(query, **kwargs):
         return SimpleNamespace(
             retrieval=SimpleNamespace(items=(item,), hits=()),
-            receipt=SimpleNamespace(to_mapping=lambda: {}),
+            receipt=SimpleNamespace(to_mapping=dict),
         )
 
     monkeypatch.setattr(

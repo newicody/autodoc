@@ -10,14 +10,14 @@ recall payload, then delegates durable SQL rehydrate to the existing 0159 tool.
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
 import json
-from pathlib import Path
 import subprocess
 import sys
-from typing import Any, Mapping, Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 from urllib import error, request
-
 
 DEFAULT_OUTPUT_DIR = ".var/smoke/artifacts/0161"
 DEFAULT_QUERY_VECTOR_JSON = ".var/smoke/artifacts/0161/0161_query_embedding.json"
@@ -377,7 +377,7 @@ def qdrant_search(*, qdrant_url: str, collection: str, payload: Mapping[str, Any
     body = json.dumps(payload).encode("utf-8")
     req = request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
     try:
-        with request.urlopen(req, timeout=30) as response:  # noqa: S310 - local operator smoke URL supplied by CLI
+        with request.urlopen(req, timeout=30) as response:
             loaded = json.loads(response.read().decode("utf-8"))
     except error.HTTPError as exc:
         raise RuntimeError(f"Qdrant search HTTP {exc.code}: {exc.read().decode('utf-8', errors='replace')}") from exc

@@ -1,8 +1,7 @@
 from __future__ import annotations
 
-from dataclasses import replace
 import hashlib
-
+from dataclasses import replace
 from typing import Any, cast
 
 import pytest
@@ -52,7 +51,6 @@ from context.specialist_multitask_model_0287 import (
     project_deep_analysis_contribution_to_task_result,
     project_deep_analysis_request_to_task,
 )
-
 
 SPECIALIST_REF = "specialist:love-multitask-analyst"
 PLAN_REF = "specialist-task-plan:love-study"

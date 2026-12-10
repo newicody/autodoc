@@ -11,7 +11,9 @@ from context.source_candidate_operator_bundle import (
     write_source_candidate_operator_bundle,
 )
 from context.source_candidate_operator_bundle_cli import main
-from context.source_candidate_operator_report import build_source_candidate_operator_report
+from context.source_candidate_operator_report import (
+    build_source_candidate_operator_report,
+)
 from context.source_candidate_review import (
     SourceCandidateReviewCommand,
     SourceCandidateReviewPolicy,
@@ -21,7 +23,10 @@ from context.source_candidate_review_audit import (
     SourceCandidateReviewAuditPolicy,
     enrich_source_candidate_review_with_audit,
 )
-from context.source_candidate_store import SourceCandidateStorePolicy, upsert_source_candidate
+from context.source_candidate_store import (
+    SourceCandidateStorePolicy,
+    upsert_source_candidate,
+)
 
 
 def _store(tmp_path: Path) -> SourceCandidateStorePolicy:

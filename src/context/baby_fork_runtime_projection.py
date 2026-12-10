@@ -17,10 +17,10 @@ DataHandle, EventBusMessage, ContextBusMessage and RouteMessage.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
 import json
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any
 
 from runtime.shm_runtime_schema import (
@@ -33,7 +33,6 @@ from runtime.shm_runtime_schema import (
     EventBusMessage,
     RouteMessage,
 )
-
 
 BABY_FORK_CONTEXT_ID = "baby_fork_smoke"
 BABY_FORK_RETRIEVAL_ROUTE = "baby_fork.retrieval"

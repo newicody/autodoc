@@ -6,8 +6,14 @@ from pathlib import Path
 import pytest
 
 from context.artifact_route_refs import ArtifactRouteRefs, build_artifact_route_refs
-from tools.run_local_artifact_vector_indexing_runner import build_local_artifact_vector_indexing_plan, main as artifact_main
-from tools.run_scheduler_vector_indexing_smoke import build_scheduler_vector_indexing_smoke_plan, main as scheduler_main
+from tools.run_local_artifact_vector_indexing_runner import (
+    build_local_artifact_vector_indexing_plan,
+)
+from tools.run_local_artifact_vector_indexing_runner import main as artifact_main
+from tools.run_scheduler_vector_indexing_smoke import (
+    build_scheduler_vector_indexing_smoke_plan,
+)
+from tools.run_scheduler_vector_indexing_smoke import main as scheduler_main
 
 
 def _make_repo(tmp_path: Path) -> Path:

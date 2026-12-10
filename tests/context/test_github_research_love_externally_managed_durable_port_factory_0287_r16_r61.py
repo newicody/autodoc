@@ -1,11 +1,10 @@
 from typing import Any
 
-from kernel.scheduler_canonical_continuation import SchedulerReadyTaskStepRunner
-
 from context.github_research_love_externally_managed_durable_port_factory_0287 import (
     EXTERNALLY_MANAGED_DURABLE_COMPONENTS_SCHEMA,
     GitHubResearchLoveExternallyManagedDurableComponents,
 )
+from kernel.scheduler_canonical_continuation import SchedulerReadyTaskStepRunner
 
 
 class Continuation:

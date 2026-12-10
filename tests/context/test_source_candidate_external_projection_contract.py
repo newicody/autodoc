@@ -6,7 +6,6 @@ from pathlib import Path
 import pytest
 
 import context.source_candidate_external_projection_contract as writer_module
-
 from context.source_candidate_external_projection_contract import (
     SourceCandidateExternalProjectionContractPolicy,
     build_source_candidate_external_projection_contract,

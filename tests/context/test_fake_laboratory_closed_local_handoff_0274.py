@@ -3,8 +3,6 @@ import json
 
 import pytest
 
-from contracts.event import EventType
-
 from context.fake_laboratory_closed_local_handoff_0274 import (
     FakeLaboratoryClosedHandoffCommand,
     run_fake_laboratory_closed_local_handoff,
@@ -31,6 +29,7 @@ from context.scheduler_managed_sql_ref_openvino_embedding_usage_0261 import (
 )
 from context.server_oriented_deliberation_cycle import ServerOrientation
 from context.sql_context_store import SQLiteSqlContextStore
+from contracts.event import EventType
 from kernel.dispatcher import Dispatcher
 from kernel.event_bus import EventBus
 from kernel.queue import PriorityQueue

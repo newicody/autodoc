@@ -7,7 +7,6 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-
 _REPORT_SCHEMA = "missipy.dot_code_rule_reference_cleanup.v1"
 _CODE_RULE_PATTERN = re.compile(r"code[_ -]?rule", re.IGNORECASE)
 

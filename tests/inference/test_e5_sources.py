@@ -4,8 +4,8 @@ import pytest
 
 from inference.e5_corpus import E5CorpusDocument
 from inference.e5_sources import (
-    E5SourceDocument,
     SUPPORTED_E5_SOURCE_EXTENSIONS,
+    E5SourceDocument,
     chunk_e5_source_document,
     discover_e5_source_files,
     load_e5_corpus_documents_from_sources,

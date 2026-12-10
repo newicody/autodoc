@@ -7,7 +7,6 @@ from inspect import isawaitable
 
 from contracts.event import Event
 
-
 SchedulerRouteRequestHandler = Callable[[object], object | Awaitable[object]]
 
 SCHEDULER_ROUTE_REQUEST_HANDLER_MODULES: tuple[str, ...] = (
@@ -88,9 +87,9 @@ class ControlProxySchedulerRouteRequestHandler:
 ControlProxySchedulerRouteHandler = ControlProxySchedulerRouteRequestHandler
 
 __all__ = (
+    "SCHEDULER_ROUTE_REQUEST_HANDLER_MODULES",
     "ControlProxySchedulerRouteHandler",
     "ControlProxySchedulerRouteRequestHandler",
-    "SCHEDULER_ROUTE_REQUEST_HANDLER_MODULES",
     "SchedulerRouteRequestHandler",
     "handle_scheduler_route_request",
     "resolve_scheduler_route_request_handler",

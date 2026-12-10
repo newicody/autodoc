@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/specialists_laboratories_live_path_evidence_0284.py"
 CLI = ROOT / "tools/verify_specialists_laboratories_live_path_evidence_0284.py"

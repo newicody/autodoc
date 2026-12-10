@@ -1,5 +1,11 @@
-import json, pytest, dataclasses
+import dataclasses
+import json
+
+import pytest
+
 from context.github_dual_artifact_contract_0275 import *
+
+
 def request(): return GitHubAuthoritativeRequestArtifact("frame:1","revision:1","github-request:test","newicody/autodoc",42,"Title","Body","https://github.com/newicody/autodoc/issues/42",("feature",))
 def advisory(req=None):
  req=req or request(); d="a"*64

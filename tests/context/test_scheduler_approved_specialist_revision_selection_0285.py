@@ -3,7 +3,6 @@ from dataclasses import FrozenInstanceError, replace
 
 import pytest
 
-from contracts.event import Event, EventType
 from context.portable_specialist_contract_0284 import (
     PORTABLE_SPECIALIST_DESCRIPTOR_SCHEMA,
     SPECIALIST_CAPABILITY_SCHEMA,
@@ -46,7 +45,7 @@ from context.specialist_capability_growth_proposal_contract_0285 import (
     SpecialistCapabilityEvidenceRef,
     SpecialistCapabilityGrowthProposal,
 )
-
+from contracts.event import Event, EventType
 
 SPECIALIST_REF = "specialist:researcher"
 LABORATORY_REF = "laboratory:fake-local"

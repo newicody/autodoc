@@ -7,10 +7,11 @@ laboratory execution.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
 import json
-from typing import Any, Mapping, Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from typing import Any
 
 from context.github_project_push_frame import build_ticket_revision_id
 from context.github_project_v2_cycle_lineage_0282 import (
@@ -21,7 +22,6 @@ from context.github_project_v2_cycle_lineage_0282 import (
 from context.github_project_v2_query_only_snapshot_0272 import (
     SNAPSHOT_SCHEMA,
 )
-
 
 PARENT_THEME_NORMALIZATION_SCHEMA = (
     "missipy.github.project_v2_parent_theme_normalization.v1"
@@ -609,7 +609,7 @@ def _positive_int(value: Any) -> int:
         parsed = int(value)
     except (TypeError, ValueError):
         return 0
-    return parsed if parsed > 0 else 0
+    return max(0, parsed)
 
 
 def _boundaries() -> tuple[tuple[str, bool], ...]:

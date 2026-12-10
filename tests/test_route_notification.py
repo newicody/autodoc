@@ -3,11 +3,17 @@ from pathlib import Path
 
 import pytest
 
-from context.baby_fork_controlfs import build_route_sizing_hints_from_messages, write_baby_fork_desired_manifests
+from context.baby_fork_controlfs import (
+    build_route_sizing_hints_from_messages,
+    write_baby_fork_desired_manifests,
+)
 from context.baby_fork_runtime_projection import build_baby_fork_runtime_projection
 from runtime.controlfs_manifest import RouteManifest, route_manifest_path
 from runtime.controlproxy_active_routes import materialize_active_route
-from runtime.controlproxy_prepare import decide_route_prepare, route_prepare_request_from_message
+from runtime.controlproxy_prepare import (
+    decide_route_prepare,
+    route_prepare_request_from_message,
+)
 from runtime.mmap_fixed_slot_route import MmapFixedSlotRoute
 from runtime.route_notification import (
     RouteNotificationClosedError,

@@ -32,9 +32,9 @@ from __future__ import annotations
 import argparse
 import ast
 import json
+from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Any, Mapping, Sequence
-
+from typing import Any
 
 SCHEDULER_INTEGRATION_SURFACE_AUDIT_SCHEMA = "missipy.scheduler.integration_surface_audit.v1"
 EXPECTED_ACCEPTANCE_SCHEMA = "missipy.route_pipeline.controlled_dev_post_execution_acceptance.v1"

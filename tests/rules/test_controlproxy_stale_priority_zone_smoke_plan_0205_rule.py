@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "plan_controlproxy_stale_priority_zone_smoke.py"
 DOC = ROOT / 'doc' / 'history' / 'architecture' / 'CONTROLPROXY_STALE_PRIORITY_ZONE_SMOKE_PLAN_0205.md'

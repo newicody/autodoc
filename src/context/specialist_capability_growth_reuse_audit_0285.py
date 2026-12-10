@@ -9,11 +9,10 @@ vector backend, or remote client.
 from __future__ import annotations
 
 import ast
+import json
+from collections.abc import Mapping
 from dataclasses import dataclass
 from hashlib import sha256
-import json
-from typing import Mapping
-
 
 SPECIALIST_CAPABILITY_GROWTH_REUSE_AUDIT_SCHEMA = (
     "missipy.specialist.capability_growth_reuse_audit.v1"

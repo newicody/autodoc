@@ -32,22 +32,28 @@ It is a synchronous tick function. Scheduler or tests can call it directly.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import json
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterable, Mapping
+from typing import Any
 
 from runtime.controlfs_manifest import RouteManifest
-from runtime.controlproxy_active_routes import ActiveRouteRecord, materialize_active_route
-from runtime.controlproxy_prepare import ROUTE_PREPARE_STATUS_SCHEMA, RoutePrepareDecision
-from runtime.routeproxy_reconciler import RouteProxyPlan, build_routeproxy_plan
+from runtime.controlproxy_active_routes import (
+    ActiveRouteRecord,
+    materialize_active_route,
+)
+from runtime.controlproxy_prepare import (
+    ROUTE_PREPARE_STATUS_SCHEMA,
+    RoutePrepareDecision,
+)
+from runtime.routeproxy_reconciler import build_routeproxy_plan
 from runtime.shm_runtime_schema import (
     CONTEXT_BUS_MESSAGE_SCHEMA,
     EVENT_BUS_MESSAGE_SCHEMA,
     ContextBusMessage,
     EventBusMessage,
 )
-
 
 CONTROLPROXY_PUMP_EVENT_SCHEMA = "missipy.controlproxy.pump_event.v1"
 CONTROLPROXY_PUMP_CONTEXT_SCHEMA = "missipy.controlproxy.pump_context.v1"

@@ -26,9 +26,10 @@ Locked intent:
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
-from typing import Any, Literal, Mapping
+from typing import Any, Literal
 
 ROUTE_BRIDGE_BOUNDARY_SCHEMA = "missipy.controlproxy.route_bridge_boundary.v1"
 ROUTE_BRIDGE_PLAN_SCHEMA = "missipy.controlproxy.route_bridge_plan.v1"

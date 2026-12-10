@@ -4,25 +4,26 @@ from typing import Any, cast
 
 import pytest
 
-from contracts.cell import CellState
-from contracts.event import EventType
-from kernel.event_bus import EventBus
-
 from context.context_revision_sql_authority_0287 import (
     CONTEXT_AUTHORITY_OBJECT_SCHEMA,
     CONTEXT_REVISION_MEMBERSHIP_SCHEMA,
     CONTEXT_REVISION_SCHEMA,
     ContextAuthorityObject,
+    ContextMembershipState,
     ContextRevision,
     ContextRevisionMembership,
-    ContextMembershipState,
 )
 from context.hybrid_retrieval_sql_rehydration_0287 import build_sparse_lexical_query
-from context.love_memory_evidence_liaison_synthesis_0287 import LoveAnalysisProjectionReceipt
+from context.love_memory_evidence_liaison_synthesis_0287 import (
+    LoveAnalysisProjectionReceipt,
+)
 from context.love_qdrant_live_analysis_projection_0287 import (
     LoveQdrantLiveAnalysisProjection,
     LoveQdrantLiveAnalysisProjectionError,
 )
+from contracts.cell import CellState
+from contracts.event import EventType
+from kernel.event_bus import EventBus
 
 
 class _Pipeline:

@@ -58,7 +58,9 @@ def test_empty_line_geometry_has_nonempty_bounds_input() -> None:
 
 
 def test_declared_architecture_dependencies_do_not_become_active_tunnels() -> None:
-    from tools.visualize_cell_population_vispy import _architecture_relationship_geometry
+    from tools.visualize_cell_population_vispy import (
+        _architecture_relationship_geometry,
+    )
 
     declarations = {
         "component:dispatcher": (1.0, 0.0),

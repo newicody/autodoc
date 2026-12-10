@@ -14,7 +14,7 @@ for _path in (str(SRC_ROOT), str(REPO_ROOT)):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
-from context.passive_supervisor_visual_pipeline_0238 import (  # noqa: E402
+from context.passive_supervisor_visual_pipeline_0238 import (
     run_visual_pipeline,
     visual_pipeline_plan,
 )

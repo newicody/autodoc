@@ -6,7 +6,6 @@ from context.prod_server_openrc_launcher_surface_0244 import (
     write_openrc_surface_report,
 )
 
-
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = ROOT / "doc/examples/autodoc_prod_server_initial_0241.ini"
 INITD = ROOT / "doc/examples/openrc_autodoc_0244.initd"

@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import sqlite3
 import subprocess
 import sys
+from pathlib import Path
 from typing import Any, cast
 
 from context.sql_context_store import DbApiSqlContextStore
@@ -12,6 +12,7 @@ from context.sql_context_store_controlled_write_contract import (
     SqlContextStoreControlledWriteSummary,
     build_sql_context_record_from_persistence_mapping,
 )
+
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "run_sql_context_store_controlled_write_smoke.py"
 

@@ -14,7 +14,7 @@ for _path in (str(SRC_ROOT), str(REPO_ROOT)):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
-from context.prod_server_scheduler_intention_event_emission_0250 import (  # noqa: E402
+from context.prod_server_scheduler_intention_event_emission_0250 import (
     SCHEDULER_INTENTION_EVENT_EMISSION_BOUNDARY,
     event_envelope_from_intention,
     sample_scheduler_intention,
@@ -71,12 +71,12 @@ def main() -> int:
         if args.check_only:
             print(
                 "production_server_scheduler_intention_event_emission_valid="
-                f"{str(report.valid)} issues={issue_count} event_id={event_id}"
+                f"{report.valid!s} issues={issue_count} event_id={event_id}"
             )
         else:
             print(
                 "production_server_scheduler_intention_event_emission_written=True "
-                f"valid={str(report.valid)} issues={issue_count} output={output_path}"
+                f"valid={report.valid!s} issues={issue_count} output={output_path}"
             )
     else:
         print(json.dumps(payload, indent=2, sort_keys=True))

@@ -14,7 +14,7 @@ for _path in (str(SRC_ROOT), str(REPO_ROOT)):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
-from context.scheduler_owned_runtime_component_lifecycle_0254 import (  # noqa: E402
+from context.scheduler_owned_runtime_component_lifecycle_0254 import (
     build_scheduler_owned_runtime_lifecycle,
     validate_scheduler_owned_lifecycle,
     write_scheduler_owned_runtime_lifecycle_report,

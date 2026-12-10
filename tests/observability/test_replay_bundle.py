@@ -10,8 +10,8 @@ from contracts.replay import (
     ReplayPlan,
     ReplayScenario,
 )
-from observability.replay_scenario import ReplayScenarioRunner
 from observability.replay_bundle import ReplayReportBundleWriter
+from observability.replay_scenario import ReplayScenarioRunner
 
 
 def make_report():

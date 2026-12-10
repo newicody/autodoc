@@ -23,7 +23,6 @@ from context.github_project_v2_parent_theme_query_normalization_0282 import (
     GitHubProjectV2NormalizedParentThemeItem,
 )
 
-
 REPOSITORY = "newicody/projects"
 PROJECT_ID = "PVT_kwHOA3ouXM4Ba3Ar"
 ROOT_REF = build_origin_frame_id(REPOSITORY, 15)

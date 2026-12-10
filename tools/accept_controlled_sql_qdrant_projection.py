@@ -42,9 +42,9 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Mapping
-
+from typing import Any
 
 CONTROLLED_SQL_QDRANT_PROJECTION_ACCEPTANCE_SCHEMA = (
     "missipy.sql_qdrant.controlled_projection_acceptance.v1"

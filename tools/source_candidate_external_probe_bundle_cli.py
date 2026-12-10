@@ -3,21 +3,19 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from dataclasses import dataclass
 from pathlib import Path
-import sys
-
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from context.source_candidate_external_probe_bundle import (  # noqa: E402
+from context.source_candidate_external_probe_bundle import (
     build_source_candidate_external_probe_bundle,
     render_source_candidate_external_probe_bundle,
 )
-
 
 _PLAN_SCHEMA = "missipy.source_candidate.external_probe_bundle_cli_plan.v1"
 

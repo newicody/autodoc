@@ -13,11 +13,10 @@ Scheduler, laboratory visit, specialist execution or GitHub mutation.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
 import hashlib
 import json
-from types import MappingProxyType
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 from typing import Any
 
 from context.github_research_love_two_analysis_recall_0287 import (
@@ -494,7 +493,7 @@ def _mutualize(
     first_ref = _required_text(first, "analysis_ref")
     second_ref = _required_text(second, "analysis_ref")
     digest = hashlib.sha256(
-        f"{first_ref}\0{second_ref}".encode("utf-8")
+        f"{first_ref}\0{second_ref}".encode()
     ).hexdigest()[:24]
     return LoveEvidenceMutualization(
         schema=LOVE_EVIDENCE_MUTUALIZATION_SCHEMA,
@@ -814,11 +813,11 @@ def _invalid_plan(
 
 
 __all__ = (
+    "PLAN_SCHEMA",
+    "RESULT_SCHEMA",
     "GitHubResearchLoveLiaisonSynthesisCommand",
     "GitHubResearchLoveLiaisonSynthesisError",
     "GitHubResearchLoveLiaisonSynthesisPlan",
     "GitHubResearchLoveLiaisonSynthesisResult",
-    "PLAN_SCHEMA",
-    "RESULT_SCHEMA",
     "build_github_research_love_liaison_synthesis",
 )

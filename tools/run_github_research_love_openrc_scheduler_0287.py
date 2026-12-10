@@ -5,15 +5,14 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-from collections.abc import Callable, Mapping
-from importlib import import_module
 import inspect
 import json
 import os
-from pathlib import Path
 import signal
 import sys
-from typing import Any
+from collections.abc import Callable, Mapping
+from importlib import import_module
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC_ROOT = ROOT / "src"
@@ -21,7 +20,7 @@ for _path in (str(SRC_ROOT), str(ROOT)):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
-from context.github_research_love_openrc_scheduler_service_0287 import (  # noqa: E402
+from context.github_research_love_openrc_scheduler_service_0287 import (
     GitHubResearchLoveOpenRcSchedulerServiceError,
     GitHubResearchLoveOpenRcServiceBundle,
 )

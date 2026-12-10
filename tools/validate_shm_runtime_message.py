@@ -10,8 +10,8 @@ from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
 
 from runtime.shm_runtime_schema import RuntimeSchemaValidationError, parse_runtime_json
 

@@ -40,14 +40,13 @@ It is a primitive, not a CLI.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import ctypes
 import errno
 import os
 import selectors
 import struct
+from dataclasses import dataclass
 from typing import Literal
-
 
 NotificationBackend = Literal["auto", "eventfd", "pipe"]
 ResolvedBackend = Literal["eventfd", "pipe"]
@@ -122,7 +121,7 @@ class RouteNotifier:
         *,
         backend: NotificationBackend = "auto",
         nonblocking: bool = True,
-    ) -> "RouteNotifier":
+    ) -> RouteNotifier:
         """Create a notifier.
 
         `auto` selects eventfd when available, otherwise pipe.
@@ -240,7 +239,7 @@ class RouteNotifier:
             _close_fd(self._write_fd)
         self._closed = True
 
-    def __enter__(self) -> "RouteNotifier":
+    def __enter__(self) -> RouteNotifier:
         return self
 
     def __exit__(self, exc_type, exc, tb) -> None:
@@ -291,7 +290,7 @@ def _create_eventfd(*, nonblocking: bool) -> int | None:
 def _create_eventfd_ctypes(flags: int) -> int | None:
     try:
         libc = ctypes.CDLL(None, use_errno=True)
-        eventfd = getattr(libc, "eventfd")
+        eventfd = libc.eventfd
     except (AttributeError, OSError):
         return None
 

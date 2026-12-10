@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 CONTRACT = ROOT / "doc" / "history" / "architecture" / "PASSIVE_SUPERVISION_EVENTBUS_CONTRACT_0221.md"
 RULE = ROOT / "doc" / "history" / "code-rules" / "0221_passive_supervision_eventbus_contract_rule.md"

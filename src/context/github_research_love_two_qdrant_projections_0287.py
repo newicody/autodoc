@@ -18,34 +18,36 @@ into its result.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from dataclasses import dataclass, field
 import hashlib
 import json
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any
 
 from context.github_research_love_sql_persistence_0287 import (
     RECEIPT_SCHEMA as SQL_PERSISTENCE_RECEIPT_SCHEMA,
+)
+from context.github_research_love_sql_persistence_0287 import (
     RESULT_SCHEMA as SQL_PERSISTENCE_RESULT_SCHEMA,
 )
 from context.love_imported_actions_runtime_contract_0287 import (
     ImportedActionsRuntimePorts,
     validate_imported_actions_runtime_ports,
 )
-from context.love_qdrant_live_analysis_projection_0287 import (
-    LoveQdrantLiveProjectionIdentity,
-    build_love_qdrant_live_projection_identity_from_refs,
-)
 from context.love_live_qdrant_projection_probe_0287 import (
-    ReferencePointReader,
     LoveLiveProjectionProbeGate,
     LoveLiveProjectionProbePlan,
     LoveLiveProjectionProbeReceipt,
     LoveLiveProjectionProbeRequest,
+    ReferencePointReader,
     build_love_live_projection_probe_plan,
     execute_love_live_projection_probe,
     inspect_love_live_projection_probe,
+)
+from context.love_qdrant_live_analysis_projection_0287 import (
+    LoveQdrantLiveProjectionIdentity,
+    build_love_qdrant_live_projection_identity_from_refs,
 )
 
 PLAN_SCHEMA = "missipy.github.research_love_two_qdrant_projection_plan.v1"
@@ -730,16 +732,16 @@ def _require_typed_ref(name: str, value: object) -> None:
 
 
 __all__ = (
+    "PLAN_SCHEMA",
+    "READINESS_SCHEMA",
+    "RECEIPT_SCHEMA",
+    "RESULT_SCHEMA",
     "GitHubResearchLoveTwoProjectionCommand",
     "GitHubResearchLoveTwoProjectionError",
     "GitHubResearchLoveTwoProjectionPlan",
     "GitHubResearchLoveTwoProjectionReadiness",
     "GitHubResearchLoveTwoProjectionReceipt",
     "GitHubResearchLoveTwoProjectionResult",
-    "PLAN_SCHEMA",
-    "READINESS_SCHEMA",
-    "RECEIPT_SCHEMA",
-    "RESULT_SCHEMA",
     "build_github_research_love_two_projection_plan",
     "execute_github_research_love_two_projections",
     "inspect_github_research_love_two_projections",

@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "audit_isolated_route_pipeline_promotion_plan.py"
 DOC = ROOT / 'doc' / 'history' / 'architecture' / 'ISOLATED_ROUTE_PIPELINE_PROMOTION_PLAN_AUDIT_0195.md'

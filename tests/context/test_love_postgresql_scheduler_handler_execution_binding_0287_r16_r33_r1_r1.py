@@ -3,9 +3,10 @@ from __future__ import annotations
 from types import SimpleNamespace
 from typing import cast
 
-from context.love_manual_runtime_configuration_0287 import ManualInstalledRuntimeSettings
-
 import context.love_postgresql_authority_binding_0287 as module
+from context.love_manual_runtime_configuration_0287 import (
+    ManualInstalledRuntimeSettings,
+)
 
 
 class _Connection:

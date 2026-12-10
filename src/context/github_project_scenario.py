@@ -15,11 +15,14 @@ MVTC remains future, not runtime in 0121.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import hashlib
 import re
+from dataclasses import dataclass, field
 
-from context.context_variation_core import ContextExplorationPlan, ContextVariationObjective
+from context.context_variation_core import (
+    ContextExplorationPlan,
+    ContextVariationObjective,
+)
 from context.sql_context_store import SqlContextRecord, build_sql_context_record
 from inference.llm_specialist_adapter import LLMSolutionCandidate, LLMSpecialistResult
 

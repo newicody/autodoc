@@ -14,12 +14,13 @@ Boundary:
 
 from __future__ import annotations
 
-from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
-from dataclasses import asdict, dataclass, field, is_dataclass
 import json
+from collections.abc import Mapping, Sequence
+from dataclasses import asdict, dataclass, field, is_dataclass
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import Any
 
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 from inference.qdrant_projection_adapter import (
     QdrantProjectionPolicy,
     QdrantProjectionTarget,
@@ -28,7 +29,6 @@ from inference.qdrant_projection_adapter import (
     QdrantRecallResult,
     unique_sql_context_refs_from_recall,
 )
-
 
 DEFAULT_COLLECTION = "autodoc_context_embeddings"
 DEFAULT_DIMENSION = 384

@@ -24,9 +24,9 @@ from __future__ import annotations
 
 import argparse
 import json
+from collections.abc import Iterable, Mapping
 from pathlib import Path
-from typing import Any, Iterable, Mapping
-
+from typing import Any
 
 ISOLATED_ROUTE_PIPELINE_ARTIFACT_AUDIT_SCHEMA = "missipy.route_pipeline.isolated_artifact_audit.v1"
 EXPECTED_PIPELINE_SCHEMA = "missipy.route_pipeline.isolated_smoke.v1"

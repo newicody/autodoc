@@ -17,7 +17,6 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from contracts.scheduler import SchedulerContract
 from context.fake_laboratory_closed_local_handoff_0274 import (
     ExistingObservationBus,
     ExistingSqlContextStore,
@@ -25,12 +24,13 @@ from context.fake_laboratory_closed_local_handoff_0274 import (
 from context.github_project_v2_source_candidate_vector_projection_0272 import (
     EmbeddingSpaceProfile,
 )
-from context.sql_context_store import DbApiSqlContextStore
 from context.specialists_laboratories_existing_chain_smoke_0284 import (
     PortableSpecialistExistingChainSmokeCommand,
     PortableSpecialistExistingChainSmokeResult,
     run_portable_specialist_existing_chain_smoke,
 )
+from context.sql_context_store import DbApiSqlContextStore
+from contracts.scheduler import SchedulerContract
 from inference.qdrant_real_binding_configuration_0283 import (
     QdrantRealBindingConfigurationResult,
 )

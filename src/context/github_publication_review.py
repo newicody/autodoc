@@ -16,12 +16,15 @@ MVTC remains future, not runtime in 0123.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import hashlib
 import re
+from dataclasses import dataclass, field
 
 from context.context_graph_export import ContextGraphSnapshot, DotGraphExport
-from context.github_project_scenario import GitHubCandidatePublication, GitHubProjectScenarioPacket
+from context.github_project_scenario import (
+    GitHubCandidatePublication,
+    GitHubProjectScenarioPacket,
+)
 
 _REVIEW_ITEM_SCHEMA = "missipy.github_project.publication_review_item.v1"
 _REVIEW_SCHEMA = "missipy.github_project.publication_review.v1"

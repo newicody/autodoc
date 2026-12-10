@@ -1,25 +1,26 @@
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, Mapping, Sequence
+from typing import Any
 
+from context.github_project_v2_change_handoff_0272 import (
+    GitHubProjectV2ChangeHandoffPolicy,
+    build_change_handoff_batch,
+)
+from context.github_project_v2_snapshot_change_detection_0272 import CHANGE_SET_SCHEMA
 from context.github_project_v2_source_candidate_closed_loop_smoke_0272 import (
     GitHubProjectV2ClosedLoopSmokeCommand,
     embedding_space_family_ref,
     query_profile_from_passage,
     run_project_v2_source_candidate_closed_loop_smoke,
 )
-from context.github_project_v2_source_candidate_vector_projection_0272 import (
-    EmbeddingSpaceProfile,
-)
-from context.github_project_v2_change_handoff_0272 import (
-    GitHubProjectV2ChangeHandoffPolicy,
-    build_change_handoff_batch,
-)
-from context.github_project_v2_snapshot_change_detection_0272 import CHANGE_SET_SCHEMA
 from context.github_project_v2_source_candidate_gate_0272 import (
     GitHubProjectV2SourceCandidateGateCommand,
     build_gate_record,
+)
+from context.github_project_v2_source_candidate_vector_projection_0272 import (
+    EmbeddingSpaceProfile,
 )
 from inference.qdrant_projection_adapter import (
     QdrantProjectionWriteResult,

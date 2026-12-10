@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 CONTRACT = ROOT / "src/context/love_imported_actions_runtime_contract_0287.py"
 TOOL = ROOT / "tools/run_love_actions_closed_loop_0287.py"

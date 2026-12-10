@@ -6,7 +6,6 @@ from pathlib import Path
 import pytest
 
 import context.source_candidate_external_probe_local_replay as writer_module
-
 from context.source_candidate_external_probe_local_replay import (
     build_source_candidate_external_probe_local_replay_report,
     read_source_candidate_external_probe_local_replay_report,

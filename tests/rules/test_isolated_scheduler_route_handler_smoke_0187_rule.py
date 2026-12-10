@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "run_isolated_scheduler_route_handler_smoke.py"
 DOC = ROOT / 'doc' / 'history' / 'architecture' / 'ISOLATED_SCHEDULER_ROUTE_HANDLER_SMOKE_0187.md'

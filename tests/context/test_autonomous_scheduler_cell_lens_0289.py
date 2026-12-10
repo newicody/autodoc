@@ -3,11 +3,11 @@ from __future__ import annotations
 import asyncio
 import json
 from pathlib import Path
+
 import pytest
 
 from context.autonomous_scheduler_cell_lens_0289 import (
     AutonomousSchedulerCellLens0289,
-    _SchedulerObservationPort,
 )
 from context.autonomous_scheduler_openrc_service_0289 import build_autonomous_scheduler
 from contracts.cell import CellState

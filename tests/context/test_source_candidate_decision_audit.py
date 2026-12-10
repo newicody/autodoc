@@ -6,15 +6,21 @@ from pathlib import Path
 import pytest
 
 import context.source_candidate_decision as decision_module
-
-from context.source_candidate import SourceCandidateDecision, SourceCandidateInput, build_source_candidate
+from context.source_candidate import (
+    SourceCandidateDecision,
+    SourceCandidateInput,
+    build_source_candidate,
+)
 from context.source_candidate_decision import (
     SourceCandidateDecisionAuditPolicy,
     SourceCandidateDecisionCommand,
     run_source_candidate_decision,
 )
 from context.source_candidate_decision_cli import main
-from context.source_candidate_store import SourceCandidateStorePolicy, upsert_source_candidate
+from context.source_candidate_store import (
+    SourceCandidateStorePolicy,
+    upsert_source_candidate,
+)
 
 
 def _store_with_candidate(tmp_path: Path) -> tuple[SourceCandidateStorePolicy, str]:

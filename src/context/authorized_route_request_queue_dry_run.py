@@ -26,14 +26,13 @@ Boundary:
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
-from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
 from context.authorized_route_request_queue import iter_authorized_route_request_queue
 from runtime.scheduler_route_adapter import SchedulerRouteRequest
-
 
 ROUTE_REQUEST_QUEUE_DRY_RUN_AUDIT_SCHEMA = "missipy.scheduler.route_request_queue_dry_run_audit.v1"
 

@@ -12,14 +12,20 @@ from kernel.queue import PriorityQueue
 from kernel.registry import Registry
 from kernel.scheduler import Scheduler
 
-from .source_candidate import SourceCandidateDecision, allowed_source_candidate_decisions
+from .source_candidate import (
+    SourceCandidateDecision,
+    allowed_source_candidate_decisions,
+)
 from .source_candidate_decision import (
     SourceCandidateDecisionAuditPolicy,
     SourceCandidateDecisionCommand,
     SourceCandidateDecisionResult,
 )
 from .source_candidate_decision_handlers import SourceCandidateDecisionHandler
-from .source_candidate_store import SourceCandidateReportPolicy, SourceCandidateStorePolicy
+from .source_candidate_store import (
+    SourceCandidateReportPolicy,
+    SourceCandidateStorePolicy,
+)
 
 
 def build_parser() -> argparse.ArgumentParser:

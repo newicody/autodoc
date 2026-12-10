@@ -9,13 +9,16 @@ a specialist producer of candidate solutions, not context authority.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import hashlib
 import re
-from typing import Protocol, Sequence
+from dataclasses import dataclass, field
+from typing import Protocol
 
 from context.context_variation_core import InferenceContextDraft
-from context.sql_context_hydrator import HydratedSqlContextFragment, SqlHydratedContextBundle
+from context.sql_context_hydrator import (
+    HydratedSqlContextFragment,
+    SqlHydratedContextBundle,
+)
 
 _TARGET_SCHEMA = "missipy.llm_specialist.target.v1"
 _PROMPT_FRAGMENT_SCHEMA = "missipy.llm_specialist.prompt_fragment.v1"

@@ -6,26 +6,27 @@ from __future__ import annotations
 import argparse
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
-from typing import Any, Mapping, Sequence
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+from typing import Any
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 _SRC_ROOT = _REPO_ROOT / "src"
 if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
-from context.github_actions_artifact_scan_once_live_0272 import (  # noqa: E402
+from context.github_actions_artifact_scan_once_live_0272 import (
     GitHubActionsArtifactScanCommand,
     GitHubActionsArtifactScanSnapshot,
     build_github_actions_artifact_scan_plan,
     close_github_actions_artifact_scan_result,
 )
-from context.github_artifact_server_fetch_config import (  # noqa: E402
+from context.github_artifact_server_fetch_config import (
     load_github_artifact_server_fetch_config,
 )
-from context.github_project_push_frame_config import (  # noqa: E402
+from context.github_project_push_frame_config import (
     load_github_artifact_scan_config,
 )
 
@@ -121,32 +122,32 @@ def _build_snapshot(
 ) -> GitHubActionsArtifactScanSnapshot:
     project_safety = _mapping(project_payload.get("safety"))
     fetch_safety = _mapping(fetch_payload.get("safety"))
-    dataset = getattr(fetch, "dataset")
+    dataset = fetch.dataset
     return GitHubActionsArtifactScanSnapshot(
-        project_config_path=str(getattr(project, "config_path")),
-        fetch_config_path=str(getattr(fetch, "config_path")),
-        repository=str(getattr(project, "external_repository")),
-        fetch_repository=str(getattr(fetch, "external_repository")),
-        development_repository=str(getattr(project, "development_repository")),
+        project_config_path=str(project.config_path),
+        fetch_config_path=str(fetch.config_path),
+        repository=str(project.external_repository),
+        fetch_repository=str(fetch.external_repository),
+        development_repository=str(project.development_repository),
         fetch_development_repository=str(
-            getattr(fetch, "development_repository")
+            fetch.development_repository
         ),
-        project_url=str(getattr(project, "project_url")),
-        fetch_project_url=str(getattr(fetch, "project_url")),
-        workflow_name=str(getattr(project, "workflow_name")),
-        fetch_workflow_name=str(getattr(fetch, "workflow_name")),
-        artifact_name_prefix=str(getattr(project, "artifact_name_prefix")),
-        fetch_artifact_name_prefix=str(getattr(fetch, "artifact_name_prefix")),
-        token_env=str(getattr(project, "token_env")),
-        fetch_token_env=str(getattr(fetch, "token_env")),
-        api_url=str(getattr(project, "api_url")),
-        fetch_api_url=str(getattr(fetch, "api_url")),
-        allowed_repositories=tuple(getattr(project, "allowed_repositories")),
-        fetch_allowed_repositories=tuple(getattr(fetch, "allowed_repositories")),
-        scan_command=str(getattr(project, "scan_command")),
-        history_mode=str(getattr(project, "history_mode")),
-        dataset_root=str(getattr(dataset, "root")),
-        dataset_state_path=str(getattr(dataset, "state_path")),
+        project_url=str(project.project_url),
+        fetch_project_url=str(fetch.project_url),
+        workflow_name=str(project.workflow_name),
+        fetch_workflow_name=str(fetch.workflow_name),
+        artifact_name_prefix=str(project.artifact_name_prefix),
+        fetch_artifact_name_prefix=str(fetch.artifact_name_prefix),
+        token_env=str(project.token_env),
+        fetch_token_env=str(fetch.token_env),
+        api_url=str(project.api_url),
+        fetch_api_url=str(fetch.api_url),
+        allowed_repositories=tuple(project.allowed_repositories),
+        fetch_allowed_repositories=tuple(fetch.allowed_repositories),
+        scan_command=str(project.scan_command),
+        history_mode=str(project.history_mode),
+        dataset_root=str(dataset.root),
+        dataset_state_path=str(dataset.state_path),
         read_only_scan=bool(project_safety.get("read_only_scan", True)),
         read_only_fetch=bool(fetch_safety.get("read_only_fetch", True)),
         allow_workflow_dispatch=bool(project_safety.get("allow_workflow_dispatch", False)),
@@ -170,22 +171,22 @@ def _run_existing_fetch_tool(
     args: argparse.Namespace,
     plan: object,
 ) -> tuple[int, Mapping[str, Any]]:
-    fetch_tool = _REPO_ROOT / str(getattr(plan, "fetch_tool"))
+    fetch_tool = _REPO_ROOT / str(plan.fetch_tool)
     command = [
         sys.executable,
         str(fetch_tool),
         "--config",
         str(args.fetch_config),
         "--repository",
-        str(getattr(plan, "repository")),
+        str(plan.repository),
         "--workflow-name",
-        str(getattr(plan, "workflow_name")),
+        str(plan.workflow_name),
         "--artifact-name-prefix",
-        str(getattr(plan, "artifact_name_prefix")),
+        str(plan.artifact_name_prefix),
         "--max-runs",
-        str(getattr(plan, "max_runs")),
+        str(plan.max_runs),
         "--max-artifacts",
-        str(getattr(plan, "max_artifacts")),
+        str(plan.max_artifacts),
         "--format",
         "json",
     ]

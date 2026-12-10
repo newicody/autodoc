@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import time
+from datetime import UTC, datetime
 
 from contracts.cell import CellState
 from contracts.event import Event, EventType
@@ -121,7 +121,7 @@ class InferenceRequestHandler:
             cell_id=f"cell:component:{self.adapter.name}",
             component_id=self.adapter.name,
             activity_type=activity_type,
-            observed_at=datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+            observed_at=datetime.now(UTC).isoformat().replace("+00:00", "Z"),
             activity=activity,
             load={
                 "active_jobs": self._in_flight,

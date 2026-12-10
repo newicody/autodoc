@@ -41,30 +41,29 @@ It is a synchronous function boundary, not a resident process.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import json
+from collections.abc import Mapping
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
+from runtime.controlfs_manifest import normalize_route_id
 from runtime.controlproxy_active_routes import active_status_path
-from runtime.controlproxy_pump import ControlProxyPumpResult, tick_controlproxy
+from runtime.controlproxy_pump import tick_controlproxy
 from runtime.controlproxy_route_lease import (
     RouteLease,
-    RouteLeaseError,
     RouteLeaseTransitionError,
     acquire_route_lease,
     activate_route_lease,
     lease_path,
     load_route_lease,
 )
-from runtime.controlfs_manifest import normalize_route_id
 from runtime.shm_runtime_schema import (
     CONTEXT_BUS_MESSAGE_SCHEMA,
     EVENT_BUS_MESSAGE_SCHEMA,
     ContextBusMessage,
     EventBusMessage,
 )
-
 
 SCHEDULER_ROUTE_HANDSHAKE_SCHEMA = "missipy.scheduler.route_handshake.v1"
 SCHEDULER_ROUTE_HANDSHAKE_EVENT_SCHEMA = "missipy.scheduler.route_handshake_event.v1"

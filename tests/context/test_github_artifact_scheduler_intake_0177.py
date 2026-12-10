@@ -6,7 +6,10 @@ from context.github_artifact_scheduler_intake import (
     build_github_artifact_scheduler_intake_candidate,
     build_github_artifact_scheduler_intake_plan,
 )
-from runtime.scheduler_route_adapter import SCHEDULER_ROUTE_REQUEST_SCHEMA, SchedulerRouteRequest
+from runtime.scheduler_route_adapter import (
+    SCHEDULER_ROUTE_REQUEST_SCHEMA,
+    SchedulerRouteRequest,
+)
 
 
 def _raw() -> dict[str, object]:

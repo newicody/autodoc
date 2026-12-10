@@ -8,11 +8,11 @@ parallel wheels.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import argparse
 import json
+from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable, Sequence
 
 EXPECTED_SURFACES: tuple[tuple[str, str, str], ...] = (
     ("route_proxy_runtime", "src/runtime/route_proxy_runtime_minimal.py", "0130 RouteProxy runtime root/frame IO"),

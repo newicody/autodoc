@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "templates/github/scripts/run_autodoc_copilot_advisory.py"
 REPORT = ROOT / "PHASE0287_R7_R2_COPILOT_FIRST_OPINION_ADVISORY_V2_REPORT.md"

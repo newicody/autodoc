@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
-from pathlib import Path
-from typing import Any, Mapping, Sequence
 import json
 import os
 import tempfile
-
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
 _CONTRACT_SCHEMA = "missipy.source_candidate.external_projection_contract.v1"
 _PAYLOAD_SCHEMA = "missipy.source_candidate.github_projection_payload.v1"
@@ -179,9 +179,7 @@ def _github_labels(item: Mapping[str, Any]) -> tuple[str, ...]:
     labels = ["autodoc", "source-candidate", "dry-run"]
     for raw in _sequence(item.get("labels")):
         value = _string(raw)
-        if value.startswith("status:"):
-            labels.append(value.replace(":", "/"))
-        elif value.startswith("decision:"):
+        if value.startswith("status:") or value.startswith("decision:"):
             labels.append(value.replace(":", "/"))
     for flag in _sequence(item.get("safety_flags")):
         labels.append(f"safety/{_string(flag).replace('_', '-')}")

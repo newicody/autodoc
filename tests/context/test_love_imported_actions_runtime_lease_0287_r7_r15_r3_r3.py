@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 import os
+from dataclasses import dataclass
 from typing import Literal
 
 import pytest
 
-from contracts.scheduler import SchedulerContract
 from context.love_imported_actions_runtime_contract_0287 import (
     IMPORTED_ACTIONS_REAL_BACKEND_ATTESTATION_SCHEMA,
     IMPORTED_ACTIONS_RUNTIME_CLOSE_HOOK_SCHEMA,
@@ -20,6 +19,7 @@ from context.love_imported_actions_runtime_contract_0287 import (
     ImportedActionsRuntimePorts,
     acquire_imported_actions_runtime_lease,
 )
+from contracts.scheduler import SchedulerContract
 
 
 class _Scheduler(SchedulerContract):

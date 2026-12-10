@@ -25,10 +25,10 @@ Boundary:
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import json
 import os
 from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -36,7 +36,6 @@ from context.github_artifact_context_bus_scheduler_intake import (
     read_github_artifact_scheduler_intake_plans_from_context_bus_jsonl,
 )
 from runtime.scheduler_route_adapter import SchedulerRouteRequest
-
 
 AUTHORIZED_ROUTE_REQUEST_QUEUE_SCHEMA = "missipy.scheduler.authorized_route_request_queue.v1"
 GITHUB_RESEARCH_SCHEDULER_INTAKE_REPORT_SCHEMA = (

@@ -134,7 +134,7 @@ class E5IncrementalCorpusBuilder:
 def make_e5_document_hash(document: E5CorpusDocument) -> str:
     """Empreinte stable d'un document E5 indexable."""
 
-    payload = f"{document.id}\0{document.text.prefixed}".encode("utf-8")
+    payload = f"{document.id}\0{document.text.prefixed}".encode()
     return sha256(payload).hexdigest()
 
 

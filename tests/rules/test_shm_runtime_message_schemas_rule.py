@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 DOC = ROOT / 'doc' / 'history' / 'architecture' / 'SHM_RUNTIME_MESSAGE_SCHEMAS.md'
 MODULE = ROOT / "src" / "runtime" / "shm_runtime_schema.py"

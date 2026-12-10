@@ -10,7 +10,6 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-
 LocalServerHttpMethod = Literal["GET", "POST"]
 
 _ALLOWED_METHODS: tuple[str, ...] = ("GET", "POST")

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from dataclasses import replace
 import hashlib
+from dataclasses import replace
 
 from context.correlated_research_work_package_0287 import (
     CorrelatedResearchWorkPackage,

@@ -12,11 +12,11 @@ A real deployment is reported closed only when r7 carries valid
 
 from __future__ import annotations
 
+import json
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from hashlib import sha256
-import json
-import re
 
 from context.specialist_capability_growth_projects_operator_authorized_adapter_0286 import (
     SpecialistCapabilityGrowthProjectsOperatorExecutionResult,
@@ -27,7 +27,6 @@ from context.specialist_capability_growth_projects_publication_plan_0286 import 
 from context.specialist_capability_growth_projects_readback_readiness_0286 import (
     SpecialistCapabilityGrowthProjectsReadbackEvidence,
 )
-
 
 SPECIALIST_CAPABILITY_GROWTH_PROJECTS_CLOSED_LOOP_SMOKE_SCHEMA = (
     "missipy.specialist.capability_growth.projects_closed_loop_smoke.v1"

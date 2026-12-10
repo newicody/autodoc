@@ -4,7 +4,11 @@ import json
 from pathlib import Path
 from typing import cast
 
-from context.source_candidate import SourceCandidateDecision, SourceCandidateInput, build_source_candidate
+from context.source_candidate import (
+    SourceCandidateDecision,
+    SourceCandidateInput,
+    build_source_candidate,
+)
 from context.source_candidate_decision import (
     SourceCandidateDecisionAuditPolicy,
     SourceCandidateDecisionCommand,
@@ -24,7 +28,10 @@ from context.source_candidate_review_audit import (
     SourceCandidateReviewAuditPolicy,
     enrich_source_candidate_review_with_audit,
 )
-from context.source_candidate_store import SourceCandidateStorePolicy, upsert_source_candidate
+from context.source_candidate_store import (
+    SourceCandidateStorePolicy,
+    upsert_source_candidate,
+)
 
 
 def _review_audit(tmp_path: Path):

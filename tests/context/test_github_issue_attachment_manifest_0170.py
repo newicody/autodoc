@@ -1,6 +1,9 @@
 from __future__ import annotations
 
-from context.github_issue_attachment_manifest import build_github_issue_attachment_manifest, parse_github_issue_attachment_references
+from context.github_issue_attachment_manifest import (
+    build_github_issue_attachment_manifest,
+    parse_github_issue_attachment_references,
+)
 
 
 def test_0170_parses_github_issue_attachment_references() -> None:

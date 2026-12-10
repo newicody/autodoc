@@ -6,7 +6,6 @@ from pathlib import Path
 import pytest
 
 import context.source_candidate_external_probe_artifact_index as index_module
-
 from context.source_candidate_external_probe_artifact_index import (
     build_source_candidate_external_probe_artifact_index,
     read_source_candidate_external_probe_artifact_index,

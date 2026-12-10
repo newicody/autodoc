@@ -15,13 +15,13 @@ Boundary:
 
 from __future__ import annotations
 
-from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
-
-from dataclasses import dataclass, field
 import json
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import Any
 
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 
 RESULT_FRAME_SCHEMA = "missipy.scheduler_managed_closed_result_frame.v1"
 

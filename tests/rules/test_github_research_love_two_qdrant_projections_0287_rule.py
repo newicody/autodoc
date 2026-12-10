@@ -1,20 +1,22 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, cast
 from types import SimpleNamespace
+from typing import Any, cast
 
 import pytest
 
 import context.github_research_love_two_qdrant_projections_0287 as module
+from context.github_research_love_sql_persistence_0287 import (
+    RECEIPT_SCHEMA as SQL_RECEIPT_SCHEMA,
+)
+from context.github_research_love_sql_persistence_0287 import (
+    RESULT_SCHEMA as SQL_RESULT_SCHEMA,
+)
 from context.github_research_love_two_qdrant_projections_0287 import (
     GitHubResearchLoveTwoProjectionCommand,
     build_github_research_love_two_projection_plan,
     execute_github_research_love_two_projections,
-)
-from context.github_research_love_sql_persistence_0287 import (
-    RECEIPT_SCHEMA as SQL_RECEIPT_SCHEMA,
-    RESULT_SCHEMA as SQL_RESULT_SCHEMA,
 )
 
 

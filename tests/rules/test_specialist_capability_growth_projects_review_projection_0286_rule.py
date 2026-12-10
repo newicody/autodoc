@@ -5,7 +5,6 @@ from context.specialist_capability_growth_projects_operator_workflow_reuse_audit
     load_audit_sources,
 )
 
-
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/specialist_capability_growth_projects_review_projection_0286.py"
 REPORT = ROOT / "PHASE0286_R2_SPECIALIST_CAPABILITY_GROWTH_PROJECTS_REVIEW_PROJECTION_REPORT.md"

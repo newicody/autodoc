@@ -1,10 +1,10 @@
 from __future__ import annotations
 
+import json
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Mapping
-import json
-
+from typing import Any
 
 _BUNDLE_SCHEMA = "missipy.source_candidate.projection_bundle.v1"
 _PREVIEW_SCHEMA = "missipy.source_candidate.projection_preview.v1"

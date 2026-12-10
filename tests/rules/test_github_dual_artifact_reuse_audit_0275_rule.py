@@ -1,4 +1,5 @@
 from pathlib import Path
+
 ROOT=Path(__file__).resolve().parents[2]
 def test_audit_locks_reuse_and_separation():
  text=(ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_DUAL_ARTIFACT_REUSE_AUDIT_0275.md').read_text()

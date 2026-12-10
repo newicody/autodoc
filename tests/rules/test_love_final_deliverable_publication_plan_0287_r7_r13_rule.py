@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/love_final_deliverable_publication_plan_0287.py"
 REPORT = ROOT / "PHASE0287_R7_R13_FINAL_DELIVERABLE_PUBLICATION_PLAN_REPORT.md"

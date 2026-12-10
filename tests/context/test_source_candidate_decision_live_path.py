@@ -5,14 +5,25 @@ from pathlib import Path
 
 import pytest
 
-from contracts.event import Event, EventType, Request
-from context.source_candidate import SourceCandidateDecision, SourceCandidateInput, build_source_candidate
-from context.source_candidate_decision import SourceCandidateDecisionCommand, SourceCandidateDecisionResult
+from context.source_candidate import (
+    SourceCandidateDecision,
+    SourceCandidateInput,
+    build_source_candidate,
+)
+from context.source_candidate_decision import (
+    SourceCandidateDecisionCommand,
+    SourceCandidateDecisionResult,
+)
 from context.source_candidate_decision_handlers import (
     SourceCandidateDecisionHandler,
     source_candidate_decision_result_payload,
 )
-from context.source_candidate_store import SourceCandidateStorePolicy, load_source_candidate_store, upsert_source_candidate
+from context.source_candidate_store import (
+    SourceCandidateStorePolicy,
+    load_source_candidate_store,
+    upsert_source_candidate,
+)
+from contracts.event import Event, EventType, Request
 from kernel.dispatcher import Dispatcher
 from kernel.event_bus import EventBus
 from kernel.queue import PriorityQueue

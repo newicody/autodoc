@@ -3,7 +3,6 @@ from context.scheduler_managed_sql_context_store_usage_0259 import (
     validate_scheduler_sql_capability_attachment,
 )
 
-
 BOOTSTRAP_PAYLOAD = {
     "scheduler_runtime_bootstrap_registry_attachment": True,
     "valid": True,

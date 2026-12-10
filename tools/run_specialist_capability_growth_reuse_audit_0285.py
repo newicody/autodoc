@@ -5,17 +5,16 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from collections.abc import Mapping
 from pathlib import Path
-import sys
-
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from context.specialist_capability_growth_reuse_audit_0285 import (  # noqa: E402
+from context.specialist_capability_growth_reuse_audit_0285 import (
     REQUIRED_REUSE_SURFACES,
     audit_specialist_capability_growth_reuse,
 )

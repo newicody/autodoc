@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "run_controlproxy_routeproxy_coherence_acceptance.py"
 DOC = ROOT / 'doc' / 'history' / 'architecture' / 'CONTROLPROXY_ROUTEPROXY_COHERENCE_ACCEPTANCE_0206.md'

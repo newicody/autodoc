@@ -6,7 +6,6 @@ from pathlib import Path
 import pytest
 
 import context.source_candidate_projection_handoff_dry_run as writer_module
-
 from context.source_candidate_projection_handoff_dry_run import (
     SourceCandidateProjectionHandoffDryRunPolicy,
     build_source_candidate_projection_handoff_dry_run,

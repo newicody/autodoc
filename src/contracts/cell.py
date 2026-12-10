@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
-from typing import Any, Mapping
-
+from typing import Any
 
 CELL_STATE_SCHEMA = "missipy.cell_state.v1"
 
@@ -130,7 +130,7 @@ class CellState:
         return json.dumps(self.to_json_dict(), ensure_ascii=False, sort_keys=True) + "\n"
 
     @classmethod
-    def from_mapping(cls, value: Mapping[str, Any]) -> "CellState":
+    def from_mapping(cls, value: Mapping[str, Any]) -> CellState:
         if not isinstance(value, Mapping):
             raise TypeError("cell state must be a mapping")
         return cls(
@@ -152,7 +152,7 @@ class CellState:
         )
 
     @classmethod
-    def from_payload(cls, payload: Any) -> "CellState":
+    def from_payload(cls, payload: Any) -> CellState:
         if isinstance(payload, cls):
             return payload
         if not isinstance(payload, Mapping):

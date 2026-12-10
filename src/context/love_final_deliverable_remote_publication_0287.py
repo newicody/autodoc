@@ -21,7 +21,6 @@ from context.github_controlled_advisory_issue_publication_0281 import (
 )
 from context.love_final_deliverable_publication_plan_0287 import (
     READBACK_EXPECTATION_SCHEMA,
-    SCHEMA as PUBLICATION_PLAN_SCHEMA,
     FinalDeliverableProjectV2Projection,
     FinalDeliverablePublicationOperation,
     FinalDeliverablePublicationReadbackExpectation,
@@ -29,6 +28,9 @@ from context.love_final_deliverable_publication_plan_0287 import (
     LoveFinalDeliverablePublicationPlan,
     ProjectV2FieldSnapshot,
     verify_love_final_deliverable_publication_readback,
+)
+from context.love_final_deliverable_publication_plan_0287 import (
+    SCHEMA as PUBLICATION_PLAN_SCHEMA,
 )
 
 LOVE_FINAL_DELIVERABLE_REMOTE_PUBLICATION_COMMAND_SCHEMA = (

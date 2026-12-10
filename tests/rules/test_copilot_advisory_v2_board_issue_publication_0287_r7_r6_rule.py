@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 ISSUE = ROOT / "src/context/github_copilot_advisory_v2_issue_publication_0287.py"
 ISSUE_TOOL = ROOT / "tools/publish_github_copilot_advisory_v2_issue_comment_0287.py"

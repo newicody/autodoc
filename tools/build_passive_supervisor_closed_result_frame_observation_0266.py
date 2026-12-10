@@ -14,12 +14,11 @@ for _path in (str(SRC_ROOT), str(ROOT)):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
-from context.passive_supervisor_closed_result_frame_observation_0266 import (  # noqa: E402
+from context.passive_supervisor_closed_result_frame_observation_0266 import (
     build_passive_supervisor_closed_frame_observation_report,
     load_json,
     write_report,
 )
-
 
 DEFAULT_OBSERVATION_REPORT = ROOT / ".var/reports/closed_result_frame_eventbus_observation_0265.json"
 

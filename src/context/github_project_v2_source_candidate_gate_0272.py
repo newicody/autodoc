@@ -7,10 +7,11 @@ write and no Scheduler or SHM modification.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import hashlib
 import json
-from typing import Any, Mapping, Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from typing import Any
 
 from context.github_project_v2_change_handoff_0272 import HANDOFF_BATCH_SCHEMA
 from context.source_candidate import (
@@ -18,7 +19,9 @@ from context.source_candidate import (
     allowed_source_candidate_decisions,
     apply_source_candidate_decision,
 )
-from context.source_candidate_store import source_candidate_store_snapshot_from_json_dict
+from context.source_candidate_store import (
+    source_candidate_store_snapshot_from_json_dict,
+)
 
 GATE_RECORD_SCHEMA = "missipy.github.project_v2_source_candidate_gate.v1"
 GATE_REPORT_SCHEMA = "missipy.github.project_v2_source_candidate_gate_report.v1"

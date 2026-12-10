@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 SOURCE = (
     Path(__file__).parents[2]
     / "src/context/love_specialist_live_projection_binding_0287.py"

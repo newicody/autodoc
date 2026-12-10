@@ -1,12 +1,11 @@
 from __future__ import annotations
 
+import sys
+import urllib.request
 from email.message import Message
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
-import sys
 from urllib.error import HTTPError
-import urllib.request
-
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools/run_github_actions_artifact_fetch_once.py"

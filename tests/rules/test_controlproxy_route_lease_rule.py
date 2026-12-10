@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 DOC = ROOT / 'doc' / 'history' / 'architecture' / 'CONTROLPROXY_ROUTE_LEASE_STATE.md'
 MODULE = ROOT / "src" / "runtime" / "controlproxy_route_lease.py"

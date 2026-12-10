@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
 import json
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
-from typing import Any, Mapping, Sequence
+from typing import Any
 
 PROJECTS_BUNDLE_MANIFEST_SCHEMA = "missipy.projects_bundle_manifest.v1"
 PROJECTS_BUNDLE_DRIFT_RESULT_SCHEMA = (

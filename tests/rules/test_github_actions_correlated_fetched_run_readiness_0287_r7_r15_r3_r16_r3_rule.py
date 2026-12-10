@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 SOURCE = (
     Path(__file__).parents[2]
     / "src/context/github_actions_artifact_scan_once_live_0272.py"

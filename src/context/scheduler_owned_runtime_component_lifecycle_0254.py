@@ -15,13 +15,12 @@ events, or replace the existing Scheduler.
 
 from __future__ import annotations
 
-from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
-
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-import json
 from pathlib import Path
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any
 
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 
 SCHEDULER_LIFECYCLE_AUTHORITY: dict[str, bool] = {
     "openrc_supervises_process": True,

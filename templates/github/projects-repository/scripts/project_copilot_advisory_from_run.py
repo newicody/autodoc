@@ -4,13 +4,13 @@
 from __future__ import annotations
 
 import argparse
-from collections.abc import Mapping, Sequence
-from datetime import date
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
+from collections.abc import Mapping, Sequence
+from datetime import date
+from pathlib import Path
 from typing import Any
 
 from build_copilot_advisory_publication_preview import (
@@ -21,7 +21,6 @@ from project_copilot_advisory_fields import (
     GhGraphQLTransport,
     execute_copilot_field_projection,
 )
-
 
 _ARTIFACTS = {
     "request": (

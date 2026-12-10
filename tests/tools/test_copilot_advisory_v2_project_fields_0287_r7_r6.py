@@ -2,13 +2,13 @@ from __future__ import annotations
 
 import importlib.util
 import json
-from pathlib import Path
 import sys
+from collections.abc import Mapping
+from pathlib import Path
 from types import ModuleType
-from typing import Any, Mapping
+from typing import Any
 
 import pytest
-
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ROOT / "templates/github/projects-repository/scripts"

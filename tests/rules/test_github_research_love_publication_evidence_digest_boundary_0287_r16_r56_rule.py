@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 ARCHITECTURE = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_RESEARCH_LOVE_PUBLICATION_EVIDENCE_DIGEST_BOUNDARY_0287_R16_R56.md'
 RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0287_r16_r56_publication_evidence_digest_boundary_rule.md'

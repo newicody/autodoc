@@ -6,7 +6,9 @@ import pytest
 
 from contracts.event import Event, EventType
 from runtime import controlproxy_scheduler_handler as handler_module
-from runtime.controlproxy_scheduler_handler import ControlProxySchedulerRouteRequestHandler
+from runtime.controlproxy_scheduler_handler import (
+    ControlProxySchedulerRouteRequestHandler,
+)
 
 
 @dataclass(frozen=True, slots=True)

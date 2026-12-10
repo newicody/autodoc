@@ -7,10 +7,10 @@ GitHub mutation, SQL write, Qdrant write, Scheduler call, or laboratory run.
 """
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
 import hashlib
 import re
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 

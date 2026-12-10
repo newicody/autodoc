@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 DOC = ROOT / 'doc' / 'history' / 'architecture' / 'BABY_FORK_RUNTIME_MESSAGE_PROJECTION.md'
 MODULE = ROOT / "src" / "context" / "baby_fork_runtime_projection.py"

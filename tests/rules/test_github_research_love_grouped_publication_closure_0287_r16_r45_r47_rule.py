@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src/context/github_research_love_grouped_publication_closure_0287.py"
 DOC = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_RESEARCH_LOVE_GROUPED_PUBLICATION_CLOSURE_0287_R16_R45_R47.md'

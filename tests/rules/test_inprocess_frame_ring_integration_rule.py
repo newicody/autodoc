@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 DOC = ROOT / 'doc' / 'history' / 'architecture' / 'INPROCESS_FRAME_RING_INTEGRATION.md'
 MODULE = ROOT / "src" / "runtime" / "inprocess_frame_ring.py"

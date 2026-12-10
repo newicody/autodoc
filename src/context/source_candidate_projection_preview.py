@@ -1,12 +1,11 @@
 from __future__ import annotations
 
+import json
+import tempfile
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Mapping, Sequence
-import json
-import os
-import tempfile
-
+from typing import Any
 
 _PREVIEW_SCHEMA = "missipy.source_candidate.projection_preview.v1"
 

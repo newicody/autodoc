@@ -8,7 +8,6 @@ from context.scheduler_managed_qdrant_recall_sql_rehydrate_usage_0263 import (
     run_scheduler_managed_qdrant_recall_sql_rehydrate_usage,
 )
 
-
 EMBEDDING_REPORT = {
     "embedding": {
         "embedding_ref": "embedding:passage:test",

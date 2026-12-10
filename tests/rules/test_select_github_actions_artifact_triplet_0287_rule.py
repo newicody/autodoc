@@ -7,7 +7,6 @@ import pytest
 
 from tools import select_github_actions_artifact_triplet_0287 as tool
 
-
 _IDS = {
     "authoritative_request": "8422836146",
     "copilot_advisory": "8422836410",
@@ -185,14 +184,14 @@ def test_selected_report_is_accepted_by_existing_ready_run_loader(
     )
 
     issues: list[str] = []
-    ready = tool.artifact_loader._ready_runs(  # noqa: SLF001
+    ready = tool.artifact_loader._ready_runs(
         result,
         {},
         ("29622831972",),
         issues,
     )
     loaded, load_issues = (
-        tool.artifact_loader._load_ready_run_contents(  # noqa: SLF001
+        tool.artifact_loader._load_ready_run_contents(
             ready[0],
             state={},
             max_artifact_bytes=1024 * 1024,
@@ -266,14 +265,14 @@ def test_all_three_ids_are_required_and_distinct() -> None:
         tool.ExplicitArtifactTripletSelectionError,
         match="three expected artifact roles",
     ):
-        tool._normalize_artifact_ids(  # noqa: SLF001
+        tool._normalize_artifact_ids(
             {"authoritative_request": "1"}
         )
     with pytest.raises(
         tool.ExplicitArtifactTripletSelectionError,
         match="must be distinct",
     ):
-        tool._normalize_artifact_ids(  # noqa: SLF001
+        tool._normalize_artifact_ids(
             {
                 "authoritative_request": "1",
                 "copilot_advisory": "1",

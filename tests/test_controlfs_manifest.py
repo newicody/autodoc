@@ -3,8 +3,8 @@ from pathlib import Path
 import pytest
 
 from runtime.controlfs_manifest import (
-    ManifestValidationError,
     ROUTE_MANIFEST_SCHEMA,
+    ManifestValidationError,
     RouteManifest,
     load_desired_route_manifest,
     normalize_route_id,

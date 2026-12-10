@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 DOC = ROOT / 'doc' / 'history' / 'architecture' / 'CONTROLPROXY_PUMP_TICK.md'
 MODULE = ROOT / "src" / "runtime" / "controlproxy_pump.py"

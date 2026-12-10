@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import asyncio
-from typing import Any, cast
 from types import MappingProxyType
+from typing import Any, cast
 
 from contracts.cell import CellState
 from contracts.event import Event, EventType

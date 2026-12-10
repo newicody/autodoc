@@ -1,5 +1,8 @@
-import json, subprocess, sys
+import json
+import subprocess
+import sys
 from pathlib import Path
+
 ROOT=Path(__file__).resolve().parents[2]
 def test_0267_tool_builds_local_handoff(tmp_path):
     closed=tmp_path/'closed.json'; passive=tmp_path/'passive.json'; output=tmp_path/'handoff.json'

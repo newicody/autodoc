@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 CONTRACT = ROOT / "src" / "context" / "github_action_ticket_artifact.py"
 TOOL = ROOT / "tools" / "build_github_action_ticket_artifact_from_event.py"

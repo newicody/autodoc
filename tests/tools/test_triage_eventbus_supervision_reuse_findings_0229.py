@@ -5,7 +5,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-from tools.triage_eventbus_supervision_reuse_findings_0229 import build_triage, extract_findings
+from tools.triage_eventbus_supervision_reuse_findings_0229 import (
+    build_triage,
+    extract_findings,
+)
 
 
 def test_triage_allows_doc_and_requires_runtime_review() -> None:

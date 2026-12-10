@@ -24,7 +24,6 @@ from context.hybrid_retrieval_sql_rehydration_0287 import (
 )
 from context.qdrant_canonical_profile_0287 import QdrantCollectionProfile
 
-
 LOVE_ASYNC_HYBRID_RETRIEVAL_EXECUTION_SCHEMA = (
     "missipy.love.async_hybrid_retrieval_execution.v1"
 )

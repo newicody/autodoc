@@ -17,9 +17,9 @@ SQL store, Qdrant client or durable JSON queue is created here.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 import json
 import os
+from collections.abc import Mapping
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Any
@@ -39,10 +39,11 @@ from runtime.route_dev_shm_runtime import prepare_dev_shm_route_runtime_root
 from runtime.scheduler_route_adapter import (
     SchedulerRouteReply,
     SchedulerRouteRequest,
+)
+from runtime.scheduler_route_adapter import (
     handle_scheduler_route_request as _handle_scheduler_route_request,
 )
 from runtime.shm_runtime_schema import ROUTE_MESSAGE_SCHEMA
-
 
 CONTROLFS_ROOT_ENV = "AUTODOC_CONTROLFS_ROOT"
 _CONTROL_ROUTE_ZONE = "scheduler"

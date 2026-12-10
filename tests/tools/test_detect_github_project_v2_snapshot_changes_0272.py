@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 from context.github_project_v2_query_only_snapshot_0272 import SNAPSHOT_SCHEMA
 

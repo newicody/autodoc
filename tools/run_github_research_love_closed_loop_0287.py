@@ -22,14 +22,14 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-from contextlib import contextmanager
-from collections.abc import Callable, Iterator, Mapping, Sequence
-from datetime import datetime, timezone
 import importlib
 import json
 import os
-from pathlib import Path
 import sys
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
+from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -39,33 +39,35 @@ if str(_SRC_ROOT) not in sys.path:
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
-from context.github_research_love_complete_closed_loop_0287 import (  # noqa: E402
+from context.github_research_love_complete_closed_loop_0287 import (
     GitHubResearchLoveClosedLoopPrepareCommand,
 )
-from context.love_tool_bounded_scheduler_owner_0287 import (  # noqa: E402
-    prepare_github_research_love_closed_loop,
-)
-from context.github_research_love_final_remote_publication_0287 import (  # noqa: E402
+from context.github_research_love_final_remote_publication_0287 import (
     PLAN_SCHEMA as WRAPPED_PUBLICATION_PLAN_SCHEMA,
+)
+from context.github_research_love_final_remote_publication_0287 import (
     GitHubResearchLoveFinalPublicationExecution,
     GitHubResearchLoveFinalPublicationPlan,
     execute_github_research_love_final_publication,
 )
-from context.github_research_love_publication_evidence_sql_0287 import (  # noqa: E402
+from context.github_research_love_publication_evidence_sql_0287 import (
     GitHubResearchLovePublicationEvidenceCommand,
     close_github_research_love_cycle,
 )
-from context.love_final_deliverable_remote_publication_0287 import (  # noqa: E402
+from context.love_final_deliverable_remote_publication_0287 import (
     parse_love_final_deliverable_publication_plan,
 )
-from context.love_imported_actions_runtime_contract_0287 import (  # noqa: E402
+from context.love_imported_actions_runtime_contract_0287 import (
     ImportedActionsRuntimeLease,
     acquire_imported_actions_runtime_lease,
 )
-from tools import assemble_fetched_github_research_admissibility_0287 as artifact_loader  # noqa: E402
-from tools import publish_love_final_deliverable_0287 as publication_tool  # noqa: E402
-from tools import resolve_github_research_project_target_0287 as project_target_tool  # noqa: E402
-from tools.github_projectv2_repository_owner_adapter_0287 import (  # noqa: E402
+from context.love_tool_bounded_scheduler_owner_0287 import (
+    prepare_github_research_love_closed_loop,
+)
+from tools import assemble_fetched_github_research_admissibility_0287 as artifact_loader
+from tools import publish_love_final_deliverable_0287 as publication_tool
+from tools import resolve_github_research_project_target_0287 as project_target_tool
+from tools.github_projectv2_repository_owner_adapter_0287 import (
     RepositoryOwnerGitHubCliFinalDeliverablePublicationAdapter,
 )
 
@@ -421,14 +423,14 @@ def _run_complete(args: argparse.Namespace) -> dict[str, Any]:
                 operator_decision="approve",
                 execute=True,
                 confirm_plan_digest=expected_digest,
-                remote_mutation_allowed=publication_tool._env_flag(  # noqa: SLF001
-                    publication_tool._REMOTE_MUTATION_ENV  # noqa: SLF001
+                remote_mutation_allowed=publication_tool._env_flag(
+                    publication_tool._REMOTE_MUTATION_ENV
                 ),
-                issue_publication_allowed=publication_tool._env_flag(  # noqa: SLF001
-                    publication_tool._ISSUE_PUBLICATION_ENV  # noqa: SLF001
+                issue_publication_allowed=publication_tool._env_flag(
+                    publication_tool._ISSUE_PUBLICATION_ENV
                 ),
-                project_projection_allowed=publication_tool._env_flag(  # noqa: SLF001
-                    publication_tool._PROJECT_PROJECTION_ENV  # noqa: SLF001
+                project_projection_allowed=publication_tool._env_flag(
+                    publication_tool._PROJECT_PROJECTION_ENV
                 ),
             ),
             issue_port=adapter,
@@ -571,7 +573,7 @@ def _load_one_fetched_ready_run(
 
     report_path = _absolute_input(fetch_cycle_report)
     issues: list[str] = []
-    cycle = artifact_loader._read_json_mapping(  # noqa: SLF001
+    cycle = artifact_loader._read_json_mapping(
         report_path,
         "fetch cycle report",
         issues,
@@ -585,13 +587,13 @@ def _load_one_fetched_ready_run(
     if cycle.get("status") != "artifacts-fetched":
         issues.append("fetch cycle status must be artifacts-fetched")
 
-    scan_path = artifact_loader._scan_report_path(  # noqa: SLF001
+    scan_path = artifact_loader._scan_report_path(
         cycle,
         report_path,
         issues,
     )
     scan = (
-        artifact_loader._read_json_mapping(  # noqa: SLF001
+        artifact_loader._read_json_mapping(
             scan_path,
             "artifact scan report",
             issues,
@@ -604,13 +606,13 @@ def _load_one_fetched_ready_run(
     if scan and scan.get("valid") is not True:
         issues.append("artifact scan report must be valid")
 
-    resolved_state = artifact_loader._resolve_state_path(  # noqa: SLF001
+    resolved_state = artifact_loader._resolve_state_path(
         state_path,
         scan,
         report_path,
     )
     state = (
-        artifact_loader._read_json_mapping(  # noqa: SLF001
+        artifact_loader._read_json_mapping(
             resolved_state,
             "artifact fetch state",
             issues,
@@ -618,7 +620,7 @@ def _load_one_fetched_ready_run(
         if resolved_state is not None and resolved_state.is_file()
         else {}
     )
-    ready_runs = artifact_loader._ready_runs(  # noqa: SLF001
+    ready_runs = artifact_loader._ready_runs(
         cycle,
         scan,
         (normalized_run_id,),
@@ -632,7 +634,7 @@ def _load_one_fetched_ready_run(
         raise OperationalClosedLoopError("; ".join(issues))
 
     ready_run = dict(ready_runs[0])
-    loaded, load_issues = artifact_loader._load_ready_run_contents(  # noqa: SLF001
+    loaded, load_issues = artifact_loader._load_ready_run_contents(
         ready_run,
         state=state,
         max_artifact_bytes=max_artifact_bytes,
@@ -829,7 +831,7 @@ def _required_text(
 def _utc_timestamp(value: str | None) -> str:
     if value is None or not value.strip():
         return (
-            datetime.now(timezone.utc)
+            datetime.now(UTC)
             .replace(microsecond=0)
             .isoformat()
             .replace("+00:00", "Z")

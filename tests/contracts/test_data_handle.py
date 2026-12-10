@@ -4,7 +4,11 @@ from dataclasses import FrozenInstanceError
 
 import pytest
 
-from contracts.data_handle import DATA_HANDLE_SCHEMA, DataHandle, DataHandleValidationError
+from contracts.data_handle import (
+    DATA_HANDLE_SCHEMA,
+    DataHandle,
+    DataHandleValidationError,
+)
 
 
 def _handle() -> DataHandle:

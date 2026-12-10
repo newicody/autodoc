@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src/context/passive_bus_supervisor_cellular_snapshot.py"
 

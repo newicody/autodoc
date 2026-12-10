@@ -7,8 +7,6 @@ create collections, upsert points, or run embeddings.
 
 from __future__ import annotations
 
-from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
-import json
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -17,7 +15,7 @@ from context.prod_server_ini_validation_0241 import load_ini, validate_ini_file
 from context.prod_server_openvino_embedding_readiness_0246 import (
     build_openvino_embedding_readiness,
 )
-
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 
 QDRANT_COLLECTION_READINESS_VERSION = "0247.r1"
 

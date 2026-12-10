@@ -2,12 +2,24 @@ from __future__ import annotations
 
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
-from tools.visualize_cell_population_vispy import render_points_to_arrays, _transport_geometry, _correlated_state_updates, _relationship_geometry, _git_exchange_geometry, _is_process_record, _journal_datetime, _process_satellite_geometry, _transport_component_positions, _architecture_relationship_geometry  # noqa: E402
-from context.cell_transport_event import CellTransportEvent  # noqa: E402
-from visualization.cell_lens_projection import CellRenderPoint  # noqa: E402
-from visualization.cell_lens_layout import cluster_cell_points  # noqa: E402
+from datetime import UTC
+
+from context.cell_transport_event import CellTransportEvent
+from tools.visualize_cell_population_vispy import (
+    _architecture_relationship_geometry,
+    _correlated_state_updates,
+    _git_exchange_geometry,
+    _is_process_record,
+    _journal_datetime,
+    _process_satellite_geometry,
+    _relationship_geometry,
+    _transport_component_positions,
+    _transport_geometry,
+    render_points_to_arrays,
+)
+from visualization.cell_lens_layout import cluster_cell_points
+from visualization.cell_lens_projection import CellRenderPoint
 
 
 def test_render_points_to_arrays_is_renderer_neutral_until_vispy_runtime() -> None:
@@ -331,12 +343,11 @@ def test_active_git_issue_cycle_uses_separate_active_links() -> None:
 
 
 def test_journal_datetime_normalizes_utc_and_rejects_invalid_values() -> None:
-    from datetime import timezone
 
     parsed = _journal_datetime("2026-12-01T04:00:00Z")
 
     assert parsed is not None
-    assert parsed.tzinfo == timezone.utc
+    assert parsed.tzinfo == UTC
     assert _journal_datetime("not-a-date") is None
 
 

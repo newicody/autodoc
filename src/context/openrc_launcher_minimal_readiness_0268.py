@@ -15,14 +15,14 @@ Boundary:
 
 from __future__ import annotations
 
-from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
-
-from dataclasses import dataclass, field
 import hashlib
 import json
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import Any
 
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 
 OPENRC_READINESS_SCHEMA = "missipy.openrc_launcher_minimal_readiness.v1"
 EVENTBUS_OBSERVATION_SCHEMA = "missipy.closed_result_frame_eventbus_observation.v1"

@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "run_github_external_artifact_smoke.py"
 DOC = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_EXTERNAL_ARTIFACT_EXISTING_BUILDERS_0163.md'

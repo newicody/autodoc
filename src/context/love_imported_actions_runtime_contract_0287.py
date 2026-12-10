@@ -8,9 +8,9 @@ that the injected E5/OpenVINO and Qdrant paths are real.
 
 from __future__ import annotations
 
+import inspect
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
-import inspect
 from threading import RLock
 from typing import Any, Literal, Protocol, runtime_checkable
 
@@ -51,7 +51,7 @@ class ImportedActionsRuntimeLeaseCloseError(
         self,
         message: str,
         *,
-        receipt: "ImportedActionsRuntimeLeaseReceipt",
+        receipt: ImportedActionsRuntimeLeaseReceipt,
     ) -> None:
         super().__init__(message)
         self.receipt = receipt
@@ -579,8 +579,8 @@ __all__ = (
     "ImportedActionsRuntimeLeaseAction",
     "ImportedActionsRuntimeLeaseCloseError",
     "ImportedActionsRuntimeLeaseReceipt",
-    "ImportedActionsSchedulerLifecycle",
     "ImportedActionsRuntimePorts",
+    "ImportedActionsSchedulerLifecycle",
     "acquire_imported_actions_runtime_lease",
     "validate_imported_actions_runtime_ports",
 )

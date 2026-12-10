@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
-from pathlib import Path
-from typing import Sequence
 import json
 import os
 import tempfile
-
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
 
 _CLOSURE_SCHEMA = "missipy.source_candidate.phase7_closure_report.v1"
 

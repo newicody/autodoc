@@ -14,11 +14,14 @@ Boundary:
 """
 from __future__ import annotations
 
-from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
+import hashlib
+import json
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-import hashlib, json
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
+
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 
 HANDOFF_SCHEMA='missipy.github_scan_once_handoff.v1'
 DEFAULT_REPOSITORY='newicody/autodoc'

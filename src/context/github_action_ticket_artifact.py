@@ -12,8 +12,8 @@ validation before use.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
+from dataclasses import dataclass
 from typing import Any
 
 from .github_project_push_frame import (
@@ -24,7 +24,6 @@ from .github_project_push_frame import (
     build_ticket_revision_id,
     validate_copilot_preliminary_opinion,
 )
-
 
 _TICKET_ARTIFACT_SCHEMA = "missipy.github_action.ticket_artifact.v1"
 _BUNDLE_SCHEMA = "missipy.github_action.ticket_artifact_bundle.v1"

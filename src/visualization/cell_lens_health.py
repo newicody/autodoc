@@ -1,10 +1,9 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Mapping
 
 from context.cell_snapshot import CellSnapshot
-
 
 CELL_LENS_HEALTH_SCHEMA = "missipy.cell_lens_health.v1"
 

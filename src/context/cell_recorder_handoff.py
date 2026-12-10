@@ -1,14 +1,13 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 import json
+from dataclasses import dataclass
 from pathlib import Path
 
 from context.cell_observation_event import CellObservationEvent
 from context.cell_snapshot import CellSnapshot
 from context.cell_snapshot_journal import write_cell_snapshots_jsonl
 from context.cell_snapshot_journal_reader import read_cell_snapshot_jsonl
-
 
 CELL_RECORDER_HANDOFF_SCHEMA = "missipy.cell_recorder_handoff_dry_run.v1"
 

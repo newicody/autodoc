@@ -29,7 +29,6 @@ from context.github_project_v2_theme_grouping_deployment_plan_0282 import (
     GitHubProjectV2ThemeOptionSpec,
 )
 
-
 REPOSITORY = "newicody/projects"
 PROJECT_ID = "PVT_kwHOA3ouXM4Ba3Ar"
 ROOT_REF = build_origin_frame_id(REPOSITORY, 15)

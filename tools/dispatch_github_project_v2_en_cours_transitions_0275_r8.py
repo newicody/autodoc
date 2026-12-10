@@ -7,26 +7,25 @@ import argparse
 import configparser
 import json
 import os
-from pathlib import Path
 import sys
-from typing import Any, Mapping, Sequence
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
-
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 _SRC_ROOT = _REPO_ROOT / "src"
 if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
-from context.github_project_v2_en_cours_dispatch_0275_r8 import (  # noqa: E402
+from context.github_project_v2_en_cours_dispatch_0275_r8 import (
     GitHubProjectV2EnCoursDispatchCommand,
     GitHubProjectV2EnCoursDispatchConfig,
     apply_successful_dispatch,
     build_en_cours_dispatch_plan,
     empty_dispatch_state,
 )
-
 
 _DEFAULT_CONFIG = Path("config/github_project_v2_query_only.example.ini")
 
@@ -239,7 +238,7 @@ def _post_workflow_dispatch(
         },
     )
     try:
-        with urlopen(request, timeout=30) as response:  # noqa: S310
+        with urlopen(request, timeout=30) as response:
             status = int(getattr(response, "status", 0) or 0)
     except HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="replace")[-1000:]

@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "audit_scheduler_integration_surfaces.py"
 DOC = ROOT / 'doc' / 'history' / 'architecture' / 'SCHEDULER_INTEGRATION_SURFACE_AUDIT_0201.md'

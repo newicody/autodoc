@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import sqlite3
-from typing import Any, cast
-from pathlib import Path
 import sys
+from pathlib import Path
+from typing import Any, cast
 
 import pytest
 
@@ -12,11 +12,11 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from context.github_research_scheduler_command_0287 import (  # noqa: E402
+from context.github_research_scheduler_command_0287 import (
     ResearchExecutionBudget,
     build_typed_github_research_scheduler_command,
 )
-from context.github_research_scheduler_command_sql_authority_0287 import (  # noqa: E402
+from context.github_research_scheduler_command_sql_authority_0287 import (
     DbApiGitHubResearchSchedulerCommandStore,
     GitHubResearchSchedulerCommandSqlAuthorityError,
 )

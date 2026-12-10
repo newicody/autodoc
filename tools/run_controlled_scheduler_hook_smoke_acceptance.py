@@ -33,9 +33,9 @@ import argparse
 import json
 import subprocess
 import sys
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Mapping
-
+from typing import Any
 
 CONTROLLED_SCHEDULER_HOOK_SMOKE_ACCEPTANCE_SCHEMA = (
     "missipy.scheduler.controlled_hook_smoke_acceptance.v1"

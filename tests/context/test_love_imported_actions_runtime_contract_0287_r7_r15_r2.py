@@ -4,7 +4,6 @@ from dataclasses import dataclass
 
 import pytest
 
-from contracts.scheduler import SchedulerContract
 from context.love_imported_actions_runtime_contract_0287 import (
     IMPORTED_ACTIONS_REAL_BACKEND_ATTESTATION_SCHEMA,
     IMPORTED_ACTIONS_RUNTIME_PORTS_SCHEMA,
@@ -13,6 +12,7 @@ from context.love_imported_actions_runtime_contract_0287 import (
     ImportedActionsRuntimePorts,
     validate_imported_actions_runtime_ports,
 )
+from contracts.scheduler import SchedulerContract
 
 
 class _Scheduler(SchedulerContract):

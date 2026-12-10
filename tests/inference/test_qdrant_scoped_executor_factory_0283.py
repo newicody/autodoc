@@ -5,10 +5,10 @@ from dataclasses import FrozenInstanceError
 import pytest
 
 from inference.qdrant_client_projection_executor import (
-    QdrantClientDependencyReadiness,
-    QdrantClientExecutionError,
     QdrantClientConnectionConfig,
+    QdrantClientDependencyReadiness,
     QdrantClientEffectGate,
+    QdrantClientExecutionError,
 )
 from inference.qdrant_projection_adapter import (
     QdrantProjectionPolicy,

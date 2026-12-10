@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 DOC = ROOT / 'doc' / 'history' / 'architecture' / 'ROUTEPROXY_DRY_RUN_RECONCILER.md'
 MODULE = ROOT / "src" / "runtime" / "routeproxy_reconciler.py"

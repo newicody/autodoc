@@ -16,8 +16,8 @@ from inference.e5_corpus import (
     E5CorpusSearcher,
     make_corpus_document_id,
 )
-from inference.embedding_pipeline import OpenVINOEmbeddingPipelineResult
 from inference.e5_text import E5Text
+from inference.embedding_pipeline import OpenVINOEmbeddingPipelineResult
 
 
 class FakePipeline:
@@ -26,9 +26,7 @@ class FakePipeline:
 
     async def embed_text(self, text: str) -> OpenVINOEmbeddingPipelineResult:
         self.seen.append(text)
-        if text.startswith("query:") and ("arnaque" in text or "baiser" in text):
-            values = (1.0, 0.0, 0.0)
-        elif "arnaque" in text or "tromperie" in text:
+        if text.startswith("query:") and ("arnaque" in text or "baiser" in text) or "arnaque" in text or "tromperie" in text:
             values = (1.0, 0.0, 0.0)
         elif "moteur" in text:
             values = (0.0, 1.0, 0.0)

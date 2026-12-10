@@ -24,20 +24,21 @@ The mmap file is the data surface. Notification remains future work.
 
 from __future__ import annotations
 
-from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
-
-from dataclasses import dataclass
 import hashlib
-import json
 import mmap
-from pathlib import Path
 import struct
-from typing import Any, Iterable, Mapping
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 from runtime.controlproxy_prepare import RoutePrepareDecision
-from runtime.route_frame_codec import decode_route_message_frame, encode_route_message_frame
+from runtime.route_frame_codec import (
+    decode_route_message_frame,
+    encode_route_message_frame,
+)
 from runtime.shm_runtime_schema import RouteMessage
-
 
 RING_MAGIC = b"MSPYMMR1"
 RING_VERSION = 1
@@ -171,7 +172,7 @@ def create_mmap_route_from_decision(
     decision: RoutePrepareDecision,
     *,
     replace: bool = True,
-) -> "MmapFixedSlotRoute":
+) -> MmapFixedSlotRoute:
     """Materialize a file-backed mmap route from a ready ControlProxy decision."""
 
     if decision.status != "ready":
@@ -241,7 +242,7 @@ class MmapFixedSlotRoute:
         route_handle: str,
         status_path: Path | str | None = None,
         overflow_policy: str = "reject",
-    ) -> "MmapFixedSlotRoute":
+    ) -> MmapFixedSlotRoute:
         ring = Path(ring_path)
         status = Path(status_path) if status_path is not None else ring.with_name("status.json")
         route = cls(
@@ -263,7 +264,7 @@ class MmapFixedSlotRoute:
             self._file.close()
             self._file = None
 
-    def __enter__(self) -> "MmapFixedSlotRoute":
+    def __enter__(self) -> MmapFixedSlotRoute:
         return self
 
     def __exit__(self, exc_type, exc, tb) -> None:

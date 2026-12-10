@@ -14,12 +14,11 @@ for _path in (str(SRC_ROOT), str(ROOT)):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
-from context.closed_result_frame_eventbus_observation_0265 import (  # noqa: E402
+from context.closed_result_frame_eventbus_observation_0265 import (
     build_and_optionally_publish_closed_result_frame_eventbus_observation,
     load_json,
     write_report,
 )
-
 
 DEFAULT_FRAME_REPORT = ROOT / ".var/reports/scheduler_managed_closed_result_frame_0264.json"
 

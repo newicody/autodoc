@@ -1,7 +1,6 @@
 import ast
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/specialist_capability_growth_reuse_audit_0285.py"
 CLI = ROOT / "tools/run_specialist_capability_growth_reuse_audit_0285.py"

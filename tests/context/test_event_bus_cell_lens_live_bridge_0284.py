@@ -4,13 +4,12 @@ import asyncio
 from pathlib import Path
 from types import MappingProxyType
 
-from context.cell_snapshot import CellSnapshot
-from contracts.cell import CellState
 from context.event_bus_cell_lens_live_bridge_0284 import (
     EventBusCellLensLiveBridge,
     event_lifecycle_state,
     event_to_cell_observation_event,
 )
+from contracts.cell import CellState
 from contracts.event import Event, EventType
 from kernel.event_bus import EventBus
 

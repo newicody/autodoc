@@ -105,7 +105,7 @@ class DeterministicTokenizer:
         return tuple(self._stable_token_id(token) for token in _TOKEN_PATTERN.findall(normalized))
 
     def _stable_token_id(self, token: str) -> int:
-        digest = hashlib.sha256(f"{self.vocab_seed}:{token}".encode("utf-8")).digest()
+        digest = hashlib.sha256(f"{self.vocab_seed}:{token}".encode()).digest()
         value = int.from_bytes(digest[:8], "big") % self.hash_bucket_size
         return self.hash_offset + value
 

@@ -11,11 +11,11 @@ available beside the canonical view.
 
 from __future__ import annotations
 
+import json
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from hashlib import sha256
-import json
-import re
 
 from context.multi_laboratory_evidence_aggregation_contract_0287 import (
     MultiLaboratoryEvidenceAggregate,
@@ -25,7 +25,6 @@ from context.multi_laboratory_evidence_provenance_contract_0287 import (
     MultiLaboratoryEvidenceProvenance,
     validate_multi_laboratory_evidence_provenance,
 )
-
 
 MULTI_LABORATORY_EVIDENCE_DIGEST_GROUP_SCHEMA = (
     "missipy.multi_laboratory.evidence_digest_group.v1"

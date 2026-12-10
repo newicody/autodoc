@@ -7,14 +7,13 @@ mutation, persistence write, scheduling or laboratory execution.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
 import json
 import re
+from dataclasses import dataclass
 from typing import Any
 
 from context.github_project_push_frame import build_origin_frame_id
-
 
 CYCLE_LINEAGE_SCHEMA = "missipy.github.project_v2_cycle_lineage.v1"
 CYCLE_LINEAGE_RESULT_SCHEMA = (

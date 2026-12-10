@@ -11,9 +11,9 @@ projection and recall only.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import hashlib
 import re
+from dataclasses import dataclass, field
 
 _LEASE_SCHEMA = "missipy.route_proxy.lease.v1"
 _PERMIT_SCHEMA = "missipy.route_proxy.writer_permit.v1"
@@ -89,7 +89,7 @@ class RouteProxyLease:
         if self.reason not in _ALLOWED_PRIORITY_REASONS:
             raise ValueError("reason must be one of: " + ", ".join(_ALLOWED_PRIORITY_REASONS))
 
-    def grant(self) -> "RouteProxyLease":
+    def grant(self) -> RouteProxyLease:
         return RouteProxyLease(
             lease_ref=self.lease_ref,
             route_ref=self.route_ref,
@@ -102,7 +102,7 @@ class RouteProxyLease:
             reason=self.reason,
         )
 
-    def mark_stale(self, *, new_context_generation: int) -> "RouteProxyLease":
+    def mark_stale(self, *, new_context_generation: int) -> RouteProxyLease:
         _require_positive_int("new_context_generation", new_context_generation, allow_zero=False)
         if new_context_generation <= self.context_generation:
             raise ValueError("new_context_generation must be greater than current context_generation")
@@ -162,7 +162,7 @@ class RouteWriterPermit:
             _require_non_empty("denial_reason", self.denial_reason or "")
 
     @classmethod
-    def from_lease(cls, lease: RouteProxyLease, *, write_allowed: bool, denial_reason: str | None = None) -> "RouteWriterPermit":
+    def from_lease(cls, lease: RouteProxyLease, *, write_allowed: bool, denial_reason: str | None = None) -> RouteWriterPermit:
         seed = f"{lease.lease_ref}|{lease.route_ref}|{lease.owner_ref}|{lease.context_generation}|{write_allowed}|{denial_reason or ''}"
         return cls(
             permit_ref=f"route-permit:{_stable_suffix(seed)}",

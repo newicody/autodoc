@@ -1,8 +1,7 @@
-from pathlib import Path
 import json
 import subprocess
 import sys
-
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "build_github_artifact_scheduler_intake.py"

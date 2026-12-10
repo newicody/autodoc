@@ -32,9 +32,9 @@ import argparse
 import json
 import subprocess
 import sys
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Mapping
-
+from typing import Any
 
 CONTROLLED_DEV_ROUTE_PROXY_SMOKE_EXECUTION_SCHEMA = "missipy.route_pipeline.controlled_dev_routeproxy_smoke_execution.v1"
 EXPECTED_PLAN_SCHEMA = "missipy.route_pipeline.controlled_dev_routeproxy_smoke_plan.v1"

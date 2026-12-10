@@ -24,12 +24,12 @@ Compatibility note for older rule tests:
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from pathlib import Path
 import json
 import re
-from typing import Any, Mapping
-
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
 ROUTE_MANIFEST_SCHEMA = "missipy.controlfs.route_manifest.v1"
 LEASE_MANIFEST_SCHEMA = "missipy.controlfs.lease_manifest.v1"
@@ -110,7 +110,7 @@ class RouteManifest:
     observed_frame_bytes: int | None = None
 
     @classmethod
-    def from_mapping(cls, raw: Mapping[str, Any]) -> "RouteManifest":
+    def from_mapping(cls, raw: Mapping[str, Any]) -> RouteManifest:
         """Validate and build a RouteManifest from a JSON-like mapping."""
 
         required = {
@@ -187,7 +187,7 @@ class RouteManifest:
         return manifest
 
     @classmethod
-    def from_json(cls, text: str) -> "RouteManifest":
+    def from_json(cls, text: str) -> RouteManifest:
         """Parse and validate a route manifest from JSON text."""
 
         try:
@@ -201,7 +201,7 @@ class RouteManifest:
         return cls.from_mapping(raw)
 
     @classmethod
-    def from_path(cls, path: Path | str) -> "RouteManifest":
+    def from_path(cls, path: Path | str) -> RouteManifest:
         """Load and validate a route manifest from a file path."""
 
         p = Path(path)

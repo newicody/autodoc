@@ -17,7 +17,6 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-
 REF_KEYS: tuple[str, ...] = (
     "route_ref",
     "shm_ref",

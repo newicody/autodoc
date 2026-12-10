@@ -11,10 +11,11 @@ calls ``upsert_points`` or ``search_vector``.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import os
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from types import ModuleType
-from typing import Any, Callable, Mapping
+from typing import Any
 
 from inference.qdrant_client_projection_executor import (
     QdrantClientDependencyReadiness,
@@ -28,7 +29,6 @@ from inference.qdrant_real_binding_configuration_0283 import (
 from inference.qdrant_sql_authority_scope import (
     SqlAuthorityScopedQdrantExecutor,
 )
-
 
 SCOPED_EXECUTOR_FACTORY_REPORT_SCHEMA = (
     "missipy.qdrant.scoped_executor_factory_report.v1"

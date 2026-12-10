@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 CONTRACT = ROOT / "templates/github/projects-repository/scripts/projects_bundle_readiness_contract.py"
 CLI = ROOT / "templates/github/projects-repository/scripts/check_projects_bundle_readiness.py"

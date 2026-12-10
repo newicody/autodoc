@@ -32,11 +32,12 @@ drained. They are not commands and they do not authorize transport.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
 import json
+from collections.abc import Mapping
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
 from runtime.route_write_notify_drain import RouteSelectorDrainResult
 from runtime.shm_runtime_schema import ROUTE_MESSAGE_SCHEMA, RouteMessage

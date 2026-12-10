@@ -1,12 +1,13 @@
 from pathlib import Path
 
-from context.prod_server_scheduler_intention_event_emission_0250 import TypedSchedulerIntention
+from context.prod_server_scheduler_intention_event_emission_0250 import (
+    TypedSchedulerIntention,
+)
 from context.prod_server_sql_controlled_write_handler_readiness_0251 import (
     SQL_CONTROLLED_WRITE_HANDLER_READINESS_BOUNDARY,
     build_sql_controlled_write_handler_readiness,
     write_sql_controlled_write_handler_readiness_report,
 )
-
 
 ROOT = Path(__file__).resolve().parents[2]
 SERVER_CONFIG = ROOT / "doc/examples/autodoc_prod_server_initial_0241.ini"

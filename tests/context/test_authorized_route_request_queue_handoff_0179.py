@@ -1,5 +1,5 @@
-from pathlib import Path
 import json
+from pathlib import Path
 
 import pytest
 
@@ -8,7 +8,9 @@ from context.authorized_route_request_queue import (
     append_authorized_route_requests_from_context_bus,
     iter_authorized_route_request_queue,
 )
-from context.github_artifact_dataset_bus_observation import append_github_artifact_dataset_bus_observation
+from context.github_artifact_dataset_bus_observation import (
+    append_github_artifact_dataset_bus_observation,
+)
 from runtime.scheduler_route_adapter import SchedulerRouteRequest
 
 

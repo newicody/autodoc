@@ -36,9 +36,9 @@ from __future__ import annotations
 import argparse
 import ast
 import json
+from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Any, Mapping, Sequence
-
+from typing import Any
 
 CONTROLPROXY_CONTRACT_AUDIT_SCHEMA = "missipy.controlproxy.contract_audit.v1"
 EXPECTED_ACCEPTANCE_SCHEMA = "missipy.scheduler.controlled_hook_smoke_acceptance.v1"

@@ -8,9 +8,6 @@ creating runtime components.
 
 from __future__ import annotations
 
-from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
-
-import json
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -18,7 +15,7 @@ from typing import Any
 from context.prod_server_scheduler_eventbus_bootstrap_readiness_0243 import (
     build_bootstrap_readiness,
 )
-
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 
 OPENRC_LAUNCHER_SURFACE_VERSION = "0244.r1"
 

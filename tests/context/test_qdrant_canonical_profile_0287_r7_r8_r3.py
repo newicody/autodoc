@@ -11,7 +11,6 @@ from context.qdrant_canonical_profile_0287 import (
     VECTOR_PROJECTION_METADATA_SCHEMA,
     QdrantCanonicalProfileError,
     QdrantCollectionProfile,
-    QdrantNamedVectorProfile,
     QdrantPointProjection,
     build_canonical_payload_indexes,
     build_canonical_profile_report,

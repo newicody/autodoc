@@ -237,5 +237,5 @@ class GitExchangeArtifactWatcher:
                 await asyncio.wait_for(
                     stop_event.wait(), timeout=self.interval_seconds
                 )
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 continue

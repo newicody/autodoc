@@ -10,15 +10,12 @@ GitHub, or mutate PostgreSQL/Qdrant.
 
 from __future__ import annotations
 
-from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
-
-import json
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
 from context.prod_server_component_registry_0242 import build_component_registry
-
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 
 BOOTSTRAP_READINESS_VERSION = "0243.r1"
 

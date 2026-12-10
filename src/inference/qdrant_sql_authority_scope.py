@@ -11,11 +11,11 @@ qdrant-client executor.
 
 from __future__ import annotations
 
+import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
-import re
-from typing import Sequence
 from urllib.parse import urlparse
 
 from inference.qdrant_projection_adapter import (
@@ -100,7 +100,7 @@ def derive_sqlite_authority_scope(
     _require_non_empty("namespace", namespace)
     canonical_path = str(Path(db_path).expanduser().resolve(strict=False))
     digest = sha256(
-        f"{namespace}\x00sqlite\x00{canonical_path}".encode("utf-8")
+        f"{namespace}\x00sqlite\x00{canonical_path}".encode()
     ).hexdigest()[:16]
     return QdrantSqlAuthorityScope(
         authority_ref=f"sql-authority:sqlite:{digest}",

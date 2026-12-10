@@ -5,7 +5,11 @@ from pathlib import Path
 
 from context.source_candidate import SourceCandidateInput, build_source_candidate
 from context.source_candidate_decision_cli import main
-from context.source_candidate_store import SourceCandidateStorePolicy, load_source_candidate_store, upsert_source_candidate
+from context.source_candidate_store import (
+    SourceCandidateStorePolicy,
+    load_source_candidate_store,
+    upsert_source_candidate,
+)
 
 
 def _stored_candidate(tmp_path: Path) -> tuple[Path, str]:

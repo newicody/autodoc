@@ -14,7 +14,6 @@ from context.cell_snapshot_synthetic import (
     generate_synthetic_cell_snapshots,
 )
 
-
 CELL_LENS_DEMO_BUNDLE_SCHEMA = "missipy.cell_lens_local_demo_bundle.v1"
 
 

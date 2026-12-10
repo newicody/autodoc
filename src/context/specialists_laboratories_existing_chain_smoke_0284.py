@@ -13,12 +13,11 @@ registered.
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-import hashlib
 from typing import Any
 
-from contracts.scheduler import SchedulerContract
 from context.fake_laboratory_closed_local_handoff_0274 import (
     ExistingObservationBus,
     ExistingSqlContextStore,
@@ -51,6 +50,7 @@ from context.specialist_laboratory_message_contract_0284 import (
     build_specialist_opinion_message,
     validate_specialist_laboratory_conversation,
 )
+from contracts.scheduler import SchedulerContract
 
 PORTABLE_SPECIALIST_EXISTING_CHAIN_SMOKE_VERSION = "0284.r5"
 PORTABLE_SPECIALIST_EXISTING_CHAIN_SMOKE_COMMAND_SCHEMA = (

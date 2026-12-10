@@ -3,7 +3,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 SQL_REF = "sql:inference_context:tool"
 EMBEDDING_REF = "embedding:passage:tool"

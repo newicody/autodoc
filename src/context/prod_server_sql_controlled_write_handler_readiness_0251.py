@@ -9,9 +9,6 @@ executed, no EventBus is created, and no handler is dispatched by Scheduler.run.
 
 from __future__ import annotations
 
-from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
-
-import json
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -25,7 +22,7 @@ from context.prod_server_scheduler_intention_event_emission_0250 import (
     event_envelope_from_intention,
     sample_scheduler_intention,
 )
-
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 
 SQL_CONTROLLED_WRITE_HANDLER_READINESS_VERSION = "0251.r1"
 

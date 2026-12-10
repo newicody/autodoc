@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from typing import Any, cast
 from pathlib import Path
+from typing import Any, cast
 
 import pytest
 

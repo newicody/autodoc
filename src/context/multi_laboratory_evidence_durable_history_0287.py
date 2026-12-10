@@ -7,17 +7,16 @@ belongs behind ``MultiLaboratoryEvidenceHistoryPort``.
 
 from __future__ import annotations
 
+import json
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from hashlib import sha256
-import json
-import re
 from typing import Protocol, runtime_checkable
 
 from context.multi_laboratory_evidence_operator_weighting_policy_0287 import (
     MultiLaboratoryEvidenceWeightingDecision,
 )
-
 
 MULTI_LABORATORY_EVIDENCE_HISTORY_APPEND_COMMAND_SCHEMA = (
     "missipy.multi_laboratory.evidence_history_append_command.v1"

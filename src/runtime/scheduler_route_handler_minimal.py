@@ -10,16 +10,16 @@ writes frames under /dev/shm or an explicit test root.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
-import re
 from typing import Any
 
 from runtime.route_proxy_runtime_minimal import (
     RouteProxyRuntimeError,
+    RouteProxyRuntimeFrame,
     RouteProxyRuntimePolicy,
     RouteProxyRuntimeState,
-    RouteProxyRuntimeFrame,
     list_observation_facts,
     prepare_route_proxy_runtime,
     read_route_frame,

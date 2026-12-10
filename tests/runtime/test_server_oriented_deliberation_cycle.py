@@ -2,7 +2,10 @@ from __future__ import annotations
 
 import pytest
 
-from context.github_project_scenario import GitHubProjectArtifact, build_github_source_candidate
+from context.github_project_scenario import (
+    GitHubProjectArtifact,
+    build_github_source_candidate,
+)
 from context.server_oriented_deliberation_cycle import (
     DeliberationPolicy,
     ServerOrientation,

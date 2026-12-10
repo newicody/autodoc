@@ -49,7 +49,6 @@ class Scheduler:
 class CommandStore:
     def claim_next_pending(self, *, scheduler_ref: str, claimed_at: str) -> None:
         del scheduler_ref, claimed_at
-        return None
 
 
 class ContinuationStore:

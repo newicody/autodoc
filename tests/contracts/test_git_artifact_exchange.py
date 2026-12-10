@@ -11,7 +11,6 @@ from contracts.git_artifact_exchange import (
     validate_git_exchange_chain,
 )
 
-
 REPOSITORY = "newicody/projects"
 CREATED_AT = "2026-11-28T17:00:00Z"
 

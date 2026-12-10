@@ -8,9 +8,8 @@ import pytest
 from context.cell_snapshot import CellSnapshot
 from context.cell_snapshot_journal import CellSnapshotJournalWriter
 
-
 ROOT = Path(__file__).resolve().parents[2]
-from tools.cell_snapshot_sse_server import (  # noqa: E402
+from tools.cell_snapshot_sse_server import (
     CELL_STREAM_PATH,
     DEFAULT_BIND_HOST,
     HEALTH_PATH,

@@ -1,5 +1,6 @@
 """Reuse audit for the specialists/laboratories chain, phase 0284-r1."""
 from __future__ import annotations
+
 from dataclasses import dataclass
 
 SCHEMA = "missipy.specialists_laboratories.reuse_audit.v1"

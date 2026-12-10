@@ -1,9 +1,8 @@
 from collections.abc import Sequence
-from typing import Literal
+from typing import Literal, TypeAlias
 
 import numpy as np
 from numpy.typing import NDArray
-
 from vispy.scene.node import Node
 from vispy.visuals.line.line import LineVisual
 from vispy.visuals.markers import MarkersVisual
@@ -11,8 +10,8 @@ from vispy.visuals.mesh import MeshVisual
 from vispy.visuals.rectangle import RectangleVisual
 from vispy.visuals.text.text import TextVisual
 
-_ColorLike = str | Sequence[float] | NDArray[np.generic]
-_ArrayLike = NDArray[np.generic] | Sequence[float] | Sequence[Sequence[float]]
+_ColorLike: TypeAlias = str | Sequence[float] | NDArray[np.generic]
+_ArrayLike: TypeAlias = NDArray[np.generic] | Sequence[float] | Sequence[Sequence[float]]
 
 
 class VisualNode(Node): ...

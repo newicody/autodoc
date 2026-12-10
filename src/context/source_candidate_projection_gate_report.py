@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
-from pathlib import Path
 import json
 import os
 import tempfile
+from dataclasses import dataclass
+from pathlib import Path
 
 from .source_candidate_projection_gate import (
     SourceCandidateProjectionGatePolicy,
@@ -12,7 +12,6 @@ from .source_candidate_projection_gate import (
     render_source_candidate_projection_gate,
     run_source_candidate_projection_gate,
 )
-
 
 _REPORT_SCHEMA = "missipy.source_candidate.projection_gate_report.v1"
 

@@ -12,7 +12,12 @@ from context.specialist_liaison_synthesis import (
     build_path_trace_from_specialist_result,
     build_specialist_liaison_synthesis,
 )
-from inference.llm_specialist_adapter import LLMSpecialistPrompt, LLMSpecialistTarget, build_llm_solution_candidate, build_llm_specialist_result
+from inference.llm_specialist_adapter import (
+    LLMSpecialistPrompt,
+    LLMSpecialistTarget,
+    build_llm_solution_candidate,
+    build_llm_specialist_result,
+)
 
 
 class _Prompt:

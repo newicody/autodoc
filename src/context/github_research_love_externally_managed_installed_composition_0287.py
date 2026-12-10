@@ -21,7 +21,6 @@ from datetime import UTC, datetime
 from importlib import import_module
 from pathlib import Path
 from types import MappingProxyType
-from typing import Any
 
 from context.event_bus_cell_lens_live_bridge_0284 import EventBusCellLensLiveBridge
 from context.github_research_love_externally_managed_runtime_0287 import (
@@ -67,7 +66,6 @@ from kernel.scheduler_canonical_continuation import (
 from observability.cell_lens_linux_runtime_observer import CellLensLinuxRuntimeObserver
 from observability.git_operational_report_publisher import GitOperationalReportPublisher
 from observability.linux_hardware_collector import LinuxHardwareCollector
-
 
 EXTERNALLY_MANAGED_INSTALLED_COMPOSITION_SCHEMA = (
     "missipy.github.research_love_externally_managed_installed_composition.v1"
@@ -363,8 +361,8 @@ def _configure_operational_reporting(scheduler: CanonicalSchedulerProcess, envir
             "le Scheduler canonique ne fournit pas le port de rapport opérationnel requis: "
             + ", ".join(missing)
         )
-    setattr(scheduler, "operational_interval", 30.0)
-    setattr(scheduler, "hardware_collector", LinuxHardwareCollector())
+    scheduler.operational_interval = 30.0
+    scheduler.hardware_collector = LinuxHardwareCollector()
     worktree = str(environment.get(OPERATIONAL_GIT_WORKTREE_ENV, "")).strip()
     branch = str(environment.get(OPERATIONAL_GIT_BRANCH_ENV, "")).strip()
     if bool(worktree) != bool(branch):
@@ -372,14 +370,9 @@ def _configure_operational_reporting(scheduler: CanonicalSchedulerProcess, envir
             f"configurer ensemble {OPERATIONAL_GIT_WORKTREE_ENV} et {OPERATIONAL_GIT_BRANCH_ENV}"
         )
     if worktree and branch:
-        setattr(scheduler, "operational_publisher", GitOperationalReportPublisher(
-            Path(worktree),
-            branch=branch,
-            remote=str(environment.get(OPERATIONAL_GIT_REMOTE_ENV, "origin")).strip() or "origin",
-            relative_path=str(environment.get(OPERATIONAL_GIT_PATH_ENV, "autodoc/operational/server-report.json")).strip(),
-        ))
+        scheduler.operational_publisher = GitOperationalReportPublisher(Path(worktree), branch=branch, remote=str(environment.get(OPERATIONAL_GIT_REMOTE_ENV, "origin")).strip() or "origin", relative_path=str(environment.get(OPERATIONAL_GIT_PATH_ENV, "autodoc/operational/server-report.json")).strip())
     else:
-        setattr(scheduler, "operational_publisher", None)
+        scheduler.operational_publisher = None
 
 
 def build_github_research_love_openrc_service_bundle(
@@ -580,17 +573,17 @@ def _utc_now() -> str:
 __all__ = (
     "ACTOR_REF_ENV",
     "AUTODOC_ROOT_ENV",
-    "CELL_LENS_JOURNAL_PATH_ENV",
     "CAUSE_REF_ENV",
+    "CELL_LENS_JOURNAL_PATH_ENV",
     "COMPONENT_FACTORY_ENV",
     "EXTERNALLY_MANAGED_COMPONENTS_SCHEMA",
     "EXTERNALLY_MANAGED_INSTALLED_COMPOSITION_SCHEMA",
-    "GitHubResearchLoveExternallyManagedInstalledComponents",
-    "GitHubResearchLoveExternallyManagedInstalledCompositionError",
     "MAX_TASK_STEPS_ENV",
     "POLL_INTERVAL_ENV",
     "SERVICE_REF_ENV",
     "STARTUP_YIELD_LIMIT_ENV",
+    "GitHubResearchLoveExternallyManagedInstalledComponents",
+    "GitHubResearchLoveExternallyManagedInstalledCompositionError",
     "build_github_research_love_openrc_service_bundle",
     "compose_github_research_love_externally_managed_service",
 )

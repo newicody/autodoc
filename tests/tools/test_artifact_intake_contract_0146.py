@@ -6,8 +6,14 @@ from typing import TypedDict
 
 import pytest
 
-from context.artifact_intake_contract import ArtifactIntakeContract, build_artifact_intake_contract
-from tools.run_local_artifact_vector_indexing_runner import build_local_artifact_vector_indexing_plan, main
+from context.artifact_intake_contract import (
+    ArtifactIntakeContract,
+    build_artifact_intake_contract,
+)
+from tools.run_local_artifact_vector_indexing_runner import (
+    build_local_artifact_vector_indexing_plan,
+    main,
+)
 
 
 class _ArtifactIntakeKwargs(TypedDict):

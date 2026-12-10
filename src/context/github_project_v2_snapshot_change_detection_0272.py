@@ -7,10 +7,11 @@ remain in the CLI boundary.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import hashlib
 import json
-from typing import Any, Mapping, Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from typing import Any
 
 from context.github_project_v2_query_only_snapshot_0272 import SNAPSHOT_SCHEMA
 

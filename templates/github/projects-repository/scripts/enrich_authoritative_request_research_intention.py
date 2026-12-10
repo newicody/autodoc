@@ -4,11 +4,11 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 import json
 import os
-from typing import Any, Mapping
-
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Any
 
 _ALLOWED_REQUESTED_STATUSES = frozenset(
     {"Recherche", "Développement", "Production"}

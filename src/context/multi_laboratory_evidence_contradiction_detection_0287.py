@@ -15,12 +15,12 @@ resolve or weight their own evidence. Operator weighting remains phase r6.
 
 from __future__ import annotations
 
+import json
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from hashlib import sha256
 from itertools import combinations
-import json
-import re
 from typing import Literal
 
 from context.multi_laboratory_evidence_aggregation_contract_0287 import (
@@ -30,7 +30,6 @@ from context.multi_laboratory_evidence_digest_deduplication_0287 import (
     MultiLaboratoryEvidenceDeduplicationResult,
     MultiLaboratoryEvidenceDigestGroup,
 )
-
 
 MULTI_LABORATORY_EVIDENCE_CONTRADICTION_POLICY_SCHEMA = (
     "missipy.multi_laboratory.evidence_contradiction_policy.v1"

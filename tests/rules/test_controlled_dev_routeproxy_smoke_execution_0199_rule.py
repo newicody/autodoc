@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "run_controlled_dev_routeproxy_smoke.py"
 DOC = ROOT / "doc" / "history" / "architecture" / "CONTROLLED_DEV_ROUTE_PROXY_SMOKE_EXECUTION_0199.md"

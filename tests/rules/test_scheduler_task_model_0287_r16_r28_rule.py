@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/kernel/scheduler_task_model.py"
 ARCH = ROOT / "doc/history/architecture/SCHEDULER_TASK_MODEL_0287_R16_R28.md"

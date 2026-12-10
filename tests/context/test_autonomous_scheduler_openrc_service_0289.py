@@ -5,11 +5,11 @@ from typing import cast
 
 import pytest
 
-from kernel.scheduler import Scheduler
 from context.autonomous_scheduler_openrc_service_0289 import (
     AutonomousSchedulerOpenRcService,
     build_autonomous_scheduler,
 )
+from kernel.scheduler import Scheduler
 
 
 @pytest.mark.asyncio

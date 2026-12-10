@@ -1,11 +1,15 @@
 from __future__ import annotations
 
 import math
-from typing import Any, Sequence, cast
+from collections.abc import Sequence
+from typing import Any, cast
 
 import pytest
 
-from src.context.sql_context_hydrator import HydratedSqlContextFragment, SqlHydratedContextBundle
+from src.context.sql_context_hydrator import (
+    HydratedSqlContextFragment,
+    SqlHydratedContextBundle,
+)
 from src.inference.openvino_embedding_adapter import (
     OpenVINOEmbeddingAdapter,
     OpenVINOEmbeddingPolicy,

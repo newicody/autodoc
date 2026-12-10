@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/love_openvino_e5_async_query_adapter_0287.py"
 REPORT = (

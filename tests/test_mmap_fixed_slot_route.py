@@ -3,10 +3,13 @@ from pathlib import Path
 
 import pytest
 
-from runtime.controlproxy_prepare import decide_route_prepare, route_prepare_request_from_message
+from runtime.controlproxy_prepare import (
+    decide_route_prepare,
+    route_prepare_request_from_message,
+)
 from runtime.mmap_fixed_slot_route import (
-    MmapFrameTooLargeError,
     MmapFixedSlotRoute,
+    MmapFrameTooLargeError,
     MmapRouteFullError,
     create_mmap_route_from_decision,
     materialize_decisions,

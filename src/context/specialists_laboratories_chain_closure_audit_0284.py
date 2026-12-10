@@ -8,8 +8,9 @@ SQL, OpenVINO, Qdrant, GitHub or ProjectV2 modules.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Mapping
+from typing import Any
 
 PHASE0284_CLOSURE_AUDIT_VERSION = "0284.r8"
 PHASE0284_CLOSURE_AUDIT_SCHEMA = (
@@ -402,13 +403,13 @@ def audit_specialists_laboratories_chain_closure(
 
 
 __all__ = (
-    "PHASE0284_CLOSURE_AUDIT_VERSION",
+    "FORBIDDEN_ACTIVE_AUTODOC_PROJECT_SURFACES",
     "PHASE0284_CLOSURE_AUDIT_SCHEMA",
-    "ClosureSurfaceRequirement",
+    "PHASE0284_CLOSURE_AUDIT_VERSION",
     "REQUIRED_CHAIN_SURFACES",
     "REQUIRED_SUPPORT_SURFACES",
-    "FORBIDDEN_ACTIVE_AUTODOC_PROJECT_SURFACES",
-    "Phase0284OperationalEvidence",
+    "ClosureSurfaceRequirement",
     "Phase0284ClosureAuditResult",
+    "Phase0284OperationalEvidence",
     "audit_specialists_laboratories_chain_closure",
 )

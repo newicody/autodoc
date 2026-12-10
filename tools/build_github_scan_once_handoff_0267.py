@@ -1,12 +1,22 @@
 #!/usr/bin/env python3
 """Build a local GitHub scan-once handoff from closed frame reports."""
 from __future__ import annotations
-import argparse, json, sys
+
+import argparse
+import json
+import sys
 from pathlib import Path
+
 ROOT=Path(__file__).resolve().parents[1]; SRC_ROOT=ROOT/'src'
 for p in (str(SRC_ROOT),str(ROOT)):
     if p not in sys.path: sys.path.insert(0,p)
-from context.github_scan_once_handoff_0267 import GitHubScanOnceHandoffRequest, build_github_scan_once_handoff, load_json, write_handoff
+from context.github_scan_once_handoff_0267 import (
+    GitHubScanOnceHandoffRequest,
+    build_github_scan_once_handoff,
+    load_json,
+    write_handoff,
+)
+
 DEFAULT_CLOSED_FRAME_REPORT=ROOT/'.var/reports/scheduler_managed_closed_result_frame_0264.json'
 DEFAULT_PASSIVE_REPORT=ROOT/'.var/reports/passive_supervisor_closed_result_frame_observation_0266.json'
 def parse_args():

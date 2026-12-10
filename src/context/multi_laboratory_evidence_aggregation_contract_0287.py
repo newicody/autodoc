@@ -9,11 +9,11 @@ facts, or mutate GitHub Projects.
 
 from __future__ import annotations
 
+import json
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from hashlib import sha256
-import json
-import re
 from typing import Literal
 
 from context.specialist_capability_growth_proposal_contract_0285 import (

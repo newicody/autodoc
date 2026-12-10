@@ -42,14 +42,13 @@ from __future__ import annotations
 import argparse
 import json
 import sqlite3
-import socket
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Mapping
-
+from typing import Any
 
 PROTOTYPE_LIVE_EXECUTION_ACCEPTANCE_SCHEMA = "missipy.prototype.live_execution_acceptance.v1"
 EXPECTED_PLAN_SCHEMA = "missipy.prototype.live_execution_plan.v1"
@@ -540,7 +539,7 @@ def _http_json(
             "json": _safe_json(body),
             "error": "" if allow_404 and exc.code == 404 else str(exc),
         }
-    except (urllib.error.URLError, TimeoutError, socket.timeout, OSError) as exc:
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
         return {"success": False, "status": "error", "error": str(exc), "json": {}}
 
 

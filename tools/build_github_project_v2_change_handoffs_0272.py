@@ -5,16 +5,17 @@ from __future__ import annotations
 import argparse
 import configparser
 import json
-from pathlib import Path
 import sys
-from typing import Any, Mapping, Sequence, cast
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+from typing import Any, cast
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 _SRC_ROOT = _REPO_ROOT / "src"
 if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
-from context.github_project_v2_change_handoff_0272 import (  # noqa: E402
+from context.github_project_v2_change_handoff_0272 import (
     GitHubProjectV2ChangeHandoffCommand,
     GitHubProjectV2ChangeHandoffPolicy,
     build_change_handoff_batch,

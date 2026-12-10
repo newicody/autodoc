@@ -13,15 +13,14 @@ write, scheduling or laboratory execution.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
 import json
+from dataclasses import dataclass
 from typing import Any
 
 from context.github_project_v2_cycle_lineage_0282 import (
     build_github_project_v2_theme_ref,
 )
-
 
 THEME_GROUPING_PLAN_SCHEMA = (
     "missipy.github.project_v2_theme_grouping_deployment_plan.v1"

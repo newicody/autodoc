@@ -6,7 +6,6 @@ from pathlib import Path
 import pytest
 
 import context.source_candidate_github_projection_payload as writer_module
-
 from context.source_candidate_github_projection_payload import (
     SourceCandidateGithubProjectionPayloadPolicy,
     build_source_candidate_github_projection_payload,

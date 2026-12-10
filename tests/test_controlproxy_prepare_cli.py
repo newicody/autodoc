@@ -4,7 +4,11 @@ import sys
 from pathlib import Path
 
 from runtime.fake_route_transport import FakeLocalRouteTransport, load_fake_bus_messages
-from runtime.shm_runtime_schema import ROUTE_MESSAGE_SCHEMA, ContextBusMessage, EventBusMessage
+from runtime.shm_runtime_schema import (
+    ROUTE_MESSAGE_SCHEMA,
+    ContextBusMessage,
+    EventBusMessage,
+)
 
 
 def _route_message() -> dict:

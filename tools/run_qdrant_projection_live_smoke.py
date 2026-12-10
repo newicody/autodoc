@@ -13,17 +13,17 @@ from __future__ import annotations
 
 import argparse
 import ast
-from dataclasses import dataclass
 import json
-from pathlib import Path
 import subprocess
 import sys
 import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
-from collections.abc import Mapping
-from typing import Any, Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
 DEFAULT_QDRANT_URL = "http://127.0.0.1:6333"
 DEFAULT_COLLECTION = "autodoc_smoke_e5_384"
@@ -258,7 +258,7 @@ def run_operator_rest_smoke(plan: QdrantProjectionSmokePlan) -> int:
         return 5
 
     print("# Qdrant projection live smoke result")
-    print("")
+    print()
     print(f"collection: `{plan.collection}`")
     print(f"dimension: `{plan.dimension}`")
     print(f"sql_ref: `{point.sql_context_ref}`")
@@ -281,8 +281,8 @@ def build_smoke_projection_point(plan: QdrantProjectionSmokePlan):
     )
     from inference.qdrant_projection_adapter import (  # type: ignore[import-not-found]
         QdrantProjectionPolicy,
-        local_qdrant_projection_target,
         build_qdrant_projection_point,
+        local_qdrant_projection_target,
     )
 
     target = OpenVINOEmbeddingRuntimeTarget(dimension=plan.dimension)
@@ -345,14 +345,14 @@ def qdrant_search_payload(vector: Sequence[float], *, limit: int) -> dict[str, o
 
 
 def qdrant_rest_point_from_projection(point: object) -> dict[str, object]:
-    point_id = getattr(point, "point_id")
+    point_id = point.point_id
     return {
         "id": str(uuid.uuid5(uuid.NAMESPACE_URL, str(point_id))),
-        "vector": list(getattr(point, "vector")),
+        "vector": list(point.vector),
         "payload": {
-            **dict(getattr(point, "payload")),
+            **dict(point.payload),
             "typed_point_id": str(point_id),
-            "sql_context_ref": str(getattr(point, "sql_context_ref")),
+            "sql_context_ref": str(point.sql_context_ref),
         },
     }
 
@@ -407,7 +407,7 @@ def _qdrant_request(
         method=method,
     )
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310 - operator local smoke URL is explicit.
+        with urllib.request.urlopen(request, timeout=timeout) as response:
             raw = response.read().decode("utf-8")
     except urllib.error.HTTPError as exc:
         if exc.code in allow_http_statuses:

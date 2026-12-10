@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/runtime/controlproxy_scheduler_adapter.py"
 ARCHITECTURE = (

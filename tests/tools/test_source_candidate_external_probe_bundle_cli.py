@@ -2,11 +2,9 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-import sys
-
 
 ROOT = Path(__file__).resolve().parents[2]
-from tools.source_candidate_external_probe_bundle_cli import (  # noqa: E402
+from tools.source_candidate_external_probe_bundle_cli import (
     build_source_candidate_external_probe_bundle_cli_plan,
     main,
     render_source_candidate_external_probe_bundle_cli_plan,

@@ -2,7 +2,12 @@ from __future__ import annotations
 
 import json
 
-from contracts.replay import EventLogSnapshot, EventRecord, ReplayReportExport, ReplayScenario
+from contracts.replay import (
+    EventLogSnapshot,
+    EventRecord,
+    ReplayReportExport,
+    ReplayScenario,
+)
 from observability.replay_exporter import ReplayReportExporter
 from observability.replay_reader import ReplayReader
 from observability.replay_scenario import ReplayScenarioRunner

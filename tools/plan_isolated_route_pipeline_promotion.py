@@ -27,9 +27,9 @@ from __future__ import annotations
 
 import argparse
 import json
+from collections.abc import Iterable, Mapping
 from pathlib import Path
-from typing import Any, Iterable, Mapping
-
+from typing import Any
 
 ISOLATED_ROUTE_PIPELINE_PROMOTION_PLAN_SCHEMA = "missipy.route_pipeline.isolated_promotion_plan.v1"
 EXPECTED_REGISTRY_ENTRY_SCHEMA = "missipy.route_pipeline.isolated_baseline_registry_entry.v1"

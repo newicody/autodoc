@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "write_forward_only_provenance_repair_acceptance.py"
 DOC = ROOT / "doc" / "history" / "architecture" / "FORWARD_ONLY_PROVENANCE_REPAIR_ACCEPTANCE_0209.md"

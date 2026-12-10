@@ -11,10 +11,10 @@ Aucun driver, Scheduler, backend, document JSON ou journal JSONL n'est créé.
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import Enum
-import hashlib
 from typing import Protocol
 
 from kernel.scheduler_canonical_continuation import SchedulerDurableGraphSnapshot

@@ -1,11 +1,12 @@
 from __future__ import annotations
 
-from dataclasses import replace
 import os
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
 
+import context.love_tool_bounded_installed_runtime_composer_0287 as composer
 from context.love_imported_actions_runtime_contract_0287 import (
     ImportedActionsRuntimeLease,
 )
@@ -20,7 +21,6 @@ from context.love_manual_runtime_configuration_0287 import (
     PostgreSqlRuntimeSettings,
     QdrantRuntimeSettings,
 )
-import context.love_tool_bounded_installed_runtime_composer_0287 as composer
 
 
 class _AuthorityStore:

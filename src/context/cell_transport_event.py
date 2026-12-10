@@ -5,7 +5,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-
 CELL_TRANSPORT_EVENT_SCHEMA = "missipy.cell_transport_event.v1"
 
 

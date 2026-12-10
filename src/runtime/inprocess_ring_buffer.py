@@ -21,11 +21,11 @@ semantics before real /dev/shm transport exists.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Literal, Mapping
+from typing import Any, Literal
 
 from runtime.shm_runtime_schema import RouteMessage, parse_runtime_message
-
 
 OverflowPolicy = Literal["reject", "drop_oldest"]
 

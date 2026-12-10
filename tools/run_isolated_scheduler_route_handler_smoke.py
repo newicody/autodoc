@@ -21,22 +21,22 @@ from __future__ import annotations
 import argparse
 import inspect
 import json
-from pathlib import Path
 import sys
-from typing import Any, Iterable, Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
+from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from runtime.route_proxy_runtime_minimal import RouteProxyRuntimePolicy  # noqa: E402
-from runtime.scheduler_route_handler_minimal import (  # noqa: E402
+from runtime.route_proxy_runtime_minimal import RouteProxyRuntimePolicy
+from runtime.scheduler_route_handler_minimal import (
     SchedulerRouteHandlerResult,
     build_single_frame_route_command,
     handle_scheduler_route_command,
 )
-
 
 ISOLATED_SCHEDULER_ROUTE_HANDLER_SMOKE_SCHEMA = "missipy.scheduler.route_handler.isolated_smoke.v1"
 DEFAULT_INPUT_NAME = "isolated_handler_execution_plan.jsonl"

@@ -15,7 +15,6 @@ from context.github_project_v2_parent_sub_ticket_mutation_plan_0282 import (
     plan_github_project_v2_parent_sub_ticket_mutation,
 )
 
-
 REPOSITORY = "newicody/projects"
 ROOT_REF = "github-frame:newicody/projects/issues/15"
 CHILD_REF = "github-frame:newicody/projects/issues/16"

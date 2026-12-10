@@ -9,9 +9,10 @@ turn Qdrant projection identifiers into durable truth.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import json
-from typing import Any, Mapping
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from typing import Any
 
 from .sql_context_store import SqlContextRecord, SqlContextStoreWriteResult
 
@@ -178,7 +179,7 @@ class SqlContextStoreControlledWriteSummary:
         write_result: SqlContextStoreWriteResult,
         db_path: str,
         readback_ok: bool,
-    ) -> "SqlContextStoreControlledWriteSummary":
+    ) -> SqlContextStoreControlledWriteSummary:
         return cls(
             persistence_ref=_require_prefix(
                 persistence_mapping.get("persistence_ref"),

@@ -3,18 +3,19 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 import json
 import os
 import sys
-from typing import Any, Mapping
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[4]
 SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from context.human_readable_artifact_identity_0287 import (  # noqa: E402
+from context.human_readable_artifact_identity_0287 import (
     build_human_readable_artifact_identity_bundle,
 )
 

@@ -11,9 +11,9 @@ EventBus events, call GitHub, or mutate PostgreSQL/Qdrant.
 
 from __future__ import annotations
 
-from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
-
 import configparser
+
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 
 
 class _CaseSensitiveConfigParser(configparser.ConfigParser):
@@ -21,7 +21,6 @@ class _CaseSensitiveConfigParser(configparser.ConfigParser):
 
     def optionxform(self, optionstr: str) -> str:
         return optionstr
-import json
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -29,7 +28,6 @@ from typing import Any
 from context.prod_server_initial_config_requirements_0240 import (
     production_server_initial_configuration,
 )
-
 
 INI_VALIDATION_VERSION = "0241.r1"
 

@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 DOC = ROOT / 'doc' / 'history' / 'architecture' / 'SCHEDULER_ROUTE_ADAPTER.md'
 MODULE = ROOT / "src" / "runtime" / "scheduler_route_adapter.py"

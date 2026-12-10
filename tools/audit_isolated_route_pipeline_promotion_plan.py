@@ -31,9 +31,9 @@ from __future__ import annotations
 
 import argparse
 import json
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Mapping
-
+from typing import Any
 
 ISOLATED_ROUTE_PIPELINE_PROMOTION_PLAN_AUDIT_SCHEMA = "missipy.route_pipeline.isolated_promotion_plan_audit.v1"
 EXPECTED_PROMOTION_PLAN_SCHEMA = "missipy.route_pipeline.isolated_promotion_plan.v1"

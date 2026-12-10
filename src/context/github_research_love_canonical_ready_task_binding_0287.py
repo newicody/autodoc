@@ -42,7 +42,6 @@ from kernel.scheduler_task_admission import (
 )
 from kernel.scheduler_task_model import SchedulerTaskState
 
-
 CANONICAL_READY_TASK_BINDING_SCHEMA = (
     "missipy.github.research_love_canonical_ready_task_binding.v1"
 )

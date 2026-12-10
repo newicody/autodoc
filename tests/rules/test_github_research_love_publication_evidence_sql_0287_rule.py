@@ -14,6 +14,8 @@ from context.context_revision_sql_authority_0287 import (
 )
 from context.github_research_love_final_deliverable_sql_0287 import (
     RECEIPT_SCHEMA as FINAL_SQL_RECEIPT_SCHEMA,
+)
+from context.github_research_love_final_deliverable_sql_0287 import (
     RESULT_SCHEMA as FINAL_SQL_RESULT_SCHEMA,
 )
 from context.github_research_love_final_remote_publication_0287 import (

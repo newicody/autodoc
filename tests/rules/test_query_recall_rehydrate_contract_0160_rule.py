@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "run_query_recall_rehydrate_contract_smoke.py"
 DOC = ROOT / 'doc' / 'history' / 'architecture' / 'QUERY_RECALL_REHYDRATE_CONTRACT_0160.md'

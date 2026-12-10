@@ -8,7 +8,9 @@ from context.github_artifact_server_dataset import (
     build_raw_dataset_ref,
     infer_attachment_kind,
 )
-from context.github_artifact_server_fetch_config import load_github_artifact_server_fetch_config
+from context.github_artifact_server_fetch_config import (
+    load_github_artifact_server_fetch_config,
+)
 
 
 def _config_text(root: Path) -> str:

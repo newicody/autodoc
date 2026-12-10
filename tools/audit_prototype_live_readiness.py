@@ -40,13 +40,12 @@ from __future__ import annotations
 
 import argparse
 import json
-import socket
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Mapping
-
+from typing import Any
 
 PROTOTYPE_LIVE_READINESS_AUDIT_SCHEMA = "missipy.prototype.live_readiness_audit.v1"
 EXPECTED_ACCEPTANCE_SCHEMA = "missipy.context_recall.controlled_integration_acceptance.v1"
@@ -374,7 +373,7 @@ def _qdrant_probe(url: str, timeout_seconds: float) -> dict[str, Any]:
             result["body_preview"] = body[:200]
             result["probe_success"] = 200 <= response.status < 500
             result["status"] = "ok" if result["probe_success"] else "bad_status"
-    except (urllib.error.URLError, TimeoutError, socket.timeout, OSError) as exc:
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
         result["status"] = "error"
         result["error"] = str(exc)
     return result

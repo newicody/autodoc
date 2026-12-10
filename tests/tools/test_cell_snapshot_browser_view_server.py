@@ -5,9 +5,8 @@ from typing import Any, cast
 
 import pytest
 
-
 ROOT = Path(__file__).resolve().parents[2]
-from tools.cell_snapshot_browser_view_server import (  # noqa: E402
+from tools.cell_snapshot_browser_view_server import (
     BROWSER_VIEW_HTML,
     BROWSER_VIEW_PATH,
     CELL_STREAM_PATH,

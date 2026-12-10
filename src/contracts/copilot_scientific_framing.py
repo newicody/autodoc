@@ -6,10 +6,10 @@ Those actions remain at their existing server and adapter boundaries.
 """
 from __future__ import annotations
 
-from collections.abc import Mapping
-from dataclasses import dataclass
 import hashlib
 import json
+from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import Any
 
 INITIAL_SCHEMA = "missipy.github.copilot_advisory.v2"

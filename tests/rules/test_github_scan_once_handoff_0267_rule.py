@@ -1,4 +1,5 @@
 from pathlib import Path
+
 ROOT=Path(__file__).resolve().parents[2]
 def test_0267_source_locks_github_scan_once_boundary():
     source=(ROOT/'src/context/github_scan_once_handoff_0267.py').read_text(encoding='utf-8')

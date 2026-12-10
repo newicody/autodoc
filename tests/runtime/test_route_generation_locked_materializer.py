@@ -4,7 +4,10 @@ from pathlib import Path
 
 import pytest
 
-from runtime.controlproxy_prepare import ROUTE_PREPARE_STATUS_SCHEMA, RoutePrepareDecision
+from runtime.controlproxy_prepare import (
+    ROUTE_PREPARE_STATUS_SCHEMA,
+    RoutePrepareDecision,
+)
 from runtime.mmap_fixed_slot_route import route_dir_for_handle, route_file_size
 from runtime.route_generation_lock import (
     RouteGenerationFileLock,
@@ -14,7 +17,10 @@ from runtime.route_generation_lock import (
 from runtime.route_generation_locked_materializer import (
     materialize_route_generation_candidate_with_lock,
 )
-from runtime.route_generation_table import load_route_generation_table, next_generation_for_route
+from runtime.route_generation_table import (
+    load_route_generation_table,
+    next_generation_for_route,
+)
 
 
 def _decision(

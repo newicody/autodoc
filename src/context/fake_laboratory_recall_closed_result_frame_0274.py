@@ -13,11 +13,11 @@ authority, laboratory orchestrator, renderer or GitHub client.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field, replace
 import hashlib
 import json
-from typing import Any, Callable
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field, replace
+from typing import Any
 
 from context.closed_result_frame_eventbus_observation_0265 import (
     build_closed_result_frame_eventbus_observation_report,

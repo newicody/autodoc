@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 INSTALLATION = ROOT / "templates/github/projects-repository/INSTALLATION.md"
 RUNBOOK = ROOT / "templates/github/projects-repository/COPILOT_ADVISORY_V2.md"

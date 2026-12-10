@@ -8,7 +8,6 @@ from context.prod_server_component_registry_0242 import (
 )
 from context.prod_server_ini_validation_0241 import load_ini, validate_ini_parser
 
-
 ROOT = Path(__file__).resolve().parents[2]
 EXAMPLE = ROOT / "doc/examples/autodoc_prod_server_initial_0241.ini"
 
@@ -77,7 +76,10 @@ def test_dependency_cycle_is_reported() -> None:
     validation = validate_ini_parser(parser, config_path=EXAMPLE)
     assert validation.valid is True
 
-    from context.prod_server_component_registry_0242 import _entry_from_section, _component_sections
+    from context.prod_server_component_registry_0242 import (
+        _component_sections,
+        _entry_from_section,
+    )
 
     entries = []
     for section in _component_sections(parser):

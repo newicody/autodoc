@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "audit_context_recall_integration.py"
 DOC = ROOT / "doc" / "history" / "architecture" / "CONTEXT_RECALL_INTEGRATION_AUDIT_0213.md"

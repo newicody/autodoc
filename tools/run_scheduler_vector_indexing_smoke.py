@@ -16,15 +16,16 @@ existing OpenVINO/E5 + existing Qdrant smoke tools.
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
 import importlib
 import json
 import re
-from pathlib import Path
 import shutil
 import subprocess
 import sys
-from typing import Any, Sequence
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
 DEFAULT_MODEL_DIR = "/home/eric/model/openvino/multilingual-e5-small"
 DEFAULT_QDRANT_URL = "http://127.0.0.1:6333"
@@ -598,7 +599,7 @@ def execute_scheduler_vector_indexing_smoke(plan: SchedulerVectorIndexingSmokePl
     )
     print(result_summary.to_markdown(), end="")
     print("# Scheduler vector indexing smoke result")
-    print("")
+    print()
     print("scheduler_route_frame: `ok`")
     print("local_vector_indexing_smoke: `ok`")
     print("vector_indexing_result_frame: `ok`")

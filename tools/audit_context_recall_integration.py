@@ -43,10 +43,9 @@ from __future__ import annotations
 import argparse
 import ast
 import json
+from collections.abc import Mapping, Sequence
 from pathlib import Path
-from collections.abc import Sequence
-from typing import Any, Mapping
-
+from typing import Any
 
 CONTEXT_RECALL_INTEGRATION_AUDIT_SCHEMA = "missipy.context_recall.integration_audit.v1"
 EXPECTED_ACCEPTANCE_SCHEMA = "missipy.sql_qdrant.controlled_projection_acceptance.v1"

@@ -32,9 +32,9 @@ from __future__ import annotations
 
 import argparse
 import json
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Mapping
-
+from typing import Any
 
 ISOLATED_ROUTE_PIPELINE_PROMOTION_READINESS_ACCEPTANCE_SCHEMA = (
     "missipy.route_pipeline.isolated_promotion_readiness_acceptance.v1"

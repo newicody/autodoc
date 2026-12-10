@@ -12,23 +12,23 @@ JSONL queue is created here.
 
 from __future__ import annotations
 
+import inspect
+import os
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from importlib import import_module
-import inspect
-import os
 from types import MappingProxyType
 from typing import cast
 
 from context.love_externally_managed_installed_backend_foundation_0287 import (
     LoveExternallyManagedInstalledBackendFoundation,
 )
+from context.love_postgresql_shared_adapter_port_0287 import (
+    LovePostgreSqlSharedAdapterPort,
+)
 from kernel.scheduler_canonical_continuation import (
     SchedulerDurableContinuationStore,
     SchedulerReadyTaskStepRunner,
-)
-from context.love_postgresql_shared_adapter_port_0287 import (
-    LovePostgreSqlSharedAdapterPort,
 )
 
 POSTGRESQL_EXECUTION_CORE_SCHEMA = (

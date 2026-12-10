@@ -11,10 +11,11 @@ an existing store object so the 0259 Scheduler-managed usage path can keep using
 
 from __future__ import annotations
 
-from dataclasses import asdict, is_dataclass
 import inspect
-from typing import Any, Mapping
 import uuid
+from collections.abc import Mapping
+from dataclasses import asdict, is_dataclass
+from typing import Any
 
 
 def _sql_typed_context_ref(value: object) -> str:

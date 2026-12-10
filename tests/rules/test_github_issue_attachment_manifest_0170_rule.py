@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src" / "context" / "github_issue_attachment_manifest.py"
 TOOL = ROOT / "tools" / "build_github_issue_attachment_manifest.py"

@@ -36,9 +36,9 @@ from __future__ import annotations
 
 import argparse
 import json
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Mapping
-
+from typing import Any
 
 CONTROLLED_DEV_ROUTE_PROXY_SMOKE_PLAN_SCHEMA = "missipy.route_pipeline.controlled_dev_routeproxy_smoke_plan.v1"
 EXPECTED_BLOC_A_SCHEMA = "missipy.route_pipeline.bloc_a_coherence_record.v1"

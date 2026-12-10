@@ -38,13 +38,13 @@ This is an importable materialization primitive, not a CLI.
 
 from __future__ import annotations
 
-from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
-
-from dataclasses import dataclass
 import json
+from collections.abc import Iterable
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterable, Mapping
+from typing import Any
 
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 from runtime.controlfs_manifest import RouteManifest, normalize_route_id
 from runtime.controlproxy_prepare import RoutePrepareDecision
 from runtime.mmap_fixed_slot_route import (
@@ -53,7 +53,6 @@ from runtime.mmap_fixed_slot_route import (
     route_dir_for_handle,
 )
 from runtime.routeproxy_reconciler import RouteProxyPlan, build_routeproxy_plan
-
 
 ACTIVE_ROUTE_STATUS_SCHEMA = "missipy.controlproxy.active_route_status.v1"
 ACTIVE_ROUTE_IMPLEMENTATION_STAGE = "file_backed_mmap_fixed_slot"

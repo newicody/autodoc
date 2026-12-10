@@ -8,7 +8,7 @@ from context import github_research_love_publication_evidence_sql_0287 as module
 def test_raw_publication_digest_becomes_typed_without_rehashing() -> None:
     raw = "4" * 64
 
-    assert module._typed_sha256_digest(  # noqa: SLF001
+    assert module._typed_sha256_digest(
         raw,
         name="publication_plan_digest",
     ) == f"sha256:{raw}"
@@ -17,7 +17,7 @@ def test_raw_publication_digest_becomes_typed_without_rehashing() -> None:
 def test_already_typed_publication_digest_is_preserved() -> None:
     typed = "sha256:" + ("a" * 64)
 
-    assert module._typed_sha256_digest(  # noqa: SLF001
+    assert module._typed_sha256_digest(
         typed,
         name="publication_plan_digest",
     ) == typed
@@ -39,7 +39,7 @@ def test_invalid_publication_digest_fails_closed(value: str) -> None:
         module.GitHubResearchLovePublicationEvidenceError,
         match="lowercase sha256 digest|must not be empty",
     ):
-        module._typed_sha256_digest(  # noqa: SLF001
+        module._typed_sha256_digest(
             value,
             name="publication_plan_digest",
         )

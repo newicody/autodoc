@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Mapping, cast
+from typing import cast
 
 import pytest
 
@@ -11,17 +12,17 @@ from context.context_revision_sql_authority_0287 import (
     CONTEXT_REVISION_SCHEMA,
     ContextRevision,
 )
-from context.github_research_love_sql_persistence_0287 import (
-    GitHubResearchLoveSqlAuthorityStore,
-    build_github_research_love_sql_persistence_plan,
-    execute_github_research_love_sql_persistence,
-    inspect_github_research_love_sql_persistence,
-)
 from context.github_research_love_first_visit_dispatch_0287 import (
     SCHEMA as FIRST_SCHEMA,
 )
 from context.github_research_love_second_visit_dispatch_0287 import (
     SCHEMA as SECOND_SCHEMA,
+)
+from context.github_research_love_sql_persistence_0287 import (
+    GitHubResearchLoveSqlAuthorityStore,
+    build_github_research_love_sql_persistence_plan,
+    execute_github_research_love_sql_persistence,
+    inspect_github_research_love_sql_persistence,
 )
 
 

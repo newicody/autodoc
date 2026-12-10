@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 DOC = ROOT / "doc" / "history" / "architecture" / "RUNTIME_ACTIVITY_GRAPH_VISPY_CONTRACT_0172.md"
 RULE = ROOT / "doc" / "history" / "code-rules" / "0172_runtime_activity_graph_vispy_contract_rule.md"

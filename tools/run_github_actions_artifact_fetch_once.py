@@ -12,18 +12,18 @@ from __future__ import annotations
 
 import argparse
 import configparser
-from dataclasses import dataclass
-from io import BytesIO
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
-from typing import Any, Mapping, Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from io import BytesIO
+from pathlib import Path
+from typing import Any
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 from zipfile import BadZipFile, ZipFile
-
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 _SRC_ROOT = _REPO_ROOT / "src"
@@ -327,7 +327,7 @@ class GitHubActionsClient:
         request.add_header("Accept", "application/vnd.github+json")
         request.add_header("Authorization", f"Bearer {self.token}")
         request.add_header("X-GitHub-Api-Version", "2022-11-28")
-        with urlopen(request, timeout=30) as response:  # noqa: S310 - controlled HTTPS API URL from config
+        with urlopen(request, timeout=30) as response:
             return response.read()
 
 

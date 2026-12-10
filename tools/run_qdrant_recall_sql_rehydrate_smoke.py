@@ -9,12 +9,13 @@ Boundary: Qdrant remains projection/recall metadata; SQL remains durable authori
 from __future__ import annotations
 
 import argparse
-from dataclasses import asdict, dataclass
 import json
-from pathlib import Path
 import sqlite3
 import sys
-from typing import Any, Iterable, Mapping, Sequence, cast
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Any, cast
 
 DEFAULT_OUTPUT_DIR = ".var/smoke/artifacts/0159"
 DEFAULT_RECALL_JSON = ".var/smoke/artifacts/0158/p1_closed_loop_operator_result.json"
@@ -202,7 +203,9 @@ def extract_sql_refs_from_recall_payload(payload: Mapping[str, Any]) -> list[str
 
 def _extract_with_existing_qdrant_helper(payload: Mapping[str, Any]) -> list[str]:
     try:
-        from inference.qdrant_projection_adapter import unique_sql_context_refs_from_recall  # type: ignore
+        from inference.qdrant_projection_adapter import (
+            unique_sql_context_refs_from_recall,  # type: ignore
+        )
     except Exception:
         return []
     try:

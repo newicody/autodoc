@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, cast
 from types import MappingProxyType
+from typing import Any, cast
 
 import pytest
 

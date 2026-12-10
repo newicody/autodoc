@@ -13,7 +13,6 @@ from kernel.scheduler_task_model import (
     SchedulerTaskState,
 )
 
-
 COMMAND_REF = "scheduler-command:github-research:0123456789abcdef01234567"
 TASK_REF = "scheduler-task:issue-54-first-analysis"
 ACTOR_REF = "scheduler:canonical"

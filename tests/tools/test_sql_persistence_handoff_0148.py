@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 from context.sql_persistence_handoff_contract import (
     build_sql_persistence_handoff_contract,

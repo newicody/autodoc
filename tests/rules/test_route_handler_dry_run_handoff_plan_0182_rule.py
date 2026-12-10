@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "build_route_handler_dry_run_handoff_plan.py"
 DOC = ROOT / 'doc' / 'history' / 'architecture' / 'ROUTE_HANDLER_DRY_RUN_HANDOFF_PLAN_0182.md'

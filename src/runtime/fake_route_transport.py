@@ -19,11 +19,12 @@ real /dev/shm transport exists.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from pathlib import Path
 import json
 import shutil
-from typing import Iterable, Mapping, Any
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
 from runtime.shm_runtime_schema import (
     ContextBusMessage,

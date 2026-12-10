@@ -5,10 +5,14 @@ from types import SimpleNamespace
 from typing import cast
 
 import context.github_research_love_scheduler_bootstrap_0287 as module
-from context.github_research_scheduler_command_0287 import GitHubResearchSchedulerCommand
+from context.github_research_scheduler_command_0287 import (
+    GitHubResearchSchedulerCommand,
+)
+from context.love_imported_actions_runtime_contract_0287 import (
+    ImportedActionsRuntimePorts,
+)
 from kernel.scheduler_handler_instance_lifecycle import SchedulerHandlerExecutionContext
 from kernel.scheduler_task_model import SchedulerTaskState
-from context.love_imported_actions_runtime_contract_0287 import ImportedActionsRuntimePorts
 
 
 def _command(*, max_steps: int = 20, max_visits: int = 2):

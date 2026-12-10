@@ -6,12 +6,14 @@ from context.scheduler_deliberation_route_contract import (
     DeliberationCycleCommand,
     DeliberationObservationFact,
     DeliberationRouteRef,
-    SpecialistDemandFrame,
     SpecialistOpinionFrame,
     build_scheduler_deliberation_route_bridge,
     build_specialist_demand_frames,
 )
-from context.server_oriented_deliberation_cycle import ServerOrientation, SpecialistPreliminaryOpinion
+from context.server_oriented_deliberation_cycle import (
+    ServerOrientation,
+    SpecialistPreliminaryOpinion,
+)
 
 
 def make_orientation() -> ServerOrientation:

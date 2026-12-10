@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
 import json
-from pathlib import Path
-from typing import Mapping
-
 import sys
+from collections.abc import Mapping
+from datetime import UTC, datetime
+from pathlib import Path
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 _SRC_ROOT = _REPO_ROOT / "src"
@@ -37,7 +36,7 @@ def main(argv: list[str] | None = None) -> int:
         cycle_ordinal=args.cycle_ordinal,
         role="copilot_initial",
         payload=advisory,
-        created_at=datetime.now(timezone.utc).isoformat(),
+        created_at=datetime.now(UTC).isoformat(),
     ).to_mapping()
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(

@@ -3,9 +3,9 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Sequence
 
 from contracts.event import Event, EventType, Request
 from kernel.dispatcher import Dispatcher
@@ -26,9 +26,11 @@ from .source_candidate_handlers import SourceCandidateIntakeHandler
 from .source_candidate_intake import (
     SourceCandidateIntakeCommand,
     SourceCandidateIntakeResult,
-    run_source_candidate_intake,
 )
-from .source_candidate_store import SourceCandidateReportPolicy, SourceCandidateStorePolicy
+from .source_candidate_store import (
+    SourceCandidateReportPolicy,
+    SourceCandidateStorePolicy,
+)
 
 _ALLOWED_FORMATS = frozenset({"text", "json"})
 

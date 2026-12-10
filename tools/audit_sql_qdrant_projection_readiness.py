@@ -39,10 +39,9 @@ from __future__ import annotations
 import argparse
 import ast
 import json
-from pathlib import Path
 from collections.abc import Mapping, Sequence
+from pathlib import Path
 from typing import Any
-
 
 SQL_QDRANT_PROJECTION_READINESS_AUDIT_SCHEMA = (
     "missipy.sql_qdrant.projection_readiness_audit.v1"

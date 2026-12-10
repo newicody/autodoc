@@ -6,7 +6,6 @@ from pathlib import Path
 import pytest
 
 import context.source_candidate_external_probe_bundle as bundle_module
-
 from context.source_candidate_external_probe_bundle import (
     build_source_candidate_external_probe_bundle,
     read_source_candidate_external_probe_bundle_manifest,

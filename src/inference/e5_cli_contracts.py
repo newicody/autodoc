@@ -19,7 +19,6 @@ from .e5_sources import (
 )
 from .report_io import JsonReportWritePolicy
 
-
 E5CliOutputFormat = Literal["text", "json"]
 DEFAULT_E5_SEARCH_LIMIT = 10
 

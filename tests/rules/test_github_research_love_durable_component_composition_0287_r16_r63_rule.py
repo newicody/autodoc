@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/github_research_love_externally_managed_durable_component_composition_0287.py"
 ARCHITECTURE = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_RESEARCH_LOVE_DURABLE_COMPONENT_COMPOSITION_0287_R16_R63.md'

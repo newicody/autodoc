@@ -14,11 +14,12 @@ Boundaries:
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import hashlib
 import json
 import math
-from typing import Any, Callable, Mapping
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
+from typing import Any
 
 from context.github_project_v2_source_candidate_durable_consumer_0272 import (
     DURABLE_CONSUMER_REPORT_SCHEMA,

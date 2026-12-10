@@ -4,7 +4,6 @@ from context.closed_result_frame_eventbus_observation_0265 import (
     observation_fact_to_event,
 )
 
-
 FRAME = {
     "schema": "missipy.scheduler_managed_closed_result_frame.v1",
     "valid": True,

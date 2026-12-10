@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from dataclasses import FrozenInstanceError
-
 import pytest
 
 from contracts.cell import CELL_STATE_SCHEMA, CellState

@@ -2,7 +2,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = "doc/examples/autodoc_prod_server_initial_0241.ini"
 INITD = "doc/examples/openrc_autodoc_0244.initd"

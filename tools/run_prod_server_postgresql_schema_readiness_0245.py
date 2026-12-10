@@ -14,7 +14,7 @@ for _path in (str(SRC_ROOT), str(REPO_ROOT)):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
-from context.prod_server_postgresql_schema_readiness_0245 import (  # noqa: E402
+from context.prod_server_postgresql_schema_readiness_0245 import (
     POSTGRESQL_SCHEMA_READINESS_BOUNDARY,
     build_postgresql_schema_readiness,
     postgresql_schema_readiness_to_dict,
@@ -56,12 +56,12 @@ def main() -> int:
         if args.check_only:
             print(
                 "production_server_postgresql_schema_ready="
-                f"{str(report.ready)} issues={issue_count} tables={table_names}"
+                f"{report.ready!s} issues={issue_count} tables={table_names}"
             )
         else:
             print(
                 "production_server_postgresql_schema_readiness_written=True "
-                f"ready={str(report.ready)} issues={issue_count} output={output_path}"
+                f"ready={report.ready!s} issues={issue_count} output={output_path}"
             )
     else:
         print(json.dumps(payload, indent=2, sort_keys=True))

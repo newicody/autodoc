@@ -5,7 +5,6 @@ import argparse
 from dataclasses import dataclass
 from pathlib import Path
 
-
 GENERATED_ARTIFACTS = (
     Path("doc/maintenance/roadmap_b_aider_prompt.md"),
     Path("doc/maintenance/roadmap_b_aider_orchestrator_run_report.json"),

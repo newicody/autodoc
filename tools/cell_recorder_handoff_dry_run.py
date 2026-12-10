@@ -4,7 +4,10 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from context.cell_recorder_handoff import result_to_json, run_cell_recorder_handoff_dry_run
+from context.cell_recorder_handoff import (
+    result_to_json,
+    run_cell_recorder_handoff_dry_run,
+)
 
 
 def main() -> int:

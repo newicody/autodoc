@@ -14,12 +14,12 @@ from __future__ import annotations
 
 import argparse
 import ast
-from dataclasses import dataclass
 import hashlib
 import json
+from collections.abc import Iterable
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterable, Mapping
-
+from typing import Any
 
 ROUTE_HANDLER_SURFACE_AUDIT_SCHEMA = "missipy.route_handler.surface_audit.v1"
 

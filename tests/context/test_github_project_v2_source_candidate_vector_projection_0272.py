@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, Mapping, Sequence
+from typing import Any
 
 from context.github_project_v2_source_candidate_durable_consumer_0272 import (
     DURABLE_CONSUMER_REPORT_SCHEMA,

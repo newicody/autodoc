@@ -1,8 +1,8 @@
 """Contrat transactionnel de clôture d'une exécution de handler Scheduler."""
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
+from dataclasses import dataclass
 from typing import Protocol, runtime_checkable
 
 from .scheduler_handler_execution import SchedulerHandlerExecutionOutcome

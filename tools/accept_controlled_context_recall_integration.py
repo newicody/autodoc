@@ -45,9 +45,9 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Mapping
-
+from typing import Any
 
 CONTROLLED_CONTEXT_RECALL_INTEGRATION_ACCEPTANCE_SCHEMA = (
     "missipy.context_recall.controlled_integration_acceptance.v1"

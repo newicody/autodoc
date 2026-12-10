@@ -7,7 +7,10 @@ from typing import Any
 
 from .adapter import InferenceAdapter
 from .e5_profile import MultilingualE5SmallLocalConfig
-from .embedding_pipeline import OpenVINOEmbeddingPipeline, OpenVINOEmbeddingPipelineConfig
+from .embedding_pipeline import (
+    OpenVINOEmbeddingPipeline,
+    OpenVINOEmbeddingPipelineConfig,
+)
 from .embedding_raw import OpenVINOEmbeddingOutputConfig
 from .model_profile import OpenVINOModelProfileRegistry
 from .openvino_backend import OpenVINORuntime
@@ -15,7 +18,10 @@ from .openvino_factory import OpenVINOBackendFactory
 from .openvino_runtime import RealOpenVINORuntime
 from .registry import BackendRegistry
 from .tokenizer_contract import TextTokenizer, TokenizerRegistry
-from .transformers_tokenizer import TransformersAutoTokenizer, TransformersTokenizerAdapterConfig
+from .transformers_tokenizer import (
+    TransformersAutoTokenizer,
+    TransformersTokenizerAdapterConfig,
+)
 
 
 def _empty_mapping() -> Mapping[str, Any]:

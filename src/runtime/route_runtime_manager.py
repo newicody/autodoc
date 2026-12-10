@@ -36,8 +36,8 @@ from runtime.controlproxy_prepare import RoutePrepareDecision
 from runtime.route_generation_lifecycle import (
     ClosedRouteGenerationCleanupResult,
     RouteGenerationLifecycleResult,
-    activate_route_generation,
     acquire_route_generation_consumer,
+    activate_route_generation,
     cleanup_closed_route_generation,
     mark_route_generation_closed,
     mark_route_generation_draining,
@@ -48,7 +48,6 @@ from runtime.route_generation_locked_materializer import (
 )
 from runtime.route_generation_table import (
     RouteGenerationCandidateResult,
-    RouteGenerationTable,
     load_route_generation_table,
 )
 
@@ -138,7 +137,7 @@ class RouteRuntimeManager:
         controlfs_root: Path | str,
         runtime_root: Path | str,
         blocking_lock: bool = True,
-    ) -> "RouteRuntimeManager":
+    ) -> RouteRuntimeManager:
         """Build a manager from explicit ControlFS and runtime roots."""
 
         return cls(

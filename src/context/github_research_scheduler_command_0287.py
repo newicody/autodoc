@@ -13,15 +13,14 @@ implement ``GitHubResearchSchedulerCommandStore`` in the following unit.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
 import hashlib
 import math
 import re
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any, Protocol, runtime_checkable
 
 from runtime.scheduler_route_adapter import SchedulerRouteRequest
-
 
 COMMAND_SCHEMA = "missipy.scheduler.command.v1"
 AUTHORIZED_COMMAND_SCHEMA = "missipy.scheduler.authorized_command.v1"

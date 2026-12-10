@@ -2,10 +2,9 @@ from __future__ import annotations
 
 import json
 import math
-from dataclasses import dataclass, field
 from collections.abc import Mapping
+from dataclasses import dataclass, field
 from typing import Any
-
 
 CELL_SNAPSHOT_SCHEMA = "missipy.cell.v1"
 
@@ -132,7 +131,7 @@ class CellSnapshot:
         )
 
     @classmethod
-    def from_json_line(cls, line: str) -> "CellSnapshot":
+    def from_json_line(cls, line: str) -> CellSnapshot:
         payload = json.loads(line)
         if not isinstance(payload, dict):
             raise ValueError("cell snapshot JSON line must contain an object")

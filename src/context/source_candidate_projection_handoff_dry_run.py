@@ -1,18 +1,18 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
-from pathlib import Path
-from typing import Any, Mapping
 import json
 import os
 import tempfile
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
 from .source_candidate_projection_gate import SourceCandidateProjectionGatePolicy
 from .source_candidate_projection_gate_report import (
     SourceCandidateProjectionGateReportPolicy,
     run_source_candidate_projection_gate_report,
 )
-
 
 _HANDOFF_SCHEMA = "missipy.source_candidate.projection_handoff_dry_run.v1"
 

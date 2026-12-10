@@ -3,7 +3,6 @@ from context.scheduler_managed_closed_result_frame_0264 import (
     compose_scheduler_managed_closed_result_frame,
 )
 
-
 SQL_REF = "sql:inference_context:test"
 EMBEDDING_REF = "embedding:passage:test"
 

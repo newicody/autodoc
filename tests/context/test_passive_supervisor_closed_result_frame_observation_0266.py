@@ -2,7 +2,6 @@ from context.passive_supervisor_closed_result_frame_observation_0266 import (
     build_passive_supervisor_closed_frame_observation_report,
 )
 
-
 OBSERVATION_REPORT = {
     "valid": True,
     "eventbus_observation_only": True,

@@ -13,12 +13,6 @@ from context.portable_specialist_contract_0284 import (
     SpecialistExecutionProfile,
     SpecialistLaboratoryBinding,
 )
-from context.specialist_capability_growth_proposal_contract_0285 import (
-    SPECIALIST_CAPABILITY_EVIDENCE_REF_SCHEMA,
-    SPECIALIST_CAPABILITY_GROWTH_PROPOSAL_SCHEMA,
-    SpecialistCapabilityEvidenceRef,
-    SpecialistCapabilityGrowthProposal,
-)
 from context.portable_specialist_revision_lineage_contract_0285 import (
     PORTABLE_SPECIALIST_REVISION_SCHEMA,
     SPECIALIST_REVISION_LINEAGE_SCHEMA,
@@ -26,6 +20,12 @@ from context.portable_specialist_revision_lineage_contract_0285 import (
     PortableSpecialistRevisionLineageContractError,
     SpecialistRevisionLineage,
     validate_revision_against_growth_proposal,
+)
+from context.specialist_capability_growth_proposal_contract_0285 import (
+    SPECIALIST_CAPABILITY_EVIDENCE_REF_SCHEMA,
+    SPECIALIST_CAPABILITY_GROWTH_PROPOSAL_SCHEMA,
+    SpecialistCapabilityEvidenceRef,
+    SpecialistCapabilityGrowthProposal,
 )
 
 

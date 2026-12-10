@@ -1,13 +1,13 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import datetime, timezone
-from pathlib import Path
-from typing import Any, Mapping
 import json
 import os
 import tempfile
-
+from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
 
 _AUDIT_EVENT_SCHEMA = "missipy.source_candidate.external_probe_local_audit_event.v1"
 _AUDIT_REPORT_SCHEMA = "missipy.source_candidate.external_probe_local_audit_report.v1"
@@ -74,7 +74,7 @@ def build_source_candidate_external_probe_local_audit_event(
     if summary_payload.get("schema") != _SUMMARY_SCHEMA:
         raise ValueError("external probe operator summary schema mismatch")
 
-    timestamp = created_at or datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    timestamp = created_at or datetime.now(UTC).replace(microsecond=0).isoformat()
     event_id = _event_id(summary_path=summary_path, created_at=timestamp)
 
     return SourceCandidateExternalProbeLocalAuditEvent(

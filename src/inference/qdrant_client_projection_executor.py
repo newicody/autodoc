@@ -9,14 +9,15 @@ payloads.
 
 from __future__ import annotations
 
+import math
+import uuid
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from importlib import import_module
 from importlib import metadata as importlib_metadata
 from importlib.util import find_spec
-import math
 from types import MappingProxyType, ModuleType
-from typing import Any, Callable, Mapping, Sequence
-import uuid
+from typing import Any
 
 from inference.qdrant_projection_adapter import (
     QdrantProjectionPoint,
@@ -651,7 +652,7 @@ def build_qdrant_client_projection_executor(
     models = models_module
     if factory is None:
         package = import_module("qdrant_client")
-        factory = getattr(package, "QdrantClient")
+        factory = package.QdrantClient
     if models is None:
         models = import_module("qdrant_client.models")
     kwargs: dict[str, object] = {

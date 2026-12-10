@@ -2,7 +2,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from runtime.controlproxy_prepare import ROUTE_PREPARE_STATUS_SCHEMA, RoutePrepareDecision
+from runtime.controlproxy_prepare import (
+    ROUTE_PREPARE_STATUS_SCHEMA,
+    RoutePrepareDecision,
+)
 from runtime.mmap_fixed_slot_route import route_file_size
 from runtime.route_generation_lock import route_generation_lock_path
 from runtime.route_generation_table import load_route_generation_table

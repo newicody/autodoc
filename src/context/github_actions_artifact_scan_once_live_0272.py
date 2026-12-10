@@ -8,9 +8,10 @@ child report. It performs no IO and never carries a token value.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import shlex
-from typing import Any, Mapping
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from typing import Any
 
 from context.human_readable_artifact_identity_0287 import (
     matches_actions_artifact_name,

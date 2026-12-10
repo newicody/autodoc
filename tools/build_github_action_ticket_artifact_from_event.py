@@ -11,10 +11,10 @@ from __future__ import annotations
 import argparse
 import json
 import os
-from pathlib import Path
 import sys
-from typing import Any, Mapping, Sequence
-
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+from typing import Any
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 _SRC_ROOT = _REPO_ROOT / "src"
@@ -22,14 +22,14 @@ if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
 
-from context.github_action_ticket_artifact import (  # noqa: E402
+from context.github_action_ticket_artifact import (
     GitHubActionProducer,
     build_copilot_preliminary_opinion_for_ticket_artifact,
     build_github_action_ticket_artifact,
     build_github_action_ticket_artifact_bundle,
     validate_github_action_ticket_artifact_bundle,
 )
-from context.github_project_push_frame import ProjectPushContextOptions  # noqa: E402
+from context.github_project_push_frame import ProjectPushContextOptions
 
 
 def parse_args(argv: Sequence[str]) -> argparse.Namespace:

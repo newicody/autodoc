@@ -9,15 +9,14 @@ selection result.  It does not dispatch a laboratory visit or write SQL/Qdrant.
 
 from __future__ import annotations
 
+import json
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from hashlib import sha256
-import json
-import re
 from types import MappingProxyType
 from typing import Protocol, runtime_checkable
 
-from contracts.event import Event, EventType
 from context.portable_specialist_contract_0284 import (
     PortableSpecialistDescriptor,
     SpecialistCapabilityContract,
@@ -30,6 +29,7 @@ from context.portable_specialist_revision_lineage_contract_0285 import (
 from context.specialist_capability_growth_durable_history_0285 import (
     SpecialistCapabilityGrowthHistoryAppendResult,
 )
+from contracts.event import Event, EventType
 
 SCHEDULER_APPROVED_SPECIALIST_REVISION_SELECTION_POLICY_SCHEMA = (
     "missipy.specialist.scheduler_approved_revision_selection_policy.v1"

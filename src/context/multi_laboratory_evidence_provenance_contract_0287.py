@@ -8,11 +8,11 @@ durable history, Scheduler selection and observation remain later phases.
 
 from __future__ import annotations
 
+import json
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from hashlib import sha256
-import json
-import re
 from typing import Literal
 
 from context.laboratory_framework_contract_0273 import (

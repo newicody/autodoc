@@ -20,12 +20,12 @@ from dataclasses import dataclass, field, replace
 from types import MappingProxyType
 from typing import Any, Literal, Protocol
 
-from contracts.event import Event, EventType
 from context.context_revision_task_impact_0287 import (
     CONTEXT_IMPACT_PLAN_SCHEMA,
     ContextImpactPlan,
     SchedulerContextImpactDecision,
 )
+from contracts.event import Event, EventType
 
 CONTEXT_IMPACT_EXECUTION_VERSION = "0287.r7.r8.r6"
 CONTEXT_IMPACT_EXECUTION_AUTHORIZATION_SCHEMA = (

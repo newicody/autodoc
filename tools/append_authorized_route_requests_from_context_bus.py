@@ -5,15 +5,15 @@ from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from context.authorized_route_request_queue import (  # noqa: E402
+from context.authorized_route_request_queue import (
     append_authorized_route_requests_from_context_bus,
 )
 

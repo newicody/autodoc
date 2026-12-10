@@ -6,10 +6,23 @@ from pathlib import Path
 
 import pytest
 
-from context.source_candidate import SourceCandidateInput, SourceCandidateOrigin, SourceCandidatePolicy
-from context.source_candidate_handlers import SourceCandidateIntakeHandler, source_candidate_intake_result_payload
-from context.source_candidate_intake import SourceCandidateIntakeCommand, SourceCandidateIntakeResult
-from context.source_candidate_store import SourceCandidateReportPolicy, SourceCandidateStorePolicy
+from context.source_candidate import (
+    SourceCandidateInput,
+    SourceCandidateOrigin,
+    SourceCandidatePolicy,
+)
+from context.source_candidate_handlers import (
+    SourceCandidateIntakeHandler,
+    source_candidate_intake_result_payload,
+)
+from context.source_candidate_intake import (
+    SourceCandidateIntakeCommand,
+    SourceCandidateIntakeResult,
+)
+from context.source_candidate_store import (
+    SourceCandidateReportPolicy,
+    SourceCandidateStorePolicy,
+)
 from contracts.event import Event, EventType, Request
 from kernel.dispatcher import Dispatcher
 from kernel.event_bus import EventBus

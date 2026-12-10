@@ -6,7 +6,6 @@ from pathlib import Path
 import pytest
 
 import context.source_candidate_phase6_closure_audit as writer_module
-
 from context.source_candidate_phase6_closure_audit import (
     build_source_candidate_phase6_closure_audit,
     render_source_candidate_phase6_closure_audit,

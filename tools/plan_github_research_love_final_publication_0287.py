@@ -9,10 +9,10 @@ passed directly to ``tools/publish_love_final_deliverable_0287.py``.
 from __future__ import annotations
 
 import argparse
-from collections.abc import Mapping, Sequence
 import json
-from pathlib import Path
 import sys
+from collections.abc import Mapping, Sequence
+from pathlib import Path
 from typing import Any
 
 _ROOT = Path(__file__).resolve().parents[1]
@@ -20,7 +20,7 @@ _SRC = _ROOT / "src"
 if str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))
 
-from context.github_research_love_final_remote_publication_0287 import (  # noqa: E402
+from context.github_research_love_final_remote_publication_0287 import (
     GitHubResearchLoveFinalPublicationCommand,
     build_github_research_love_final_publication_plan,
 )

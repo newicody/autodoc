@@ -14,10 +14,10 @@ MVTC remains future, not runtime in 0122.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import hashlib
 import re
-from typing import Iterable, Sequence
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass, field
 
 from context.github_project_scenario import GitHubProjectScenarioPacket
 

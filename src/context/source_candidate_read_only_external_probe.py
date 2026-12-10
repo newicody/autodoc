@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
-from pathlib import Path
-from typing import Any, Mapping, Protocol, Sequence
 import json
 import os
 import tempfile
-
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Protocol
 
 _PROBE_REQUEST_SCHEMA = "missipy.source_candidate.read_only_external_probe_request.v1"
 _PROBE_RESULT_SCHEMA = "missipy.source_candidate.read_only_external_probe_result.v1"

@@ -14,8 +14,9 @@ transport, ControlProxy, EventBus, SHM or MMIO path.
 
 from __future__ import annotations
 
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from typing import Any, Callable, Mapping
+from typing import Any
 
 from context.scheduler_managed_embedding_qdrant_projection_usage_0262 import (
     SchedulerManagedEmbeddingQdrantProjectionRequest,
@@ -32,7 +33,6 @@ from inference.qdrant_scoped_executor_factory_0283 import (
     QdrantScopedExecutorFactoryPolicy,
     build_qdrant_scoped_executor_binding,
 )
-
 
 CONTROLLED_SCHEDULER_PROJECTION_BINDING_SCHEMA = (
     "missipy.qdrant.controlled_scheduler_projection_binding.v1"

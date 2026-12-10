@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 ARCHITECTURE = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_RESEARCH_LOVE_QDRANT_REPLAY_PROJECTED_AT_0287_R16_R54.md'
 RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0287_r16_r54_qdrant_replay_projected_at_rule.md'

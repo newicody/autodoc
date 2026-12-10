@@ -1,4 +1,5 @@
 from pathlib import Path
+
 ROOT=Path(__file__).resolve().parents[2]
 def test_smoke_reuses_existing_0274_surface_and_gate():
  t=(ROOT/"src/context/github_dual_artifact_laboratory_smoke_0275.py").read_text()

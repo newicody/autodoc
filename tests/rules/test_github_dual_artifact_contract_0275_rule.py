@@ -1,4 +1,5 @@
 from pathlib import Path
+
 ROOT=Path(__file__).resolve().parents[2]
 def test_contract_is_immutable_and_authority_locked():
  t=(ROOT/"src/context/github_dual_artifact_contract_0275.py").read_text()

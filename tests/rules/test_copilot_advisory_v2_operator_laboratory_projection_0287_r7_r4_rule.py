@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 PROJECTION = (
     ROOT / "src/context/github_operator_laboratory_advisory_projection_0281.py"

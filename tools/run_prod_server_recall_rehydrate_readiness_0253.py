@@ -14,7 +14,7 @@ for _path in (str(SRC_ROOT), str(REPO_ROOT)):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
-from context.prod_server_recall_rehydrate_readiness_0253 import (  # noqa: E402
+from context.prod_server_recall_rehydrate_readiness_0253 import (
     build_recall_rehydrate_readiness,
     recall_rehydrate_readiness_to_dict,
     write_recall_rehydrate_readiness_report,

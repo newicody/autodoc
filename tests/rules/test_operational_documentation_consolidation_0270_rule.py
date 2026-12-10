@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 README = ROOT / "README.md"
 DOC_README = ROOT / "doc/README.md"

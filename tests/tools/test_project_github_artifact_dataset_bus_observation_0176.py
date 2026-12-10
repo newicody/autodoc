@@ -1,10 +1,9 @@
-from pathlib import Path
 import json
 import subprocess
 import sys
+from pathlib import Path
 
 from runtime.shm_runtime_schema import ContextBusMessage, EventBusMessage
-
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "project_github_artifact_dataset_bus_observation.py"

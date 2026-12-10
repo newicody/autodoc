@@ -14,12 +14,11 @@ for _path in (str(SRC_ROOT), str(ROOT)):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
-from context.scheduler_owned_runtime_registry_0257 import (  # noqa: E402
+from context.scheduler_owned_runtime_registry_0257 import (
     build_scheduler_owned_runtime_registry,
     load_source_map_payload,
     write_scheduler_owned_runtime_registry_report,
 )
-
 
 DEFAULT_SOURCE_MAP = ROOT / ".var/reports/scheduler_owned_runtime_reuse_source_map_0256.json"
 

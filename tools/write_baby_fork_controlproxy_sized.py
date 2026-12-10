@@ -12,8 +12,8 @@ from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
 
 from context.baby_fork_controlfs import (
     build_route_sizing_hints_from_messages,

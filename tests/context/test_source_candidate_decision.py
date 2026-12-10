@@ -5,7 +5,11 @@ from pathlib import Path
 
 import pytest
 
-from context.source_candidate import SourceCandidateDecision, SourceCandidateInput, build_source_candidate
+from context.source_candidate import (
+    SourceCandidateDecision,
+    SourceCandidateInput,
+    build_source_candidate,
+)
 from context.source_candidate_decision import (
     SourceCandidateDecisionCommand,
     run_source_candidate_decision,

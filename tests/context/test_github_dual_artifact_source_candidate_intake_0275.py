@@ -1,6 +1,9 @@
 import json
+
 from context.github_dual_artifact_contract_0275 import *
 from context.github_dual_artifact_source_candidate_intake_0275 import *
+
+
 def artifacts(with_adv=True):
  r=GitHubAuthoritativeRequestArtifact("frame:1","rev:1","github-request:x","newicody/autodoc",1,"Authoritative title","Authoritative body","https://x/1"); rb=canonical_json_bytes(r.to_mapping()); a=None; ab=None
  if with_adv:

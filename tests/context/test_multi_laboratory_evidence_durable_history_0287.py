@@ -152,4 +152,4 @@ def test_snapshot_is_immutable_and_boundaries_are_closed():
     assert mapping["eventbus_observation_published"] is False
     assert mapping["github_mutation_performed"] is False
     with pytest.raises(FrozenInstanceError):
-        setattr(cast(Any, result.snapshot), "history_ref", "history:other")
+        cast(Any, result.snapshot).history_ref = "history:other"

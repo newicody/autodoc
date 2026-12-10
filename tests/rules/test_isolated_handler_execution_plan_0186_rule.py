@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "build_isolated_handler_execution_plan.py"
 DOC = ROOT / 'doc' / 'history' / 'architecture' / 'ISOLATED_HANDLER_EXECUTION_PLAN_0186.md'

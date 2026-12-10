@@ -1,14 +1,13 @@
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any
 
 from .e5_corpus import E5CorpusIndex
-
 
 DEFAULT_E5_CORPUS_TOP_SOURCES_LIMIT = 10
 
@@ -126,7 +125,7 @@ class E5CorpusDiagnosticGateResult:
 
     def to_text(self) -> str:
         """Produit une section texte stable pour la CLI."""
-        lines = ["gate:", f"  enabled: {str(self.enabled)}", f"  passed: {str(self.passed)}"]
+        lines = ["gate:", f"  enabled: {self.enabled!s}", f"  passed: {self.passed!s}"]
         if self.violations:
             lines.append("  violations:")
             for violation in self.violations:
@@ -252,7 +251,7 @@ class E5CorpusDiagnostics:
                 f"  missing_source_path: {self.missing_source_count}",
                 f"  empty_text: {self.empty_text_count}",
                 f"  wrong_dimension: {self.wrong_dimension_count}",
-                f"  warnings: {str(self.has_warnings)}",
+                f"  warnings: {self.has_warnings!s}",
             ]
         )
         return "\n".join(lines)

@@ -16,11 +16,11 @@ command creation or dispatch, and no laboratory execution.
 from __future__ import annotations
 
 import argparse
-from collections.abc import Mapping, Sequence
 import hashlib
 import json
-from pathlib import Path
 import sys
+from collections.abc import Mapping, Sequence
+from pathlib import Path
 from typing import Any
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -30,12 +30,12 @@ if str(_SRC_ROOT) not in sys.path:
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
-from context.github_ready_run_research_admissibility_0287 import (  # noqa: E402
+from context.github_ready_run_research_admissibility_0287 import (
     GitHubReadyRunArtifactContent,
     GitHubReadyRunResearchAdmissibilityCommand,
     assemble_ready_run_and_evaluate_research_admissibility,
 )
-from tools import assemble_fetched_github_research_admissibility_0287 as fetch_adapter  # noqa: E402
+from tools import assemble_fetched_github_research_admissibility_0287 as fetch_adapter
 
 SCHEMA = "missipy.github.fetched_research_triplet_validation.v1"
 _FETCH_CYCLE_SCHEMA = "missipy.github_actions.artifact_fetch_cycle_once.v1"
@@ -135,20 +135,20 @@ def validate_fetched_triplet_report(
         )
 
     issues: list[str] = []
-    cycle = fetch_adapter._read_json_mapping(  # noqa: SLF001
+    cycle = fetch_adapter._read_json_mapping(
         fetch_cycle_report,
         "fetch cycle report",
         issues,
     )
     _validate_fetch_cycle(cycle, issues)
 
-    scan_path = fetch_adapter._scan_report_path(  # noqa: SLF001
+    scan_path = fetch_adapter._scan_report_path(
         cycle,
         fetch_cycle_report,
         issues,
     )
     scan = (
-        fetch_adapter._read_json_mapping(  # noqa: SLF001
+        fetch_adapter._read_json_mapping(
             scan_path,
             "artifact scan report",
             issues,
@@ -158,7 +158,7 @@ def validate_fetched_triplet_report(
     )
     _validate_scan(scan, issues)
 
-    resolved_state_path = fetch_adapter._resolve_state_path(  # noqa: SLF001
+    resolved_state_path = fetch_adapter._resolve_state_path(
         state_path,
         scan,
         fetch_cycle_report,
@@ -166,7 +166,7 @@ def validate_fetched_triplet_report(
     state: Mapping[str, Any] = {}
     if resolved_state_path is not None:
         if resolved_state_path.is_file():
-            state = fetch_adapter._read_json_mapping(  # noqa: SLF001
+            state = fetch_adapter._read_json_mapping(
                 resolved_state_path,
                 "artifact fetch state",
                 issues,
@@ -180,7 +180,7 @@ def validate_fetched_triplet_report(
                 f"artifact fetch state not found: {resolved_state_path}"
             )
 
-    ready_runs = fetch_adapter._ready_runs(  # noqa: SLF001
+    ready_runs = fetch_adapter._ready_runs(
         cycle,
         scan,
         (normalized_run_id,),
@@ -197,7 +197,7 @@ def validate_fetched_triplet_report(
         )
 
     ready_run = dict(ready_runs[0])
-    loaded, load_issues = fetch_adapter._load_ready_run_contents(  # noqa: SLF001
+    loaded, load_issues = fetch_adapter._load_ready_run_contents(
         ready_run,
         state=state,
         max_artifact_bytes=max_artifact_bytes,

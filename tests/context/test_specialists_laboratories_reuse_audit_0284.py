@@ -1,6 +1,9 @@
 from typing import Any, cast
 
-from context.specialists_laboratories_reuse_audit_0284 import inspect_specialists_laboratories_reuse
+from context.specialists_laboratories_reuse_audit_0284 import (
+    inspect_specialists_laboratories_reuse,
+)
+
 
 def test_reuse_audit_selects_existing_chain():
     result = inspect_specialists_laboratories_reuse()

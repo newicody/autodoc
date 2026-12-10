@@ -7,7 +7,10 @@ from typing import cast
 import pytest
 
 from contracts.event import Event, EventType
-from runtime.controlproxy_prepare import ROUTE_PREPARE_STATUS_SCHEMA, RoutePrepareDecision
+from runtime.controlproxy_prepare import (
+    ROUTE_PREPARE_STATUS_SCHEMA,
+    RoutePrepareDecision,
+)
 from runtime.controlproxy_route_runtime_handler import (
     ControlProxyRouteRuntimeHandlerError,
     ControlProxyRouteRuntimeHandlerRequest,
@@ -15,7 +18,9 @@ from runtime.controlproxy_route_runtime_handler import (
     handle_controlproxy_route_runtime_request,
     route_prepare_decision_from_payload,
 )
-from runtime.controlproxy_scheduler_handler import ControlProxySchedulerRouteRequestHandler
+from runtime.controlproxy_scheduler_handler import (
+    ControlProxySchedulerRouteRequestHandler,
+)
 from runtime.route_runtime_manager import RouteRuntimeManager, RouteRuntimeManagerResult
 
 

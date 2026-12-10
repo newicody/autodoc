@@ -10,20 +10,21 @@ from __future__ import annotations
 
 import argparse
 import configparser
-from dataclasses import dataclass
-from pathlib import Path
 import json
 import os
 import sys
-from typing import Any, Mapping, Sequence
 import urllib.request
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 _SRC_ROOT = _REPO_ROOT / "src"
 if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
-from context.github_attachment_reference_fetch import (  # noqa: E402
+from context.github_attachment_reference_fetch import (
     GitHubAttachmentConversionQueueRecord,
     GitHubAttachmentFetchRecord,
     GitHubAttachmentReference,
@@ -208,7 +209,7 @@ def _resolve_reference_bytes(reference: GitHubAttachmentReference, fixture_root:
         raise RuntimeError("network fetch disabled; use --attachment-fixture-root or --allow-network")
 
     request = urllib.request.Request(reference.url, headers=_headers())
-    with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310 - explicit opt-in read-only fetch.
+    with urllib.request.urlopen(request, timeout=30) as response:
         return response.read()
 
 

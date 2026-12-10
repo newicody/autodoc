@@ -13,10 +13,10 @@ compatible fetch-cycle report containing exactly one verified ``ready_run``.
 from __future__ import annotations
 
 import argparse
-from collections.abc import Mapping, Sequence
 import json
-from pathlib import Path
 import sys
+from collections.abc import Mapping, Sequence
+from pathlib import Path
 from typing import Any
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -26,10 +26,10 @@ if str(_SRC_ROOT) not in sys.path:
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
-from context.human_readable_artifact_identity_0287 import (  # noqa: E402
+from context.human_readable_artifact_identity_0287 import (
     matches_actions_artifact_name,
 )
-from tools import assemble_fetched_github_research_admissibility_0287 as artifact_loader  # noqa: E402
+from tools import assemble_fetched_github_research_admissibility_0287 as artifact_loader
 
 SCHEMA = "missipy.github_actions.artifact_fetch_cycle_once.v1"
 _SCAN_SCHEMA = "missipy.github_actions.artifact_scan_once_live.v1"
@@ -145,20 +145,20 @@ def select_explicit_artifact_triplet(
 
     normalized_ids = _normalize_artifact_ids(artifact_ids)
     issues: list[str] = []
-    cycle = artifact_loader._read_json_mapping(  # noqa: SLF001
+    cycle = artifact_loader._read_json_mapping(
         fetch_cycle_report,
         "fetch cycle report",
         issues,
     )
     _validate_fetch_cycle(cycle, issues)
 
-    scan_path = artifact_loader._scan_report_path(  # noqa: SLF001
+    scan_path = artifact_loader._scan_report_path(
         cycle,
         fetch_cycle_report,
         issues,
     )
     scan = (
-        artifact_loader._read_json_mapping(  # noqa: SLF001
+        artifact_loader._read_json_mapping(
             scan_path,
             "artifact scan report",
             issues,
@@ -172,7 +172,7 @@ def select_explicit_artifact_triplet(
         explicit=state_path,
         scan=scan,
     )
-    state = artifact_loader._read_json_mapping(  # noqa: SLF001
+    state = artifact_loader._read_json_mapping(
         resolved_state,
         "artifact fetch state",
         issues,
@@ -216,7 +216,7 @@ def select_explicit_artifact_triplet(
                 f"artifact id {artifact_id} does not match role {role}"
             )
             continue
-        staging_dir = artifact_loader._staging_dir(  # noqa: SLF001
+        staging_dir = artifact_loader._staging_dir(
             record,
             state,
         )
@@ -257,7 +257,7 @@ def select_explicit_artifact_triplet(
         "remote_mutation_performed": False,
     }
 
-    loaded, load_issues = artifact_loader._load_ready_run_contents(  # noqa: SLF001
+    loaded, load_issues = artifact_loader._load_ready_run_contents(
         ready_run,
         state=state,
         max_artifact_bytes=max_artifact_bytes,

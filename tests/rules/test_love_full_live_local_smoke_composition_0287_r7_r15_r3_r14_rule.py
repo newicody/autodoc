@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 SOURCE = (
     Path(__file__).parents[2]
     / "src/context/love_full_deterministic_local_smoke_0287.py"

@@ -86,7 +86,9 @@ def test_authority_boundary_is_passive_and_stdlib_only() -> None:
 
 
 def test_passive_supervisor_sink_accepts_scheduler_bus_events_without_journal() -> None:
-    from src.context.passive_bus_supervisor_cellular_snapshot import PassiveSupervisorSink
+    from src.context.passive_bus_supervisor_cellular_snapshot import (
+        PassiveSupervisorSink,
+    )
 
     sink = PassiveSupervisorSink(metadata={"surface": "eventbus"})
     normalized = sink.accept(
@@ -136,7 +138,9 @@ def test_passive_supervisor_sink_accepts_scheduler_bus_events_without_journal() 
 
 
 def test_passive_supervisor_sink_audit_is_optional(tmp_path) -> None:
-    from src.context.passive_bus_supervisor_cellular_snapshot import PassiveSupervisorSink
+    from src.context.passive_bus_supervisor_cellular_snapshot import (
+        PassiveSupervisorSink,
+    )
 
     audit_jsonl = tmp_path / "audit" / "events.jsonl"
     snapshot_json = tmp_path / "snapshot.json"
@@ -198,7 +202,9 @@ def test_scheduler_supervision_event_is_canonical_and_sink_accepts_it() -> None:
 
 
 def test_passive_supervisor_sink_accept_scheduler_event_keeps_scheduler_downstream() -> None:
-    from src.context.passive_bus_supervisor_cellular_snapshot import PassiveSupervisorSink
+    from src.context.passive_bus_supervisor_cellular_snapshot import (
+        PassiveSupervisorSink,
+    )
 
     sink = PassiveSupervisorSink(metadata={"surface": "eventbus"})
     event = sink.accept_scheduler_event(
@@ -295,7 +301,9 @@ def test_runtime_surface_events_keep_proxy_shm_policy_refs() -> None:
 
 
 def test_passive_supervisor_sink_accepts_runtime_surface_helpers() -> None:
-    from src.context.passive_bus_supervisor_cellular_snapshot import PassiveSupervisorSink
+    from src.context.passive_bus_supervisor_cellular_snapshot import (
+        PassiveSupervisorSink,
+    )
 
     sink = PassiveSupervisorSink()
     route_event = sink.accept_proxy_event(

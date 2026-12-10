@@ -7,7 +7,6 @@ from context.openrc_launcher_minimal_readiness_0268 import (
     render_openrc_script,
 )
 
-
 CLOSED_FRAME = {
     "valid": True,
     "sql_ref": "sql:inference_context:test",

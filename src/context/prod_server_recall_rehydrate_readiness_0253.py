@@ -9,9 +9,6 @@ OpenVINO inference, publish EventBus events, or dispatch handlers.
 
 from __future__ import annotations
 
-from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
-
-import json
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -22,7 +19,7 @@ from context.prod_server_handler_projection_readiness_0252 import (
 from context.prod_server_postgresql_schema_readiness_0245 import (
     build_postgresql_schema_readiness,
 )
-
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 
 RECALL_REHYDRATE_READINESS_VERSION = "0253.r1"
 

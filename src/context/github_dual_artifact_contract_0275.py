@@ -1,9 +1,12 @@
 """Strict request/advisory separation for GitHub-produced artifacts."""
 from __future__ import annotations
-from dataclasses import dataclass
+
+import hashlib
+import json
+import re
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any
-import hashlib, json, re
 
 REQUEST_SCHEMA="missipy.github.authoritative_request.v1"
 ADVISORY_SCHEMA="missipy.github.copilot_advisory.v1"

@@ -466,9 +466,9 @@ def _mapping(value: object) -> Mapping[str, Any]:
 
 __all__ = (
     "ACCEPTANCE_SCHEMA",
+    "EXPECTED_STAGE_ORDER",
     "EndToEndAcceptanceCommand",
     "EndToEndAcceptanceReport",
-    "EXPECTED_STAGE_ORDER",
     "GitHubResearchLoveEndToEndAcceptanceError",
     "validate_github_research_love_end_to_end",
 )

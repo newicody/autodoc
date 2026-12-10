@@ -2,9 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
-from tools.local_ai_dormant_cleanup import (  # noqa: E402
+from tools.local_ai_dormant_cleanup import (
     GITIGNORE_BLOCK,
     apply_cleanup_plan,
     build_cleanup_plan,

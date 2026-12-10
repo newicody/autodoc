@@ -14,7 +14,7 @@ for _path in (str(SRC_ROOT), str(REPO_ROOT)):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
-from context.prod_server_initial_config_requirements_0240 import (  # noqa: E402
+from context.prod_server_initial_config_requirements_0240 import (
     configuration_to_dict,
     validate_production_server_initial_configuration,
     write_production_server_initial_configuration,
@@ -51,12 +51,12 @@ def main() -> int:
         if args.check_only:
             print(
                 "production_server_initial_configuration_valid="
-                f"{str(not errors)} errors={len(errors)}"
+                f"{not errors!s} errors={len(errors)}"
             )
         else:
             print(
                 "production_server_initial_configuration_written="
-                f"{str(not errors)} errors={len(errors)} output={output_path}"
+                f"{not errors!s} errors={len(errors)} output={output_path}"
             )
     else:
         print(json.dumps(payload, indent=2, sort_keys=True))

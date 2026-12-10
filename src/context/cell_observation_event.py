@@ -7,7 +7,6 @@ from typing import Any
 
 from context.cell_snapshot import CellSnapshot
 
-
 CELL_OBSERVATION_EVENT_SCHEMA = "missipy.cell_observation_event.v1"
 
 CELL_OBSERVATION_EVENT_TYPES = (
@@ -131,7 +130,7 @@ class CellObservationEvent:
         )
 
     @classmethod
-    def from_json_line(cls, line: str) -> "CellObservationEvent":
+    def from_json_line(cls, line: str) -> CellObservationEvent:
         payload = json.loads(line)
         if not isinstance(payload, dict):
             raise ValueError("cell observation event JSON line must contain an object")

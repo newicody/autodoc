@@ -21,13 +21,12 @@ SQL authority, Qdrant authority, renderer or GitHub client.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
 import hashlib
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
 from types import MappingProxyType
-from typing import Any, Callable, Protocol
+from typing import Any, Protocol
 
-from contracts.event import Event, EventType
 from context.closed_result_frame_eventbus_observation_0265 import (
     ClosedResultFrameObservationFact,
     ObservationEventPublisher,
@@ -62,6 +61,7 @@ from context.sql_context_store import (
     SqlContextStoreWriteResult,
     build_sql_context_record,
 )
+from contracts.event import Event, EventType
 
 FAKE_LABORATORY_CLOSED_HANDOFF_COMMAND_SCHEMA = (
     "missipy.laboratory.closed_local_handoff_command.v1"

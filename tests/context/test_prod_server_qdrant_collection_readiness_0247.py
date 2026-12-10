@@ -6,7 +6,6 @@ from context.prod_server_qdrant_collection_readiness_0247 import (
     write_qdrant_collection_readiness_report,
 )
 
-
 ROOT = Path(__file__).resolve().parents[2]
 SERVER_CONFIG = ROOT / "doc/examples/autodoc_prod_server_initial_0241.ini"
 OPENVINO_CONFIG = ROOT / "doc/examples/autodoc_openvino_embedding_e5_small_0246.ini"

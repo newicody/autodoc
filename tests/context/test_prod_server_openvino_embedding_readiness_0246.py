@@ -6,7 +6,6 @@ from context.prod_server_openvino_embedding_readiness_0246 import (
     write_openvino_embedding_readiness_report,
 )
 
-
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = ROOT / "doc/examples/autodoc_openvino_embedding_e5_small_0246.ini"
 

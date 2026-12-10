@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+import math
+import urllib.error
 from dataclasses import dataclass
 from email.message import Message
-import math
 from pathlib import Path
 
 from tools.run_qdrant_projection_live_smoke import (
@@ -13,8 +14,6 @@ from tools.run_qdrant_projection_live_smoke import (
     qdrant_rest_point_from_projection,
     qdrant_search_payload,
 )
-
-import urllib.error
 
 
 def _write(path: Path, text: str) -> None:

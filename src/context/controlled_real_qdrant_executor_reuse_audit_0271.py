@@ -9,8 +9,9 @@ modules, no network access, no Qdrant call, and no service control.
 from __future__ import annotations
 
 import ast
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Mapping
+from typing import Any
 
 AUDIT_SCHEMA = "missipy.qdrant.controlled_real_executor_reuse_audit.v1"
 

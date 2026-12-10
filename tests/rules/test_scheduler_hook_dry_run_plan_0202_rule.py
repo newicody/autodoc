@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "plan_scheduler_hook_dry_run.py"
 DOC = ROOT / 'doc' / 'history' / 'architecture' / 'SCHEDULER_HOOK_DRY_RUN_PLAN_0202.md'

@@ -5,8 +5,8 @@ from io import StringIO
 from types import SimpleNamespace
 from typing import Any
 
-from inference.e5_rebuild_cli import rebuild_staging_path, run_rebuild
 from inference.e5_pipeline import MultilingualE5SmallPipelineConfig
+from inference.e5_rebuild_cli import rebuild_staging_path, run_rebuild
 
 
 class FakePipeline:

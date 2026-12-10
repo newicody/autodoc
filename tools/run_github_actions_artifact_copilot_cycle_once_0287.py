@@ -12,15 +12,16 @@ manager, artifact downloader, or GitHub publication adapter.
 from __future__ import annotations
 
 import argparse
-from contextlib import contextmanager
-from datetime import datetime, timezone
 import fcntl
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
-from typing import Any, Iterator, Mapping, Sequence, TextIO
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any, TextIO
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -494,7 +495,7 @@ def _exclusive_cycle_lock(path: Path) -> Iterator[TextIO]:
             json.dumps(
                 {
                     "pid": os.getpid(),
-                    "acquired_at": datetime.now(timezone.utc).isoformat(),
+                    "acquired_at": datetime.now(UTC).isoformat(),
                 },
                 sort_keys=True,
             )
@@ -510,7 +511,7 @@ def _exclusive_cycle_lock(path: Path) -> Iterator[TextIO]:
 
 
 def _cycle_id() -> str:
-    return datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ") + f"-{os.getpid()}"
+    return datetime.now(UTC).strftime("%Y%m%dT%H%M%S.%fZ") + f"-{os.getpid()}"
 
 
 def _absolute(path: Path) -> Path:

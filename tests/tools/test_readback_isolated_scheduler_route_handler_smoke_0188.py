@@ -1,9 +1,8 @@
-from pathlib import Path
 import importlib.util
 import json
 import subprocess
 import sys
-
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 HANDLER_TOOL = ROOT / "tools" / "run_isolated_scheduler_route_handler_smoke.py"

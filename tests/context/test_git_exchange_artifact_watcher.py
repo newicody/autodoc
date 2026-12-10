@@ -1,14 +1,13 @@
 from __future__ import annotations
 
-import asyncio
 import base64
 import json
 from types import SimpleNamespace
 
 import pytest
 
-from contracts.git_artifact_exchange import build_git_exchange_artifact
 from context.git_exchange_artifact_watcher import GitExchangeArtifactWatcher
+from contracts.git_artifact_exchange import build_git_exchange_artifact
 
 
 def _artifact(issue=17, cycle=1):

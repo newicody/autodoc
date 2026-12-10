@@ -11,9 +11,10 @@ uses ControlProxy/EventBus as a command path or introduces another transport.
 
 from __future__ import annotations
 
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from importlib import import_module
-from typing import Any, Callable, Mapping, Protocol
+from typing import Any, Protocol
 
 from inference.qdrant_client_projection_executor import (
     QdrantClientDependencyReadiness,
@@ -26,7 +27,6 @@ from inference.qdrant_scoped_executor_factory_0283 import (
     QdrantScopedExecutorFactoryPolicy,
     inspect_qdrant_scoped_executor_factory,
 )
-
 
 QDRANT_REAL_BINDING_READINESS_SCHEMA = (
     "missipy.qdrant.real_binding_readiness.v1"
@@ -298,7 +298,7 @@ def _build_qdrant_readiness_client(
     """Build a qdrant-client instance for one read-only metadata request."""
 
     package = import_module("qdrant_client")
-    factory = getattr(package, "QdrantClient")
+    factory = package.QdrantClient
     connection = configuration.connection
     kwargs: dict[str, object] = {
         "url": connection.url,

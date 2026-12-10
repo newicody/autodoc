@@ -5,21 +5,19 @@ import argparse
 import json
 import re
 import sys
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Mapping
-
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
-from tools.markdown_doc_layout import (  # noqa: E402
+from tools.markdown_doc_layout import (
     MarkdownLayoutPlan,
     apply_markdown_layout_plan,
     build_markdown_layout_plan,
 )
-
 
 _REPORT_SCHEMA = "missipy.markdown_doc_layout_migration.v1"
 

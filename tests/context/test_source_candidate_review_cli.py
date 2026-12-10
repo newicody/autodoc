@@ -5,9 +5,16 @@ import json
 from argparse import Namespace
 from pathlib import Path
 
-from context.source_candidate import SourceCandidateInput, SourceCandidateOrigin, build_source_candidate
+from context.source_candidate import (
+    SourceCandidateInput,
+    SourceCandidateOrigin,
+    build_source_candidate,
+)
 from context.source_candidate_review_cli import command_from_args, main
-from context.source_candidate_store import SourceCandidateStorePolicy, upsert_source_candidate
+from context.source_candidate_store import (
+    SourceCandidateStorePolicy,
+    upsert_source_candidate,
+)
 
 
 def _seed_store(path: Path) -> None:

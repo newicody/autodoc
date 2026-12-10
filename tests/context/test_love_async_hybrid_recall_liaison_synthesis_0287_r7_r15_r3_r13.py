@@ -5,12 +5,18 @@ from types import SimpleNamespace
 from typing import cast
 
 import context.love_async_hybrid_recall_liaison_synthesis_0287 as module
-from context.love_memory_evidence_liaison_synthesis_0287 import LoveMemoryEvidenceSynthesisCommand
-from context.love_specialist_live_projection_binding_0287 import LoveSpecialistLiveProjectionBindingResult
-from context.love_async_hybrid_recall_liaison_synthesis_0287 import AsyncHybridExecutor
+from context.love_async_hybrid_recall_liaison_synthesis_0287 import (
+    AsyncHybridExecutor,
+    LoveSynthesisAuthorityStore,
+)
 from context.love_async_hybrid_retrieval_execution_0287 import AsyncDenseQueryEmbedder
+from context.love_memory_evidence_liaison_synthesis_0287 import (
+    LoveMemoryEvidenceSynthesisCommand,
+)
+from context.love_specialist_live_projection_binding_0287 import (
+    LoveSpecialistLiveProjectionBindingResult,
+)
 from context.qdrant_canonical_profile_0287 import QdrantCollectionProfile
-from context.love_async_hybrid_recall_liaison_synthesis_0287 import LoveSynthesisAuthorityStore
 
 
 class _Retrieval:

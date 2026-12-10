@@ -11,16 +11,15 @@ runtime backend.
 
 from __future__ import annotations
 
-from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
-
-import json
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
 from context.prod_server_ini_validation_0241 import load_ini, validate_ini_file
-from context.prod_server_projection_path_readiness_0248 import build_projection_path_readiness
-
+from context.prod_server_projection_path_readiness_0248 import (
+    build_projection_path_readiness,
+)
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 
 EVENTBUS_ATTRIBUTES_READINESS_VERSION = "0249.r1"
 

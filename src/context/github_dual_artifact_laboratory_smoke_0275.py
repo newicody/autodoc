@@ -1,11 +1,24 @@
 """Compose dual-artifact intake with the existing 0274 laboratory smoke."""
 from __future__ import annotations
-from dataclasses import dataclass, field
+
 from collections.abc import Mapping
+from dataclasses import dataclass, field
 from typing import Any
-from context.github_dual_artifact_source_candidate_intake_0275 import GitHubDualArtifactIntakeCommand,run_github_dual_artifact_source_candidate_intake
-from context.source_candidate import SourceCandidate,SourceCandidateDecision,SourceCandidateOrigin,apply_source_candidate_decision
-from context.fake_laboratory_existing_scheduler_closed_loop_smoke_0274 import FakeLaboratoryClosedLoopSmokeCommand,run_fake_laboratory_existing_scheduler_closed_loop_smoke
+
+from context.fake_laboratory_existing_scheduler_closed_loop_smoke_0274 import (
+ FakeLaboratoryClosedLoopSmokeCommand,
+ run_fake_laboratory_existing_scheduler_closed_loop_smoke,
+)
+from context.github_dual_artifact_source_candidate_intake_0275 import (
+ GitHubDualArtifactIntakeCommand,
+ run_github_dual_artifact_source_candidate_intake,
+)
+from context.source_candidate import (
+ SourceCandidate,
+ SourceCandidateDecision,
+ SourceCandidateOrigin,
+ apply_source_candidate_decision,
+)
 
 SCHEMA="missipy.github.dual_artifact_laboratory_smoke.v1"
 @dataclass(frozen=True,slots=True)

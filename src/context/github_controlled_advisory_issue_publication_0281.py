@@ -7,11 +7,11 @@ comment. Network access and mutation belong to the local adapter in ``tools``.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
 import hashlib
 import json
 import re
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any
 
 from context.github_operator_laboratory_advisory_projection_0281 import (
@@ -255,9 +255,9 @@ def render_github_advisory_issue_comment(
         f"- Contexte : `{context_ref}`",
         f"- Artefact : `{artifact_ref}`",
         f"- Source SQL laboratoire : "
-        f"`{str(preview.get('laboratory_source_sql_ref', ''))}`",
+        f"`{preview.get('laboratory_source_sql_ref', '')!s}`",
         f"- Résultat laboratoire : "
-        f"`{str(preview.get('laboratory_source_final_ref', ''))}`",
+        f"`{preview.get('laboratory_source_final_ref', '')!s}`",
         "",
         "</details>",
     ]

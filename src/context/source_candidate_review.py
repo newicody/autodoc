@@ -10,7 +10,10 @@ from .source_candidate import (
     allowed_source_candidate_decisions,
     allowed_source_candidate_statuses,
 )
-from .source_candidate_store import SourceCandidateStorePolicy, load_source_candidate_store
+from .source_candidate_store import (
+    SourceCandidateStorePolicy,
+    load_source_candidate_store,
+)
 
 _REVIEW_SCHEMA = "missipy.source_candidate.review.v1"
 

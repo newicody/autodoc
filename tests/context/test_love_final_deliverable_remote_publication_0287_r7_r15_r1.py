@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from dataclasses import replace
 import hashlib
+from dataclasses import replace
 
 from context.github_controlled_advisory_issue_publication_0281 import (
     GitHubIssueCommentSnapshot,

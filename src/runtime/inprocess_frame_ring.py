@@ -22,8 +22,9 @@ validated RouteMessage payloads when read.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Literal, Mapping
+from typing import Any, Literal
 
 from runtime.route_frame_codec import (
     RouteFrame,
@@ -31,7 +32,6 @@ from runtime.route_frame_codec import (
     encode_route_message_frame,
 )
 from runtime.shm_runtime_schema import RouteMessage
-
 
 OverflowPolicy = Literal["reject", "drop_oldest"]
 

@@ -6,7 +6,6 @@ from pathlib import Path
 import pytest
 
 import context.source_candidate_projection_bundle as writer_module
-
 from context.source_candidate_projection_bundle import (
     SourceCandidateProjectionBundlePolicy,
     build_source_candidate_projection_bundle,

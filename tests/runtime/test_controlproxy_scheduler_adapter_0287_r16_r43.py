@@ -5,6 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
+import runtime.controlproxy_scheduler_adapter as adapter
 from runtime.controlfs_manifest import (
     RouteManifest,
     route_manifest_path,
@@ -16,7 +17,6 @@ from runtime.controlproxy_scheduler_adapter import (
     handle_scheduler_route_request,
 )
 from runtime.scheduler_route_adapter import scheduler_route_request_mapping
-import runtime.controlproxy_scheduler_adapter as adapter
 
 
 def _request(

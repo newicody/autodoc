@@ -8,11 +8,11 @@ SQL write, scheduling or service administration.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
 import ipaddress
 import json
 import re
+from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlparse
 
@@ -28,7 +28,6 @@ from inference.qdrant_sql_authority_scope import (
     QdrantSqlAuthorityScope,
     QdrantStrictGrpcTransportPolicy,
 )
-
 
 REAL_BINDING_CONFIGURATION_SCHEMA = (
     "missipy.qdrant.real_binding_configuration.v1"

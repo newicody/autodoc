@@ -5,15 +5,15 @@ from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from context.github_artifact_dataset_bus_observation import (  # noqa: E402
+from context.github_artifact_dataset_bus_observation import (
     append_github_artifact_dataset_bus_observation,
     build_github_artifact_dataset_bus_observation,
 )

@@ -12,7 +12,6 @@ from context.love_openvino_e5_async_query_adapter_0287 import (
     LoveOpenVinoE5AsyncQueryAdapterSettings,
     build_love_openvino_e5_async_query_embedder,
 )
-
 from inference.embedding_pipeline import OpenVINOEmbeddingPipelineResult
 
 

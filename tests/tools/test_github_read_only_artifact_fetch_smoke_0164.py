@@ -2,10 +2,9 @@ from __future__ import annotations
 
 import importlib.util
 import json
-from pathlib import Path
 import subprocess
 import sys
-
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "run_github_read_only_artifact_fetch_smoke.py"
@@ -43,7 +42,9 @@ def test_0164_operator_report_is_compatible_with_existing_probe_builder(tmp_path
     path = tmp_path / "operator_external_review_report.json"
     module._write_json(path, report)
 
-    from context.source_candidate_read_only_external_probe import build_source_candidate_read_only_external_probe_request_from_file
+    from context.source_candidate_read_only_external_probe import (
+        build_source_candidate_read_only_external_probe_request_from_file,
+    )
 
     request = build_source_candidate_read_only_external_probe_request_from_file(path)
 

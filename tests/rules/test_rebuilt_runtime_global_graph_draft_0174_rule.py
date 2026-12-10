@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 DOC = ROOT / "doc" / "history" / "architecture" / "REBUILT_RUNTIME_GLOBAL_GRAPH_DRAFT_0174.md"
 RULE = ROOT / "doc" / "history" / "code-rules" / "0174_rebuilt_runtime_global_graph_draft_rule.md"

@@ -21,7 +21,6 @@ from contracts.hardware import (
     HardwareSchedulerSnapshot,
 )
 
-
 NOW = "2026-11-26T10:00:00Z"
 
 

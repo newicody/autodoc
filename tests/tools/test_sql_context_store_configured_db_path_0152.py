@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import sqlite3
 import subprocess
 import sys
+from pathlib import Path
 
 from tools.run_sql_context_store_controlled_write_smoke import (
     build_sql_context_store_controlled_write_plan,

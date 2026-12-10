@@ -19,9 +19,9 @@ LLM is specialist producer, not context authority.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import hashlib
 import re
+from dataclasses import dataclass, field
 
 from context.github_project_scenario import GitHubProjectArtifact, GitHubSourceCandidate
 from context.specialist_liaison_synthesis import SpecialistLiaisonSynthesis

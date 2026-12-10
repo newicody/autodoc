@@ -5,10 +5,13 @@ from pathlib import Path
 
 import pytest
 
-from contracts.context import InferenceContext, freeze_mapping
-from context.engine import ContextEngine, E5ContextEngineIntakePolicy
 from context.e5_context_attachment import E5ContextAttachmentPolicy
-from context.e5_local_context_runtime import E5LocalContextRuntimePolicy, build_e5_local_context_from_artifact_dir
+from context.e5_local_context_runtime import (
+    E5LocalContextRuntimePolicy,
+    build_e5_local_context_from_artifact_dir,
+)
+from context.engine import ContextEngine, E5ContextEngineIntakePolicy
+from contracts.context import InferenceContext, freeze_mapping
 
 
 def _base_context() -> InferenceContext:

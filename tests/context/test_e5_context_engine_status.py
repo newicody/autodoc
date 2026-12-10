@@ -1,18 +1,18 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 from collections.abc import Mapping
+from dataclasses import dataclass
 from types import MappingProxyType
 
 import pytest
 
-from contracts.context import InferenceContext, freeze_mapping
 from context.e5_context_engine_status import (
     E5ContextEngineStatusPolicy,
     inspect_e5_context_engine,
     inspect_e5_inference_context,
 )
 from context.engine import ContextEngine
+from contracts.context import InferenceContext, freeze_mapping
 
 
 @dataclass(frozen=True, slots=True)

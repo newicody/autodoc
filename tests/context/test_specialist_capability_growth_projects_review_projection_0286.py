@@ -1,6 +1,6 @@
+from copy import deepcopy
 from dataclasses import FrozenInstanceError, dataclass, replace
 from typing import Any, cast
-from copy import deepcopy
 
 import pytest
 
@@ -9,7 +9,6 @@ from context.specialist_capability_growth_projects_review_projection_0286 import
     SpecialistCapabilityGrowthProjectsReviewProjectionError,
     build_specialist_capability_growth_projects_review_projection,
 )
-
 
 HASHES = {name: character * 64 for name, character in {
     "smoke": "a",
@@ -217,7 +216,7 @@ def test_projection_is_immutable() -> None:
     projection = _projection()
 
     with pytest.raises(FrozenInstanceError):
-        setattr(cast(Any, projection), "review_status", "published")
+        cast(Any, projection).review_status = "published"
 
 
 def test_rejects_unclosed_phase_0285_source() -> None:

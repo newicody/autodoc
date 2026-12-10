@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 DOC = ROOT / "doc" / "history" / "architecture" / "CONTROLPROXY_SIZING_PREPARE_PROTOCOL.md"
 AUDIT = ROOT / "doc" / "history" / "architecture" / "REPOSITORY_ARCHITECTURE_AUDIT_0079_R2.md"

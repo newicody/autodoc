@@ -7,14 +7,12 @@ text for review, but it does not connect to PostgreSQL or execute SQL.
 
 from __future__ import annotations
 
-from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
-import json
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
 from context.prod_server_ini_validation_0241 import load_ini, validate_ini_file
-
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 
 POSTGRESQL_SCHEMA_READINESS_VERSION = "0245.r1"
 

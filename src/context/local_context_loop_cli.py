@@ -8,12 +8,20 @@ from pathlib import Path
 from typing import TextIO
 
 from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
+
 from .e5_context_attachment import E5ContextAttachmentPolicy
-from .e5_context_engine_status import E5ContextEngineStatus, E5ContextEngineStatusPolicy, inspect_e5_context_engine
+from .e5_context_engine_status import (
+    E5ContextEngineStatus,
+    E5ContextEngineStatusPolicy,
+    inspect_e5_context_engine,
+)
 from .e5_local_context_runtime import E5LocalContextRuntimePolicy
 from .e5_runtime_bridge import E5RuntimeBridgePolicy
-from .engine import ContextEngine, E5ContextEngineIntakePolicy, E5ContextEngineIntakeResult
-
+from .engine import (
+    ContextEngine,
+    E5ContextEngineIntakePolicy,
+    E5ContextEngineIntakeResult,
+)
 
 _ALLOWED_NEXT_ACTIONS = frozenset({"inspect", "relaunch", "reject", "archive", "promote", "merge"})
 

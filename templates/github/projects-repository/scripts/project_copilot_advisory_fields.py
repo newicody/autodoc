@@ -4,15 +4,15 @@
 from __future__ import annotations
 
 import argparse
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
 import hashlib
 import json
-from datetime import date
 import os
-from pathlib import Path
 import subprocess
 import sys
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from datetime import date
+from pathlib import Path
 from typing import Any, Protocol
 
 _CONFIG_SCHEMA = "autodoc.github.projects_repository_configuration.v1"

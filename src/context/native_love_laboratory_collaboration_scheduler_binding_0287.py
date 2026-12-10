@@ -13,8 +13,6 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Protocol
 
-from contracts.event import Event, EventType, Request
-from contracts.scheduler import SchedulerContract
 from context.laboratory_framework_contract_0273 import LaboratoryVisitRequest
 from context.native_love_laboratory_second_specialist_0287 import (
     NATIVE_LOVE_COLLABORATIVE_COMPONENT_ID,
@@ -22,6 +20,8 @@ from context.native_love_laboratory_second_specialist_0287 import (
     NativeLoveCollaborativeLaboratoryProvider,
     execute_native_love_collaborative_visit,
 )
+from contracts.event import Event, EventType, Request
+from contracts.scheduler import SchedulerContract
 
 NATIVE_LOVE_COLLABORATION_SCHEDULER_BINDING_VERSION = "0287.r7.r11"
 NATIVE_LOVE_COLLABORATION_SCHEDULER_RECEIPT_SCHEMA = (

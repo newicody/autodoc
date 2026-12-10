@@ -9,7 +9,6 @@ import context.github_research_love_second_visit_dispatch_0287 as module
 from context.github_research_love_first_visit_dispatch_0287 import (
     GitHubResearchLoveFirstVisitDispatchResult,
     GitHubResearchLoveFirstVisitSurface,
-    GitHubResearchLoveRuntimeResolver,
 )
 from context.github_research_love_second_visit_dispatch_0287 import (
     GitHubResearchLoveSecondVisitDispatchCommand,
@@ -26,9 +25,6 @@ from context.love_study_contracts_0287 import (
     LOVE_CONCEPT_AFFECT_SPECIALIST_REF,
     LOVE_RELATIONAL_DYNAMICS_SPECIALIST_REF,
     LOVE_STUDIES_LABORATORY_REF,
-)
-from context.native_love_laboratory_collaboration_scheduler_binding_0287 import (
-    NativeLoveCollaborativeVisitRequestHandler,
 )
 from context.native_love_laboratory_second_specialist_0287 import (
     NATIVE_LOVE_COLLABORATION_PREPARATION_SCHEMA,
@@ -99,8 +95,8 @@ def _first_result_mapping() -> dict[str, object]:
 def _first_dispatch() -> GitHubResearchLoveFirstVisitDispatchResult:
     visit = _first_visit()
     surface = GitHubResearchLoveFirstVisitSurface(
-        study=SimpleNamespace(to_mapping=lambda: {}),  # type: ignore[arg-type]
-        first_task=SimpleNamespace(to_mapping=lambda: {}),  # type: ignore[arg-type]
+        study=SimpleNamespace(to_mapping=dict),  # type: ignore[arg-type]
+        first_task=SimpleNamespace(to_mapping=dict),  # type: ignore[arg-type]
         first_visit=visit,
     )
     return GitHubResearchLoveFirstVisitDispatchResult(
@@ -234,7 +230,7 @@ async def test_stopped_scheduler_is_not_started(
             visit_ref="laboratory-visit:love-second-test",
             parent_visit_ref="laboratory-visit:love-first-test",
         ),
-        to_mapping=lambda: {},
+        to_mapping=dict,
     )
     monkeypatch.setattr(
         module,

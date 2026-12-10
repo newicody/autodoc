@@ -8,10 +8,11 @@ execution.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
 import json
-from typing import Any, Sequence
+from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import Any
 
 from context.github_project_v2_cycle_lineage_0282 import (
     GitHubProjectV2CycleLineageResult,
@@ -19,7 +20,6 @@ from context.github_project_v2_cycle_lineage_0282 import (
 from context.github_project_v2_parent_theme_query_normalization_0282 import (
     GitHubProjectV2NormalizedParentThemeItem,
 )
-
 
 CYCLE_HISTORY_ENTRY_SCHEMA = (
     "missipy.github.project_v2_cycle_history_entry.v1"

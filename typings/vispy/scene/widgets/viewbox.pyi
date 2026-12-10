@@ -1,4 +1,5 @@
 from vispy.scene.cameras import BaseCamera
+
 from .widget import Widget
 
 class ViewBox(Widget):

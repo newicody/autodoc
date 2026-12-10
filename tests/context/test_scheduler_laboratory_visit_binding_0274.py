@@ -3,7 +3,6 @@ import json
 
 import pytest
 
-from contracts.event import Event, EventType
 from context.laboratory_framework_contract_0273 import (
     LABORATORY_VISIT_REQUEST_SCHEMA,
     LaboratoryResourceBudget,
@@ -17,6 +16,7 @@ from context.scheduler_laboratory_visit_binding_0274 import (
     register_laboratory_visit_handler,
     submit_laboratory_visit,
 )
+from contracts.event import Event, EventType
 from kernel.dispatcher import Dispatcher
 from kernel.event_bus import EventBus
 from kernel.queue import PriorityQueue

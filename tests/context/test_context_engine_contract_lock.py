@@ -1,13 +1,13 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import cast
 
 import pytest
 
-from contracts.context import GlobalContextSnapshot, InferenceContext, freeze_mapping
 from context.engine import ContextEngine
+from contracts.context import GlobalContextSnapshot, InferenceContext, freeze_mapping
 
 
 @dataclass(frozen=True, slots=True)

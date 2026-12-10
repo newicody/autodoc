@@ -1,14 +1,13 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import hashlib
 import math
-from typing import Iterable, Mapping
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, field
 
 from context.cell_snapshot import CellSnapshot
 from contracts.cell import CellState
 from visualization.cell_lens_health import CellHealth, estimate_cell_health
-
 
 CELL_LENS_PROJECTION_SCHEMA = "missipy.cell_lens_projection.v1"
 CellRecord = CellSnapshot | CellState
@@ -206,7 +205,7 @@ def _optional_nonnegative_number(value: object) -> float | None:
 def _stable_unit_position(cell_id: str, source_class: str) -> tuple[float, float]:
     """Place cells in stable source-class clusters, not physical coordinates."""
     group_digest = hashlib.sha256(source_class.encode("utf-8")).digest()
-    cell_digest = hashlib.sha256(f"{source_class}:{cell_id}".encode("utf-8")).digest()
+    cell_digest = hashlib.sha256(f"{source_class}:{cell_id}".encode()).digest()
     group_angle = int.from_bytes(group_digest[:8], "big") / float(2**64 - 1) * math.tau
     group_radius = 0.58 + (int.from_bytes(group_digest[8:16], "big") / float(2**64 - 1)) * 0.18
     local_angle = int.from_bytes(cell_digest[:8], "big") / float(2**64 - 1) * math.tau

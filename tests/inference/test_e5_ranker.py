@@ -6,9 +6,9 @@ from typing import cast
 
 import pytest
 
-from inference.embedding_pipeline import OpenVINOEmbeddingPipelineResult
 from inference.e5_ranker import E5EmbeddingPipelineLike, E5LocalRanker, dot_product
 from inference.e5_text import E5Text
+from inference.embedding_pipeline import OpenVINOEmbeddingPipelineResult
 
 
 class FakePipeline:

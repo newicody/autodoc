@@ -10,11 +10,12 @@ patch.
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
 import json
-from pathlib import Path
 import sys
-from typing import Any, Mapping, Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
 DEFAULT_ARTIFACT_JSON = ".var/smoke/artifacts/0147/artifact_vector_indexing_report.json"
 DEFAULT_OUTPUT_DIR = ".var/smoke/artifacts/0148"
@@ -132,7 +133,10 @@ def build_sql_persistence_handoff_plan(
     handoff_report = output_dir / "sql_persistence_handoff_report.md"
     if handoff_ref is None and artifact_json.exists():
         _ensure_context_import_path(root)
-        from context.sql_persistence_handoff_contract import default_handoff_ref, read_json_mapping
+        from context.sql_persistence_handoff_contract import (
+            default_handoff_ref,
+            read_json_mapping,
+        )
         artifact_result = read_json_mapping(artifact_json)
         contract_path_value = artifact_contract_path or artifact_result.get("artifact_contract_path")
         artifact_contract = read_json_mapping(contract_path_value) if contract_path_value else {}
@@ -181,7 +185,10 @@ def execute_sql_persistence_handoff_plan(plan: SqlPersistenceHandoffPlan) -> int
                 print(f"missing required surface: {surface.path}", file=sys.stderr)
         return 2
     _ensure_context_import_path(plan.repository_root)
-    from context.sql_persistence_handoff_contract import build_sql_persistence_handoff_contract, read_json_mapping
+    from context.sql_persistence_handoff_contract import (
+        build_sql_persistence_handoff_contract,
+        read_json_mapping,
+    )
 
     artifact_result = read_json_mapping(plan.artifact_json)
     contract_path = plan.artifact_contract_path or Path(str(artifact_result.get("artifact_contract_path")))

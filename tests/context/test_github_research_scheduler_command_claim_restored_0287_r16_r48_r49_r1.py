@@ -21,7 +21,6 @@ class _EmptyStore:
     def claim_next_pending(self, *, scheduler_ref: str, claimed_at: str):
         assert scheduler_ref.startswith("scheduler:")
         assert claimed_at.endswith("Z")
-        return None
 
 
 def test_running_scheduler_can_use_restored_claim_port() -> None:

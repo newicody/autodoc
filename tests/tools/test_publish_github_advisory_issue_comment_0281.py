@@ -1,14 +1,13 @@
 from __future__ import annotations
 
-from importlib.util import module_from_spec, spec_from_file_location
 import json
-from pathlib import Path
 import sys
+from importlib.util import module_from_spec, spec_from_file_location
+from pathlib import Path
 
 from context.github_operator_laboratory_advisory_projection_0281 import (
     PUBLICATION_PREVIEW_SCHEMA,
 )
-
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools/publish_github_advisory_issue_comment_0281.py"

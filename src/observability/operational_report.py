@@ -1,10 +1,10 @@
 """Build the passive operational report emitted by the Scheduler."""
 from __future__ import annotations
 
-from dataclasses import asdict, is_dataclass
-from datetime import datetime, timezone
-from typing import Any
 import uuid
+from dataclasses import asdict, is_dataclass
+from datetime import UTC, datetime
+from typing import Any
 
 OPERATIONAL_REPORT_SCHEMA = "missipy.server.operational_report.v1"
 
@@ -13,7 +13,7 @@ def build_operational_report(*, components: dict[str, Any], telemetry: Any,
                              hardware: Any = None, observed_at: str | None = None,
                              cycle_id: str | None = None) -> dict[str, Any]:
     """Build a JSON-compatible report without inferring unknown values."""
-    timestamp = observed_at or datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    timestamp = observed_at or datetime.now(UTC).isoformat().replace("+00:00", "Z")
     component_errors = sum(
         1 for value in components.values()
         if isinstance(value, dict) and ("error" in value or value.get("ok") is False)

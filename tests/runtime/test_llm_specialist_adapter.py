@@ -1,10 +1,14 @@
 from __future__ import annotations
 
-import pytest
 from typing import cast
 
+import pytest
+
 from context.context_variation_core import InferenceContextDraft
-from context.sql_context_hydrator import HydratedSqlContextFragment, SqlHydratedContextBundle
+from context.sql_context_hydrator import (
+    HydratedSqlContextFragment,
+    SqlHydratedContextBundle,
+)
 from inference.llm_specialist_adapter import (
     LLMSpecialistAdapter,
     LLMSpecialistExecutor,

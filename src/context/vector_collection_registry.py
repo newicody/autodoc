@@ -9,10 +9,13 @@ is projection/recall only, and Scheduler remains the orchestrator.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
+from dataclasses import dataclass
 
-from context.vector_contract_indexing_plan import VectorCollectionRole, build_default_vector_collection_roles
+from context.vector_contract_indexing_plan import (
+    VectorCollectionRole,
+    build_default_vector_collection_roles,
+)
 
 _REGISTRY_SCHEMA = "missipy.vector.collection_registry.v1"
 _ENSURE_ITEM_SCHEMA = "missipy.vector.collection_ensure_item.v1"
@@ -129,7 +132,7 @@ class VectorCollectionRegistry:
                 return role
         raise ValueError(f"unknown collection role: {role_name}")
 
-    def ensure_plan(self) -> "VectorCollectionEnsurePlan":
+    def ensure_plan(self) -> VectorCollectionEnsurePlan:
         items = tuple(VectorCollectionEnsureItem(role, durable_authority_ref=self.durable_authority_ref) for role in self.collection_roles)
         return VectorCollectionEnsurePlan(
             plan_ref=f"vector-plan:ensure-collections-{_stable_suffix(self.registry_ref + self.qdrant_instance_ref)}",
@@ -138,7 +141,7 @@ class VectorCollectionRegistry:
             items=items,
         )
 
-    def route_point(self, *, source_ref: str, output_kind: str, specialist_ref: str | None = None) -> "VectorPointRoutingPlan":
+    def route_point(self, *, source_ref: str, output_kind: str, specialist_ref: str | None = None) -> VectorPointRoutingPlan:
         _require_typed_ref("source_ref", source_ref)
         if specialist_ref is not None:
             _require_typed_ref("specialist_ref", specialist_ref, required_prefixes=("specialist:",))

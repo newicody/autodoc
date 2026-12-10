@@ -11,14 +11,23 @@ from context.context_graph_export import (
     build_github_project_context_graph,
     export_context_graph_dot,
 )
-from context.context_variation_core import ContextExplorationBudget, ContextVariationAxis, build_context_exploration_plan
+from context.context_variation_core import (
+    ContextExplorationBudget,
+    ContextVariationAxis,
+    build_context_exploration_plan,
+)
 from context.github_project_scenario import (
     GitHubProjectArtifact,
     build_github_context_objective,
     build_github_project_scenario_packet,
     build_github_source_candidate,
 )
-from inference.llm_specialist_adapter import LLMSpecialistPrompt, LLMSpecialistTarget, build_llm_solution_candidate, build_llm_specialist_result
+from inference.llm_specialist_adapter import (
+    LLMSpecialistPrompt,
+    LLMSpecialistTarget,
+    build_llm_solution_candidate,
+    build_llm_specialist_result,
+)
 
 
 def test_github_project_context_graph_links_sql_authority_projection_and_publication() -> None:

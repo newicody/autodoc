@@ -6,7 +6,6 @@ from pathlib import Path
 import pytest
 
 import context.source_candidate_operator_external_review_report as report_module
-
 from context.source_candidate_operator_external_review_report import (
     build_source_candidate_operator_external_review_report,
     read_source_candidate_operator_external_review_report,

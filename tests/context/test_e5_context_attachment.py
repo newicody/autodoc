@@ -5,7 +5,6 @@ from pathlib import Path
 
 import pytest
 
-from contracts.context import InferenceContext, freeze_mapping
 from context.e5_context_attachment import (
     E5ContextAttachment,
     E5ContextAttachmentPolicy,
@@ -13,6 +12,7 @@ from context.e5_context_attachment import (
     attach_e5_runtime_context,
 )
 from context.e5_local_context_runtime import build_e5_local_context_from_artifact_dir
+from contracts.context import InferenceContext, freeze_mapping
 
 
 def _empty_context() -> InferenceContext:

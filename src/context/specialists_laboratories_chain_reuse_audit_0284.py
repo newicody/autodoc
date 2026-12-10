@@ -13,8 +13,9 @@ shared-memory write or laboratory execution.
 from __future__ import annotations
 
 import ast
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Mapping
+from typing import Any
 
 AUDIT_SCHEMA = (
     "missipy.specialists_laboratories.chain_reuse_audit.v1"

@@ -1,15 +1,12 @@
 from __future__ import annotations
 
-from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
-
-from dataclasses import dataclass, replace
-import json
 from collections.abc import Iterable
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from context.cell_snapshot import CellSnapshot
 from context.cell_snapshot_journal import write_cell_snapshots_jsonl
-
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 
 BABY_FORK_SMOKE_PROJECT_SCHEMA = "missipy.baby_fork_smoke_project.v1"
 

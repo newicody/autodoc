@@ -6,6 +6,7 @@ import pytest
 
 from context.context_variation_core import (
     ContextExplorationBudget,
+    ContextVariationAxis,
     build_context_exploration_plan,
 )
 from context.github_project_scenario import (
@@ -16,7 +17,6 @@ from context.github_project_scenario import (
     build_github_project_scenario_packet,
     build_github_source_candidate,
 )
-from context.context_variation_core import ContextVariationAxis
 from inference.llm_specialist_adapter import (
     LLMSpecialistPrompt,
     LLMSpecialistTarget,

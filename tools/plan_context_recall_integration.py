@@ -42,9 +42,9 @@ from __future__ import annotations
 
 import argparse
 import json
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Mapping, cast
-
+from typing import Any, cast
 
 CONTEXT_RECALL_INTEGRATION_PLAN_SCHEMA = "missipy.context_recall.integration_plan.v1"
 EXPECTED_AUDIT_SCHEMA = "missipy.context_recall.integration_audit.v1"

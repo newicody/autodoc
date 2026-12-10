@@ -14,15 +14,15 @@ pattern produced by combining Issue opening and manual dispatch.
 from __future__ import annotations
 
 import argparse
-from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field
 import hashlib
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import time
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -32,7 +32,7 @@ if str(_SRC_ROOT) not in sys.path:
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
-from context.human_readable_artifact_identity_0287 import (  # noqa: E402
+from context.human_readable_artifact_identity_0287 import (
     matches_actions_artifact_name,
 )
 

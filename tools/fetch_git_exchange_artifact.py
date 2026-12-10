@@ -6,17 +6,20 @@ import argparse
 import base64
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
-from typing import Mapping, Sequence
+from collections.abc import Mapping
+from pathlib import Path
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 _SRC_ROOT = _REPO_ROOT / "src"
 if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
-from contracts.git_artifact_exchange import artifact_path, validate_git_exchange_artifact
+from contracts.git_artifact_exchange import (
+    artifact_path,
+    validate_git_exchange_artifact,
+)
 
 
 def _gh_json(endpoint: str, *, env: Mapping[str, str]) -> Mapping[str, object]:

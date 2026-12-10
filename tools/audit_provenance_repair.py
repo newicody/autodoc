@@ -37,9 +37,9 @@ from __future__ import annotations
 
 import argparse
 import json
+from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Any, Mapping, Sequence
-
+from typing import Any
 
 PROVENANCE_REPAIR_AUDIT_SCHEMA = "missipy.provenance.repair_audit.v1"
 EXPECTED_ACCEPTANCE_SCHEMA = "missipy.controlproxy.routeproxy_coherence_acceptance.v1"

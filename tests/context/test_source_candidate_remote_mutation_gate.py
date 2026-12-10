@@ -6,7 +6,6 @@ from pathlib import Path
 import pytest
 
 import context.source_candidate_remote_mutation_gate as writer_module
-
 from context.source_candidate_remote_mutation_gate import (
     SourceCandidateRemoteMutationGatePolicy,
     render_source_candidate_remote_mutation_gate,

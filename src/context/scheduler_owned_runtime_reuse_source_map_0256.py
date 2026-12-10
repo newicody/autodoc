@@ -12,13 +12,12 @@ call Qdrant, call GitHub, or publish EventBus messages.
 
 from __future__ import annotations
 
-from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
-
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-import json
 from pathlib import Path
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any
 
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 
 EXCLUDED_DIR_NAMES: frozenset[str] = frozenset(
     {

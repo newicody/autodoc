@@ -6,7 +6,11 @@ from runtime.fake_route_transport import (
     load_fake_bus_messages,
     write_projection_to_fake_runtime,
 )
-from runtime.shm_runtime_schema import DataHandle, EventBusMessage, ContextBusMessage, RouteMessage
+from runtime.shm_runtime_schema import (
+    ContextBusMessage,
+    DataHandle,
+    EventBusMessage,
+)
 
 
 def _report() -> dict:

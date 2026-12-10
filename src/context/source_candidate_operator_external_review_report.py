@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
-from pathlib import Path
-from typing import Any, Mapping, Sequence
 import json
 import os
 import tempfile
-
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
 _REPORT_SCHEMA = "missipy.source_candidate.operator_external_review_report.v1"
 _BUNDLE_SCHEMA = "missipy.source_candidate.github_export_bundle.v1"

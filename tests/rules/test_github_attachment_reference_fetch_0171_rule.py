@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 DOC = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_ATTACHMENT_REFERENCE_FETCH_0171.md'
 RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0171_github_attachment_reference_fetch_rule.md'

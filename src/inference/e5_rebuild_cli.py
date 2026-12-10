@@ -35,7 +35,10 @@ from .e5_pipeline import (
     build_multilingual_e5_small_pipeline,
 )
 from .e5_profile import MULTILINGUAL_E5_SMALL_ENV
-from .e5_search_validation import E5SearchValidationQueryResult, validate_e5_search_queries
+from .e5_search_validation import (
+    E5SearchValidationQueryResult,
+    validate_e5_search_queries,
+)
 from .e5_sources import SUPPORTED_E5_SOURCE_EXTENSIONS
 from .e5_text import E5Text
 from .report_io import JsonReportWritePolicy, write_json_report_atomic
@@ -143,13 +146,13 @@ class E5CorpusRebuildValidation:
         best_score = self.effective_best_score
         if best_score is not None:
             lines.append(f"validation_best_score: {best_score:.8f}")
-        lines.append(f"validation_passed: {str(self.passed)}")
+        lines.append(f"validation_passed: {self.passed!s}")
         if len(self.query_results) > 1:
             lines.append("validation_queries:")
             for result in self.query_results:
                 lines.append(f"  - query: {result.query}")
                 lines.append(f"    hit_count: {result.hit_count}")
-                lines.append(f"    passed: {str(result.passed)}")
+                lines.append(f"    passed: {result.passed!s}")
                 if result.best_score is not None:
                     lines.append(f"    best_score: {result.best_score:.8f}")
         return tuple(lines)
@@ -434,8 +437,8 @@ def _evaluate_candidate_diagnostic_gate(
 def _diagnostic_gate_text_lines(gate: E5CorpusDiagnosticGateResult) -> tuple[str, ...]:
     lines = [
         "diagnostic_gate:",
-        f"  enabled: {str(gate.enabled)}",
-        f"  passed: {str(gate.passed)}",
+        f"  enabled: {gate.enabled!s}",
+        f"  passed: {gate.passed!s}",
     ]
     if gate.violations:
         lines.append("  violations:")

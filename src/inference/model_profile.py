@@ -7,7 +7,6 @@ from typing import Any
 
 from .openvino_backend import OpenVINOBackendConfig
 
-
 SUPPORTED_OPENVINO_TASKS = frozenset({"embedding", "generation", "raw"})
 
 

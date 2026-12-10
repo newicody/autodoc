@@ -8,7 +8,6 @@ from context.openrc_launcher_minimal_readiness_0268 import (
     PASSIVE_SUPERVISOR_SCHEMA,
 )
 
-
 ROOT = Path(__file__).resolve().parents[2]
 
 

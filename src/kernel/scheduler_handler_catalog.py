@@ -1,13 +1,12 @@
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from inspect import isabstract
 from types import MappingProxyType
 from typing import Any, TypeAlias
 
 from .scheduler_handler_contract import HandlerDescriptor, SchedulerHandler
-
 
 SchedulerHandlerType: TypeAlias = type[SchedulerHandler[Any, Any]]
 
@@ -103,7 +102,7 @@ class SchedulerHandlerCatalog:
     résolution statique, puis conservera toutes les décisions dynamiques.
     """
 
-    __slots__ = ("_by_key", "_by_handler_ref", "_sealed")
+    __slots__ = ("_by_handler_ref", "_by_key", "_sealed")
 
     def __setattr__(self, name: str, value: object) -> None:
         if getattr(self, "_sealed", False):

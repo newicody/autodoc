@@ -9,9 +9,6 @@ Qdrant, write points, publish EventBus events, or dispatch handlers.
 
 from __future__ import annotations
 
-from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
-
-import json
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -25,7 +22,7 @@ from context.prod_server_qdrant_collection_readiness_0247 import (
 from context.prod_server_sql_controlled_write_handler_readiness_0251 import (
     build_sql_controlled_write_handler_readiness,
 )
-
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 
 HANDLER_PROJECTION_READINESS_VERSION = "0252.r1"
 

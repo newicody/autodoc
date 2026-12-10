@@ -7,11 +7,10 @@ Creation is preview-first and requires an exact plan digest plus operator policy
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
 import json
-from types import MappingProxyType
-from typing import Mapping, Protocol
+from dataclasses import dataclass
+from typing import Protocol
 
 from context.love_manual_runtime_configuration_0287 import (
     ManualInstalledRuntimeSettings,
@@ -26,7 +25,6 @@ from context.qdrant_canonical_profile_0287 import (
 from inference.qdrant_client_named_collection_admin_0287 import (
     QdrantNamedCollectionShape,
 )
-
 
 LOVE_QDRANT_NAMED_COLLECTION_PLAN_SCHEMA = (
     "missipy.love.qdrant_named_collection_plan.v1"

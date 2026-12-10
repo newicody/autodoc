@@ -6,7 +6,6 @@ from context.prod_server_postgresql_schema_readiness_0245 import (
     write_postgresql_schema_readiness_report,
 )
 
-
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = ROOT / "doc/examples/autodoc_prod_server_initial_0241.ini"
 

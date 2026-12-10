@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import argparse
-import json
 from pathlib import Path
 
 import pytest
@@ -336,7 +334,7 @@ def test_artifact_duplicate_role_fails_closed() -> None:
         tool.CleanResearchCycleError,
         match="authoritative_request.*found 2",
     ):
-        tool._verify_artifact_triplet(  # noqa: SLF001
+        tool._verify_artifact_triplet(
             runner,
             gh_command="gh",
             plan=plan,

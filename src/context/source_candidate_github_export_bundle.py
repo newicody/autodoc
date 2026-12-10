@@ -1,18 +1,18 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
-from pathlib import Path
-from typing import Any, Mapping
 import json
 import os
 import tempfile
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
 from .source_candidate_github_adapter import FakeSourceCandidateGithubProjectionAdapter
 from .source_candidate_remote_mutation_gate import (
     SourceCandidateRemoteMutationGatePolicy,
     run_source_candidate_remote_mutation_gate,
 )
-
 
 _BUNDLE_SCHEMA = "missipy.source_candidate.github_export_bundle.v1"
 

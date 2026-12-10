@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
-from pathlib import Path
-from typing import Any, Mapping, Sequence
 import json
 import os
 import tempfile
-
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
 _SUMMARY_SCHEMA = "missipy.source_candidate.external_probe_operator_summary.v1"
 _INDEX_SCHEMA = "missipy.source_candidate.external_probe_artifact_index.v1"

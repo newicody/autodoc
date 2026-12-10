@@ -12,11 +12,11 @@ client, daemon, or filesystem adapter is instantiated here.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from dataclasses import dataclass, field
 import hashlib
 import json
 import re
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from typing import Any
 
 from context.github_artifact_scheduler_intake import (

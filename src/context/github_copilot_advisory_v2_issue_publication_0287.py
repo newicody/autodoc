@@ -7,11 +7,11 @@ Network access remains in a local adapter.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
 import hashlib
 import json
 import re
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any
 
 from context.github_controlled_advisory_issue_publication_0281 import (

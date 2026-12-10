@@ -10,11 +10,15 @@ recall only; it does not decide; SQLContextStore is durable context authority.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import hashlib
 import re
+from dataclasses import dataclass, field
 
-from context.vector_collection_registry import VectorCollectionRegistry, VectorPointRoutingPlan, build_default_vector_collection_registry
+from context.vector_collection_registry import (
+    VectorCollectionRegistry,
+    VectorPointRoutingPlan,
+    build_default_vector_collection_registry,
+)
 
 _INDEXABLE_ITEM_SCHEMA = "missipy.vector.indexable_item.v1"
 _EMBEDDING_JOB_SCHEMA = "missipy.vector.embedding_job.v1"

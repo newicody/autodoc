@@ -5,8 +5,8 @@ import pytest
 from context.context_revision_sql_authority_0287 import (
     CONTEXT_REVISION_MEMBERSHIP_SCHEMA,
     CONTEXT_REVISION_SCHEMA,
-    ContextRevision,
     ContextMembershipState,
+    ContextRevision,
     ContextRevisionMembership,
     ContextSignificance,
 )

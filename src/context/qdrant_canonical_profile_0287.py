@@ -12,13 +12,13 @@ imported or invoked here.
 
 from __future__ import annotations
 
+import hashlib
+import json
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any, Literal, Protocol
-import hashlib
-import json
-import re
 
 QDRANT_CANONICAL_PROFILE_VERSION = "0287.r7.r8.r3"
 QDRANT_NAMED_VECTOR_SCHEMA = "missipy.qdrant.named_vector_profile.v1"

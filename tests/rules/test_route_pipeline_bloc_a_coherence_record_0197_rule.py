@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "record_route_pipeline_bloc_a_coherence.py"
 DOC = ROOT / 'doc' / 'history' / 'architecture' / 'ROUTE_PIPELINE_BLOC_A_COHERENCE_RECORD_0197.md'

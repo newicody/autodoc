@@ -363,10 +363,10 @@ def _invalid(
 
 __all__ = (
     "EVENT_SCHEMA",
+    "SCHEMA",
     "GitHubResearchSchedulerDispatchCommand",
     "GitHubResearchSchedulerDispatchError",
     "GitHubResearchSchedulerDispatchResult",
-    "SCHEMA",
     "dispatch_authorized_research_through_existing_scheduler",
     "register_existing_scheduler_route_handler",
 )

@@ -12,9 +12,9 @@ mutation, event publication, route runtime, supervision or rendering.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
 import json
+from dataclasses import dataclass
 from typing import Protocol, runtime_checkable
 
 from context.laboratory_framework_contract_0273 import (

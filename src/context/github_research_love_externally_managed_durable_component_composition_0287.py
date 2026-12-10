@@ -13,11 +13,11 @@ reuse and returns the r16-r61 typed durable component bundle.
 
 from __future__ import annotations
 
+import inspect
+import os
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from importlib import import_module
-import inspect
-import os
 from pathlib import Path
 from types import MappingProxyType
 
@@ -27,6 +27,14 @@ from context.github_research_love_externally_managed_durable_port_factory_0287 i
 )
 from context.github_research_love_externally_managed_installed_composition_0287 import (
     StepRunnerBuilder,
+)
+from context.github_research_love_externally_managed_postgresql_adapter_boundary_0287 import (
+    GitHubResearchLoveExternallyManagedPostgreSqlAdapterBoundary,
+    build_github_research_love_externally_managed_postgresql_adapter_boundary,
+)
+from context.github_research_love_externally_managed_postgresql_execution_core_0287 import (
+    GitHubResearchLovePostgreSqlExecutionCore,
+    build_github_research_love_postgresql_execution_core,
 )
 from context.github_research_love_grouped_publication_closure_0287 import (
     GitHubResearchLoveGroupedPublicationInputProvider,
@@ -40,22 +48,13 @@ from context.github_research_love_grouped_specialist_pipeline_0287 import (
 from context.github_research_love_scheduler_bootstrap_0287 import (
     GitHubResearchLoveFirstVisitInputProvider,
 )
-from kernel.scheduler_canonical_continuation import SchedulerDurableContinuationStore
-
-from context.github_research_love_externally_managed_postgresql_adapter_boundary_0287 import (
-    GitHubResearchLoveExternallyManagedPostgreSqlAdapterBoundary,
-    build_github_research_love_externally_managed_postgresql_adapter_boundary,
-)
-from context.github_research_love_externally_managed_postgresql_execution_core_0287 import (
-    GitHubResearchLovePostgreSqlExecutionCore,
-    build_github_research_love_postgresql_execution_core,
-)
 from context.love_externally_managed_installed_backend_foundation_0287 import (
     LoveExternallyManagedInstalledBackendFoundation,
 )
 from context.love_installed_runtime_factory_0287 import (
     InstalledRuntimeFactorySettings,
 )
+from kernel.scheduler_canonical_continuation import SchedulerDurableContinuationStore
 
 EXTERNALLY_MANAGED_EXECUTION_COMPONENTS_SCHEMA = (
     "missipy.github.research_love_externally_managed_execution_components.v1"

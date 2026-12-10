@@ -4,10 +4,10 @@
 from __future__ import annotations
 
 import argparse
-from collections.abc import Mapping, Sequence
 import json
-from pathlib import Path
 import sys
+from collections.abc import Mapping, Sequence
+from pathlib import Path
 from typing import Any
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -16,18 +16,18 @@ for _path in (_REPO_ROOT, _SRC_ROOT):
     if str(_path) not in sys.path:
         sys.path.insert(0, str(_path))
 
-from context.specialist_capability_growth_projects_closed_loop_smoke_0286 import (  # noqa: E402
+from context.specialist_capability_growth_projects_closed_loop_smoke_0286 import (
     SpecialistCapabilityGrowthProjectsClosedLoopSmokeCommand,
     run_specialist_capability_growth_projects_closed_loop_smoke,
 )
-from context.specialist_capability_growth_projects_readback_readiness_0286 import (  # noqa: E402
+from context.specialist_capability_growth_projects_readback_readiness_0286 import (
     SPECIALIST_CAPABILITY_GROWTH_PROJECTS_READBACK_SCHEMA,
     SpecialistCapabilityGrowthProjectsReadbackEvidence,
 )
-from tools.apply_specialist_capability_growth_projects_projection_0286 import (  # noqa: E402
+from tools.apply_specialist_capability_growth_projects_projection_0286 import (
     load_publication_plan,
 )
-from tools.check_specialist_capability_growth_projects_readback_0286 import (  # noqa: E402
+from tools.check_specialist_capability_growth_projects_readback_0286 import (
     load_execution_result,
 )
 

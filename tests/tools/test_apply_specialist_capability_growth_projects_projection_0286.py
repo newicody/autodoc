@@ -8,8 +8,8 @@ from types import ModuleType
 
 from context.specialist_capability_growth_projects_publication_plan_0286 import (
     SPECIALIST_CAPABILITY_GROWTH_PROJECTS_PUBLICATION_PLAN_SCHEMA,
-    SpecialistCapabilityGrowthProjectV2FieldMutation,
     SpecialistCapabilityGrowthProjectsPublicationPlan,
+    SpecialistCapabilityGrowthProjectV2FieldMutation,
 )
 
 ROOT = Path(__file__).resolve().parents[2]

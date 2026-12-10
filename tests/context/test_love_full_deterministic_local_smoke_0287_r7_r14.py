@@ -7,8 +7,6 @@ from typing import Any
 
 import pytest
 
-from contracts.event import Event, EventType
-from contracts.scheduler import SchedulerContract
 from context.context_revision_sql_authority_0287 import (
     CONTEXT_AUTHORITY_OBJECT_SCHEMA,
     CONTEXT_REVISION_MEMBERSHIP_SCHEMA,
@@ -53,6 +51,8 @@ from context.qdrant_canonical_profile_0287 import (
     build_canonical_payload_indexes,
 )
 from context.source_candidate import SourceCandidateDecision
+from contracts.event import Event, EventType
+from contracts.scheduler import SchedulerContract
 
 
 class _Dispatcher:

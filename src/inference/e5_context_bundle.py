@@ -122,13 +122,13 @@ class E5ContextBundle:
 
 
 def _item_from_hit(hit: Any) -> E5ContextBundleItem:
-    source = getattr(hit, "source")
+    source = hit.source
     return E5ContextBundleItem(
-        rank=int(getattr(hit, "rank")),
-        id=str(getattr(hit, "id")),
-        score=float(getattr(hit, "score")),
-        source_path=getattr(source, "source_path"),
-        line_range=getattr(source, "line_range"),
-        chunk_index=getattr(source, "chunk_index"),
-        excerpt=str(getattr(hit, "excerpt")),
+        rank=int(hit.rank),
+        id=str(hit.id),
+        score=float(hit.score),
+        source_path=source.source_path,
+        line_range=source.line_range,
+        chunk_index=source.chunk_index,
+        excerpt=str(hit.excerpt),
     )

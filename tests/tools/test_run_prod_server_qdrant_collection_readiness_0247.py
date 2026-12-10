@@ -2,7 +2,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 SERVER_CONFIG = "doc/examples/autodoc_prod_server_initial_0241.ini"
 OPENVINO_CONFIG = "doc/examples/autodoc_openvino_embedding_e5_small_0246.ini"

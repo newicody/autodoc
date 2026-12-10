@@ -9,13 +9,17 @@ or kernel components.  It prepares deterministic point payloads carrying
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import hashlib
 import math
 import re
-from typing import Protocol, Sequence
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from typing import Protocol
 
-from inference.openvino_embedding_adapter import OpenVINOEmbeddingBatch, OpenVINOEmbeddingVector
+from inference.openvino_embedding_adapter import (
+    OpenVINOEmbeddingBatch,
+    OpenVINOEmbeddingVector,
+)
 
 _TARGET_SCHEMA = "missipy.qdrant_projection.target.v1"
 _POINT_SCHEMA = "missipy.qdrant_projection.point.v1"

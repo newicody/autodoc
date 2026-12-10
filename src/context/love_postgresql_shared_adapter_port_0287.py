@@ -11,9 +11,9 @@ test doubles that validate connection sharing without exercising SQL I/O.
 
 from __future__ import annotations
 
+import inspect
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-import inspect
 from types import MappingProxyType
 
 LOVE_POSTGRESQL_SHARED_ADAPTER_PORT_SCHEMA = (

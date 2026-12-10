@@ -14,11 +14,10 @@ for _path in (str(SRC_ROOT), str(ROOT)):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
-from context.scheduler_managed_closed_result_frame_0264 import (  # noqa: E402
+from context.scheduler_managed_closed_result_frame_0264 import (
     compose_scheduler_managed_closed_result_frame_from_paths,
     write_result_frame,
 )
-
 
 DEFAULT_SQL_WRITE_REPORT = ROOT / ".var/reports/scheduler_managed_db_api_sql_context_store_binding_0260.json"
 DEFAULT_EMBEDDING_REPORT = ROOT / ".var/reports/scheduler_managed_sql_ref_openvino_embedding_0261.json"

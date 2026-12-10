@@ -4,8 +4,8 @@ from dataclasses import dataclass
 
 from context.specialist_capability_growth_projects_operator_authorized_adapter_0286 import (
     SpecialistCapabilityGrowthCommentExecution,
-    SpecialistCapabilityGrowthProjectV2Execution,
     SpecialistCapabilityGrowthProjectsOperatorExecutionCommand,
+    SpecialistCapabilityGrowthProjectV2Execution,
     execute_specialist_capability_growth_projects_publication,
 )
 from context.specialist_capability_growth_projects_publication_plan_0286 import (

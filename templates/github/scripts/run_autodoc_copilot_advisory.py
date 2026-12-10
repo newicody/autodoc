@@ -3,15 +3,15 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import hashlib
 import json
 import math
 import os
 import subprocess
 import sys
-from typing import Any, Iterator
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
 
 _REQUIRED_RESPONSE_KEYS = (
     "summary",

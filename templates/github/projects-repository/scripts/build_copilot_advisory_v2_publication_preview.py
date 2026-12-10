@@ -3,13 +3,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
 import argparse
 import hashlib
 import json
 import re
-from pathlib import Path
 import sys
+from collections.abc import Mapping, Sequence
+from pathlib import Path
 from typing import Any
 
 _ADVISORY_SCHEMA = "missipy.github.copilot_advisory.v2"

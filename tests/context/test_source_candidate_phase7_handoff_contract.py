@@ -6,7 +6,6 @@ from pathlib import Path
 import pytest
 
 import context.source_candidate_phase7_handoff_contract as writer_module
-
 from context.source_candidate_phase7_handoff_contract import (
     build_source_candidate_phase7_handoff_contract,
     build_source_candidate_phase7_handoff_contract_from_closure_report,

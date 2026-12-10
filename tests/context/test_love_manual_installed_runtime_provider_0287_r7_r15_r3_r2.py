@@ -1,13 +1,13 @@
 from __future__ import annotations
 
-import pytest
 from typing import cast
 
+import pytest
+
+import context.love_manual_installed_runtime_provider_0287 as provider
 from context.love_imported_actions_runtime_contract_0287 import (
     ImportedActionsRuntimePorts,
 )
-
-import context.love_manual_installed_runtime_provider_0287 as provider
 
 
 def _isolate_provider(monkeypatch) -> None:

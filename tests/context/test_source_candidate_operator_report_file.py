@@ -4,7 +4,9 @@ import json
 from pathlib import Path
 
 from context.source_candidate import SourceCandidateInput, build_source_candidate
-from context.source_candidate_operator_report import build_source_candidate_operator_report
+from context.source_candidate_operator_report import (
+    build_source_candidate_operator_report,
+)
 from context.source_candidate_operator_report_file import (
     SourceCandidateOperatorReportFilePolicy,
     write_source_candidate_operator_report_file,
@@ -19,7 +21,10 @@ from context.source_candidate_review_audit import (
     SourceCandidateReviewAuditPolicy,
     enrich_source_candidate_review_with_audit,
 )
-from context.source_candidate_store import SourceCandidateStorePolicy, upsert_source_candidate
+from context.source_candidate_store import (
+    SourceCandidateStorePolicy,
+    upsert_source_candidate,
+)
 
 
 def _store(tmp_path: Path) -> SourceCandidateStorePolicy:

@@ -18,7 +18,10 @@ from context.source_candidate_review import (
     SourceCandidateReviewPolicy,
     run_source_candidate_review,
 )
-from context.source_candidate_store import SourceCandidateStorePolicy, upsert_source_candidate
+from context.source_candidate_store import (
+    SourceCandidateStorePolicy,
+    upsert_source_candidate,
+)
 
 
 def _candidate(title: str, body: str = "body", status_action: str | None = None):

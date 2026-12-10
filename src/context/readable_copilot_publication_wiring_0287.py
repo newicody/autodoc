@@ -8,11 +8,11 @@ Network access remains in the thin tool adapter.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
 import hashlib
 import json
 import re
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any
 
 READABLE_COPILOT_PUBLICATION_IDENTITY_SCHEMA = (

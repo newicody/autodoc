@@ -24,6 +24,8 @@ from context.github_research_love_liaison_synthesis_0287 import (
 )
 from context.github_research_love_sql_persistence_0287 import (
     RECEIPT_SCHEMA as ANALYSIS_SQL_RECEIPT_SCHEMA,
+)
+from context.github_research_love_sql_persistence_0287 import (
     RESULT_SCHEMA as ANALYSIS_SQL_RESULT_SCHEMA,
 )
 from context.specialist_liaison_synthesis import (
@@ -159,7 +161,7 @@ def _liaison() -> GitHubResearchLoveLiaisonSynthesisResult:
         status="synthesized",
         issues=(),
         plan=plan,
-        mutualization=cast(Any, SimpleNamespace(to_mapping=lambda: {})),
+        mutualization=cast(Any, SimpleNamespace(to_mapping=dict)),
         fragments=fragments,
         synthesis=synthesis,
     )

@@ -9,11 +9,12 @@ SQL clients, and does not call OpenVINO or Qdrant.
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
 import json
-from pathlib import Path
 import sys
-from typing import Any, Mapping, Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
 DEFAULT_HANDOFF_JSON = ".var/smoke/artifacts/0148/sql_persistence_handoff.json"
 DEFAULT_OUTPUT_DIR = ".var/smoke/artifacts/0149"
@@ -121,7 +122,10 @@ def build_sql_context_store_persistence_plan(
     persistence_report = output_dir / "sql_context_store_persistence_report.md"
     if persistence_ref is None and handoff_json.exists():
         _ensure_context_import_path(root)
-        from context.sql_context_store_persistence_contract import default_persistence_ref, read_json_mapping
+        from context.sql_context_store_persistence_contract import (
+            default_persistence_ref,
+            read_json_mapping,
+        )
         handoff = read_json_mapping(handoff_json)
         persistence_ref = default_persistence_ref(
             handoff_ref=str(handoff.get("handoff_ref", "sql-handoff:unknown")),

@@ -28,9 +28,6 @@ existing dry-run reconciler against that ControlFS root.
 
 from __future__ import annotations
 
-from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
-
-import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -42,11 +39,15 @@ from context.baby_fork_runtime_projection import (
     BABY_FORK_RETRIEVAL_ROUTE,
     BABY_FORK_VARIANT_ROUTE,
 )
-from runtime.controlfs_manifest import ROUTE_MANIFEST_SCHEMA, RouteManifest, route_manifest_path
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
+from runtime.controlfs_manifest import (
+    ROUTE_MANIFEST_SCHEMA,
+    RouteManifest,
+    route_manifest_path,
+)
 from runtime.route_frame_codec import encode_route_message_frame
 from runtime.routeproxy_reconciler import RouteProxyPlan, build_routeproxy_plan
 from runtime.shm_runtime_schema import RouteMessage
-
 
 BABY_FORK_CONTROLFS_CREATED_AT = "2026-07-04T20:00:00Z"
 BABY_FORK_ROUTE_MESSAGE_SCHEMA = "missipy.shm.route_message.v1"

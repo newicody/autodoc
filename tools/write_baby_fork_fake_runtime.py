@@ -12,8 +12,8 @@ from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
 
 from context.baby_fork_runtime_projection import build_baby_fork_runtime_projection
 from runtime.fake_route_transport import write_projection_to_fake_runtime

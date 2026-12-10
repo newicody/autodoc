@@ -6,9 +6,12 @@ from typing import cast
 
 import pytest
 
-from inference.embedding_pipeline import OpenVINOEmbeddingPipelineResult
 from inference.e5_corpus import E5CorpusEmbedding, E5CorpusIndex, E5CorpusPipelineLike
-from inference.e5_search_validation import E5SearchValidationQueryResult, validate_e5_search_queries
+from inference.e5_search_validation import (
+    E5SearchValidationQueryResult,
+    validate_e5_search_queries,
+)
+from inference.embedding_pipeline import OpenVINOEmbeddingPipelineResult
 
 
 class FakePipeline:

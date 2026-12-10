@@ -271,8 +271,8 @@ async def test_second_issue_reuses_handler_and_appends_study(
     assert first.handler_action == "registered"
     assert second.handler_action == "replay"
     handler = dispatcher.handlers[EventType.LABORATORY_VISIT_REQUEST]
-    provider = getattr(handler, "provider")
-    resolver = getattr(provider, "resolver")
+    provider = handler.provider
+    resolver = provider.resolver
     assert isinstance(resolver, GitHubResearchLoveRuntimeResolver)
     assert len(resolver._studies) == 2
     assert len(resolver._tasks) == 2

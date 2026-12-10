@@ -43,10 +43,9 @@ def test_build_lock_context_releases_on_exception(tmp_path) -> None:
     target = tmp_path / "corpus.json"
     lock_path = build_e5_corpus_lock_path(target)
 
-    with pytest.raises(RuntimeError, match="boom"):
-        with E5CorpusBuildLock(target):
-            assert lock_path.exists()
-            raise RuntimeError("boom")
+    with pytest.raises(RuntimeError, match="boom"), E5CorpusBuildLock(target):
+        assert lock_path.exists()
+        raise RuntimeError("boom")
 
     assert not lock_path.exists()
 

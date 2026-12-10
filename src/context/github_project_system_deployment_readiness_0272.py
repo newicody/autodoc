@@ -6,9 +6,10 @@ It never installs, deploys, dispatches or mutates anything.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import hashlib
-from typing import Any, Mapping, Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from typing import Any
 
 READINESS_SCHEMA = "missipy.github.project_system_deployment_readiness.v1"
 PROJECT_QUERY = """

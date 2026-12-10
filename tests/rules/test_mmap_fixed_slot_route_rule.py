@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 DOC = ROOT / 'doc' / 'history' / 'architecture' / 'MMAP_FIXED_SLOT_ROUTE.md'
 MODULE = ROOT / "src" / "runtime" / "mmap_fixed_slot_route.py"

@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
+import hashlib
+import json
+import os
 from pathlib import Path
-import hashlib, json, os
+
 
 def sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()
 def main():

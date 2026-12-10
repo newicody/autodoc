@@ -3,8 +3,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from tools.build_typed_github_research_scheduler_command_0287 import main
 from tests.context.test_github_research_scheduler_command_0287 import _report
+from tools.build_typed_github_research_scheduler_command_0287 import main
 
 
 def test_tool_builds_summary_without_filesystem_handoff(

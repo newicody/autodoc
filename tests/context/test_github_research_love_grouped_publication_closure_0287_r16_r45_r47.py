@@ -2,9 +2,6 @@ from __future__ import annotations
 
 from typing import Any, cast
 
-from context.github_research_scheduler_command_0287 import GitHubResearchSchedulerCommand
-from kernel.scheduler_handler_instance_lifecycle import SchedulerHandlerExecutionContext
-
 from context.github_research_love_grouped_publication_closure_0287 import (
     CLOSE_CYCLE_CAPABILITY_REF,
     PREPARE_PUBLICATION_CAPABILITY_REF,
@@ -12,8 +9,6 @@ from context.github_research_love_grouped_publication_closure_0287 import (
     ExplicitGitHubResearchLoveGroupedPublicationInputProvider,
     GitHubResearchLoveCycleClosureResult,
     GitHubResearchLoveFinalPublicationCommand,
-    GitHubResearchLoveFinalPublicationPlan,
-    GitHubResearchLoveGroupedPublicationInputProvider,
     GitHubResearchLovePublicationAuthorization,
     build_github_research_love_full_grouped_scheduler_bootstrap,
 )

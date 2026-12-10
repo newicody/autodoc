@@ -8,14 +8,13 @@ SQL, Qdrant, GitHub, SHM, or proxy control planes.
 
 from __future__ import annotations
 
-from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
-
+import json
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Iterable, Mapping
-import json
+from typing import Any
 
-
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 
 CELL_KINDS = frozenset(
     {

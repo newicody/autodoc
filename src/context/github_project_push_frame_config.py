@@ -8,11 +8,11 @@ write a file.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
+from collections.abc import Mapping
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Mapping
-
+from typing import Any
 
 _CONFIG_SCHEMA = "missipy.github_project.project_push_frame_fcron_config.v1"
 _DEFAULT_SCAN_COMMAND = "tools/run_github_artifact_scan_once.py"
@@ -173,7 +173,7 @@ def build_fcron_entry(config: GithubArtifactScanConfig) -> str:
 
 
 def build_fcron_marker(config: GithubArtifactScanConfig) -> str:
-    digest = hashlib.sha256(f"{config.project_url}\0{config.external_repository}\0{config.scan_command}".encode("utf-8")).hexdigest()[:16]
+    digest = hashlib.sha256(f"{config.project_url}\0{config.external_repository}\0{config.scan_command}".encode()).hexdigest()[:16]
     return f"{_MARKER_PREFIX} {digest}"
 
 

@@ -4,7 +4,6 @@ from context.scheduler_managed_embedding_qdrant_projection_usage_0262 import (
     run_scheduler_managed_embedding_qdrant_projection_usage,
 )
 
-
 EMBEDDING_REPORT = {
     "embedding": {
         "embedding_ref": "embedding:passage:test",

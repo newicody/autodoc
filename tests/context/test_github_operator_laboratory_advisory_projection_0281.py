@@ -2,15 +2,14 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass, field
-from types import SimpleNamespace
 from typing import Any, cast
 
 import context.github_operator_laboratory_advisory_projection_0281 as subject
-from context.github_dual_artifact_laboratory_smoke_0275 import (
-    GitHubDualArtifactLaboratorySmokeCommand,
-)
 from context.fake_laboratory_existing_scheduler_closed_loop_smoke_0274 import (
     FakeLaboratoryClosedLoopSmokeCommand,
+)
+from context.github_dual_artifact_laboratory_smoke_0275 import (
+    GitHubDualArtifactLaboratorySmokeCommand,
 )
 from context.source_candidate import SourceCandidateDecision
 

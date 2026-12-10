@@ -14,11 +14,10 @@ for _path in (str(SRC_ROOT), str(ROOT)):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
-from context.scheduler_managed_db_api_sql_context_store_binding_0260 import (  # noqa: E402
+from context.scheduler_managed_db_api_sql_context_store_binding_0260 import (
     load_json_payload,
     run_scheduler_managed_db_api_sql_context_store_binding,
 )
-
 
 DEFAULT_BOOTSTRAP = ROOT / ".var/reports/scheduler_runtime_bootstrap_registry_attachment_0258.json"
 DEFAULT_DB_PATH = ROOT / ".var/local/scheduler_managed_db_api_sql_context_store_0260.sqlite3"

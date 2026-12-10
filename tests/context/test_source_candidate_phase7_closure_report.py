@@ -1,12 +1,10 @@
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import pytest
 
 import context.source_candidate_phase7_closure_report as closure_module
-
 from context.source_candidate_phase7_closure_report import (
     build_source_candidate_phase7_closure_report,
     read_source_candidate_phase7_closure_report,

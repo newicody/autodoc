@@ -6,9 +6,9 @@ import pytest
 
 from src.context.sql_context_store import (
     PostgresSqlContextStoreTarget,
-    SQLiteSqlContextStore,
     SqlContextQuery,
     SqlContextRecord,
+    SQLiteSqlContextStore,
     allowed_sql_context_kinds,
     build_sql_context_record,
     build_sql_context_ref,

@@ -39,9 +39,9 @@ import argparse
 import json
 import subprocess
 import sys
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Mapping
-
+from typing import Any
 
 CONTROLPROXY_ROUTEPROXY_COHERENCE_ACCEPTANCE_SCHEMA = (
     "missipy.controlproxy.routeproxy_coherence_acceptance.v1"

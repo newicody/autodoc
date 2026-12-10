@@ -7,10 +7,11 @@ conversion is queued only after the referenced file is present locally.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import hashlib
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
 _SCHEMA_REFERENCE = "missipy.github_attachment.reference.v1"
 _SCHEMA_FETCH_RECORD = "missipy.github_attachment.reference_fetch_record.v1"

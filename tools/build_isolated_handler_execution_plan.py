@@ -23,9 +23,9 @@ from __future__ import annotations
 import argparse
 import ast
 import json
+from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
-from typing import Any, Iterable, Mapping, Sequence
-
+from typing import Any
 
 ISOLATED_HANDLER_EXECUTION_PLAN_SCHEMA = "missipy.route_handler.isolated_execution_plan.v1"
 DEFAULT_INPUT_NAME = "scheduler_route_handler_command_smoke.jsonl"

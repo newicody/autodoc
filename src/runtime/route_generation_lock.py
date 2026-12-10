@@ -29,12 +29,12 @@ components and it does not publish policy decisions.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import errno
 import os
+from dataclasses import dataclass
 from pathlib import Path
 from types import TracebackType
-from typing import Any, Literal, Self
+from typing import Any, Literal
 
 try:  # POSIX-only, intentionally isolated in this runtime adapter.
     import fcntl

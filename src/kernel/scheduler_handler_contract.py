@@ -9,7 +9,6 @@ from string import Formatter
 from types import MappingProxyType
 from typing import Any, ClassVar, Generic, Protocol, TypeVar
 
-
 CommandT = TypeVar("CommandT")
 ResultT = TypeVar("ResultT")
 

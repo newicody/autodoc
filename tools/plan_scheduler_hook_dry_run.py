@@ -34,9 +34,9 @@ from __future__ import annotations
 
 import argparse
 import json
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Mapping
-
+from typing import Any
 
 SCHEDULER_HOOK_DRY_RUN_PLAN_SCHEMA = "missipy.scheduler.hook_dry_run_plan.v1"
 EXPECTED_AUDIT_SCHEMA = "missipy.scheduler.integration_surface_audit.v1"

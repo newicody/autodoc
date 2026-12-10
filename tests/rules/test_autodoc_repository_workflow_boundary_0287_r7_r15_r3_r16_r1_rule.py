@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).parents[2]
 AUTODOC_WORKFLOW_DIRECTORY = ROOT / ".github" / "workflows"
 PROJECTS_WORKFLOW_TEMPLATE = (

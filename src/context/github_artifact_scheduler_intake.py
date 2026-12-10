@@ -20,15 +20,15 @@ Important boundary:
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import re
-from typing import Any, Mapping
+from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import Any
 
 from runtime.scheduler_route_adapter import (
     SCHEDULER_ROUTE_REQUEST_SCHEMA,
     scheduler_route_request_mapping,
 )
-
 
 GITHUB_ARTIFACT_SCHEDULER_INTAKE_CANDIDATE_SCHEMA = "missipy.github_artifact.scheduler_intake_candidate.v1"
 GITHUB_ARTIFACT_SCHEDULER_INTAKE_PLAN_SCHEMA = "missipy.github_artifact.scheduler_intake_plan.v1"
@@ -86,7 +86,7 @@ class GithubArtifactSchedulerIntakeCandidate:
     observation_only_source: bool = True
 
     @classmethod
-    def from_mapping(cls, raw: Mapping[str, Any]) -> "GithubArtifactSchedulerIntakeCandidate":
+    def from_mapping(cls, raw: Mapping[str, Any]) -> GithubArtifactSchedulerIntakeCandidate:
         required = {
             "observation_ref",
             "repository",

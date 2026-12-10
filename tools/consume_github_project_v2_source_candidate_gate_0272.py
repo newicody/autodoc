@@ -5,23 +5,24 @@ from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
 import sys
-from typing import Any, Mapping, Sequence, cast
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+from typing import Any, cast
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 _SRC_ROOT = _REPO_ROOT / "src"
 if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
-from context.github_project_v2_source_candidate_durable_consumer_0272 import (  # noqa: E402
+from context.github_project_v2_source_candidate_durable_consumer_0272 import (
     ExistingSqlContextStore,
     GitHubProjectV2DurableConsumerCommand,
     build_durable_consumer_plan,
     close_durable_consumer_result,
     consume_approved_gate_record,
 )
-from context.scheduler_managed_db_api_sql_context_store_binding_0260 import (  # noqa: E402
+from context.scheduler_managed_db_api_sql_context_store_binding_0260 import (
     build_db_api_sql_context_store_binding_report,
 )
 

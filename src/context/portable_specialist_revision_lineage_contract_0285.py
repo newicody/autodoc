@@ -8,11 +8,11 @@ external responsibilities introduced by later phases.
 
 from __future__ import annotations
 
+import json
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from hashlib import sha256
-import json
-import re
 
 from context.portable_specialist_contract_0284 import PortableSpecialistDescriptor
 from context.specialist_capability_growth_proposal_contract_0285 import (

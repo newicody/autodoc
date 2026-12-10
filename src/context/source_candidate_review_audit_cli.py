@@ -7,7 +7,10 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from .source_candidate import allowed_source_candidate_statuses
-from .source_candidate_review import SourceCandidateReviewCommand, SourceCandidateReviewPolicy
+from .source_candidate_review import (
+    SourceCandidateReviewCommand,
+    SourceCandidateReviewPolicy,
+)
 from .source_candidate_review_audit import (
     SourceCandidateReviewAuditPolicy,
     SourceCandidateReviewAuditResult,

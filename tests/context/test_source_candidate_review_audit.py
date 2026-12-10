@@ -1,11 +1,14 @@
 from __future__ import annotations
 
-from collections.abc import Mapping
-
 import json
+from collections.abc import Mapping
 from pathlib import Path
 
-from context.source_candidate import SourceCandidateDecision, SourceCandidateInput, build_source_candidate
+from context.source_candidate import (
+    SourceCandidateDecision,
+    SourceCandidateInput,
+    build_source_candidate,
+)
 from context.source_candidate_decision import (
     SourceCandidateDecisionAuditPolicy,
     SourceCandidateDecisionCommand,
@@ -21,7 +24,10 @@ from context.source_candidate_review_audit import (
     enrich_source_candidate_review_with_audit,
 )
 from context.source_candidate_review_audit_cli import main
-from context.source_candidate_store import SourceCandidateStorePolicy, upsert_source_candidate
+from context.source_candidate_store import (
+    SourceCandidateStorePolicy,
+    upsert_source_candidate,
+)
 
 
 def _store_with_decided_candidate(tmp_path: Path) -> tuple[SourceCandidateStorePolicy, str, Path]:

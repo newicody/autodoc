@@ -1,14 +1,13 @@
 from __future__ import annotations
 
-from pathlib import Path
 import sys
-
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from tools.markdown_doc_migrate_repo import (  # noqa: E402
+from tools.markdown_doc_migrate_repo import (
     apply_markdown_doc_layout_migration,
     rewrite_python_doc_reference_text,
 )

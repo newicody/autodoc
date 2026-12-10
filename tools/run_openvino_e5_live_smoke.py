@@ -9,12 +9,12 @@ runs the existing tools/embed_e5.py entrypoint with a query and a passage.
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
-from pathlib import Path
 import os
 import subprocess
 import sys
-from typing import Sequence
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
 
 DEFAULT_MODEL_DIR = "/home/eric/model/openvino/multilingual-e5-small"
 DEFAULT_QUERY = "query: route proxy scheduler vector indexing smoke"

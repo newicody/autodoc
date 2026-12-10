@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/love_full_deterministic_local_smoke_0287.py"
 REPORT = ROOT / "PHASE0287_R7_R14_FULL_DETERMINISTIC_LOCAL_SMOKE_REPORT.md"

@@ -3,7 +3,6 @@ from context.scheduler_owned_runtime_registry_0257 import (
     validate_scheduler_owned_runtime_registry,
 )
 
-
 SOURCE_MAP = {
     "complete": True,
     "selections": [

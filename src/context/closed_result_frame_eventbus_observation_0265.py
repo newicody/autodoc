@@ -15,18 +15,17 @@ Boundary:
 
 from __future__ import annotations
 
-from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
-
 import asyncio
-from dataclasses import asdict, dataclass, field, is_dataclass
 import json
+from collections.abc import Mapping, Sequence
+from dataclasses import asdict, dataclass, field, is_dataclass
 from pathlib import Path
 from types import MappingProxyType
-from typing import Any, Mapping, Protocol, Sequence
+from typing import Any, Protocol
 
 from contracts.event import Event, EventType
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 from kernel.event_bus import EventBus
-
 
 OBSERVATION_SCHEMA = "missipy.closed_result_frame_eventbus_observation.v1"
 OBSERVATION_SOURCE = "scheduler-managed-closed-result-frame-0265"

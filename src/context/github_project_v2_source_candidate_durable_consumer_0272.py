@@ -15,10 +15,11 @@ Boundaries:
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field, is_dataclass
 import hashlib
 import json
-from typing import Any, Mapping, Protocol, Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import asdict, dataclass, field, is_dataclass
+from typing import Any, Protocol
 
 from context.github_project_v2_source_candidate_gate_0272 import GATE_RECORD_SCHEMA
 from context.sql_context_store import SqlContextRecord, build_sql_context_record

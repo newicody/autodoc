@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src" / "context" / "github_artifact_dataset_bus_observation.py"
 TOOL = ROOT / "tools" / "project_github_artifact_dataset_bus_observation.py"

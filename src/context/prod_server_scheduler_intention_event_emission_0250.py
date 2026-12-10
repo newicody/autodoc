@@ -8,18 +8,15 @@ trigger any runtime action.
 
 from __future__ import annotations
 
-from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
-
-import json
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any
-from uuid import uuid5, NAMESPACE_URL
+from uuid import NAMESPACE_URL, uuid5
 
 from context.prod_server_eventbus_attributes_readiness_0249 import (
     build_eventbus_attributes_readiness,
 )
-
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 
 SCHEDULER_INTENTION_EVENT_EMISSION_VERSION = "0250.r1"
 

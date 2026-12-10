@@ -6,8 +6,6 @@ from typing import Any, cast
 
 import pytest
 
-from contracts.event import Event, EventType
-from contracts.scheduler import SchedulerContract
 from context.laboratory_framework_contract_0273 import (
     LABORATORY_VISIT_REQUEST_SCHEMA,
     LaboratoryResourceBudget,
@@ -16,7 +14,6 @@ from context.laboratory_framework_contract_0273 import (
 from context.love_study_contracts_0287 import (
     LOVE_CONCEPT_AFFECT_ANALYSIS_CONTRACT_REF,
     LOVE_CONCEPT_AFFECT_SPECIALIST_REF,
-    LOVE_RELATIONAL_DYNAMICS_ANALYSIS_CONTRACT_REF,
     LOVE_RELATIONAL_DYNAMICS_SPECIALIST_REF,
     LOVE_STUDIES_LABORATORY_REF,
     LOVE_STUDY_REQUEST_CONTRACT_REF,
@@ -55,6 +52,8 @@ from context.specialist_multitask_model_0287 import (
     SPECIALIST_TASK_REQUEST_SCHEMA,
     SpecialistTaskRequest,
 )
+from contracts.event import Event, EventType
+from contracts.scheduler import SchedulerContract
 
 
 class _Dispatcher:

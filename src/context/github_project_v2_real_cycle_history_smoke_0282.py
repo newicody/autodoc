@@ -12,9 +12,9 @@ performs that optional handoff only after an exact smoke-digest confirmation.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
 import json
+from dataclasses import dataclass
 from typing import Any
 
 from context.github_project_v2_append_only_cycle_history_0282 import (
@@ -31,7 +31,6 @@ from context.github_project_v2_theme_grouping_deployment_plan_0282 import (
     GitHubProjectV2ThemeGroupingDeploymentResult,
     plan_github_project_v2_theme_grouping_deployment,
 )
-
 
 REAL_CYCLE_HISTORY_SMOKE_SCHEMA = (
     "missipy.github.project_v2_real_cycle_history_smoke.v1"

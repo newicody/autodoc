@@ -7,7 +7,6 @@ from typing import Any, Protocol
 
 from .embedding_raw import OpenVINOEmbeddingRawInputs
 
-
 SUPPORTED_TOKENIZER_PADDING = frozenset({"none", "longest", "max_length"})
 SUPPORTED_TOKENIZER_TRUNCATION = frozenset({"none", "longest_first", "only_first"})
 

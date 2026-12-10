@@ -5,17 +5,16 @@ from typing import cast
 
 import pytest
 
+from context.github_research_love_transactional_step_runner_0287 import (
+    GitHubResearchLoveTransactionalStepRunner,
+    build_github_research_love_transactional_step_runner,
+)
 from kernel.scheduler_handler_execution import SchedulerHandlerExecutionService
 from kernel.scheduler_handler_instance_lifecycle import (
     SchedulerHandlerInstanceLifecycleService,
 )
 from kernel.scheduler_task_launch_preparation import (
     SchedulerTaskLaunchPreparationService,
-)
-
-from context.github_research_love_transactional_step_runner_0287 import (
-    GitHubResearchLoveTransactionalStepRunner,
-    build_github_research_love_transactional_step_runner,
 )
 
 

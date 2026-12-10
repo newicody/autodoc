@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src/context/github_research_love_scheduler_bootstrap_0287.py"
 DOC = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_RESEARCH_LOVE_SCHEDULER_BOOTSTRAP_0287_R16_R36_R38.md'

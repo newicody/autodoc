@@ -12,12 +12,12 @@ backend bindings without changing the public specialist task contracts.
 
 from __future__ import annotations
 
+import hashlib
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any, Literal, Protocol
-import hashlib
-import re
 
 from context.portable_specialist_contract_0284 import (
     PortableSpecialistDescriptor,

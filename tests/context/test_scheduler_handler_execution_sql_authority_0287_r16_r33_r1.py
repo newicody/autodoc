@@ -8,7 +8,7 @@ from context.scheduler_handler_execution_sql_authority_0287 import (
     DbApiSchedulerHandlerExecutionTransaction,
     SchedulerHandlerExecutionSqlAuthorityError,
 )
-from kernel.scheduler_task_model import SchedulerTaskState, SchedulerTaskAttemptState
+from kernel.scheduler_task_model import SchedulerTaskAttemptState, SchedulerTaskState
 
 
 def test_success_is_persisted_and_resources_are_released_atomically():

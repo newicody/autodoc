@@ -2,11 +2,9 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-import sys
-
 
 ROOT = Path(__file__).resolve().parents[2]
-from tools.source_candidate_phase7_closure_report_cli import main  # noqa: E402
+from tools.source_candidate_phase7_closure_report_cli import main
 
 
 def test_phase7_closure_report_cli_writes_report(tmp_path: Path, capsys) -> None:

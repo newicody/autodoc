@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "execute_prototype_live_execution.py"
 DOC = ROOT / "doc" / "history" / "architecture" / "PROTOTYPE_LIVE_EXECUTION_ACCEPTANCE_0218.md"

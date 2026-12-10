@@ -12,8 +12,8 @@ MVTC remains future, not runtime in 0114-r2.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import re
+from dataclasses import dataclass, field
 from typing import Any
 
 _ALLOWED_COST_HINTS = frozenset({"tiny", "small", "medium", "large"})

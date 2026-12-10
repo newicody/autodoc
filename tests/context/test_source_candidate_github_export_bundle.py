@@ -6,13 +6,14 @@ from pathlib import Path
 import pytest
 
 import context.source_candidate_github_export_bundle as writer_module
-
 from context.source_candidate_github_export_bundle import (
     SourceCandidateGithubExportBundlePolicy,
     build_source_candidate_github_export_bundle,
     read_source_candidate_github_export_bundle_manifest,
 )
-from context.source_candidate_remote_mutation_gate import SourceCandidateRemoteMutationGatePolicy
+from context.source_candidate_remote_mutation_gate import (
+    SourceCandidateRemoteMutationGatePolicy,
+)
 
 
 def _write_contract(path: Path) -> None:

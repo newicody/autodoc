@@ -43,7 +43,7 @@ class E5SearchValidationQueryResult:
         lines = [
             f"query: {self.query}",
             f"hit_count: {self.hit_count}",
-            f"passed: {str(self.passed)}",
+            f"passed: {self.passed!s}",
         ]
         if self.min_score is not None:
             lines.append(f"min_score: {self.min_score:.8f}")

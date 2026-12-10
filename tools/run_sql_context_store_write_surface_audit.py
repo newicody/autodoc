@@ -10,11 +10,12 @@ not perform a database write.
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
 import json
-from pathlib import Path
 import sys
-from typing import Any, Mapping, Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
 DEFAULT_PERSISTENCE_JSON = ".var/smoke/artifacts/0149/sql_context_store_persistence_record.json"
 DEFAULT_OUTPUT_DIR = ".var/smoke/artifacts/0150"

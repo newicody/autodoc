@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from context.event_bus_cell_lens_live_bridge_0284 import EventBusCellLensLiveBridge
@@ -19,7 +19,7 @@ from kernel.event_bus import EventBus
 
 
 def utc_now_text() -> str:
-    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    return datetime.now(UTC).isoformat().replace("+00:00", "Z")
 
 
 def make_state(

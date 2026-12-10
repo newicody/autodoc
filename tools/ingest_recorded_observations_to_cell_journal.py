@@ -5,7 +5,9 @@ import argparse
 import json
 from pathlib import Path
 
-from context.cell_recorded_observation_ingest import ingest_recorded_observation_events_to_cell_journal
+from context.cell_recorded_observation_ingest import (
+    ingest_recorded_observation_events_to_cell_journal,
+)
 
 
 def main() -> int:

@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "audit_controlproxy_contract_surfaces.py"
 DOC = ROOT / "doc" / "history" / "architecture" / "CONTROLPROXY_CONTRACT_AUDIT_0204.md"

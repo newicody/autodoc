@@ -5,12 +5,13 @@ from __future__ import annotations
 import argparse
 import base64
 import configparser
-from dataclasses import replace
 import json
 import os
-from pathlib import Path
 import sys
-from typing import Any, Mapping, Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import replace
+from pathlib import Path
+from typing import Any
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
@@ -19,8 +20,8 @@ _SRC_ROOT = _REPO_ROOT / "src"
 if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
-from context.github_project_push_frame_config import load_github_artifact_scan_config  # noqa: E402
-from context.github_project_system_deployment_readiness_0272 import (  # noqa: E402
+from context.github_project_push_frame_config import load_github_artifact_scan_config
+from context.github_project_system_deployment_readiness_0272 import (
     PROJECT_QUERY,
     GitHubProjectSystemReadinessCommand,
     GitHubProjectSystemReadinessConfig,
@@ -29,7 +30,9 @@ from context.github_project_system_deployment_readiness_0272 import (  # noqa: E
     close_result,
     sha256_bytes,
 )
-from context.github_project_v2_query_only_snapshot_0272 import validate_query_only_document  # noqa: E402
+from context.github_project_v2_query_only_snapshot_0272 import (
+    validate_query_only_document,
+)
 
 _DEFAULT_CONFIG = Path("config/github_project_v2_query_only.example.ini")
 _DEFAULT_OUTPUT = Path(".var/reports/github_project_system_deployment_readiness_0272.json")
@@ -218,7 +221,7 @@ def _request_json(request: Request, token: str) -> Mapping[str, Any]:
     request.add_header("Authorization", f"Bearer {token}")
     request.add_header("X-GitHub-Api-Version", "2022-11-28")
     request.add_header("Content-Type", "application/json")
-    with urlopen(request, timeout=30) as response:  # noqa: S310 - configured GitHub HTTPS boundary
+    with urlopen(request, timeout=30) as response:
         payload = json.loads(response.read().decode("utf-8"))
     return _mapping(payload)
 

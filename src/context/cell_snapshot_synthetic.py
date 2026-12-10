@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
 import random
-from typing import Iterator
+from collections.abc import Iterator
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 
 from context.cell_snapshot import CellSnapshot
-
 
 CELL_SYNTHETIC_POPULATION_SCHEMA = "missipy.cell_synthetic_population.v1"
 
@@ -186,11 +185,11 @@ def _parse_utc_timestamp(value: str) -> datetime:
     if not value.endswith("Z"):
         raise ValueError("base_observed_at must be a UTC timestamp ending with Z")
     parsed = datetime.fromisoformat(value.removesuffix("Z") + "+00:00")
-    return parsed.astimezone(timezone.utc)
+    return parsed.astimezone(UTC)
 
 
 def _format_utc_timestamp(value: datetime) -> str:
-    return value.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+    return value.astimezone(UTC).isoformat().replace("+00:00", "Z")
 
 
 def _clamp(value: float, lower: float, upper: float) -> float:

@@ -14,12 +14,11 @@ Boundary:
 
 from __future__ import annotations
 
-from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
-
-import json
+from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import Any
 
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 
 VISUAL_LAYOUT_AUTHORITY_BOUNDARY: dict[str, bool] = {
     "read_only_visual_layout": True,

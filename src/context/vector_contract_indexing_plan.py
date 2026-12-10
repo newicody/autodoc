@@ -9,9 +9,9 @@ contracts, context, opinions, signals, and synthesis candidates.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import hashlib
 import re
+from dataclasses import dataclass
 
 _VECTOR_COLLECTION_SCHEMA = "missipy.vector.collection_role.v1"
 _SPECIALIST_CONTRACT_SCHEMA = "missipy.vector.specialist_instruction_contract.v1"

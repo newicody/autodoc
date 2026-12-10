@@ -1,10 +1,8 @@
-import json
 from pathlib import Path
 
 import pytest
 
 from context.baby_fork_controlfs import (
-    build_baby_fork_routeproxy_plan,
     build_route_sizing_hints_from_messages,
     write_baby_fork_desired_manifests,
 )
@@ -15,13 +13,15 @@ from runtime.controlproxy_active_routes import (
     ActiveRouteMaterializationError,
     active_manifest_path,
     active_route_summary,
-    active_status_path,
     build_post_materialization_plan,
     load_active_route_status,
     materialize_active_route,
     materialize_active_routes,
 )
-from runtime.controlproxy_prepare import decide_route_prepare, route_prepare_request_from_message
+from runtime.controlproxy_prepare import (
+    decide_route_prepare,
+    route_prepare_request_from_message,
+)
 from runtime.mmap_fixed_slot_route import MmapFixedSlotRoute
 from runtime.shm_runtime_schema import ROUTE_MESSAGE_SCHEMA
 

@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools/run_github_dual_artifact_server_sync_once_0281.py"
 ARCHITECTURE = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_DUAL_ARTIFACT_FETCH_RUN_GROUP_INTEGRATION_0281.md'

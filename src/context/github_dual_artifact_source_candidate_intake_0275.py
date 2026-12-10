@@ -1,12 +1,24 @@
 """Read-only intake of authoritative request plus optional advisory."""
 from __future__ import annotations
-from dataclasses import dataclass, field
-from collections.abc import Mapping
-from typing import Any
+
 import json
-from context.github_dual_artifact_contract_0275 import GitHubAuthoritativeRequestArtifact,GitHubCopilotAdvisoryArtifact,GitHubDualArtifactManifest,sha256_bytes,validate_dual_artifact_correlation
-from context.github_dual_artifact_contract_0275 import parse_copilot_advisory_artifact
-from context.source_candidate import SourceCandidateInput,SourceCandidateOrigin,SourceCandidatePolicy,build_source_candidate
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from typing import Any
+
+from context.github_dual_artifact_contract_0275 import (
+ GitHubAuthoritativeRequestArtifact,
+ GitHubDualArtifactManifest,
+ parse_copilot_advisory_artifact,
+ sha256_bytes,
+ validate_dual_artifact_correlation,
+)
+from context.source_candidate import (
+ SourceCandidateInput,
+ SourceCandidateOrigin,
+ SourceCandidatePolicy,
+ build_source_candidate,
+)
 
 INTAKE_SCHEMA="missipy.github.dual_artifact_source_candidate_intake.v1"
 @dataclass(frozen=True,slots=True)

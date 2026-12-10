@@ -1,11 +1,12 @@
-from pathlib import Path
 import importlib.util
 import json
 import subprocess
 import sys
+from pathlib import Path
 
-from context.github_artifact_dataset_bus_observation import append_github_artifact_dataset_bus_observation
-
+from context.github_artifact_dataset_bus_observation import (
+    append_github_artifact_dataset_bus_observation,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "run_isolated_route_pipeline_smoke.py"

@@ -19,7 +19,6 @@ from context.multi_laboratory_evidence_aggregation_contract_0287 import (
 )
 from context.multi_laboratory_evidence_provenance_contract_0287 import (
     MULTI_LABORATORY_EVIDENCE_PROVENANCE_SCHEMA,
-    MultiLaboratoryEvidenceProvenance,
     MultiLaboratoryEvidenceProvenanceContractError,
     multi_laboratory_evidence_provenance_from_visit,
     validate_multi_laboratory_evidence_provenance,

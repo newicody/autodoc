@@ -14,14 +14,14 @@ Scheduler.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field, replace
 import hashlib
 import json
 import re
+import unicodedata
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field, replace
 from types import MappingProxyType
 from typing import Any, Protocol, runtime_checkable
-import unicodedata
 
 from context.deterministic_fake_laboratory_provider_0273 import (
     LaboratoryProvider,
@@ -51,8 +51,8 @@ from context.love_study_contracts_0287 import (
     LOVE_STUDY_REQUEST_CONTRACT_REF,
     SPECIALIST_TASK_RESULT_CONTRACT_REF,
     LoveAnalysisFinding,
-    LoveFindingStatus,
     LoveConceptAffectAnalysis,
+    LoveFindingStatus,
     LoveRelationalDynamicsAnalysis,
     LoveStudyRequest,
 )
@@ -1659,7 +1659,7 @@ def _build_sentence_evidence(
     result: list[tuple[str, str]] = []
     for index, sentence in enumerate(sentences):
         digest = hashlib.sha256(
-            f"{study_ref}|{index}|{sentence}".encode("utf-8")
+            f"{study_ref}|{index}|{sentence}".encode()
         ).hexdigest()
         result.append((f"artifact:love-sentence:{digest}", sentence))
     return tuple(result)
@@ -1768,34 +1768,32 @@ def _optional_text(value: object) -> str | None:
 
 
 def _message_ref(visit_ref: str, kind: str) -> str:
-    digest = hashlib.sha256(f"{visit_ref}|{kind}".encode("utf-8")).hexdigest()
+    digest = hashlib.sha256(f"{visit_ref}|{kind}".encode()).hexdigest()
     return f"laboratory-message:{kind}:{digest[:24]}"
 
 
 def _correlation_ref(visit: LaboratoryVisitRequest) -> str:
     digest = hashlib.sha256(
-        f"{visit.source_candidate_ref}|{visit.conversation_ref}".encode("utf-8")
+        f"{visit.source_candidate_ref}|{visit.conversation_ref}".encode()
     ).hexdigest()
     return f"correlation:love-study:{digest[:24]}"
 
 
 def _second_plan_ref(first_visit_ref: str) -> str:
     digest = hashlib.sha256(
-        f"{first_visit_ref}|second-plan".encode("utf-8")
+        f"{first_visit_ref}|second-plan".encode()
     ).hexdigest()
     return f"specialist-task-plan:love-collaboration:{digest[:24]}"
 
 
 def _second_mission_ref(first_visit_ref: str) -> str:
     digest = hashlib.sha256(
-        f"{first_visit_ref}|second-mission".encode("utf-8")
+        f"{first_visit_ref}|second-mission".encode()
     ).hexdigest()
     return f"mission:love-collaboration:{digest[:24]}"
 
 
 __all__ = (
-    "CollaborativeLoveLaboratoryInputResolver",
-    "InMemoryCollaborativeLoveLaboratoryInputResolver",
     "NATIVE_LOVE_COLLABORATION_PREPARATION_SCHEMA",
     "NATIVE_LOVE_COLLABORATION_RECORD_SCHEMA",
     "NATIVE_LOVE_COLLABORATION_VERSION",
@@ -1803,6 +1801,8 @@ __all__ = (
     "NATIVE_LOVE_COLLABORATIVE_EXECUTION_SCHEMA",
     "NATIVE_LOVE_COLLABORATIVE_PROVIDER_SCHEMA",
     "NATIVE_LOVE_COLLABORATIVE_SOURCE_PATHS",
+    "CollaborativeLoveLaboratoryInputResolver",
+    "InMemoryCollaborativeLoveLaboratoryInputResolver",
     "NativeLoveCollaborationError",
     "NativeLoveCollaborationPreparation",
     "NativeLoveCollaborationRecord",

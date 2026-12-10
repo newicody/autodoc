@@ -27,9 +27,9 @@ import argparse
 import ast
 import hashlib
 import json
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Any, Iterable
-
+from typing import Any
 
 ROUTE_HANDLER_SURFACE_RESOLVER_SCHEMA = "missipy.route_handler.surface_resolver.v1"
 

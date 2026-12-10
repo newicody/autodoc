@@ -3,8 +3,9 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
-from typing import Any, Mapping, cast
+from collections.abc import Mapping
 from pathlib import Path
+from typing import Any, cast
 
 from tools.audit_eventbus_supervision_reuse_0228 import build_report
 

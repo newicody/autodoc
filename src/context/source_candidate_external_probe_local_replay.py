@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
-from pathlib import Path
-from typing import Any, Mapping
 import json
 import os
 import tempfile
-
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
 _REPLAY_REPORT_SCHEMA = "missipy.source_candidate.external_probe_local_replay_report.v1"
 _AUDIT_EVENT_SCHEMA = "missipy.source_candidate.external_probe_local_audit_event.v1"

@@ -14,12 +14,11 @@ for _path in (str(SRC_ROOT), str(ROOT)):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
-from context.scheduler_runtime_bootstrap_registry_attachment_0258 import (  # noqa: E402
+from context.scheduler_runtime_bootstrap_registry_attachment_0258 import (
     build_scheduler_runtime_bootstrap_attachment,
     load_registry_payload,
     write_scheduler_runtime_bootstrap_attachment_report,
 )
-
 
 DEFAULT_REGISTRY = ROOT / ".var/reports/scheduler_owned_runtime_registry_0257.json"
 

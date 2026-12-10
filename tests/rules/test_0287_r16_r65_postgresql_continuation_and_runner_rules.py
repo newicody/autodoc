@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 STORE = ROOT / "src/context/github_research_love_postgresql_continuation_store_0287.py"
 RUNNER = ROOT / "src/context/github_research_love_transactional_step_runner_0287.py"

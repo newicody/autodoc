@@ -7,11 +7,12 @@ results.  It never carries a token value and never performs IO.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import hashlib
 import json
 import re
-from typing import Any, Mapping, Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from typing import Any
 from urllib.parse import urlsplit
 
 SNAPSHOT_SCHEMA = "missipy.github.project_v2_query_only_snapshot.v1"

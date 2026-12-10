@@ -39,10 +39,9 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import urllib.parse
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Mapping
-
+from typing import Any
 
 PROTOTYPE_LIVE_EXECUTION_PLAN_SCHEMA = "missipy.prototype.live_execution_plan.v1"
 EXPECTED_AUDIT_SCHEMA = "missipy.prototype.live_readiness_audit.v1"

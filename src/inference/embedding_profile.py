@@ -7,7 +7,6 @@ from typing import Any
 
 from .model_profile import OpenVINOModelProfile, OpenVINOModelProfileRegistry
 
-
 SUPPORTED_EMBEDDING_POOLING = frozenset({"model", "cls", "mean", "none"})
 DEFAULT_EMBEDDING_INPUT_NAMES = ("input_ids", "attention_mask")
 DEFAULT_EMBEDDING_OUTPUT_NAMES = ("embedding",)

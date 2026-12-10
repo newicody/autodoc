@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 EVENTS = ROOT / "src/contracts/event.py"
 SOURCE = ROOT / "src/context/scheduler_laboratory_visit_binding_0274.py"

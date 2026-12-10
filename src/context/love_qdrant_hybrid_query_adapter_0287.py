@@ -22,7 +22,6 @@ from context.hybrid_retrieval_sql_rehydration_0287 import (
 )
 from context.qdrant_canonical_profile_0287 import QdrantCollectionProfile
 
-
 LOVE_QDRANT_HYBRID_QUERY_ADAPTER_SCHEMA = (
     "missipy.love.qdrant_hybrid_query_adapter.v1"
 )

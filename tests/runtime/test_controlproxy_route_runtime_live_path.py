@@ -6,11 +6,16 @@ from typing import Any, cast
 import pytest
 
 from contracts.event import Event, EventType
-from runtime.controlproxy_prepare import ROUTE_PREPARE_STATUS_SCHEMA, RoutePrepareDecision
+from runtime.controlproxy_prepare import (
+    ROUTE_PREPARE_STATUS_SCHEMA,
+    RoutePrepareDecision,
+)
 from runtime.controlproxy_route_runtime_handler import (
     build_controlproxy_route_runtime_request_handler,
 )
-from runtime.controlproxy_scheduler_handler import ControlProxySchedulerRouteRequestHandler
+from runtime.controlproxy_scheduler_handler import (
+    ControlProxySchedulerRouteRequestHandler,
+)
 from runtime.mmap_fixed_slot_route import route_file_size
 from runtime.route_generation_table import load_route_generation_table
 from runtime.route_runtime_manager import RouteRuntimeManager

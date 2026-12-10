@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src/context/github_project_v2_append_only_cycle_history_0282.py"
 GLOBAL_DOC = ROOT / 'doc' / 'history' / 'architecture' / 'GLOBAL_ARCHITECTURE_CURRENT_0282.md'

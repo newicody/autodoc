@@ -6,12 +6,12 @@ artifact from Git. This module is pure and performs no Git/network operation.
 """
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
-from datetime import datetime
 import hashlib
 import json
 import re
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 
 SCHEMA = "missipy.github.git_artifact_exchange_envelope.v1"

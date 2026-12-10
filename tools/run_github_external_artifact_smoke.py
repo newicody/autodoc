@@ -16,13 +16,13 @@ execution.
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
 import hashlib
 import json
-from pathlib import Path
 import sys
-from typing import Any, Mapping, Sequence
-
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
 DEFAULT_OUTPUT_DIR = ".var/smoke/artifacts/0162"
 DEFAULT_DEVELOPMENT_REPOSITORY = "newicody/autodoc"
@@ -314,8 +314,15 @@ def execute_github_external_artifact_smoke(plan: GitHubExternalArtifactPlan) -> 
 
 def build_existing_builder_packets(fixture: Mapping[str, Any]) -> dict[str, Any]:
     """Build local-only packets through existing repo builders/contracts."""
-    from context.context_graph_export import build_github_project_context_graph, export_context_graph_dot
-    from context.context_variation_core import ContextExplorationBudget, ContextVariationAxis, build_context_exploration_plan
+    from context.context_graph_export import (
+        build_github_project_context_graph,
+        export_context_graph_dot,
+    )
+    from context.context_variation_core import (
+        ContextExplorationBudget,
+        ContextVariationAxis,
+        build_context_exploration_plan,
+    )
     from context.github_project_scenario import (
         GitHubProjectArtifact,
         GitHubProjectPublicationPolicy,
@@ -328,8 +335,14 @@ def build_existing_builder_packets(fixture: Mapping[str, Any]) -> dict[str, Any]
         build_github_publication_review,
         render_github_publication_review_markdown,
     )
-    from context.server_oriented_deliberation_cycle import build_server_orientation_from_github_artifact
-    from inference.llm_specialist_adapter import LLMSolutionCandidate, LLMSpecialistResult, LLMSpecialistTarget
+    from context.server_oriented_deliberation_cycle import (
+        build_server_orientation_from_github_artifact,
+    )
+    from inference.llm_specialist_adapter import (
+        LLMSolutionCandidate,
+        LLMSpecialistResult,
+        LLMSpecialistTarget,
+    )
 
     artifact = GitHubProjectArtifact(
         artifact_ref=str(fixture["artifact_ref"]),

@@ -15,13 +15,12 @@ for _path in (str(SRC_ROOT), str(ROOT)):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
-from context.openrc_launcher_minimal_readiness_0268 import (  # noqa: E402
+from context.openrc_launcher_minimal_readiness_0268 import (
     OpenRcLauncherMinimalReadinessRequest,
     build_openrc_launcher_minimal_readiness,
     load_json,
     write_report,
 )
-
 
 DEFAULT_CLOSED_FRAME_REPORT = ROOT / ".var/reports/scheduler_managed_closed_result_frame_0264.json"
 DEFAULT_EVENTBUS_OBSERVATION = ROOT / ".var/reports/closed_result_frame_eventbus_observation_0265.json"

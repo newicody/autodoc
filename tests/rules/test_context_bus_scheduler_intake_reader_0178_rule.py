@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src" / "context" / "github_artifact_context_bus_scheduler_intake.py"
 TOOL = ROOT / "tools" / "build_github_artifact_scheduler_intake_from_context_bus.py"

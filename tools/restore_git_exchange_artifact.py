@@ -4,14 +4,15 @@ from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
 
 _SRC_ROOT = Path(__file__).resolve().parents[1] / "src"
 if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
 from contracts.git_artifact_exchange import validate_git_exchange_artifact
+
 if __package__:
     from .publish_git_exchange_artifact import _handshake, _read_remote
 else:

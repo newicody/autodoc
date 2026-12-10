@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST_DOC = ROOT / 'doc' / 'history' / 'architecture' / 'BABY_FORK_CONTROLFS_ROUTE_MANIFESTS.md'
 PLAN_DOC = ROOT / 'doc' / 'history' / 'architecture' / 'BABY_FORK_ROUTEPROXY_DRY_RUN_PLAN.md'

@@ -1,8 +1,8 @@
 from __future__ import annotations
 
+import sys
 from copy import deepcopy
 from pathlib import Path
-import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "src"

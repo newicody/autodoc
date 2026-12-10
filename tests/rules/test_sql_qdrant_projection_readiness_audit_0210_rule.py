@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "audit_sql_qdrant_projection_readiness.py"
 DOC = ROOT / "doc" / "history" / "architecture" / "SQL_QDRANT_PROJECTION_READINESS_AUDIT_0210.md"

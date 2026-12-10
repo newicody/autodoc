@@ -42,7 +42,7 @@ class FakeOpenVINOModule:
     def __init__(self) -> None:
         self.core = FakeCore()
 
-    def Core(self) -> FakeCore:  # noqa: N802 - mirrors OpenVINO API.
+    def Core(self) -> FakeCore:
         return self.core
 
 

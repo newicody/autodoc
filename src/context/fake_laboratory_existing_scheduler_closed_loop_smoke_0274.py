@@ -17,11 +17,10 @@ authority, renderer or GitHub client.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from typing import Any, Callable
+from typing import Any
 
-from contracts.scheduler import SchedulerContract
 from context.fake_laboratory_closed_local_handoff_0274 import (
     ExistingObservationBus,
     ExistingSqlContextStore,
@@ -42,6 +41,7 @@ from context.fake_laboratory_recall_closed_result_frame_0274 import (
 from context.github_project_v2_source_candidate_vector_projection_0272 import (
     EmbeddingSpaceProfile,
 )
+from contracts.scheduler import SchedulerContract
 
 FAKE_LABORATORY_CLOSED_LOOP_SMOKE_COMMAND_SCHEMA = (
     "missipy.laboratory.closed_loop_smoke_command.v1"

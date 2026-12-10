@@ -8,11 +8,13 @@ import context.love_full_deterministic_local_smoke_0287 as module
 from context.love_full_deterministic_local_smoke_0287 import (
     LoveFullDeterministicLocalSmokeCommand,
 )
-from context.love_memory_evidence_liaison_synthesis_0287 import LoveMemoryEvidenceSynthesisCommand
-from context.qdrant_canonical_profile_0287 import QdrantCollectionProfile
+from context.love_memory_evidence_liaison_synthesis_0287 import (
+    LoveMemoryEvidenceSynthesisCommand,
+)
 from context.native_love_laboratory_collaboration_scheduler_binding_0287 import (
     NativeLoveCollaborationVisitDispatcher,
 )
+from context.qdrant_canonical_profile_0287 import QdrantCollectionProfile
 from contracts.scheduler import SchedulerContract
 
 

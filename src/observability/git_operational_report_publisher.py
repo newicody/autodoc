@@ -2,8 +2,8 @@
 from __future__ import annotations
 
 import os
-from pathlib import Path
 import subprocess
+from pathlib import Path
 from typing import Any
 
 from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic

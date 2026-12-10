@@ -1,4 +1,5 @@
 from pathlib import Path
+
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "src/context/specialists_laboratories_reuse_audit_0284.py"
 DOC = ROOT / "doc/history/architecture/SPECIALISTS_LABORATORIES_REUSE_AUDIT_0284.md"

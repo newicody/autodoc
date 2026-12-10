@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/fake_laboratory_closed_local_handoff_0274.py"
 READ_MODEL = ROOT / "src/context/passive_supervisor_visual_read_model.py"

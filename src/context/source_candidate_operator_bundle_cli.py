@@ -19,7 +19,9 @@ from .source_candidate_operator_report_cli import (
 
 
 def build_parser() -> argparse.ArgumentParser:
-    from .source_candidate_operator_report_cli import build_parser as build_report_parser
+    from .source_candidate_operator_report_cli import (
+        build_parser as build_report_parser,
+    )
 
     parser = build_report_parser()
     parser.description = "Build a local SourceCandidate operator bundle directory."

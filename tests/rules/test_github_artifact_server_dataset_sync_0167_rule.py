@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = ROOT / "config" / "github_artifact_server_fetch.example.ini"
 DATASET = ROOT / "src" / "context" / "github_artifact_server_dataset.py"

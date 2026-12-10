@@ -1,14 +1,15 @@
 """Read-only readiness checks for the installed PostgreSQL/Qdrant/OpenVINO path."""
 from __future__ import annotations
 
-from dataclasses import dataclass
 import importlib
 import json
 import os
-from pathlib import Path
 import subprocess
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from pathlib import Path
 from types import MappingProxyType
-from typing import Any, Callable, Mapping, Sequence
+from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
@@ -90,7 +91,7 @@ def _default_url_loader(
     *,
     timeout: float,
 ) -> tuple[int, bytes, Mapping[str, str]]:
-    with urlopen(request, timeout=timeout) as response:  # noqa: S310 - loopback is validated
+    with urlopen(request, timeout=timeout) as response:
         return (
             int(response.status),
             response.read(),
@@ -488,8 +489,8 @@ def inspect_manual_runtime_readiness(
 
 
 __all__ = (
-    "BackendReadiness",
     "MANUAL_RUNTIME_READINESS_SCHEMA",
+    "BackendReadiness",
     "ManualRuntimeReadinessReport",
     "inspect_manual_runtime_readiness",
     "inspect_openvino_readiness",

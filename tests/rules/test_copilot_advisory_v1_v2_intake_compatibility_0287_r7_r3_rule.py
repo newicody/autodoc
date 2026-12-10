@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 CONTRACT = ROOT / "src/context/github_dual_artifact_contract_0275.py"
 INTAKE = ROOT / "src/context/github_dual_artifact_source_candidate_intake_0275.py"

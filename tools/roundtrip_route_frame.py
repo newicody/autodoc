@@ -15,7 +15,10 @@ import json
 from pathlib import Path
 
 from runtime.fake_route_transport import FakeLocalRouteTransport
-from runtime.route_frame_codec import decode_route_message_frame, encode_route_message_frame
+from runtime.route_frame_codec import (
+    decode_route_message_frame,
+    encode_route_message_frame,
+)
 
 
 def main(argv: list[str] | None = None) -> int:

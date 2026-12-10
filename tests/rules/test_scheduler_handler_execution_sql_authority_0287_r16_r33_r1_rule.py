@@ -1,4 +1,5 @@
 from pathlib import Path
+
 ROOT=Path(__file__).resolve().parents[2]
 def test_documents_lock_boundary():
     arch=(ROOT/'doc/history/architecture/SCHEDULER_HANDLER_EXECUTION_SQL_AUTHORITY_0287_R16_R33_R1.md').read_text()

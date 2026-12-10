@@ -17,13 +17,14 @@ component-specific production CLI becomes the runtime API.
 
 from __future__ import annotations
 
-from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
-from dataclasses import dataclass, field
 import json
-from pathlib import Path
-from typing import Any, Callable, Mapping, MutableMapping, Protocol
 import uuid
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Protocol
 
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 
 SQL_WRITE_CAPABILITY = "sql.context.write"
 SQL_REHYDRATE_CAPABILITY = "sql.context.rehydrate"

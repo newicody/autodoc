@@ -6,10 +6,10 @@ from physical utilization and never authorizes execution.
 """
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
-import math
 from types import MappingProxyType
 from typing import Any
 
@@ -116,7 +116,7 @@ class ServerComponentStateSnapshot:
         }
 
     @classmethod
-    def from_mapping(cls, value: Mapping[str, Any]) -> "ServerComponentStateSnapshot":
+    def from_mapping(cls, value: Mapping[str, Any]) -> ServerComponentStateSnapshot:
         return cls(
             component_ref=value["component_ref"],
             source_ref=value["source_ref"],

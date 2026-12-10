@@ -15,10 +15,10 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-from collections.abc import Mapping, Sequence
 import json
-from pathlib import Path
 import sys
+from collections.abc import Mapping, Sequence
+from pathlib import Path
 from typing import Any
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -26,35 +26,35 @@ _SRC_ROOT = _REPO_ROOT / "src"
 if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
-from context.github_artifact_server_fetch_config import (  # noqa: E402
+from context.github_artifact_server_fetch_config import (
     load_github_artifact_server_fetch_config,
 )
-from context.github_project_v2_source_candidate_vector_projection_0272 import (  # noqa: E402
+from context.github_project_v2_source_candidate_vector_projection_0272 import (
     EmbeddingSpaceProfile,
 )
-from context.github_real_closed_loop_smoke_0281 import (  # noqa: E402
+from context.github_real_closed_loop_smoke_0281 import (
     GitHubRealClosedLoopSmokeCommand,
     load_imported_github_run_bundle,
     run_github_real_closed_loop_smoke,
 )
-from context.scheduler_laboratory_visit_binding_0274 import (  # noqa: E402
+from context.scheduler_laboratory_visit_binding_0274 import (
     register_laboratory_visit_handler,
 )
-from context.scheduler_managed_embedding_qdrant_projection_usage_0262 import (  # noqa: E402
+from context.scheduler_managed_embedding_qdrant_projection_usage_0262 import (
     DemoQdrantProjectionExecutor,
 )
-from context.scheduler_managed_qdrant_recall_sql_rehydrate_usage_0263 import (  # noqa: E402
+from context.scheduler_managed_qdrant_recall_sql_rehydrate_usage_0263 import (
     DemoQdrantRecallExecutor,
 )
-from context.scheduler_managed_sql_ref_openvino_embedding_usage_0261 import (  # noqa: E402
+from context.scheduler_managed_sql_ref_openvino_embedding_usage_0261 import (
     build_embedding_mapping,
 )
-from context.sql_context_store import SQLiteSqlContextStore  # noqa: E402
-from kernel.dispatcher import Dispatcher  # noqa: E402
-from kernel.event_bus import EventBus  # noqa: E402
-from kernel.queue import PriorityQueue  # noqa: E402
-from kernel.registry import Registry  # noqa: E402
-from kernel.scheduler import Scheduler  # noqa: E402
+from context.sql_context_store import SQLiteSqlContextStore
+from kernel.dispatcher import Dispatcher
+from kernel.event_bus import EventBus
+from kernel.queue import PriorityQueue
+from kernel.registry import Registry
+from kernel.scheduler import Scheduler
 
 
 def parse_args(argv: Sequence[str]) -> argparse.Namespace:

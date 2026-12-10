@@ -20,9 +20,9 @@ LLM is specialist producer, not context authority.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import hashlib
 import re
+from dataclasses import dataclass, field
 
 from inference.llm_specialist_adapter import LLMSolutionCandidate, LLMSpecialistResult
 

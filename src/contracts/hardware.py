@@ -1,13 +1,12 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import datetime, timezone
-from enum import Enum
 import math
 import re
 from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from enum import Enum
 from typing import Any
-
 
 HARDWARE_SAMPLE_SCHEMA = "missipy.hardware_sample.v1"
 HARDWARE_CELL_SCHEMA = "missipy.hardware_cell.v1"
@@ -373,5 +372,5 @@ def _require_utc_timestamp(name: str, value: object) -> None:
         parsed = datetime.fromisoformat(value[:-1] + "+00:00")
     except ValueError as exc:
         raise HardwareContractError(f"{name} must be a valid ISO-8601 timestamp") from exc
-    if parsed.tzinfo is None or parsed.utcoffset() != timezone.utc.utcoffset(parsed):
+    if parsed.tzinfo is None or parsed.utcoffset() != UTC.utcoffset(parsed):
         raise HardwareContractError(f"{name} must be UTC")

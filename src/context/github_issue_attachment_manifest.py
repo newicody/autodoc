@@ -12,12 +12,11 @@ repository.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
 import re
+from dataclasses import dataclass
 from typing import Any
 from urllib.parse import unquote, urlparse
-
 
 _MANIFEST_SCHEMA = "missipy.github_issue.attachment_manifest.v1"
 _REFERENCE_SCHEMA = "missipy.github_issue.attachment_reference.v1"

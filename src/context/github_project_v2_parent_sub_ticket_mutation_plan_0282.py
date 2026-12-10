@@ -11,17 +11,17 @@ Scheduler change or laboratory execution.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
 import json
 import re
-from typing import Any, Mapping, Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from typing import Any
 
 from context.github_project_v2_append_only_cycle_history_0282 import (
     GitHubProjectV2AppendOnlyCycleHistoryResult,
     GitHubProjectV2CycleHistoryEntry,
 )
-
 
 ISSUE_SNAPSHOT_SCHEMA = (
     "missipy.github.project_v2_issue_snapshot.v1"

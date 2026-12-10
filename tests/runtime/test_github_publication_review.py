@@ -4,8 +4,17 @@ from typing import cast
 
 import pytest
 
-from context.context_graph_export import ContextGraphNode, ContextGraphSnapshot, build_github_project_context_graph, export_context_graph_dot
-from context.context_variation_core import ContextExplorationBudget, ContextVariationAxis, build_context_exploration_plan
+from context.context_graph_export import (
+    ContextGraphNode,
+    ContextGraphSnapshot,
+    build_github_project_context_graph,
+    export_context_graph_dot,
+)
+from context.context_variation_core import (
+    ContextExplorationBudget,
+    ContextVariationAxis,
+    build_context_exploration_plan,
+)
 from context.github_project_scenario import (
     GitHubProjectArtifact,
     build_github_context_objective,
@@ -17,7 +26,12 @@ from context.github_publication_review import (
     build_github_publication_review,
     render_github_publication_review_markdown,
 )
-from inference.llm_specialist_adapter import LLMSpecialistPrompt, LLMSpecialistTarget, build_llm_solution_candidate, build_llm_specialist_result
+from inference.llm_specialist_adapter import (
+    LLMSpecialistPrompt,
+    LLMSpecialistTarget,
+    build_llm_solution_candidate,
+    build_llm_specialist_result,
+)
 
 
 def test_github_publication_review_is_local_reviewable_and_reference_only() -> None:

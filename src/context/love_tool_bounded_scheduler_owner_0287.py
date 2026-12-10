@@ -14,9 +14,10 @@ from typing import Any, Generic, Protocol, TypeVar
 
 from context.github_research_love_complete_closed_loop_0287 import (
     GitHubResearchLoveClosedLoopPrepareCommand,
+)
+from context.github_research_love_complete_closed_loop_0287 import (
     prepare_github_research_love_closed_loop as _prepare_without_scheduler_owner,
 )
-
 
 SCHEDULER_OWNERSHIP_RECEIPT_SCHEMA = (
     "missipy.love.tool_bounded_scheduler_ownership_receipt.v1"

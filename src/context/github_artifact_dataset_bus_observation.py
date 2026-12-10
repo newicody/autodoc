@@ -21,11 +21,12 @@ SHM runtime schema messages for fake/live runtime observation readers.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import json
-from pathlib import Path
 import re
-from typing import Any, Mapping
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
 from runtime.shm_runtime_schema import (
     CONTEXT_BUS_MESSAGE_SCHEMA,
@@ -33,7 +34,6 @@ from runtime.shm_runtime_schema import (
     ContextBusMessage,
     EventBusMessage,
 )
-
 
 GITHUB_ARTIFACT_DATASET_OBSERVATION_SCHEMA = "missipy.github_artifact.dataset_observation.v1"
 GITHUB_ARTIFACT_DATASET_CONTEXT_SCHEMA = "missipy.github_artifact.dataset_context.v1"
@@ -65,7 +65,7 @@ class GithubArtifactDatasetObservation:
     zone: str = DEFAULT_ZONE
 
     @classmethod
-    def from_mapping(cls, raw: Mapping[str, Any]) -> "GithubArtifactDatasetObservation":
+    def from_mapping(cls, raw: Mapping[str, Any]) -> GithubArtifactDatasetObservation:
         required = {
             "report_ref",
             "repository",

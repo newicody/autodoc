@@ -11,10 +11,10 @@ performed here.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
 import hashlib
 import json
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 from typing import Any
 
 from context.correlated_research_work_package_0287 import WORK_PACKAGE_SCHEMA

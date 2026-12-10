@@ -2,16 +2,15 @@ from __future__ import annotations
 
 import importlib.util
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
 from typing import Any
-
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT_DIR = ROOT / "templates/github/projects-repository/scripts"
 sys.path.insert(0, str(SCRIPT_DIR))
 
-from projects_bundle_readiness_contract import (  # pyright: ignore[reportMissingImports]  # noqa: E402
+from projects_bundle_readiness_contract import (  # pyright: ignore[reportMissingImports]
     ActionsPolicy,
     CurrentField,
     CurrentView,

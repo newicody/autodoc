@@ -6,7 +6,6 @@ from pathlib import Path
 import pytest
 
 import context.source_candidate_store as store_module
-
 from context.source_candidate import (
     SourceCandidateDecision,
     SourceCandidateInput,

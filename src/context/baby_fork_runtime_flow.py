@@ -20,10 +20,11 @@ and optionally writes ControlFS desired manifests plus a RouteProxy dry-run plan
 
 from __future__ import annotations
 
+import json
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-import json
-from typing import Any, Mapping
+from typing import Any
 
 from context.baby_fork_controlfs import (
     baby_fork_controlfs_summary,

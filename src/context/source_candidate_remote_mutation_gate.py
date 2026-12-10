@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
-from pathlib import Path
-from typing import Any, Mapping, Sequence
 import json
 import os
 import tempfile
-
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
 _GATE_SCHEMA = "missipy.source_candidate.remote_mutation_gate.v1"
 _GITHUB_PAYLOAD_SCHEMA = "missipy.source_candidate.github_projection_payload.v1"

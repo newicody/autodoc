@@ -38,9 +38,9 @@ from __future__ import annotations
 
 import argparse
 import json
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Mapping
-
+from typing import Any
 
 PROVENANCE_REPAIR_PLAN_SCHEMA = "missipy.provenance.repair_plan.v1"
 EXPECTED_AUDIT_SCHEMA = "missipy.provenance.repair_audit.v1"

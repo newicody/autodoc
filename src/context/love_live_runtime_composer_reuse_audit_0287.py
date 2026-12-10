@@ -13,7 +13,6 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
-
 AUDIT_SCHEMA = "missipy.love.live_runtime_composer_reuse_audit.v1"
 
 REQUIRED_SURFACES: tuple[str, ...] = (

@@ -14,7 +14,7 @@ for _path in (str(SRC_ROOT), str(REPO_ROOT)):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
-from context.prod_server_ini_validation_0241 import (  # noqa: E402
+from context.prod_server_ini_validation_0241 import (
     INI_VALIDATION_BOUNDARY,
     validate_ini_file,
     validation_to_dict,
@@ -58,12 +58,12 @@ def main() -> int:
         if args.check_only:
             print(
                 "production_server_ini_valid="
-                f"{str(result.valid)} issues={issue_count} config={config_path}"
+                f"{result.valid!s} issues={issue_count} config={config_path}"
             )
         else:
             print(
                 "production_server_ini_validation_written=True "
-                f"valid={str(result.valid)} issues={issue_count} output={output_path}"
+                f"valid={result.valid!s} issues={issue_count} output={output_path}"
             )
     else:
         print(json.dumps(payload, indent=2, sort_keys=True))

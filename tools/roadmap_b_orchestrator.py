@@ -7,12 +7,10 @@ import os
 import re
 import shlex
 import subprocess
-import sys
 import time
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Iterable
-
 
 ROOT = Path(__file__).resolve().parents[1]
 

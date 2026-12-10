@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 BRIDGE = ROOT / "src/context/event_bus_cell_lens_live_bridge_0284.py"
 MAIN = ROOT / "src/main.py"

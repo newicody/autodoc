@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 TEST_SOURCE = (
     ROOT / "tests/tools/test_run_love_actions_closed_loop_0287_r7_r15_r2.py"

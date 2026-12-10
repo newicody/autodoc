@@ -5,17 +5,16 @@ import math
 from collections.abc import Callable, Mapping
 from contextlib import suppress
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Protocol
 
 from context.cell_observation_event import CellObservationEvent
-from context.cell_transport_event import CellTransportEvent, CellTransportJournalWriter
-from contracts.cell import CellState
 from context.cell_snapshot import CELL_LIFECYCLE_STATES
 from context.cell_snapshot_journal import CellSnapshotJournalWriter
+from context.cell_transport_event import CellTransportEvent, CellTransportJournalWriter
+from contracts.cell import CellState
 from contracts.event import Event, EventType
-
 
 Clock = Callable[[], str]
 
@@ -46,7 +45,7 @@ class EventBusCellLensLiveBridgeStats:
 
 
 def utc_now_text() -> str:
-    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    return datetime.now(UTC).isoformat().replace("+00:00", "Z")
 
 
 def _metadata(event: Event) -> Mapping[str, Any]:

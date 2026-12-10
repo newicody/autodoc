@@ -21,9 +21,7 @@ class FakePipeline:
 
     async def embed_text(self, text: str) -> object:
         self.seen.append(text)
-        if text.startswith("query:"):
-            values = (1.0, 0.0, 0.0)
-        elif "arnaque" in text or "baiser" in text or "fait avoir" in text:
+        if text.startswith("query:") or "arnaque" in text or "baiser" in text or "fait avoir" in text:
             values = (1.0, 0.0, 0.0)
         elif "moteur" in text:
             values = (0.0, 1.0, 0.0)

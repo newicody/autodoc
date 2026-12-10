@@ -8,9 +8,10 @@ projection and recall index.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
 _DURABLE_AUTHORITY = "sql"
 _QDRANT_ROLE = "projection_recall_index"

@@ -6,12 +6,13 @@ environment-variable name and are never returned by public mappings.
 """
 from __future__ import annotations
 
+import os
+from collections.abc import Mapping
 from configparser import ConfigParser
 from dataclasses import dataclass
-import os
 from pathlib import Path
 from types import MappingProxyType
-from typing import Any, Mapping
+from typing import Any
 from urllib.parse import urlparse
 
 MANUAL_RUNTIME_CONFIGURATION_SCHEMA = (
@@ -474,8 +475,8 @@ def load_manual_installed_runtime_settings(
 
 __all__ = (
     "DEFAULT_MANUAL_RUNTIME_CONFIG",
-    "MANUAL_RUNTIME_CONFIG_ENV",
     "MANUAL_RUNTIME_CONFIGURATION_SCHEMA",
+    "MANUAL_RUNTIME_CONFIG_ENV",
     "ManualInstalledRuntimeSettings",
     "ManualRuntimeConfigurationError",
     "OpenVINORuntimeSettings",

@@ -1,13 +1,12 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 import json
 from collections.abc import Iterable
+from dataclasses import dataclass
 from pathlib import Path
 
 from context.cell_snapshot import CellSnapshot
 from context.cell_snapshot_journal_reader import CellRecord, read_cell_snapshot_jsonl
-
 
 CELL_SNAPSHOT_SSE_SCHEMA = "missipy.cell_snapshot_sse.v1"
 CELL_SNAPSHOT_SSE_EVENT_NAME = "cell_snapshot"

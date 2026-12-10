@@ -1,8 +1,7 @@
-from pathlib import Path
 import importlib.util
 import json
 import sys
-
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "accept_controlled_dev_routeproxy_smoke_post_execution.py"

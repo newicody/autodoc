@@ -8,16 +8,13 @@ references, scope fields, content digest and reconstructible vectors.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
-from dataclasses import dataclass
-from datetime import datetime, timezone
 import hashlib
 import math
 import time
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
-
-from contracts.cell import CellState
-from contracts.event import Event, EventType
 
 from context.context_revision_sql_authority_0287 import (
     VECTOR_PROJECTION_METADATA_SCHEMA,
@@ -27,6 +24,8 @@ from context.context_revision_sql_authority_0287 import (
 )
 from context.hybrid_retrieval_sql_rehydration_0287 import build_sparse_lexical_query
 from context.love_openvino_e5_async_query_adapter_0287 import AsyncEmbeddingPipeline
+from contracts.cell import CellState
+from contracts.event import Event, EventType
 from kernel.event_bus import EventBus
 
 if TYPE_CHECKING:
@@ -397,7 +396,7 @@ class LoveQdrantLiveAnalysisProjection:
         if event_bus is None:
             return
         try:
-            observed_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+            observed_at = datetime.now(UTC).isoformat().replace("+00:00", "Z")
             component_id = "qdrant:live-analysis-projection"
             state = CellState(
                 cell_id=f"cell:task:{projection_ref}",

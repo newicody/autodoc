@@ -12,11 +12,11 @@ store, JSONL queue, second Scheduler, thread or child process is introduced.
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-import os
 from types import MappingProxyType
-from typing import Any, TYPE_CHECKING
+from typing import TYPE_CHECKING
 
 from context.github_research_scheduler_command_claim_0287 import (
     SchedulerCommandClaimStore,
@@ -178,7 +178,7 @@ class LoveExternallyManagedInstalledBackendFoundation:
 
 
 def validate_love_externally_managed_backend_alignment(
-    settings: "InstalledRuntimeFactorySettings",
+    settings: InstalledRuntimeFactorySettings,
     manual: ManualInstalledRuntimeSettings,
 ) -> None:
     """Fail closed when installed attestations and manual config diverge."""
@@ -220,7 +220,7 @@ def validate_love_externally_managed_backend_alignment(
 
 def build_love_externally_managed_installed_backend_foundation(
     *,
-    settings: "InstalledRuntimeFactorySettings",
+    settings: InstalledRuntimeFactorySettings,
     config_path: str | os.PathLike[str] | None = None,
     environment: Mapping[str, str] | None = None,
 ) -> LoveExternallyManagedInstalledBackendFoundation:
@@ -465,11 +465,11 @@ def _unique_refs(values: tuple[str, ...]) -> tuple[str, ...]:
 __all__ = (
     "DEFAULT_SERVICE_POLICY_DECISION_ID",
     "EXTERNALLY_MANAGED_BACKEND_FOUNDATION_SCHEMA",
-    "LoveExternallyManagedInstalledBackendFoundation",
-    "LoveExternallyManagedInstalledBackendFoundationError",
     "QDRANT_POINT_WRITE_GATE_ENV",
     "QDRANT_SEARCH_GATE_ENV",
     "SERVICE_POLICY_DECISION_ENV",
+    "LoveExternallyManagedInstalledBackendFoundation",
+    "LoveExternallyManagedInstalledBackendFoundationError",
     "build_love_externally_managed_installed_backend_foundation",
     "validate_love_externally_managed_backend_alignment",
 )

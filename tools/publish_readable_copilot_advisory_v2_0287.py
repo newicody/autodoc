@@ -3,15 +3,14 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
 import argparse
 import importlib.util
 import json
 import os
-from pathlib import Path
-import subprocess
 import sys
 import tempfile
+from collections.abc import Mapping, Sequence
+from pathlib import Path
 from types import ModuleType
 from typing import Any
 
@@ -24,11 +23,11 @@ for path in (_SRC_ROOT, _PROJECT_SCRIPTS):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from context.github_copilot_advisory_v2_issue_publication_0287 import (  # noqa: E402
+from context.github_copilot_advisory_v2_issue_publication_0287 import (
     CopilotAdvisoryV2IssuePublicationCommand,
     plan_copilot_advisory_v2_issue_publication,
 )
-from context.readable_copilot_publication_wiring_0287 import (  # noqa: E402
+from context.readable_copilot_publication_wiring_0287 import (
     build_combined_publication_plan,
     enrich_projectv2_preview,
     plan_readable_issue_publication,

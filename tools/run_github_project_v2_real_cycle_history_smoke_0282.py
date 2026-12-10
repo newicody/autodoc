@@ -14,12 +14,13 @@ GitHub mutation transport.
 from __future__ import annotations
 
 import argparse
-from contextlib import redirect_stdout
 import io
 import json
-from pathlib import Path
 import sys
-from typing import Any, Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from contextlib import redirect_stdout
+from pathlib import Path
+from typing import Any
 
 from context.github_project_v2_append_only_cycle_history_0282 import (
     CYCLE_HISTORY_RESULT_SCHEMA,
@@ -44,7 +45,6 @@ from context.github_project_v2_theme_grouping_deployment_plan_0282 import (
 from tools.apply_github_project_v2_operator_authorized_mutations_0282 import (
     main as run_operator_authorized_adapter,
 )
-
 
 TOOL_SCHEMA = (
     "missipy.github.project_v2_real_cycle_history_smoke_tool.v1"

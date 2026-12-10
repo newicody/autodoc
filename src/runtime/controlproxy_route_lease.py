@@ -38,13 +38,13 @@ It is lease state only, not the lease authority.
 
 from __future__ import annotations
 
-from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
-
-from dataclasses import dataclass
 import json
+from collections.abc import Mapping
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Literal, Mapping
+from typing import Any, Literal
 
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 from runtime.controlfs_manifest import normalize_route_id
 from runtime.controlproxy_active_routes import (
     ACTIVE_ROUTE_STATUS_SCHEMA,
@@ -52,7 +52,6 @@ from runtime.controlproxy_active_routes import (
     active_route_dir,
     active_status_path,
 )
-
 
 ROUTE_LEASE_SCHEMA = "missipy.controlproxy.route_lease.v1"
 ROUTE_LEASE_TRANSITION_SCHEMA = "missipy.controlproxy.route_lease_transition.v1"
@@ -94,7 +93,7 @@ class RouteLease:
     updated_at: str
 
     @classmethod
-    def from_mapping(cls, raw: Mapping[str, Any]) -> "RouteLease":
+    def from_mapping(cls, raw: Mapping[str, Any]) -> RouteLease:
         if raw.get("schema") != ROUTE_LEASE_SCHEMA:
             raise RouteLeaseError("unsupported route lease schema")
         state = _require_id(raw, "state")
@@ -115,7 +114,7 @@ class RouteLease:
         )
 
     @classmethod
-    def from_path(cls, path: Path | str) -> "RouteLease":
+    def from_path(cls, path: Path | str) -> RouteLease:
         return cls.from_mapping(json.loads(Path(path).read_text(encoding="utf-8")))
 
     def to_mapping(self) -> dict[str, Any]:

@@ -8,9 +8,9 @@ SQL clients and it does not perform IO.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from collections.abc import Mapping
 from typing import Any
 
 _ALLOWED_TEXT_KINDS = frozenset({"query", "passage"})

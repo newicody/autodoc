@@ -1,4 +1,8 @@
-from context.github_scan_once_handoff_0267 import GitHubScanOnceHandoffRequest, build_github_scan_once_handoff
+from context.github_scan_once_handoff_0267 import (
+    GitHubScanOnceHandoffRequest,
+    build_github_scan_once_handoff,
+)
+
 CLOSED_FRAME={'valid':True,'sql_ref':'sql:inference_context:test','embedding_ref':'embedding:passage:test','projection_point_count':1,'recall_hit_count':1,'hydrated_count':1,'missing_count':0,'sql_remains_authority':True,'qdrant_projection_recall_refs_only':True,'executes_runtime':False,'starts_postgresql':False,'starts_openvino':False,'starts_qdrant':False}
 PASSIVE_REPORT={'valid':True,'passive_supervisor_observation_only':True,'accepted_fact_count':3,'rejected_fact_count':0,'command_like_fact_count':0,'runtime_violation_count':0,'publishes_events':False,'findings':[{'finding_ref':'passive-supervisor-finding:0266:test','severity':'info','finding_kind':'observation_fact_accepted','command':False}]}
 def test_github_scan_once_handoff_is_local_review_artifact():

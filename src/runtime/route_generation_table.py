@@ -28,13 +28,13 @@ Boundaries deliberately kept out of this module:
 
 from __future__ import annotations
 
-from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
-
-from dataclasses import dataclass
 import json
+from collections.abc import Mapping
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Literal, Mapping
+from typing import Any, Literal
 
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 from runtime.controlfs_manifest import normalize_route_id
 from runtime.controlproxy_prepare import RoutePrepareDecision
 from runtime.mmap_fixed_slot_route import (
@@ -78,7 +78,7 @@ class RouteGenerationRecord:
     active_consumers: tuple[str, ...] = ()
 
     @classmethod
-    def from_mapping(cls, raw: Mapping[str, Any]) -> "RouteGenerationRecord":
+    def from_mapping(cls, raw: Mapping[str, Any]) -> RouteGenerationRecord:
         schema = _require_str(raw, "schema")
         if schema != ROUTE_GENERATION_RECORD_SCHEMA:
             raise RouteGenerationTableError("unsupported route generation record schema")
@@ -147,7 +147,7 @@ class RouteGenerationTable:
     generations: tuple[RouteGenerationRecord, ...]
 
     @classmethod
-    def empty(cls, route_id: str) -> "RouteGenerationTable":
+    def empty(cls, route_id: str) -> RouteGenerationTable:
         return cls(
             schema=ROUTE_GENERATION_TABLE_SCHEMA,
             route_id=normalize_route_id(route_id),
@@ -157,7 +157,7 @@ class RouteGenerationTable:
         )
 
     @classmethod
-    def from_mapping(cls, raw: Mapping[str, Any]) -> "RouteGenerationTable":
+    def from_mapping(cls, raw: Mapping[str, Any]) -> RouteGenerationTable:
         schema = _require_str(raw, "schema")
         if schema != ROUTE_GENERATION_TABLE_SCHEMA:
             raise RouteGenerationTableError("unsupported route generation table schema")
@@ -194,7 +194,7 @@ class RouteGenerationTable:
             payload["active_generation"] = self.active_generation
         return payload
 
-    def record_candidate(self, record: RouteGenerationRecord) -> "RouteGenerationTable":
+    def record_candidate(self, record: RouteGenerationRecord) -> RouteGenerationTable:
         if record.route_id != self.route_id:
             raise RouteGenerationTableError("candidate route_id mismatch")
         if record.state != "candidate":

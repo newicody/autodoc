@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-from http.server import BaseHTTPRequestHandler, HTTPServer
-from pathlib import Path
 import importlib.util
 import json
 import sys
 import threading
-
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "execute_prototype_live_execution.py"
@@ -25,7 +24,7 @@ def _load_tool_module():
 class _FakeQdrantHandler(BaseHTTPRequestHandler):
     point: dict | None = None
 
-    def log_message(self, format: str, *args) -> None:  # noqa: A002
+    def log_message(self, format: str, *args) -> None:
         return
 
     def do_DELETE(self) -> None:

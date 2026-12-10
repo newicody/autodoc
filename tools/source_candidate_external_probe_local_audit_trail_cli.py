@@ -3,16 +3,15 @@ from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
 import sys
-
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from context.source_candidate_external_probe_local_audit_trail import (  # noqa: E402
+from context.source_candidate_external_probe_local_audit_trail import (
     build_source_candidate_external_probe_local_audit_report,
     record_source_candidate_external_probe_operator_summary,
     render_source_candidate_external_probe_local_audit_report,

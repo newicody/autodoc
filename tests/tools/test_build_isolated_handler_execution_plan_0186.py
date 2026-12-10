@@ -1,9 +1,8 @@
-from pathlib import Path
 import importlib.util
 import json
 import subprocess
 import sys
-
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "build_isolated_handler_execution_plan.py"

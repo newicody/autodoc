@@ -69,7 +69,7 @@ class ControlProxyRouteRuntimeHandlerRequest:
         object.__setattr__(self, "metadata", MappingProxyType(dict(self.metadata)))
 
     @classmethod
-    def from_payload(cls, payload: object) -> "ControlProxyRouteRuntimeHandlerRequest":
+    def from_payload(cls, payload: object) -> ControlProxyRouteRuntimeHandlerRequest:
         """Build a validated runtime-handler request from a Scheduler payload."""
 
         envelope = require_route_dispatch_filter_envelope(payload)

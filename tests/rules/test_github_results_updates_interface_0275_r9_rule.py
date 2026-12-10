@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 BUNDLE = ROOT / "templates/github/projects-repository"
 RESEARCH = BUNDLE / ".github/ISSUE_TEMPLATE/research.yml"

@@ -254,13 +254,13 @@ def test_resolver_rejects_unknown_authoritative_inputs() -> None:
 
 @pytest.mark.asyncio
 async def test_existing_scheduler_path_executes_native_provider() -> None:
-    from contracts.event import Event
-    from contracts.scheduler import SchedulerContract
     from context.native_love_laboratory_scheduler_binding_0287 import (
         NativeLoveLaboratoryVisitRequestHandler,
         register_native_love_laboratory_visit_handler,
         submit_native_love_laboratory_visit,
     )
+    from contracts.event import Event
+    from contracts.scheduler import SchedulerContract
 
     study = _study(
         "Je ressens de la tendresse et nous parlons avec confiance.",

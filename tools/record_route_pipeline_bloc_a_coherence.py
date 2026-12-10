@@ -36,9 +36,9 @@ from __future__ import annotations
 
 import argparse
 import json
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Mapping
-
+from typing import Any
 
 ROUTE_PIPELINE_BLOC_A_COHERENCE_SCHEMA = "missipy.route_pipeline.bloc_a_coherence_record.v1"
 EXPECTED_READINESS_SCHEMA = "missipy.route_pipeline.isolated_promotion_readiness_acceptance.v1"

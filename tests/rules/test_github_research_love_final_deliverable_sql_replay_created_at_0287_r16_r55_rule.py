@@ -4,7 +4,6 @@ from pathlib import Path
 
 import context.github_research_love_final_deliverable_sql_0287 as module
 
-
 ROOT = Path(__file__).resolve().parents[2]
 ARCHITECTURE = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_RESEARCH_LOVE_FINAL_DELIVERABLE_SQL_REPLAY_CREATED_AT_0287_R16_R55.md'
 RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0287_r16_r55_final_deliverable_sql_replay_created_at_rule.md'

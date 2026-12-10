@@ -7,9 +7,10 @@ import argparse
 import configparser
 import json
 import os
-from pathlib import Path
 import sys
-from typing import Any, Mapping, Sequence
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -18,10 +19,10 @@ _SRC_ROOT = _REPO_ROOT / "src"
 if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
-from context.github_project_push_frame_config import (  # noqa: E402
+from context.github_project_push_frame_config import (
     load_github_artifact_scan_config,
 )
-from context.github_project_v2_query_only_snapshot_0272 import (  # noqa: E402
+from context.github_project_v2_query_only_snapshot_0272 import (
     FIELDS_QUERY,
     ITEMS_QUERY,
     GitHubProjectV2QueryCommand,
@@ -168,15 +169,15 @@ def _read_live(
     fields_pages = 0
     items_pages = 0
 
-    for _ in range(int(getattr(plan, "max_pages"))):
+    for _ in range(int(plan.max_pages)):
         payload = _graphql_request(
-            url=str(getattr(plan, "graphql_url")),
+            url=str(plan.graphql_url),
             token=token,
             query=FIELDS_QUERY,
             variables={
-                "login": str(getattr(plan, "owner")),
-                "number": int(getattr(plan, "project_number")),
-                "first": int(getattr(plan, "page_size")),
+                "login": str(plan.owner),
+                "number": int(plan.project_number),
+                "first": int(plan.page_size),
                 "after": fields_cursor,
             },
         )
@@ -195,15 +196,15 @@ def _read_live(
         raise GitHubProjectV2QueryError("fields pagination exceeded max_pages")
 
     total_count: int | None = None
-    for _ in range(int(getattr(plan, "max_pages"))):
+    for _ in range(int(plan.max_pages)):
         payload = _graphql_request(
-            url=str(getattr(plan, "graphql_url")),
+            url=str(plan.graphql_url),
             token=token,
             query=ITEMS_QUERY,
             variables={
-                "login": str(getattr(plan, "owner")),
-                "number": int(getattr(plan, "project_number")),
-                "first": int(getattr(plan, "page_size")),
+                "login": str(plan.owner),
+                "number": int(plan.project_number),
+                "first": int(plan.page_size),
                 "after": items_cursor,
             },
         )
@@ -212,9 +213,9 @@ def _read_live(
         connection = _mapping(current.get("items"))
         if total_count is None:
             total_count = int(connection.get("totalCount", 0) or 0)
-            if total_count > int(getattr(plan, "max_items")):
+            if total_count > int(plan.max_items):
                 raise GitHubProjectV2QueryError(
-                    f"project contains {total_count} items; max_items is {getattr(plan, 'max_items')}"
+                    f"project contains {total_count} items; max_items is {plan.max_items}"
                 )
         items.extend(_mapping_list(connection.get("nodes")))
         items_pages += 1
@@ -253,7 +254,7 @@ def _graphql_request(
         },
     )
     try:
-        with urlopen(request, timeout=30) as response:  # noqa: S310 - validated HTTPS GraphQL URL
+        with urlopen(request, timeout=30) as response:
             payload = json.load(response)
     except HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="replace")[-1000:]

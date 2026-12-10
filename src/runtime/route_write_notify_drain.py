@@ -48,9 +48,10 @@ not an operator boundary.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import selectors
-from typing import Any, Mapping
+from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import Any
 
 from runtime.mmap_fixed_slot_route import MmapFixedSlotRoute, MmapSlot
 from runtime.route_notification import (

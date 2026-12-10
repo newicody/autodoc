@@ -18,7 +18,6 @@ from context.github_project_v2_cycle_lineage_0282 import (
     build_github_project_v2_theme_ref,
 )
 
-
 REPOSITORY = "newicody/projects"
 PROJECT_ID = "PVT_kwHOA3ouXM4Ba3Ar"
 ROOT_REF = build_origin_frame_id(REPOSITORY, 15)

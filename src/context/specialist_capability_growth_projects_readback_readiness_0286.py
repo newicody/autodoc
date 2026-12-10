@@ -7,11 +7,11 @@ values.  This module is pure: it performs no network access and no mutation.
 
 from __future__ import annotations
 
+import json
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from hashlib import sha256
-import json
-import re
 
 from context.specialist_capability_growth_projects_operator_authorized_adapter_0286 import (
     SpecialistCapabilityGrowthProjectsOperatorExecutionResult,

@@ -1,14 +1,13 @@
 from __future__ import annotations
 
-from pathlib import Path
 import sys
-
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from tools.dot_remove_code_rule_references import (  # noqa: E402
+from tools.dot_remove_code_rule_references import (
     assert_dot_code_rule_references_absent,
     build_dot_code_rule_cleanup_report,
     remove_code_rule_reference_lines,

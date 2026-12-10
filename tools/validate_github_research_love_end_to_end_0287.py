@@ -6,9 +6,9 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-import sys
 from typing import Any
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -16,7 +16,7 @@ _SRC_ROOT = _REPO_ROOT / "src"
 if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
-from context.github_research_love_end_to_end_acceptance_0287 import (  # noqa: E402
+from context.github_research_love_end_to_end_acceptance_0287 import (
     EndToEndAcceptanceCommand,
     validate_github_research_love_end_to_end,
 )

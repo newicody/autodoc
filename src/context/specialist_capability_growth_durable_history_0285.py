@@ -8,11 +8,11 @@ no SQL, Qdrant, Scheduler, laboratory, EventBus or GitHub side effect.
 
 from __future__ import annotations
 
+import json
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from hashlib import sha256
-import json
-import re
 from typing import Protocol, runtime_checkable
 
 from context.portable_specialist_revision_lineage_contract_0285 import (

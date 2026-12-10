@@ -1,8 +1,7 @@
-from pathlib import Path
 import importlib.util
 import json
 import sys
-
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "write_forward_only_provenance_repair_acceptance.py"

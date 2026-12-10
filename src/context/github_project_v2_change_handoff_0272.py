@@ -6,10 +6,11 @@ Filesystem writes remain at the CLI boundary.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import hashlib
 import json
-from typing import Any, Mapping, Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from typing import Any
 
 from context.github_project_v2_snapshot_change_detection_0272 import CHANGE_SET_SCHEMA
 from context.source_candidate import (

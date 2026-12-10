@@ -11,9 +11,9 @@ write SQL/Qdrant, call GitHub, import VisPy, or import a GenAI framework.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-import re
 from types import MappingProxyType
 from typing import Any, Literal
 

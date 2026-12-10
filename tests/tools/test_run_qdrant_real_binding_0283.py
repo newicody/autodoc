@@ -3,10 +3,8 @@ from __future__ import annotations
 import importlib.util
 import json
 import sys
-from types import ModuleType
 from pathlib import Path
-from types import SimpleNamespace
-
+from types import ModuleType, SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL_PATH = ROOT / "tools/run_qdrant_real_binding_0283.py"

@@ -26,9 +26,9 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Mapping
-
+from typing import Any
 
 ISOLATED_ROUTE_PIPELINE_BASELINE_REGISTRY_SCHEMA = "missipy.route_pipeline.isolated_baseline_registry.v1"
 ISOLATED_ROUTE_PIPELINE_BASELINE_REGISTRY_ENTRY_SCHEMA = "missipy.route_pipeline.isolated_baseline_registry_entry.v1"

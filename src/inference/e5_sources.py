@@ -416,7 +416,7 @@ def _make_chunk_from_text(
     start_line: int,
     end_line: int,
 ) -> E5TextChunk:
-    digest = sha256(f"{document.path}\n{chunk_index}\n{text}".encode("utf-8")).hexdigest()[:12]
+    digest = sha256(f"{document.path}\n{chunk_index}\n{text}".encode()).hexdigest()[:12]
     return E5TextChunk(
         id=f"chunk-{chunk_index:06d}-{digest}",
         text=text,

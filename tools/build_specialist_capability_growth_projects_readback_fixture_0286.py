@@ -9,11 +9,11 @@ publication, and must never be passed to the r6 CLI with ``--execute``.
 from __future__ import annotations
 
 import argparse
-from hashlib import sha256
 import json
-from pathlib import Path
 import sys
-from typing import Sequence
+from collections.abc import Sequence
+from hashlib import sha256
+from pathlib import Path
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 _SRC_ROOT = _REPO_ROOT / "src"
@@ -21,16 +21,16 @@ for _path in (_REPO_ROOT, _SRC_ROOT):
     if str(_path) not in sys.path:
         sys.path.insert(0, str(_path))
 
-from context.specialist_capability_growth_projects_operator_authorized_adapter_0286 import (  # noqa: E402
+from context.specialist_capability_growth_projects_operator_authorized_adapter_0286 import (
     SPECIALIST_CAPABILITY_GROWTH_PROJECTS_OPERATOR_ADAPTER_SCHEMA,
     SpecialistCapabilityGrowthProjectsOperatorExecutionResult,
 )
-from context.specialist_capability_growth_projects_publication_plan_0286 import (  # noqa: E402
+from context.specialist_capability_growth_projects_publication_plan_0286 import (
     SPECIALIST_CAPABILITY_GROWTH_PROJECTS_PUBLICATION_PLAN_SCHEMA,
-    SpecialistCapabilityGrowthProjectV2FieldMutation,
     SpecialistCapabilityGrowthProjectsPublicationPlan,
+    SpecialistCapabilityGrowthProjectV2FieldMutation,
 )
-from tools.apply_specialist_capability_growth_projects_projection_0286 import (  # noqa: E402
+from tools.apply_specialist_capability_growth_projects_projection_0286 import (
     ADAPTER_SCHEMA,
     recompute_plan_digest,
 )
@@ -246,7 +246,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         },
     )
 
-    print(f"fixture_only: true")
+    print("fixture_only: true")
     print(f"plan_digest: {plan.plan_digest}")
     for key, path in paths.items():
         print(f"{key}: {path}")

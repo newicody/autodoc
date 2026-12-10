@@ -14,13 +14,13 @@ l'unité suivante.
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import re
 from collections.abc import Callable, Sequence
 from contextlib import suppress
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
-import hashlib
-import re
 from typing import Any, Generic, Protocol, TypeVar, runtime_checkable
 
 from .scheduler_handler_contract import (
@@ -41,7 +41,6 @@ from .scheduler_task_model import (
     SchedulerTaskResult,
     SchedulerTaskState,
 )
-
 
 CommandT = TypeVar("CommandT")
 ResultT = TypeVar("ResultT")
@@ -726,7 +725,7 @@ def _outcome_digest(
 def _length_prefixed_digest(items: tuple[tuple[str, object], ...]) -> str:
     digest = hashlib.sha256()
     for name, value in items:
-        encoded = f"{name}={value}".encode("utf-8")
+        encoded = f"{name}={value}".encode()
         digest.update(len(encoded).to_bytes(8, "big"))
         digest.update(encoded)
     return f"sha256:{digest.hexdigest()}"
@@ -748,7 +747,7 @@ def _parse_utc(name: str, value: object) -> datetime:
         parsed = datetime.fromisoformat(value[:-1] + "+00:00")
     except ValueError as exc:
         raise TypeError(f"{name} est invalide") from exc
-    if parsed.tzinfo != timezone.utc:
+    if parsed.tzinfo != UTC:
         raise TypeError(f"{name} doit être UTC")
     return parsed
 

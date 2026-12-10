@@ -25,7 +25,6 @@ from tools.run_github_project_v2_real_cycle_history_smoke_0282 import (
     run,
 )
 
-
 REPOSITORY = "newicody/projects"
 PROJECT_ID = "PVT_kwHOA3ouXM4Ba3Ar"
 ROOT_REF = build_origin_frame_id(REPOSITORY, 15)

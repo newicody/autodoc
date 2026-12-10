@@ -1,11 +1,10 @@
 from __future__ import annotations
 
-from importlib.util import module_from_spec, spec_from_file_location
 import json
-from pathlib import Path
 import sys
+from importlib.util import module_from_spec, spec_from_file_location
+from pathlib import Path
 from types import ModuleType
-
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools/run_github_real_closed_loop_smoke_0281.py"

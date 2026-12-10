@@ -6,7 +6,6 @@ from context.prod_server_eventbus_attributes_readiness_0249 import (
     write_eventbus_attributes_readiness_report,
 )
 
-
 ROOT = Path(__file__).resolve().parents[2]
 SERVER_CONFIG = ROOT / "doc/examples/autodoc_prod_server_initial_0241.ini"
 OPENVINO_CONFIG = ROOT / "doc/examples/autodoc_openvino_embedding_e5_small_0246.ini"

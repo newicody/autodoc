@@ -6,7 +6,6 @@ from pathlib import Path
 import pytest
 
 import context.source_candidate_external_probe_operator_summary as summary_module
-
 from context.source_candidate_external_probe_operator_summary import (
     build_source_candidate_external_probe_operator_summary_from_index_file,
     build_source_candidate_external_probe_operator_summary_from_index_payload,

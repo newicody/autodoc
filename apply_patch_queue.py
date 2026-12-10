@@ -24,10 +24,9 @@ import shutil
 import stat
 import subprocess
 import sys
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Mapping, Sequence
-
 
 PATCH_SUFFIXES = (".patch", ".diff")
 DEFAULT_PATCH_FILENAMES = ("patch.diff", "patch.patch", "changes.diff", "changes.patch")

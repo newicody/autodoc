@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/fake_laboratory_deliberation_composition_0274.py"
 ARCH = ROOT / 'doc' / 'history' / 'architecture' / 'FAKE_LABORATORY_DELIBERATION_COMPOSITION_0274.md'

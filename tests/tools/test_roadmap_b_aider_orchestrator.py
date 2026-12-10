@@ -2,9 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
-from tools.roadmap_b_aider_orchestrator import (  # noqa: E402
+from tools.roadmap_b_aider_orchestrator import (
     build_aider_command,
     build_aider_prompt,
     estimate_run_minutes,

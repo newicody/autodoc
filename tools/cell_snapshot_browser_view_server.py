@@ -2,15 +2,14 @@
 from __future__ import annotations
 
 import argparse
+import time
+from collections.abc import Callable
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-import time
-from typing import Callable
 
 from context.cell_snapshot_journal_reader import tail_cell_snapshot_jsonl
 from context.cell_snapshot_sse import cell_journal_to_sse_text, cell_records_to_sse_text
-
 
 DEFAULT_BIND_HOST = "127.0.0.1"
 DEFAULT_PORT = 8766
@@ -145,7 +144,7 @@ def make_browser_view_handler(
     class BrowserViewHandler(BaseHTTPRequestHandler):
         server_version = "MissiPyCellBrowserView/0.1"
 
-        def do_GET(self) -> None:  # noqa: N802
+        def do_GET(self) -> None:
             if self.path == HEALTH_PATH:
                 self._send_text(HTTPStatus.OK, "ok\n")
                 return
@@ -157,13 +156,13 @@ def make_browser_view_handler(
                 return
             self._send_text(HTTPStatus.NOT_FOUND, "not found\n")
 
-        def do_POST(self) -> None:  # noqa: N802
+        def do_POST(self) -> None:
             self._send_text(HTTPStatus.METHOD_NOT_ALLOWED, "read only\n")
 
-        def do_PUT(self) -> None:  # noqa: N802
+        def do_PUT(self) -> None:
             self._send_text(HTTPStatus.METHOD_NOT_ALLOWED, "read only\n")
 
-        def do_DELETE(self) -> None:  # noqa: N802
+        def do_DELETE(self) -> None:
             self._send_text(HTTPStatus.METHOD_NOT_ALLOWED, "read only\n")
 
         def log_message(self, format: str, *args: object) -> None:

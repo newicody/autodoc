@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 import re
 from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import Any
-
 
 DATA_HANDLE_SCHEMA = "missipy.shm.data_handle.v1"
 _ID_RE = re.compile(r"^[a-z0-9][a-z0-9_.:-]{0,127}$")
@@ -63,7 +62,7 @@ class DataHandle:
             raise DataHandleValidationError("ttl_seconds must be a positive integer")
 
     @classmethod
-    def from_mapping(cls, raw: Mapping[str, Any]) -> "DataHandle":
+    def from_mapping(cls, raw: Mapping[str, Any]) -> DataHandle:
         if not isinstance(raw, Mapping):
             raise DataHandleValidationError("data handle must be a mapping")
         required = {

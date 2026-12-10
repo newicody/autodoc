@@ -5,7 +5,6 @@ from context.scheduler_runtime_bootstrap_registry_attachment_0258 import (
     validate_scheduler_runtime_bootstrap_attachment,
 )
 
-
 REGISTRY_PAYLOAD = {
     "scheduler_owned_runtime_registry": True,
     "valid": True,

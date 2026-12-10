@@ -19,7 +19,6 @@ from kernel.scheduler_task_model import (
     SchedulerTaskState,
 )
 
-
 NOW = "2026-07-19T12:00:00Z"
 COMMAND = "scheduler-command:github-research:test"
 
@@ -56,7 +55,7 @@ def task(
 
 
 def rebuild_state(value: SchedulerTask, state: SchedulerTaskState) -> SchedulerTask:
-    return value._rebuild(  # noqa: SLF001 - fixture de contrat ciblée
+    return value._rebuild(
         state=state,
         state_version=value.state_version + 1,
         updated_at="2026-07-19T12:01:00Z",

@@ -10,26 +10,27 @@ from __future__ import annotations
 import argparse
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
-from typing import Any, Mapping
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Any
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 _SRC_ROOT = _REPO_ROOT / "src"
 if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
+from context.server_scientific_framing_assessment_0287 import (
+    ASSESSMENT_SCHEMA,
+    build_server_scientific_framing_assessment,
+)
 from contracts.copilot_scientific_framing import (
     SERVER_RESPONSE_SCHEMA,
     validate_initial_advisory,
     validate_server_response,
 )
 from contracts.git_artifact_exchange import validate_git_exchange_artifact
-from context.server_scientific_framing_assessment_0287 import (
-    ASSESSMENT_SCHEMA,
-    build_server_scientific_framing_assessment,
-)
 from contracts.server_component_state import ServerComponentStateSnapshot
 
 

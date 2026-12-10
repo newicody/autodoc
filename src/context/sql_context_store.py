@@ -9,13 +9,14 @@ LLM runtimes, sockets, or PostgreSQL drivers.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import hashlib
 import json
-import sqlite3
-from pathlib import Path
 import re
-from typing import Protocol, Sequence, cast
+import sqlite3
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Protocol, cast
 
 _SCHEMA_VERSION = "missipy.sql_context_store.v1"
 _ALLOWED_PARAMSTYLES = frozenset({"qmark", "format"})
@@ -215,7 +216,7 @@ class DbApiSqlContextStore:
         existing = self.get_record(record.context_ref)
         p = self._placeholder
         self._execute(
-            """
+            f"""
             INSERT INTO sql_context_records (
                 context_ref,
                 schema_version,
@@ -232,7 +233,7 @@ class DbApiSqlContextStore:
                 body = excluded.body,
                 parent_ref = excluded.parent_ref,
                 metadata_json = excluded.metadata_json
-            """.format(p=p),
+            """,
             (
                 record.context_ref,
                 _SCHEMA_VERSION,
@@ -254,11 +255,11 @@ class DbApiSqlContextStore:
         _require_typed_ref("context_ref", context_ref, required_prefix="sql:")
         p = self._placeholder
         row = self._fetchone(
-            """
+            f"""
             SELECT context_ref, kind, title, body, parent_ref, metadata_json
             FROM sql_context_records
             WHERE context_ref = {p}
-            """.format(p=p),
+            """,
             (context_ref,),
         )
         if row is None:
@@ -279,12 +280,12 @@ class DbApiSqlContextStore:
         where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
         params.append(effective.limit)
         rows = self._fetchall(
-            """
+            f"""
             SELECT context_ref, kind, title, body, parent_ref, metadata_json
             FROM sql_context_records{where}
             ORDER BY context_ref
             LIMIT {p}
-            """.format(where=where, p=p),
+            """,
             tuple(params),
         )
         return SqlContextStoreSnapshot(records=tuple(_record_from_row(row) for row in rows))

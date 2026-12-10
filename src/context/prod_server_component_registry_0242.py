@@ -11,16 +11,13 @@ call GitHub, or mutate PostgreSQL/Qdrant.
 
 from __future__ import annotations
 
-from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
-
-import json
 import re
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
 from context.prod_server_ini_validation_0241 import load_ini, validate_ini_file
-
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 
 COMPONENT_REGISTRY_VERSION = "0242.r1"
 

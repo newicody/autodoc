@@ -11,11 +11,10 @@ running platform Scheduler.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import hashlib
 import re
+from dataclasses import dataclass, field
 
-from contracts.scheduler import SchedulerContract
 from context.laboratory_framework_contract_0273 import (
     LABORATORY_VISIT_REQUEST_SCHEMA,
     LaboratoryResourceBudget,
@@ -44,6 +43,7 @@ from context.specialist_liaison_synthesis import (
     build_final_synthesis_packet,
     build_specialist_liaison_synthesis,
 )
+from contracts.scheduler import SchedulerContract
 
 FAKE_LABORATORY_DELIBERATION_COMMAND_SCHEMA = (
     "missipy.laboratory.fake_deliberation_command.v1"

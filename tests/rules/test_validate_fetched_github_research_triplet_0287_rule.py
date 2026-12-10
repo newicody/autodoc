@@ -213,14 +213,14 @@ def test_validation_digest_binds_run_and_artifact_ids(
             "admissibility_digest": "abc",
         },
     }
-    first = tool._validation_digest(  # noqa: SLF001
+    first = tool._validation_digest(
         fetch_cycle_report=tmp_path / "cycle.json",
         ready_run=_ready_run(),
         validation=validation,
     )
     changed = _ready_run()
     changed["artifacts"]["run_manifest"]["artifact_id"] = "999"
-    second = tool._validation_digest(  # noqa: SLF001
+    second = tool._validation_digest(
         fetch_cycle_report=tmp_path / "cycle.json",
         ready_run=changed,
         validation=validation,

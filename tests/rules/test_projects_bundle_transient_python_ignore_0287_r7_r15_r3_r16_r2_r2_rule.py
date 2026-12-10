@@ -1,7 +1,6 @@
 import json
 from pathlib import Path
 
-
 ROOT = Path(__file__).parents[2]
 BUNDLE = ROOT / "templates/github/projects-repository"
 CONTRACT = BUNDLE / "scripts/projects_bundle_manifest_contract.py"

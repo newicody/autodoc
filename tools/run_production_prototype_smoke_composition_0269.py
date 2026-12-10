@@ -9,8 +9,8 @@ import os
 import subprocess
 import sys
 import tempfile
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Mapping
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC_ROOT = ROOT / "src"
@@ -18,7 +18,7 @@ for _path in (str(SRC_ROOT), str(ROOT)):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
-from context.production_prototype_smoke_composition_0269 import (  # noqa: E402
+from context.production_prototype_smoke_composition_0269 import (
     ProductionPrototypeSmokeCommand,
     ProductionPrototypeStepOutcome,
     ProductionPrototypeStepSpec,

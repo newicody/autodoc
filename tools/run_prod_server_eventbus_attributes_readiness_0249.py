@@ -14,7 +14,7 @@ for _path in (str(SRC_ROOT), str(REPO_ROOT)):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
-from context.prod_server_eventbus_attributes_readiness_0249 import (  # noqa: E402
+from context.prod_server_eventbus_attributes_readiness_0249 import (
     EVENTBUS_ATTRIBUTES_READINESS_BOUNDARY,
     build_eventbus_attributes_readiness,
     eventbus_attributes_readiness_to_dict,
@@ -75,12 +75,12 @@ def main() -> int:
         if args.check_only:
             print(
                 "production_server_eventbus_attributes_ready="
-                f"{str(report.ready)} issues={issue_count} {details}"
+                f"{report.ready!s} issues={issue_count} {details}"
             )
         else:
             print(
                 "production_server_eventbus_attributes_readiness_written=True "
-                f"ready={str(report.ready)} issues={issue_count} output={output_path}"
+                f"ready={report.ready!s} issues={issue_count} output={output_path}"
             )
     else:
         print(json.dumps(payload, indent=2, sort_keys=True))

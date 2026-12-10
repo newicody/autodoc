@@ -12,11 +12,10 @@ mutate remote state, and does not write SQL or qdrant.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import hashlib
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
-
 
 _DATASET_CONFIG_SCHEMA = "missipy.github_artifact.server_dataset_config.v1"
 _FETCH_RECORD_SCHEMA = "missipy.github_artifact.server_fetch_record.v1"
