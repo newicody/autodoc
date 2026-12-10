@@ -17498,3 +17498,12 @@ AST maintenance helpers should accept `ast.expr` where they traverse expressions
 
 
 For nested Scheduler report and vector-plan test payloads, keep the external mapping contract as `dict[str, object]` and narrow each nested mapping/list at the point of access with local `cast` calls. For adapters that always construct one concrete wrapper when a store is present, expose that concrete wrapper in the return annotation rather than widening it to `object | None`.
+
+
+#### E-46 — tranche groupée : rétrécissement des payloads et frontières de test
+
+La mesure publiée après la tranche Scheduler/vector précédente compte 533 erreurs Pyright, sans avertissement ; `src/` reste à zéro diagnostic. Cette tranche regroupe six fichiers de tests : le rapport de commande Scheduler, les plans d'indexation vectorielle, l'adaptateur SQL, la revue des candidats et la préparation du lancement de tâche.
+
+Les mappings imbriqués des sérialisations sont resserrés localement à leur lecture ; les références textuelles sont explicitement converties en `str`. Les adaptateurs SQL optionnels sont vérifiés avant délégation. Les paramètres de politique volontairement hétérogènes des tests négatifs sont adaptés à leurs types attendus à la frontière du constructeur. Enfin, les valeurs opaques de la transaction factice sont isolées dans le test avant inspection de leurs attributs. Les contrats de production et les scénarios runtime ne sont pas élargis.
+
+La validation ciblée, la suite complète et le rapport Pyright post-correction restent à effectuer.
