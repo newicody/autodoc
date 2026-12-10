@@ -430,3 +430,19 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Résultat Pyright non communiqué dans le retour utilisateur ; ne pas le considérer comme validé tant que son résumé n'est pas disponible.
 - Prochaine étape : relancer le test ciblé et la suite complète sur le commit correctif, puis récupérer le résumé Pyright. Ruff reste différé jusqu'à clôture de cette validation.
 - HEAD de branche avant ce checkpoint : `bfa4b911870a1af7fcf3c3371a26286dcb0d06f0`.
+
+
+
+## Validation locale confirmée après correction AST — 10 décembre 2026
+
+- Pull confirmé jusqu'au HEAD `42aa896c8ee96952e17c9f508aaec6fd3c020039`.
+- Tests ciblés E5 : **25 passed**, 0 failed.
+- Suite complète : **4 806 passed, 1 skipped, 0 failed**.
+- Pyright 1.1.414 : **1 810 fichiers analysés, 0 erreur, 0 avertissement, 0 information**.
+- La correction AST du test d'alignement E5 est donc validée par la suite ciblée et la suite complète.
+- Vérification GitHub complémentaire : aucun workflow `push` n'est configuré/déclenché sur ce HEAD. Les résultats d'exécution viennent du checkout local et ont été transmis par l'utilisateur.
+- Relecture statique complémentaire de `src/inference/report_io.py` et de ses tests : écriture dans un temporaire unique du même répertoire, fermeture avant `Path.replace`, nettoyage en `finally`, couverture nominale et simulation d'échec du remplacement. Aucun défaut fonctionnel supplémentaire identifié dans cette frontière.
+- La revue des contrats CLI E5 est fermée : les six commandes sont typées ou contract-backed ; les use-cases ne consomment pas directement `argparse.Namespace`, et les frontières de flux restent injectables.
+- La revue des effets de bord est cependant seulement partielle à l'échelle de tout le dépôt. La revue des chemins vivants est documentée pour Phase 6.1-r1 et plusieurs surfaces spécialisées, mais n'est pas une preuve exhaustive de tous les use-cases.
+- Ordre de travail conservé : terminer la revue ciblée des contrats transversaux et des frontières IO ; seulement ensuite démarrer Ruff. `doc/DEVELOPMENT_CONTRACT.md` reste réservé à la dernière étape.
+- Limite : cette session ne dispose pas d'un shell pour lancer les commandes ; la validation ci-dessus est celle rapportée par l'utilisateur.
