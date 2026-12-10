@@ -435,7 +435,7 @@ def _read_sqlite_record(path: Path, sql_ref: str) -> dict[str, Any]:
         raise LookupError(f"sql_ref not found: {sql_ref}")
     raw = json.loads(str(row[0]))
     if not isinstance(raw, dict):
-        raise LookupError("SQL payload_json must decode to object")
+        raise TypeError("SQL payload_json must decode to object")
     return raw
 
 
