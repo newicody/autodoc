@@ -209,7 +209,7 @@ class DbApiGitHubResearchLovePostgreSqlContinuationStore:
                 self._execute(statement)
             self._verify_shared_authority_tables()
             self._connection.commit()
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - rollback transaction and report a store-level failure
             self._rollback_quietly()
             raise GitHubResearchLovePostgreSqlContinuationStoreError(
                 "initialisation SQL de la continuation impossible "
@@ -334,7 +334,7 @@ class DbApiGitHubResearchLovePostgreSqlContinuationStore:
                         ),
                     )
             self._connection.commit()
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - rollback transaction and report a store-level failure
             self._rollback_quietly()
             raise GitHubResearchLovePostgreSqlContinuationStoreError(
                 "enregistrement du graphe initial annulé "
@@ -579,7 +579,7 @@ class DbApiGitHubResearchLovePostgreSqlContinuationStore:
         except GitHubResearchLovePostgreSqlContinuationStoreError:
             self._rollback_quietly()
             raise
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - rollback transaction and report a store-level failure
             self._rollback_quietly()
             raise GitHubResearchLovePostgreSqlContinuationStoreError(
                 "transaction de promotion annulée "
@@ -901,7 +901,7 @@ class DbApiGitHubResearchLovePostgreSqlContinuationStore:
     def _rollback_quietly(self) -> None:
         try:
             self._connection.rollback()
-        except Exception:  # noqa: S110 - rollback must not mask the transaction error
+        except Exception:  # noqa: BLE001, S110 - rollback must not mask the transaction error
             pass
 
 
