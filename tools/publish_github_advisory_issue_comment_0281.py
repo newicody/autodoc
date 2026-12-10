@@ -126,7 +126,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         ],
     )
     if not isinstance(published, Mapping):
-        raise RuntimeError("GitHub create-comment response must be an object")
+        raise TypeError("GitHub create-comment response must be an object")
     report["mutation_action"] = "created"
     report["github_mutation_performed"] = True
     report["published_comment"] = {
