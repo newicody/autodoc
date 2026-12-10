@@ -21,7 +21,7 @@ import json
 from pathlib import Path
 import sqlite3
 import sys
-from typing import Any, Callable, Mapping, Sequence
+from typing import Any, Callable, Mapping, Sequence, cast
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src"
@@ -785,7 +785,7 @@ def _open_smoke_sql_session(
     path.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(str(path))
     store = DbApiSqlContextStore(
-        connection,
+        cast(Any, connection),
         SqlContextStorePolicy(
             paramstyle="qmark",
             auto_commit=True,
