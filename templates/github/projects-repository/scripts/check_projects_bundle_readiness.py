@@ -131,7 +131,7 @@ class GhCliReadTransport:
 
 def _mapping(value: object, *, name: str) -> dict[str, Any]:
     if not isinstance(value, Mapping):
-        raise ValueError(f"{name} must be an object")
+        raise TypeError(f"{name} must be an object")
     return dict(value)
 
 
@@ -139,7 +139,7 @@ def _nodes(value: object, *, name: str) -> tuple[dict[str, Any], ...]:
     mapping = _mapping(value, name=name)
     nodes = mapping.get("nodes")
     if not isinstance(nodes, list):
-        raise ValueError(f"{name}.nodes must be an array")
+        raise TypeError(f"{name}.nodes must be an array")
     return tuple(dict(item) for item in nodes if isinstance(item, Mapping))
 
 
