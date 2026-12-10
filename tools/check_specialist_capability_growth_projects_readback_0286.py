@@ -447,9 +447,11 @@ def _required_string(value: object, label: str) -> str:
 
 
 def _positive_int(value: object, label: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, (int, str)):
+        raise ValueError(f"{label} must be an integer")
     try:
         parsed = int(value)
-    except (TypeError, ValueError) as exc:
+    except ValueError as exc:
         raise ValueError(f"{label} must be an integer") from exc
     if parsed <= 0:
         raise ValueError(f"{label} must be positive")
