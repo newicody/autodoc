@@ -318,7 +318,7 @@ def load_machine_vector_json(path: Path, *, expected_dimension: int) -> tuple[fl
     else:
         vector = payload
     if not isinstance(vector, list):
-        raise ValueError("machine vector JSON must be a list or object with vector/values/embedding")
+        raise TypeError("machine vector JSON must be a list or object with vector/values/embedding")
     values = tuple(float(value) for value in vector)
     if len(values) != expected_dimension:
         raise ValueError(f"machine vector dimension must be {expected_dimension}, got {len(values)}")
