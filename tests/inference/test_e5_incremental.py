@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import asyncio
 from types import SimpleNamespace
+from typing import cast
 
-from inference.e5_corpus import E5CorpusBuilder, E5CorpusDocument
+from inference.e5_corpus import E5CorpusBuilder, E5CorpusDocument, E5CorpusPipelineLike
 from inference.e5_incremental import (
     E5IncrementalCorpusBuilder,
     embedding_matches_document,
@@ -33,12 +34,12 @@ class CountingPipeline:
 
 def test_incremental_builder_reuses_unchanged_embeddings() -> None:
     pipeline = CountingPipeline()
-    previous = asyncio.run(E5CorpusBuilder(pipeline).build(["arnaque vendeur", "moteur diesel"]))
+    previous = asyncio.run(E5CorpusBuilder(cast(E5CorpusPipelineLike, pipeline)).build(["arnaque vendeur", "moteur diesel"]))
     assert pipeline.seen == ["passage: arnaque vendeur", "passage: moteur diesel"]
     pipeline.seen.clear()
 
     result = asyncio.run(
-        E5IncrementalCorpusBuilder(pipeline).build(
+        E5IncrementalCorpusBuilder(cast(E5CorpusPipelineLike, pipeline)).build(
             ["arnaque vendeur", "moteur diesel"],
             previous_index=previous,
             metadata={"source": "test"},
@@ -107,7 +108,7 @@ def test_document_hash_and_match_are_stable() -> None:
     assert make_e5_document_hash(document) == make_e5_document_hash(same)
     assert make_e5_document_hash(document) != make_e5_document_hash(changed)
 
-    index = asyncio.run(E5IncrementalCorpusBuilder(CountingPipeline()).build([document]))
+    index = asyncio.run(E5IncrementalCorpusBuilder(cast(E5CorpusPipelineLike, CountingPipeline())).build([document]))
     embedding = index.index.embeddings[0]
     assert embedding_matches_document(embedding, same)
     assert not embedding_matches_document(embedding, changed)
