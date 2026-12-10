@@ -18004,3 +18004,28 @@ static_reports: stale_before_current_batch
 code_rule_review: in_progress
 path_reference_migration: execution_not_confirmed
 ```
+
+
+### Complément E-46 — interfaces structurelles Cell Lens
+
+La revue des diagnostics du Cell Lens a montré que l'observateur dépendait
+directement des classes concrètes de collecteurs, alors que son comportement
+n'utilise que deux surfaces : `collect()` et `to_cell_states()` pour le
+matériel, et `collect()` pour les processus. Les annotations de son injection
+ont été remplacées par deux Protocols privés décrivant exactement ces ports.
+Les implémentations Linux restent les valeurs par défaut ; aucune nouvelle
+responsabilité runtime ni aucun mécanisme d'orchestration n'est ajouté.
+
+Le port d'observation du Scheduler référence désormais le contrat canonique
+`CellularProducer` pour son collecteur matériel, conformément au type réel
+de `Scheduler.hardware_collector`. La vérification runtime existante de la
+présence des opérations nécessaires est conservée et le cast reste localisé à
+la frontière entre le producteur Scheduler et l'observateur.
+
+Cette correction traite une incompatibilité de contrat réelle entre
+l'annotation du consommateur et l'autorité du Scheduler, plutôt que de
+masquer le diagnostic par un élargissement en `Any` ou `object`.
+
+Aucune exécution pytest/Pyright/Ruff n'est disponible via l'interface GitHub
+utilisée pour cette passe. Les rapports restent donc antérieurs à l'ensemble
+des modifications E-46 décrites ci-dessus.
