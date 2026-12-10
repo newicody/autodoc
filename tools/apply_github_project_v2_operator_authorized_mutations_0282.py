@@ -594,7 +594,7 @@ def _required_positive_int(label: str, value: Any) -> int:
 
 def _require_mapping(value: Any, label: str) -> Mapping[str, Any]:
     if not isinstance(value, Mapping):
-        raise RuntimeError(f"{label} must be an object")
+        raise TypeError(f"{label} must be an object")
     return value
 
 
