@@ -152,8 +152,10 @@ def test_notifier_is_selector_friendly() -> None:
 
 
 def test_notifier_rejects_invalid_count() -> None:
-    with RouteNotifier.create("baby_fork.retrieval@g1", backend="pipe") as notifier:
-        with pytest.raises(ValueError):
+    with (
+        RouteNotifier.create("baby_fork.retrieval@g1", backend="pipe") as notifier,
+        pytest.raises(ValueError),
+    ):
             notifier.notify(0)
 
 
