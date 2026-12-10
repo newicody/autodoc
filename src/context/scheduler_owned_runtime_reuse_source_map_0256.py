@@ -210,9 +210,7 @@ def _is_noise_path(path: Path, root: Path) -> bool:
         return True
     if any(path.name.startswith(prefix) for prefix in EXCLUDED_FILE_PREFIXES):
         return True
-    if path.suffix == ".pyc":
-        return True
-    return False
+    return path.suffix == ".pyc"
 
 
 def _is_source_path(path: Path, root: Path) -> bool:
