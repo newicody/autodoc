@@ -17,7 +17,7 @@ import json
 from pathlib import Path
 import sqlite3
 import sys
-from typing import Any, Callable, Mapping, Sequence
+from typing import Any, Callable, Mapping, Sequence, cast
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src"
@@ -353,7 +353,7 @@ def run_cli(
     finally:
         if sql_store_opened and store is not None:
             try:
-                store.close()
+                cast(Any, store).close()
                 sql_store_closed = True
             except Exception:
                 sql_store_closed = False
