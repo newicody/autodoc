@@ -18138,3 +18138,20 @@ couvre explicitement le filtrage et la continuité des identifiants.
 Cette correction modifie un comportement de projection live, pas seulement une
 annotation. Les tests ne sont pas exécutés depuis l'interface GitHub ; le
 résultat local reste à confirmer lors du prochain point de validation groupé.
+
+### Complément E-46 — rétrécissement des frontières JSON et CLI
+
+La sélection des exécutions prêtes renvoie maintenant le type réellement
+construit (`list[dict[str, Any]]`) au lieu d'une liste de mappings abstraits.
+La lecture des blobs GitHub conserve le contenu base64 dans une variable
+explicitement rétrécie avant décodage. Le CLI de réponse serveur vérifie la
+présence du chemin d'évaluation dans la branche où les snapshots de composants
+ne sont pas fournis, même si argparse impose déjà le groupe mutuellement
+exclusif. Les deux CLI de publication Projects refusent explicitement les
+booléens et valeurs non entières avant conversion des identifiants positifs.
+Enfin, l'exécuteur REST Qdrant accepte un mapping en lecture seule comme
+payload, ce qui évite l'invariance inutile des dictionnaires imbriqués.
+
+Ces changements préservent les formats persistés et les contrôles de validation.
+Aucun moteur de test ou analyseur statique n'est exécutable depuis l'interface
+GitHub ; les rapports JSON versionnés ne sont pas rafraîchis par ces commits.
