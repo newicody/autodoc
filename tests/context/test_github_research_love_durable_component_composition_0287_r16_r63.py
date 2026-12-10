@@ -69,12 +69,27 @@ class Publication:
 def test_execution_bundle_requires_the_six_non_observation_ports() -> None:
     value = GitHubResearchLoveExternallyManagedExecutionComponents(
         schema=EXTERNALLY_MANAGED_EXECUTION_COMPONENTS_SCHEMA,
-        continuation_store=cast(SchedulerDurableContinuationStore, Continuation()),
+        continuation_store=cast(
+            SchedulerDurableContinuationStore,
+            Continuation(),
+        ),
         step_runner_builder=cast(StepRunnerBuilder, lambda **kwargs: kwargs),
-        first_visit_input_provider=cast(GitHubResearchLoveFirstVisitInputProvider, First()),
-        grouped_input_provider=cast(GitHubResearchLoveGroupedInputProvider, Grouped()),
-        downstream_input_provider=cast(GitHubResearchLoveGroupedDownstreamInputProvider, Downstream()),
-        publication_input_provider=cast(GitHubResearchLoveGroupedPublicationInputProvider, Publication()),
+        first_visit_input_provider=cast(
+            GitHubResearchLoveFirstVisitInputProvider,
+            First(),
+        ),
+        grouped_input_provider=cast(
+            GitHubResearchLoveGroupedInputProvider,
+            Grouped(),
+        ),
+        downstream_input_provider=cast(
+            GitHubResearchLoveGroupedDownstreamInputProvider,
+            Downstream(),
+        ),
+        publication_input_provider=cast(
+            GitHubResearchLoveGroupedPublicationInputProvider,
+            Publication(),
+        ),
         evidence_refs=("evidence:test-r16-r63",),
     )
     mapping = value.to_mapping()
