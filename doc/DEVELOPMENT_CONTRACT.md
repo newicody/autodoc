@@ -18155,3 +18155,14 @@ payload, ce qui évite l'invariance inutile des dictionnaires imbriqués.
 Ces changements préservent les formats persistés et les contrôles de validation.
 Aucun moteur de test ou analyseur statique n'est exécutable depuis l'interface
 GitHub ; les rapports JSON versionnés ne sont pas rafraîchis par ces commits.
+
+### Complément E-46 — handles de tâches et factory dynamique Love
+
+Le runner OpenRC construit maintenant la collection remise à `asyncio.wait`
+comme tuple conditionnel plutôt que comme liste dont le type était inféré depuis
+la tâche Scheduler seule. Cela conserve les deux types de résultats distincts
+(`AutonomousSchedulerReceipt` et `None`) sans élargir artificiellement le type
+des tâches ni changer la politique d'arrêt. Le chargeur Love valide toujours
+que l'attribut importé est appelable, puis fixe le contrat
+`ImportedActionsRuntimeFactory` au seul point de chargement dynamique, frontière
+à laquelle la signature ne peut pas être inférée statiquement.
