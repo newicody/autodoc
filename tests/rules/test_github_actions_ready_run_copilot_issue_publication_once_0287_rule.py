@@ -208,8 +208,7 @@ else:
         cwd=ROOT,
         env=env,
         text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         check=False,
     )
     assert completed.returncode == 0, completed.stderr or completed.stdout
