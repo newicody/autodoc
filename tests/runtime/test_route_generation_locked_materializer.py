@@ -98,8 +98,10 @@ def test_locked_materializer_refuses_allocation_when_route_lock_is_held(tmp_path
     controlfs_root = tmp_path / "controlfs"
     runtime_root = tmp_path / "runtime"
 
-    with RouteGenerationFileLock(controlfs_root=controlfs_root, route_id="route-a"):
-        with pytest.raises(RouteGenerationLockUnavailable):
+    with (
+        RouteGenerationFileLock(controlfs_root=controlfs_root, route_id="route-a"),
+        pytest.raises(RouteGenerationLockUnavailable),
+    ):
             materialize_route_generation_candidate_with_lock(
                 controlfs_root=controlfs_root,
                 runtime_root=runtime_root,
