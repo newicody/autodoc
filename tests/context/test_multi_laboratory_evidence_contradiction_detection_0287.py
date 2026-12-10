@@ -1,4 +1,5 @@
 from hashlib import sha256
+from typing import Literal
 
 from context.multi_laboratory_evidence_aggregation_contract_0287 import (
     MULTI_LABORATORY_EVIDENCE_AGGREGATE_SCHEMA,
@@ -25,7 +26,7 @@ def _item(
     *,
     claim_key: str = "technical.temperature",
     claim_value: str = "safe",
-    relation: str = "supports",
+    relation: Literal["supports", "opposes", "observes", "measures"] = "supports",
     digest: str | None = None,
 ) -> MultiLaboratoryEvidenceItem:
     return MultiLaboratoryEvidenceItem(
