@@ -155,7 +155,7 @@ def test_builds_typed_inheritance_and_composition_without_io() -> None:
         result.command.command_digest.removeprefix("sha256:")[:24]
     )
 
-    boundaries = result.to_mapping()["boundaries"]
+    boundaries = cast(dict[str, object], result.to_mapping()["boundaries"])
     assert boundaries["legacy_filesystem_handoff_is_canonical"] is False
     assert boundaries["filesystem_write_performed"] is False
     assert boundaries["sql_write_performed"] is False
@@ -220,7 +220,7 @@ def test_budget_changes_command_identity() -> None:
 def test_rejects_duplicate_evidence_refs() -> None:
     report = _report()
     candidate = _candidate(report)
-    candidate["evidence_refs"] = [candidate["evidence_refs"][0]] * 2
+    candidate["evidence_refs"] = [cast(list[str], candidate["evidence_refs"])[0]] * 2
 
     result = build_typed_github_research_scheduler_command(
         scheduler_intake_report=report,
