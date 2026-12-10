@@ -102,11 +102,10 @@ class FakeLaboratoryClosedLoopSmokeCommand:
             raise FakeLaboratoryClosedLoopSmokeError(
                 "r5 smoke requires recall execute mode"
             )
-        if self.timeout_per_visit is not None:
-            if self.timeout_per_visit <= 0:
-                raise FakeLaboratoryClosedLoopSmokeError(
-                    "timeout_per_visit must be > 0"
-                )
+        if self.timeout_per_visit is not None and self.timeout_per_visit <= 0:
+            raise FakeLaboratoryClosedLoopSmokeError(
+                "timeout_per_visit must be > 0"
+            )
 
     def to_mapping(self) -> dict[str, object]:
         return {
