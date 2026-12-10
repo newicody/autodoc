@@ -6,19 +6,20 @@ from typing import cast
 
 import pytest
 
+from inference.embedding_pipeline import OpenVINOEmbeddingPipelineResult
 from inference.e5_corpus import E5CorpusEmbedding, E5CorpusIndex, E5CorpusPipelineLike
 from inference.e5_search_validation import E5SearchValidationQueryResult, validate_e5_search_queries
 
 
 class FakePipeline:
-    async def embed_text(self, text: str) -> object:
+    async def embed_text(self, text: str) -> OpenVINOEmbeddingPipelineResult:
         values = (1.0, 0.0) if "alpha" in text else (0.0, 1.0)
-        return SimpleNamespace(
+        return cast(OpenVINOEmbeddingPipelineResult, SimpleNamespace(
             model="fake-e5",
             backend="fake-backend",
             tokenizer_name="fake-tokenizer",
             vector=SimpleNamespace(values=values, dimension=2, normalized=True, l2_norm=1.0),
-        )
+        ))
 
 
 def _index() -> E5CorpusIndex:
@@ -94,7 +95,7 @@ def test_validate_e5_search_queries_reports_each_query() -> None:
 def test_validate_e5_search_queries_reports_failed_query_after_min_score() -> None:
     results = asyncio.run(
         validate_e5_search_queries(
-            FakePipeline(),
+            cast(E5CorpusPipelineLike, FakePipeline()),
             _alpha_only_index(),
             ("beta",),
             limit=1,
@@ -128,4 +129,4 @@ def test_validate_e5_search_queries_rejects_invalid_options() -> None:
     with pytest.raises(ValueError, match="limit"):
         asyncio.run(validate_e5_search_queries(cast(E5CorpusPipelineLike, FakePipeline()), _index(), ("alpha",), limit=0))
     with pytest.raises(ValueError, match="min_score"):
-        asyncio.run(validate_e5_search_queries(FakePipeline(), _index(), ("alpha",), min_score=1.1))
+        asyncio.run(validate_e5_search_queries(cast(E5CorpusPipelineLike, FakePipeline()), _index(), ("alpha",), min_score=1.1))
