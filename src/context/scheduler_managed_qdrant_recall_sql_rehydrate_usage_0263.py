@@ -14,6 +14,7 @@ Boundary:
 
 from __future__ import annotations
 
+from ..inference.report_io import JsonReportWritePolicy, write_json_report_atomic
 from dataclasses import asdict, dataclass, field, is_dataclass
 import json
 from pathlib import Path
@@ -317,4 +318,4 @@ def write_report(output: Path, payload: Mapping[str, Any]) -> None:
     """Write a JSON report."""
 
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(dict(payload), indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    write_json_report_atomic(JsonReportWritePolicy(path=output), dict(payload))
