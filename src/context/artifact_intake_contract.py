@@ -58,7 +58,7 @@ class ArtifactIntakeContract:
         }
 
     @classmethod
-    def from_mapping(cls, data: Mapping[str, Any]) -> "ArtifactIntakeContract":
+    def from_mapping(cls, data: Mapping[str, Any]) -> ArtifactIntakeContract:
         return build_artifact_intake_contract(
             artifact_ref=str(data["artifact_ref"]),
             artifact_kind=str(data["artifact_kind"]),
