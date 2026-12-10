@@ -21,7 +21,7 @@ def canonical(payload: dict[str, Any]) -> str:
 
 def _require_mapping(value: object, *, name: str) -> dict[str, Any]:
     if not isinstance(value, dict):
-        raise ValueError(f"{name} must be a JSON object")
+        raise TypeError(f"{name} must be a JSON object")
     return value
 
 
@@ -43,7 +43,7 @@ def main() -> int:
     issue = _require_mapping(event.get("issue"), name="GitHub event issue")
     repository_block = event.get("repository") or {}
     if not isinstance(repository_block, dict):
-        raise ValueError("GitHub event repository must be a JSON object")
+        raise TypeError("GitHub event repository must be a JSON object")
 
     repository = str(
         os.environ.get("GITHUB_REPOSITORY")
@@ -74,11 +74,11 @@ def main() -> int:
 
     labels = issue.get("labels") or []
     if not isinstance(labels, list):
-        raise ValueError("GitHub issue labels must be a JSON array")
+        raise TypeError("GitHub issue labels must be a JSON array")
 
     sender = event.get("sender") or {}
     if not isinstance(sender, dict):
-        raise ValueError("GitHub event sender must be a JSON object")
+        raise TypeError("GitHub event sender must be a JSON object")
 
     payload = {
         "schema": "missipy.github.authoritative_request.v1",
