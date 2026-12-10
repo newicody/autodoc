@@ -181,3 +181,12 @@ Corrections published after that snapshot:
 - Align the VisPy `Node` property setter parameter names (`v` and `tr`) with the corresponding `BaseVisual` setters to make the dynamic `VisualNode`/visual MRO stubs compatible.
 
 No local Pyright or pytest execution was available from the GitHub editing session. The next user-side validation should refresh the Pyright report on the current branch; this tranche is a source-level correction, not a claimed test result.
+
+
+## Neuvième tranche — reprise après la mesure à 16 diagnostics
+- Corrections publiées après le rapport local : narrowing du mapping E5 en `dict[str, Any]`, narrowing du payload de surfaces de l'audit de réutilisation, casts des factories FakeAdapter, narrowing des listes de tokens optionnelles dans les deux planificateurs, garde explicite sur la valeur `desired`, et alignement des paramètres de setters dans le stub Node VisPy.
+- Relecture distante des fichiers corrigés : les deux accès imbriqués du mapping E5 sont désormais portés par un `dict[str, Any]`; les planificateurs construisent une liste de tokens après vérification de type ; les deux factories FakeAdapter sont castées à la frontière de fixture ; le setter Node emploie les noms `v` et `tr` attendus par les propriétés de BaseVisual.
+- Une correction supplémentaire publiée dans `7073c2ba05790fbdadf23f0b1e5805ce67e52283` remplace le cast trop large de `result.surfaces` par le contrat itérable explicite `tuple[Any, ...]` dans le test d'audit des laboratoires.
+- HEAD de cette tranche : `7073c2ba05790fbdadf23f0b1e5805ce67e52283`.
+- Aucune exécution Pyright/pytest n'est disponible depuis cette session ; le compte 16 reste la dernière mesure locale et précède ces corrections. Il faut recalculer Pyright sur ce HEAD avant de conclure que les diagnostics sont clos.
+- Ordre inchangé : fermer Pyright et les contrats, ensuite seulement ouvrir Ruff ; mettre à jour `doc/DEVELOPMENT_CONTRACT.md` en dernier.
