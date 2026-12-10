@@ -24,7 +24,6 @@ from types import MappingProxyType
 from typing import Protocol
 
 from contracts.event import Event, EventType, Request
-from kernel.dispatcher import Handler
 from contracts.scheduler import SchedulerContract
 from context.deterministic_fake_laboratory_provider_0273 import (
     DETERMINISTIC_FAKE_COMPONENT_ID,
@@ -35,6 +34,7 @@ from context.deterministic_fake_laboratory_provider_0273 import (
 from context.laboratory_framework_contract_0273 import (
     LaboratoryVisitRequest,
 )
+from kernel.dispatcher import Handler
 
 SCHEDULER_LABORATORY_VISIT_BINDING_VERSION = "0274.r1"
 SCHEDULER_LABORATORY_VISIT_RECEIPT_SCHEMA = (
