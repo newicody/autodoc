@@ -7,7 +7,7 @@ import sys
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Protocol, TextIO
+from typing import Literal, Protocol, TextIO
 
 from .e5_pipeline import (
     MultilingualE5SmallPipelineBundle,
@@ -19,12 +19,65 @@ from .e5_ranker import E5LocalRanker, E5RankedResults
 from .e5_text import ensure_e5_text
 
 
+E5RankOutputFormat = Literal["text", "json"]
+DEFAULT_E5_RANK_LIMIT = 10
+
+
 class E5RankPipelineBuilder(Protocol):
     """Fonction injectable qui construit un bundle E5 exécutable."""
 
     def __call__(self, config: MultilingualE5SmallPipelineConfig) -> MultilingualE5SmallPipelineBundle:
         """Construit le pipeline E5 depuis une configuration explicite."""
         ...
+
+
+@dataclass(frozen=True, slots=True)
+class E5RankPolicy:
+    """Politique immuable de ranking E5 local."""
+
+    model_dir: str | None = None
+    device: str = "CPU"
+    max_length: int = 128
+    limit: int = DEFAULT_E5_RANK_LIMIT
+    output_format: E5RankOutputFormat = "text"
+
+    def __post_init__(self) -> None:
+        if not self.device.strip():
+            raise ValueError("--device must not be empty")
+        if self.max_length <= 0:
+            raise ValueError("--max-length must be positive")
+        if self.limit <= 0:
+            raise ValueError("--limit must be positive")
+        if self.output_format not in ("text", "json"):
+            raise ValueError("--format must be text or json")
+
+    def to_pipeline_config(self) -> MultilingualE5SmallPipelineConfig:
+        """Construit la configuration déclarative du runtime E5."""
+        return MultilingualE5SmallPipelineConfig(
+            local=MultilingualE5SmallLocalConfig(
+                model_dir=self.model_dir,
+                device=self.device,
+                max_length=self.max_length,
+            ),
+            require_model_exists=True,
+            metadata={"cli": "missipy-rank-e5"},
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class E5RankCommand:
+    """Intention typée de ranking après parsing et lecture des sources CLI."""
+
+    query: str
+    passages: tuple[str, ...]
+    policy: E5RankPolicy = E5RankPolicy()
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "passages", tuple(self.passages))
+        if not self.query.strip():
+            raise ValueError("query must not be empty")
+        if not self.passages:
+            raise ValueError("at least one --passage or --passages-file line is required")
 
 
 @dataclass(frozen=True, slots=True)
@@ -174,8 +227,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--limit",
         type=int,
-        default=None,
-        help="Nombre maximal de passages à afficher.",
+        default=DEFAULT_E5_RANK_LIMIT,
+        help=f"Nombre maximal de passages à afficher (défaut : {DEFAULT_E5_RANK_LIMIT}).",
     )
     parser.add_argument(
         "--model-dir",
@@ -208,44 +261,33 @@ async def run_async(
     parser = build_parser()
     args = parser.parse_args(list(argv))
 
-    if args.max_length <= 0:
-        stderr.write("--max-length must be positive\n")
-        return 2
-    if args.limit is not None and args.limit <= 0:
-        stderr.write("--limit must be positive\n")
-        return 2
-
     try:
         passages = _collect_passages(args.passage, args.passages_file)
+        command = E5RankCommand(
+            query=args.query,
+            passages=passages,
+            policy=E5RankPolicy(
+                model_dir=args.model_dir,
+                device=args.device,
+                max_length=args.max_length,
+                limit=args.limit,
+                output_format=args.format,
+            ),
+        )
     except OSError as exc:
         stderr.write(f"missipy-rank-e5 failed to read passages: {exc}\n")
         return 1
-
-    if not passages:
-        stderr.write("at least one --passage or --passages-file line is required\n")
+    except ValueError as exc:
+        stderr.write(f"{exc}\n")
         return 2
 
-    config = MultilingualE5SmallPipelineConfig(
-        local=MultilingualE5SmallLocalConfig(
-            model_dir=args.model_dir,
-            device=args.device,
-            max_length=args.max_length,
-        ),
-        require_model_exists=True,
-        metadata={"cli": "missipy-rank-e5"},
-    )
-
     try:
-        query = ensure_e5_text(args.query, default_role="query")
-        bundle = builder(config)
-        ranker = E5LocalRanker(bundle.pipeline)
-        results = await ranker.rank(query, passages, limit=args.limit)
+        output = await _run_rank_command(command, builder)
     except Exception as exc:  # pragma: no cover - message dépend des dépendances locales.
         stderr.write(f"missipy-rank-e5 failed: {exc}\n")
         return 1
 
-    output = E5RankCliOutput.from_results(results, bundle)
-    if args.format == "json":
+    if command.policy.output_format == "json":
         stdout.write(json.dumps(output.to_json_dict(), ensure_ascii=False, sort_keys=True))
         stdout.write("\n")
     else:
@@ -253,6 +295,22 @@ async def run_async(
         stdout.write("\n")
     return 0
 
+
+
+
+async def _run_rank_command(
+    command: E5RankCommand,
+    builder: E5RankPipelineBuilder,
+) -> E5RankCliOutput:
+    """Use-case de ranking indépendant d'argparse et des flux CLI."""
+    query = ensure_e5_text(command.query, default_role="query")
+    bundle = builder(command.policy.to_pipeline_config())
+    results = await E5LocalRanker(bundle.pipeline).rank(
+        query,
+        command.passages,
+        limit=command.policy.limit,
+    )
+    return E5RankCliOutput.from_results(results, bundle)
 
 def run(
     argv: Sequence[str] | None = None,
