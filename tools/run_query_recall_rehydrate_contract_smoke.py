@@ -261,7 +261,7 @@ def execute_query_recall_rehydrate_contract_plan(plan: QueryRecallContractPlan) 
         return 2
     plan.output_dir.mkdir(parents=True, exist_ok=True)
     plan.rehydrate_output_dir.mkdir(parents=True, exist_ok=True)
-    completed = subprocess.run(_rehydrate_command(plan), cwd=plan.repository_root, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    completed = subprocess.run(_rehydrate_command(plan), cwd=plan.repository_root, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False)
     (plan.output_dir / "0160_0159_rehydrate.log").write_text(completed.stdout or "", encoding="utf-8")
     if completed.stdout:
         print(completed.stdout, end="" if completed.stdout.endswith("\n") else "\n")
