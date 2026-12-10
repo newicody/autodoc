@@ -17543,3 +17543,21 @@ et le parcours des surfaces accepte une séquence covariante de mappings.
 Aucun contrat runtime ni comportement métier n'est volontairement modifié.
 La validation ciblée, la suite complète et le rapport Pyright post-correction
 restent à effectuer.
+
+
+
+#### E-46 — tranche groupée : contrats E5 et tokenization
+
+Le rapport Pyright publié après la tranche Qdrant/E5/mmap compte 413 erreurs,
+sans avertissement ; `src/` reste à zéro diagnostic. Cette tranche regroupe
+les doubles de tests E5 incremental, ranking et validation de recherche, ainsi
+que le contrat de tokenization OpenVINO. Les pipelines factices sont adaptés
+localement aux Protocols canoniques de chaque consommateur. Les paramètres
+hétérogènes des cas négatifs de tokenization sont resserrés à la frontière du
+constructeur, sans modifier les données invalides testées.
+
+Le script de projection ProjectV2 valide maintenant explicitement la nature
+numérique de la confiance avant conversion en `float`, en rejetant aussi les
+booléens ; la même validation est réutilisée lors de la construction du plan.
+Aucun contrat runtime ni comportement métier valide n'est modifié. La validation
+ciblée, la suite complète et une nouvelle mesure Pyright restent à effectuer.
