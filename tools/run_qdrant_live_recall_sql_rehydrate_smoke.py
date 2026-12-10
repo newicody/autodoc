@@ -311,6 +311,7 @@ def execute_qdrant_live_recall_sql_rehydrate_plan(plan: QdrantLiveRecallPlan) ->
         text=True,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
+        check=False,
     )
     (plan.output_dir / "0161_0159_rehydrate.log").write_text(completed.stdout or "", encoding="utf-8")
     if completed.stdout:
