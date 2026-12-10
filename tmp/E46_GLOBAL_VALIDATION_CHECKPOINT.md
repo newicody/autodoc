@@ -794,3 +794,14 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Les deux imports `..contracts.report_io` sont remplacés par l'import absolu `contracts.report_io`. Aucune logique Qdrant, SQL ou de readiness n'est modifiée.
 - Portée de cet audit : huit modules `prod_server_*readiness*` de la chaîne serveur examinés ; il ne constitue pas un scan exhaustif de tous les modules Python du dépôt.
 - État : known_readiness_chain_imports=patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
+
+
+## Cinquante-deuxième tranche — vingt-et-unième cause de collecte : import relatif dans Scheduler intention event emission
+
+- Le relevé utilisateur montre **887 tests collectés** avant l'échec de collecte de `tests/context/test_prod_server_handler_projection_readiness_0252.py`.
+- La chaîne d'import atteint `src/context/prod_server_scheduler_intention_event_emission_0250.py:11`, qui utilisait encore `from ..contracts.report_io import ...`. Le package `context` étant importé au premier niveau, cet import relatif dépasse la racine.
+- Correction publiée : import absolu `from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic`. La logique d'émission d'intention Scheduler et le contrat du rapport ne sont pas modifiés.
+- L'examen des modules voisins 0249, 0250, 0251 et 0252 confirme que seul le module 0250 conservait ce motif dans cette chaîne ; les autres utilisent déjà l'import absolu.
+- Commit de code : `a692f55f1771c65142d2a8ac72d80f975aa3fb6a`.
+- Les 887 tests représentent le nombre atteint avant ce blocage, pas le total collectable. Collecte complète, suite Pytest, Pyright et Ruff restent à valider localement.
+- État : twenty_first_collection_blocker=patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
