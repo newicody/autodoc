@@ -369,7 +369,7 @@ def _write_generation_record(controlfs_root: Path | str, record: RouteGeneration
 def _write_cleanup_result(result: ClosedRouteGenerationCleanupResult) -> None:
     path = Path(result.cleanup_status_path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(result.to_mapping(), indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    write_json_report_atomic(JsonReportWritePolicy(path=path), result.to_mapping())
 
 
 def _validated_runtime_route_dir(runtime_root: Path | str, record: RouteGenerationRecord) -> Path:
