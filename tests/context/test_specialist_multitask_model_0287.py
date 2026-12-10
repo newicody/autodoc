@@ -4,6 +4,7 @@ from dataclasses import replace
 import hashlib
 
 import pytest
+from typing import Any, cast
 
 from context.portable_specialist_contract_0284 import (
     PORTABLE_SPECIALIST_DESCRIPTOR_SCHEMA,
@@ -269,7 +270,7 @@ def test_definition_declares_multiple_extensible_task_types() -> None:
 
 
 def test_openvino_binding_reuses_existing_backend_without_implementation() -> None:
-    mapping = _binding().to_mapping()
+    mapping = cast(dict[str, Any], _binding().to_mapping())
     assert mapping["reuses_existing_openvino_backend"] is True
     assert mapping["backend_implementation_created"] is False
     assert mapping["openvino_reimplemented"] is False
@@ -385,7 +386,8 @@ def test_followup_is_a_scheduler_proposal_not_a_launched_task() -> None:
         followup_proposals=(proposal,),
         requested_specialist_refs=(proposal.requested_specialist_ref,),
     )
-    mapping = result.to_mapping()
+    assert proposal.requested_specialist_ref is not None
+    mapping = cast(dict[str, Any], result.to_mapping())
     assert mapping["followup_proposals"][0]["scheduler_approval_required"] is True
     assert mapping["followup_proposals"][0]["task_created"] is False
     assert mapping["followups_executed"] is False
