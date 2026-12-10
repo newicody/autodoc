@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pytest
+from typing import Any, cast
 
 from context import (
     github_research_love_externally_managed_postgresql_execution_core_0287 as module,
@@ -131,8 +132,9 @@ def test_core_reuses_shared_connection_and_installed_transactions(
     )
 
     assert core.adapter_port is port
-    assert core.continuation_store.connection is connection
-    assert core.continuation_store.schema_initialized is True
+    continuation_store = cast(Any, core.continuation_store)
+    assert continuation_store.connection is connection
+    assert continuation_store.schema_initialized is True
     assert core.task_launch_transaction is launch
     assert core.handler_execution_transaction is finish
 
@@ -141,8 +143,9 @@ def test_core_reuses_shared_connection_and_installed_transactions(
         custom_ref="custom:test",
         task_launch_transaction=replacement_launch,
     )
-    assert runner.values["task_launch_transaction"] is launch
-    assert runner.values["handler_execution_transaction"] is finish
+    runner_values = cast(Any, runner).values
+    assert runner_values["task_launch_transaction"] is launch
+    assert runner_values["handler_execution_transaction"] is finish
     assert runner.values["continuation_store"] is core.continuation_store
     assert runner.values["postgresql_adapter_port"] is port
     assert runner.values["custom_ref"] == "custom:test"
