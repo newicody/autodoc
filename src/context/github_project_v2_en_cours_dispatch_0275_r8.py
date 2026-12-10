@@ -206,7 +206,7 @@ def build_en_cours_dispatch_plan(
             boundaries=_boundaries(command.execute),
         )
 
-    processed = set(str(value) for value in state["processed_decision_ids"])
+    processed = {str(value) for value in state["processed_decision_ids"]}
     issue_counts = {
         str(key): int(value)
         for key, value in dict(state["issue_dispatch_counts"]).items()
