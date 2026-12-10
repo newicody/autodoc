@@ -713,3 +713,13 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Audit statique de l'ensemble des 14 fichiers Python de `src/observability` sur l'arbre Git de la branche : une seule occurrence du motif invalide, celle corrigée.
 - Commit de correction : `40902a341c8b5342e885bd9ab9187cd2bea4b02c`.
 - La collecte doit être relancée localement après pull ; aucun résultat Pytest/Pyright local n'est revendiqué ici.
+
+
+## Quarante-quatrième tranche — nouvelle cause de collecte : import relatif dans GitHub scan-once handoff
+
+- Le relevé local `tmp/ab`, après récupération du commit `d3148935`, montre 556 tests collectés avant l'échec d'import de `tests/context/test_github_scan_once_handoff_0267.py`.
+- La traceback identifie `src/context/github_scan_once_handoff_0267.py:17`, qui importait `..contracts.report_io`. Le package `context` étant importé au premier niveau, l'import relatif dépasse la racine.
+- Correction publiée : import absolu `from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic`. Le contrat du handoff et ses règles de non-mutation distante ne changent pas.
+- Commit de correction : `7e6becda81ef8aa352cd152e69e269906478e3fd`.
+- La collecte doit être relancée localement après pull. Les 556 tests représentent le nombre atteint avant ce blocage, pas le total de tests. Pytest complet, Pyright et Ruff restent en attente ; Ruff demeure différé jusqu'à stabilisation de la collecte et du typage.
+- État : fourteenth_collection_blocker=patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
