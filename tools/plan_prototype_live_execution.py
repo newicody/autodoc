@@ -115,7 +115,10 @@ def plan_prototype_live_execution(
 
     _audit_live_readiness(audit, issues, warnings, require_qdrant_probe_success)
 
-    requirements = audit.get("live_requirements") if isinstance(audit.get("live_requirements"), Mapping) else {}
+    raw_requirements = audit.get("live_requirements")
+    requirements: Mapping[str, Any] = (
+        raw_requirements if isinstance(raw_requirements, Mapping) else {}
+    )
     target_runtime_root = Path(str(audit.get("target_runtime_root", "")))
     prototype_live_root = Path(str(requirements.get("prototype_live_root", target_runtime_root / "prototype-live")))
     if not target_runtime_root.is_absolute():
