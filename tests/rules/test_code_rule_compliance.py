@@ -50,9 +50,12 @@ def imported_roots(tree: ast.Module) -> list[str]:
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             roots.extend(alias.name.split(".", 1)[0] for alias in node.names)
-        elif isinstance(node, ast.ImportFrom) and node.module:
-            if node.level == 0:
-                roots.append(node.module.split(".", 1)[0])
+        elif (
+            isinstance(node, ast.ImportFrom)
+            and node.module
+            and node.level == 0
+        ):
+            roots.append(node.module.split(".", 1)[0])
     return roots
 
 
