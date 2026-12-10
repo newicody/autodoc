@@ -17636,3 +17636,17 @@ en mappings avant indexation. Aucun contrat de production ni comportement
 métier n'est modifié. La mesure de départ était de 347 erreurs Pyright et zéro
 avertissement ; la validation ciblée, la suite complète et le rapport post-lot
 restent à exécuter.
+
+
+#### E-46 — tranche groupée : contrats Love async, liaison et persistance SQL
+
+La mesure publiée après la tranche précédente compte 323 erreurs Pyright et
+zéro avertissement. Cette tranche regroupe cinq tests des frontières Love :
+smoke local async, liaison de projection spécialiste, synthèse de liaison,
+persistance SQL et bundle durable installé. Les fixtures utilisent les
+contrats canoniques des commandes, stores et ports aux points d'injection ;
+les mappings de readback sont rétrécis à leur frontière d'inspection. Le faux
+store d'observation reprend le nom de paramètre du protocole partagé.
+Aucun contrat de production ni comportement métier n'est modifié. La validation
+ciblée, la suite complète et le rapport Pyright post-correction restent à
+exécuter.
