@@ -827,3 +827,14 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Commit de code : `d37a4188bf772526db1456a8e9f210a3638524b8`.
 - Les 1074 tests représentent le nombre atteint avant ce blocage, pas le total collectable. Collecte complète, suite Pytest, Pyright et Ruff restent à valider localement.
 - État : twenty_third_collection_blocker=patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
+
+
+## Cinquante-cinquième tranche — vingt-quatrième cause de collecte : import relatif dans l'attachement du registre runtime
+
+- Le relevé utilisateur montre **1075 tests collectés** avant l'échec de collecte de `tests/context/test_scheduler_runtime_bootstrap_registry_attachment_0258.py`.
+- La traceback identifie `src/context/scheduler_runtime_bootstrap_registry_attachment_0258.py:19`, qui utilisait `from ..contracts.report_io import ...`. Le package `context` étant importé au premier niveau, cet import relatif dépasse la racine.
+- Correction publiée : import absolu `from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic`.
+- Audit de tous les modules présents correspondant à `src/context/scheduler_(runtime|owned_runtime|managed)_*.py` : 13 fichiers examinés, aucune autre occurrence de l'import relatif `..contracts.report_io` détectée.
+- Commit de code : `d3cc1234e916c475e84d20e89d2e2b5f97fec889`.
+- Les 1075 tests représentent le nombre atteint avant ce blocage, pas le total collectable. Collecte complète, suite Pytest, Pyright et Ruff restent à valider localement.
+- État : twenty_fourth_collection_blocker=patched, scheduler_runtime_family_relative_import_audit=clean, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
