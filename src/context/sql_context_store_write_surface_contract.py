@@ -295,7 +295,7 @@ def build_sql_context_store_write_surface_record(
 def read_json_mapping(path: str | Path) -> dict[str, Any]:
     loaded = json.loads(Path(path).read_text(encoding="utf-8"))
     if not isinstance(loaded, dict):
-        raise ValueError(f"expected JSON object in {path}")
+        raise TypeError(f"expected JSON object in {path}")
     return loaded
 
 
