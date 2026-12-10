@@ -66,7 +66,7 @@ def _read_plan(result: subprocess.CompletedProcess[str]) -> dict[str, Any]:
     except json.JSONDecodeError as exc:
         raise RuntimeError("ProjectV2 reconciler returned invalid JSON") from exc
     if not isinstance(payload, dict):
-        raise RuntimeError("ProjectV2 reconciler returned an invalid plan")
+        raise TypeError("ProjectV2 reconciler returned an invalid plan")
     return payload
 
 
