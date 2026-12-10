@@ -8,6 +8,7 @@ no SQL, Qdrant, Scheduler, laboratory, EventBus or GitHub side effect.
 
 from __future__ import annotations
 
+import itertools
 import json
 import re
 from collections.abc import Sequence
@@ -234,7 +235,7 @@ class SpecialistCapabilityGrowthHistorySnapshot:
         _require_unique(
             "revision_ref", tuple(item.revision.revision_ref for item in ordered)
         )
-        for previous, current in zip(ordered, ordered[1:]):
+        for previous, current in itertools.pairwise(ordered):
             if (
                 current.base_lineage_digest_sha256
                 != previous.resulting_lineage.lineage_digest
