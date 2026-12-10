@@ -94,7 +94,7 @@ def _first_int(mapping: Mapping[str, Any], names: Sequence[str]) -> int | None:
 
 
 def _looks_like_evidence_mapping(mapping: Mapping[str, Any]) -> bool:
-    keys = {str(key).lower() for key in mapping.keys()}
+    keys = {str(key).lower() for key in mapping}
     has_path = any(key in keys for key in ("path", "file", "file_path", "source_path"))
     has_text = any(
         key in keys
