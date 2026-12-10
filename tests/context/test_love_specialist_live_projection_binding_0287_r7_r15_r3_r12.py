@@ -1,9 +1,15 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Mapping
 from types import SimpleNamespace
+from typing import cast
 
+from context.context_revision_sql_authority_0287 import ContextRevision
+from context.love_memory_evidence_liaison_synthesis_0287 import LoveMemoryEvidenceSynthesisCommand
 from context.love_specialist_live_projection_binding_0287 import (
+    AsyncLoveAnalysisProjectionPort,
+    LoveAnalysisAuthorityStore,
     LOVE_SPECIALIST_LIVE_PROJECTION_BINDING_SCHEMA,
     bind_love_specialist_analyses_live,
 )
@@ -184,9 +190,9 @@ def test_two_projection_calls_keep_stable_order(monkeypatch) -> None:
 
     result = asyncio.run(
         bind_love_specialist_analyses_live(
-            command,
-            authority_store=store,
-            projection_port=projector,
+            cast(LoveMemoryEvidenceSynthesisCommand, command),
+            authority_store=cast(LoveAnalysisAuthorityStore, store),
+            projection_port=cast(AsyncLoveAnalysisProjectionPort, projector),
         )
     )
 
@@ -204,4 +210,6 @@ def test_two_projection_calls_keep_stable_order(monkeypatch) -> None:
         result.projection_receipts[0].projection,
         result.projection_receipts[1].projection,
     ]
-    assert result.to_mapping()["boundaries"]["synthesis_performed"] is False
+    mapping = cast(Mapping[str, object], result.to_mapping())
+    boundaries = cast(Mapping[str, object], mapping["boundaries"])
+    assert boundaries["synthesis_performed"] is False
