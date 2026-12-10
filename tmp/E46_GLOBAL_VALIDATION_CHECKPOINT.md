@@ -1058,3 +1058,13 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Les gardes qui rejettent explicitement un type incorrect lèvent désormais `TypeError`, sans modifier les rejets de valeurs métier invalides (`ValueError`).
 - Modules : `source_candidate_store.py`, `source_candidate_handlers.py`, `cell_snapshot.py`, `cell_transport_event.py`, `git_exchange_refined_artifact_receiver.py`, `github_actions_ready_run_copilot_issue_publication_once_0287.py`, `github_actions_ready_run_copilot_v2_projection_0287.py`, `source_candidate_external_projection_contract.py`, `source_candidate_projection_preview.py`.
 - Les autres occurrences TRY004 et BLE001 restent à traiter sémantiquement. Aucun résultat de test local n'est revendiqué.
+
+
+## Tranche 78 — Ruff : variables et simplifications sûres
+
+- Cinq références locales F821 ont été rétablies dans deux tests ; les variables réellement inutilisées ont été renommées localement (_first, _event_bus, _positions, _sparse_config) sans masquer les usages.
+- Deux C401 corrigés par compréhensions d'ensemble.
+- UP012 corrigé en supprimant l'encodage UTF-8 redondant sur .encode().
+- Cinq FURB162 corrigés en laissant datetime.fromisoformat analyser directement le suffixe UTC Z (runtime Python du projet >= 3.11).
+- Les BLE001 aux frontières d'exécution/transaction/nettoyage restent volontairement préservés lorsqu'ils convertissent une défaillance imprévisible en résultat contrôlé ou garantissent un rollback/cleanup ; ils ne sont pas remplacés par des exceptions artificiellement étroites.
+- Pas de test local exécuté par l'assistant ; les validations Pytest/Pyright et le nouveau relevé Ruff restent à effectuer après la série de corrections.
