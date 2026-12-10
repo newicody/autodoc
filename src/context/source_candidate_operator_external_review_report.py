@@ -154,12 +154,12 @@ def read_source_candidate_operator_external_review_report(path: Path) -> dict[st
 def _artifact_map(manifest: Mapping[str, Any]) -> dict[str, Mapping[str, Any]]:
     raw_artifacts = manifest.get("artifacts")
     if not isinstance(raw_artifacts, Sequence) or isinstance(raw_artifacts, (str, bytes, bytearray)):
-        raise ValueError("bundle manifest artifacts must be a list")
+        raise TypeError("bundle manifest artifacts must be a list")
 
     artifacts: dict[str, Mapping[str, Any]] = {}
     for raw_artifact in raw_artifacts:
         if not isinstance(raw_artifact, Mapping):
-            raise ValueError("bundle manifest artifact must be an object")
+            raise TypeError("bundle manifest artifact must be an object")
         role = _optional_string(raw_artifact.get("role"))
         if role is not None:
             artifacts[role] = raw_artifact
@@ -264,7 +264,7 @@ def _recommended_action(
 def _read_json_object(path: Path) -> Mapping[str, Any]:
     payload = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(payload, Mapping):
-        raise ValueError(f"JSON payload must be an object: {path}")
+        raise TypeError(f"JSON payload must be an object: {path}")
     return payload
 
 
