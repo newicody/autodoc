@@ -382,7 +382,7 @@ def test_missing_remote_secret_skips_live_probe():
         ),
         dependency_inspector=_dependency,
         environment={},
-        client_builder=lambda *args, **kwargs: calls.append(1),
+        client_builder=cast(Any, lambda *args, **kwargs: calls.append(1)),
     )
 
     assert result.valid is False
