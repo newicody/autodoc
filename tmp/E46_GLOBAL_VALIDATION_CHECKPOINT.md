@@ -240,3 +240,10 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - État : `pyright=green`, `code_rule_review=done_for_eventbus_scheduler_boundary`,
   `contract_tests=awaiting_local_execution`, `ruff=deferred`,
   `stable_development_contract=deferred_until_final_validation`.
+
+
+### Correction après validation locale — assertion EventBus
+
+- Commit `18829fe0cebd868b51c47ed451abdbc17183fba4` : assertion du test de conformité alignée sur la formulation réellement publiée (`bus cellulaire local canonique`).
+- Validation locale précédente : Pyright vert ; tests EventBus dataplane (4) et topologie/supervision (5) verts ; suite complète : 4 795 passés, 1 ignoré, un seul échec dû à cette assertion textuelle.
+- État après correction : test ciblé à relancer ; la suite complète n'a pas encore été relancée sur ce commit.
