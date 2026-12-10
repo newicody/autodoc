@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sqlite3
+from typing import Any, cast
 from pathlib import Path
 import sys
 
@@ -152,7 +153,7 @@ def _command(*, max_steps: int = 16):
 
 def _store():
     connection = sqlite3.connect(":memory:")
-    store = DbApiGitHubResearchSchedulerCommandStore(connection)
+    store = DbApiGitHubResearchSchedulerCommandStore(cast(Any, connection))
     store.initialize_schema()
     return connection, store
 
