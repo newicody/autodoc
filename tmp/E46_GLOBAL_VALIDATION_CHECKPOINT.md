@@ -154,3 +154,15 @@ HEAD confirmé à la reprise : 8d5dbbe410efc5dbbd32aaec86ffdf02c17dc117
 - Ces corrections ciblent les diagnostics `reportIndexIssue` du rapport fourni. Certaines lignes du rapport ont pu se déplacer avec les commits précédents ; seule une nouvelle exécution Pyright permettra de confirmer le nombre réellement résolu.
 - Dernier lot de changements relu sur la branche ; pas d'exécution Pyright/pytest disponible dans cette session.
 - La suite de travail reste : achever Pyright et les contrats, puis Ruff, puis mettre à jour `doc/DEVELOPMENT_CONTRACT.md` en dernier.
+
+## Septième tranche — fixtures dynamiques et frontière du store SQL (10 décembre 2026)
+- HEAD de départ confirmé : `147e9e7b5272792e5a738646f91358582a85cf98`.
+- Corrections publiées après relecture ciblée des sources :
+  - deuxième appel de replay du test SQL : même fixture dynamique explicitement castée au contrat d'outcome ;
+  - factory FakeAdapter injectée par monkeypatch dans le test de résolution ProjectV2 : contrat de factory explicitement casté, comme dans le test voisin ;
+  - consommateur durable ProjectV2 : le résultat du binding dynamique de store (typé `object | None`) est casté au protocole `ExistingSqlContextStore | None` uniquement à la frontière d'injection, après construction par le binding existant.
+- Commits publiés : `3649ebaa56959388d655714b1a09026da3f1bdad`, `9f3f58ddd07c7c0bd53de8651f82a687cbfb1491`, `e834adc3b76bc5890ffc834aec4837a126f2cc45`, `749669870bddaa2c04b61022e84263afc9363b98`.
+- Relecture distante des trois fichiers effectuée ; HEAD confirmé à `749669870bddaa2c04b61022e84263afc9363b98`.
+- Ces corrections ne sont pas validées par exécution : aucun terminal Pyright/pytest n'est disponible dans cette session. La mesure locale de 45 diagnostics et 7 échecs demeure antérieure à ces modifications et ne doit pas être présentée comme l'état courant.
+- Le bloc de diagnostics VisPy (`reportIncompatibleMethodOverride`) reste à traiter avec une correction de hiérarchie de stubs fondée sur les contrats réels ; aucun changement spéculatif n'a été appliqué à ces stubs dans cette tranche.
+- Ordre conservé : nouvelle mesure Pyright et clôture des contrats, ensuite Ruff, puis mise à jour finale de `doc/DEVELOPMENT_CONTRACT.md`.
