@@ -206,7 +206,10 @@ query($login:String!, $number:Int!) {
         for node in nodes
         if isinstance(node, Mapping) and str(node.get("name") or "").strip()
     }
-    return int(user["id"]), fields, view_names
+    user_id = user.get("id")
+    if isinstance(user_id, bool) or not isinstance(user_id, (int, str)):
+        raise ValueError("GitHub user id is missing or invalid")
+    return int(user_id), fields, view_names
 
 
 def _field_id(value: Mapping[str, Any]) -> int | None:
