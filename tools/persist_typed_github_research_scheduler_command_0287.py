@@ -174,7 +174,7 @@ def _emit(report: Mapping[str, object], output_format: str) -> None:
                 f"command_ref={report['command_ref']}",
                 f"command_digest={report['command_digest']}",
                 f"inserted={str(bool(report['inserted'])).lower()}",
-                "idempotent_replay="
+                "idempotent_replay=" +
                 f"{str(bool(report['idempotent_replay'])).lower()}",
                 f"state={report['state']}",
             )
