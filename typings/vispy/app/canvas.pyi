@@ -1,21 +1,21 @@
-from vispy.util.event import EmitterGroup, Event
+from vispy.util.event import EmitterGroup, Event, EventEmitter
 
 class KeyEvent(Event): ...
 
 class MouseEvent(Event): ...
 
 class _CanvasEvents(EmitterGroup):
-    resize: Event
-    draw: Event
-    mouse_press: Event
-    mouse_double_click: Event
-    mouse_release: Event
-    mouse_move: Event
-    mouse_wheel: Event
-    key_press: Event
-    key_release: Event
-    touch: Event
-    stylus: Event
+    resize: EventEmitter
+    draw: EventEmitter
+    mouse_press: EventEmitter
+    mouse_double_click: EventEmitter
+    mouse_release: EventEmitter
+    mouse_move: EventEmitter
+    mouse_wheel: EventEmitter
+    key_press: EventEmitter
+    key_release: EventEmitter
+    touch: EventEmitter
+    stylus: EventEmitter
 
 class Canvas:
     events: _CanvasEvents
