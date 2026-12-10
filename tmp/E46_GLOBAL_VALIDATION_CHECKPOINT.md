@@ -291,3 +291,25 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Aucun élargissement artificiel de `test_code_rule_compliance.py` n'est ajouté à ce stade : les règles transversales sont déjà couvertes par de nombreux tests spécialisés et les tests génériques par simple recherche de chaînes risqueraient de figer des détails d'implémentation.
 - Limite de l'audit actuel : il s'agit d'une revue statique des règles et des tests existants, pas d'une preuve que chaque capacité dispose d'un chemin vivant matériellement exercé. La vérification des frontières d'effets de bord, des politiques explicites et de la documentation de phase reste à approfondir.
 - État : inventaire tests/rules=501, CLI_adapter_coverage=present, OpenVINO_boundary_coverage=present, patch_queue_coverage=present, side_effect_boundary_audit=in_progress, live_path_audit=in_progress.
+
+
+## Dix-septième tranche — audit des effets de bord et atomicité des rapports
+
+- Relecture croisée de `code_rule.md`, des contrats E5, des CLI et des tests d'écriture de rapports.
+- Points confirmés :
+  - les commandes et politiques E5 sont des dataclasses immuables, construites après parsing ;
+  - les use-cases E5 ne reçoivent pas `argparse.Namespace` ;
+  - les CLI exposent des flux `TextIO` injectables plutôt que d'imposer directement les flux globaux ;
+  - les rapports de recherche et de rebuild passent par le module commun `src/inference/report_io.py` ;
+  - les tests couvrent les sorties JSON, les rapports de dry-run, les erreurs d'écriture et la sérialisation stable.
+- Défaut de robustesse identifié dans l'écrivain commun : le nom temporaire fixe `.{target.name}.tmp` permettait à deux écritures concurrentes vers la même cible de se marcher dessus avant le remplacement atomique.
+- Correction publiée :
+  - création d'un fichier temporaire unique dans le répertoire cible (même système de fichiers, condition nécessaire au remplacement atomique) ;
+  - remplacement de la cible après fermeture du fichier temporaire ;
+  - nettoyage du temporaire dans un bloc `finally`, y compris si le remplacement échoue ;
+  - test ajusté pour vérifier l'absence de tout temporaire résiduel, quel que soit son suffixe unique.
+- Commits : `5c38dfd3dac9367f09d117a0c4cedb8cf3551abe` (écrivain) et `c7cd1f8452dbb30ba82125a1385bfd958a19f806` (test).
+- Limite : revue statique uniquement dans cette session ; le test `tests/inference/test_report_io.py` et la suite complète restent à exécuter localement après pull.
+- La revue des effets de bord est avancée pour la filière E5, mais ne vaut pas audit exhaustif de tous les use-cases du dépôt. Les contrats de chemin vivant et la documentation de phase restent à finir.
+- HEAD constaté après publication : `c7cd1f8452dbb30ba82125a1385bfd958a19f806`.
+- État : E5_command_policy_contract=covered_by_code_and_tests, E5_report_writer=centralized_and_temp_collision_fixed_pending_test, side_effect_boundary_audit=partial, live_path_audit=in_progress, pyright=green_on_prior_code_head, ruff=deferred, stable_development_contract=deferred_until_final_validation.
