@@ -20,7 +20,7 @@ def test_write_json_report_atomic_writes_sorted_indented_payload(tmp_path) -> No
     assert result.path == report
     assert json.loads(report.read_text(encoding="utf-8")) == {"a": 1, "b": 2}
     assert report.read_text(encoding="utf-8").endswith("\n")
-    assert not (tmp_path / ".report.json.tmp").exists()
+    assert not tuple(tmp_path.glob(".report.json.*.tmp"))
 
 
 def test_json_report_policy_requires_filename() -> None:
