@@ -703,3 +703,13 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Le compteur de 192 correspond aux tests collectés avant le premier blocage, pas au total de la suite.
 - La collecte complète, la suite Pytest, Pyright et Ruff restent à valider localement. Poursuivre la collecte avant de lancer la suite complète ; Pyright sera recalculé après stabilisation des imports/contrats et Ruff reste différé.
 - État : thirteenth_collection_blocker=patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
+
+
+## Quarante-troisième tranche — treizième cause de collecte et audit observability
+
+- Après les corrections précédentes, `pytest --collect-only -x -q` atteignait 462 tests collectés avant une nouvelle erreur d'import dans `src/observability/git_operational_report_publisher.py`.
+- Cause : import relatif au-delà du package racine (`from ..contracts.report_io import ...`) alors que les packages `contracts` et `observability` sont importés comme packages de premier niveau.
+- Correction publiée : import absolu `from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic`.
+- Audit statique de l'ensemble des 14 fichiers Python de `src/observability` sur l'arbre Git de la branche : une seule occurrence du motif invalide, celle corrigée.
+- Commit de correction : `40902a341c8b5342e885bd9ab9187cd2bea4b02c`.
+- La collecte doit être relancée localement après pull ; aucun résultat Pytest/Pyright local n'est revendiqué ici.
