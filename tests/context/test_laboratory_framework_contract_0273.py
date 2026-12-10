@@ -156,7 +156,9 @@ def test_visit_result_deep_freezes_machine_result_and_serializes() -> None:
         item.machine_result["new"] = "forbidden"  # type: ignore[index]
 
     payload = item.to_mapping()
-    assert payload["machine_result"]["scores"] == [1, 2, 3]
+    machine_result = payload["machine_result"]
+    assert isinstance(machine_result, dict)
+    assert machine_result["scores"] == [1, 2, 3]
     assert payload["eventbus_command_allowed"] is False
     json.dumps(payload, sort_keys=True)
 
