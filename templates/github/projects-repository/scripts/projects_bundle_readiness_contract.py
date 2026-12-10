@@ -419,7 +419,7 @@ def compare_views(
 
 def _is_full_sha_reference(action: str) -> bool:
     if "@" not in action:
-        return action.startswith("./") or action.startswith("docker://")
+        return action.startswith(("./", "docker://"))
     reference = action.rsplit("@", 1)[1]
     return len(reference) == 40 and all(character in "0123456789abcdefABCDEF" for character in reference)
 
