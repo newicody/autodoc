@@ -595,7 +595,7 @@ def _require_non_empty(name: str, value: str) -> None:
 
 def _require_positive_int(name: str, value: int, *, allow_zero: bool) -> None:
     if not isinstance(value, int):
-        raise ValueError(f"{name} must be an integer")
+        raise TypeError(f"{name} must be an integer")
     if allow_zero:
         if value < 0:
             raise ValueError(f"{name} must be >= 0")
