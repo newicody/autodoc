@@ -519,7 +519,7 @@ def _read_mapping(path: Path) -> dict[str, Any]:
 
 def _require_mapping(value: object, label: str) -> Mapping[str, Any]:
     if not isinstance(value, Mapping):
-        raise RuntimeError(f"{label} must be an object")
+        raise TypeError(f"{label} must be an object")
     return value
 
 
