@@ -137,7 +137,7 @@ def _entry_from_section(parser: Any, section: str) -> tuple[ComponentRegistryEnt
             command_path=component_id in COMMAND_COMPONENTS,
             observation_path=component_id in OBSERVATION_COMPONENTS,
         ),
-        tuple(),
+        (),
     )
 
 
