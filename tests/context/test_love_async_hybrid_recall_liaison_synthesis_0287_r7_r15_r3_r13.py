@@ -2,8 +2,14 @@ from __future__ import annotations
 
 import asyncio
 from types import SimpleNamespace
+from typing import cast
 
 import context.love_async_hybrid_recall_liaison_synthesis_0287 as module
+from context.love_memory_evidence_liaison_synthesis_0287 import LoveMemoryEvidenceSynthesisCommand
+from context.love_specialist_live_projection_binding_0287 import LoveSpecialistLiveProjectionBindingResult
+from context.love_async_hybrid_retrieval_execution_0287 import AsyncHybridExecutor, AsyncDenseQueryEmbedder
+from context.qdrant_canonical_profile_0287 import QdrantCollectionProfile
+from context.love_async_hybrid_recall_liaison_synthesis_0287 import LoveSynthesisAuthorityStore
 
 
 class _Retrieval:
@@ -97,12 +103,12 @@ def test_r13_awaits_recall_without_reprojection(monkeypatch) -> None:
 
     result = asyncio.run(
         module.run_love_async_hybrid_recall_liaison_synthesis(
-            command,
-            binding=binding,
-            collection=object(),
-            embedder=object(),
-            executor=object(),
-            authority_store=object(),
+            cast(LoveMemoryEvidenceSynthesisCommand, command),
+            binding=cast(LoveSpecialistLiveProjectionBindingResult, binding),
+            collection=cast(QdrantCollectionProfile, object()),
+            embedder=cast(AsyncDenseQueryEmbedder, object()),
+            executor=cast(AsyncHybridExecutor, object()),
+            authority_store=cast(LoveSynthesisAuthorityStore, object()),
         )
     )
 
