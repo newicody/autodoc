@@ -83,7 +83,7 @@ def build_server_scientific_framing_assessment(
     ]
     if not assessments:
         assessments = [
-            "Évaluation limitée aux états déclarés par les composants ; "
+            "Évaluation limitée aux états déclarés par les composants ; " +
             "les informations absentes ou non fraîches restent inconnues."
         ]
 
