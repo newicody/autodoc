@@ -30,7 +30,7 @@ class SourceCandidateIntakeHandler:
 
     async def handle(self, event: Event) -> SourceCandidateIntakeResult:
         if not isinstance(event.payload, SourceCandidateIntakeCommand):
-            raise ValueError("SOURCE_CANDIDATE_INTAKE payload must be SourceCandidateIntakeCommand")
+            raise TypeError("SOURCE_CANDIDATE_INTAKE payload must be SourceCandidateIntakeCommand")
         result = run_source_candidate_intake(event.payload)
         await self.event_bus.publish(
             Event(
@@ -58,7 +58,7 @@ class SourceCandidateReviewHandler:
 
     async def handle(self, event: Event) -> SourceCandidateReviewResult:
         if not isinstance(event.payload, SourceCandidateReviewCommand):
-            raise ValueError("SOURCE_CANDIDATE_REVIEW payload must be SourceCandidateReviewCommand")
+            raise TypeError("SOURCE_CANDIDATE_REVIEW payload must be SourceCandidateReviewCommand")
         result = run_source_candidate_review(event.payload)
         await self.event_bus.publish(
             Event(
@@ -79,7 +79,7 @@ def source_candidate_intake_result_payload(event: Event) -> SourceCandidateIntak
 
     payload: Any = event.payload
     if not isinstance(payload, SourceCandidateIntakeResult):
-        raise ValueError("source candidate result event payload must be SourceCandidateIntakeResult")
+        raise TypeError("source candidate result event payload must be SourceCandidateIntakeResult")
     return payload
 
 
@@ -88,5 +88,5 @@ def source_candidate_review_result_payload(event: Event) -> SourceCandidateRevie
 
     payload: Any = event.payload
     if not isinstance(payload, SourceCandidateReviewResult):
-        raise ValueError("source candidate review event payload must be SourceCandidateReviewResult")
+        raise TypeError("source candidate review event payload must be SourceCandidateReviewResult")
     return payload
