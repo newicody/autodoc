@@ -32,7 +32,7 @@ class GitExchangeRefinedArtifactReceiver:
             raise ValueError("artifact role must be copilot_refined")
         created_at = validated.get("created_at")
         if not isinstance(created_at, str):
-            raise ValueError("refined artifact created_at must be ISO-8601 UTC")
+            raise TypeError("refined artifact created_at must be ISO-8601 UTC")
         try:
             parsed_created_at = datetime.fromisoformat(
                 created_at[:-1] + "+00:00" if created_at.endswith("Z") else created_at
@@ -46,7 +46,7 @@ class GitExchangeRefinedArtifactReceiver:
             raise ValueError("refined artifact created_at must be UTC")
         payload = validated.get("payload")
         if not isinstance(payload, Mapping):
-            raise ValueError("refined artifact payload must be an object")
+            raise TypeError("refined artifact payload must be an object")
         artifact_ref = str(validated["artifact_ref"])
         issue_number = int(validated["issue_number"])
         cycle_ordinal = int(validated["cycle_ordinal"])
