@@ -264,9 +264,10 @@ def test_composition_bridge_observes_cellular_messages_on_the_scheduler_bus(tmp_
     assert cell_record["schema"] == "missipy.cell_state.v1"
     assert transport_record["destination"] == "broadcast"
     assert transport_record["event_type"] == "OPERATIONAL_REPORT"
-    assert bridge.stats.written_count >= 1
-    assert bridge.stats.transport_written_count >= 1
-    assert bridge.stats.errors == ()
+    stats = cast(Any, bridge).stats
+    assert stats.written_count >= 1
+    assert stats.transport_written_count >= 1
+    assert stats.errors == ()
 
 
 def test_tool_bounded_configuration_is_rejected() -> None:
