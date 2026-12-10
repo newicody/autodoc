@@ -292,7 +292,7 @@ def _select_surface(surfaces: Any, *, preferred_tokens: tuple[str, ...]) -> dict
     if not isinstance(surfaces, list):
         return {}
     for token in preferred_tokens:
-        for surface in surfaces:
+        for surface in surfaces or ():
             if not isinstance(surface, Mapping):
                 continue
             tokens = surface.get("matched_tokens")
