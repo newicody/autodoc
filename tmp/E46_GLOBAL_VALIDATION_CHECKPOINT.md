@@ -122,3 +122,25 @@ HEAD confirmé à la reprise : 8d5dbbe410efc5dbbd32aaec86ffdf02c17dc117
 - Les modifications ont été publiées individuellement sur `docs/unification-027x`. Aucun test ni Pyright n'a été exécuté dans cette session.
 - La commande de collecte de la prochaine mesure doit produire le JSON Pyright complet, le journal pytest complet et les codes de retour séparément ; le prochain retour servira à traiter les diagnostics restants mesurés plutôt que ceux du rapport devenu ancien.
 
+
+
+## Cinquième mesure locale et corrections guidées — 10 décembre 2026
+- Le checkout local a été avancé par `git pull --ff-only` de `56500ba3` à `9da579ba3a485c0974bd5e03a078c4650e15f3d3`.
+- Environnement de mesure : Python 3.14.7, Pyright 1.1.414, Ruff 0.17.6.
+- Pyright sur 1 809 fichiers : 45 erreurs, 0 avertissement, 0 information. Répartition : `reportIndexIssue` 11, `reportArgumentType` 11, `reportIncompatibleMethodOverride` 10, `reportUndefinedVariable` 7, `reportOptionalSubscript` 2, `reportOptionalIterable` 2, `reportGeneralTypeIssues` 1, `reportOptionalMemberAccess` 1.
+- La suite complète : 4 788 passed, 1 skipped, 7 failed en 56.15 s. Les sept échecs mesurés :
+  - quatre `NameError` dus à des imports `cast`/`Any` manquants dans des tests ;
+  - deux assertions de contrats de source SQL qui attendaient l'ancienne forme non castée de l'injection DB-API ;
+  - un échec Cell Lens lié à un import `cast`/`Any` manquant.
+  Les imports ont été ajoutés ; les deux tests de contrat SQL vérifient maintenant la forme effectivement utilisée par l'outil (`DbApiSqlContextStore(cast(Any, connection))`).
+- Corrections Pyright supplémentaires publiées après cette mesure :
+  - garde des itérations de surfaces optionnelles dans les deux outils de planification SQL/Qdrant et recall ;
+  - narrowing explicite des mappings de synthèse dans l'audit de réutilisation Scheduler ;
+  - cast DB-API homogène dans le test de smoke SQL ;
+  - narrowing du payload d'issue optionnel dans le faux client GitHub ;
+  - annotation de type explicite du dictionnaire de métadonnées du test de filtre RouteDispatch ;
+  - utilisation de `InferenceAdapter.from_backend` dans le test Scheduler ;
+  - casts explicites des prompts factices vers le contrat `LLMSpecialistPrompt` dans quatre tests runtime.
+- Les commits de correction successifs se terminent actuellement par `c1aae70a612e216cf81a683fe3ad542ddb4103ee` sur `docs/unification-027x`.
+- Aucun test ni Pyright n'a été exécuté après ces dernières modifications depuis cette session. Les mesures 45 diagnostics et 7 échecs restent la référence du checkout antérieur, et non une validation des corrections récentes.
+- Ruff reste différé jusqu'à la clôture Pyright/contrats. `doc/DEVELOPMENT_CONTRACT.md` reste à mettre à jour en dernier.
