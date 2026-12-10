@@ -102,6 +102,15 @@ def test_e5_rank_cli_uses_typed_command_and_policy() -> None:
     assert "limit=command.policy.limit" in rank_cli
 
 
+def test_e5_embed_cli_uses_typed_command_and_policy() -> None:
+    embed_cli = _read("src/inference/e5_cli.py")
+
+    assert "class E5EmbedCommand" in embed_cli
+    assert "class E5EmbedPolicy" in embed_cli
+    assert "async def _run_embed_command(" in embed_cli
+    assert "args: argparse.Namespace" not in embed_cli
+
+
 def test_e5_context_bundle_extends_search_without_new_cli_script() -> None:
     corpus_cli = _read("src/inference/e5_corpus_cli.py")
     context = _read("src/inference/e5_context_bundle.py")
