@@ -1118,3 +1118,13 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Les autres captures BLE001 restent à examiner une par une : observer passif, Scheduler/composants, handlers, transactions PostgreSQL, fermeture des bindings, publication GitHub et CLIs. Les captures de rollback/close doivent préserver l'erreur principale ; les frontières de composants et d'observation doivent empêcher une panne secondaire de contaminer le Scheduler ou le producteur.
 - Corrections publiées : `0078c788` et `da703a53`. Le relevé à 66 diagnostics demeure la dernière mesure disponible ; aucune mesure Ruff locale ni suite de tests n'est revendiquée.
 - État : latest_fresh_ruff_count=66_at_a68b0b63, F841=corrected, TRY004=corrected, BLE001_optional_import_fallbacks=2_narrowed, BLE001_remaining_at_baseline=61_unremeasured, pytest_revalidation=pending, pyright_revalidation=pending, final_documentation=pending.
+
+
+## Tranche 84 — Ruff BLE001 : frontières d'erreur explicitées
+
+- Trois frontières de lecture d'artefacts ont été resserrées aux erreurs attendues (types/valeurs/champs invalides et erreurs de lecture/décodage), sans avaler les exceptions de programmation inattendues : intake des artefacts GitHub doubles, audit de provenance et smoke RouteProxy.
+- Les captures larges qui sont intentionnelles ont reçu une justification locale `noqa: BLE001` : observation Cell Lens passive, watcher Git d'échange, isolation des contextes de composants, cycle de vie/inbox des composants, dispatch Scheduler, publication de notices, classification des échecs de handlers, pump ControlProxy et publication de télémétrie d'inférence/projection.
+- Ces justifications correspondent à des frontières où la panne doit être convertie en état/rapport ou isolée pour ne pas contaminer le Scheduler, l'EventBus, le producteur ou l'appelant. Elles ne constituent pas une suppression générale de BLE001.
+- Commits de corrections publiés : `4c769f1f`, `e0354210`, `98e876b2`, `9653a270`, `27074cd6`, `38231f19`, `976373c0`, `4ad43634`, `739c8604`, `440358fa`, `28919644`, `39d2ed3d`, `a75665cd`, `425cc82f`.
+- La base mesurée reste 66 diagnostics au commit `a68b0b63`. Les suppressions/resserrements effectués après cette mesure ne doivent pas être présentés comme une nouvelle mesure Ruff. Pytest et Pyright restent à revalider après stabilisation.
+- État : latest_fresh_ruff_count=66_at_a68b0b63, non-BLE001=corrected, BLE001_semantic_boundary_review=ongoing, latest_measurement_required=true, pytest_revalidation=pending, pyright_revalidation=pending, final_documentation=pending.
