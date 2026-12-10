@@ -61,7 +61,7 @@ def test_projection_can_keep_latest_snapshot_per_cell() -> None:
     latest = latest_snapshot_by_cell(snapshots)
     points = project_cell_snapshots(snapshots)
 
-    assert latest["cell-1"].age == 2.0
+    assert cast(Any, latest["cell-1"]).age == 2.0
     assert len(points) == 2
 
 
