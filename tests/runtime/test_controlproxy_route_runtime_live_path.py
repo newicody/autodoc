@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any, cast
 
 import pytest
 
@@ -91,13 +92,13 @@ async def test_controlproxy_route_runtime_live_path_materializes_g1_g2_then_clea
         route_request_handler=build_controlproxy_route_runtime_request_handler(manager)
     )
 
-    g1 = await handler.handle(
+    g1 = cast(Any, await handler.handle(
         _event(
             _payload(
                 _decision(generation=1, action="create_route_generation", slot_size=512, slot_count=2)
             )
         )
-    )
+    ))
 
     assert g1.action == "materialize_generation"
     assert g1.status == "candidate"
@@ -112,7 +113,7 @@ async def test_controlproxy_route_runtime_live_path_materializes_g1_g2_then_clea
     assert active.action == "activate_generation"
     assert active.status == "active"
 
-    g2 = await handler.handle(
+    g2 = cast(Any, await handler.handle(
         _event(
             _payload(
                 _decision(
@@ -123,7 +124,7 @@ async def test_controlproxy_route_runtime_live_path_materializes_g1_g2_then_clea
                 )
             )
         )
-    )
+    ))
 
     assert g2.action == "materialize_generation"
     assert g2.status == "candidate"
