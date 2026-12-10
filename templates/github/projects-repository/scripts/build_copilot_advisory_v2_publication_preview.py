@@ -170,7 +170,7 @@ def _validate_correlation(
 def _load_mapping(path: Path, schema: str, name: str) -> dict[str, Any]:
     payload = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(payload, Mapping):
-        raise ValueError(f"{name} must be a JSON object")
+        raise TypeError(f"{name} must be a JSON object")
     if payload.get("schema") != schema:
         raise ValueError(f"unexpected {name} schema")
     return dict(payload)
