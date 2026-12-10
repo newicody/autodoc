@@ -169,13 +169,19 @@ class RouteManifest:
         if ".." in manifest.created_at or "/" in manifest.created_at:
             raise ManifestValidationError("created_at must be a timestamp, not a path")
 
-        if manifest.max_frame_bytes is not None and manifest.slot_size is not None:
-            if manifest.max_frame_bytes > manifest.slot_size:
-                raise ManifestValidationError("max_frame_bytes must be <= slot_size")
+        if (
+            manifest.max_frame_bytes is not None
+            and manifest.slot_size is not None
+            and manifest.max_frame_bytes > manifest.slot_size
+        ):
+            raise ManifestValidationError("max_frame_bytes must be <= slot_size")
 
-        if manifest.observed_frame_bytes is not None and manifest.max_frame_bytes is not None:
-            if manifest.observed_frame_bytes > manifest.max_frame_bytes:
-                raise ManifestValidationError("observed_frame_bytes must be <= max_frame_bytes")
+        if (
+            manifest.observed_frame_bytes is not None
+            and manifest.max_frame_bytes is not None
+            and manifest.observed_frame_bytes > manifest.max_frame_bytes
+        ):
+            raise ManifestValidationError("observed_frame_bytes must be <= max_frame_bytes")
 
         if manifest.transport == "mmap.fixed_slot":
             for field_name in ("slot_size", "slot_count", "max_frame_bytes", "overflow_policy", "notify"):
