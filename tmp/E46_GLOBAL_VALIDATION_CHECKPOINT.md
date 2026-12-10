@@ -554,3 +554,14 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - HEAD de branche : 8337fdbab89b385db4137484599d6ab493ca3750.
 - Pyright et pytest doivent maintenant être exécutés sur ce HEAD avant de commencer Ruff. Les mesures vertes rapportées par l'utilisateur (4 806 passed, 1 skipped ; Pyright 1 810 fichiers, zéro diagnostic) restent valides uniquement pour 42aa896c et ne couvrent pas les 117 commits suivants.
 - État : source_rule_atomic_io=aligned, report_writer_failure_tests=expanded, compatibility_facade=guarded, current_head_pyright_pytest=pending_user_run, ruff=not_started, stable_development_contract=deferred_until_final_validation.
+
+
+## Trentième tranche — correction de la régression de collecte et des writers readiness
+
+- Diagnostic utilisateur sur HEAD 8a20cbe9 : pytest --collect-only -x s'arrête dès le premier import de `runtime.controlproxy_active_routes`, avec `ImportError: attempted relative import beyond top-level package`. Le projet importe `runtime.*` et `context.*` comme packages de premier niveau ; `from ..contracts.report_io` est donc invalide.
+- Correction appliquée dans `src/runtime/controlproxy_active_routes.py` : import canonique absolu `from contracts.report_io ...`.
+- Le même import relatif invalide était présent dans sept modules readiness `prod_server_*` concernés par les diagnostics Pyright. Ces imports ont été alignés sur `contracts.report_io`.
+- Les 14 diagnostics Pyright étaient deux références à `path` non défini dans chacun des sept writers readiness. Les fonctions reçoivent `output_path` ; les opérations de création du répertoire et d'écriture utilisent maintenant explicitement `output_path`.
+- Commits de correction successifs : `9cadbf16`, `e7c6d9f5`, `1dac35a0`, `f49e5de2`, `464aefd9`, `055863c0`, `10a08d2b`, `2ae0c509`.
+- Validation locale après correction non encore disponible. Ne pas considérer les 192 erreurs de collecte ni les 14 diagnostics comme clos avant une nouvelle exécution complète de pytest et Pyright sur le HEAD actualisé.
+- État : collection_root_cause=identified_and_patched, readiness_output_path_diagnostics=patched, full_pytest=awaiting_local_validation, pyright=awaiting_local_validation, ruff=deferred.
