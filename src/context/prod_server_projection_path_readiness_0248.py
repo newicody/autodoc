@@ -11,7 +11,7 @@ collections, or write points.
 
 from __future__ import annotations
 
-from ..contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 
 import json
 from dataclasses import asdict, dataclass
@@ -168,6 +168,6 @@ def write_projection_path_readiness_report(*, server_config_path: Path, openvino
         "projection_path_readiness": projection_path_readiness_to_dict(report),
         "boundary": dict(PROJECTION_PATH_READINESS_BOUNDARY),
     }
-    path.parent.mkdir(parents=True, exist_ok=True)
-    write_json_report_atomic(JsonReportWritePolicy(path=path), payload)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    write_json_report_atomic(JsonReportWritePolicy(path=output_path), payload)
     return payload
