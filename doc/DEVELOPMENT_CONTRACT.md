@@ -17592,3 +17592,18 @@ le smoke Scheduler/RouteProxy valide les collections issues du résultat avant
 itération ; le test du handler ControlProxy explicite le résultat concret
 retourné par le gestionnaire. Les changements ne modifient ni l'autorité SQL,
 ni le comportement du Scheduler, ni le protocole de route.
+
+
+#### E-46 — tranche groupée : frontières de conversion ProjectV2
+
+Cette tranche regroupe cinq scripts de publication, réconciliation et transfert
+ProjectV2. Les conversions numériques vérifient maintenant le type concret des
+valeurs avant appel à `float` ou `int`, en excluant les booléens ; les valeurs
+optionnelles ou opaques ne sont plus converties sans garde. Le résumé du plan
+ProjectV2 conserve le mapping après une seule lecture et une seule vérification
+de type. Le constructeur de handoffs utilise des conversions locales explicites
+pour les paramètres de configuration et un chemin de répertoire déclaré.
+
+Les contrats métier, les données acceptées et les comportements d'exécution
+restent inchangés. La validation ciblée, la suite complète et le rapport Pyright
+post-correction restent à effectuer.
