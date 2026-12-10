@@ -1,6 +1,6 @@
 {
     "version": "1.1.414",
-    "time": "1796887000945",
+    "time": "1796887486841",
     "generalDiagnostics": [
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_autonomous_scheduler_cell_lens_0289.py",
@@ -613,22 +613,6 @@
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_scheduler_managed_qdrant_projection_binding_0283.py",
             "severity": "error",
-            "message": "\"cast\" is not defined",
-            "range": {
-                "start": {
-                    "line": 171,
-                    "character": 24
-                },
-                "end": {
-                    "line": 171,
-                    "character": 28
-                }
-            },
-            "rule": "reportUndefinedVariable"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_scheduler_managed_qdrant_projection_binding_0283.py",
-            "severity": "error",
             "message": "Argument of type \"(...) -> FakeBinding\" cannot be assigned to parameter \"binding_builder\" of type \"(...) -> QdrantScopedExecutorBinding\" in function \"run_qdrant_controlled_scheduler_projection_binding\"\n  Type \"(...) -> FakeBinding\" is not assignable to type \"(...) -> QdrantScopedExecutorBinding\"\n    Function return type \"FakeBinding\" is incompatible with type \"QdrantScopedExecutorBinding\"\n      \"FakeBinding\" is not assignable to \"QdrantScopedExecutorBinding\"",
             "range": {
                 "start": {
@@ -641,54 +625,6 @@
                 }
             },
             "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_scheduler_managed_qdrant_projection_binding_0283.py",
-            "severity": "error",
-            "message": "\"cast\" is not defined",
-            "range": {
-                "start": {
-                    "line": 298,
-                    "character": 24
-                },
-                "end": {
-                    "line": 298,
-                    "character": 28
-                }
-            },
-            "rule": "reportUndefinedVariable"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_scheduler_managed_qdrant_recall_binding_0283.py",
-            "severity": "error",
-            "message": "\"cast\" is not defined",
-            "range": {
-                "start": {
-                    "line": 201,
-                    "character": 24
-                },
-                "end": {
-                    "line": 201,
-                    "character": 28
-                }
-            },
-            "rule": "reportUndefinedVariable"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_scheduler_managed_qdrant_recall_binding_0283.py",
-            "severity": "error",
-            "message": "\"cast\" is not defined",
-            "range": {
-                "start": {
-                    "line": 242,
-                    "character": 24
-                },
-                "end": {
-                    "line": 242,
-                    "character": 28
-                }
-            },
-            "rule": "reportUndefinedVariable"
         },
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_scheduler_managed_qdrant_recall_binding_0283.py",
@@ -3477,10 +3413,10 @@
     ],
     "summary": {
         "filesAnalyzed": 1809,
-        "errorCount": 217,
+        "errorCount": 213,
         "warningCount": 0,
         "informationCount": 0,
-        "timeInSec": 41.109
+        "timeInSec": 39.868
     }
 }
 
