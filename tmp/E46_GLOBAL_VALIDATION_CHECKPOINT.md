@@ -1018,3 +1018,12 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Certains appels du relevé initial n'ont pas correspondu au motif textuel attendu et restent à vérifier à partir d'une mesure Ruff fraîche. Le nombre 67 décrit les substitutions appliquées, pas le nombre de diagnostics déjà confirmés disparus.
 - HEAD distant au moment de cette note : 65e97ec4fb118ffdee884c2a180f4ff56a9431fb.
 - État : ruff_UP022_targeted_substitutions=67, ruff_remeasurement=pending, full_pytest_last_validated=4829_passed_1_skipped, pyright_last_validated=zero_diagnostics, full_revalidation=pending, final_documentation=pending.
+
+
+## Soixante-quatorzième tranche — poursuite de UP022 (10 décembre 2026)
+
+- Poursuite de la modernisation `subprocess.run` : les appels qui capturaient séparément `stdout=subprocess.PIPE` et `stderr=subprocess.PIPE` utilisent désormais `capture_output=True`.
+- Les changements ont été publiés dans les tests de scripts GitHub, les tests de pipelines/routeproxy et les outils de publication/synchronisation. Les options de contrôle et d'exécution existantes sont conservées.
+- Le relevé de référence comptait 76 diagnostics UP022 ; 67 substitutions exactes ont été appliquées dans cette série (dont les deux occurrences de `apply_patch_queue.py`). Les cas sans correspondance textuelle simple restent à examiner. La prochaine mesure Ruff dira précisément combien de diagnostics ont disparu.
+- HEAD distant au moment de cette note : d2be076d7573e32237d661b4306ddfa0b95f98c8.
+- État : ruff_UP022_targeted_substitutions=67, ruff_UP022_remaining=unmeasured, ruff_remeasurement=pending, full_pytest_last_validated=4829_passed_1_skipped, pyright_last_validated=zero_diagnostics, full_revalidation=pending, final_documentation=pending.
