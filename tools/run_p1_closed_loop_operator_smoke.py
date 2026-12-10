@@ -594,7 +594,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 def _read_json_mapping(path: Path) -> Mapping[str, Any]:
     loaded = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(loaded, dict):
-        raise ValueError(f"expected JSON object in {path}")
+        raise TypeError(f"expected JSON object in {path}")
     return loaded
 
 
