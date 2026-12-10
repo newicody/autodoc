@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import math
-from typing import Sequence
+from typing import Any, Sequence, cast
 
 import pytest
 
@@ -88,7 +88,8 @@ def test_embedding_adapter_executes_injected_executor_and_returns_serializable_b
     assert batch.source_refs == ("ctx-fragment:sql:chunk:001", "ctx-fragment:sql:fact:001")
     assert batch.vectors[0].dimension == 3
     assert math.isclose(batch.vectors[0].l2_norm, 1.0)
-    assert batch.to_mapping()["target"]["runtime_import"] == "src/inference/openvino_runtime.py"
+    target_payload = cast(dict[str, Any], batch.to_mapping()["target"])
+    assert target_payload["runtime_import"] == "src/inference/openvino_runtime.py"
 
 
 def test_embedding_vector_rejects_wrong_dimension_or_non_normalized_vector() -> None:
