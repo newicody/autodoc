@@ -44,6 +44,7 @@ import argparse
 import ast
 import json
 from pathlib import Path
+from collections.abc import Sequence
 from typing import Any, Mapping
 
 
@@ -347,7 +348,7 @@ def _scan_repository_surfaces(root: Path) -> list[dict[str, Any]]:
     return reports
 
 
-def _matching_reports(reports: list[Mapping[str, Any]], tokens: tuple[str, ...]) -> list[dict[str, Any]]:
+def _matching_reports(reports: Sequence[Mapping[str, Any]], tokens: tuple[str, ...]) -> list[dict[str, Any]]:
     token_set = set(tokens)
     matches: list[dict[str, Any]] = []
     for report in reports:
