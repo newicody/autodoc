@@ -48,7 +48,7 @@ class InferenceRequestHandler:
         )
         try:
             result = await self.adapter.infer(event.payload)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - telemetry publication must not break inference
             self._failed_count += 1
             self._last_duration_ns = max(0, time.monotonic_ns() - started_ns)
             await self._publish_cell_state(
@@ -155,7 +155,7 @@ class InferenceRequestHandler:
                     priority=request_event.priority,
                 )
             )
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - telemetry publication must not break inference
             self._observation_errors.append(f"{type(exc).__name__}: {exc}")
 
 
