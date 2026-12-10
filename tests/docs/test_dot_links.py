@@ -29,7 +29,7 @@ def read_text(path: Path) -> str:
 
 
 def is_external_url(url: str) -> bool:
-    return "://" in url or url.startswith("#") or url.startswith("mailto:")
+    return "://" in url or url.startswith(("#", "mailto:"))
 
 
 def strip_fragment(url: str) -> str:
