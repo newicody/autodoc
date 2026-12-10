@@ -119,7 +119,10 @@ def test_accepts_one_fully_correlated_closed_cycle() -> None:
     assert report.status == "accepted"
     assert all(report.checks.values())
     assert report.evidence["observed_handler_count"] == 10
-    assert report.to_mapping()["boundaries"]["vispy_remains_observation_only"] is True
+    payload = report.to_mapping()
+    boundaries = payload["boundaries"]
+    assert isinstance(boundaries, dict)
+    assert boundaries["vispy_remains_observation_only"] is True
 
 
 def test_rejects_a_cross_run_digest_mismatch() -> None:
