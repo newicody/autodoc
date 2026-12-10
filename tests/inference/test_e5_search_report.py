@@ -65,7 +65,14 @@ def test_search_report_adds_source_context_and_excerpt() -> None:
         config=E5SearchReportConfig(excerpt_chars=32),
     )
 
-    assert report.to_json_dict()["hits"][0]["source"]["line_range"] == "4-6"
+    report_mapping = report.to_json_dict()
+    hits = report_mapping["hits"]
+    assert isinstance(hits, list) and hits
+    first_hit = hits[0]
+    assert isinstance(first_hit, dict)
+    source = first_hit["source"]
+    assert isinstance(source, dict)
+    assert source["line_range"] == "4-6"
     text = report.to_text()
     assert "source: notes/litige.md" in text
     assert "lines: 4-6" in text
@@ -98,5 +105,10 @@ def test_search_report_can_include_full_text() -> None:
         config=E5SearchReportConfig(include_full_text=True),
     )
 
-    assert report.to_json_dict()["hits"][0]["text"] == "Texte complet"
+    report_mapping = report.to_json_dict()
+    hits = report_mapping["hits"]
+    assert isinstance(hits, list) and hits
+    first_hit = hits[0]
+    assert isinstance(first_hit, dict)
+    assert first_hit["text"] == "Texte complet"
     assert "text: Texte complet" in report.to_text()
