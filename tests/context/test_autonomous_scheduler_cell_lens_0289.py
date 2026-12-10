@@ -42,7 +42,7 @@ async def test_active_0289_cell_lens_uses_scheduler_event_bus_and_stops_cleanly(
     transport = tmp_path / "transport.jsonl"
     processes = _Processes()
     cell_lens = AutonomousSchedulerCellLens0289(
-        cast(_SchedulerObservationPort, scheduler),
+        scheduler,
         journal,
         transport_journal_path=transport,
         process_collector=processes,  # type: ignore[arg-type]
