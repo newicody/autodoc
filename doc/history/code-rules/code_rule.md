@@ -264,6 +264,14 @@ Un use-case testable ne doit pas dépendre directement de :
 
 Les écritures de rapports doivent être centralisées, atomiques et testées.
 
+Le writer JSON partagé est porté par contracts.report_io : il crée un temporaire
+unique dans le répertoire cible, ferme le fichier avant remplacement et nettoie
+le temporaire même si la validation ou le remplacement échoue. inference.report_io
+reste une façade de compatibilité. Les stores et adaptateurs qui ont un contrat
+spécifique (encodage, création exclusive, fsync, validation avant remplacement,
+append-only) peuvent conserver leur writer dédié, mais doivent garantir les mêmes
+propriétés de collision, d'intégrité et de nettoyage adaptées à leur sémantique.
+
 ### 6. Réduction de surface CLI
 
 Créer une nouvelle CLI est une dette potentielle.
