@@ -89,9 +89,11 @@ class PolicyEngine:
     ) -> Decision:
         if event.dest in self.config.allowed_destinations:
             return Decision.allow(rule="event.destination.kernel")
-        if self.config.allow_registered_component_destinations:
-            if event.dest in frozenset(registered_components):
-                return Decision.allow(rule="event.destination.component")
+        if (
+            self.config.allow_registered_component_destinations
+            and event.dest in frozenset(registered_components)
+        ):
+            return Decision.allow(rule="event.destination.component")
         return Decision.deny(
             f"destination {event.dest!r} is not allowed",
             "event.destination.denied",
