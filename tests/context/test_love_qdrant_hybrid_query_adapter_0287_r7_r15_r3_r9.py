@@ -87,7 +87,9 @@ def _payload() -> dict[str, object]:
     }
 
 
-def _executor(points=(_Point("1", 0.9, _payload()),)):
+def _executor(points: tuple[_Point, ...] | None = None):
+    if points is None:
+        points = (_Point("1", 0.9, _payload()),)
     client = _Client(points)
     executor = QdrantClientProjectionExecutor(
         client=client,
