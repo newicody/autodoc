@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from types import SimpleNamespace
+from typing import cast
 
 from kernel.scheduler_handler_catalog import SchedulerHandlerCatalog
 from kernel.scheduler_handler_contract import (
