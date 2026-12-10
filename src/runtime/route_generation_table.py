@@ -208,7 +208,7 @@ class RouteGenerationTable:
             route_id=self.route_id,
             active_generation=self.active_generation,
             next_generation=record.generation + 1,
-            generations=tuple((*self.generations, record)),
+            generations=(*self.generations, record),
         )
 
 
