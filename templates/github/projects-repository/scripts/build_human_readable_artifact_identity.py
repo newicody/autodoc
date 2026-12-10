@@ -23,7 +23,7 @@ from context.human_readable_artifact_identity_0287 import (
 def _load(path: Path, name: str) -> Mapping[str, Any]:
     payload = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(payload, dict):
-        raise ValueError(f"{name} must be a JSON object")
+        raise TypeError(f"{name} must be a JSON object")
     return payload
 
 
