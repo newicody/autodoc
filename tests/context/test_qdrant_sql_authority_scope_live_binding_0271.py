@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Any, cast
 
 from context.production_prototype_smoke_composition_0269 import (
     ProductionPrototypeSmokeCommand,
@@ -127,7 +128,7 @@ def test_live_run_accepts_matching_scoped_authority_proofs(tmp_path: Path) -> No
     result = run_production_prototype_smoke(command, _successful_outcome)
 
     assert result.valid is True
-    mapping = result.to_mapping()
+    mapping = cast(dict[str, Any], result.to_mapping())
     assert mapping["references"]["sql_authority_ref"] == "sql-authority:sqlite:test"
     assert mapping["checks"]["qdrant_projection_scoped"] is True
     assert mapping["checks"]["qdrant_recall_scoped"] is True
