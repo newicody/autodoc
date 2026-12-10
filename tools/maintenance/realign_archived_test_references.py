@@ -66,21 +66,22 @@ def _resolve_path(old_path: str, candidates: dict[str, list[str]]) -> str | None
     return None
 
 
-def _flatten_path_expression(node: ast.AST) -> list[ast.AST]:
+def _flatten_path_expression(node: ast.expr) -> list[ast.expr]:
     if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
         return _flatten_path_expression(node.left) + _flatten_path_expression(node.right)
     return [node]
 
 
-def _path_from_string_parts(parts: list[ast.AST]) -> tuple[ast.AST, str] | None:
+def _path_from_string_parts(parts: list[ast.expr]) -> tuple[ast.expr, str] | None:
     if len(parts) < 2:
         return None
-    if not all(
-        isinstance(part, ast.Constant) and isinstance(part.value, str)
+    components = [
+        part.value
         for part in parts[1:]
-    ):
+        if isinstance(part, ast.Constant) and isinstance(part.value, str)
+    ]
+    if len(components) != len(parts) - 1:
         return None
-    components = [part.value for part in parts[1:]]
     if len(components) == 1 and "/" in components[0]:
         relative = PurePosixPath(components[0]).as_posix()
     else:
@@ -98,7 +99,7 @@ def _line_offsets(source: bytes) -> list[int]:
     return offsets
 
 
-def _span(node: ast.AST, offsets: list[int]) -> tuple[int, int]:
+def _span(node: ast.expr, offsets: list[int]) -> tuple[int, int]:
     assert node.lineno is not None and node.col_offset is not None
     assert node.end_lineno is not None and node.end_col_offset is not None
     start = offsets[node.lineno - 1] + node.col_offset
