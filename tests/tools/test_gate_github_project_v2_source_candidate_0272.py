@@ -93,7 +93,7 @@ def test_cli_execute_writes_immutable_local_gate_record(tmp_path: Path) -> None:
         "--output", str(report),
         "--format", "summary",
     ]
-    first = subprocess.run(command, cwd=ROOT, text=True, capture_output=True)
+    first = subprocess.run(command, cwd=ROOT, text=True, capture_output=True, check=False)
     assert first.returncode == 0, first.stderr + first.stdout
     payload = json.loads(report.read_text(encoding="utf-8"))
     assert payload["valid"] is True
