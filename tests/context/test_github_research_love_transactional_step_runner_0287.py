@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Callable
+from typing import cast
+
 import pytest
 
 from kernel.scheduler_handler_execution import SchedulerHandlerExecutionService
@@ -57,7 +60,8 @@ def test_factory_keeps_installed_transaction_identities() -> None:
 
 def test_factory_fails_closed_without_ready_task_provider() -> None:
     with pytest.raises(TypeError):
-        build_github_research_love_transactional_step_runner(
+        factory = cast(Callable[..., object], build_github_research_love_transactional_step_runner)
+        factory(
             scheduler_ref="scheduler:canonical",
             continuation_store=ContinuationStore(),
             task_launch_transaction=LaunchTransaction(),
