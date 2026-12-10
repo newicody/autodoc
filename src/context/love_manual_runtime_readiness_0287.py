@@ -22,7 +22,6 @@ MANUAL_RUNTIME_READINESS_SCHEMA = (
     "missipy.love.manual_installed_runtime_readiness.v1"
 )
 
-
 @dataclass(frozen=True, slots=True)
 class BackendReadiness:
     backend: str
@@ -45,7 +44,6 @@ class BackendReadiness:
             "issues": list(self.issues),
             "evidence": dict(self.evidence),
         }
-
 
 @dataclass(frozen=True, slots=True)
 class ManualRuntimeReadinessReport:
@@ -80,11 +78,9 @@ class ManualRuntimeReadinessReport:
             )
         )
 
-
 CommandRunner = Callable[..., subprocess.CompletedProcess[str]]
 UrlLoader = Callable[..., tuple[int, bytes, Mapping[str, str]]]
 OpenVINOInspector = Callable[[ManualInstalledRuntimeSettings, bool], Mapping[str, Any]]
-
 
 def _default_url_loader(
     request: Request,
@@ -98,11 +94,9 @@ def _default_url_loader(
             MappingProxyType(dict(response.headers.items())),
         )
 
-
 def _safe_error(exc: BaseException) -> str:
     text = str(exc).strip() or type(exc).__name__
     return text.replace("\n", " ")[:300]
-
 
 def inspect_postgresql_readiness(
     settings: ManualInstalledRuntimeSettings,
@@ -215,7 +209,6 @@ def inspect_postgresql_readiness(
         },
     )
 
-
 def _qdrant_request(
     settings: ManualInstalledRuntimeSettings,
     path: str,
@@ -227,7 +220,6 @@ def _qdrant_request(
         if api_key:
             headers["api-key"] = api_key
     return Request(cfg.url.rstrip("/") + path, headers=headers, method="GET")
-
 
 def inspect_qdrant_readiness(
     settings: ManualInstalledRuntimeSettings,
@@ -278,7 +270,7 @@ def inspect_qdrant_readiness(
         sparse_vectors = {}
 
     dense_config: Mapping[str, Any]
-    sparse_config: Mapping[str, Any]
+
     dense_present = True
     sparse_present = False
     if cfg.named_vectors_enabled:
@@ -289,17 +281,14 @@ def inspect_qdrant_readiness(
         dense_config = (
             selected_dense if isinstance(selected_dense, Mapping) else {}
         )
-        _sparse_config = (
-            selected_sparse if isinstance(selected_sparse, Mapping) else {}
-        )
+
     elif cfg.vector_name:
         dense_present = cfg.vector_name in vectors
         selected = vectors.get(cfg.vector_name)
         dense_config = selected if isinstance(selected, Mapping) else {}
-        _sparse_config = {}
+
     else:
         dense_config = vectors
-        _sparse_config = {}
 
     size = dense_config.get("size") if isinstance(dense_config, Mapping) else None
     distance = (
@@ -383,7 +372,6 @@ def _default_openvino_inspector(
         evidence["compiled_output_count"] = len(compiled.outputs)
     return MappingProxyType(evidence)
 
-
 def inspect_openvino_readiness(
     settings: ManualInstalledRuntimeSettings,
     *,
@@ -440,7 +428,6 @@ def inspect_openvino_readiness(
         },
     )
 
-
 def inspect_manual_runtime_readiness(
     settings: ManualInstalledRuntimeSettings,
     *,
@@ -486,7 +473,6 @@ def inspect_manual_runtime_readiness(
             }
         ),
     )
-
 
 __all__ = (
     "MANUAL_RUNTIME_READINESS_SCHEMA",
