@@ -173,26 +173,24 @@ def write_source_candidate_operator_bundle(
 def _atomic_write_json(path: Path, payload: dict[str, object]) -> None:
     content = json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\n"
     path.parent.mkdir(parents=True, exist_ok=True)
-    handle = tempfile.NamedTemporaryFile(
-        "w",
-        encoding="utf-8",
-        dir=path.parent,
-        prefix=f".{path.name}.",
-        suffix=".tmp",
-        delete=False,
-    )
-    tmp_path = Path(handle.name)
+    tmp_path: Path | None = None
     try:
-        with handle:
+        with tempfile.NamedTemporaryFile(
+            "w",
+            encoding="utf-8",
+            dir=path.parent,
+            prefix=f".{path.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as handle:
+            tmp_path = Path(handle.name)
             handle.write(content)
             handle.flush()
             os.fsync(handle.fileno())
         os.replace(tmp_path, path)
     finally:
-        if tmp_path.exists():
+        if tmp_path is not None and tmp_path.exists():
             tmp_path.unlink()
-
-
 def _validate_relative_name(name: str) -> None:
     if not name or name in (".", ".."):
         raise ValueError("artifact names must be non-empty relative file names")
