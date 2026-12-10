@@ -1090,9 +1090,11 @@ def _validate_mutation_against_state(
         raise ContextImpactExecutionError("task execution state changed")
     if state.bound_revision_ref != mutation.from_revision_ref:
         raise ContextImpactExecutionError("task context revision changed")
-    if mutation.action == "rebase_at_checkpoint":
-        if state.active_checkpoint_ref != mutation.checkpoint_ref:
-            raise ContextImpactExecutionError("task checkpoint changed")
+    if (
+        mutation.action == "rebase_at_checkpoint"
+        and state.active_checkpoint_ref != mutation.checkpoint_ref
+    ):
+        raise ContextImpactExecutionError("task checkpoint changed")
     if mutation.action == "mark_result_stale" and state.result_ref is None:
         raise ContextImpactExecutionError("completed result_ref is required")
 
