@@ -314,9 +314,7 @@ class Phase0284ClosureAuditResult:
             "qdrant_projection_recall_only": True,
             "projects_configuration_owned_by": "newicody/projects",
             "live_path_status": self.live_path_status,
-            "live_path_uses_real_backend": (
-                True if self.operationally_green else False
-            ),
+            "live_path_uses_real_backend": bool(self.operationally_green),
         }
 
 
