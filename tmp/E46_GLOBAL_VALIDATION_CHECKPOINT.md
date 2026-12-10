@@ -68,3 +68,17 @@ HEAD confirmé à la reprise : 8d5dbbe410efc5dbbd32aaec86ffdf02c17dc117
 - Tranche de corrections de typage publiée après lecture des diagnostics et des sources : `072fe4a9` (contrat DB-API du test), `cef0a0b6` (mapping receipt E5), `3bd01fe3` (mapping conversation), `cd245a30` (digest de révision), `2d18dad5` (test d'immuabilité de projection), `2ccf95df` (fixture Qdrant), `1e39f16c` (payload Qdrant).
 - Ces corrections Pyright et la correction SSE ont été publiées via GitHub et relues, mais aucun test ni Pyright n'a été exécuté après leur publication depuis cette session. Ne pas considérer les diagnostics 86 comme recalculés après cette tranche.
 - Ruff reste volontairement en attente jusqu'à la clôture Pyright/contrats. `doc/DEVELOPMENT_CONTRACT.md` reste à actualiser en dernier, après le prochain bilan de validation locale.
+
+
+## Deuxième tranche de corrections Pyright — non encore exécutée
+- Après la mesure de 86 diagnostics, corrections ciblées publiées sur `docs/unification-027x` :
+  - assertions SSE de `test_cell_snapshot_sse.py` ;
+  - narrowing de mapping/fixture et tests d'immuabilité dans les suites contextuelles ;
+  - déplacement du narrowing de référence spécialiste avant la construction du tuple ;
+  - narrowing du timeout optionnel et typage des tests de réutilisation laboratoire ;
+  - annotations plus covariantes des collections de planification et traitement des entrées optionnelles dans les outils de planification/publication ;
+  - narrowing des résultats de smoke isolés et fermeture du store Qdrant via son contrat dynamique ;
+  - adaptation explicite des factories HTTP factices dans les tests des serveurs SSE et Cell Lens.
+- Derniers commits de cette tranche : `e542edf7`, `81ddbce3`, `ede696ed`, `8794c50c`, `e92a6470`, `de91c218`, `8070b9ea`, `1222a064`, `70df47e8`, `21f7b666`.
+- Ces modifications sont des corrections statiques guidées par les diagnostics et les sources relues. Elles n'ont pas été soumises à une exécution Pyright ou pytest depuis leur publication. Le rapport de 86 erreurs reste donc la base mesurée avant cette tranche, pas le compte courant.
+- Ne pas entamer Ruff avant d'avoir relancé Pyright et fermé les contrats A2. Ne pas modifier le contrat de développement avant ce bilan.
