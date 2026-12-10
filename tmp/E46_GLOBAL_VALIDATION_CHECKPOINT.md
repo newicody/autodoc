@@ -1089,3 +1089,12 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - I001 : imports runtime réordonnés ; FLY002 : fixture patch lisible sous forme de chaîne multilignes.
 - S110 : les captures silencieuses de nettoyage/rollback sont conservées afin de ne pas masquer l'erreur principale ; les exemptions sont désormais commentées explicitement.
 - BLE001 (63 au relevé) reste à examiner selon les frontières d'exécution, transactions, rollback et fermeture des ressources. Aucun test local n'a été exécuté par l'assistant.
+
+
+## Tranche 81 — Ruff TRY004 : réponses externes typées
+
+- Une seconde série de diagnostics TRY004 a été corrigée dans les adaptateurs ProjectV2/GitHub, les échanges d'artefacts, les outils de publication, les contrôles Qdrant et les helpers de test.
+- Les contrôles qui rejettent un objet/tableau JSON d'un type inattendu lèvent désormais TypeError, y compris les réponses externes mal formées ; les erreurs de valeur et d'identité métier non liées au type restent inchangées.
+- Les trois SIM115, les quatre UP022, les deux B017, les deux B008, les deux I001, F842 et FLY002 du relevé 230 ont reçu des corrections ciblées dans les tranches 80–81.
+- Les captures silencieuses S110 sont annotées comme nettoyage/rollback qui ne doit pas masquer l'erreur principale.
+- Le relevé de 230 diagnostics est désormais obsolète après ces patches. Il reste impératif de produire un relevé Ruff frais avant de conclure sur le nombre résiduel ; BLE001 reste à traiter avec prudence.
