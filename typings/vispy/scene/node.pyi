@@ -1,8 +1,10 @@
+from typing import Any
+
 class Node:
     name: str | None
     visible: bool
     parent: Node | None
-    canvas: object
+    canvas: Any
 
     def __init__(
         self,
