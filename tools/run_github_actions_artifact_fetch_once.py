@@ -35,7 +35,7 @@ try:  # Reuse the 0167 config loader when available; keep this tool runnable.
         load_github_artifact_server_fetch_config,
         validate_github_artifact_server_fetch_config,
     )
-except Exception:  # pragma: no cover - defensive fallback for partial checkouts
+except ImportError:  # pragma: no cover - optional config module in partial checkouts
     load_github_artifact_server_fetch_config = None  # type: ignore[assignment]
     validate_github_artifact_server_fetch_config = None  # type: ignore[assignment]
 
