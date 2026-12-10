@@ -7,6 +7,7 @@ create collections, upsert points, or run embeddings.
 
 from __future__ import annotations
 
+from ..inference.report_io import JsonReportWritePolicy, write_json_report_atomic
 import json
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -173,5 +174,5 @@ def write_qdrant_collection_readiness_report(*, server_config_path: Path, openvi
         "boundary": dict(QDRANT_COLLECTION_READINESS_BOUNDARY),
     }
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(json.dumps(payload, indent=2, sort_keys=True) + chr(10), encoding="utf-8")
+    write_json_report_atomic(JsonReportWritePolicy(path=output_path), payload)
     return payload
