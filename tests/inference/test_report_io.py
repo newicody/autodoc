@@ -30,3 +30,22 @@ def test_json_report_policy_requires_filename() -> None:
         assert "filename" in str(exc)
     else:  # pragma: no cover
         raise AssertionError("expected ValueError")
+
+def test_write_json_report_atomic_cleans_temporary_file_when_replace_fails(tmp_path, monkeypatch) -> None:
+    from pathlib import Path
+
+    import pytest
+
+    report = tmp_path / "report.json"
+
+    def fail_replace(self: Path, target: str | Path) -> Path:
+        raise OSError("simulated atomic replace failure")
+
+    monkeypatch.setattr(Path, "replace", fail_replace)
+
+    with pytest.raises(OSError, match="simulated atomic replace failure"):
+        write_json_report_atomic(JsonReportWritePolicy(path=report), {"ok": True})
+
+    assert not report.exists()
+    assert not tuple(tmp_path.glob(".report.json.*.tmp"))
+
