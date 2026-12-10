@@ -47,7 +47,7 @@ class SourceCandidateOperatorReportItem:
     def from_review_audit_item(
         cls,
         item: SourceCandidateReviewAuditItem,
-    ) -> "SourceCandidateOperatorReportItem":
+    ) -> SourceCandidateOperatorReportItem:
         candidate = item.item.candidate
         decision_action = item.decision.action if item.decision is not None else ""
         decision_reason = item.decision.reason if item.decision is not None else ""
