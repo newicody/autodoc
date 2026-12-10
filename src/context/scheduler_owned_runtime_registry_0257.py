@@ -11,6 +11,8 @@ stack or creating one production CLI per component.
 
 from __future__ import annotations
 
+from ..contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
+
 from dataclasses import dataclass, field
 import json
 from pathlib import Path
@@ -306,5 +308,5 @@ def write_scheduler_owned_runtime_registry_report(
     registry = build_scheduler_owned_runtime_registry(source_map_payload)
     payload = registry.to_dict()
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    write_json_report_atomic(JsonReportWritePolicy(path=output), payload)
     return payload
