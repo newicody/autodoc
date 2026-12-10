@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
 import context.github_research_love_externally_managed_component_binding_0287 as module
+from context.love_installed_runtime_factory_0287 import InstalledRuntimeFactorySettings
 
 
 class _Scheduler:
@@ -68,8 +69,8 @@ class _ObservationStore:
     def initialize_schema(self) -> None:
         return None
 
-    def append_many(self, values: Any) -> int:
-        return len(values)
+    def append_many(self, observations: Any) -> int:
+        return len(observations)
 
 
 class _CommandStore:
@@ -126,7 +127,7 @@ def _ports(*, collection_name: str = "autodoc-love"):
 
 
 def _settings():
-    return SimpleNamespace(config_path="/tmp/runtime.ini")
+    return cast(InstalledRuntimeFactorySettings, SimpleNamespace(config_path="/tmp/runtime.ini"))
 
 
 def test_binding_returns_r16_r58_components_without_new_backend(monkeypatch) -> None:
