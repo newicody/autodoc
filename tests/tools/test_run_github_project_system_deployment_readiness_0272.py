@@ -22,7 +22,7 @@ def test_cli_fixture_is_green(tmp_path: Path) -> None:
         "--config", "config/github_project_v2_query_only.example.ini",
         "--execute", "--policy-decision-id", "policy:test:fixture",
         "--fixture-json", str(fixture), "--output", str(output), "--format", "summary",
-    ], cwd=root, text=True, capture_output=True)
+    ], cwd=root, text=True, capture_output=True, check=False)
     assert completed.returncode == 0, completed.stderr + completed.stdout
     payload = json.loads(output.read_text())
     assert payload["system_ready"] is True
