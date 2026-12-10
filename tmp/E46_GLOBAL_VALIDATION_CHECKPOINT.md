@@ -459,3 +459,22 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Cette passe renforce le constat de séparation CLI/use-case pour les familles E5 et Source Candidate. Elle ne constitue pas un scan exhaustif de tous les 429 modules ni une preuve dynamique de tous les chemins IO.
 - Aucun changement de production n'a été nécessaire à partir de ces occurrences : les usages observés sont placés dans les adaptateurs ou helpers de parsing attendus. Ne pas déplacer mécaniquement les écritures de fichiers de l'adaptateur vers un nouveau service.
 - État : E5_CLI_boundary=validated_by_user_tests_and_static_review ; SourceCandidate_CLI_boundary=static_review_consistent ; global_side_effect_audit=partial_but_extended ; Pyright=0_diagnostic_on_user_validated_HEAD ; Ruff=deferred_until_contract_audit_closure.
+
+## Vingt-troisième tranche — fermeture des frontières de rapports CLI et nettoyage des temporaires
+
+- Validation locale communiquée sur le HEAD 42aa896c :
+  - tests E5 ciblés : **25 passed, 0 failed** ;
+  - suite complète : **4 806 passed, 1 skipped, 0 failed** ;
+  - Pyright 1.1.414 : **1 810 fichiers analysés, 0 erreur, 0 avertissement, 0 information**.
+- La correction AST du contrat E5 est donc entièrement validée. La branche a ensuite reçu un checkpoint documentaire isolé (08fadb1f) avant les corrections de cette tranche.
+- L'audit statique des 33 modules de la surface CLI/command/operator de src/context et src/inference a relevé deux écrivains de rapports CLI qui conservaient chacun un nom temporaire fixe .{target.name}.tmp. Ils présentaient le même risque de collision concurrente que l'ancien écrivain E5.
+- Corrections publiées :
+  - e5_context_engine_cli.py et local_context_loop_cli.py délèguent désormais à src/inference/report_io.py, qui crée un temporaire unique dans le répertoire cible, ferme le fichier avant remplacement et nettoie le temporaire en cas d'échec ;
+  - source_candidate_external_probe_operator_summary.py et source_candidate_operator_external_review_report.py nettoient désormais leur temporaire unique dans un finally, y compris si os.replace échoue ;
+  - deux tests de régression simulent précisément l'échec du remplacement et vérifient l'absence de cible partielle et de temporaire résiduel.
+- Les écrivains source_candidate_operator_bundle.py et source_candidate_operator_report_file.py avaient déjà un temporaire unique, un remplacement atomique et un nettoyage en finally ; ils n'ont pas été modifiés.
+- Commits de correction : 169b5caa, 2c4d1bb7, 83056301, 850dc1a7, 9e80bca8, 5e8cdc00, 079f1a8a, f55c9b27.
+- Cette tranche est une revue et correction statique GitHub ; les nouveaux tests ne sont pas encore exécutés localement. Le Pyright et la suite verte ci-dessus concernent le HEAD antérieur 42aa896c, pas ces modifications.
+- Bilan de la famille auditée : aucune fuite de frontière argparse.Namespace vers les use-cases n'a été identifiée dans les CLI examinées ; les occurrences sont des traducteurs/adaptateurs de parsing. Les flux globaux restent aux points d'entrée et sont injectables. Les écritures de fichiers observées sont désormais soit centralisées dans l'écrivain atomique commun, soit protégées par temporaire unique et nettoyage.
+- Périmètre restant avant Ruff : vérifier les autres frontières IO et contrats transversaux hors de cette famille de CLI, puis figer le bilan. Ruff reste différé ; doc/DEVELOPMENT_CONTRACT.md reste la toute dernière mise à jour après validation finale.
+- État : pyright=green_on_42aa896c, full_pytest=4806_passed_1_skipped_on_42aa896c, cli_report_atomicity=corrected_pending_local_tests, global_contract_audit=in_progress, ruff=deferred, stable_development_contract=deferred_until_final_validation.
