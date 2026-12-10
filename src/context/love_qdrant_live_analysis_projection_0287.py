@@ -377,7 +377,7 @@ class LoveQdrantLiveAnalysisProjection:
                 sql_ref=authority_object.object_ref, sparse_term_count=len(sparse.indices),
             )
             return receipt
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - projection observation is non-blocking
             self._failed_count += 1
             self._last_duration_ns = max(0, time.monotonic_ns() - started_ns)
             self._in_flight = max(0, self._in_flight - 1)
@@ -446,7 +446,7 @@ class LoveQdrantLiveAnalysisProjection:
                     correlation_id=projection_ref,
                 )
             )
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - projection observation is non-blocking
             self._observation_errors.append(f"{type(exc).__name__}: {exc}")
 def _default_receipt_factory(
     *,
