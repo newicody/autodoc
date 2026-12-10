@@ -478,9 +478,12 @@ class RehydratedAuthorityItem:
             raise HybridRetrievalError("unsupported authority_kind")
         _require_text("content_digest", self.content_digest)
         _require_text("title", self.title)
-        if self.authority_kind == "context_object" and not self.body:
-            if not self.storage_ref:
-                raise HybridRetrievalError("authority object requires body or storage_ref")
+        if (
+            self.authority_kind == "context_object"
+            and not self.body
+            and not self.storage_ref
+        ):
+            raise HybridRetrievalError("authority object requires body or storage_ref")
         if self.storage_ref:
             _require_typed_ref("storage_ref", self.storage_ref)
         _require_text("media_type", self.media_type)
