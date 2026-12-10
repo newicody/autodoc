@@ -40,7 +40,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Mapping, cast
 
 
 SQL_QDRANT_PROJECTION_PLAN_SCHEMA = "missipy.sql_qdrant.projection_plan.v1"
@@ -288,7 +288,9 @@ def _select_surface(surfaces: Any, *, required_token: str) -> dict[str, Any]:
     for surface in surfaces or ():
         if isinstance(surface, Mapping) and surface.get("path"):
             raw_tokens = surface.get("matched_tokens")
-            tokens: list[object] = raw_tokens if isinstance(raw_tokens, list) else []
+            tokens: list[object] = []
+            if isinstance(raw_tokens, list):
+                tokens.extend(cast(list[object], raw_tokens))
             return {
                 "path": str(surface.get("path")),
                 "matched_tokens": [str(token) for token in tokens],
