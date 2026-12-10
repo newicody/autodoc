@@ -290,11 +290,14 @@ class LaboratoryRecallClosureResult:
                 raise LaboratoryRecallClosureError(
                     'successful execute mode requires complete recall closure'
                 )
-        if self.command.publish_observations and self.valid:
-            if not self.eventbus_publish_performed:
-                raise LaboratoryRecallClosureError(
-                    'observation mode requires existing EventBus publication'
-                )
+        if (
+            self.command.publish_observations
+            and self.valid
+            and not self.eventbus_publish_performed
+        ):
+            raise LaboratoryRecallClosureError(
+                'observation mode requires existing EventBus publication'
+            )
 
     def to_mapping(self) -> dict[str, object]:
         return {
