@@ -1150,3 +1150,15 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Commits publiés : `4038f64d`, `3f39fb07`, `bfe5eca9`, `2d7f04a8`, `7ff01015`, `f8d5f62e`, `b6d15e14`.
 - La dernière mesure Ruff fiable reste 66 au commit `a68b0b63`. Pas de nouvelle mesure ni de tests locaux revendiqués.
 - État : latest_fresh_ruff_count=66_at_a68b0b63, BLE001_remote_openrc_e5_cli_boundaries_documented=true, latest_measurement_required=true, pytest_revalidation=pending, pyright_revalidation=pending, final_documentation=pending.
+
+
+## Tranche 87 — Ruff BLE001 : opérateurs et exécutions Qdrant
+
+- Les commandes de mutation ProjectV2 et de projection spécialiste préservent maintenant explicitement un reçu d'exécution partielle/échec si une opération distante ou un adaptateur échoue après le début du traitement.
+- Les deux orchestrateurs Roadmap consignent les erreurs d'étape dans leur état de run et arrêtent proprement la séquence pour intervention opérateur.
+- Le lanceur OpenRC garde le démarrage du Scheduler indépendant de l'initialisation du Cell Lens passif.
+- Les smoke tests Qdrant et les runners de projection/rappel gérés convertissent les exceptions d'exécution en rapports structurés ; les erreurs de fermeture SQL/session ne doivent pas masquer le rapport principal.
+- Les justifications BLE001 sont attachées aux frontières qui portent ces contrats, y compris les fermetures best-effort.
+- Commits publiés : `ba6fb3cb`, `cffe3e6a`, `9299f03e`, `6472f8e4`, `428bc6cc`, `527f573e`, `94c9c88e`, `b515231a`, `72a9f7ab`.
+- La dernière mesure Ruff fiable reste 66 au commit `a68b0b63`. Les annotations ajoutées depuis doivent être confirmées par un nouveau relevé ; Pytest et Pyright restent à relancer après stabilisation.
+- État : latest_fresh_ruff_count=66_at_a68b0b63, BLE001_operator_and_qdrant_execution_boundaries_documented=true, latest_measurement_required=true, pytest_revalidation=pending, pyright_revalidation=pending, final_documentation=pending.
