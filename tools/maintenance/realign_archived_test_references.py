@@ -138,16 +138,14 @@ def _is_negative_existence_check(
     assertion = parents.get(call) if call is not None else None
     if isinstance(assertion, ast.UnaryOp) and isinstance(assertion.op, ast.Not):
         return True
-    if (
+    return (
         isinstance(assertion, ast.Compare)
         and len(assertion.ops) == 1
         and isinstance(assertion.ops[0], (ast.Eq, ast.Is))
         and len(assertion.comparators) == 1
         and isinstance(assertion.comparators[0], ast.Constant)
         and assertion.comparators[0].value is False
-    ):
-        return True
-    return False
+    )
 
 
 def _collect_replacements(
