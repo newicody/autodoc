@@ -167,11 +167,11 @@ def _blocked_reasons(*, gate_passed: bool, require_gate_pass: bool) -> list[str]
 def _items(payload: Mapping[str, Any]) -> tuple[Mapping[str, Any], ...]:
     raw_items = payload.get("items")
     if not isinstance(raw_items, Sequence) or isinstance(raw_items, (str, bytes, bytearray)):
-        raise ValueError("projection preview items must be a list")
+        raise TypeError("projection preview items must be a list")
     items: list[Mapping[str, Any]] = []
     for item in raw_items:
         if not isinstance(item, Mapping):
-            raise ValueError("projection preview item must be an object")
+            raise TypeError("projection preview item must be an object")
         items.append(item)
     return tuple(items)
 
@@ -179,7 +179,7 @@ def _items(payload: Mapping[str, Any]) -> tuple[Mapping[str, Any], ...]:
 def _read_json_object(path: Path) -> Mapping[str, Any]:
     payload = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(payload, Mapping):
-        raise ValueError(f"JSON payload must be an object: {path}")
+        raise TypeError(f"JSON payload must be an object: {path}")
     return payload
 
 
