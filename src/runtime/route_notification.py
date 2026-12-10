@@ -46,7 +46,7 @@ import os
 import selectors
 import struct
 from dataclasses import dataclass
-from typing import Literal
+from typing import Self, Literal
 
 NotificationBackend = Literal["auto", "eventfd", "pipe"]
 ResolvedBackend = Literal["eventfd", "pipe"]
