@@ -183,8 +183,10 @@ def test_execute_creates_collection_indexes_and_exact_readback(
     assert len(result.created_payload_indexes) == 14
     assert result.readiness.valid is True
     payload = result.to_mapping()
-    assert payload["boundaries"]["alias_mutated"] is False
-    assert payload["boundaries"]["delete_performed"] is False
+    boundaries = payload["boundaries"]
+    assert isinstance(boundaries, dict)
+    assert boundaries["alias_mutated"] is False
+    assert boundaries["delete_performed"] is False
 
 
 def test_execute_rejects_digest_mismatch_without_write(tmp_path: Path) -> None:
