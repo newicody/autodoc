@@ -264,7 +264,7 @@ def _audit_chain_artifacts(target_runtime_root: Path) -> list[dict[str, Any]]:
                 data = _read_json_file(path)
                 report["object_count"] = 1
                 _merge_provenance_fields(report, data)
-        except Exception as exc:  # pragma: no cover - defensive report payload
+        except (OSError, UnicodeError, ValueError, TypeError, KeyError) as exc:  # pragma: no cover - defensive report payload
             report["read_error"] = str(exc)
         reports.append(report)
     return reports
