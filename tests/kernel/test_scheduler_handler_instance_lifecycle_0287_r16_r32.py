@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from types import SimpleNamespace
+from typing import cast
 
 import pytest
 
@@ -133,6 +134,7 @@ def test_create_and_start_publish_advanced_information_without_execute() -> None
 
     assert isinstance(created.handler, _Handler)
     assert created.handler.dependency is dependency
+    assert isinstance(created.handler, _Handler)
     assert created.handler.execute_count == 0
     assert [notice.phase for notice in sink.notices] == [
         HandlerLifecyclePhase.CREATED,
@@ -173,7 +175,7 @@ def test_information_sink_failure_never_cancels_scheduler_decision() -> None:
 def test_wrong_instance_type_is_rejected_and_failed_notice_is_published() -> None:
     ticket = _ticket()
     factory = ExplicitSchedulerHandlerFactory(
-        {_Handler.HANDLER_REF: lambda binding, value: object()}
+        {_Handler.HANDLER_REF: lambda binding, value: cast(SchedulerHandler[_Command, _Result], object())}
     )
     sink = _Sink()
 
