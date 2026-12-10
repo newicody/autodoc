@@ -153,7 +153,10 @@ def test_plan_reuses_projection_scope_and_requires_exact_pair(
     assert plan.query.filter.context_revision_ref == "context-revision:pair"
     assert plan.query.dense_vector_name == "dense_e5_v1"
     assert plan.query.sparse_vector_name == "sparse_lexical_v1"
-    assert plan.to_mapping()["boundaries"]["global_synthesis_created"] is False
+    mapping = plan.to_mapping()
+    boundaries = mapping.get("boundaries")
+    assert isinstance(boundaries, dict)
+    assert boundaries["global_synthesis_created"] is False
 
 
 @pytest.mark.asyncio
@@ -239,15 +242,21 @@ async def test_recall_uses_existing_async_hybrid_execution_and_keeps_bodies_in_m
     assert captured["embedder"] is ports.embedder
     assert captured["executor"] is ports.executor
     assert captured["authority_store"] is ports.authority_store
-    assert mapping["recalled_sql_refs"] == [
+    recalled_sql_refs = mapping.get("recalled_sql_refs")
+    recalled_items = mapping.get("recalled_items")
+    boundaries = mapping.get("boundaries")
+    assert recalled_sql_refs == [
         "context-object:first",
         "context-object:second",
     ]
+    assert isinstance(recalled_items, list)
     assert all(
-        "body" not in item for item in mapping["recalled_items"]
+        isinstance(item, dict) and "body" not in item
+        for item in recalled_items
     )
-    assert mapping["boundaries"]["rehydrated_bodies_serialized"] is False
-    assert mapping["boundaries"]["global_synthesis_created"] is False
+    assert isinstance(boundaries, dict)
+    assert boundaries["rehydrated_bodies_serialized"] is False
+    assert boundaries["global_synthesis_created"] is False
 
 
 @pytest.mark.asyncio
