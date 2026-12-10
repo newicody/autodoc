@@ -177,7 +177,7 @@ async def test_recall_uses_existing_async_hybrid_execution_and_keeps_bodies_in_m
         "validate_imported_actions_runtime_ports",
         lambda value: value,
     )
-    plan = build_github_research_love_two_analysis_recall_plan(command)
+    _plan = build_github_research_love_two_analysis_recall_plan(command)
     items = (
         RehydratedAuthorityItem(
             schema=REHYDRATED_AUTHORITY_ITEM_SCHEMA,
