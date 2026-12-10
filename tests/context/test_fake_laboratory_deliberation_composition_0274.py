@@ -178,10 +178,9 @@ def test_replay_is_deterministic_except_scheduler_event_ids() -> None:
 
     assert first.round.to_mapping() == second.round.to_mapping()
     assert first.synthesis.to_mapping() == second.synthesis.to_mapping()
-    assert (
-        first.final_artifact.to_mapping()
-        == second.final_artifact.to_mapping()
-    )
+    assert first.final_artifact is not None
+    assert second.final_artifact is not None
+    assert first.final_artifact.to_mapping() == second.final_artifact.to_mapping()
     assert [
         receipt.execution.to_mapping() for receipt in first.receipts
     ] == [
