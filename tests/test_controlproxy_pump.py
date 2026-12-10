@@ -106,8 +106,14 @@ def test_controlproxy_pump_publishes_bus_facts(tmp_path: Path) -> None:
     assert len(contexts) == 3
     assert all(isinstance(event, EventBusMessage) for event in events)
     assert all(isinstance(context, ContextBusMessage) for context in contexts)
-    assert {event.topic for event in events} == {"controlproxy.pump.route_materialized"}
-    assert {context.topic for context in contexts} == {"controlproxy.pump.active_route"}
+    assert {
+        event.topic for event in events if isinstance(event, EventBusMessage)
+    } == {"controlproxy.pump.route_materialized"}
+    assert {
+        context.topic
+        for context in contexts
+        if isinstance(context, ContextBusMessage)
+    } == {"controlproxy.pump.active_route"}
 
 
 def test_controlproxy_pump_does_not_issue_lease(tmp_path: Path) -> None:
