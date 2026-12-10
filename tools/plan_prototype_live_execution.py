@@ -368,9 +368,14 @@ def _audit_live_readiness(
         if boundary.get("github_api_allowed") is not False:
             issues.append("live_boundary.github_api_allowed must be false")
     qdrant_probe = audit.get("qdrant_local_probe")
-    if require_qdrant_probe_success:
-        if not isinstance(qdrant_probe, Mapping) or qdrant_probe.get("probe_success") is not True:
-            issues.append("qdrant_local_probe.probe_success must be true when required")
+    if (
+        require_qdrant_probe_success
+        and (
+            not isinstance(qdrant_probe, Mapping)
+            or qdrant_probe.get("probe_success") is not True
+        )
+    ):
+        issues.append("qdrant_local_probe.probe_success must be true when required")
     if audit.get("existing_surfaces_reused") is not True:
         issues.append("existing_surfaces_reused must be true")
     for flag in FALSE_AUDIT_FLAGS:
