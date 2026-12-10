@@ -168,3 +168,14 @@ def test_component_contract_matches_scheduler_and_cellular_runtime() -> None:
     assert "await self.scheduler.event_bus.reply(" in proxy
     assert "self.policy_engine.decide(event" in scheduler
     assert "await self.queue.put(event.priority, event)" in scheduler
+
+def test_report_writes_use_shared_atomic_contract_layer() -> None:
+    rule = (ROOT / "doc/history/code-rules/code_rule.md").read_text(encoding="utf-8")
+    writer = (SRC / "contracts" / "report_io.py").read_text(encoding="utf-8")
+    compatibility = (SRC / "inference" / "report_io.py").read_text(encoding="utf-8")
+
+    assert "contracts.report_io" in rule
+    assert "tempfile.NamedTemporaryFile" in writer or "NamedTemporaryFile" in writer
+    assert "temp_path.replace(target)" in writer
+    assert "temp_path.unlink(missing_ok=True)" in writer
+    assert "from ..contracts.report_io import" in compatibility
