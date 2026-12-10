@@ -534,3 +534,13 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - La revue a donc couvert les 430 modules source par deux passes statiques de primitives d'IO (103 candidats + 327 autres). Elle ne remplace pas l'exécution des tests, Pyright ni la revue de tous les chemins dynamiques. Aucun runner local n'est disponible ici.
 - HEAD de branche au début de la revue complète : 6d8d44ce18836e1f2f77d3eec29df0dda72b054f ; les commits de correction de cette tranche sont publiés ensuite sur la même branche. Le HEAD doit être relu avant validation.
 - État : source_io_static_scan=430_modules_reviewed, report_and_state_json_writes=mostly_atomicized, route_state_writes=atomicized, e5_corpus_atomic_collision=corrected_pending_tests, eventbus_0265_contract=corrected_pending_tests, dynamic_validation=pending, ruff=deferred, stable_development_contract=deferred_until_final_validation.
+
+## Vingt-huitième tranche — tests d'échec pour les writers SourceCandidate restants
+
+- L'inventaire des 103 modules candidats IO a confirmé que les autres occurrences de NamedTemporaryFile dans la famille SourceCandidate étaient des temporaires uniques mais sans finally de nettoyage, ou des writers atomiques déjà correctement protégés.
+- Nettoyage garanti ajouté pour les écrivains de phase6 closure audit, phase7 handoff contract, projection bundle, projection handoff dry-run, projection preview, read-only external probe et remote mutation gate. Les fichiers temporaires sont supprimés après remplacement réussi comme après exception.
+- Tests de régression ajoutés sur l'échec de os.replace pour les six helpers JSON/texte, en vérifiant que le rapport cible n'est pas créé et qu'aucun .report.json.*.tmp ne reste. Les tests de la tranche 27 couvrent aussi les helpers de l'audit local, du replay local, du contrat de projection externe, du bundle GitHub et du payload de projection.
+- Le balayage complémentaire des 103 modules candidats n'a pas révélé d'autre famille d'écriture remplaçable non examinée. Les accès stdout/stderr/argv restent aux adapters CLI ; les appels subprocess identifiés restent injectés ou confinés aux adapters dédiés ; les append-only des journaux restent inchangés.
+- HEAD de branche : 935a771c4d375b056aa8b3ca90dbd30e1213cfea.
+- Tous ces nouveaux tests et changements de production restent à valider localement. Les résultats 4 806 passed / 1 skipped et Pyright zéro diagnostic rapportés précédemment ne couvrent pas les commits publiés après 42aa896c.
+- État : source_io_candidate_scan=103_of_103, source_io_non_candidate_scan=327_of_327, temporary_cleanup_regressions=expanded, current_head_pytest_pyright=pending, ruff=deferred_until_fresh_pyright_and_contract_signoff, stable_development_contract=deferred_until_final_validation.
