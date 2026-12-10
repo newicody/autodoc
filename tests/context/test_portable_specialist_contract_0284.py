@@ -99,7 +99,7 @@ def test_contracts_are_immutable_and_serializable() -> None:
     with pytest.raises(FrozenInstanceError):
         descriptor.laboratory_bindings[0].priority = 999  # type: ignore[misc]
 
-    mapping = descriptor.to_mapping()
+    mapping = cast(dict[str, Any], descriptor.to_mapping())
     assert mapping["schema"] == PORTABLE_SPECIALIST_DESCRIPTOR_SCHEMA
     assert mapping["capabilities"][0]["capability"] == "analysis.requirements"
     assert mapping["execution_profile"]["provider_instantiated"] is False
