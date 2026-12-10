@@ -352,6 +352,7 @@ def is_tracked(root: Path, path: Path) -> bool:
             cwd=root,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
+            check=False,
         ).returncode
         == 0
     )
@@ -386,7 +387,7 @@ def clean_generated(root: Path) -> None:
 
 def apply_patch(root: Path, item: PatchQueueItem, *, dry_run: bool, ssh: SshOptions) -> None:
     rel = relative_to_root(root, item.patch_file)
-    check = subprocess.run(["git", "apply", "--check", rel], cwd=root, env=git_env(root, ssh))
+    check = subprocess.run(["git", "apply", "--check", rel], cwd=root, env=git_env(root, ssh), check=False)
     if check.returncode == 0:
         if dry_run:
             print(f"check ok: {rel}")
@@ -400,6 +401,7 @@ def apply_patch(root: Path, item: PatchQueueItem, *, dry_run: bool, ssh: SshOpti
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
         env=git_env(root, ssh),
+        check=False,
     )
     if reverse_check.returncode == 0:
         print(f"already applied, skipping: {rel}")
