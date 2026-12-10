@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pytest
 
+import context.source_candidate_read_only_external_probe as writer_module
+
 from context.source_candidate_read_only_external_probe import (
     FakeSourceCandidateReadOnlyExternalProbeAdapter,
     build_source_candidate_read_only_external_probe_request_from_file,
@@ -121,3 +123,20 @@ def test_read_only_probe_render_is_stable() -> None:
 
     assert "read-only external probe: PASS" in text
     assert "external_call_performed: False" in text
+
+def test_atomic_writer_cleans_temporary_file_on_replace_failure(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    output = tmp_path / "report.json"
+
+    def fail_replace(source: str | Path, destination: str | Path) -> None:
+        raise OSError("simulated replace failure")
+
+    monkeypatch.setattr(writer_module.os, "replace", fail_replace)
+
+    with pytest.raises(OSError, match="simulated replace failure"):
+        writer_module._atomic_write_json(output, {"ok": True})
+
+    assert not output.exists()
+    assert list(tmp_path.glob(".report.json.*.tmp")) == []
