@@ -169,7 +169,7 @@ def test_execute_builds_scoped_binding_injects_0262_and_closes():
             configuration=_configuration(),
             execute=True,
         ),
-        binding_builder=builder,
+        binding_builder=cast(Any, builder),
     )
 
     assert result.valid is True
@@ -296,7 +296,7 @@ def test_close_failure_is_reported_after_successful_write():
             configuration=_configuration(),
             execute=True,
         ),
-        binding_builder=lambda *args: binding,
+        binding_builder=cast(Any, lambda *args: binding),
     )
 
     assert result.valid is False
