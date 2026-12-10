@@ -235,7 +235,7 @@ def validate_github_action_ticket_artifact_bundle(bundle: GitHubActionTicketArti
 
 
 def _stable_revision_token(ticket_title: str, ticket_body: str, column_name: str) -> str:
-    return _digest("\0".join((ticket_title, ticket_body, column_name)))
+    return _digest(f"{ticket_title}\0{ticket_body}\0{column_name}")
 
 
 def _digest(value: str) -> str:
