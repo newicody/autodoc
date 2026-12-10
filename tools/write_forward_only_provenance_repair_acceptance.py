@@ -111,9 +111,12 @@ def write_forward_only_provenance_repair_acceptance(
     final_output = Path(output_path) if output_path is not None else target_runtime_root / DEFAULT_OUTPUT_NAME
     if final_output.name != DEFAULT_OUTPUT_NAME:
         issues.append("output filename must be provenance_repair_acceptance.json")
-    if target_runtime_root.is_absolute() and final_output.is_absolute():
-        if not _is_within_or_equal(final_output, target_runtime_root):
-            issues.append("provenance repair acceptance output must be inside target_runtime_root")
+    if (
+        target_runtime_root.is_absolute()
+        and final_output.is_absolute()
+        and not _is_within_or_equal(final_output, target_runtime_root)
+    ):
+        issues.append("provenance repair acceptance output must be inside target_runtime_root")
 
     source_artifact_path = target_runtime_root / SOURCE_ARTIFACT
     registry_artifact_path = target_runtime_root / REGISTRY_ARTIFACT
