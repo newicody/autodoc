@@ -30,7 +30,7 @@ import struct
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Self, Any
 
 from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 from runtime.controlproxy_prepare import RoutePrepareDecision
