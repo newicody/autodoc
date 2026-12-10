@@ -1,6 +1,6 @@
 # Document directeur de reprise — développement Autodoc / MissiPy
 
-> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-45 corrigés sur branche ; E-46 en réconciliation statique, validation pytest globale à revalider  
+> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-45 corrigés sur branche ; E-46 en réconciliation statique, suite pytest globale verte, mesures statiques à rafraîchir  
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
@@ -17781,3 +17781,25 @@ code_rule_review: in_progress
 code_rule_update_required: pending_pytest_and_static_diagnostic_reconciliation
 validation_status: pyright_improved_ruff_regressed_pytest_one_failure_corrected_pending
 ```
+
+
+## E-46 — validation du correctif de readback Qdrant
+
+La validation locale rapportée après synchronisation du commit `d2f856c6`
+confirme le correctif du test
+`test_projection_port_delegates_reference_only_readback` :
+
+- test ciblé : **2 réussis** ;
+- suite complète : **4 794 réussis, 1 ignoré**, en 57,64 s.
+
+La suite pytest est donc de nouveau verte. Le correctif respecte le contrat
+`object | None` de `read_named_reference_point` : le test vérifie la présence
+du résultat puis rétrécit son attribut `payload` avant d'inspecter le mapping.
+Aucun contrat de production n'est modifié.
+
+Les rapports Pyright et Ruff actuellement versionnés restent ceux de la mesure
+antérieure au correctif (Pyright : 247 erreurs, 0 avertissement ; Ruff :
+2 777 diagnostics). Ils ne constituent pas une mesure post-validation et
+doivent être recalculés puis publiés avant de choisir la prochaine tranche de
+réconciliation. La migration des références archivées via
+`tools/maintenance/realign_archived_test_references.py` reste non confirmée.
