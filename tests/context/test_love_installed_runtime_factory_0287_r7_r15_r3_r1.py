@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any, cast
 from types import MappingProxyType, ModuleType, SimpleNamespace
 import sys
 
@@ -97,7 +98,7 @@ def test_provider_mapping_is_composed_into_existing_runtime_contract(
         "embedder": object(),
         "executor": object(),
     }
-    provider_module.build = lambda **_: MappingProxyType(ports)
+    setattr(provider_module, "build", lambda **_: MappingProxyType(ports))
     monkeypatch.setitem(sys.modules, "installed_provider", provider_module)
 
     seen = {}
@@ -120,17 +121,18 @@ def test_provider_mapping_is_composed_into_existing_runtime_contract(
 
     result = factory.build_runtime(
         repository="newicody/projects",
-        run_id=123,
+        run_id=cast(str, 123),
         request_payload=MappingProxyType({"issue_number": 42}),
         runtime_context=MappingProxyType({"cycle_ref": "cycle:42"}),
         created_at="2026-07-17T00:00:00Z",
     )
 
-    assert result.schema == factory.IMPORTED_ACTIONS_RUNTIME_PORTS_SCHEMA
-    assert result.runtime_ref == "runtime:love-installed"
-    assert result.scheduler is ports["scheduler"]
-    assert result.base_revision_ref == "context-revision:love-base"
-    assert result.scheduler_lifecycle == "externally-managed"
+    runtime_result = cast(Any, result)
+    assert runtime_result.schema == factory.IMPORTED_ACTIONS_RUNTIME_PORTS_SCHEMA
+    assert runtime_result.runtime_ref == "runtime:love-installed"
+    assert runtime_result.scheduler is ports["scheduler"]
+    assert runtime_result.base_revision_ref == "context-revision:love-base"
+    assert runtime_result.scheduler_lifecycle == "externally-managed"
     assert seen["attestation"]["schema"] == factory.IMPORTED_ACTIONS_REAL_BACKEND_ATTESTATION_SCHEMA
     assert seen["attestation"]["embedding_dimension"] == 384
     assert seen["attestation"]["scheduler_contract_reused"] is True
@@ -147,7 +149,7 @@ def test_provider_must_return_every_existing_port(
     _write_config(config)
     monkeypatch.setenv(factory.INSTALLED_RUNTIME_CONFIG_ENV, str(config))
     provider_module = ModuleType("installed_provider")
-    provider_module.build = lambda **_: {"scheduler": object()}
+    setattr(provider_module, "build", lambda **_: {"scheduler": object()})
     monkeypatch.setitem(sys.modules, "installed_provider", provider_module)
     monkeypatch.setattr(
         factory,
