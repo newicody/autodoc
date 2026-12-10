@@ -79,5 +79,5 @@ def test_0180_rejects_malformed_queue_json(tmp_path: Path) -> None:
     queue = tmp_path / "scheduler.route_requests.jsonl"
     queue.write_text("{not-json}\n", encoding="utf-8")
 
-    with pytest.raises(Exception):
+    with pytest.raises(RouteRequestQueueDryRunAuditError):
         audit_authorized_route_request_queue_dry_run(queue, repo_root=ROOT)
