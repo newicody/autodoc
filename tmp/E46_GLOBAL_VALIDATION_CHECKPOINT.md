@@ -745,3 +745,14 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - La branche a progressé entre-temps jusqu'au commit utilisateur `1abb2592086eef15cfbd5178082928c67fd20e27` (création du relevé `tmp/acc`) ; le correctif a été appliqué au HEAD courant, sans réécrire les commits intermédiaires.
 - Les 823 tests représentent le nombre atteint avant ce blocage, pas le total. La collecte complète, la suite Pytest, Pyright et Ruff restent en attente d'exécution locale.
 - État : sixteenth_collection_blocker=patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
+
+
+
+## Quarante-septième tranche — dix-septième cause de collecte : import relatif dans le registre de composants
+
+- Le relevé local `tmp/z` montre **876 tests collectés** avant l'échec d'import de `tests/context/test_prod_server_component_registry_0242.py`.
+- La traceback identifie `src/context/prod_server_component_registry_0242.py:14` : import relatif `from ..contracts.report_io import ...`. Le package `context` étant importé au premier niveau, cet import dépasse la racine.
+- Correction publiée : import absolu `from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic`. La construction du registre, l'ordre des dépendances et la politique d'écriture du rapport restent inchangés.
+- Commit de code : `07d7b6a743c1f3d60d41034bfc860709fff7dabb`.
+- Les 876 tests représentent le nombre atteint avant ce blocage, pas le total de la suite. La collecte complète, la suite Pytest, Pyright et Ruff restent à valider localement.
+- État : seventeenth_collection_blocker=patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
