@@ -17624,3 +17624,15 @@ Aucun comportement de production n'est modifié.
 
 La validation ciblée, la suite complète et le rapport Pyright post-correction
 restent à effectuer.
+
+
+#### E-46 — tranche groupée : contrats de composants Love et mappings de publication
+
+Cette tranche regroupe cinq tests des composants durables, de leur liaison à la
+fondation installée, du replay SQL, de la publication finale compacte et de la
+synthèse mémoire. Les doubles de test sont explicitement adaptés aux Protocols
+canoniques aux frontières d'injection ; les fixtures imbriquées sont rétrécies
+en mappings avant indexation. Aucun contrat de production ni comportement
+métier n'est modifié. La mesure de départ était de 347 erreurs Pyright et zéro
+avertissement ; la validation ciblée, la suite complète et le rapport post-lot
+restent à exécuter.
