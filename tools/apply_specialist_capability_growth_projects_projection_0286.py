@@ -513,7 +513,7 @@ def _boundaries() -> dict[str, bool]:
 def _read_mapping(path: Path) -> dict[str, Any]:
     payload = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(payload, Mapping):
-        raise ValueError("publication plan JSON must be an object")
+        raise TypeError("publication plan JSON must be an object")
     return dict(payload)
 
 
@@ -556,7 +556,7 @@ def _optional_text(value: object) -> str | None:
 
 def _positive_int(value: object, label: str) -> int:
     if isinstance(value, bool) or not isinstance(value, (int, str)):
-        raise ValueError(f"{label} must be an integer")
+        raise TypeError(f"{label} must be an integer")
     try:
         parsed = int(value)
     except ValueError as exc:
