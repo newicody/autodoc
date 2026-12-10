@@ -734,3 +734,14 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Les 597 tests représentent le nombre atteint avant ce blocage, pas le total de la suite. La collecte complète, la suite Pytest, Pyright et Ruff restent en attente d'exécution locale.
 - La répétition du même défaut justifie un audit direct plus large de l'arbre de la branche, au-delà des familles déjà examinées ; la recherche GitHub indexée seule ne constitue pas une preuve d'exhaustivité.
 - État : fifteenth_collection_blocker=patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
+
+
+## Quarante-sixième tranche — seizième cause de collecte : import relatif dans OpenRC readiness
+
+- Le relevé local `tmp/acc`, après récupération de la branche jusqu'à `8dd9fa78`, montre **823 tests collectés** avant l'erreur d'import de `tests/context/test_openrc_launcher_minimal_readiness_0268.py`.
+- La traceback identifie `src/context/openrc_launcher_minimal_readiness_0268.py:18` : import relatif `from ..contracts.report_io import ...`. Le package `context` étant importé au premier niveau, cet import dépasse la racine.
+- Correction publiée : import absolu `from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic`. Le contrat de readiness OpenRC et le comportement d'écriture atomique ne changent pas.
+- Commit de code : `bd7ffba9d8e0462bbd76a52e3498d6d4c45da4d4`.
+- La branche a progressé entre-temps jusqu'au commit utilisateur `1abb2592086eef15cfbd5178082928c67fd20e27` (création du relevé `tmp/acc`) ; le correctif a été appliqué au HEAD courant, sans réécrire les commits intermédiaires.
+- Les 823 tests représentent le nombre atteint avant ce blocage, pas le total. La collecte complète, la suite Pytest, Pyright et Ruff restent en attente d'exécution locale.
+- État : sixteenth_collection_blocker=patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
