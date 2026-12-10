@@ -129,6 +129,8 @@ def _run_item(index: int, item: Mapping[str, Any]) -> dict[str, Any]:
         raise IsolatedSchedulerRouteHandlerSmokeError("handler did not return SchedulerRouteHandlerResult")
 
     result_mapping = result.to_mapping()
+    written_route_refs = result_mapping.get("written_route_refs", [])
+    denied_route_refs = result_mapping.get("denied_route_refs", [])
     runtime_root = Path(str(result_mapping.get("runtime_root")))
     if not _is_within(runtime_root, isolated_root):
         raise IsolatedSchedulerRouteHandlerSmokeError("handler runtime_root escaped isolated_runtime_root")
@@ -152,8 +154,8 @@ def _run_item(index: int, item: Mapping[str, Any]) -> dict[str, Any]:
         "routeproxy_prepared": True,
         "controlproxy_frames_written": False,
         "scheduler_modified": False,
-        "written_route_refs": list(result_mapping.get("written_route_refs", [])) if isinstance(result_mapping.get("written_route_refs", []), list) else [],
-        "denied_route_refs": list(result_mapping.get("denied_route_refs", [])) if isinstance(result_mapping.get("denied_route_refs", []), list) else [],
+        "written_route_refs": list(written_route_refs) if isinstance(written_route_refs, list) else [],
+        "denied_route_refs": list(denied_route_refs) if isinstance(denied_route_refs, list) else [],
         "frame_paths": [str(path) for path in frame_paths],
         "result_mapping": result_mapping,
         "issues": [],
