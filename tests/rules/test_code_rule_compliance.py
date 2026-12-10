@@ -130,7 +130,7 @@ def test_eventbus_is_canonical_cellular_transport_and_observation_surface() -> N
     scheduler = (SRC / "kernel" / "scheduler.py").read_text(encoding="utf-8")
 
     assert "Addendum — EventBus canonique et autorité d'orchestration du Scheduler" in rule
-    assert "transport cellulaire local canonique" in rule
+    assert "bus cellulaire local canonique" in rule
     assert "supersédées par cet addendum" in rule
     assert "def subscribe_component(" in event_bus
     assert "async def publish(" in event_bus
