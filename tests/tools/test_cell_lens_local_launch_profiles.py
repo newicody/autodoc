@@ -7,11 +7,7 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[2]
-TOOLS = ROOT / "tools"
-if str(TOOLS) not in sys.path:
-    sys.path.insert(0, str(TOOLS))
-
-from cell_lens_local_launch_profiles import (
+from tools.cell_lens_local_launch_profiles import (
     CELL_LENS_LAUNCH_PROFILES_SCHEMA,
     build_cell_lens_launch_profiles,
     detect_qt_platform,
