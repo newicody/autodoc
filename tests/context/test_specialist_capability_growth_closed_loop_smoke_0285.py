@@ -429,7 +429,7 @@ def test_mapping_preserves_authority_boundaries() -> None:
         run_specialist_capability_growth_closed_loop_smoke(
             _command(),
             history_port=DurableHistoryPort(),
-            laboratory_executor=RecordingLaboratoryExecutor(),
+            laboratory_executor=cast(Any, RecordingLaboratoryExecutor()),
             event_bus=RecordingEventBus(),
         )
     )
