@@ -18074,3 +18074,22 @@ Cette passe traite les 16 imports manquants de la mesure de référence :
 15 basculent vers le namespace `tools.*`, et le dernier conserve l'import
 dynamique documenté. Le résultat doit être confirmé par une nouvelle mesure
 Pyright lorsque l'exécution locale sera reprise.
+
+### Complément E-46 — interfaces de sérialisation des plans et audits
+
+Les outils de planification de routes et les audits de surfaces consomment des
+séquences de mappings sans exiger leur mutation. Les paramètres des fonctions
+d'écriture JSONL et des helpers d'agrégation utilisent désormais
+`Sequence[Mapping[str, Any]]` plutôt que `list[Mapping[str, Any]]`. Cela
+respecte l'invariance des listes Python : les résultats construits comme
+`list[dict[str, Any]]` peuvent être transmis sans copie ni cast, tandis que
+les consommateurs conservent exactement leurs opérations de lecture et
+itération. Aucun format JSONL, ordre d'écriture, effet de bord ou contrat
+runtime n'est modifié.
+
+Cette tranche couvre les outils de handoff Scheduler, de smoke du builder,
+de readback isolé, ainsi que les audits ControlProxy, provenance et intégration
+Scheduler. Elle est une correction de type à la frontière des consommateurs.
+Aucun pytest, Pyright ou Ruff n'a été exécuté depuis l'interface GitHub ; les
+rapports statiques versionnés restent antérieurs aux tranches distantes et ne
+mesurent pas ces changements.
