@@ -48,7 +48,7 @@ class AutonomousSchedulerCellLens0289:
         )
         self.observer = CellLensLinuxRuntimeObserver(
             event_bus,
-            hardware_collector=hardware,
+            hardware_collector=cast(LinuxHardwareCollector, hardware),
             process_collector=process_collector,
         )
         self.started = False
