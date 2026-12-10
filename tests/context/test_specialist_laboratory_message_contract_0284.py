@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
+from typing import Any
 
 import pytest
 
@@ -61,7 +62,7 @@ class VisitResult:
     specialist_ref: str = "specialist:requirements-analyst"
     status: str = "completed"
     output_contract_ref: str = "contract:specialist-opinion.v1"
-    machine_result: Mapping[str, object] = MappingProxyType({"accepted": True})
+    machine_result: Mapping[str, Any] = MappingProxyType({"accepted": True})
     human_representation: str = "The requirements are internally consistent."
     confidence: float = 0.9
     evidence_refs: tuple[str, ...] = ("validation:requirements-001",)
