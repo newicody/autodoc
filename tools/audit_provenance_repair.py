@@ -38,7 +38,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 
 
 PROVENANCE_REPAIR_AUDIT_SCHEMA = "missipy.provenance.repair_audit.v1"
@@ -293,7 +293,7 @@ def _p0200_field_missing(report: Mapping[str, Any] | None, field: str) -> bool:
     return not isinstance(value, str) or value == ""
 
 
-def _collect_candidate_refs(chain_reports: list[Mapping[str, Any]]) -> list[dict[str, str]]:
+def _collect_candidate_refs(chain_reports: Sequence[Mapping[str, Any]]) -> list[dict[str, str]]:
     candidates: list[dict[str, str]] = []
     for report in chain_reports:
         for key in ("controlled_dev_baseline_ref", "entry_ref", "entry_digest", "accepted_baseline"):
