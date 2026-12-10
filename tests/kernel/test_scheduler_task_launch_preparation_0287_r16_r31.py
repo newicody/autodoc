@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+from typing import Any, cast
 from pathlib import Path
 
 import pytest
@@ -82,10 +83,10 @@ class RecordingTransaction:
 
     def commit_launch(self, **kwargs: object) -> SchedulerTaskLaunchCommit:
         self.calls.append(dict(kwargs))
-        attempt_start = kwargs["attempt_start"]
-        budget_mutation = kwargs["budget_mutation"]
-        reservation = kwargs["reservation"]
-        plan = kwargs["plan"]
+        attempt_start = cast(Any, kwargs["attempt_start"])
+        budget_mutation = cast(Any, kwargs["budget_mutation"])
+        reservation = cast(Any, kwargs["reservation"])
+        plan = cast(Any, kwargs["plan"])
         assert hasattr(attempt_start, "attempt")
         assert hasattr(budget_mutation, "scheduler_steps_after")
         assert hasattr(reservation, "reservation_ref")
