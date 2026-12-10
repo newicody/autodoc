@@ -15,7 +15,8 @@ import ast
 import json
 from dataclasses import dataclass, asdict
 from pathlib import Path
-from typing import Iterable
+from collections.abc import Iterable, Mapping
+from typing import Any
 
 DEFAULT_OUTPUT_DIR = Path(".var/smoke/artifacts/0153")
 
@@ -173,8 +174,13 @@ def _existing(path: Path) -> bool:
     return path.exists()
 
 
-def _audit_surface(root: Path, key: str, spec: dict[str, object]) -> SurfaceAudit:
-    paths = tuple(str(p) for p in spec.get("paths", ()))
+def _audit_surface(root: Path, key: str, spec: Mapping[str, object]) -> SurfaceAudit:
+    raw_paths = spec.get("paths", ())
+    paths = (
+        tuple(str(path) for path in raw_paths)
+        if isinstance(raw_paths, (list, tuple))
+        else ()
+    )
     present: list[str] = []
     missing: list[str] = []
     for rel in paths:
@@ -184,18 +190,32 @@ def _audit_surface(root: Path, key: str, spec: dict[str, object]) -> SurfaceAudi
             missing.append(rel)
 
     missing_strings: list[str] = []
-    required_strings = spec.get("required_strings", {})
-    if isinstance(required_strings, dict):
-        for rel, phrases in required_strings.items():
-            path = root / str(rel)
-            if not path.exists():
-                continue
-            text = _read(path)
-            for phrase in phrases or []:
-                if str(phrase) not in text:
-                    missing_strings.append(f"{rel}: {phrase}")
+    raw_required_strings = spec.get("required_strings", {})
+    required_strings: Mapping[str, object] = (
+        raw_required_strings
+        if isinstance(raw_required_strings, dict)
+        else {}
+    )
+    for rel, raw_phrases in required_strings.items():
+        if not isinstance(raw_phrases, (list, tuple)):
+            continue
+        path = root / str(rel)
+        if not path.exists():
+            continue
+        text = _read(path)
+        for phrase in raw_phrases:
+            if str(phrase) not in text:
+                missing_strings.append(f"{rel}: {phrase}")
 
-    total_units = max(1, len(paths) + sum(len(v or []) for v in (required_strings or {}).values()))
+    total_units = max(
+        1,
+        len(paths)
+        + sum(
+            len(phrases)
+            for phrases in required_strings.values()
+            if isinstance(phrases, (list, tuple))
+        ),
+    )
     missing_units = len(missing) + len(missing_strings)
     completeness = max(0, round(100 * (total_units - missing_units) / total_units))
     status = "complete" if completeness == 100 else "partial" if present else "missing"
@@ -256,7 +276,7 @@ def _audit_docs(root: Path) -> DocsAudit:
     )
 
 
-def _audit_ast_sql_store(root: Path) -> dict[str, object]:
+def _audit_ast_sql_store(root: Path) -> dict[str, Any]:
     path = root / "src/context/sql_context_store.py"
     if not path.exists():
         return {"path": str(path), "exists": False, "classes": [], "functions": []}
@@ -364,7 +384,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--execute", action="store_true")
     args = parser.parse_args(argv)
 
-    result = run(Path(args.repository_root), Path(args.output_dir), args.execute)
+    result = run(Path(str(args.repository_root)), Path(str(args.output_dir)), args.execute)
     if args.format == "json":
         clean = {k: v for k, v in result.items() if k != "report_markdown"}
         print(json.dumps(clean, indent=2, sort_keys=True))
