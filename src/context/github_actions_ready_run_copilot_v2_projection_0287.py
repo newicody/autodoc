@@ -94,7 +94,7 @@ def resolve_local_ready_run_projection_input(
     normalized_run_id = _required_text("run_id", run_id)
     ready_runs = report.get("ready_runs")
     if not isinstance(ready_runs, list):
-        raise ValueError("scan report ready_runs must be a JSON array")
+        raise TypeError("scan report ready_runs must be a JSON array")
     matches = [
         dict(item)
         for item in ready_runs
@@ -122,7 +122,7 @@ def resolve_local_ready_run_projection_input(
 
     artifacts = ready_run.get("artifacts")
     if not isinstance(artifacts, Mapping):
-        raise ValueError("ready run artifacts must be a JSON object")
+        raise TypeError("ready run artifacts must be a JSON object")
     if set(artifacts) != set(_ROLE_FILENAMES):
         raise ValueError("ready run must expose exactly the three expected roles")
 
@@ -132,7 +132,7 @@ def resolve_local_ready_run_projection_input(
     for role, filename in _ROLE_FILENAMES.items():
         record = artifacts.get(role)
         if not isinstance(record, Mapping):
-            raise ValueError(f"ready run role {role} must be an object")
+            raise TypeError(f"ready run role {role} must be an object")
         artifact_id = _required_text(f"{role}.artifact_id", record.get("artifact_id"))
         artifact_name = _required_text(
             f"{role}.artifact_name", record.get("artifact_name")
@@ -164,7 +164,7 @@ def resolve_local_ready_run_projection_input(
         raise ValueError("authoritative request repository mismatch")
     issue_number = request_payload.get("issue_number")
     if isinstance(issue_number, bool) or not isinstance(issue_number, int):
-        raise ValueError("authoritative request issue_number must be an integer")
+        raise TypeError("authoritative request issue_number must be an integer")
     if issue_number <= 0:
         raise ValueError("authoritative request issue_number must be positive")
 
@@ -188,7 +188,7 @@ def _load_mapping(path: Path, name: str) -> dict[str, Any]:
     except json.JSONDecodeError as exc:
         raise ValueError(f"{name} is not valid JSON: {path}") from exc
     if not isinstance(value, Mapping):
-        raise ValueError(f"{name} must be a JSON object")
+        raise TypeError(f"{name} must be a JSON object")
     return dict(value)
 
 
