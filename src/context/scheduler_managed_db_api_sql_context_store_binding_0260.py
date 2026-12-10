@@ -13,7 +13,7 @@ PostgreSQL lifecycle is external.  Scheduler does not start PostgreSQL.
 
 from __future__ import annotations
 
-from ..inference.report_io import JsonReportWritePolicy, write_json_report_atomic
+from ..contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 from dataclasses import dataclass, field
 import importlib
 import importlib.util
