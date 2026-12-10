@@ -190,7 +190,7 @@ def _build_runtime_policy(raw_kwargs: Mapping[str, Any], isolated_root: Path) ->
     kwargs: dict[str, Any] = {}
     for key, value in raw_kwargs.items():
         if key in accepted:
-            if key.endswith("root") or key.endswith("_root") or key.endswith("_dir") or key.endswith("_path"):
+            if key.endswith(("root", "_root", "_dir", "_path")):
                 kwargs[key] = Path(str(value))
             else:
                 kwargs[key] = value
