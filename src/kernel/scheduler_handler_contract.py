@@ -327,8 +327,8 @@ class SchedulerHandlerMeta(ABCMeta):
 
 
 class SchedulerHandler(
-    Generic[CommandT, ResultT],
     ABC,
+    Generic[CommandT, ResultT],
     metaclass=SchedulerHandlerMeta,
 ):
     """Classe abstraite des capacités exécutables sous autorité du Scheduler."""
