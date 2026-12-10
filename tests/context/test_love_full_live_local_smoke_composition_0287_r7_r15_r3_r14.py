@@ -2,8 +2,14 @@ from __future__ import annotations
 
 import asyncio
 from types import SimpleNamespace
+from typing import cast
 
 import context.love_full_deterministic_local_smoke_0287 as module
+from context.love_full_deterministic_local_smoke_0287 import LoveFullDeterministicLocalSmokeCommand
+from context.love_memory_evidence_liaison_synthesis_0287 import LoveMemoryEvidenceSynthesisCommand
+from context.qdrant_canonical_profile_0287 import QdrantCollectionProfile
+from context.native_love_laboratory_collaboration_scheduler_binding_0287 import NativeLoveCollaborationVisitDispatcher
+from contracts.scheduler import SchedulerContract
 
 
 class _Continuation:
@@ -48,14 +54,17 @@ def test_live_synthesis_path_runs_r12_then_r13_once(monkeypatch) -> None:
         "run_love_async_hybrid_recall_liaison_synthesis",
         fake_recall,
     )
-    command = SimpleNamespace(command_ref="love-synthesis-command:test")
+    command = cast(
+        LoveMemoryEvidenceSynthesisCommand,
+        SimpleNamespace(command_ref="love-synthesis-command:test"),
+    )
 
     result = asyncio.run(
         module._run_live_synthesis_path(
             command,
             authority_store="sql",
             projection_port="projector",
-            collection="collection",
+            collection=cast(QdrantCollectionProfile, "collection"),
             embedder="embedder",
             executor="executor",
         )
@@ -80,9 +89,9 @@ def test_live_wrapper_selects_explicit_async_mode(monkeypatch) -> None:
     )
     result = asyncio.run(
         module.run_love_full_live_local_smoke(
-            SimpleNamespace(),
-            scheduler="scheduler",
-            dispatcher="dispatcher",
+            cast(LoveFullDeterministicLocalSmokeCommand, SimpleNamespace()),
+            scheduler=cast(SchedulerContract, "scheduler"),
+            dispatcher=cast(NativeLoveCollaborationVisitDispatcher, "dispatcher"),
             authority_store="sql",
             projection_port="projector",
             collection="collection",
