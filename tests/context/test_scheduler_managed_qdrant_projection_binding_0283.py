@@ -199,7 +199,7 @@ def test_combined_projection_recall_binding_is_rejected_by_default():
             ),
             execute=True,
         ),
-        binding_builder=builder,
+        binding_builder=cast(Any, builder),
     )
 
     assert result.valid is False
