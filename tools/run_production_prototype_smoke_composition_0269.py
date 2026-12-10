@@ -218,6 +218,9 @@ def _command_from_args(args: argparse.Namespace) -> ProductionPrototypeSmokeComm
 
 
 def _summary(payload: Mapping[str, object]) -> str:
+    issues_value = payload.get("issues", [])
+    if not isinstance(issues_value, (list, tuple)):
+        raise TypeError("issues must be a sequence")
     references = payload.get("references", {})
     checks = payload.get("checks", {})
     boundaries = payload.get("boundaries", {})
@@ -229,7 +232,7 @@ def _summary(payload: Mapping[str, object]) -> str:
         boundaries = {}
     return (
         "production_prototype_smoke_composition_valid="
-        f"{payload.get('valid')} issues={len(payload.get('issues', []))} "
+        f"{payload.get('valid')} issues={len(issues_value)} "
         f"execute={payload.get('execute')} "
         f"qdrant_mode={payload.get('qdrant_mode', '-')} "
         f"steps={payload.get('valid_step_count', 0)}/{payload.get('planned_step_count', 0)} "
