@@ -137,7 +137,7 @@ def test_create_and_start_publish_advanced_information_without_execute() -> None
     assert isinstance(created.handler, _Handler)
     assert isinstance(created.handler, _Handler)
     assert isinstance(created.handler, _Handler)
-    assert created.handler.execute_count == 0
+    assert cast(_Handler, created.handler).execute_count == 0
     assert [notice.phase for notice in sink.notices] == [
         HandlerLifecyclePhase.CREATED,
         HandlerLifecyclePhase.STARTED,
