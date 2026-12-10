@@ -242,7 +242,9 @@ def test_success_executes_once_completes_task_and_closes() -> None:
     assert outcome.completion is not None
     assert outcome.completion.attempt.state is SchedulerTaskAttemptState.SUCCEEDED
     assert isinstance(outcome.handler_result, _Result)
-    assert lease.created.handler.execute_count == 1
+    handler = lease.created.handler
+    assert isinstance(handler, _Handler)
+    assert handler.execute_count == 1
     assert closer.calls == 1
     assert outcome.close_receipt.closed is True
     assert [notice.phase for notice in sink.notices][-2:] == [
@@ -281,7 +283,9 @@ def test_pre_requested_cancellation_never_calls_handler() -> None:
     assert outcome.task_state is SchedulerTaskState.CANCELLED
     assert outcome.interruption is not None
     assert outcome.interruption.attempt.state is SchedulerTaskAttemptState.CANCELLED
-    assert lease.created.handler.execute_count == 0
+    handler = lease.created.handler
+    assert isinstance(handler, _Handler)
+    assert handler.execute_count == 0
     assert [notice.phase for notice in sink.notices][-2:] == [
         HandlerLifecyclePhase.CANCELLED,
         HandlerLifecyclePhase.CLOSED,
