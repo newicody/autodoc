@@ -210,9 +210,12 @@ query($login:String!, $number:Int!) {
 
 
 def _field_id(value: Mapping[str, Any]) -> int | None:
+    raw_identifier = value.get("id")
+    if isinstance(raw_identifier, bool) or not isinstance(raw_identifier, (int, str)):
+        return None
     try:
-        identifier = int(value.get("id"))
-    except (TypeError, ValueError):
+        identifier = int(raw_identifier)
+    except ValueError:
         return None
     return identifier if identifier > 0 else None
 
