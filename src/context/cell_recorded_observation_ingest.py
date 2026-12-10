@@ -34,7 +34,7 @@ class CellRecordedObservationIngestState:
         }
 
     @classmethod
-    def from_mapping(cls, mapping: dict[str, Any]) -> "CellRecordedObservationIngestState":
+    def from_mapping(cls, mapping: dict[str, Any]) -> CellRecordedObservationIngestState:
         schema = str(mapping.get("schema", ""))
         if schema != CELL_RECORDED_OBSERVATION_STATE_SCHEMA:
             raise ValueError(f"unsupported recorded observation ingest state schema: {schema!r}")
