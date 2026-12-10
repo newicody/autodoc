@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pytest
 
+import context.source_candidate_projection_handoff_dry_run as writer_module
+
 from context.source_candidate_projection_handoff_dry_run import (
     SourceCandidateProjectionHandoffDryRunPolicy,
     build_source_candidate_projection_handoff_dry_run,
@@ -114,3 +116,20 @@ def test_handoff_dry_run_rejects_conflicting_names(tmp_path: Path) -> None:
                 preview_name="same.json",
             ),
         )
+
+def test_atomic_writer_cleans_temporary_file_on_replace_failure(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    output = tmp_path / "report.json"
+
+    def fail_replace(source: str | Path, destination: str | Path) -> None:
+        raise OSError("simulated replace failure")
+
+    monkeypatch.setattr(writer_module.os, "replace", fail_replace)
+
+    with pytest.raises(OSError, match="simulated replace failure"):
+        writer_module._atomic_write_text(output, "payload\n")
+
+    assert not output.exists()
+    assert list(tmp_path.glob(".report.json.*.tmp")) == []
