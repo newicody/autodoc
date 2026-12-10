@@ -3,6 +3,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
+import context.source_candidate_external_probe_artifact_index as index_module
+
 from context.source_candidate_external_probe_artifact_index import (
     build_source_candidate_external_probe_artifact_index,
     read_source_candidate_external_probe_artifact_index,
@@ -96,3 +100,23 @@ def test_external_probe_artifact_index_render_is_stable(tmp_path: Path) -> None:
     assert "external probe artifact index" in text
     assert "bundle_count: 1" in text
     assert "newicody/autodoc" in text
+
+def test_external_probe_artifact_index_cleans_temporary_file_on_replace_failure(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    scan_root = tmp_path / "bundles"
+    output = tmp_path / "index.json"
+    _write_bundle(scan_root / "one")
+    index = build_source_candidate_external_probe_artifact_index(tmp_path, scan_root=scan_root)
+
+    def fail_replace(source: str | Path, destination: str | Path) -> None:
+        raise OSError("simulated replace failure")
+
+    monkeypatch.setattr(index_module.os, "replace", fail_replace)
+
+    with pytest.raises(OSError, match="simulated replace failure"):
+        write_source_candidate_external_probe_artifact_index(output, index)
+
+    assert not output.exists()
+    assert list(tmp_path.glob(".index.json.*.tmp")) == []
