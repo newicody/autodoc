@@ -561,7 +561,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     notes=[aider_output[-1000:]],
                 )
             )
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - record the failed orchestration step and stop the run
             last_failure = str(exc)
             report.results.append(OrchestratorStepResult(step_id=step["id"], title=step["title"], status="error", notes=[str(exc)]))
             break
