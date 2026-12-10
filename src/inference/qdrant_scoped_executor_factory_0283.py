@@ -197,7 +197,7 @@ def build_qdrant_scoped_executor_binding(
             configuration,
             readiness,
             issues=(
-                "concrete executor construction failed: "
+                "concrete executor construction failed: " +
                 f"{type(exc).__name__}: {_safe_message(exc)}",
             ),
             api_key_loaded=bool(api_key),
