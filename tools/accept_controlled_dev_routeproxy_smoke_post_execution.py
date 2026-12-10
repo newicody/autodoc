@@ -270,9 +270,12 @@ def _audit_pipeline_output(
         if not path.exists():
             issues.append(f"pipeline artifact does not exist: {key}")
         target_runtime_root = Path(str(execution.get("target_runtime_root", "")))
-        if target_runtime_root.is_absolute() and path.is_absolute():
-            if not _is_within_or_equal(path, target_runtime_root):
-                issues.append(f"pipeline artifact must be inside target_runtime_root: {key}")
+        if (
+            target_runtime_root.is_absolute()
+            and path.is_absolute()
+            and not _is_within_or_equal(path, target_runtime_root)
+        ):
+            issues.append(f"pipeline artifact must be inside target_runtime_root: {key}")
 
 
 def _audit_target_paths(execution: Mapping[str, Any], issues: list[str]) -> None:
