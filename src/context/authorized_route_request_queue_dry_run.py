@@ -27,8 +27,9 @@ Boundary:
 from __future__ import annotations
 
 from dataclasses import dataclass
+from collections.abc import Iterable, Mapping
 from pathlib import Path
-from typing import Any, Iterable, Mapping
+from typing import Any
 
 from context.authorized_route_request_queue import iter_authorized_route_request_queue
 from runtime.scheduler_route_adapter import SchedulerRouteRequest
