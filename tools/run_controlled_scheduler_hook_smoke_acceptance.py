@@ -106,12 +106,18 @@ def run_controlled_scheduler_hook_smoke_acceptance(
 
     if final_output.name != DEFAULT_OUTPUT_NAME:
         issues.append("output filename must be controlled_scheduler_hook_smoke_acceptance.json")
-    if target_runtime_root.is_absolute() and final_output.is_absolute():
-        if not _is_within_or_equal(final_output, target_runtime_root):
-            issues.append("acceptance output must be inside target_runtime_root")
-    if target_runtime_root.is_absolute() and pipeline_output.is_absolute():
-        if not _is_within_or_equal(pipeline_output, target_runtime_root):
-            issues.append("pipeline output must be inside target_runtime_root")
+    if (
+        target_runtime_root.is_absolute()
+        and final_output.is_absolute()
+        and not _is_within_or_equal(final_output, target_runtime_root)
+    ):
+        issues.append("acceptance output must be inside target_runtime_root")
+    if (
+        target_runtime_root.is_absolute()
+        and pipeline_output.is_absolute()
+        and not _is_within_or_equal(pipeline_output, target_runtime_root)
+    ):
+        issues.append("pipeline output must be inside target_runtime_root")
 
     if issues:
         report = _build_acceptance(
