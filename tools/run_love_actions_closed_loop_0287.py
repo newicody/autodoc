@@ -26,6 +26,11 @@ from typing import Any, cast
 
 _ROOT = Path(__file__).resolve().parents[1]
 _SRC = _ROOT / "src"
+_TOOLS = _ROOT / "tools"
+if str(_SRC) not in sys.path:
+    sys.path.insert(0, str(_SRC))
+if str(_TOOLS) not in sys.path:
+    sys.path.insert(0, str(_TOOLS))
 if str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))
 
