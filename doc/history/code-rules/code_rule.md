@@ -960,3 +960,79 @@ Les tests doivent notamment empêcher :
 - l’utilisation de Git réseau sans configuration SSH explicite et hors dépôt ;
 - l’oubli de manifest, changelog ou rapport de test pour une phase structurante.
 ```
+
+## Addendum — EventBus canonique et autorité d'orchestration du Scheduler
+
+Cet addendum précise et remplace les formulations historiques qui réduisaient
+l'EventBus à un canal d'observation. Il ne crée ni second Scheduler ni bus
+supplémentaire.
+
+### 1. Deux responsabilités complémentaires
+
+L'EventBus existant est le bus cellulaire local canonique. Il assure à la fois :
+
+- le transport des événements/messages cellulaires vers une cellule destinataire
+  ou vers les cellules concernées par une diffusion ;
+- la surface d'observation à laquelle les observateurs, la télémétrie,
+  l'enregistrement, le replay et les projections peuvent s'abonner.
+
+Les abonnements d'observation et les boîtes de réception cellulaires sont deux
+surfaces distinctes du même EventBus. Une publication peut donc être observée
+et, lorsqu'il s'agit d'un `CELL_MESSAGE`, remise à son destinataire sans
+confondre observation et livraison.
+
+### 2. Autorité du Scheduler inchangée
+
+L'EventBus transporte et distribue ; il ne décide ni de l'admission, ni des
+priorités, ni de la politique, ni de l'exécution d'une capacité.
+
+Les commandes qui demandent une décision d'orchestration suivent toujours le
+chemin contrôlé par le Scheduler :
+
+```text
+Scheduler.emit()
+-> PolicyEngine.decide()
+-> PriorityQueue
+-> Scheduler.run()
+-> Dispatcher
+-> Handler
+```
+
+Le Scheduler demeure l'autorité unique d'orchestration et de cycle de vie.
+L'EventBus ne devient pas un Scheduler parallèle et ne contourne pas les
+politiques d'admission.
+
+### 3. Communication cellulaire
+
+Un composant ne doit pas appeler directement un autre composant pour lui
+déléguer une capacité. Il publie une intention ou un message typé sur l'EventBus ;
+la livraison ciblée, la diffusion, la corrélation request/reply et les
+références de blocs de données suivent le contrat du bus.
+
+La communication cellulaire ne confère pas au composant émetteur l'autorité
+d'exécuter le travail du destinataire. Celui-ci reste responsable de son
+traitement, dans les limites de ses contrats et des politiques applicables.
+
+### 4. État et observation
+
+Les publications d'état des composants sont des événements/cellules du flux
+canonique ; elles ne constituent pas un second canal de télémétrie. Les
+observateurs peuvent projeter ce flux vers Cell Lens, les journaux ou les
+outils d'analyse, sans devenir propriétaires de l'état runtime ni de
+l'orchestration.
+
+Les instantanés, journaux et projections restent des vues dérivées. Ils ne
+remplacent ni les messages cellulaires canoniques ni l'autorité du Scheduler.
+
+### 5. Règle de lecture des formulations historiques
+
+Les phrases antérieures présentant l'EventBus comme « uniquement » un canal
+d'observation ou affirmant qu'il ne participe pas au transport cellulaire sont
+supersédées par cet addendum. La distinction normative est désormais :
+
+- EventBus : transport cellulaire canonique et surface d'observation ;
+- Scheduler : admission, politique, ordonnancement, dispatch et cycle de vie ;
+- observateurs : projections passives, sans autorité de commande.
+
+Aucun nouveau bus, manager, orchestrateur ou registre n'est requis pour
+appliquer cette distinction.
