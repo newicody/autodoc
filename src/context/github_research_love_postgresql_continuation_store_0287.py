@@ -901,7 +901,7 @@ class DbApiGitHubResearchLovePostgreSqlContinuationStore:
     def _rollback_quietly(self) -> None:
         try:
             self._connection.rollback()
-        except Exception:
+        except Exception:  # noqa: S110 - rollback must not mask the transaction error
             pass
 
 
