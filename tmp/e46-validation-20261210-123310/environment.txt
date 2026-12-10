@@ -1,0 +1,4 @@
+HEAD=6be321a3fe82c307403afcc1caadf957c14b09f2
+BRANCH=docs/unification-027x
+Python 3.14.7
+pyright 1.1.414
