@@ -251,11 +251,18 @@ def main() -> int:
         output.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
     if args.format == "summary":
-        counts = payload["summary"]["surface_counts"]
-        surface_summary = ",".join(f"{key}={value}" for key, value in sorted(counts.items()))
+        summary = payload.get("summary")
+        if not isinstance(summary, Mapping):
+            raise TypeError("audit summary must be a mapping")
+        counts = summary.get("surface_counts")
+        if not isinstance(counts, Mapping):
+            raise TypeError("surface_counts must be a mapping")
+        surface_summary = ",".join(
+            f"{key}={value}" for key, value in sorted(counts.items())
+        )
         print(
             "scheduler_owned_runtime_reuse_audit_passed="
-            f"{payload['summary']['reuse_audit_passed']} "
+            f"{summary.get('reuse_audit_passed')} "
             f"red_flags={payload['red_flag_count']} {surface_summary}"
         )
     else:
