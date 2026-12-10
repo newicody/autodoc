@@ -111,8 +111,7 @@ def test_0192_cli_outputs_json_and_zero_for_clean_audit(tmp_path: Path) -> None:
         ],
         cwd=ROOT,
         text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         check=True,
     )
 
