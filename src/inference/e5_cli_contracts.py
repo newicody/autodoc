@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
@@ -194,15 +194,15 @@ class E5SearchCommand:
     model: E5CliModelPolicy
     index: Path
     query: str
-    search: E5SearchPolicy = E5SearchPolicy()
-    render: E5SearchRenderPolicy = E5SearchRenderPolicy()
-    artifacts: E5SearchArtifactDirectoryPolicy = E5SearchArtifactDirectoryPolicy()
-    report: JsonReportWritePolicy = JsonReportWritePolicy(path=None)
-    context: JsonReportWritePolicy = JsonReportWritePolicy(path=None)
-    consumed_context: JsonReportWritePolicy = JsonReportWritePolicy(path=None)
-    prompt: JsonReportWritePolicy = JsonReportWritePolicy(path=None)
-    context_consumption: E5ContextConsumptionPolicy = E5ContextConsumptionPolicy()
-    answer_prompt: E5AnswerPromptPolicy = E5AnswerPromptPolicy()
+    search: E5SearchPolicy = field(default_factory=E5SearchPolicy)
+    render: E5SearchRenderPolicy = field(default_factory=E5SearchRenderPolicy)
+    artifacts: E5SearchArtifactDirectoryPolicy = field(default_factory=E5SearchArtifactDirectoryPolicy)
+    report: JsonReportWritePolicy = field(default_factory=lambda: JsonReportWritePolicy(path=None))
+    context: JsonReportWritePolicy = field(default_factory=lambda: JsonReportWritePolicy(path=None))
+    consumed_context: JsonReportWritePolicy = field(default_factory=lambda: JsonReportWritePolicy(path=None))
+    prompt: JsonReportWritePolicy = field(default_factory=lambda: JsonReportWritePolicy(path=None))
+    context_consumption: E5ContextConsumptionPolicy = field(default_factory=E5ContextConsumptionPolicy)
+    answer_prompt: E5AnswerPromptPolicy = field(default_factory=E5AnswerPromptPolicy)
 
     def __post_init__(self) -> None:
         if not self.index.name:
@@ -282,9 +282,9 @@ class E5RebuildCommand:
     keep_staging: bool = False
     lock_enabled: bool = True
     output_format: E5CliOutputFormat = "text"
-    diagnostic_gate: E5DiagnosticGatePolicy = E5DiagnosticGatePolicy()
-    validation: E5SearchValidationPolicy = E5SearchValidationPolicy()
-    report: JsonReportWritePolicy = JsonReportWritePolicy(path=None)
+    diagnostic_gate: E5DiagnosticGatePolicy = field(default_factory=E5DiagnosticGatePolicy)
+    validation: E5SearchValidationPolicy = field(default_factory=E5SearchValidationPolicy)
+    report: JsonReportWritePolicy = field(default_factory=lambda: JsonReportWritePolicy(path=None))
 
     def __post_init__(self) -> None:
         if not self.index.name:
