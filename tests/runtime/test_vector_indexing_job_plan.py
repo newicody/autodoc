@@ -126,5 +126,6 @@ def test_specialist_ref_stays_payload_filter_not_collection_name() -> None:
     projection_jobs = cast(list[object], plan.to_mapping()["projection_jobs"])
     projection_mapping = cast(dict[str, object], projection_jobs[0])
     assert projection_mapping["collection_ref"] == "qdrant:specialist_outputs_e5_384"
-    assert projection_mapping["routing_plan"]["specialist_ref"] == "specialist:material"
-    assert projection_mapping["routing_plan"]["collection_name"] == "specialist_outputs_e5_384"
+    routing_plan = cast(dict[str, object], projection_mapping["routing_plan"])
+    assert routing_plan["specialist_ref"] == "specialist:material"
+    assert routing_plan["collection_name"] == "specialist_outputs_e5_384"
