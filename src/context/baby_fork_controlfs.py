@@ -93,7 +93,7 @@ class BabyForkRouteSpec:
     sizing_source: str | None = "static.default"
     observed_frame_bytes: int | None = None
 
-    def with_sizing(self, hint: RouteSizingHint | None) -> "BabyForkRouteSpec":
+    def with_sizing(self, hint: RouteSizingHint | None) -> BabyForkRouteSpec:
         if hint is None:
             return self
         return BabyForkRouteSpec(
