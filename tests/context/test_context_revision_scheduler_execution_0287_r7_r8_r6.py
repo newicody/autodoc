@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import replace
+from typing import Literal
 
 import pytest
 
@@ -40,8 +41,12 @@ POLICY_DECISION = "policy-decision:approved"
 def _decision(
     *,
     task_ref: str = "specialist-task:one",
-    state: str = "queued",
-    action: str = "rebind_before_start",
+    state: Literal["queued", "running", "checkpointed", "completed", "failed", "cancelled"] = "queued",
+    action: Literal[
+        "no_action", "continue_snapshot", "notify_only", "rebind_before_start",
+        "wait_for_checkpoint", "rebase_at_checkpoint", "restart_task", "fork_task",
+        "mark_result_stale",
+    ] = "rebind_before_start",
     checkpoint_ref: str | None = None,
     fork_task_ref: str | None = None,
 ) -> SchedulerContextImpactDecision:
