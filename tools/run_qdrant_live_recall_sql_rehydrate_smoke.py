@@ -385,7 +385,7 @@ def qdrant_search(*, qdrant_url: str, collection: str, payload: Mapping[str, Any
     except error.URLError as exc:
         raise RuntimeError(f"Qdrant search failed: {exc}") from exc
     if not isinstance(loaded, Mapping):
-        raise ValueError("Qdrant response must be a JSON object")
+        raise TypeError("Qdrant response must be a JSON object")
     return loaded
 
 
@@ -468,7 +468,7 @@ def _rehydrate_command(plan: QdrantLiveRecallPlan) -> list[str]:
 def _read_json_mapping(path: Path) -> Mapping[str, Any]:
     loaded = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(loaded, Mapping):
-        raise ValueError(f"expected JSON object in {path}")
+        raise TypeError(f"expected JSON object in {path}")
     return loaded
 
 
