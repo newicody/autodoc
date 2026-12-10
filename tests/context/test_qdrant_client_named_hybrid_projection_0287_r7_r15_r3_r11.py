@@ -1,4 +1,5 @@
 from types import SimpleNamespace
+from typing import Any, cast
 
 import pytest
 
@@ -82,7 +83,7 @@ def test_upserts_one_named_dense_sparse_point_without_content() -> None:
     assert isinstance(boundaries, dict)
     assert boundaries["vectors_serialized"] is False
     call = client.calls[0]
-    point = call["points"][0]
+    point = cast(Any, call["points"])[0]
     vector = point.vector
     assert isinstance(vector, dict)
     assert tuple(vector) == ("dense_e5_v1", "sparse_lexical_v1")
