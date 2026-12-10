@@ -104,7 +104,7 @@ Cette approche permet d'adapter dynamiquement les priorités, les ressources et 
 - Le ComponentProxy est obligatoire et fait partie du contrat du kernel.
 - Le Scheduler construit un `GlobalContext` qui influence les décisions d'exécution sans casser le déterminisme.
 - La Queue est le chemin de commande déterministe.
-- L'EventBus est le chemin d'observation et ne commande pas les composants.
+- L'EventBus assure le transport cellulaire local canonique et l'observation ; il ne prend pas les décisions d'orchestration.
 
 ## État actuel du modèle après Phase 2.6
 
@@ -121,9 +121,7 @@ Scheduler.emit()
 -> Handler
 ```
 
-L'`EventBus` ne commande pas les composants.
-
-Il reste le canal d'observation pour la télémétrie, le recorder et le replay.
+L'`EventBus` ne prend pas les décisions d'orchestration et ne commande pas directement les composants. Il assure la livraison des messages cellulaires ainsi que leur observation pour la télémétrie, le recorder et le replay. Le Scheduler reste l'autorité unique pour l'admission, la politique, la queue, le dispatch et le cycle de vie.
 
 Le chemin d'inférence ne dépend jamais directement d'un runtime concret :
 
