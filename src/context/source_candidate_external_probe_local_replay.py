@@ -95,7 +95,7 @@ def read_source_candidate_external_probe_local_replay_events(
             continue
         payload = json.loads(line)
         if not isinstance(payload, Mapping):
-            raise ValueError(f"audit replay line {line_number} must be a JSON object")
+            raise TypeError(f"audit replay line {line_number} must be a JSON object")
         if payload.get("schema") != _AUDIT_EVENT_SCHEMA:
             raise ValueError(f"audit replay line {line_number} schema mismatch")
         events.append(dict(payload))
@@ -179,7 +179,7 @@ def _status_and_reason(
 def _read_json_object(path: Path) -> Mapping[str, Any]:
     payload = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(payload, Mapping):
-        raise ValueError(f"JSON payload must be an object: {path}")
+        raise TypeError(f"JSON payload must be an object: {path}")
     return payload
 
 
