@@ -723,3 +723,14 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Commit de correction : `7e6becda81ef8aa352cd152e69e269906478e3fd`.
 - La collecte doit être relancée localement après pull. Les 556 tests représentent le nombre atteint avant ce blocage, pas le total de tests. Pytest complet, Pyright et Ruff restent en attente ; Ruff demeure différé jusqu'à stabilisation de la collecte et du typage.
 - État : fourteenth_collection_blocker=patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
+
+
+## Quarante-cinquième tranche — quinzième cause de collecte : import relatif dans Local Context Loop CLI
+
+- Après récupération du HEAD `6d3cd255`, la collecte Pytest atteint **597 tests** puis s'arrête pendant l'import de `tests/context/test_local_context_loop_cli.py`.
+- La traceback identifie `src/context/local_context_loop_cli.py:10` : `from ..contracts.report_io import ...`. Le package `context` étant importé au premier niveau, l'import relatif dépasse la racine.
+- Correction publiée : import absolu `from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic`. Le contrat CLI, le rendu et l'écriture atomique restent inchangés.
+- Commit de code : `a361383bb81bf0a2910764b73d86a7cb839ea96c`.
+- Les 597 tests représentent le nombre atteint avant ce blocage, pas le total de la suite. La collecte complète, la suite Pytest, Pyright et Ruff restent en attente d'exécution locale.
+- La répétition du même défaut justifie un audit direct plus large de l'arbre de la branche, au-delà des familles déjà examinées ; la recherche GitHub indexée seule ne constitue pas une preuve d'exhaustivité.
+- État : fifteenth_collection_blocker=patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
