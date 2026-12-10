@@ -1,5 +1,5 @@
 from dataclasses import FrozenInstanceError
-from typing import Literal
+from typing import Any, Literal, cast
 
 import pytest
 
@@ -42,7 +42,13 @@ def _decision(
     )
 
 
-def _command(index, *, count=0, head="0" * 64, outcome="approve"):
+def _command(
+    index: int,
+    *,
+    count: int = 0,
+    head: str = "0" * 64,
+    outcome: Literal["approve", "reject", "defer"] = "approve",
+) -> MultiLaboratoryEvidenceHistoryAppendCommand:
     return MultiLaboratoryEvidenceHistoryAppendCommand(
         schema=(
             MULTI_LABORATORY_EVIDENCE_HISTORY_APPEND_COMMAND_SCHEMA
@@ -146,4 +152,4 @@ def test_snapshot_is_immutable_and_boundaries_are_closed():
     assert mapping["eventbus_observation_published"] is False
     assert mapping["github_mutation_performed"] is False
     with pytest.raises(FrozenInstanceError):
-        setattr(result.snapshot, "history_ref", "history:other")
+        setattr(cast(Any, result.snapshot), "history_ref", "history:other")
