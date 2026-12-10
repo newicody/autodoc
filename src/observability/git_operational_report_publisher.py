@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 from typing import Any
 
-from ..inference.report_io import JsonReportWritePolicy, write_json_report_atomic
+from ..contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 
 
 class GitOperationalReportPublisher:
