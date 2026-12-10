@@ -2,7 +2,7 @@
 
 Date de cadrage : 2026-12-10
 Branche cible : docs/unification-027x
-HEAD confirmé à cette étape : e370e568ca207ffb308017bc41b1e934e76b5350
+HEAD confirmé à la reprise : 8d5dbbe410efc5dbbd32aaec86ffdf02c17dc117
 
 ## État initial observé
 - Rapport Pyright : tmp/autodoc-pyright-diagnostics.json, version 1.1.414, horodatage 2026-12-10T07:27:29.390Z, 213 erreurs.
@@ -35,3 +35,11 @@ HEAD confirmé à cette étape : e370e568ca207ffb308017bc41b1e934e76b5350
 - Les outils connectés disponibles dans cette session donnent accès aux opérations GitHub (lecture/écriture des fichiers, commits, statuts), mais pas à un terminal dans le checkout. Aucun runner shell/pytest/Pyright/Ruff n'est accessible.
 - Le rapport Pyright a été parcouru par fichier pour séparer les pistes déjà corrigées des diagnostics à revalider. Les lignes et diagnostics sont datés du 2026-12-10T07:27:29.390Z et ne permettent pas de conclure à l'état courant. Aucune correction supplémentaire n'est appliquée à partir de ce rapport périmé seul.
 - Les contrôles d'exécution restent donc non exécutés ; ne pas déclarer de résultat pytest, Ruff ou Pyright.
+
+
+## Reprise suivante — 2026-12-10
+- HEAD de la branche relu via l'API GitHub : `8d5dbbe410efc5dbbd32aaec86ffdf02c17dc117`.
+- Le commit `8d5dbbe` ne déclenche aucun workflow `push` et ne possède aucun status check ; résultat confirmé à nouveau pendant cette reprise.
+- La comparaison `e370e568...8d5dbbe` ne montre aucun changement de code supplémentaire : seul le checkpoint temporaire a été enrichi.
+- Aucun outil connecté ne fournit de shell, d'exécution de commande, ni de terminal/Codespace ; les tests et analyseurs ne peuvent donc pas être exécutés depuis cette session.
+- Les rapports Pyright/Ruff conservent leurs contenus et horodatages antérieurs ; ils restent des références historiques uniquement.
