@@ -952,3 +952,13 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Corrections publiées sur la branche unique docs/unification-027x. Cette passe est une correction syntaxique ciblée ; elle n'a pas encore été vérifiée par une nouvelle exécution Ruff/Pytest/Pyright.
 - HEAD distant vérifié après les commits de cette tranche : 1eb02f7a5c1bd682690a2015ce6ab341fdc13f7c.
 - État : ruff_ISC004_patched=25, ruff_EXE001_EXE002_mode_patched=131, full_pytest_revalidation=pending, pyright_revalidation=pending, fresh_ruff_measurement=pending, final_documentation=pending.
+
+
+## Soixante-septième tranche — mesure Ruff fraîche et simplification SIM102 (10 décembre 2026)
+
+- L'utilisateur a synchronisé la branche unique `docs/unification-027x`, avec un arbre suivi propre, puis publié le rapport frais `tmp/e46-ruff-current.json` sous le commit `35a4b5c5`.
+- Ruff 0.17.6 mesure **480 diagnostics** après les corrections de modes d'exécution et de concaténations. Répartition dominante : TRY004 179 ; UP022 76 ; BLE001 63 ; SIM102 42 ; PLW1510 14 ; RUF009 13 ; PIE810 11 ; SIM103 8 ; SIM118 7 ; FLY002 7 ; F841 7 ; S110 7. Le rapport est un instantané antérieur aux corrections ci-dessous.
+- Première passe SIM102 : 21 diagnostics traités dans 11 modules/fichiers de contexte, politique, observabilité et runtime. Les conditions imbriquées ont été combinées en conservant les mêmes prédicats, l'ordre d'évaluation et les exceptions/messages associés.
+- Corrections publiées directement sur la branche unique ; aucun correctif unsafe global n'a été appliqué. La mesure Ruff doit être renouvelée après synchronisation locale.
+- HEAD distant au moment de cette note : 701040322fb9de62b1b78f47d5e19368d4d3de4e.
+- État : full_pytest_last_validated=4829_passed_1_skipped, pyright_last_validated=zero_diagnostics, ruff_fresh=480_diagnostics, ruff_SIM102_first_batch=21_patched, full_revalidation=pending, ruff_remeasurement=pending, final_documentation=pending.
