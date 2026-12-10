@@ -1,6 +1,6 @@
 {
     "version": "1.1.414",
-    "time": "1796880345869",
+    "time": "1796880820061",
     "generalDiagnostics": [
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_autonomous_scheduler_cell_lens_0289.py",
@@ -49,70 +49,6 @@
                 }
             },
             "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_fake_laboratory_closed_local_handoff_0274.py",
-            "severity": "error",
-            "message": "Argument of type \"Dispatcher\" cannot be assigned to parameter \"dispatcher\" of type \"LaboratoryVisitDispatcher\" in function \"register_laboratory_visit_handler\"\n  \"Dispatcher\" is incompatible with protocol \"LaboratoryVisitDispatcher\"\n    \"register\" is an incompatible type\n      Type \"(event_type: EventType, handler: Handler) -> None\" is not assignable to type \"(event_type: EventType, handler: object) -> None\"\n        Parameter 2: type \"object\" is incompatible with type \"Handler\"\n          \"object\" is incompatible with protocol \"Handler\"",
-            "range": {
-                "start": {
-                    "line": 86,
-                    "character": 38
-                },
-                "end": {
-                    "line": 86,
-                    "character": 48
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_fake_laboratory_deliberation_composition_0274.py",
-            "severity": "error",
-            "message": "Argument of type \"Dispatcher\" cannot be assigned to parameter \"dispatcher\" of type \"LaboratoryVisitDispatcher\" in function \"register_laboratory_visit_handler\"\n  \"Dispatcher\" is incompatible with protocol \"LaboratoryVisitDispatcher\"\n    \"register\" is an incompatible type\n      Type \"(event_type: EventType, handler: Handler) -> None\" is not assignable to type \"(event_type: EventType, handler: object) -> None\"\n        Parameter 2: type \"object\" is incompatible with type \"Handler\"\n          \"object\" is incompatible with protocol \"Handler\"",
-            "range": {
-                "start": {
-                    "line": 71,
-                    "character": 38
-                },
-                "end": {
-                    "line": 71,
-                    "character": 48
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_fake_laboratory_existing_scheduler_closed_loop_smoke_0274.py",
-            "severity": "error",
-            "message": "Argument of type \"Dispatcher\" cannot be assigned to parameter \"dispatcher\" of type \"LaboratoryVisitDispatcher\" in function \"register_laboratory_visit_handler\"\n  \"Dispatcher\" is incompatible with protocol \"LaboratoryVisitDispatcher\"\n    \"register\" is an incompatible type\n      Type \"(event_type: EventType, handler: Handler) -> None\" is not assignable to type \"(event_type: EventType, handler: object) -> None\"\n        Parameter 2: type \"object\" is incompatible with type \"Handler\"\n          \"object\" is incompatible with protocol \"Handler\"",
-            "range": {
-                "start": {
-                    "line": 141,
-                    "character": 38
-                },
-                "end": {
-                    "line": 141,
-                    "character": 48
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_fake_laboratory_recall_closed_result_frame_0274.py",
-            "severity": "error",
-            "message": "Argument of type \"Dispatcher\" cannot be assigned to parameter \"dispatcher\" of type \"LaboratoryVisitDispatcher\" in function \"register_laboratory_visit_handler\"\n  \"Dispatcher\" is incompatible with protocol \"LaboratoryVisitDispatcher\"\n    \"register\" is an incompatible type\n      Type \"(event_type: EventType, handler: Handler) -> None\" is not assignable to type \"(event_type: EventType, handler: object) -> None\"\n        Parameter 2: type \"object\" is incompatible with type \"Handler\"\n          \"object\" is incompatible with protocol \"Handler\"",
-            "range": {
-                "start": {
-                    "line": 110,
-                    "character": 38
-                },
-                "end": {
-                    "line": 110,
-                    "character": 48
-                }
-            },
-            "rule": "reportArgumentType"
         },
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_github_real_closed_loop_closure_matrix_0281.py",
@@ -693,30 +629,14 @@
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_portable_specialist_contract_0284.py",
             "severity": "error",
-            "message": "Argument of type \"tuple[str, ...]\" cannot be assigned to parameter \"visit_modes\" of type \"tuple[SpecialistLaboratoryVisitMode, ...]\" in function \"__init__\"\n  \"tuple[str, ...]\" is not assignable to \"tuple[SpecialistLaboratoryVisitMode, ...]\"\n    Tuple entry 1 is incorrect type\n      Type \"str\" is not assignable to type \"SpecialistLaboratoryVisitMode\"\n        \"str\" is not assignable to type \"Literal['resident']\"\n        \"str\" is not assignable to type \"Literal['visitor']\"\n        \"str\" is not assignable to type \"Literal['transfer']\"",
-            "range": {
-                "start": {
-                    "line": 48,
-                    "character": 20
-                },
-                "end": {
-                    "line": 48,
-                    "character": 31
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_portable_specialist_contract_0284.py",
-            "severity": "error",
             "message": "\"__getitem__\" method not defined on type \"object\"",
             "range": {
                 "start": {
-                    "line": 101,
+                    "line": 103,
                     "character": 11
                 },
                 "end": {
-                    "line": 101,
+                    "line": 103,
                     "character": 34
                 }
             },
@@ -728,11 +648,11 @@
             "message": "\"__getitem__\" method not defined on type \"object\"",
             "range": {
                 "start": {
-                    "line": 102,
+                    "line": 104,
                     "character": 11
                 },
                 "end": {
-                    "line": 102,
+                    "line": 104,
                     "character": 39
                 }
             },
@@ -744,11 +664,11 @@
             "message": "\"__getitem__\" method not defined on type \"object\"",
             "range": {
                 "start": {
-                    "line": 103,
+                    "line": 105,
                     "character": 11
                 },
                 "end": {
-                    "line": 103,
+                    "line": 105,
                     "character": 41
                 }
             },
@@ -824,11 +744,11 @@
             "message": "Argument of type \"SimpleNamespace\" cannot be assigned to parameter \"command\" of type \"ProjectsCopilotSpecialistIntegratedSmokeCommand\" in function \"_project_fields_preview\"\n  \"SimpleNamespace\" is not assignable to \"ProjectsCopilotSpecialistIntegratedSmokeCommand\"",
             "range": {
                 "start": {
-                    "line": 34,
+                    "line": 62,
                     "character": 16
                 },
                 "end": {
-                    "line": 34,
+                    "line": 62,
                     "character": 26
                 }
             },
@@ -840,43 +760,11 @@
             "message": "Argument of type \"SimpleNamespace\" cannot be assigned to parameter \"projection\" of type \"GitHubCopilotAdvisoryLaboratoryProjection\" in function \"_project_fields_preview\"\n  \"SimpleNamespace\" is not assignable to \"GitHubCopilotAdvisoryLaboratoryProjection\"",
             "range": {
                 "start": {
-                    "line": 35,
+                    "line": 63,
                     "character": 19
                 },
                 "end": {
-                    "line": 35,
-                    "character": 32
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_projects_copilot_specialist_integrated_smoke_0284.py",
-            "severity": "error",
-            "message": "Argument of type \"SimpleNamespace\" cannot be assigned to parameter \"command\" of type \"ProjectsCopilotSpecialistIntegratedSmokeCommand\" in function \"_project_fields_preview\"\n  \"SimpleNamespace\" is not assignable to \"ProjectsCopilotSpecialistIntegratedSmokeCommand\"",
-            "range": {
-                "start": {
-                    "line": 57,
-                    "character": 16
-                },
-                "end": {
-                    "line": 57,
-                    "character": 26
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_projects_copilot_specialist_integrated_smoke_0284.py",
-            "severity": "error",
-            "message": "Argument of type \"SimpleNamespace\" cannot be assigned to parameter \"projection\" of type \"GitHubCopilotAdvisoryLaboratoryProjection\" in function \"_project_fields_preview\"\n  \"SimpleNamespace\" is not assignable to \"GitHubCopilotAdvisoryLaboratoryProjection\"",
-            "range": {
-                "start": {
-                    "line": 58,
-                    "character": 19
-                },
-                "end": {
-                    "line": 58,
+                    "line": 63,
                     "character": 32
                 }
             },
@@ -931,193 +819,17 @@
             "rule": "reportIndexIssue"
         },
         {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_qdrant_sql_authority_scope_live_binding_0271.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 130,
-                    "character": 11
-                },
-                "end": {
-                    "line": 130,
-                    "character": 32
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_qdrant_sql_authority_scope_live_binding_0271.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 131,
-                    "character": 11
-                },
-                "end": {
-                    "line": 131,
-                    "character": 28
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_qdrant_sql_authority_scope_live_binding_0271.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 132,
-                    "character": 11
-                },
-                "end": {
-                    "line": 132,
-                    "character": 28
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_qdrant_sql_authority_scope_live_binding_0271.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 133,
-                    "character": 11
-                },
-                "end": {
-                    "line": 133,
-                    "character": 28
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_scheduler_handler_execution_sql_authority_0287_r16_r33_r1.py",
-            "severity": "error",
-            "message": "Argument of type \"Connection\" cannot be assigned to parameter \"connection\" of type \"_Connection\" in function \"__init__\"\n  \"Connection\" is incompatible with protocol \"_Connection\"\n    \"cursor\" is an incompatible type\n      No overloaded function matches type \"() -> _Cursor\"",
-            "range": {
-                "start": {
-                    "line": 32,
-                    "character": 49
-                },
-                "end": {
-                    "line": 32,
-                    "character": 50
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_scheduler_handler_execution_sql_authority_0287_r16_r33_r1.py",
             "severity": "error",
             "message": "Argument of type \"SimpleNamespace\" cannot be assigned to parameter \"outcome\" of type \"SchedulerHandlerExecutionOutcome[object]\" in function \"commit_outcome\"\n  \"SimpleNamespace\" is not assignable to \"SchedulerHandlerExecutionOutcome[object]\"",
             "range": {
                 "start": {
-                    "line": 41,
-                    "character": 38
-                },
-                "end": {
-                    "line": 41,
-                    "character": 45
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_scheduler_handler_execution_sql_authority_0287_r16_r33_r1.py",
-            "severity": "error",
-            "message": "Argument of type \"SimpleNamespace\" cannot be assigned to parameter \"outcome\" of type \"SchedulerHandlerExecutionOutcome[object]\" in function \"commit_outcome\"\n  \"SimpleNamespace\" is not assignable to \"SchedulerHandlerExecutionOutcome[object]\"",
-            "range": {
-                "start": {
-                    "line": 46,
+                    "line": 47,
                     "character": 37
                 },
                 "end": {
-                    "line": 46,
+                    "line": 47,
                     "character": 44
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_scheduler_handler_execution_sql_authority_0287_r16_r33_r1.py",
-            "severity": "error",
-            "message": "Argument of type \"_FailingRollbackConnection\" cannot be assigned to parameter \"connection\" of type \"_Connection\" in function \"__init__\"\n  \"_FailingRollbackConnection\" is incompatible with protocol \"_Connection\"\n    \"cursor\" is an incompatible type\n      Type \"() -> Cursor\" is not assignable to type \"() -> _Cursor\"\n        Function return type \"Cursor\" is incompatible with type \"_Cursor\"\n          \"Cursor\" is incompatible with protocol \"_Cursor\"",
-            "range": {
-                "start": {
-                    "line": 71,
-                    "character": 60
-                },
-                "end": {
-                    "line": 71,
-                    "character": 70
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_scheduler_laboratory_visit_binding_0274.py",
-            "severity": "error",
-            "message": "Argument of type \"Dispatcher\" cannot be assigned to parameter \"dispatcher\" of type \"LaboratoryVisitDispatcher\" in function \"register_laboratory_visit_handler\"\n  \"Dispatcher\" is incompatible with protocol \"LaboratoryVisitDispatcher\"\n    \"register\" is an incompatible type\n      Type \"(event_type: EventType, handler: Handler) -> None\" is not assignable to type \"(event_type: EventType, handler: object) -> None\"\n        Parameter 2: type \"object\" is incompatible with type \"Handler\"\n          \"object\" is incompatible with protocol \"Handler\"",
-            "range": {
-                "start": {
-                    "line": 117,
-                    "character": 48
-                },
-                "end": {
-                    "line": 117,
-                    "character": 58
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_scheduler_laboratory_visit_binding_0274.py",
-            "severity": "error",
-            "message": "Argument of type \"Dispatcher\" cannot be assigned to parameter \"dispatcher\" of type \"LaboratoryVisitDispatcher\" in function \"register_laboratory_visit_handler\"\n  \"Dispatcher\" is incompatible with protocol \"LaboratoryVisitDispatcher\"\n    \"register\" is an incompatible type\n      Type \"(event_type: EventType, handler: Handler) -> None\" is not assignable to type \"(event_type: EventType, handler: object) -> None\"\n        Parameter 2: type \"object\" is incompatible with type \"Handler\"\n          \"object\" is incompatible with protocol \"Handler\"",
-            "range": {
-                "start": {
-                    "line": 130,
-                    "character": 42
-                },
-                "end": {
-                    "line": 130,
-                    "character": 52
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_scheduler_laboratory_visit_binding_0274.py",
-            "severity": "error",
-            "message": "Argument of type \"Dispatcher\" cannot be assigned to parameter \"dispatcher\" of type \"LaboratoryVisitDispatcher\" in function \"register_laboratory_visit_handler\"\n  \"Dispatcher\" is incompatible with protocol \"LaboratoryVisitDispatcher\"\n    \"register\" is an incompatible type\n      Type \"(event_type: EventType, handler: Handler) -> None\" is not assignable to type \"(event_type: EventType, handler: object) -> None\"\n        Parameter 2: type \"object\" is incompatible with type \"Handler\"\n          \"object\" is incompatible with protocol \"Handler\"",
-            "range": {
-                "start": {
-                    "line": 166,
-                    "character": 42
-                },
-                "end": {
-                    "line": 166,
-                    "character": 52
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_scheduler_laboratory_visit_binding_0274.py",
-            "severity": "error",
-            "message": "Argument of type \"Dispatcher\" cannot be assigned to parameter \"dispatcher\" of type \"LaboratoryVisitDispatcher\" in function \"register_laboratory_visit_handler\"\n  \"Dispatcher\" is incompatible with protocol \"LaboratoryVisitDispatcher\"\n    \"register\" is an incompatible type\n      Type \"(event_type: EventType, handler: Handler) -> None\" is not assignable to type \"(event_type: EventType, handler: object) -> None\"\n        Parameter 2: type \"object\" is incompatible with type \"Handler\"\n          \"object\" is incompatible with protocol \"Handler\"",
-            "range": {
-                "start": {
-                    "line": 197,
-                    "character": 42
-                },
-                "end": {
-                    "line": 197,
-                    "character": 52
                 }
             },
             "rule": "reportArgumentType"
@@ -1445,79 +1157,15 @@
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_specialist_multitask_model_0287.py",
             "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 275,
-                    "character": 11
-                },
-                "end": {
-                    "line": 275,
-                    "character": 32
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_specialist_multitask_model_0287.py",
-            "severity": "error",
             "message": "Argument of type \"tuple[str | None]\" cannot be assigned to parameter \"requested_specialist_refs\" of type \"tuple[str, ...]\" in function \"__init__\"\n  Type \"str | None\" is not assignable to type \"str\"\n    \"None\" is not assignable to \"str\"",
             "range": {
                 "start": {
-                    "line": 385,
+                    "line": 387,
                     "character": 35
                 },
                 "end": {
-                    "line": 385,
+                    "line": 387,
                     "character": 68
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_specialist_multitask_model_0287.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 388,
-                    "character": 11
-                },
-                "end": {
-                    "line": 388,
-                    "character": 40
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_specialist_multitask_model_0287.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 389,
-                    "character": 11
-                },
-                "end": {
-                    "line": 389,
-                    "character": 40
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_specialists_laboratories_existing_chain_smoke_0284.py",
-            "severity": "error",
-            "message": "Argument of type \"Dispatcher\" cannot be assigned to parameter \"dispatcher\" of type \"LaboratoryVisitDispatcher\" in function \"register_laboratory_visit_handler\"\n  \"Dispatcher\" is incompatible with protocol \"LaboratoryVisitDispatcher\"\n    \"register\" is an incompatible type\n      Type \"(event_type: EventType, handler: Handler) -> None\" is not assignable to type \"(event_type: EventType, handler: object) -> None\"\n        Parameter 2: type \"object\" is incompatible with type \"Handler\"\n          \"object\" is incompatible with protocol \"Handler\"",
-            "range": {
-                "start": {
-                    "line": 184,
-                    "character": 38
-                },
-                "end": {
-                    "line": 184,
-                    "character": 48
                 }
             },
             "rule": "reportArgumentType"
@@ -1957,46 +1605,14 @@
         {
             "file": "/home/eric/projet/git/autodoc/tests/rules/test_github_research_love_complete_closed_loop_0287_rule.py",
             "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 208,
-                    "character": 11
-                },
-                "end": {
-                    "line": 208,
-                    "character": 32
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/rules/test_github_research_love_complete_closed_loop_0287_rule.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 209,
-                    "character": 11
-                },
-                "end": {
-                    "line": 209,
-                    "character": 32
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/rules/test_github_research_love_complete_closed_loop_0287_rule.py",
-            "severity": "error",
             "message": "Argument of type \"SimpleNamespace\" cannot be assigned to parameter \"value\" of type \"Stage\" in function \"__setitem__\"\n  \"SimpleNamespace\" is not assignable to \"Stage\"",
             "range": {
                 "start": {
-                    "line": 260,
+                    "line": 261,
                     "character": 4
                 },
                 "end": {
-                    "line": 260,
+                    "line": 261,
                     "character": 30
                 }
             },
@@ -2008,11 +1624,11 @@
             "message": "\"__getitem__\" method not defined on type \"object\"",
             "range": {
                 "start": {
-                    "line": 326,
+                    "line": 327,
                     "character": 11
                 },
                 "end": {
-                    "line": 326,
+                    "line": 327,
                     "character": 32
                 }
             },
@@ -2289,70 +1905,6 @@
                 }
             },
             "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/rules/test_love_qdrant_live_analysis_projection_0287_rule.py",
-            "severity": "error",
-            "message": "Argument of type \"object\" cannot be assigned to parameter \"pipeline\" of type \"AsyncEmbeddingPipeline\" in function \"__init__\"\n  \"object\" is incompatible with protocol \"AsyncEmbeddingPipeline\"\n    \"embed_text\" is not present",
-            "range": {
-                "start": {
-                    "line": 39,
-                    "character": 17
-                },
-                "end": {
-                    "line": 39,
-                    "character": 25
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/rules/test_love_qdrant_live_analysis_projection_0287_rule.py",
-            "severity": "error",
-            "message": "Argument of type \"SimpleNamespace\" cannot be assigned to parameter \"writer\" of type \"NamedHybridProjectionWriter\" in function \"__init__\"\n  \"SimpleNamespace\" is incompatible with protocol \"NamedHybridProjectionWriter\"\n    \"upsert_named_hybrid_point\" is not present",
-            "range": {
-                "start": {
-                    "line": 40,
-                    "character": 15
-                },
-                "end": {
-                    "line": 40,
-                    "character": 21
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/rules/test_love_qdrant_live_analysis_projection_0287_rule.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"payload\" for class \"object\"\n  Attribute \"payload\" is unknown",
-            "range": {
-                "start": {
-                    "line": 54,
-                    "character": 18
-                },
-                "end": {
-                    "line": 54,
-                    "character": 25
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/rules/test_love_qdrant_live_analysis_projection_0287_rule.py",
-            "severity": "error",
-            "message": "\"payload\" is not a known attribute of \"None\"",
-            "range": {
-                "start": {
-                    "line": 54,
-                    "character": 18
-                },
-                "end": {
-                    "line": 54,
-                    "character": 25
-                }
-            },
-            "rule": "reportOptionalMemberAccess"
         },
         {
             "file": "/home/eric/projet/git/autodoc/tests/rules/test_resolve_github_research_project_target_0287_rule.py",
@@ -3715,86 +3267,6 @@
             "rule": "reportArgumentType"
         },
         {
-            "file": "/home/eric/projet/git/autodoc/tools/check_qdrant_sql_authority_scope_0271.py",
-            "severity": "error",
-            "message": "Argument of type \"object\" cannot be assigned to parameter \"obj\" of type \"Sized\" in function \"len\"\n  \"object\" is incompatible with protocol \"Sized\"\n    \"__len__\" is not present",
-            "range": {
-                "start": {
-                    "line": 94,
-                    "character": 44
-                },
-                "end": {
-                    "line": 94,
-                    "character": 60
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tools/check_qdrant_sql_authority_scope_0271.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"get\" for class \"object\"\n  Attribute \"get\" is unknown",
-            "range": {
-                "start": {
-                    "line": 95,
-                    "character": 35
-                },
-                "end": {
-                    "line": 95,
-                    "character": 38
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tools/check_qdrant_sql_authority_scope_0271.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"get\" for class \"object\"\n  Attribute \"get\" is unknown",
-            "range": {
-                "start": {
-                    "line": 96,
-                    "character": 40
-                },
-                "end": {
-                    "line": 96,
-                    "character": 43
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tools/check_qdrant_sql_authority_scope_0271.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"get\" for class \"object\"\n  Attribute \"get\" is unknown",
-            "range": {
-                "start": {
-                    "line": 97,
-                    "character": 42
-                },
-                "end": {
-                    "line": 97,
-                    "character": 45
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tools/check_qdrant_sql_authority_scope_0271.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"get\" for class \"object\"\n  Attribute \"get\" is unknown",
-            "range": {
-                "start": {
-                    "line": 98,
-                    "character": 41
-                },
-                "end": {
-                    "line": 98,
-                    "character": 44
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
             "file": "/home/eric/projet/git/autodoc/tools/check_specialist_capability_growth_projects_readback_0286.py",
             "severity": "error",
             "message": "Argument of type \"object\" cannot be assigned to parameter \"x\" of type \"ConvertibleToInt\" in function \"__new__\"\n  Type \"object\" is not assignable to type \"ConvertibleToInt\"\n    \"object\" is not assignable to \"str\"\n    \"object\" is incompatible with protocol \"Buffer\"\n      \"__buffer__\" is not present\n    \"object\" is incompatible with protocol \"SupportsInt\"\n      \"__int__\" is not present\n    \"object\" is incompatible with protocol \"SupportsIndex\"\n      \"__index__\" is not present",
@@ -3950,22 +3422,6 @@
                 "end": {
                     "line": 150,
                     "character": 42
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tools/run_github_real_closed_loop_smoke_0281.py",
-            "severity": "error",
-            "message": "Argument of type \"Dispatcher\" cannot be assigned to parameter \"dispatcher\" of type \"LaboratoryVisitDispatcher\" in function \"register_laboratory_visit_handler\"\n  \"Dispatcher\" is incompatible with protocol \"LaboratoryVisitDispatcher\"\n    \"register\" is an incompatible type\n      Type \"(event_type: EventType, handler: Handler) -> None\" is not assignable to type \"(event_type: EventType, handler: object) -> None\"\n        Parameter 2: type \"object\" is incompatible with type \"Handler\"\n          \"object\" is incompatible with protocol \"Handler\"",
-            "range": {
-                "start": {
-                    "line": 164,
-                    "character": 38
-                },
-                "end": {
-                    "line": 164,
-                    "character": 48
                 }
             },
             "rule": "reportArgumentType"
@@ -4501,10 +3957,10 @@
     ],
     "summary": {
         "filesAnalyzed": 1809,
-        "errorCount": 281,
+        "errorCount": 247,
         "warningCount": 0,
         "informationCount": 0,
-        "timeInSec": 38.659
+        "timeInSec": 41.804
     }
 }
 
