@@ -22,7 +22,7 @@ from context.github_research_love_liaison_synthesis_0287 import (
 
 def _mapping(value: object) -> dict[str, object]:
     if not isinstance(value, dict):
-        raise AssertionError("expected mapping")
+        raise TypeError("expected mapping")
     return value
 
 
