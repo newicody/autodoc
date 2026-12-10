@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from pathlib import Path
 
 from context.source_candidate_projection_gate import run_source_candidate_projection_gate
@@ -67,8 +68,12 @@ def test_gate_report_payload_can_include_text(tmp_path: Path) -> None:
     payload = build_source_candidate_projection_gate_report_payload(result)
 
     assert payload["schema"] == "missipy.source_candidate.projection_gate_report.v1"
-    assert payload["gate_result"]["passed"] is True
-    assert "projection gate: PASS" in payload["text"]
+    gate_result = payload["gate_result"]
+    report_text = payload["text"]
+    assert isinstance(gate_result, Mapping)
+    assert isinstance(report_text, str)
+    assert gate_result["passed"] is True
+    assert "projection gate: PASS" in report_text
 
 
 def test_gate_report_writes_json_atomically(tmp_path: Path) -> None:
