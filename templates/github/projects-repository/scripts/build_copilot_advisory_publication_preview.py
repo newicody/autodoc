@@ -20,7 +20,7 @@ _PREVIEW_SCHEMA = "missipy.github.copilot_advisory_publication_preview.v1"
 def _load_mapping(path: Path, *, schema: str, name: str) -> dict[str, Any]:
     payload = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(payload, Mapping):
-        raise ValueError(f"{name} must be a JSON object")
+        raise TypeError(f"{name} must be a JSON object")
     if payload.get("schema") != schema:
         raise ValueError(f"unexpected {name} schema")
     return dict(payload)
@@ -38,7 +38,7 @@ def _sha256(path: Path) -> str:
 
 def _confidence(value: object) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float, str)):
-        raise ValueError("confidence must be numeric")
+        raise TypeError("confidence must be numeric")
     try:
         confidence = float(value)
     except ValueError as exc:
