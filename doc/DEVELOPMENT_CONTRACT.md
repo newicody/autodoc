@@ -17650,3 +17650,19 @@ store d'observation reprend le nom de paramètre du protocole partagé.
 Aucun contrat de production ni comportement métier n'est modifié. La validation
 ciblée, la suite complète et le rapport Pyright post-correction restent à
 exécuter.
+
+
+#### E-46 — tranche groupée : contrats Scheduler, snapshots et révisions
+
+Le rapport publié après la tranche Love async compte 301 erreurs Pyright et
+zéro avertissement, contre 323 auparavant. Cette tranche regroupe cinq tests
+de frontières : l'adaptation du Scheduler au port d'observation Cell Lens,
+le cas négatif du service OpenRC, le snapshot retourné par ContextEngine, les
+littéraux d'état/action des décisions de révision et le parseur des deux
+versions d'advisory GitHub. Les casts restent limités aux frontières des
+fixtures et aux unions de retour discriminées ; les helpers de révision
+reprennent les valeurs littérales du contrat.
+
+Aucun contrat de production ni comportement métier n'est modifié. La
+validation ciblée, la suite complète et le rapport Pyright post-correction
+restent à exécuter.
