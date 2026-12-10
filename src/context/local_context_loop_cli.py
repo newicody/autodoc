@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TextIO
 
+from ..inference.report_io import JsonReportWritePolicy, write_json_report_atomic
 from .e5_context_attachment import E5ContextAttachmentPolicy
 from .e5_context_engine_status import E5ContextEngineStatus, E5ContextEngineStatusPolicy, inspect_e5_context_engine
 from .e5_local_context_runtime import E5LocalContextRuntimePolicy
@@ -260,17 +261,7 @@ def _optional_output_file(value: str | None, option_name: str) -> Path | None:
 def _write_report(policy: LocalContextLoopReportPolicy, payload: dict[str, object]) -> None:
     if policy.path is None:
         return
-    target = policy.path
-    temporary = target.with_name(f".{target.name}.tmp")
-    try:
-        temporary.write_text(
-            json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
-            encoding="utf-8",
-        )
-        temporary.replace(target)
-    finally:
-        if temporary.exists():
-            temporary.unlink()
+    write_json_report_atomic(JsonReportWritePolicy(path=policy.path), payload)
 
 
 if __name__ == "__main__":
