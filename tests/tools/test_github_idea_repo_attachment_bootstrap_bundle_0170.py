@@ -23,8 +23,7 @@ def test_0170_attachment_bootstrap_stages_templates(tmp_path: Path) -> None:
         ],
         cwd=ROOT,
         text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         check=True,
     )
     report = json.loads(completed.stdout)
@@ -50,8 +49,7 @@ def test_0170_attachment_bootstrap_rejects_development_repository(tmp_path: Path
         ],
         cwd=ROOT,
         text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         check=False,
     )
     report = json.loads(completed.stdout)
