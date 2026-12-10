@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from typing import cast
 
 import pytest
 
@@ -84,8 +85,14 @@ def _intake(advisory):
 
 def test_dispatcher_keeps_v1_and_v2_as_distinct_public_contracts() -> None:
     request = _request()
-    v1 = parse_copilot_advisory_artifact(_v1(request).to_mapping())
-    v2 = parse_copilot_advisory_artifact(_v2(request).to_mapping())
+    v1 = cast(
+        GitHubCopilotAdvisoryArtifact,
+        parse_copilot_advisory_artifact(_v1(request).to_mapping()),
+    )
+    v2 = cast(
+        GitHubCopilotFirstOpinionAdvisoryArtifact,
+        parse_copilot_advisory_artifact(_v2(request).to_mapping()),
+    )
 
     assert v1.schema == ADVISORY_SCHEMA_V1
     assert v1.summary == "Historical summary"
