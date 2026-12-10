@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any, cast
 
 import pytest
 
@@ -217,15 +218,15 @@ def test_execute_is_created_then_idempotent_replay(
     )
 
     readiness = inspect_github_research_love_publication_evidence(
-        store,
+        cast(Any, store),
         plan,
     )
     first = execute_github_research_love_publication_evidence(
-        store,
+        cast(Any, store),
         plan,
     )
     second = execute_github_research_love_publication_evidence(
-        store,
+        cast(Any, store),
         plan,
     )
 
@@ -234,7 +235,7 @@ def test_execute_is_created_then_idempotent_replay(
     assert second.action == "replay"
     assert first.readback_verified is True
     assert first.to_mapping()["cycle_status"] == "closed"
-    assert first.to_mapping()["boundaries"][
+    assert cast(dict[str, Any], first.to_mapping()["boundaries"])[
         "remote_publication_reexecuted"
     ] is False
 
@@ -244,7 +245,7 @@ def test_preview_or_partial_remote_result_cannot_close_cycle(
 ) -> None:
     store = MemoryStore(_parent())
     broken = _publication()
-    remote = dict(broken["remote_publication"])
+    remote = dict(cast(dict[str, object], broken["remote_publication"]))
     remote["mode"] = "preview"
     broken["remote_publication"] = remote
     command = GitHubResearchLovePublicationEvidenceCommand(
