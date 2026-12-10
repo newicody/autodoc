@@ -106,7 +106,7 @@ NATIVE_LOVE_COLLABORATIVE_SOURCE_PATHS = tuple(
         NATIVE_LOVE_LABORATORY_SOURCE_PATHS
         + (
             "src/context/native_love_laboratory_second_specialist_0287.py",
-            "src/context/"
+            "src/context/" +
             "native_love_laboratory_collaboration_scheduler_binding_0287.py",
         )
     )
