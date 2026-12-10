@@ -3,12 +3,16 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass, field
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 
 import context.github_operator_laboratory_advisory_projection_0281 as subject
 from context.github_dual_artifact_laboratory_smoke_0275 import (
     GitHubDualArtifactLaboratorySmokeCommand,
 )
+from context.fake_laboratory_existing_scheduler_closed_loop_smoke_0274 import (
+    FakeLaboratoryClosedLoopSmokeCommand,
+)
+from context.source_candidate import SourceCandidateDecision
 
 
 @dataclass(frozen=True, slots=True)
@@ -130,8 +134,8 @@ def _intake_mapping(with_advisory: bool = True) -> dict[str, Any]:
 
 def _command() -> subject.GitHubOperatorLaboratoryAdvisoryProjectionCommand:
     smoke = GitHubDualArtifactLaboratorySmokeCommand(
-        decision=Decision(),
-        laboratory=Laboratory(),
+        decision=SourceCandidateDecision(action="promote", reason="operator approved"),
+        laboratory=cast(FakeLaboratoryClosedLoopSmokeCommand, Laboratory()),
         policy_decision_id="policy:test:0281-r5",
     )
     return subject.GitHubOperatorLaboratoryAdvisoryProjectionCommand(
@@ -284,8 +288,8 @@ def test_required_missing_advisory_blocks_before_laboratory(
 
 def test_command_requires_operator_policy_and_promote_or_merge() -> None:
     bad_policy = GitHubDualArtifactLaboratorySmokeCommand(
-        decision=Decision(),
-        laboratory=Laboratory(),
+        decision=SourceCandidateDecision(action="promote", reason="operator approved"),
+        laboratory=cast(FakeLaboratoryClosedLoopSmokeCommand, Laboratory()),
         policy_decision_id="not-policy",
     )
     try:
@@ -299,8 +303,8 @@ def test_command_requires_operator_policy_and_promote_or_merge() -> None:
 
     try:
         GitHubDualArtifactLaboratorySmokeCommand(
-            decision=Decision(action="inspect"),
-            laboratory=Laboratory(),
+            decision=SourceCandidateDecision(action="inspect"),
+            laboratory=cast(FakeLaboratoryClosedLoopSmokeCommand, Laboratory()),
             policy_decision_id="policy:test",
         )
     except ValueError as exc:
