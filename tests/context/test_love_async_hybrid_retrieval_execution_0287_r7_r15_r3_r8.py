@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from types import SimpleNamespace
+from typing import cast
 
 import pytest
 
@@ -10,11 +11,17 @@ from context.hybrid_retrieval_sql_rehydration_0287 import (
     DENSE_QUERY_EMBEDDING_SCHEMA,
     DenseQueryEmbedding,
 )
+from context.hybrid_retrieval_sql_rehydration_0287 import (
+    HybridRetrievalQuery,
+    QdrantHybridQueryExecutor,
+    SqlAuthorityReader,
+)
 from context.love_async_hybrid_retrieval_execution_0287 import (
     LOVE_ASYNC_HYBRID_RETRIEVAL_EXECUTION_SCHEMA,
     LoveAsyncHybridRetrievalExecutionError,
     execute_love_async_hybrid_retrieval,
 )
+from context.qdrant_canonical_profile_0287 import QdrantCollectionProfile
 
 
 def _embedding() -> DenseQueryEmbedding:
@@ -39,11 +46,14 @@ class _AsyncEmbedder:
         return _embedding()
 
 
-def _query():
-    return SimpleNamespace(
-        query_text="relation durable",
-        query_ref="retrieval-query:love-r8",
-        dense_vector_name="dense_e5_v1",
+def _query() -> HybridRetrievalQuery:
+    return cast(
+        HybridRetrievalQuery,
+        SimpleNamespace(
+            query_text="relation durable",
+            query_ref="retrieval-query:love-r8",
+            dense_vector_name="dense_e5_v1",
+        ),
     )
 
 
@@ -68,9 +78,9 @@ def test_async_execution_awaits_once_and_delegates_existing_composition(
 
     monkeypatch.setattr(module, "execute_hybrid_retrieval", fake_execute)
     query = _query()
-    collection = object()
-    executor = object()
-    authority_store = object()
+    collection = cast(QdrantCollectionProfile, object())
+    executor = cast(QdrantHybridQueryExecutor, object())
+    authority_store = cast(SqlAuthorityReader, object())
 
     result = asyncio.run(
         execute_love_async_hybrid_retrieval(
@@ -116,10 +126,10 @@ def test_precomputed_embedding_refuses_another_query(monkeypatch) -> None:
         asyncio.run(
             execute_love_async_hybrid_retrieval(
                 _query(),
-                collection=object(),
+                collection=cast(QdrantCollectionProfile, object()),
                 embedder=_AsyncEmbedder(),
-                executor=object(),
-                authority_store=object(),
+                executor=cast(QdrantHybridQueryExecutor, object()),
+                authority_store=cast(SqlAuthorityReader, object()),
             )
         )
 
