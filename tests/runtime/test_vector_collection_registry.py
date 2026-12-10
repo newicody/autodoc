@@ -32,15 +32,18 @@ def test_ensure_plan_is_adapter_executable_later_not_runtime_client() -> None:
     mapping = plan.to_mapping()
     assert mapping["runtime_client_required_here"] is False
     assert mapping["adapter_executes_later"] is True
-    assert [item["collection_name"] for item in mapping["items"]] == [
+    items = mapping["items"]
+    assert isinstance(items, list)
+    assert all(isinstance(item, dict) for item in items)
+    assert [item["collection_name"] for item in items] == [
         "context_chunks_e5_384",
         "contracts_e5_384",
         "specialist_outputs_e5_384",
         "deliberation_signals_e5_384",
         "synthesis_candidates_e5_384",
     ]
-    assert all(item["qdrant_runtime_client"] is False for item in mapping["items"])
-    assert all(item["sql_is_authority"] is True for item in mapping["items"])
+    assert all(item["qdrant_runtime_client"] is False for item in items)
+    assert all(item["sql_is_authority"] is True for item in items)
 
 
 def test_registry_rejects_duplicate_roles_and_per_specialist_names() -> None:
