@@ -325,9 +325,9 @@ def test_completion_publishes_once_then_closes_sql(
     assert result.status == "closed"
     assert calls == ["remote_publication", "closure"]
     assert mapping["cycle_closed"] is True
-    assert mapping["boundaries"][
-        "remote_publication_reexecuted_by_closure"
-    ] is False
+    boundaries = mapping["boundaries"]
+    assert isinstance(boundaries, dict)
+    assert boundaries["remote_publication_reexecuted_by_closure"] is False
 
 
 def test_module_is_composition_not_parallel_orchestrator() -> None:
