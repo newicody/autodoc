@@ -74,8 +74,7 @@ def test_0164_cli_execute_writes_existing_builder_artifacts(tmp_path: Path) -> N
         ],
         cwd=ROOT,
         text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         check=True,
     )
 
