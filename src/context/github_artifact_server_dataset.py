@@ -15,7 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 import hashlib
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
 
 _DATASET_CONFIG_SCHEMA = "missipy.github_artifact.server_dataset_config.v1"
