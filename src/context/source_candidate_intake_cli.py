@@ -147,7 +147,7 @@ async def run_source_candidate_intake_via_scheduler(
         await scheduler.emit(event)
         result = await asyncio.wait_for(reply, timeout=event.request.timeout if event.request else 5.0)
         if not isinstance(result, SourceCandidateIntakeResult):
-            raise ValueError("SOURCE_CANDIDATE_INTAKE result must be SourceCandidateIntakeResult")
+            raise TypeError("SOURCE_CANDIDATE_INTAKE result must be SourceCandidateIntakeResult")
         return result
     finally:
         await scheduler.shutdown()
