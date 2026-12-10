@@ -17683,3 +17683,20 @@ Les changements de production restent limités aux signatures de Protocol et
 à la frontière de validation du collecteur. Aucun comportement Scheduler,
 EventBus ou laboratoire n'est modifié. La validation ciblée, la suite complète
 et le rapport Pyright post-correction restent à exécuter.
+
+## E-46 — correction de validation ProjectV2 et mesure intermédiaire
+
+- La validation du lot Dispatcher / Cell Lens / laboratoire a révélé un
+  `NameError` dans le test
+  `test_copilot_advisory_v2_operator_laboratory_projection_0287_r7_r4.py`.
+- La construction de la commande utilisait les contrats canoniques
+  `SourceCandidateDecision` et `FakeLaboratoryClosedLoopSmokeCommand`
+  sans les importer. Les imports sont maintenant ajoutés depuis leurs modules
+  propriétaires, conformément au test voisin de référence.
+- Le rapport Pyright publié avec le commit `549a2c63` compte **289 erreurs,
+  0 avertissement** sur 1 809 fichiers. Il signale notamment ces deux noms
+  non définis, ainsi que des diagnostics Cell Lens / contrats Dispatcher
+  encore présents dans ce rapport ; ils ne sont pas considérés comme résolus
+  avant une nouvelle mesure après validation.
+- La suite complète précédente n'est donc pas verte : 4 793 réussis,
+  1 échec, 1 ignoré. La tranche reste à revalider après correction de l'import.
