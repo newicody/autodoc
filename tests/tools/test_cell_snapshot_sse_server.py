@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from pathlib import Path
-import sys
 
 import pytest
 
@@ -10,11 +9,7 @@ from context.cell_snapshot_journal import CellSnapshotJournalWriter
 
 
 ROOT = Path(__file__).resolve().parents[2]
-TOOLS = ROOT / "tools"
-if str(TOOLS) not in sys.path:
-    sys.path.insert(0, str(TOOLS))
-
-from cell_snapshot_sse_server import (  # noqa: E402
+from tools.cell_snapshot_sse_server import (  # noqa: E402
     CELL_STREAM_PATH,
     DEFAULT_BIND_HOST,
     HEALTH_PATH,
