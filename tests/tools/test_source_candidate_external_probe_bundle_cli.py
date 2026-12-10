@@ -6,11 +6,7 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[2]
-TOOLS = ROOT / "tools"
-if str(TOOLS) not in sys.path:
-    sys.path.insert(0, str(TOOLS))
-
-from source_candidate_external_probe_bundle_cli import (  # noqa: E402
+from tools.source_candidate_external_probe_bundle_cli import (  # noqa: E402
     build_source_candidate_external_probe_bundle_cli_plan,
     main,
     render_source_candidate_external_probe_bundle_cli_plan,
