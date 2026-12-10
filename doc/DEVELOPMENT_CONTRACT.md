@@ -18166,3 +18166,27 @@ des tâches ni changer la politique d'arrêt. Le chargeur Love valide toujours
 que l'attribut importé est appelable, puis fixe le contrat
 `ImportedActionsRuntimeFactory` au seul point de chargement dynamique, frontière
 à laquelle la signature ne peut pas être inférée statiquement.
+
+### E-46 — première tranche de réduction Ruff sur les contrats cellulaires
+
+Cette tranche commence la réduction des diagnostics Ruff par familles sûres,
+sans désactiver de règles ni ajouter de suppressions globales. Les contrats
+CellSnapshot, CellObservationEvent, CellTransportEvent, l'ingestion et le
+streaming SSE utilisent désormais les collections de `collections.abc` aux
+frontières d'itération et de lecture, et leurs annotations de retour ne gardent
+plus de chaînes redondantes sous `from __future__ import annotations`. Les
+contrats d'intake, de routes baby-fork, de file de requêtes autorisées et le
+service Scheduler OpenRC adoptent également les imports abstraits canoniques.
+
+Une série d'imports inutilisés confirmés par le rapport Ruff a été retirée dans
+les modules fake laboratory, dataset GitHub, publication advisory, dual-artifact,
+manifest d'attachements, lineage ProjectV2 et état E5. Les imports de type qui
+servent à l'exposition ou au contrat public ne sont pas supprimés sur la seule
+base d'une intuition : chaque retrait suit un diagnostic F401 explicite.
+
+Les diagnostics de référence restent ceux du rapport versionné antérieur à
+cette tranche (2 777). Aucun Ruff, Pyright ou pytest n'a été exécuté depuis
+l'interface GitHub ; le nombre de diagnostics ne sera actualisé qu'après une
+exécution locale groupée. Les familles prioritaires suivantes restent I001,
+RUF100, UP035, TRY004 et EXE001, avec revue particulière des imports différés,
+des directives noqa et des bits de mode des scripts.
