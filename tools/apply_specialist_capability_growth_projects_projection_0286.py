@@ -327,7 +327,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "partial_execution": False,
             "boundaries": _boundaries(),
         }
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - emit a structured failure receipt for adapter execution
         report = {
             "schema": ADAPTER_SCHEMA,
             "result": {
