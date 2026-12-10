@@ -59,7 +59,7 @@ def _gh(args: list[str], *, allow_404: bool = False) -> dict[str, Any] | None:
     except json.JSONDecodeError as exc:
         raise RuntimeError("GitHub API returned invalid JSON") from exc
     if not isinstance(payload, Mapping):
-        raise RuntimeError("GitHub API response must be an object")
+        raise TypeError("GitHub API response must be an object")
     return dict(payload)
 
 
@@ -75,7 +75,7 @@ def _read_remote(repository: str, branch: str, path: str) -> dict[str, Any] | No
     raw = base64.b64decode(result["content"])
     value = json.loads(raw.decode("utf-8"))
     if not isinstance(value, Mapping):
-        raise RuntimeError("existing exchange artifact must be a JSON object")
+        raise TypeError("existing exchange artifact must be a JSON object")
     return dict(value)
 
 
@@ -107,7 +107,7 @@ def _publish(repository: str, branch: str, envelope: Mapping[str, Any]) -> tuple
     if readback.get("payload_digest") != envelope.get("payload_digest"):
         raise RuntimeError("published Git artifact readback digest mismatch")
     if not isinstance(write_result, Mapping):
-        raise RuntimeError("GitHub Contents API returned an invalid publication response")
+        raise TypeError("GitHub Contents API returned an invalid publication response")
     commit = write_result.get("commit")
     commit_sha = str(commit.get("sha", "")).strip() if isinstance(commit, Mapping) else ""
     if not commit_sha:
@@ -118,7 +118,7 @@ def _publish(repository: str, branch: str, envelope: Mapping[str, Any]) -> tuple
 def _load(path: Path) -> dict[str, Any]:
     value = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(value, Mapping):
-        raise ValueError(f"{path} must contain a JSON object")
+        raise TypeError(f"{path} must contain a JSON object")
     return dict(value)
 
 
