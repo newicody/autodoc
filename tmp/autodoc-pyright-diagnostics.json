@@ -1,6 +1,6 @@
 {
     "version": "1.1.414",
-    "time": "1796869750501",
+    "time": "1796870361364",
     "generalDiagnostics": [
         {
             "file": "/home/eric/projet/git/autodoc/templates/github/projects-repository/scripts/build_copilot_advisory_publication_preview.py",
@@ -1171,166 +1171,6 @@
             "rule": "reportAttributeAccessIssue"
         },
         {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_qdrant_projection_replay_projected_at_0287_r16_r54.py",
-            "severity": "error",
-            "message": "Argument of type \"object\" cannot be assigned to parameter \"source_ref\" of type \"str\" in function \"__init__\"\n  \"object\" is not assignable to \"str\"",
-            "range": {
-                "start": {
-                    "line": 70,
-                    "character": 10
-                },
-                "end": {
-                    "line": 70,
-                    "character": 37
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_qdrant_projection_replay_projected_at_0287_r16_r54.py",
-            "severity": "error",
-            "message": "Argument of type \"object\" cannot be assigned to parameter \"source_content_digest\" of type \"str\" in function \"__init__\"\n  \"object\" is not assignable to \"str\"",
-            "range": {
-                "start": {
-                    "line": 70,
-                    "character": 10
-                },
-                "end": {
-                    "line": 70,
-                    "character": 37
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_qdrant_projection_replay_projected_at_0287_r16_r54.py",
-            "severity": "error",
-            "message": "Argument of type \"object\" cannot be assigned to parameter \"model_ref\" of type \"str\" in function \"__init__\"\n  \"object\" is not assignable to \"str\"",
-            "range": {
-                "start": {
-                    "line": 70,
-                    "character": 10
-                },
-                "end": {
-                    "line": 70,
-                    "character": 37
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_qdrant_projection_replay_projected_at_0287_r16_r54.py",
-            "severity": "error",
-            "message": "Argument of type \"object\" cannot be assigned to parameter \"model_revision\" of type \"str\" in function \"__init__\"\n  \"object\" is not assignable to \"str\"",
-            "range": {
-                "start": {
-                    "line": 70,
-                    "character": 10
-                },
-                "end": {
-                    "line": 70,
-                    "character": 37
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_qdrant_projection_replay_projected_at_0287_r16_r54.py",
-            "severity": "error",
-            "message": "Argument of type \"object\" cannot be assigned to parameter \"dimension\" of type \"int\" in function \"__init__\"\n  \"object\" is not assignable to \"int\"",
-            "range": {
-                "start": {
-                    "line": 70,
-                    "character": 10
-                },
-                "end": {
-                    "line": 70,
-                    "character": 37
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_qdrant_projection_replay_projected_at_0287_r16_r54.py",
-            "severity": "error",
-            "message": "Argument of type \"object\" cannot be assigned to parameter \"normalized\" of type \"bool\" in function \"__init__\"\n  \"object\" is not assignable to \"bool\"",
-            "range": {
-                "start": {
-                    "line": 70,
-                    "character": 10
-                },
-                "end": {
-                    "line": 70,
-                    "character": 37
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_qdrant_projection_replay_projected_at_0287_r16_r54.py",
-            "severity": "error",
-            "message": "Argument of type \"object\" cannot be assigned to parameter \"vector_name\" of type \"str\" in function \"__init__\"\n  \"object\" is not assignable to \"str\"",
-            "range": {
-                "start": {
-                    "line": 70,
-                    "character": 10
-                },
-                "end": {
-                    "line": 70,
-                    "character": 37
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_qdrant_projection_replay_projected_at_0287_r16_r54.py",
-            "severity": "error",
-            "message": "Argument of type \"object\" cannot be assigned to parameter \"collection_name\" of type \"str\" in function \"__init__\"\n  \"object\" is not assignable to \"str\"",
-            "range": {
-                "start": {
-                    "line": 70,
-                    "character": 10
-                },
-                "end": {
-                    "line": 70,
-                    "character": 37
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_qdrant_projection_replay_projected_at_0287_r16_r54.py",
-            "severity": "error",
-            "message": "Argument of type \"object\" cannot be assigned to parameter \"point_id\" of type \"str\" in function \"__init__\"\n  \"object\" is not assignable to \"str\"",
-            "range": {
-                "start": {
-                    "line": 70,
-                    "character": 10
-                },
-                "end": {
-                    "line": 70,
-                    "character": 37
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_qdrant_projection_replay_projected_at_0287_r16_r54.py",
-            "severity": "error",
-            "message": "Argument of type \"object\" cannot be assigned to parameter \"projection_state\" of type \"str\" in function \"__init__\"\n  \"object\" is not assignable to \"str\"",
-            "range": {
-                "start": {
-                    "line": 70,
-                    "character": 10
-                },
-                "end": {
-                    "line": 70,
-                    "character": 37
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_scheduler_bootstrap_0287_r16_r36_r38.py",
             "severity": "error",
             "message": "Argument of type \"object\" cannot be assigned to parameter \"runtime_ports\" of type \"ImportedActionsRuntimePorts\" in function \"__init__\"\n  \"object\" is not assignable to \"ImportedActionsRuntimePorts\"",
@@ -1829,78 +1669,14 @@
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_love_async_hybrid_retrieval_execution_0287_r7_r15_r3_r8.py",
             "severity": "error",
-            "message": "Argument of type \"SimpleNamespace\" cannot be assigned to parameter \"query\" of type \"HybridRetrievalQuery\" in function \"execute_love_async_hybrid_retrieval\"\n  \"SimpleNamespace\" is not assignable to \"HybridRetrievalQuery\"",
-            "range": {
-                "start": {
-                    "line": 76,
-                    "character": 12
-                },
-                "end": {
-                    "line": 76,
-                    "character": 17
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_async_hybrid_retrieval_execution_0287_r7_r15_r3_r8.py",
-            "severity": "error",
-            "message": "Argument of type \"object\" cannot be assigned to parameter \"collection\" of type \"QdrantCollectionProfile\" in function \"execute_love_async_hybrid_retrieval\"\n  \"object\" is not assignable to \"QdrantCollectionProfile\"",
-            "range": {
-                "start": {
-                    "line": 77,
-                    "character": 23
-                },
-                "end": {
-                    "line": 77,
-                    "character": 33
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_async_hybrid_retrieval_execution_0287_r7_r15_r3_r8.py",
-            "severity": "error",
-            "message": "Argument of type \"object\" cannot be assigned to parameter \"executor\" of type \"QdrantHybridQueryExecutor\" in function \"execute_love_async_hybrid_retrieval\"\n  \"object\" is incompatible with protocol \"QdrantHybridQueryExecutor\"\n    \"search_dense\" is not present\n    \"search_sparse\" is not present",
-            "range": {
-                "start": {
-                    "line": 79,
-                    "character": 21
-                },
-                "end": {
-                    "line": 79,
-                    "character": 29
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_async_hybrid_retrieval_execution_0287_r7_r15_r3_r8.py",
-            "severity": "error",
-            "message": "Argument of type \"object\" cannot be assigned to parameter \"authority_store\" of type \"SqlAuthorityReader\" in function \"execute_love_async_hybrid_retrieval\"\n  \"object\" is incompatible with protocol \"SqlAuthorityReader\"\n    \"get_object\" is not present\n    \"get_artifact\" is not present\n    \"get_revision\" is not present",
-            "range": {
-                "start": {
-                    "line": 80,
-                    "character": 28
-                },
-                "end": {
-                    "line": 80,
-                    "character": 43
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_async_hybrid_retrieval_execution_0287_r7_r15_r3_r8.py",
-            "severity": "error",
             "message": "\"__getitem__\" method not defined on type \"object\"",
             "range": {
                 "start": {
-                    "line": 96,
+                    "line": 106,
                     "character": 11
                 },
                 "end": {
-                    "line": 96,
+                    "line": 106,
                     "character": 52
                 }
             },
@@ -1909,78 +1685,14 @@
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_love_async_hybrid_retrieval_execution_0287_r7_r15_r3_r8.py",
             "severity": "error",
-            "message": "Argument of type \"SimpleNamespace\" cannot be assigned to parameter \"query\" of type \"HybridRetrievalQuery\" in function \"execute_love_async_hybrid_retrieval\"\n  \"SimpleNamespace\" is not assignable to \"HybridRetrievalQuery\"",
-            "range": {
-                "start": {
-                    "line": 117,
-                    "character": 16
-                },
-                "end": {
-                    "line": 117,
-                    "character": 24
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_async_hybrid_retrieval_execution_0287_r7_r15_r3_r8.py",
-            "severity": "error",
-            "message": "Argument of type \"object\" cannot be assigned to parameter \"collection\" of type \"QdrantCollectionProfile\" in function \"execute_love_async_hybrid_retrieval\"\n  \"object\" is not assignable to \"QdrantCollectionProfile\"",
-            "range": {
-                "start": {
-                    "line": 118,
-                    "character": 27
-                },
-                "end": {
-                    "line": 118,
-                    "character": 35
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_async_hybrid_retrieval_execution_0287_r7_r15_r3_r8.py",
-            "severity": "error",
-            "message": "Argument of type \"object\" cannot be assigned to parameter \"executor\" of type \"QdrantHybridQueryExecutor\" in function \"execute_love_async_hybrid_retrieval\"\n  \"object\" is incompatible with protocol \"QdrantHybridQueryExecutor\"\n    \"search_dense\" is not present\n    \"search_sparse\" is not present",
-            "range": {
-                "start": {
-                    "line": 120,
-                    "character": 25
-                },
-                "end": {
-                    "line": 120,
-                    "character": 33
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_async_hybrid_retrieval_execution_0287_r7_r15_r3_r8.py",
-            "severity": "error",
-            "message": "Argument of type \"object\" cannot be assigned to parameter \"authority_store\" of type \"SqlAuthorityReader\" in function \"execute_love_async_hybrid_retrieval\"\n  \"object\" is incompatible with protocol \"SqlAuthorityReader\"\n    \"get_object\" is not present\n    \"get_artifact\" is not present\n    \"get_revision\" is not present",
-            "range": {
-                "start": {
-                    "line": 121,
-                    "character": 32
-                },
-                "end": {
-                    "line": 121,
-                    "character": 40
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_async_hybrid_retrieval_execution_0287_r7_r15_r3_r8.py",
-            "severity": "error",
             "message": "\"__getitem__\" method not defined on type \"object\"",
             "range": {
                 "start": {
-                    "line": 137,
+                    "line": 147,
                     "character": 11
                 },
                 "end": {
-                    "line": 137,
+                    "line": 147,
                     "character": 32
                 }
             },
@@ -9685,10 +9397,10 @@
     ],
     "summary": {
         "filesAnalyzed": 1809,
-        "errorCount": 605,
+        "errorCount": 587,
         "warningCount": 0,
         "informationCount": 0,
-        "timeInSec": 38.14
+        "timeInSec": 36.975
     }
 }
 
