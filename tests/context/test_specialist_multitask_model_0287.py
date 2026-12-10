@@ -373,6 +373,7 @@ def test_followup_is_a_scheduler_proposal_not_a_launched_task() -> None:
         ),
         required_context_refs=("ctx:issue:42",),
     )
+    assert proposal.requested_specialist_ref is not None
     result = SpecialistTaskResult(
         schema=SPECIALIST_TASK_RESULT_SCHEMA,
         task_ref=task.task_ref,
@@ -387,7 +388,6 @@ def test_followup_is_a_scheduler_proposal_not_a_launched_task() -> None:
         followup_proposals=(proposal,),
         requested_specialist_refs=(proposal.requested_specialist_ref,),
     )
-    assert proposal.requested_specialist_ref is not None
     mapping = cast(dict[str, Any], result.to_mapping())
     assert mapping["followup_proposals"][0]["scheduler_approval_required"] is True
     assert mapping["followup_proposals"][0]["task_created"] is False
