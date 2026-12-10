@@ -3,8 +3,9 @@ from __future__ import annotations
 from dataclasses import replace
 import hashlib
 
-import pytest
 from typing import Any, cast
+
+import pytest
 
 from context.portable_specialist_contract_0284 import (
     PORTABLE_SPECIALIST_DESCRIPTOR_SCHEMA,
