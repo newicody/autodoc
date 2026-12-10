@@ -107,7 +107,7 @@ def sample_scheduler_intention() -> TypedSchedulerIntention:
 
 
 def _event_id(intention: TypedSchedulerIntention) -> str:
-    seed = "|".join((intention.intent_id, intention.intent_type, intention.trace_id))
+    seed = f"{intention.intent_id}|{intention.intent_type}|{intention.trace_id}"
     return "event:" + str(uuid5(NAMESPACE_URL, seed))
 
 
