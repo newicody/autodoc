@@ -1075,3 +1075,17 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Deux appels subprocess restants dans les tests déclarent explicitement `check=False`, en cohérence avec les assertions sur `returncode`.
 - Les 34 TRY004 de la tranche 77, les réparations F821 et les simplifications C401/UP012/FURB162 de la tranche 78 sont publiés sur la branche.
 - Relevé Ruff de 282 diagnostics : il précède toutes ces corrections ; une nouvelle mesure est nécessaire pour quantifier le reliquat. Les autres diagnostics mineurs (SIM115, B017/B008, I001, FLY002, RUF059, UP022, S110) restent à traiter.
+
+
+## Tranche 80 — Ruff : nouvelle passe ciblée
+
+- Relevé utilisateur au commit 3bddb444 : 230 diagnostics (TRY004 145, BLE001 63, S110 7, UP022 4, SIM115 3, I001 2, B017 2, B008 2, F842 1, FLY002 1).
+- 105 occurrences TRY004 supplémentaires ont été corrigées dans les modules context, runtime, scripts de templates GitHub et outils : TypeError remplace ValueError uniquement lorsque la garde vérifie explicitement un type (`isinstance`). Les erreurs métier et protocolaires exprimées par des exceptions dédiées restent à examiner séparément.
+- F842 supprimé en retirant l'état de configuration sparse inutilisé du contrôle de readiness ; la lecture dense et les indicateurs de présence restent inchangés.
+- B017 : assertions d'exception resserrées dans les tests de file de requêtes et de modèle Scheduler ; l'exception métier dédiée est utilisée pour le cas JSON malformé et AttributeError pour l'immutabilité.
+- B008 : les objets de test ne sont plus construits dans les valeurs par défaut de fonction.
+- UP022 : quatre appels subprocess utilisent capture_output=True.
+- SIM115 : trois fichiers temporaires sont désormais gérés par context managers, en conservant delete=False lorsque leur chemin doit survivre à la fermeture du handle.
+- I001 : imports runtime réordonnés ; FLY002 : fixture patch lisible sous forme de chaîne multilignes.
+- S110 : les captures silencieuses de nettoyage/rollback sont conservées afin de ne pas masquer l'erreur principale ; les exemptions sont désormais commentées explicitement.
+- BLE001 (63 au relevé) reste à examiner selon les frontières d'exécution, transactions, rollback et fermeture des ressources. Aucun test local n'a été exécuté par l'assistant.
