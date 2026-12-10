@@ -380,8 +380,7 @@ def _delegate_to_adapter_entrypoint(plan: QdrantProjectionSmokePlan) -> int:
         cwd=plan.repository_root,
         env=None,
         text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         check=False,
     )
     if completed.stdout:
