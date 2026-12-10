@@ -6,7 +6,13 @@ from types import SimpleNamespace
 from typing import Any
 
 from inference.e5_pipeline import MultilingualE5SmallPipelineConfig
-from inference.e5_rank_cli import DEFAULT_E5_RANK_LIMIT, E5RankCliOutput, E5RankPolicy, build_parser, run
+from inference.e5_rank_cli import (
+    DEFAULT_E5_RANK_LIMIT,
+    E5RankCliOutput,
+    E5RankPolicy,
+    build_parser,
+    run,
+)
 
 
 class FakePipeline:
