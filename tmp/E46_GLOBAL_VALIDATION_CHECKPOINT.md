@@ -208,3 +208,35 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Commits publiés : `c8e7880eacec33bd05db6fdc8fea1b1dcc366a5e` (`plan_context_recall_integration.py`) et `3160715fdd1df0d5559abf752490be1b4f29e89a` (`plan_sql_qdrant_projection.py`).
 - Cette correction n'a pas encore été exécutée localement après publication. Le prochain contrôle doit relancer Pyright sur le HEAD contenant ces deux commits ; la suite complète précédente reste à 4 795 réussites, 1 ignoré, 0 échec, mais précède ces changements.
 - Ruff reste différé jusqu'à la clôture Pyright et des contrats. La mise à jour finale de `doc/DEVELOPMENT_CONTRACT.md` reste la dernière étape.
+
+## Douzième tranche — clôture de la clarification des contrats EventBus/Scheduler
+- Validation locale communiquée le 10 décembre 2026 après pull du commit
+  `a1d878c8` : Pyright 1.1.414, 1 809 fichiers analysés,
+  **0 erreur, 0 avertissement, 0 information**. La réconciliation Pyright est
+  donc validée sur ce HEAD.
+- La revue de `code_rule.md` a relevé deux formulations historiques qui
+  réduisaient l'EventBus à l'observation seule. Elles ne décrivaient plus le
+  contrat implémenté par `kernel.event_bus.EventBus`, qui sépare les
+  abonnements d'observation des boîtes de réception cellulaires et assure la
+  livraison ciblée/diffusée des `CELL_MESSAGE`.
+- Addendum de clarification ajouté à la source normative
+  `doc/history/code-rules/code_rule.md` : l'EventBus est le transport
+  cellulaire local canonique et la surface d'observation ; le Scheduler reste
+  l'autorité unique pour politique, admission, queue, dispatch et cycle de vie.
+  Les projections/observateurs restent passifs. Aucun bus, manager ou
+  orchestrateur supplémentaire n'est introduit.
+- Un test de règle vérifie désormais la présence de cette clarification et
+  quelques points d'ancrage dans l'implémentation réelle EventBus/Scheduler.
+- Commits publiés :
+  - `cbcad077c12a7a91b862a9ac92ac927cb59d946d` — addendum du contrat ;
+  - `98a6271250082ae7b3c2bfe72ac96be8e9c81b17` — test de conformité.
+- Ces ajouts ont été relus via GitHub mais ne sont pas exécutés localement
+  depuis cette session. La suite complète précédente (4 795 passed,
+  1 skipped, 0 failed) précède ces ajouts ; elle doit être reconfirmée avec la
+  validation groupée finale.
+- Ruff reste différé jusqu'à la clôture de la revue des contrats. Le document
+  stable `doc/DEVELOPMENT_CONTRACT.md` reste réservé à la toute dernière
+  étape, après les mesures locales finales.
+- État : `pyright=green`, `code_rule_review=done_for_eventbus_scheduler_boundary`,
+  `contract_tests=awaiting_local_execution`, `ruff=deferred`,
+  `stable_development_contract=deferred_until_final_validation`.
