@@ -17507,3 +17507,12 @@ La mesure publiée après la tranche Scheduler/vector précédente compte 533 er
 Les mappings imbriqués des sérialisations sont resserrés localement à leur lecture ; les références textuelles sont explicitement converties en `str`. Les adaptateurs SQL optionnels sont vérifiés avant délégation. Les paramètres de politique volontairement hétérogènes des tests négatifs sont adaptés à leurs types attendus à la frontière du constructeur. Enfin, les valeurs opaques de la transaction factice sont isolées dans le test avant inspection de leurs attributs. Les contrats de production et les scénarios runtime ne sont pas élargis.
 
 La validation ciblée, la suite complète et le rapport Pyright post-correction restent à effectuer.
+
+
+#### E-46 — tranche groupée : contrats des tests runtime et des routes
+
+Le rapport publié après la tranche précédente compte 504 erreurs Pyright, sans avertissement ; `src/` reste à zéro diagnostic. Cette tranche regroupe les diagnostics résiduels du plan d'indexation vectorielle et trois familles de tests runtime/transport : factory du runtime installé, matérialisation ControlProxy et publication des faits Scheduler sur les bus.
+
+Les mappings de routage sont resserrés à leur frontière d'inspection. Les résultats dynamiques de handlers et les ports retournés par les factories factices sont isolés derrière des casts locaux dans les tests. Les modules factices sont configurés via `setattr`, et les messages EventBus/ContextBus sont rétrécis après vérification de leur classe. Les valeurs invalides des tests négatifs sont conservées à l'exécution, sans relâcher les signatures de production.
+
+La validation ciblée, la suite complète et le rapport Pyright post-correction restent à effectuer.
