@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import tempfile
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -48,9 +49,22 @@ def write_json_report_atomic(policy: JsonReportWritePolicy, payload: JsonReportP
         return JsonReportWriteResult(path=None, written=False)
     target = policy.path
     content = json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=policy.indent) + "\n"
-    temp = target.with_name(f".{target.name}.tmp")
-    temp.write_text(content, encoding="utf-8")
-    temp.replace(target)
+    temp_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=target.parent,
+            prefix=f".{target.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as temp_file:
+            temp_path = Path(temp_file.name)
+            temp_file.write(content)
+        temp_path.replace(target)
+    finally:
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)
     return JsonReportWriteResult(path=target, written=True)
 
 
