@@ -15,7 +15,7 @@ def _record_from_json_line(line: str) -> CellRecord:
 
     payload = json.loads(line)
     if not isinstance(payload, dict):
-        raise ValueError("cell journal line must contain an object")
+        raise TypeError("cell journal line must contain an object")
     if payload.get("schema") == "missipy.cell_state.v1":
         return CellState.from_mapping(payload)
     return CellSnapshot.from_mapping(payload)
