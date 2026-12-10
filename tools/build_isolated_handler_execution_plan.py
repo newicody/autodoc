@@ -24,7 +24,7 @@ import argparse
 import ast
 import json
 from pathlib import Path
-from typing import Any, Iterable, Mapping
+from typing import Any, Iterable, Mapping, Sequence
 
 
 ISOLATED_HANDLER_EXECUTION_PLAN_SCHEMA = "missipy.route_handler.isolated_execution_plan.v1"
@@ -265,7 +265,7 @@ def _read_smoke_items(path: Path) -> Iterable[dict[str, Any]]:
             yield item
 
 
-def _write_plan_jsonl(path: Path, items: list[Mapping[str, Any]]) -> None:
+def _write_plan_jsonl(path: Path, items: Sequence[Mapping[str, Any]]) -> None:
     if path.name != DEFAULT_OUTPUT_NAME:
         raise IsolatedHandlerExecutionPlanError("output filename must be isolated_handler_execution_plan.jsonl")
     path.parent.mkdir(parents=True, exist_ok=True)
