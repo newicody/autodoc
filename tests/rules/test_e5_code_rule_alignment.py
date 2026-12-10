@@ -33,6 +33,14 @@ def test_code_rule_preserves_kernel_identity_and_adds_only_e5_addendum() -> None
     assert "Outillage CLI hors kernel" not in text
 
 
+def test_phase_4_12_report_uses_the_stable_code_rule_review_fields() -> None:
+    report = _read("doc/history/reports/phase4/PHASE4_12_TEST_REPORT.md")
+
+    assert "code_rule_review: done" in report
+    assert "code_rule_update_required: true" in report
+    assert "code_rule_reason:" in report
+
+
 def test_e5_cli_use_cases_do_not_accept_argparse_namespace() -> None:
     corpus_cli = _read("src/inference/e5_corpus_cli.py")
     rebuild_cli = _read("src/inference/e5_rebuild_cli.py")
