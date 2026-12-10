@@ -126,7 +126,14 @@ def test_e5_tool_dispatch_uses_text_stream_and_sequence_contracts() -> None:
 
     for relative in ("src/inference/e5_cli.py", "src/inference/e5_rank_cli.py"):
         text = _read(relative)
-        assert "from typing import Protocol, TextIO" in text
+        module = ast.parse(text)
+        typing_imports = {
+            alias.name
+            for node in module.body
+            if isinstance(node, ast.ImportFrom) and node.module == "typing"
+            for alias in node.names
+        }
+        assert {"Protocol", "TextIO"} <= typing_imports
         assert "TextIOBase" not in text
         assert "stdout: TextIO" in text
         assert "stderr: TextIO" in text
