@@ -1,4 +1,5 @@
 from types import SimpleNamespace
+from typing import Any, cast
 
 import pytest
 
@@ -59,7 +60,7 @@ def test_exact_readback_uses_payload_only_and_disables_vectors() -> None:
     )
     assert result is not None
     assert result.sql_ref == "sql:love-analysis:test"
-    assert result.payload["source_content_digest"] == "sha256:" + "a" * 64
+    assert cast(dict[str, Any], result.payload)["source_content_digest"] == "sha256:" + "a" * 64
     assert client.calls[0]["with_payload"] is True
     assert client.calls[0]["with_vectors"] is False
     assert result.to_mapping()["boundaries"]["vectors_serialized"] is False
