@@ -17579,3 +17579,16 @@ hétérogènes, avec un cast limité à la frontière de test paramétrée.
 
 La nouvelle mesure Pyright devra être générée après récupération de ces commits ;
 aucune baisse n'est revendiquée avant cette mesure.
+
+
+
+#### E-46 — audit SQL/Qdrant et smoke de route isolé
+
+La mesure publiée après la tranche E5 est de 393 erreurs Pyright, sans
+avertissement et sans diagnostic dans `src/`. Le lot suivant corrige des
+contrats de collections et de résultats aux frontières de trois surfaces :
+l'audit SQL/Qdrant accepte une séquence covariante de rapports en lecture ;
+le smoke Scheduler/RouteProxy valide les collections issues du résultat avant
+itération ; le test du handler ControlProxy explicite le résultat concret
+retourné par le gestionnaire. Les changements ne modifient ni l'autorité SQL,
+ni le comportement du Scheduler, ni le protocole de route.
