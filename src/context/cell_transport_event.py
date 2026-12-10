@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -101,7 +102,7 @@ class CellTransportEvent:
         return json.dumps(self.to_json_dict(), ensure_ascii=False, sort_keys=True) + "\n"
 
     @classmethod
-    def from_mapping(cls, value: dict[str, Any]) -> "CellTransportEvent":
+    def from_mapping(cls, value: dict[str, Any]) -> CellTransportEvent:
         return cls(
             event_id=str(value["event_id"]),
             source=str(value["source"]),
