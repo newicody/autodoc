@@ -860,3 +860,12 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Commit de code : `ebe724d7cf9b282f70802a5ed29d5d2f6f084020`.
 - Les 4144 tests représentent le nombre atteint avant ce blocage, pas le total collectable. Collecte complète, suite Pytest, Pyright et Ruff restent à valider localement.
 - État : twenty_sixth_collection_blocker=patched, baby_fork_family_relative_import_audit=clean, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
+
+
+## Cinquante-huitième tranche — collecte globale enfin complète
+
+- Nouveau relevé utilisateur : `python -m pytest --collect-only -x -q` termine avec succès et annonce **4830 tests collectés en 3,45 s**. Aucun module en erreur de collecte.
+- Cette validation clôt la phase de déblocage de collecte E-46. Les corrections d'import successives ont permis de dépasser les erreurs d'import relatives hors package.
+- Prochaine validation nécessaire : exécution réelle de la suite complète avec `python -m pytest -q`. La collecte seule ne valide ni les assertions ni les effets d'exécution.
+- Après résultat de la suite complète : traiter les échecs fonctionnels éventuels, puis relancer Pyright sur un rapport frais et reprendre Ruff. La documentation stable et le checkpoint final seront consolidés à la fin.
+- État : full_collection=passed, collected_tests=4830, full_pytest=pending, pyright=pending, ruff=deferred, final_documentation=pending.
