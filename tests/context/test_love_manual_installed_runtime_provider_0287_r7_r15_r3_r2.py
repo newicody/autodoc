@@ -43,7 +43,7 @@ def test_provider_rejects_replacement_by_another_composition(monkeypatch) -> Non
 
 def test_provider_clear_requires_exact_owner_and_preserves_registration(monkeypatch) -> None:
     _isolate_provider(monkeypatch)
-    ports = object()
+    ports = cast(ImportedActionsRuntimePorts, object())
     provider.register_installed_runtime_ports(ports)
     with pytest.raises(
         provider.ManualInstalledRuntimeProviderError,
