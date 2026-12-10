@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import asyncio
 from types import SimpleNamespace
+from typing import cast
 
 import pytest
 
 import context.love_tool_bounded_scheduler_owner_0287 as owner
 from context.love_tool_bounded_scheduler_owner_0287 import (
+    GitHubResearchLoveClosedLoopPrepareCommand,
     ToolBoundedSchedulerOwnershipError,
     run_with_owned_tool_bounded_scheduler,
 )
@@ -180,11 +182,17 @@ def test_prepare_adapter_preserves_result_and_adds_scheduler_receipt(monkeypatch
         )
     )
 
-    result = asyncio.run(owner.prepare_github_research_love_closed_loop(command))
+    result = asyncio.run(
+        owner.prepare_github_research_love_closed_loop(
+            cast(GitHubResearchLoveClosedLoopPrepareCommand, command)
+        )
+    )
     mapping = result.to_mapping()
+    scheduler_cycle = mapping["scheduler_cycle"]
+    assert isinstance(scheduler_cycle, dict)
 
     assert result.valid is True
     assert result.publication_plan.plan_digest == "digest:test"
     assert mapping["schema"] == "prepared.v1"
-    assert mapping["scheduler_cycle"]["scheduler_started_by_owner"] is True
-    assert mapping["scheduler_cycle"]["running_after"] is False
+    assert scheduler_cycle["scheduler_started_by_owner"] is True
+    assert scheduler_cycle["running_after"] is False
