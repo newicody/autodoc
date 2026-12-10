@@ -552,18 +552,21 @@ def _validate_resolved_inputs(
         raise NativeLoveLaboratoryError("task context is not authorized by visit")
     if not set(task.evidence_refs).issubset(set(request.evidence_refs)):
         raise NativeLoveLaboratoryError("task evidence is not authorized by visit")
-    if task.capability in _ANALYSIS_CAPABILITIES:
-        if task.expected_output_contract_ref != (
-            LOVE_CONCEPT_AFFECT_ANALYSIS_CONTRACT_REF
-        ):
-            raise NativeLoveLaboratoryError(
-                "analysis capability requires concept-affect output"
-            )
-    if task.capability == "love.evidence_extraction":
-        if task.expected_output_contract_ref != SPECIALIST_TASK_RESULT_CONTRACT_REF:
-            raise NativeLoveLaboratoryError(
-                "evidence extraction requires generic task result"
-            )
+    if (
+        task.capability in _ANALYSIS_CAPABILITIES
+        and task.expected_output_contract_ref
+        != LOVE_CONCEPT_AFFECT_ANALYSIS_CONTRACT_REF
+    ):
+        raise NativeLoveLaboratoryError(
+            "analysis capability requires concept-affect output"
+        )
+    if (
+        task.capability == "love.evidence_extraction"
+        and task.expected_output_contract_ref != SPECIALIST_TASK_RESULT_CONTRACT_REF
+    ):
+        raise NativeLoveLaboratoryError(
+            "evidence extraction requires generic task result"
+        )
 
 
 def _execute_first_specialist(
