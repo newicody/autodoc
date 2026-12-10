@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import asyncio
 from types import SimpleNamespace
+from typing import cast
 
 import context.github_research_love_scheduler_bootstrap_0287 as module
 from context.github_research_scheduler_command_0287 import GitHubResearchSchedulerCommand
 from kernel.scheduler_handler_instance_lifecycle import SchedulerHandlerExecutionContext
 from kernel.scheduler_task_model import SchedulerTaskState
+from context.love_imported_actions_runtime_contract_0287 import ImportedActionsRuntimePorts
 
 
 def _command(*, max_steps: int = 20, max_visits: int = 2):
@@ -146,7 +148,7 @@ def test_handler_reuses_existing_surface_builder_without_dispatch(monkeypatch) -
         def load(self, *, command, execution_context):
             assert execution_context.task_ref == built.first_task_ref
             return module.GitHubResearchLoveFirstVisitInput(
-                runtime_ports=object(),
+                runtime_ports=cast(ImportedActionsRuntimePorts, object()),
                 work_package={
                     "repository": command.correlation.repository,
                     "run_id": command.correlation.run_id,
