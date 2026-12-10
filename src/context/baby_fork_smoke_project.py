@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from ..contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
+
 from dataclasses import dataclass, replace
 import json
 from collections.abc import Iterable
@@ -298,5 +300,5 @@ def run_baby_fork_smoke_project(output_dir: Path) -> BabyForkSmokeProjectResult:
         report_path=str(report_path),
         snapshot_count=len(snapshots),
     )
-    report_path.write_text(json.dumps(result.to_json_dict(), ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    write_json_report_atomic(JsonReportWritePolicy(path=report_path), result.to_json_dict())
     return result
