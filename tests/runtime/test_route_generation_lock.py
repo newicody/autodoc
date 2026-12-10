@@ -52,8 +52,10 @@ def test_route_generation_lock_serializes_nonblocking_acquire(tmp_path: Path) ->
 
 
 def test_route_generation_lock_allows_different_routes(tmp_path: Path) -> None:
-    with acquire_route_generation_lock(controlfs_root=tmp_path, route_id="route-a") as first_info:
-        with acquire_route_generation_lock(controlfs_root=tmp_path, route_id="route-b", blocking=False) as second_info:
+    with (
+        acquire_route_generation_lock(controlfs_root=tmp_path, route_id="route-a") as first_info,
+        acquire_route_generation_lock(controlfs_root=tmp_path, route_id="route-b", blocking=False) as second_info,
+    ):
             assert first_info.route_id == "route-a"
             assert second_info.route_id == "route-b"
 
