@@ -178,20 +178,20 @@ def _build_preview(args: argparse.Namespace) -> tuple[dict[str, Any], dict[str, 
         "autodoc_existing_copilot_projectv2_adapter_0287",
     )
     enriched_preview = enrich_projectv2_preview(preview, identity)
-    temporary = tempfile.NamedTemporaryFile(
+    with tempfile.NamedTemporaryFile(
         mode="w",
         encoding="utf-8",
         suffix=".json",
         prefix="autodoc-readable-copilot-",
         delete=False,
-    )
-    try:
+    ) as temporary:
         json.dump(enriched_preview, temporary, ensure_ascii=False, indent=2, sort_keys=True)
         temporary.write("\n")
-        temporary.close()
+        temporary_path = Path(temporary.name)
+    try:
         command = project_module.CopilotFieldProjectionCommand(
             configuration_path=args.config,
-            preview_path=Path(temporary.name),
+            preview_path=temporary_path,
             repository=args.repository,
             issue_number=args.issue_number,
             policy_decision_id=args.policy_decision_id,
@@ -211,7 +211,7 @@ def _build_preview(args: argparse.Namespace) -> tuple[dict[str, Any], dict[str, 
         )
         project_action = _project_action(project_module, transport, project_plan)
     except Exception:
-        Path(temporary.name).unlink(missing_ok=True)
+        temporary_path.unlink(missing_ok=True)
         raise
 
     combined = build_combined_publication_plan(
@@ -247,7 +247,7 @@ def _build_preview(args: argparse.Namespace) -> tuple[dict[str, Any], dict[str, 
         "project_plan": project_plan,
         "project_action": project_action,
         "project_command": command,
-        "project_preview_path": Path(temporary.name),
+        "project_preview_path": temporary_path,
     }
     return report, state
 
