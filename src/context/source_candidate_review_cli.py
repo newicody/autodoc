@@ -83,7 +83,7 @@ async def run_source_candidate_review_via_scheduler(
         await scheduler.shutdown()
         await scheduler_task
     if not isinstance(result, SourceCandidateReviewResult):
-        raise ValueError("SOURCE_CANDIDATE_REVIEW result must be SourceCandidateReviewResult")
+        raise TypeError("SOURCE_CANDIDATE_REVIEW result must be SourceCandidateReviewResult")
     return result
 
 
