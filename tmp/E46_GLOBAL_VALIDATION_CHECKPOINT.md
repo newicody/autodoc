@@ -43,3 +43,18 @@ HEAD confirmé à la reprise : 8d5dbbe410efc5dbbd32aaec86ffdf02c17dc117
 - La comparaison `e370e568...8d5dbbe` ne montre aucun changement de code supplémentaire : seul le checkpoint temporaire a été enrichi.
 - Aucun outil connecté ne fournit de shell, d'exécution de commande, ni de terminal/Codespace ; les tests et analyseurs ne peuvent donc pas être exécutés depuis cette session.
 - Les rapports Pyright/Ruff conservent leurs contenus et horodatages antérieurs ; ils restent des références historiques uniquement.
+
+
+## Résultats de validation locale transmis — 2026-12-10
+- Le fichier `tmp/hohoho` contient une sortie de terminal du checkout local après `git pull --ff-only`, qui a avancé la branche de `cd33c2ed` à `355481b8`.
+- Deux tests ciblés : 17 passed en 0.37 s.
+- Suite complète : 4 778 passed, 1 skipped, 17 failed en 53.43 s.
+- Les 17 échecs se répartissent en :
+  - 1 assertion erronée sur la séquence SSE dans `tests/context/test_cell_snapshot_sse.py` : l'assertion de ce test attendait un antislash littéral avant `n`, alors que le contrat SSE émet des séparateurs de lignes réels, comme les tests voisins le vérifient déjà.
+  - 16 erreurs `ModuleNotFoundError` sur `publish_love_final_deliverable_0287`, toutes issues de deux suites qui chargent `tools/run_love_actions_closed_loop_0287.py` par chemin de fichier sans ajouter `tools/` à `sys.path`.
+- Corrections publiées après inspection des sources :
+  - ajout explicite du répertoire `tools/` au chemin d'import du script, en plus de `src/` ;
+  - correction de l'assertion SSE pour vérifier le séparateur de ligne réel.
+- Commits de correction : `7841284f82bc657a660f6ca1e52a99d4898cf8f5`, `1ddac38e97d826c0129fa14f8d2fffa042af5253`, puis nettoyage de l'initialisation du chemin d'import dans `bc3d4c0eb1a2faaf9a118cb202175844adc6ae49`.
+- Important : les tests n'ont pas encore été relancés après ces corrections. Les 4 778/1/17 restent les résultats de la révision antérieure, pas une preuve de réussite du correctif.
+- Pyright et Ruff n'apparaissent pas dans la sortie fournie ; leurs résultats restent à recalculer. La réconciliation Ruff demeure différée jusqu'à la clôture Pyright/contrats.
