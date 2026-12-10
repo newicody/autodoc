@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+from typing import cast
 
 from inference.openvino_embedding_adapter import (
     OpenVINOEmbeddingPolicy,
@@ -73,4 +74,4 @@ def test_existing_local_e5_target_documents_real_model_boundary() -> None:
     assert mapping["dimension"] == 384
     assert mapping["normalized"] is True
     assert mapping["runtime_import"] == "src/inference/openvino_runtime.py"
-    assert mapping["model_xml_path"].endswith("/openvino_model.xml")
+    assert cast(str, mapping["model_xml_path"]).endswith("/openvino_model.xml")
