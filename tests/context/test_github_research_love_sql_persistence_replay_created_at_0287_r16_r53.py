@@ -66,7 +66,10 @@ def test_first_materialization_uses_requested_timestamp() -> None:
 
 def test_replay_preserves_first_persisted_timestamp() -> None:
     resolved = _resolve_persistence_created_at(
-        cast(GitHubResearchLoveSqlAuthorityStore, _Store(first=_Existing("2026-07-20T04:00:00Z"))),
+        cast(
+            GitHubResearchLoveSqlAuthorityStore,
+            _Store(first=_Existing("2026-07-20T04:00:00Z")),
+        ),
         suffix="abc123",
         requested_created_at="2026-07-20T05:00:00Z",
     )
@@ -77,11 +80,14 @@ def test_replay_preserves_first_persisted_timestamp() -> None:
 def test_complete_replay_requires_one_shared_persisted_timestamp() -> None:
     original = "2026-07-20T04:00:00Z"
     resolved = _resolve_persistence_created_at(
-        cast(GitHubResearchLoveSqlAuthorityStore, _Store(
-            first=_Existing(original),
-            second=_Existing(original),
-            revision=_Existing(original),
-        )),
+        cast(
+            GitHubResearchLoveSqlAuthorityStore,
+            _Store(
+                first=_Existing(original),
+                second=_Existing(original),
+                revision=_Existing(original),
+            ),
+        ),
         suffix="abc123",
         requested_created_at="2026-07-20T05:00:00Z",
     )
@@ -95,10 +101,13 @@ def test_disagreeing_immutable_timestamps_fail_closed() -> None:
         match="existing immutable analysis entities disagree on created_at",
     ):
         _resolve_persistence_created_at(
-            cast(GitHubResearchLoveSqlAuthorityStore, _Store(
-                first=_Existing("2026-07-20T04:00:00Z"),
-                second=_Existing("2026-07-20T04:01:00Z"),
-            )),
+            cast(
+                GitHubResearchLoveSqlAuthorityStore,
+                _Store(
+                    first=_Existing("2026-07-20T04:00:00Z"),
+                    second=_Existing("2026-07-20T04:01:00Z"),
+                ),
+            ),
             suffix="abc123",
             requested_created_at="2026-07-20T05:00:00Z",
         )
