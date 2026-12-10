@@ -44,7 +44,7 @@ from .scheduler_task_model import (
 
 CommandT = TypeVar("CommandT")
 ResultT = TypeVar("ResultT")
-ProjectionInputT = TypeVar("ProjectionInputT", contravariant=True)
+ProjectionInputT_contra = TypeVar("ProjectionInputT_contra", contravariant=True)
 
 _TYPED_REF_RE = re.compile(r"^[a-z][a-z0-9-]*:[^\s].*$")
 _SHA256_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
@@ -82,13 +82,13 @@ class SchedulerHandlerResultProjection:
 
 
 @runtime_checkable
-class SchedulerHandlerResultProjector(Protocol[ProjectionInputT]):
+class SchedulerHandlerResultProjector(Protocol[ProjectionInputT_contra]):
     """Projection explicite du résultat métier vers le contrat Scheduler."""
 
     def project(
         self,
         *,
-        result: ProjectionInputT,
+        result: ProjectionInputT_contra,
         lease: SchedulerHandlerExecutionLease[Any],
     ) -> SchedulerHandlerResultProjection: ...
 
