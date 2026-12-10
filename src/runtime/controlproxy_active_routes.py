@@ -206,7 +206,7 @@ def write_active_route_status(record: ActiveRouteRecord) -> None:
 
     path = Path(record.active_status_path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(record.to_mapping(), indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    write_json_report_atomic(JsonReportWritePolicy(path=path), record.to_mapping())
 
 
 def load_active_route_status(path: Path | str) -> ActiveRouteRecord:
