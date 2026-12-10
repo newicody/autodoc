@@ -47,7 +47,7 @@ class ArtifactRouteRefs:
         }
 
     @classmethod
-    def from_mapping(cls, data: Mapping[str, Any]) -> "ArtifactRouteRefs":
+    def from_mapping(cls, data: Mapping[str, Any]) -> ArtifactRouteRefs:
         return build_artifact_route_refs(
             artifact_ref=str(data["artifact_ref"]),
             vector_indexing_job_ref=str(data["vector_indexing_job_ref"]),
