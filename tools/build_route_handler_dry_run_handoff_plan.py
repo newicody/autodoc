@@ -22,7 +22,7 @@ import ast
 import json
 from pathlib import Path
 import sys
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src"
@@ -177,7 +177,7 @@ def _ast_imports(tree: ast.AST) -> set[str]:
     return imports
 
 
-def _write_plan_jsonl(path: Path, items: list[Mapping[str, Any]]) -> None:
+def _write_plan_jsonl(path: Path, items: Sequence[Mapping[str, Any]]) -> None:
     if path.name != DEFAULT_OUTPUT_NAME:
         raise RouteHandlerDryRunHandoffPlanError("output filename must be route_handler_dry_run_plan.jsonl")
     path.parent.mkdir(parents=True, exist_ok=True)
