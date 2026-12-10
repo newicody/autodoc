@@ -657,3 +657,13 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Commit de code : `e5dd629f36844305f6981d29d6215a419c8bd5a5`.
 - Après récupération, poursuivre `python -m pytest --collect-only -x -q`. La collecte complète, la suite Pytest, Pyright et Ruff restent en attente de validation locale.
 - État : tenth_collection_blocker=patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
+
+
+## Quarantième tranche — onzième cause de collecte : import relatif dans l'observation du résultat fermé
+
+- Le run utilisateur après récupération du commit `cdc20f1e` passe les dix blocages précédents et atteint toujours 140 tests avant le blocage suivant dans la chaîne d'import du laboratoire GitHub/Scheduler.
+- La chaîne atteint `src/context/passive_supervisor_closed_result_frame_observation_0266.py:17`, qui importait encore `..contracts.report_io`. Le package `context` étant importé au premier niveau, cet import relatif dépasse la racine.
+- Correction publiée : import absolu `from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic`. Le comportement d'observation et le contrat du résultat fermé restent inchangés.
+- Commit de code : `c1dda3cb08002404552ff9944cb96eb1f6285b53`.
+- Poursuivre la collecte locale après récupération. Suite Pytest complète, Pyright et Ruff restent en attente; Ruff demeure différé jusqu'à stabilisation des tests et du typage.
+- État : eleventh_collection_blocker=patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
