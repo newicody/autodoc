@@ -1,6 +1,6 @@
 {
     "version": "1.1.414",
-    "time": "1796878356335",
+    "time": "1796878641443",
     "generalDiagnostics": [
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_autonomous_scheduler_cell_lens_0289.py",
@@ -419,102 +419,6 @@
             "rule": "reportArgumentType"
         },
         {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_durable_component_composition_0287_r16_r63.py",
-            "severity": "error",
-            "message": "Argument of type \"Continuation\" cannot be assigned to parameter \"continuation_store\" of type \"SchedulerDurableContinuationStore\" in function \"__init__\"\n  \"Continuation\" is incompatible with protocol \"SchedulerDurableContinuationStore\"\n    \"load_snapshot\" is an incompatible type\n      Type \"(**kwargs: Unknown) -> dict[str, Unknown]\" is not assignable to type \"(*, command_ref: str, scheduler_ref: str, loaded_at: str) -> SchedulerDurableGraphSnapshot\"\n        Function return type \"dict[str, Unknown]\" is incompatible with type \"SchedulerDurableGraphSnapshot\"\n          \"dict[str, Unknown]\" is not assignable to \"SchedulerDurableGraphSnapshot\"\n    \"commit_promotion\" is an incompatible type\n      Type \"(**kwargs: Unknown) -> dict[str, Unknown]\" is not assignable to type \"(*, snapshot: SchedulerDurableGraphSnapshot, promotion: SchedulerTaskGraphPromotion, committed_at: str, actor_ref: str, cause_ref: str) -> SchedulerDurableGraphSnapshot\"\n        Function return type \"dict[str, Unknown]\" is incompatible with type \"SchedulerDurableGraphSnapshot\"\n  ...",
-            "range": {
-                "start": {
-                    "line": 55,
-                    "character": 27
-                },
-                "end": {
-                    "line": 55,
-                    "character": 41
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_durable_component_composition_0287_r16_r63.py",
-            "severity": "error",
-            "message": "Argument of type \"(**kwargs: Unknown) -> dict[str, Unknown]\" cannot be assigned to parameter \"step_runner_builder\" of type \"StepRunnerBuilder\" in function \"__init__\"\n  Type \"(**kwargs: Unknown) -> dict[str, Unknown]\" is not assignable to type \"StepRunnerBuilder\"\n    Function return type \"dict[str, Unknown]\" is incompatible with type \"SchedulerReadyTaskStepRunner\"\n      \"dict[str, Unknown]\" is incompatible with protocol \"SchedulerReadyTaskStepRunner\"\n        \"run_ready_task\" is not present",
-            "range": {
-                "start": {
-                    "line": 56,
-                    "character": 28
-                },
-                "end": {
-                    "line": 56,
-                    "character": 51
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_durable_component_composition_0287_r16_r63.py",
-            "severity": "error",
-            "message": "Argument of type \"First\" cannot be assigned to parameter \"first_visit_input_provider\" of type \"GitHubResearchLoveFirstVisitInputProvider\" in function \"__init__\"\n  \"First\" is incompatible with protocol \"GitHubResearchLoveFirstVisitInputProvider\"\n    \"load\" is an incompatible type\n      Type \"(**kwargs: Unknown) -> dict[str, Unknown]\" is not assignable to type \"(*, command: GitHubResearchSchedulerCommand, execution_context: SchedulerHandlerExecutionContext) -> GitHubResearchLoveFirstVisitInput\"\n        Function return type \"dict[str, Unknown]\" is incompatible with type \"GitHubResearchLoveFirstVisitInput\"\n          \"dict[str, Unknown]\" is not assignable to \"GitHubResearchLoveFirstVisitInput\"",
-            "range": {
-                "start": {
-                    "line": 57,
-                    "character": 35
-                },
-                "end": {
-                    "line": 57,
-                    "character": 42
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_durable_component_composition_0287_r16_r63.py",
-            "severity": "error",
-            "message": "Argument of type \"Grouped\" cannot be assigned to parameter \"grouped_input_provider\" of type \"GitHubResearchLoveGroupedInputProvider\" in function \"__init__\"\n  \"Grouped\" is incompatible with protocol \"GitHubResearchLoveGroupedInputProvider\"\n    \"load_first_dispatch_command\" is an incompatible type\n      Type \"(**kwargs: Unknown) -> dict[str, Unknown]\" is not assignable to type \"(*, command: GitHubResearchSchedulerCommand, execution_context: SchedulerHandlerExecutionContext) -> GitHubResearchLoveFirstVisitDispatchCommand\"\n        Function return type \"dict[str, Unknown]\" is incompatible with type \"GitHubResearchLoveFirstVisitDispatchCommand\"\n          \"dict[str, Unknown]\" is not assignable to \"GitHubResearchLoveFirstVisitDispatchCommand\"\n    \"load_second_dispatch_command\" is an incompatible type\n      Type \"(**kwargs: Unknown) -> dict[str, Unknown]\" is not assignable to type \"(*, command: GitHubResearchSchedulerCommand, execution_context: SchedulerHandlerExecutionContext) -> GitHubResearchLoveSecondVisitDispatchCommand\"\n        Function return type \"dict[str, Unknown]\" is incompatible with type \"GitHubResearchLoveSecondVisitDispatchCommand\"\n  ...",
-            "range": {
-                "start": {
-                    "line": 58,
-                    "character": 31
-                },
-                "end": {
-                    "line": 58,
-                    "character": 40
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_durable_component_composition_0287_r16_r63.py",
-            "severity": "error",
-            "message": "Argument of type \"Downstream\" cannot be assigned to parameter \"downstream_input_provider\" of type \"GitHubResearchLoveGroupedDownstreamInputProvider\" in function \"__init__\"\n  \"Downstream\" is incompatible with protocol \"GitHubResearchLoveGroupedDownstreamInputProvider\"\n    \"load_recall_command\" is an incompatible type\n      Type \"(**kwargs: Unknown) -> dict[str, Unknown]\" is not assignable to type \"(*, command: GitHubResearchSchedulerCommand, execution_context: SchedulerHandlerExecutionContext) -> GitHubResearchLoveTwoAnalysisRecallCommand\"\n        Function return type \"dict[str, Unknown]\" is incompatible with type \"GitHubResearchLoveTwoAnalysisRecallCommand\"\n          \"dict[str, Unknown]\" is not assignable to \"GitHubResearchLoveTwoAnalysisRecallCommand\"\n    \"load_synthesis_command\" is an incompatible type\n      Type \"(**kwargs: Unknown) -> dict[str, Unknown]\" is not assignable to type \"(*, command: GitHubResearchSchedulerCommand, execution_context: SchedulerHandlerExecutionContext) -> GitHubResearchLoveLiaisonSynthesisCommand\"\n        Function return type \"dict[str, Unknown]\" is incompatible with type \"GitHubResearchLoveLiaisonSynthesisCommand\"\n  ...",
-            "range": {
-                "start": {
-                    "line": 59,
-                    "character": 34
-                },
-                "end": {
-                    "line": 59,
-                    "character": 46
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_durable_component_composition_0287_r16_r63.py",
-            "severity": "error",
-            "message": "Argument of type \"Publication\" cannot be assigned to parameter \"publication_input_provider\" of type \"GitHubResearchLoveGroupedPublicationInputProvider\" in function \"__init__\"\n  \"Publication\" is incompatible with protocol \"GitHubResearchLoveGroupedPublicationInputProvider\"\n    \"load_publication_command\" is an incompatible type\n      Type \"(**kwargs: Unknown) -> dict[str, Unknown]\" is not assignable to type \"(*, command: GitHubResearchSchedulerCommand, execution_context: SchedulerHandlerExecutionContext) -> GitHubResearchLoveFinalPublicationCommand\"\n        Function return type \"dict[str, Unknown]\" is incompatible with type \"GitHubResearchLoveFinalPublicationCommand\"\n          \"dict[str, Unknown]\" is not assignable to \"GitHubResearchLoveFinalPublicationCommand\"\n    \"load_publication_authorization\" is an incompatible type\n      Type \"(**kwargs: Unknown) -> dict[str, Unknown]\" is not assignable to type \"(*, command: GitHubResearchSchedulerCommand, execution_context: SchedulerHandlerExecutionContext, publication_plan: GitHubResearchLoveFinalPublicationPlan) -> GitHubResearchLovePublicationAuthorization\"\n        Function return type \"dict[str, Unknown]\" is incompatible with type \"GitHubResearchLovePublicationAuthorization\"\n  ...",
-            "range": {
-                "start": {
-                    "line": 60,
-                    "character": 35
-                },
-                "end": {
-                    "line": 60,
-                    "character": 48
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_end_to_end_acceptance_0287_r16_r50.py",
             "severity": "error",
             "message": "\"__getitem__\" method not defined on type \"object\"",
@@ -529,86 +433,6 @@
                 }
             },
             "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_externally_managed_component_binding_0287_r16_r60.py",
-            "severity": "error",
-            "message": "Argument of type \"_ObservationStore\" cannot be assigned to parameter \"observation_store\" of type \"SchedulerTemporalObservationStore\" in function \"__init__\"\n  \"_ObservationStore\" is incompatible with protocol \"SchedulerTemporalObservationStore\"\n    \"append_many\" is an incompatible type\n      Type \"(values: Any) -> int\" is not assignable to type \"(observations: Sequence[SchedulerTemporalObservation]) -> int\"\n        Parameter name mismatch: \"observations\" versus \"values\"",
-            "range": {
-                "start": {
-                    "line": 122,
-                    "character": 26
-                },
-                "end": {
-                    "line": 122,
-                    "character": 45
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_externally_managed_component_binding_0287_r16_r60.py",
-            "severity": "error",
-            "message": "Argument of type \"SimpleNamespace\" cannot be assigned to parameter \"settings\" of type \"InstalledRuntimeFactorySettings\" in function \"build_github_research_love_externally_managed_installed_components\"\n  \"SimpleNamespace\" is not assignable to \"InstalledRuntimeFactorySettings\"",
-            "range": {
-                "start": {
-                    "line": 143,
-                    "character": 17
-                },
-                "end": {
-                    "line": 143,
-                    "character": 28
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_externally_managed_component_binding_0287_r16_r60.py",
-            "severity": "error",
-            "message": "Argument of type \"SimpleNamespace\" cannot be assigned to parameter \"settings\" of type \"InstalledRuntimeFactorySettings\" in function \"build_github_research_love_externally_managed_installed_components\"\n  \"SimpleNamespace\" is not assignable to \"InstalledRuntimeFactorySettings\"",
-            "range": {
-                "start": {
-                    "line": 175,
-                    "character": 21
-                },
-                "end": {
-                    "line": 175,
-                    "character": 32
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_externally_managed_component_binding_0287_r16_r60.py",
-            "severity": "error",
-            "message": "Argument of type \"SimpleNamespace\" cannot be assigned to parameter \"settings\" of type \"InstalledRuntimeFactorySettings\" in function \"build_github_research_love_externally_managed_installed_components\"\n  \"SimpleNamespace\" is not assignable to \"InstalledRuntimeFactorySettings\"",
-            "range": {
-                "start": {
-                    "line": 196,
-                    "character": 21
-                },
-                "end": {
-                    "line": 196,
-                    "character": 32
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_externally_managed_component_binding_0287_r16_r60.py",
-            "severity": "error",
-            "message": "Argument of type \"SimpleNamespace\" cannot be assigned to parameter \"settings\" of type \"InstalledRuntimeFactorySettings\" in function \"build_github_research_love_externally_managed_installed_components\"\n  \"SimpleNamespace\" is not assignable to \"InstalledRuntimeFactorySettings\"",
-            "range": {
-                "start": {
-                    "line": 228,
-                    "character": 21
-                },
-                "end": {
-                    "line": 228,
-                    "character": 32
-                }
-            },
-            "rule": "reportArgumentType"
         },
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_externally_managed_durable_port_factory_0287_r16_r61.py",
@@ -680,75 +504,11 @@
             "message": "\"__getitem__\" method not defined on type \"object\"",
             "range": {
                 "start": {
-                    "line": 129,
-                    "character": 11
-                },
-                "end": {
-                    "line": 129,
-                    "character": 31
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_final_remote_publication_compact_synthesis_0287_r16_r51.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 134,
-                    "character": 4
-                },
-                "end": {
-                    "line": 134,
-                    "character": 29
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_final_remote_publication_compact_synthesis_0287_r16_r51.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 147,
-                    "character": 4
-                },
-                "end": {
-                    "line": 147,
-                    "character": 29
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_final_remote_publication_compact_synthesis_0287_r16_r51.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 158,
+                    "line": 190,
                     "character": 13
                 },
                 "end": {
-                    "line": 158,
-                    "character": 38
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_final_remote_publication_compact_synthesis_0287_r16_r51.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 178,
-                    "character": 13
-                },
-                "end": {
-                    "line": 178,
+                    "line": 190,
                     "character": 38
                 }
             },
@@ -830,70 +590,6 @@
                 "end": {
                     "line": 148,
                     "character": 38
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_sql_persistence_replay_created_at_0287_r16_r53.py",
-            "severity": "error",
-            "message": "Argument of type \"_Store\" cannot be assigned to parameter \"authority_store\" of type \"GitHubResearchLoveSqlAuthorityStore\" in function \"_resolve_persistence_created_at\"\n  \"_Store\" is incompatible with protocol \"GitHubResearchLoveSqlAuthorityStore\"\n    \"get_object\" is an incompatible type\n      Type \"(_object_ref: str) -> None\" is not assignable to type \"(object_ref: str) -> (ContextAuthorityObject | None)\"\n        Parameter name mismatch: \"object_ref\" versus \"_object_ref\"\n    \"put_object\" is an incompatible type\n      Type \"(_item: object) -> None\" is not assignable to type \"(item: ContextAuthorityObject) -> ContextSqlWriteResult\"\n        Parameter name mismatch: \"item\" versus \"_item\"\n        Function return type \"None\" is incompatible with type \"ContextSqlWriteResult\"\n  ...",
-            "range": {
-                "start": {
-                    "line": 56,
-                    "character": 8
-                },
-                "end": {
-                    "line": 56,
-                    "character": 16
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_sql_persistence_replay_created_at_0287_r16_r53.py",
-            "severity": "error",
-            "message": "Argument of type \"_Store\" cannot be assigned to parameter \"authority_store\" of type \"GitHubResearchLoveSqlAuthorityStore\" in function \"_resolve_persistence_created_at\"\n  \"_Store\" is incompatible with protocol \"GitHubResearchLoveSqlAuthorityStore\"\n    \"get_object\" is an incompatible type\n      Type \"(_object_ref: str) -> None\" is not assignable to type \"(object_ref: str) -> (ContextAuthorityObject | None)\"\n        Parameter name mismatch: \"object_ref\" versus \"_object_ref\"\n    \"put_object\" is an incompatible type\n      Type \"(_item: object) -> None\" is not assignable to type \"(item: ContextAuthorityObject) -> ContextSqlWriteResult\"\n        Parameter name mismatch: \"item\" versus \"_item\"\n        Function return type \"None\" is incompatible with type \"ContextSqlWriteResult\"\n  ...",
-            "range": {
-                "start": {
-                    "line": 66,
-                    "character": 8
-                },
-                "end": {
-                    "line": 66,
-                    "character": 55
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_sql_persistence_replay_created_at_0287_r16_r53.py",
-            "severity": "error",
-            "message": "Argument of type \"_Store\" cannot be assigned to parameter \"authority_store\" of type \"GitHubResearchLoveSqlAuthorityStore\" in function \"_resolve_persistence_created_at\"\n  \"_Store\" is incompatible with protocol \"GitHubResearchLoveSqlAuthorityStore\"\n    \"get_object\" is an incompatible type\n      Type \"(_object_ref: str) -> None\" is not assignable to type \"(object_ref: str) -> (ContextAuthorityObject | None)\"\n        Parameter name mismatch: \"object_ref\" versus \"_object_ref\"\n    \"put_object\" is an incompatible type\n      Type \"(_item: object) -> None\" is not assignable to type \"(item: ContextAuthorityObject) -> ContextSqlWriteResult\"\n        Parameter name mismatch: \"item\" versus \"_item\"\n        Function return type \"None\" is incompatible with type \"ContextSqlWriteResult\"\n  ...",
-            "range": {
-                "start": {
-                    "line": 77,
-                    "character": 8
-                },
-                "end": {
-                    "line": 81,
-                    "character": 9
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_sql_persistence_replay_created_at_0287_r16_r53.py",
-            "severity": "error",
-            "message": "Argument of type \"_Store\" cannot be assigned to parameter \"authority_store\" of type \"GitHubResearchLoveSqlAuthorityStore\" in function \"_resolve_persistence_created_at\"\n  \"_Store\" is incompatible with protocol \"GitHubResearchLoveSqlAuthorityStore\"\n    \"get_object\" is an incompatible type\n      Type \"(_object_ref: str) -> None\" is not assignable to type \"(object_ref: str) -> (ContextAuthorityObject | None)\"\n        Parameter name mismatch: \"object_ref\" versus \"_object_ref\"\n    \"put_object\" is an incompatible type\n      Type \"(_item: object) -> None\" is not assignable to type \"(item: ContextAuthorityObject) -> ContextSqlWriteResult\"\n        Parameter name mismatch: \"item\" versus \"_item\"\n        Function return type \"None\" is incompatible with type \"ContextSqlWriteResult\"\n  ...",
-            "range": {
-                "start": {
-                    "line": 95,
-                    "character": 12
-                },
-                "end": {
-                    "line": 98,
-                    "character": 13
                 }
             },
             "rule": "reportArgumentType"
@@ -1121,86 +817,6 @@
                 }
             },
             "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_memory_evidence_liaison_synthesis_0287_r7_r12.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 473,
-                    "character": 11
-                },
-                "end": {
-                    "line": 473,
-                    "character": 18
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_memory_evidence_liaison_synthesis_0287_r7_r12.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 474,
-                    "character": 11
-                },
-                "end": {
-                    "line": 474,
-                    "character": 18
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_memory_evidence_liaison_synthesis_0287_r7_r12.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 475,
-                    "character": 11
-                },
-                "end": {
-                    "line": 475,
-                    "character": 18
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_memory_evidence_liaison_synthesis_0287_r7_r12.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 476,
-                    "character": 11
-                },
-                "end": {
-                    "line": 476,
-                    "character": 18
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_memory_evidence_liaison_synthesis_0287_r7_r12.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 477,
-                    "character": 11
-                },
-                "end": {
-                    "line": 477,
-                    "character": 18
-                }
-            },
-            "rule": "reportIndexIssue"
         },
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_love_openvino_e5_async_query_adapter_0287_r7_r15_r3_r7.py",
@@ -5557,10 +5173,10 @@
     ],
     "summary": {
         "filesAnalyzed": 1809,
-        "errorCount": 347,
+        "errorCount": 323,
         "warningCount": 0,
         "informationCount": 0,
-        "timeInSec": 39.045
+        "timeInSec": 36.782
     }
 }
 
