@@ -334,7 +334,7 @@ def test_close_failure_is_reported_after_successful_recall():
             configuration=_configuration(),
             execute=True,
         ),
-        binding_builder=lambda *args: binding,
+        binding_builder=cast(Any, lambda *args: binding),
     )
 
     assert result.valid is False
