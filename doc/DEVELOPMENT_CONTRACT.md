@@ -5,7 +5,7 @@
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
 > **HEAD documentaire de référence précédent :** `da71bfeb63379f24da6b58a69b52a3649bc8a3ba`  
-> **Mise à jour :** 2026-12-09
+> **Mise à jour :** 2026-12-10
 
 Ce document est le **document directeur de reprise** : il rassemble les décisions
 actuelles, les invariants de développement, l'état des audits, les preuves, les
@@ -17771,6 +17771,7 @@ et le rapport Pyright post-correction restent à exécuter.
   `result is not None`, puis le mapping du champ `payload`, sans modifier
   le contrat de production. Cette rectification est publiée après le rapport
   `f8ee8594` et reste à valider localement.
+- La migration locale des références archivées via `tools/maintenance/realign_archived_test_references.py` reste explicitement non confirmée ; ce point du contrat E-46 ne doit pas être considéré comme clos.
 - HEAD de validation rapportée : `f8ee8594`. Correctif du test de readback :
   `b96b1c13`. La prochaine validation doit reprendre la suite ciblée et la
   suite complète avant de publier de nouveaux rapports Ruff/Pyright.
