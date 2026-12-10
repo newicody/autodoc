@@ -17528,3 +17528,18 @@ Le rapport Pyright publié après la tranche runtime/route compte 480 erreurs, s
 - Le planificateur du prototype resserre explicitement `live_requirements` en mapping avant lecture et sérialisation.
 
 Aucun scénario métier ni comportement runtime n'est intentionnellement modifié. La validation locale ciblée, la suite complète et le rapport Pyright après cette tranche restent à effectuer.
+
+
+#### E-46 — tranche groupée : contrats Qdrant, E5, mmap et audits
+
+Cette tranche regroupe quatre familles de tests et un outil d'audit. Le test de
+projection Qdrant réduit localement le type de l'état de membership et des
+payloads inspectés. Les doubles E5 sont adaptés au Protocol canonique
+`E5CorpusPipelineLike` sans modifier le pipeline de production. Les décisions
+ControlProxy du test mmap sont resserrées après les gardes de présence des
+champs optionnels. Les rapports d'audit sont inspectés via des mappings typés,
+et le parcours des surfaces accepte une séquence covariante de mappings.
+
+Aucun contrat runtime ni comportement métier n'est volontairement modifié.
+La validation ciblée, la suite complète et le rapport Pyright post-correction
+restent à effectuer.
