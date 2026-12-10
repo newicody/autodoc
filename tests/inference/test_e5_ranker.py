@@ -6,6 +6,7 @@ from typing import cast
 
 import pytest
 
+from inference.embedding_pipeline import OpenVINOEmbeddingPipelineResult
 from inference.e5_ranker import E5EmbeddingPipelineLike, E5LocalRanker, dot_product
 from inference.e5_text import E5Text
 
@@ -14,7 +15,7 @@ class FakePipeline:
     def __init__(self) -> None:
         self.seen: list[str] = []
 
-    async def embed_text(self, text: str) -> object:
+    async def embed_text(self, text: str) -> OpenVINOEmbeddingPipelineResult:
         self.seen.append(text)
         if "arnaque" in text or "baiser" in text:
             values = (1.0, 0.0, 0.0)
@@ -22,13 +23,13 @@ class FakePipeline:
             values = (0.0, 1.0, 0.0)
         else:
             values = (0.0, 0.0, 1.0)
-        return SimpleNamespace(
+        return cast(OpenVINOEmbeddingPipelineResult, SimpleNamespace(
             text=text,
             model="fake-e5",
             backend="fake-e5",
             tokenizer_name="fake-tokenizer",
             vector=SimpleNamespace(values=values, dimension=len(values), normalized=True, l2_norm=1.0),
-        )
+        ))
 
 
 def test_dot_product_requires_same_dimension() -> None:
@@ -81,7 +82,7 @@ def test_e5_ranker_limit_keeps_best_results() -> None:
 
 
 def test_e5_ranker_rejects_wrong_roles() -> None:
-    ranker = E5LocalRanker(FakePipeline())
+    ranker = E5LocalRanker(cast(E5EmbeddingPipelineLike, FakePipeline()))
 
     with pytest.raises(ValueError, match="query"):
         asyncio.run(ranker.rank(E5Text.passage("document"), ["passage OK"]))
