@@ -22,6 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
+from collections.abc import Mapping
 from typing import Any, Sequence
 
 DEFAULT_QDRANT_URL = "http://127.0.0.1:6333"
