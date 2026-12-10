@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 import hashlib
+from typing import cast
 
 import pytest
 
@@ -90,7 +91,8 @@ def test_payload_digest_and_artifact_reference_are_serialized() -> None:
     payload = message.to_mapping()
 
     assert payload["payload_sha256"] == compute_payload_sha256(message.payload)
-    assert payload["artifact_refs"][0]["content_sha256"] == artifact.content_sha256
+    artifact_refs = cast(list[dict[str, object]], payload["artifact_refs"])
+    assert artifact_refs[0]["content_sha256"] == artifact.content_sha256
     assert payload["transport_created"] is False
     assert payload["scheduler_remains_orchestrator"] is True
 
