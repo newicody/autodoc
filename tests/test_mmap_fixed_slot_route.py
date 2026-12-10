@@ -103,6 +103,8 @@ def test_mmap_route_rejects_frame_larger_than_slot(tmp_path: Path) -> None:
 def test_mmap_route_rejects_full_ring_by_default(tmp_path: Path) -> None:
     msg = _message()
     decision = _decision(msg)
+    assert decision.route_handle is not None
+    assert decision.slot_size is not None
     route = create_mmap_route_from_decision(tmp_path, decision)
     try:
         # Reinitialize small count with the same slot size.
