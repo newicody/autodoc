@@ -77,7 +77,9 @@ def test_scope_is_stable_and_does_not_disclose_db_path(tmp_path) -> None:
 
     assert scope1 == scope2
     mapping = scope1.to_mapping()
-    assert mapping["authority_ref"].startswith("sql-authority:sqlite:")
+    authority_ref = mapping["authority_ref"]
+    assert isinstance(authority_ref, str)
+    assert authority_ref.startswith("sql-authority:sqlite:")
     assert str(tmp_path) not in str(mapping)
     assert mapping["sql_path_disclosed"] is False
 
@@ -113,6 +115,7 @@ def test_wrapper_filters_foreign_and_legacy_hits() -> None:
     )
 
     assert result.sql_context_refs == ("sql:local:1",)
+    assert delegate.search_query is not None
     assert delegate.search_query.limit == 8
     assert result.capped is True
 
