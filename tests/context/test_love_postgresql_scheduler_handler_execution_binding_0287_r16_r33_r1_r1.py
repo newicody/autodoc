@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 from types import SimpleNamespace
+from typing import cast
+
+from context.love_manual_runtime_configuration_0287 import ManualInstalledRuntimeSettings
 
 import context.love_postgresql_authority_binding_0287 as module
 
@@ -48,7 +51,7 @@ class _Transaction:
         self.initialized = True
 
 
-def _settings() -> SimpleNamespace:
+def _settings() -> ManualInstalledRuntimeSettings:
     postgresql = SimpleNamespace(
         host="127.0.0.1",
         port=5432,
@@ -59,12 +62,12 @@ def _settings() -> SimpleNamespace:
         connect_timeout_seconds=5,
         schema_name="autodoc",
     )
-    return SimpleNamespace(
+    return cast(ManualInstalledRuntimeSettings, SimpleNamespace(
         runtime_ref="runtime:love-installed",
         sql_authority_ref="sql-authority:love-postgresql",
         base_revision_ref="context-revision:love-root",
         postgresql=postgresql,
-    )
+    ))
 
 
 def test_binding_reuses_owned_connection_for_execution_completion(monkeypatch) -> None:
@@ -99,14 +102,18 @@ def test_binding_reuses_owned_connection_for_execution_completion(monkeypatch) -
     )
 
     assert prepared and prepared[0][0] is connection
-    assert binding.authority_store.connection is connection
+    authority_store = cast(_AuthorityStore, binding.authority_store)
+    assert authority_store.connection is connection
     assert binding.scheduler_command_store is not None
-    assert binding.scheduler_command_store.connection is connection
-    launch = binding.scheduler_task_launch_transaction
-    assert launch is not None
+    command_store = cast(_CommandStore, binding.scheduler_command_store)
+    assert command_store.connection is connection
+    launch_value = binding.scheduler_task_launch_transaction
+    assert launch_value is not None
+    launch = cast(_Transaction, launch_value)
     assert launch.connection is connection
-    completion = binding.scheduler_handler_execution_transaction
-    assert completion is not None
+    completion_value = binding.scheduler_handler_execution_transaction
+    assert completion_value is not None
+    completion = cast(_Transaction, completion_value)
     assert completion.connection is connection
     assert completion.paramstyle == "format"
     assert completion.initialized is True
@@ -118,4 +125,4 @@ def test_binding_reuses_owned_connection_for_execution_completion(monkeypatch) -
 
     binding.close()
     binding.close()
-    assert binding.authority_store.close_count == 1
+    assert authority_store.close_count == 1
