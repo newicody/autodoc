@@ -157,7 +157,7 @@ def build_recall_rehydrate_readiness(*, server_config_path: Path, openvino_confi
         embedding_version=request.payload_shape.embedding_version,
     )
 
-    selected_columns = tuple(column.name for column in table.columns) if table is not None else tuple()
+    selected_columns = tuple(column.name for column in table.columns) if table is not None else ()
     read_shape = None
     if table is not None and ref_field:
         read_shape = SQLRehydrateReadShape(
