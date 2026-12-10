@@ -375,7 +375,7 @@ class SchedulerHandlerExecutionService:
                         result = handler_task.result()
                     except asyncio.CancelledError:
                         primary_kind = "cancelled"
-                    except Exception as exc:  # la classification est explicite ensuite
+                    except Exception as exc:  # noqa: BLE001 - classify handler, lifecycle and notice-sink failures  # la classification est explicite ensuite
                         primary_kind = "failed"
                         primary_error = exc
                     else:
@@ -505,7 +505,7 @@ class SchedulerHandlerExecutionService:
                     actor_ref=actor_ref,
                     cause_ref=cause_ref,
                 )
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - classify handler, lifecycle and notice-sink failures
                 return self._failure_variant(
                     lease=lease,
                     error=exc,
@@ -625,7 +625,7 @@ def _classify_best_effort(
 ) -> SchedulerHandlerFailureClassification:
     try:
         classification = classifier.classify(error=error, lease=lease)
-    except Exception as classifier_error:
+    except Exception as classifier_error:  # noqa: BLE001 - preserve scheduler progress if the classifier itself fails
         return SchedulerHandlerFailureClassification(
             error_type="FailureClassifierError",
             message=(
@@ -650,7 +650,7 @@ async def _close_best_effort(
 ) -> SchedulerHandlerCloseReceipt:
     try:
         await closer.close(handler=handler, lease=lease)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - classify handler, lifecycle and notice-sink failures
         return SchedulerHandlerCloseReceipt(
             attempted=True,
             closed=False,
@@ -666,7 +666,7 @@ def _publish_best_effort(
 ) -> HandlerNoticePublication:
     try:
         sink.publish(notice)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - classify handler, lifecycle and notice-sink failures
         return HandlerNoticePublication(
             notice=notice,
             published=False,
