@@ -32,9 +32,10 @@ def test_ensure_plan_is_adapter_executable_later_not_runtime_client() -> None:
     mapping = plan.to_mapping()
     assert mapping["runtime_client_required_here"] is False
     assert mapping["adapter_executes_later"] is True
-    items = mapping["items"]
-    assert isinstance(items, list)
-    assert all(isinstance(item, dict) for item in items)
+    raw_items = mapping["items"]
+    assert isinstance(raw_items, list)
+    items = [item for item in raw_items if isinstance(item, dict)]
+    assert len(items) == len(raw_items)
     assert [item["collection_name"] for item in items] == [
         "context_chunks_e5_384",
         "contracts_e5_384",
