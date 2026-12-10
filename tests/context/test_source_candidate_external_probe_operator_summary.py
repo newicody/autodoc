@@ -3,6 +3,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
+import context.source_candidate_external_probe_operator_summary as summary_module
+
 from context.source_candidate_external_probe_operator_summary import (
     build_source_candidate_external_probe_operator_summary_from_index_file,
     build_source_candidate_external_probe_operator_summary_from_index_payload,
@@ -104,9 +108,6 @@ def test_external_probe_operator_summary_render_is_stable() -> None:
     assert "blocked_count: 1" in text
     assert "newicody/autodoc" in text
 
-import pytest
-
-import context.source_candidate_external_probe_operator_summary as summary_module
 
 
 def test_external_probe_operator_summary_cleans_temporary_file_on_replace_failure(
