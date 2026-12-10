@@ -125,7 +125,7 @@ def _read_json(path: Path | None) -> Mapping[str, Any]:
         return {}
     payload = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(payload, Mapping):
-        raise ValueError(f"snapshot must be a JSON object: {path}")
+        raise TypeError(f"snapshot must be a JSON object: {path}")
     return payload
 
 
