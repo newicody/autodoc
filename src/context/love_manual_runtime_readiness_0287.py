@@ -289,7 +289,7 @@ def inspect_qdrant_readiness(
         dense_config = (
             selected_dense if isinstance(selected_dense, Mapping) else {}
         )
-        sparse_config = (
+        _sparse_config = (
             selected_sparse if isinstance(selected_sparse, Mapping) else {}
         )
     elif cfg.vector_name:
