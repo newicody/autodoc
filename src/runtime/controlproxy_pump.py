@@ -204,7 +204,7 @@ def tick_controlproxy(
                         reason=str(getattr(item, "reason", "unsupported plan action")),
                     )
                 )
-        except Exception as exc:  # pragma: no cover - kept to make pump robust at boundary
+        except Exception as exc:  # noqa: BLE001 - pump boundary records unexpected adapter failures
             actions.append(
                 PumpActionRecord(
                     route_id=getattr(item, "route_id", "<unknown>"),
