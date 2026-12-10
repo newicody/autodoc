@@ -317,7 +317,7 @@ def apply_successful_dispatch(
     issues = validate_dispatch_state(state)
     if issues:
         raise ValueError("; ".join(issues))
-    processed = list(str(value) for value in state["processed_decision_ids"])
+    processed = [str(value) for value in state["processed_decision_ids"]]
     if candidate.decision_id not in processed:
         processed.append(candidate.decision_id)
     counts = {
