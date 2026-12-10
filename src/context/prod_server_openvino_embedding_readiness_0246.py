@@ -7,7 +7,7 @@ OpenVINO, load a model, tokenize text, run inference, or read model files.
 
 from __future__ import annotations
 
-from ..contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 
 import configparser
 
@@ -212,6 +212,6 @@ def write_openvino_embedding_readiness_report(*, config_path: Path, output_path:
         "openvino_embedding_readiness": openvino_embedding_readiness_to_dict(report),
         "boundary": dict(OPENVINO_EMBEDDING_READINESS_BOUNDARY),
     }
-    path.parent.mkdir(parents=True, exist_ok=True)
-    write_json_report_atomic(JsonReportWritePolicy(path=path), payload)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    write_json_report_atomic(JsonReportWritePolicy(path=output_path), payload)
     return payload
