@@ -128,11 +128,11 @@ def _load_configuration(path: Path) -> dict[str, Any]:
 
 def _mapping_sequence(value: object, *, name: str) -> tuple[dict[str, Any], ...]:
     if not isinstance(value, Sequence) or isinstance(value, (str, bytes, bytearray)):
-        raise ValueError(f"{name} must be an array")
+        raise TypeError(f"{name} must be an array")
     result: list[dict[str, Any]] = []
     for item in value:
         if not isinstance(item, Mapping):
-            raise ValueError(f"{name} entries must be objects")
+            raise TypeError(f"{name} entries must be objects")
         result.append(dict(item))
     return tuple(result)
 
@@ -177,7 +177,7 @@ def _inventory(owner: str, number: int, transport: GitHubTransport) -> tuple[int
         raise ValueError("GitHub user numeric id could not be resolved")
     fields_value = transport.rest("GET", f"users/{owner}/projectsV2/{number}/fields?per_page=100")
     if not isinstance(fields_value, list):
-        raise ValueError("ProjectV2 fields response must be a JSON array")
+        raise TypeError("ProjectV2 fields response must be a JSON array")
     fields = {
         str(item.get("name")): dict(item)
         for item in fields_value
@@ -199,7 +199,7 @@ query($login:String!, $number:Int!) {
     views = project.get("views") if isinstance(project, Mapping) else None
     nodes = views.get("nodes") if isinstance(views, Mapping) else None
     if not isinstance(nodes, list):
-        raise ValueError("ProjectV2 views response is missing")
+        raise TypeError("ProjectV2 views response is missing")
     view_names = {
         str(node.get("name"))
         for node in nodes
@@ -207,7 +207,7 @@ query($login:String!, $number:Int!) {
     }
     user_id = user.get("id")
     if isinstance(user_id, bool) or not isinstance(user_id, (int, str)):
-        raise ValueError("GitHub user id is missing or invalid")
+        raise TypeError("GitHub user id is missing or invalid")
     return int(user_id), fields, view_names
 
 
