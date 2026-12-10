@@ -264,7 +264,7 @@ class MmapFixedSlotRoute:
             self._file.close()
             self._file = None
 
-    def __enter__(self) -> MmapFixedSlotRoute:
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, exc_type, exc, tb) -> None:
