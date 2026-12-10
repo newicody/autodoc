@@ -1,6 +1,6 @@
 {
     "version": "1.1.414",
-    "time": "1796869603177",
+    "time": "1796869750501",
     "generalDiagnostics": [
         {
             "file": "/home/eric/projet/git/autodoc/templates/github/projects-repository/scripts/build_copilot_advisory_publication_preview.py",
@@ -625,134 +625,6 @@
                 }
             },
             "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_project_v2_source_candidate_durable_consumer_0272.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 98,
-                    "character": 11
-                },
-                "end": {
-                    "line": 98,
-                    "character": 30
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_project_v2_source_candidate_durable_consumer_0272.py",
-            "severity": "error",
-            "message": "Object of type \"None\" is not subscriptable",
-            "range": {
-                "start": {
-                    "line": 98,
-                    "character": 11
-                },
-                "end": {
-                    "line": 98,
-                    "character": 30
-                }
-            },
-            "rule": "reportOptionalSubscript"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_project_v2_source_candidate_durable_consumer_0272.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 99,
-                    "character": 11
-                },
-                "end": {
-                    "line": 99,
-                    "character": 30
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_project_v2_source_candidate_durable_consumer_0272.py",
-            "severity": "error",
-            "message": "Object of type \"None\" is not subscriptable",
-            "range": {
-                "start": {
-                    "line": 99,
-                    "character": 11
-                },
-                "end": {
-                    "line": 99,
-                    "character": 30
-                }
-            },
-            "rule": "reportOptionalSubscript"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_project_v2_source_candidate_durable_consumer_0272.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 143,
-                    "character": 11
-                },
-                "end": {
-                    "line": 143,
-                    "character": 29
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_project_v2_source_candidate_durable_consumer_0272.py",
-            "severity": "error",
-            "message": "Object of type \"None\" is not subscriptable",
-            "range": {
-                "start": {
-                    "line": 143,
-                    "character": 11
-                },
-                "end": {
-                    "line": 143,
-                    "character": 29
-                }
-            },
-            "rule": "reportOptionalSubscript"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_project_v2_source_candidate_durable_consumer_0272.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 144,
-                    "character": 11
-                },
-                "end": {
-                    "line": 144,
-                    "character": 29
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_project_v2_source_candidate_durable_consumer_0272.py",
-            "severity": "error",
-            "message": "Object of type \"None\" is not subscriptable",
-            "range": {
-                "start": {
-                    "line": 144,
-                    "character": 11
-                },
-                "end": {
-                    "line": 144,
-                    "character": 29
-                }
-            },
-            "rule": "reportOptionalSubscript"
         },
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_github_real_closed_loop_closure_matrix_0281.py",
@@ -9813,10 +9685,10 @@
     ],
     "summary": {
         "filesAnalyzed": 1809,
-        "errorCount": 613,
+        "errorCount": 605,
         "warningCount": 0,
         "informationCount": 0,
-        "timeInSec": 36.329
+        "timeInSec": 38.14
     }
 }
 
