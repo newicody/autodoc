@@ -606,3 +606,13 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Cette nouvelle occurrence confirme que la revue par recherche d'index GitHub n'est pas exhaustive. Il faut poursuivre l'inspection de la branche de travail elle-même ; ne pas conclure à l'absence d'autres imports relatifs à partir d'une recherche code vide.
 - La collecte complète, la suite Pytest, Pyright et Ruff restent en attente d'exécution locale. Continuer avec `pytest --collect-only -x -q` après récupération du commit ; ne lancer la suite complète qu'une fois la collecte achevée sans erreur.
 - État : fifth_collection_blocker=identified_and_patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
+
+
+## Trente-cinquième tranche — sixième cause de collecte : import relatif dans EventBus observation 0265
+
+- Le run utilisateur de `pytest --collect-only -x -q` après récupération du commit `72b73f49` passe le blocage de recorded observation ingest et s'arrête sur `src/context/closed_result_frame_eventbus_observation_0265.py:18`, qui importe encore `..contracts.report_io`.
+- La collecte atteint désormais 91 tests avant ce nouvel arrêt, contre 38 au passage précédent ; ce nombre mesure la progression jusqu'au premier module bloquant.
+- Correction publiée : import absolu `from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic` dans le module EventBus observation 0265.
+- Les occurrences successives montrent que le contrôle doit porter sur le contenu exact de la branche et non sur l'index GitHub code. Une inspection exhaustive des blobs Python de la branche est à privilégier pour identifier les imports relatifs restants.
+- La collecte complète, la suite Pytest, Pyright et Ruff restent en attente d'exécution locale. Continuer avec `pytest --collect-only -x -q` après récupération du commit ; ne lancer la suite complète qu'une fois la collecte achevée sans erreur.
+- État : sixth_collection_blocker=identified_and_patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
