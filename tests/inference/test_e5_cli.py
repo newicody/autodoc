@@ -5,7 +5,7 @@ from io import StringIO
 from types import SimpleNamespace
 from typing import Any
 
-from inference.e5_cli import run
+from inference.e5_cli import E5EmbedCommand, E5EmbedPolicy, run
 from inference.e5_pipeline import MultilingualE5SmallPipelineConfig
 
 
@@ -38,6 +38,17 @@ class CaptureBuilder:
                 device="CPU",
             ),
         )
+
+
+def test_e5_embed_command_and_policy_are_immutable_typed_contracts() -> None:
+    policy = E5EmbedPolicy(role="passage", device="CPU", max_length=64, preview=3)
+    command = E5EmbedCommand(text="document", policy=policy)
+
+    assert command.text == "document"
+    assert command.policy.role == "passage"
+    assert command.policy.max_length == 64
+    assert command.policy.preview == 3
+    assert command.policy.to_pipeline_config().local.max_length == 64
 
 
 def test_e5_cli_text_output_uses_injected_builder() -> None:
