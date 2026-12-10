@@ -103,6 +103,6 @@ def test_cli_execute_writes_immutable_local_gate_record(tmp_path: Path) -> None:
     assert gate_path.is_file()
     before = gate_path.read_text(encoding="utf-8")
 
-    second = subprocess.run(command, cwd=ROOT, text=True, capture_output=True)
+    second = subprocess.run(command, cwd=ROOT, text=True, capture_output=True, check=False)
     assert second.returncode == 0, second.stderr + second.stdout
     assert gate_path.read_text(encoding="utf-8") == before
