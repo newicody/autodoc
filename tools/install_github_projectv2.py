@@ -51,8 +51,7 @@ def _run_reconciler(
     return subprocess.run(
         arguments,
         text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         env=env,
         check=False,
     )
