@@ -9,7 +9,7 @@ import time
 from typing import Callable
 
 from context.cell_snapshot_journal_reader import tail_cell_snapshot_jsonl
-from context.cell_snapshot_sse import cell_journal_to_sse_text, snapshots_to_sse_text
+from context.cell_snapshot_sse import cell_journal_to_sse_text, cell_records_to_sse_text
 
 
 DEFAULT_BIND_HOST = "127.0.0.1"
@@ -207,10 +207,10 @@ def make_browser_view_handler(
                 result = tail_cell_snapshot_jsonl(journal, offset=offset, max_lines=max_tail_lines)
                 offset = result.next_offset
                 if result.snapshots:
-                    text = snapshots_to_sse_text(result.snapshots, start_sequence=sequence)
+                    text = cell_records_to_sse_text(result.snapshots, start_sequence=sequence)
                     self.wfile.write(text.encode("utf-8"))
                     self.wfile.flush()
-                    sequence += len(result.snapshots)
+                    sequence += text.count("\nevent: cell_snapshot\n")
                 time.sleep(poll_seconds)
 
     return BrowserViewHandler
