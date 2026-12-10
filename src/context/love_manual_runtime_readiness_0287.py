@@ -296,10 +296,10 @@ def inspect_qdrant_readiness(
         dense_present = cfg.vector_name in vectors
         selected = vectors.get(cfg.vector_name)
         dense_config = selected if isinstance(selected, Mapping) else {}
-        sparse_config = {}
+        _sparse_config = {}
     else:
         dense_config = vectors
-        sparse_config = {}
+        _sparse_config = {}
 
     size = dense_config.get("size") if isinstance(dense_config, Mapping) else None
     distance = (
