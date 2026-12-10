@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 from context.source_candidate_github_adapter import (
     FakeSourceCandidateGithubProjectionAdapter,
     SourceCandidateGithubProjectionAdapter,
@@ -87,6 +89,10 @@ def test_fake_github_adapter_serialization_is_stable() -> None:
 
     payload = dry_run.to_json_dict()
 
+    plan = payload["plan"]
+    gate = payload["gate"]
+    assert isinstance(plan, Mapping)
+    assert isinstance(gate, Mapping)
     assert payload["schema"] == "missipy.source_candidate.github_adapter_dry_run.v1"
-    assert payload["plan"]["remote_mutation"] is False
-    assert payload["gate"]["mutation_allowed"] is True
+    assert plan["remote_mutation"] is False
+    assert gate["mutation_allowed"] is True
