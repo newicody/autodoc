@@ -416,7 +416,7 @@ def _assert_query_only_graphql(query: str) -> None:
 def _read_mapping(path: Path) -> dict[str, Any]:
     payload = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(payload, Mapping):
-        raise ValueError("JSON input must be an object")
+        raise TypeError("JSON input must be an object")
     return dict(payload)
 
 
@@ -441,13 +441,13 @@ def _required_text(value: object, label: str) -> str:
 
 def _required_string(value: object, label: str) -> str:
     if not isinstance(value, str):
-        raise ValueError(f"{label} must be a string")
+        raise TypeError(f"{label} must be a string")
     return value
 
 
 def _positive_int(value: object, label: str) -> int:
     if isinstance(value, bool) or not isinstance(value, (int, str)):
-        raise ValueError(f"{label} must be an integer")
+        raise TypeError(f"{label} must be an integer")
     try:
         parsed = int(value)
     except ValueError as exc:
