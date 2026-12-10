@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import json
+from typing import Any
 
 from contracts.git_artifact_exchange import build_git_exchange_artifact
 from tools import publish_git_exchange_artifact as publisher
@@ -20,7 +21,7 @@ def _envelope():
 
 def test_publish_encodes_contents_api_body_as_base64(monkeypatch):
     envelope = _envelope()
-    readback = {"value": None}
+    readback: dict[str, Any] = {"value": None}
     calls = []
 
     def fake_read_remote(repository, branch, path):
