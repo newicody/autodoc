@@ -10,6 +10,8 @@ GitHub, or mutate PostgreSQL/Qdrant.
 
 from __future__ import annotations
 
+from ..contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
+
 import json
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -169,6 +171,6 @@ def write_bootstrap_readiness_report(*, config_path: Path, output_path: Path) ->
         "readiness": readiness_to_dict(report),
         "boundary": dict(BOOTSTRAP_READINESS_BOUNDARY),
     }
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(json.dumps(payload, indent=2, sort_keys=True) + chr(10), encoding="utf-8")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    write_json_report_atomic(JsonReportWritePolicy(path=path), payload)
     return payload
