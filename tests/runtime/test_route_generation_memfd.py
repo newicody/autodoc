@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import replace
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -1530,7 +1531,7 @@ def test_memfd_consumer_rejects_empty_iterable_before_acquiring_lease(
         route_id: str,
         generation: int,
         consumer_id: str,
-    ) -> None:
+    ) -> object:
         acquire_calls.append((route_id, generation, consumer_id))
         return original_acquire(
             runtime_manager,
@@ -2020,7 +2021,7 @@ def test_memfd_consumer_rejects_non_data_handle_metadata_before_lease(
     monkeypatch.setattr(RouteRuntimeManager, "acquire_consumer", track_acquire)
     monkeypatch.setattr(MemfdDataBlock, "duplicate", track_duplicate)
     try:
-        invalid_producer.handle = object()
+        setattr(invalid_producer, "handle", object())
         with pytest.raises(RouteGenerationMemfdConsumerError, match="memfd DataHandles"):
             RouteGenerationMemfdConsumer.acquire(
                 manager=manager,
@@ -2086,7 +2087,10 @@ def test_memfd_consumer_rejects_non_block_items_before_lease(
                 route_id="route-a",
                 generation=1,
                 consumer_id="component:invalid-block-item",
-                blocks=(block for block in (valid_producer, invalid_item)),
+                blocks=cast(
+                    Iterable[MemfdDataBlock],
+                    (block for block in (valid_producer, invalid_item)),
+                ),
             )
 
         assert acquire_calls == []
