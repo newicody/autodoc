@@ -292,6 +292,6 @@ def _validate_positive_integer(name: str, value: object) -> None:
 
 def _validate_timestamp(value: str) -> None:
     try:
-        datetime.fromisoformat(value.replace("Z", "+00:00"))
+        datetime.fromisoformat(value)
     except ValueError as exc:
         raise GitArtifactExchangeError("created_at must be an ISO-8601 timestamp") from exc
