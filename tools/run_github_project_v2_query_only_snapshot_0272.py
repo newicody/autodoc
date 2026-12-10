@@ -297,7 +297,7 @@ def _read_fixture(
 ) -> tuple[Mapping[str, Any], list[Mapping[str, Any]], list[Mapping[str, Any]], int, int]:
     payload = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(payload, Mapping):
-        raise ValueError("fixture must be an object")
+        raise TypeError("fixture must be an object")
     project = _mapping(payload.get("project"))
     fields = _mapping_list(payload.get("fields"))
     items = _mapping_list(payload.get("items"))
