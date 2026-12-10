@@ -667,3 +667,15 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Commit de code : `c1dda3cb08002404552ff9944cb96eb1f6285b53`.
 - Poursuivre la collecte locale après récupération. Suite Pytest complète, Pyright et Ruff restent en attente; Ruff demeure différé jusqu'à stabilisation des tests et du typage.
 - État : eleventh_collection_blocker=patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
+
+
+## Quarante-et-unième tranche — audit ciblé des imports report_io et deux corrections préventives
+
+- Après la onzième correction, la collecte utilisateur atteint toujours 140 tests puis révèle `src/context/passive_supervisor_visual_layout_model.py:17`, avec le même import relatif invalide. Correction publiée : import absolu `contracts.report_io`.
+- Commit de cette correction : `c2827de7e6fbc39a414a025ef6b9e36093e64de9`.
+- Un audit statique ciblé a ensuite parcouru l'arbre Git complet de la branche (arbre non tronqué) et les cinq modules `passive_supervisor*` / `passive_bus_supervisor*`. Deux autres occurrences exactes ont été trouvées et corrigées préventivement :
+  - `src/context/passive_bus_supervisor_cellular_snapshot.py` — commit `63aa8feb4849200c94ae32cdc2ae9357ffc6aba4`.
+  - `src/context/passive_supervisor_visual_pipeline_0238.py` — commit `271af302632da5ce189473b871e92d0ce6cfec4a`.
+- Les trois corrections conservent les fonctions et politiques de rapport; seul le chemin d'import est rendu cohérent avec les packages de premier niveau.
+- Portée de l'audit : ciblée sur cette famille de modules, pas un scan exhaustif de tous les 371 fichiers Python de `src/context`, `src/runtime` et `src/inference`. Ne pas conclure à l'absence d'autres occurrences dans le dépôt.
+- État : known_passive_supervisor_imports=patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
