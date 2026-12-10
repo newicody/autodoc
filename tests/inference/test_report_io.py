@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
+
+import pytest
 
 from inference.report_io import JsonReportWritePolicy, write_json_report_atomic, write_json_report_file
 
@@ -32,10 +35,6 @@ def test_json_report_policy_requires_filename() -> None:
         raise AssertionError("expected ValueError")
 
 def test_write_json_report_atomic_cleans_temporary_file_when_replace_fails(tmp_path, monkeypatch) -> None:
-    from pathlib import Path
-
-    import pytest
-
     report = tmp_path / "report.json"
 
     def fail_replace(self: Path, target: str | Path) -> Path:
