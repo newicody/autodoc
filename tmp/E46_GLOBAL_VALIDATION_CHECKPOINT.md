@@ -166,3 +166,18 @@ HEAD confirmé à la reprise : 8d5dbbe410efc5dbbd32aaec86ffdf02c17dc117
 - Ces corrections ne sont pas validées par exécution : aucun terminal Pyright/pytest n'est disponible dans cette session. La mesure locale de 45 diagnostics et 7 échecs demeure antérieure à ces modifications et ne doit pas être présentée comme l'état courant.
 - Le bloc de diagnostics VisPy (`reportIncompatibleMethodOverride`) reste à traiter avec une correction de hiérarchie de stubs fondée sur les contrats réels ; aucun changement spéculatif n'a été appliqué à ces stubs dans cette tranche.
 - Ordre conservé : nouvelle mesure Pyright et clôture des contrats, ensuite Ruff, puis mise à jour finale de `doc/DEVELOPMENT_CONTRACT.md`.
+
+
+## E-46 eighth Pyright tranche — 10 December 2026
+
+The global validation snapshot recorded at `46a936f7` reports 4,795 passed / 1 skipped, with 16 Pyright errors and 2,766 Ruff findings. The validation itself was run at `cc26b488` before the report commit. Ruff remains deliberately deferred until Pyright and development contracts are closed.
+
+Corrections published after that snapshot:
+- Narrow the E5 receipt mapping in its contract test (`dict[str, Any]`).
+- Narrow the reuse-audit `surfaces` payload before indexing.
+- Cast the intentionally malformed `FakeAdapter` fixture at both adapter-factory call sites; import `Any` for the cast.
+- Narrow optional `matched_tokens` payloads explicitly in the context-recall and SQL/Qdrant planning tools.
+- Assert both active and desired route-sizing states are present before comparing slot sizes.
+- Align the VisPy `Node` property setter parameter names (`v` and `tr`) with the corresponding `BaseVisual` setters to make the dynamic `VisualNode`/visual MRO stubs compatible.
+
+No local Pyright or pytest execution was available from the GitHub editing session. The next user-side validation should refresh the Pyright report on the current branch; this tranche is a source-level correction, not a claimed test result.
