@@ -1068,3 +1068,10 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Cinq FURB162 corrigés en laissant datetime.fromisoformat analyser directement le suffixe UTC Z (runtime Python du projet >= 3.11).
 - Les BLE001 aux frontières d'exécution/transaction/nettoyage restent volontairement préservés lorsqu'ils convertissent une défaillance imprévisible en résultat contrôlé ou garantissent un rollback/cleanup ; ils ne sont pas remplacés par des exceptions artificiellement étroites.
 - Pas de test local exécuté par l'assistant ; les validations Pytest/Pyright et le nouveau relevé Ruff restent à effectuer après la série de corrections.
+
+
+## Tranche 79 — Ruff : subprocess et compléments
+
+- Deux appels subprocess restants dans les tests déclarent explicitement `check=False`, en cohérence avec les assertions sur `returncode`.
+- Les 34 TRY004 de la tranche 77, les réparations F821 et les simplifications C401/UP012/FURB162 de la tranche 78 sont publiés sur la branche.
+- Relevé Ruff de 282 diagnostics : il précède toutes ces corrections ; une nouvelle mesure est nécessaire pour quantifier le reliquat. Les autres diagnostics mineurs (SIM115, B017/B008, I001, FLY002, RUF059, UP022, S110) restent à traiter.
