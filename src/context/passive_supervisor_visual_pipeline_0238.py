@@ -13,6 +13,8 @@ control path, or persistence mutation.
 
 from __future__ import annotations
 
+from ..contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
+
 import json
 import os
 import subprocess
@@ -178,10 +180,7 @@ def run_visual_pipeline(
         "outputs": {key: str(value) for key, value in paths.items()},
         "steps": step_results,
     }
-    paths["visual_pipeline"].write_text(
-        json.dumps(summary, indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
-    )
+    write_json_report_atomic(JsonReportWritePolicy(path=paths["visual_pipeline"]), summary)
     return summary
 
 
