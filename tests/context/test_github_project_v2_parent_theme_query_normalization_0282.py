@@ -219,7 +219,13 @@ def test_missing_hierarchy_payload_can_be_allowed_explicitly() -> None:
 
 def test_truncated_sub_issue_connection_is_rejected() -> None:
     item = _issue_item(sub_issues=[_issue_node(16)])
-    item["content"]["subIssues"]["pageInfo"]["hasNextPage"] = True
+    content = item["content"]
+    assert isinstance(content, dict)
+    sub_issues = content["subIssues"]
+    assert isinstance(sub_issues, dict)
+    page_info = sub_issues["pageInfo"]
+    assert isinstance(page_info, dict)
+    page_info["hasNextPage"] = True
 
     result = _normalize(_snapshot([item]))
 
