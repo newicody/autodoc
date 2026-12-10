@@ -221,7 +221,7 @@ def parse_love_final_deliverable_publication_plan(
 
     raw = payload.get("publication_plan", payload)
     if not isinstance(raw, Mapping):
-        raise ValueError("publication plan payload must be a JSON object")
+        raise TypeError("publication plan payload must be a JSON object")
     if raw.get("schema") != PUBLICATION_PLAN_SCHEMA:
         raise ValueError("unexpected final deliverable publication plan schema")
 
@@ -622,7 +622,7 @@ def _result(
 
 def _mapping(value: object, name: str) -> Mapping[str, Any]:
     if not isinstance(value, Mapping):
-        raise ValueError(f"{name} must be a JSON object")
+        raise TypeError(f"{name} must be a JSON object")
     return value
 
 
