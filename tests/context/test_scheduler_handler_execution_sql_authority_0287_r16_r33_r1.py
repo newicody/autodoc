@@ -1,5 +1,6 @@
 import sqlite3
 from types import SimpleNamespace
+from typing import Any, cast
 
 import pytest
 
@@ -30,7 +31,7 @@ def test_success_is_persisted_and_resources_are_released_atomically():
     c.execute("INSERT INTO scheduler_resource_reservation_requirements VALUES (?,?,?,?,?)",('scheduler-reservation:x',0,'resource:cpu',1,0))
     c.execute("INSERT INTO scheduler_command_states VALUES (?,?,?,?)",('scheduler-command:x','running','scheduler:canonical','2026-07-19T10:00:00Z'))
     c.commit()
-    tx=DbApiSchedulerHandlerExecutionTransaction(c,paramstyle='qmark'); tx.initialize_schema()
+    tx=DbApiSchedulerHandlerExecutionTransaction(cast(Any, c),paramstyle='qmark'); tx.initialize_schema()
     task_before=SimpleNamespace(task_ref='scheduler-task:x',command_ref='scheduler-command:x',state=SchedulerTaskState.RUNNING,state_version=2,task_digest='sha256:'+'a'*64)
     task_after=SimpleNamespace(task_ref='scheduler-task:x',state=SchedulerTaskState.COMPLETED,state_version=3,updated_at='2026-07-19T10:01:00Z',task_digest='sha256:'+'b'*64)
     attempt=SimpleNamespace(attempt_ref='scheduler-attempt:x',state=SchedulerTaskAttemptState.SUCCEEDED,finished_at='2026-07-19T10:01:00Z',result_ref='scheduler-task-result:x',failure_ref='')
@@ -39,7 +40,7 @@ def test_success_is_persisted_and_resources_are_released_atomically():
     completion=SimpleNamespace(task=task_after,attempt=attempt,result=result,transition=transition)
     ticket=SimpleNamespace(scheduler_ref='scheduler:canonical',task_running=task_before,attempt=SimpleNamespace(attempt_ref='scheduler-attempt:x'),reservation=SimpleNamespace(reservation_ref='scheduler-reservation:x'),launch_commit=SimpleNamespace(transaction_ref='scheduler-launch-transaction:x'))
     outcome=SimpleNamespace(lease=SimpleNamespace(created=SimpleNamespace(ticket=ticket)),completion=completion,failure_outcome=None,interruption=None,outcome_ref='handler-outcome:x',outcome_digest='sha256:'+'e'*64,terminal_ref='scheduler-task-result:x',task_state=SchedulerTaskState.COMPLETED,close_receipt=SimpleNamespace(closed=True))
-    receipt=tx.commit_outcome(outcome=outcome,released_at='2026-07-19T10:01:01Z')
+    receipt=tx.commit_outcome(outcome=cast(Any, outcome),released_at='2026-07-19T10:01:01Z')
     assert receipt.task_state == 'completed'
     assert c.execute('SELECT state FROM scheduler_tasks').fetchone() == ('completed',)
     assert c.execute('SELECT status FROM scheduler_resource_reservations').fetchone() == ('released',)
@@ -69,7 +70,7 @@ def test_sql_integer_rejects_values_outside_db_integer_contract(value: object) -
 
 def test_failed_rollback_preserves_primary_and_rollback_errors() -> None:
     connection = _FailingRollbackConnection(sqlite3.connect(":memory:"))
-    transaction = DbApiSchedulerHandlerExecutionTransaction(connection)
+    transaction = DbApiSchedulerHandlerExecutionTransaction(cast(Any, connection))
 
     with pytest.raises(SchedulerHandlerExecutionSqlAuthorityError) as captured:
         transaction.initialize_schema()
