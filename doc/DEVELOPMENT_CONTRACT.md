@@ -17803,3 +17803,28 @@ antérieure au correctif (Pyright : 247 erreurs, 0 avertissement ; Ruff :
 doivent être recalculés puis publiés avant de choisir la prochaine tranche de
 réconciliation. La migration des références archivées via
 `tools/maintenance/realign_archived_test_references.py` reste non confirmée.
+
+
+## E-46 — tranche groupée : recall Love, projections Qdrant et bus de route
+
+La dernière publication locale conserve les mesures Pyright à **247 erreurs**
+et Ruff à **2 777 diagnostics** ; le commit de rafraîchissement n'a modifié
+que le fichier des versions d'outils, les deux rapports JSON étant inchangés.
+La suite pytest est verte après le correctif Qdrant (4 794 réussis, 1 ignoré).
+
+Une nouvelle tranche regroupe cinq tests à partir des diagnostics Pyright
+encore présents :
+
+- le test de recall Love rétrécit les mappings retournés avant indexation et
+  itération ;
+- le test des deux projections Qdrant vérifie les mappings `checks` et
+  `boundaries`, lit les reçus via leur interface Mapping et réserve la
+  mutation du faux attestation à la frontière de fixture ;
+- les tests ControlProxy et Scheduler route handshake discriminent les
+  variantes EventBus / ContextBus avant de lire leur topic ;
+- le test du store de continuation adapte la connexion SQLite de test au
+  protocole DB-API du store au seul point d'injection.
+
+Ces modifications ne changent ni les flux runtime, ni les garanties SQL/Qdrant,
+ni les contrats de messages. Les tests ciblés, la suite complète et une
+nouvelle publication Pyright/Ruff restent nécessaires pour mesurer leur effet.
