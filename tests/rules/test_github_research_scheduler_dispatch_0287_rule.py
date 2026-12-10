@@ -164,7 +164,7 @@ def test_registration_is_idempotent_and_rejects_foreign_handler(
             route_request_handler=lambda value: value,
         )
 
-    dispatcher.handlers[EventType.SCHEDULER_ROUTE_REQUEST] = SimpleNamespace()
+    cast(Any, dispatcher.handlers)[EventType.SCHEDULER_ROUTE_REQUEST] = SimpleNamespace()
     with pytest.raises(
         module.GitHubResearchSchedulerDispatchError,
         match="route-handler binding",
