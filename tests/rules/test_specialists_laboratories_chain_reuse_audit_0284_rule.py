@@ -131,7 +131,7 @@ def test_report_versions_contract_and_names_r2() -> None:
         "code_rule_review: done",
         "code_rule_update_required: false",
         "live_path_status: existing_chain_reuse_confirmed",
-        "context_contract_version: "
+        "context_contract_version: " +
         "missipy.specialists_laboratories.chain_reuse_audit.v1",
         "context_contract_changed: true",
         "network_added: false",
