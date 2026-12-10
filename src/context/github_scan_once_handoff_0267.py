@@ -13,6 +13,8 @@ Boundary:
 - No RuntimeManager is introduced.
 """
 from __future__ import annotations
+
+from ..contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 from dataclasses import dataclass, field
 import hashlib, json
 from pathlib import Path
@@ -110,4 +112,5 @@ def build_github_scan_once_handoff(*, closed_frame:Mapping[str,Any], passive_rep
 
 def load_json(path:Path)->dict[str,Any]: return json.loads(path.read_text(encoding='utf-8'))
 def write_handoff(output:Path,handoff:GitHubScanOnceHandoff)->None:
-    output.parent.mkdir(parents=True, exist_ok=True); output.write_text(json.dumps(handoff.to_mapping(),indent=2,sort_keys=True)+'\n',encoding='utf-8')
+    output.parent.mkdir(parents=True, exist_ok=True)
+    write_json_report_atomic(JsonReportWritePolicy(path=output), handoff.to_mapping())
