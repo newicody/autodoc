@@ -17,7 +17,8 @@ def test_code_rule_preserves_kernel_identity_and_adds_only_e5_addendum() -> None
     assert "# Header de recherche / Philosophie du projet" in text
     assert "## Micro-Kernel Coopératif IA" in text
     assert "Aucun composant n'appelle directement un autre composant" in text
-    assert "Toutes les interactions transitent exclusivement par des événements" in text
+    assert "Les demandes d'exécution transitent par des événements soumis au Scheduler central" in text
+    assert "Les messages cellulaires entre composants transitent par l'EventBus canonique" in text
     assert "Le Scheduler constitue le cœur du système" in text
     assert "Contrat d'un composant" in text
 
