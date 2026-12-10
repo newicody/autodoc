@@ -17723,3 +17723,27 @@ et le rapport Pyright post-correction restent à exécuter.
 - La mesure de référence reste celle du rapport `549a2c63` : 289 erreurs,
   0 avertissement. La nouvelle mesure et les tests ciblés doivent confirmer
   l'effet de cette tranche avant de considérer ces diagnostics clos.
+
+## E-46 — grande tranche : contrats Qdrant, spécialistes et Scheduler
+
+- À partir du rapport `a7b58d5c` (281 erreurs, 0 avertissement), une tranche
+  groupée corrige neuf fichiers de production/tests autour de plusieurs
+  familles de diagnostics :
+  - le résumé de l'audit Qdrant vérifie les mappings `scope` et `transport`
+    avant leur lecture ;
+  - le protocole de liaison laboratoire déclare le handler canonique `Handler`
+    attendu par le `Dispatcher` ;
+  - les tests portable-specialist utilisent le type littéral des modes de visite
+    et bornent les mappings sérialisés ;
+  - les doubles ProjectV2 et Qdrant sont typés à leurs frontières d'injection ;
+  - les tests SQL Scheduler explicitent leurs doubles DB-API et outcomes ;
+  - les tests multitâche et de fermeture Love resserrent les mappings et
+    l'identité optionnelle des propositions de suivi ;
+  - le test de projection Qdrant déclare les ports canoniques et vérifie
+    le readback comme mapping.
+- Les casts sont confinés aux doubles de test construits volontairement avec
+  `SimpleNamespace`/`object` ou aux frontières DB-API ; les contrats runtime
+  de production ne sont pas élargis.
+- Aucun test ni Pyright n'a été exécuté à distance par cette modification.
+  La mesure de référence demeure 281 erreurs et 0 avertissement jusqu'à
+  publication du prochain rapport local recalculé.
