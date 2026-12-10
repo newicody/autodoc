@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import os
+from typing import Literal
 
 import pytest
 
@@ -80,7 +81,10 @@ class _Collection:
     collection_name: str = "autodoc_context_current"
 
 
-def _ports(*, lifecycle: str = "tool-bounded") -> ImportedActionsRuntimePorts:
+def _ports(
+    *,
+    lifecycle: Literal["tool-bounded", "externally-managed"] = "tool-bounded",
+) -> ImportedActionsRuntimePorts:
     attestation = ImportedActionsRealBackendAttestation(
         schema=IMPORTED_ACTIONS_REAL_BACKEND_ATTESTATION_SCHEMA,
         runtime_ref="runtime:live-preview",
