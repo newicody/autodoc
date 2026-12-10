@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from types import MappingProxyType
+from typing import Any, cast
 
 from contracts.replay import EventLogSnapshot, EventRecord, ReplayPlan
 from observability.replay_reader import ReplayReader
@@ -81,7 +82,7 @@ def test_replay_plan_is_immutable() -> None:
     plan = reader.to_replay_plan()
 
     try:
-        plan.events += ()
+        cast(Any, plan).events += ()
     except Exception as exc:  # noqa: BLE001 - test volontaire d'immutabilité runtime
         assert isinstance(exc, AttributeError)
     else:  # pragma: no cover
