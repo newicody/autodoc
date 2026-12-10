@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
+from typing import cast
 from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -37,8 +39,8 @@ def test_projection_port_delegates_reference_only_readback(
         upsert_named_hybrid_point=lambda **kwargs: None,
     )
     port = module.LoveQdrantLiveAnalysisProjection(
-        pipeline=object(),
-        writer=writer,
+        pipeline=cast(module.AsyncEmbeddingPipeline, object()),
+        writer=cast(module.NamedHybridProjectionWriter, writer),
     )
 
     result = port.read_named_reference_point(
@@ -52,7 +54,10 @@ def test_projection_port_delegates_reference_only_readback(
             "qdrant-point:test",
         )
     ]
-    assert result.payload["sql_ref"] == "context-object:test"
+    assert isinstance(result, Mapping)
+    payload = result.get("payload")
+    assert isinstance(payload, Mapping)
+    assert payload["sql_ref"] == "context-object:test"
 
 
 
