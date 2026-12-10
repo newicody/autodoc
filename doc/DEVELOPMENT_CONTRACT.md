@@ -17441,3 +17441,13 @@ contrats de production restent inchangés.
 
 La validation ciblée, la suite complète et le rapport Pyright actualisé restent
 à effectuer après synchronisation locale.
+
+
+#### E-46 — dix-septième tranche groupée Pyright : fixtures Qdrant et délégation async
+
+Le rapport publié après la rectification ProjectV2 compte 605 erreurs, sans avertissement ; le test du consommateur durable ProjectV2 est désormais sans diagnostic. La tranche suivante regroupe deux familles de tests de retrieval :
+
+- Dans le test de replay de projection Qdrant, la fixture `_Projection` construisait une dataclass avec le dépaquetage d'un mapping `dict[str, object]`. La fixture construit maintenant explicitement ses champs avec leurs types concrets ; le mapping attendu transmis au résolveur reste inchangé.
+- Dans le test de délégation async, les doubles volontairement légers sont adaptés localement aux contrats canoniques `HybridRetrievalQuery`, `QdrantCollectionProfile`, `QdrantHybridQueryExecutor` et `SqlAuthorityReader`. La lecture du mapping de reçu resserre également le sous-mapping `boundaries`. Les doubles et scénarios runtime restent identiques ; aucun code de production n'est modifié.
+
+La validation ciblée, la suite complète et une nouvelle mesure Pyright restent à effectuer après synchronisation locale.
