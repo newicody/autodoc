@@ -586,3 +586,13 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - La collecte a de nouveau atteint 7 tests avant de s'arrêter sur ce module. Ce chiffre décrit la progression jusqu'au premier échec, pas le nombre total de tests collectables.
 - La collecte complète, la suite Pytest, Pyright et Ruff restent à valider localement. Continuer avec `pytest --collect-only -x -q` après récupération de ce commit ; ne lancer la suite complète qu'une fois la collecte achevée sans erreur.
 - État : third_collection_blocker=identified_and_patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
+
+
+## Trente-troisième tranche — quatrième cause de collecte : import relatif dans Baby Fork smoke project
+
+- Le run utilisateur de `pytest --collect-only -x -q` après le commit `37cdd437` passe les trois précédents blocages et s'arrête sur `src/context/baby_fork_smoke_project.py:3`, qui importe encore `..contracts.report_io`.
+- La collecte atteint désormais 25 tests avant ce nouvel arrêt, contre 7 lors des trois précédents essais. Ce total est un indicateur de progression, pas une mesure de la collecte globale.
+- Correction publiée : import absolu `from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic` dans `baby_fork_smoke_project.py`, commit `63fe1b1e419454d0a1d967067217b1699a666b60`.
+- Une recherche GitHub du motif exact n'a retourné aucun résultat ; l'index de recherche code ne permet donc pas de conclure à l'absence d'autres occurrences, d'autant qu'il couvre la branche par défaut et non nécessairement cette branche de travail. Ne pas traiter ce résultat vide comme un audit exhaustif.
+- La collecte complète, la suite Pytest, Pyright et Ruff restent en attente d'exécution locale. Après récupération, poursuivre avec `pytest --collect-only -x -q` et corriger toute nouvelle première traceback.
+- État : fourth_collection_blocker=identified_and_patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
