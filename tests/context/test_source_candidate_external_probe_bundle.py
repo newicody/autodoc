@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pytest
 
+import context.source_candidate_external_probe_bundle as bundle_module
+
 from context.source_candidate_external_probe_bundle import (
     build_source_candidate_external_probe_bundle,
     read_source_candidate_external_probe_bundle_manifest,
@@ -172,3 +174,26 @@ def test_external_probe_bundle_render_is_stable(tmp_path: Path) -> None:
     assert "external probe bundle: PASS" in text
     assert "repository: newicody/autodoc" in text
     assert "external_call_performed: False" in text
+
+def test_external_probe_bundle_cleans_temporary_file_on_replace_failure(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    inputs = tmp_path / "inputs"
+    output = tmp_path / "bundle"
+    operator_review, request, result = _write_probe_inputs(inputs)
+
+    def fail_replace(source: str | Path, destination: str | Path) -> None:
+        raise OSError("simulated replace failure")
+
+    monkeypatch.setattr(bundle_module.os, "replace", fail_replace)
+
+    with pytest.raises(OSError, match="simulated replace failure"):
+        build_source_candidate_external_probe_bundle(
+            output_dir=output,
+            operator_review_report_path=operator_review,
+            probe_request_path=request,
+            probe_result_path=result,
+        )
+
+    assert list(output.glob(".manifest.json.*.tmp")) == []
