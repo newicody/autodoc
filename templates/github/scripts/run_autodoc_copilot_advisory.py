@@ -58,20 +58,20 @@ def parse(text: str) -> dict[str, Any]:
 
     payload = json.loads(candidate)
     if not isinstance(payload, dict):
-        raise ValueError("Copilot response must be a JSON object")
+        raise TypeError("Copilot response must be a JSON object")
     for key in _REQUIRED_RESPONSE_KEYS:
         if key not in payload:
             raise ValueError(f"Copilot response missing {key}")
     for key in ("assumptions", "questions", "risks"):
         if not isinstance(payload[key], list):
-            raise ValueError(f"Copilot response {key} must be a JSON array")
+            raise TypeError(f"Copilot response {key} must be a JSON array")
     return payload
 
 
 def _validate_advisory(payload: dict[str, Any]) -> dict[str, Any]:
     for key in ("summary", "suggested_route"):
         if not isinstance(payload[key], str):
-            raise ValueError(f"Copilot response {key} must be a string")
+            raise TypeError(f"Copilot response {key} must be a string")
 
     for key in ("assumptions", "questions", "risks"):
         values = payload[key]
@@ -82,7 +82,7 @@ def _validate_advisory(payload: dict[str, Any]) -> dict[str, Any]:
 
     raw_confidence = payload["confidence"]
     if isinstance(raw_confidence, bool):
-        raise ValueError("Copilot response confidence must be numeric")
+        raise TypeError("Copilot response confidence must be numeric")
 
     confidence = float(raw_confidence)
     if not math.isfinite(confidence) or not 0.0 <= confidence <= 1.0:
@@ -185,7 +185,7 @@ def parse_first_opinion(text: str) -> dict[str, Any]:
             candidate = candidate.removeprefix("json").lstrip()
     payload = json.loads(candidate)
     if not isinstance(payload, dict):
-        raise ValueError("Copilot first opinion must be a JSON object")
+        raise TypeError("Copilot first opinion must be a JSON object")
     actual = set(payload)
     expected = set(_FIRST_OPINION_RESPONSE_KEYS)
     if actual != expected:
@@ -211,7 +211,7 @@ def _validate_first_opinion(payload: dict[str, Any]) -> dict[str, Any]:
     ):
         values = payload[key]
         if not isinstance(values, list):
-            raise ValueError(f"Copilot first opinion {key} must be an array")
+            raise TypeError(f"Copilot first opinion {key} must be an array")
         if not all(isinstance(value, str) and value.strip() for value in values):
             raise ValueError(
                 f"Copilot first opinion {key} entries must be non-empty strings"
@@ -338,7 +338,7 @@ def main() -> int:
     )
     request = json.loads(request_path.read_text(encoding="utf-8"))
     if not isinstance(request, dict):
-        raise ValueError("authoritative request must be a JSON object")
+        raise TypeError("authoritative request must be a JSON object")
 
     output_path = Path(
         os.environ.get("AUTODOC_ADVISORY", "out/copilot_advisory.json")
