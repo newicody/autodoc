@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from pathlib import Path
-from typing import cast
 from types import SimpleNamespace
+from typing import cast
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/love_qdrant_live_analysis_projection_0287.py"
