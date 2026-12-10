@@ -486,7 +486,7 @@ def _open_read_only_sql_store(
         uri=True,
     )
     return DbApiSqlContextStore(
-        connection,
+        cast(Any, connection),
         SqlContextStorePolicy(
             paramstyle="qmark",
             auto_commit=False,
