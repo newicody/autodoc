@@ -269,7 +269,7 @@ def _ready_runs(
     scan: Mapping[str, Any],
     selected_run_ids: tuple[str, ...],
     issues: list[str],
-) -> list[Mapping[str, Any]]:
+) -> list[dict[str, Any]]:
     source = cycle.get("ready_runs")
     if not isinstance(source, list):
         source = scan.get("ready_runs")
