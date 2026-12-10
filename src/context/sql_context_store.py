@@ -420,7 +420,7 @@ def _metadata_json(metadata: tuple[tuple[str, str], ...]) -> str:
 def _metadata_from_json(payload: str) -> tuple[tuple[str, str], ...]:
     raw = json.loads(payload)
     if not isinstance(raw, dict):
-        raise ValueError("metadata_json must decode to an object")
+        raise TypeError("metadata_json must decode to an object")
     return _normalize_metadata(tuple((str(key), str(value)) for key, value in raw.items()))
 
 
@@ -452,5 +452,5 @@ def _require_non_empty(name: str, value: str) -> None:
 
 def _as_str(value: object, name: str) -> str:
     if not isinstance(value, str):
-        raise ValueError(f"{name} must be a string")
+        raise TypeError(f"{name} must be a string")
     return value
