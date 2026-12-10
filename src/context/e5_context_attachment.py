@@ -63,7 +63,7 @@ class E5ContextAttachment:
         runtime_result: E5LocalContextRuntimeResult,
     ) -> E5ContextAttachmentResult:
         runtime_context = runtime_result.inference_context
-        component_names = tuple(str(name) for name in runtime_context.features.keys())
+        component_names = tuple(str(name) for name in runtime_context.features)
         if not component_names:
             raise ValueError("runtime_result must contain at least one feature")
         if self._policy.require_ready and not runtime_result.is_ready:
