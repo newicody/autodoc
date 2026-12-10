@@ -27,7 +27,7 @@ from contracts.git_artifact_exchange import validate_git_exchange_artifact
 def _load(path: Path) -> dict[str, Any]:
     value = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(value, Mapping):
-        raise ValueError(f"{path} must contain a JSON object")
+        raise TypeError(f"{path} must contain a JSON object")
     return dict(value)
 
 
