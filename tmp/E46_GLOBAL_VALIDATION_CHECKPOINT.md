@@ -647,3 +647,13 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Commit de code : `1bf6699f302ce783a4306928bd76b0880ae01b1d`.
 - La collecte, la suite Pytest, Pyright et Ruff restent à valider localement. Continuer l'audit direct de la branche et relancer `python -m pytest --collect-only -x -q` après récupération du commit.
 - État : ninth_collection_blocker=patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
+
+
+## Trente-neuvième tranche — dixième cause de collecte : import relatif dans la préparation SQL-ref vers OpenVINO/E5
+
+- Le run utilisateur après récupération du commit `3b088401` passe les neuf blocages précédents et atteint de nouveau 140 tests avant d'échouer dans la chaîne d'import du laboratoire GitHub/Scheduler.
+- La chaîne atteint `src/context/scheduler_managed_sql_ref_openvino_embedding_usage_0261.py:17`, qui importait encore `..contracts.report_io`. Comme `context` est importé comme package de premier niveau, l'import parent relatif échoue.
+- Correction publiée : import absolu `from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic`. Le pipeline d'embedding, la référence SQL et les frontières OpenVINO/E5 ne sont pas modifiés.
+- Commit de code : `e5dd629f36844305f6981d29d6215a419c8bd5a5`.
+- Après récupération, poursuivre `python -m pytest --collect-only -x -q`. La collecte complète, la suite Pytest, Pyright et Ruff restent en attente de validation locale.
+- État : tenth_collection_blocker=patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
