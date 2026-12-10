@@ -1,6 +1,6 @@
 {
     "version": "1.1.414",
-    "time": "1796885667811",
+    "time": "1796887000945",
     "generalDiagnostics": [
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_autonomous_scheduler_cell_lens_0289.py",
@@ -97,54 +97,6 @@
                 }
             },
             "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_externally_managed_installed_composition_0287_r16_r58.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"stats\" for class \"RuntimePassiveObserver\"\n  Attribute \"stats\" is unknown",
-            "range": {
-                "start": {
-                    "line": 266,
-                    "character": 18
-                },
-                "end": {
-                    "line": 266,
-                    "character": 23
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_externally_managed_installed_composition_0287_r16_r58.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"stats\" for class \"RuntimePassiveObserver\"\n  Attribute \"stats\" is unknown",
-            "range": {
-                "start": {
-                    "line": 267,
-                    "character": 18
-                },
-                "end": {
-                    "line": 267,
-                    "character": 23
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_externally_managed_installed_composition_0287_r16_r58.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"stats\" for class \"RuntimePassiveObserver\"\n  Attribute \"stats\" is unknown",
-            "range": {
-                "start": {
-                    "line": 268,
-                    "character": 18
-                },
-                "end": {
-                    "line": 268,
-                    "character": 23
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
         },
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_final_remote_publication_compact_synthesis_0287_r16_r51.py",
@@ -355,54 +307,6 @@
             "rule": "reportIndexIssue"
         },
         {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_postgresql_authority_binding_0287_r7_r15_r3_r6.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 154,
-                    "character": 11
-                },
-                "end": {
-                    "line": 154,
-                    "character": 31
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_postgresql_authority_binding_0287_r7_r15_r3_r6.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 155,
-                    "character": 11
-                },
-                "end": {
-                    "line": 155,
-                    "character": 31
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_postgresql_authority_binding_0287_r7_r15_r3_r6.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 156,
-                    "character": 11
-                },
-                "end": {
-                    "line": 156,
-                    "character": 31
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_love_qdrant_named_collection_control_0287_r7_r15_r3_r10.py",
             "severity": "error",
             "message": "\"__getitem__\" method not defined on type \"object\"",
@@ -595,54 +499,6 @@
             "rule": "reportArgumentType"
         },
         {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_portable_specialist_contract_0284.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 103,
-                    "character": 11
-                },
-                "end": {
-                    "line": 103,
-                    "character": 34
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_portable_specialist_contract_0284.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 104,
-                    "character": 11
-                },
-                "end": {
-                    "line": 104,
-                    "character": 39
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_portable_specialist_contract_0284.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 105,
-                    "character": 11
-                },
-                "end": {
-                    "line": 105,
-                    "character": 41
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_portable_specialist_revision_lineage_contract_0285.py",
             "severity": "error",
             "message": "Argument of type \"object\" cannot be assigned to parameter \"obj\" of type \"Sized\" in function \"len\"\n  \"object\" is incompatible with protocol \"Sized\"\n    \"__len__\" is not present",
@@ -657,54 +513,6 @@
                 }
             },
             "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_production_prototype_smoke_composition_0269.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 59,
-                    "character": 11
-                },
-                "end": {
-                    "line": 59,
-                    "character": 44
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_production_prototype_smoke_composition_0269.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 127,
-                    "character": 11
-                },
-                "end": {
-                    "line": 127,
-                    "character": 32
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_production_prototype_smoke_composition_0269.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 128,
-                    "character": 11
-                },
-                "end": {
-                    "line": 128,
-                    "character": 32
-                }
-            },
-            "rule": "reportIndexIssue"
         },
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_projects_copilot_specialist_integrated_smoke_0284.py",
@@ -805,7 +613,7 @@
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_scheduler_managed_qdrant_projection_binding_0283.py",
             "severity": "error",
-            "message": "Argument of type \"(configuration: Unknown, factory_policy: Unknown) -> FakeBinding\" cannot be assigned to parameter \"binding_builder\" of type \"(...) -> QdrantScopedExecutorBinding\" in function \"run_qdrant_controlled_scheduler_projection_binding\"\n  Type \"(configuration: Unknown, factory_policy: Unknown) -> FakeBinding\" is not assignable to type \"(...) -> QdrantScopedExecutorBinding\"\n    Function return type \"FakeBinding\" is incompatible with type \"QdrantScopedExecutorBinding\"\n      \"FakeBinding\" is not assignable to \"QdrantScopedExecutorBinding\"",
+            "message": "\"cast\" is not defined",
             "range": {
                 "start": {
                     "line": 171,
@@ -813,10 +621,10 @@
                 },
                 "end": {
                     "line": 171,
-                    "character": 31
+                    "character": 28
                 }
             },
-            "rule": "reportArgumentType"
+            "rule": "reportUndefinedVariable"
         },
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_scheduler_managed_qdrant_projection_binding_0283.py",
@@ -837,7 +645,7 @@
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_scheduler_managed_qdrant_projection_binding_0283.py",
             "severity": "error",
-            "message": "Argument of type \"(*args: Any) -> FakeBinding\" cannot be assigned to parameter \"binding_builder\" of type \"(...) -> QdrantScopedExecutorBinding\" in function \"run_qdrant_controlled_scheduler_projection_binding\"\n  Type \"(*args: Any) -> FakeBinding\" is not assignable to type \"(...) -> QdrantScopedExecutorBinding\"\n    Function return type \"FakeBinding\" is incompatible with type \"QdrantScopedExecutorBinding\"\n      \"FakeBinding\" is not assignable to \"QdrantScopedExecutorBinding\"",
+            "message": "\"cast\" is not defined",
             "range": {
                 "start": {
                     "line": 298,
@@ -845,15 +653,15 @@
                 },
                 "end": {
                     "line": 298,
-                    "character": 45
+                    "character": 28
                 }
             },
-            "rule": "reportArgumentType"
+            "rule": "reportUndefinedVariable"
         },
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_scheduler_managed_qdrant_recall_binding_0283.py",
             "severity": "error",
-            "message": "Argument of type \"(*args: Any) -> FakeBinding\" cannot be assigned to parameter \"binding_builder\" of type \"(...) -> QdrantScopedExecutorBinding\" in function \"run_qdrant_controlled_scheduler_recall_binding\"\n  Type \"(*args: Any) -> FakeBinding\" is not assignable to type \"(...) -> QdrantScopedExecutorBinding\"\n    Function return type \"FakeBinding\" is incompatible with type \"QdrantScopedExecutorBinding\"\n      \"FakeBinding\" is not assignable to \"QdrantScopedExecutorBinding\"",
+            "message": "\"cast\" is not defined",
             "range": {
                 "start": {
                     "line": 201,
@@ -861,15 +669,15 @@
                 },
                 "end": {
                     "line": 201,
-                    "character": 45
+                    "character": 28
                 }
             },
-            "rule": "reportArgumentType"
+            "rule": "reportUndefinedVariable"
         },
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_scheduler_managed_qdrant_recall_binding_0283.py",
             "severity": "error",
-            "message": "Argument of type \"(...) -> FakeBinding\" cannot be assigned to parameter \"binding_builder\" of type \"(...) -> QdrantScopedExecutorBinding\" in function \"run_qdrant_controlled_scheduler_recall_binding\"\n  Type \"(...) -> FakeBinding\" is not assignable to type \"(...) -> QdrantScopedExecutorBinding\"\n    Function return type \"FakeBinding\" is incompatible with type \"QdrantScopedExecutorBinding\"\n      \"FakeBinding\" is not assignable to \"QdrantScopedExecutorBinding\"",
+            "message": "\"cast\" is not defined",
             "range": {
                 "start": {
                     "line": 242,
@@ -877,10 +685,10 @@
                 },
                 "end": {
                     "line": 242,
-                    "character": 31
+                    "character": 28
                 }
             },
-            "rule": "reportArgumentType"
+            "rule": "reportUndefinedVariable"
         },
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_scheduler_managed_qdrant_recall_binding_0283.py",
@@ -3669,10 +3477,10 @@
     ],
     "summary": {
         "filesAnalyzed": 1809,
-        "errorCount": 229,
+        "errorCount": 217,
         "warningCount": 0,
         "informationCount": 0,
-        "timeInSec": 39.161
+        "timeInSec": 41.109
     }
 }
 
