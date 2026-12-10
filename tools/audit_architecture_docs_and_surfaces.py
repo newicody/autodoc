@@ -348,7 +348,7 @@ def _to_markdown(root: Path, surfaces: list[SurfaceAudit], docs: DocsAudit, sql_
     return "\n".join(lines) + "\n"
 
 
-def run(root: Path, output_dir: Path, execute: bool) -> dict[str, object]:
+def run(root: Path, output_dir: Path, execute: bool) -> Mapping[str, object]:
     root = root.resolve()
     output_dir = (root / output_dir).resolve() if not output_dir.is_absolute() else output_dir
     surfaces = [_audit_surface(root, key, spec) for key, spec in SURFACES.items()]
@@ -389,9 +389,15 @@ def main(argv: list[str] | None = None) -> int:
         clean = {k: v for k, v in result.items() if k != "report_markdown"}
         print(json.dumps(clean, indent=2, sort_keys=True))
     else:
-        print(result["report_markdown"], end="")
+        report_markdown = result["report_markdown"]
+        if not isinstance(report_markdown, str):
+            raise TypeError("report_markdown must be text")
+        print(report_markdown, end="")
         if args.execute:
-            out = Path(result["output_dir"])
+            output_path = result["output_dir"]
+            if not isinstance(output_path, str):
+                raise TypeError("output_dir must be text")
+            out = Path(output_path)
             print("==> architecture_docs_surface_audit")
             print(f"audit_json: `{out / 'architecture_docs_surface_audit.json'}`")
             print(f"audit_report: `{out / 'architecture_docs_surface_audit_report.md'}`")
