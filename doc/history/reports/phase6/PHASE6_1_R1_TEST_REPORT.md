@@ -50,6 +50,7 @@ code_rule_update_required: false
 code_rule_reason: 6.1-r1 applique le nouvel addendum Phase 6-r1 en ajoutant un chemin Scheduler vivant pour SourceCandidate intake ; aucune règle supplémentaire n'est nécessaire.
 live_path_status: green
 live_path_uses_real_backend: true
+external_dependencies_added: false
 context_contract_version: n/a
 context_contract_changed: false
 search_commands_bounded: n/a
