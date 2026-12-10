@@ -179,7 +179,7 @@ def _github_labels(item: Mapping[str, Any]) -> tuple[str, ...]:
     labels = ["autodoc", "source-candidate", "dry-run"]
     for raw in _sequence(item.get("labels")):
         value = _string(raw)
-        if value.startswith("status:") or value.startswith("decision:"):
+        if value.startswith(("status:", "decision:")):
             labels.append(value.replace(":", "/"))
     for flag in _sequence(item.get("safety_flags")):
         labels.append(f"safety/{_string(flag).replace('_', '-')}")
