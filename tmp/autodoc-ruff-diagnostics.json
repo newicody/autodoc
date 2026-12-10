@@ -32869,17 +32869,17 @@
     "code": "I001",
     "end_location": {
       "column": 74,
-      "row": 14
+      "row": 15
     },
     "filename": "/home/eric/projet/git/autodoc/tests/context/test_github_research_love_postgresql_continuation_store_0287.py",
     "fix": {
       "applicability": "safe",
       "edits": [
         {
-          "content": "from __future__ import annotations\n\nimport sqlite3\n\nimport pytest\n\nfrom context.github_research_love_postgresql_continuation_store_0287 import (\n    DbApiGitHubResearchLovePostgreSqlContinuationStore,\n    GitHubResearchLovePostgreSqlContinuationStoreError,\n    build_github_research_love_postgresql_continuation_store,\n)\nfrom kernel.scheduler_canonical_continuation import SchedulerDurableGraphSnapshot\nfrom kernel.scheduler_task_graph import SchedulerTaskGraph\nfrom kernel.scheduler_task_model import SchedulerTask, SchedulerTaskState\n\n",
+          "content": "from __future__ import annotations\n\nimport sqlite3\nfrom typing import Any, cast\n\nimport pytest\n\nfrom context.github_research_love_postgresql_continuation_store_0287 import (\n    DbApiGitHubResearchLovePostgreSqlContinuationStore,\n    GitHubResearchLovePostgreSqlContinuationStoreError,\n    build_github_research_love_postgresql_continuation_store,\n)\nfrom kernel.scheduler_canonical_continuation import SchedulerDurableGraphSnapshot\nfrom kernel.scheduler_task_graph import SchedulerTaskGraph\nfrom kernel.scheduler_task_model import SchedulerTask, SchedulerTaskState\n\n",
           "end_location": {
             "column": 1,
-            "row": 17
+            "row": 18
           },
           "location": {
             "column": 1,
@@ -43546,7 +43546,7 @@
     "code": "F841",
     "end_location": {
       "column": 9,
-      "row": 171
+      "row": 174
     },
     "filename": "/home/eric/projet/git/autodoc/tests/rules/test_github_research_love_two_analysis_recall_0287_rule.py",
     "fix": {
@@ -43556,11 +43556,11 @@
           "content": "",
           "end_location": {
             "column": 12,
-            "row": 171
+            "row": 174
           },
           "location": {
             "column": 5,
-            "row": 171
+            "row": 174
           }
         }
       ],
@@ -43568,11 +43568,11 @@
     },
     "location": {
       "column": 5,
-      "row": 171
+      "row": 174
     },
     "message": "Local variable `plan` is assigned to but never used",
     "name": "unused-variable",
-    "noqa_row": 171,
+    "noqa_row": 174,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/unused-variable"
   },
@@ -43581,7 +43581,7 @@
     "code": "PIE807",
     "end_location": {
       "column": 58,
-      "row": 277
+      "row": 286
     },
     "filename": "/home/eric/projet/git/autodoc/tests/rules/test_github_research_love_two_analysis_recall_0287_rule.py",
     "fix": {
@@ -43591,11 +43591,11 @@
           "content": "dict",
           "end_location": {
             "column": 58,
-            "row": 277
+            "row": 286
           },
           "location": {
             "column": 48,
-            "row": 277
+            "row": 286
           }
         }
       ],
@@ -43603,11 +43603,11 @@
     },
     "location": {
       "column": 48,
-      "row": 277
+      "row": 286
     },
     "message": "Prefer `dict` over useless lambda",
     "name": "reimplemented-container-builtin",
-    "noqa_row": 277,
+    "noqa_row": 286,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/reimplemented-container-builtin"
   },
@@ -43616,17 +43616,17 @@
     "code": "I001",
     "end_location": {
       "column": 2,
-      "row": 17
+      "row": 18
     },
     "filename": "/home/eric/projet/git/autodoc/tests/rules/test_github_research_love_two_qdrant_projections_0287_rule.py",
     "fix": {
       "applicability": "safe",
       "edits": [
         {
-          "content": "from __future__ import annotations\n\nfrom pathlib import Path\nfrom types import SimpleNamespace\n\nimport pytest\n\nimport context.github_research_love_two_qdrant_projections_0287 as module\nfrom context.github_research_love_sql_persistence_0287 import (\n    RECEIPT_SCHEMA as SQL_RECEIPT_SCHEMA,\n)\nfrom context.github_research_love_sql_persistence_0287 import (\n    RESULT_SCHEMA as SQL_RESULT_SCHEMA,\n)\nfrom context.github_research_love_two_qdrant_projections_0287 import (\n    GitHubResearchLoveTwoProjectionCommand,\n    build_github_research_love_two_projection_plan,\n    execute_github_research_love_two_projections,\n)\n\n\n",
+          "content": "from __future__ import annotations\n\nfrom pathlib import Path\nfrom types import SimpleNamespace\nfrom typing import Any, cast\n\nimport pytest\n\nimport context.github_research_love_two_qdrant_projections_0287 as module\nfrom context.github_research_love_sql_persistence_0287 import (\n    RECEIPT_SCHEMA as SQL_RECEIPT_SCHEMA,\n)\nfrom context.github_research_love_sql_persistence_0287 import (\n    RESULT_SCHEMA as SQL_RESULT_SCHEMA,\n)\nfrom context.github_research_love_two_qdrant_projections_0287 import (\n    GitHubResearchLoveTwoProjectionCommand,\n    build_github_research_love_two_projection_plan,\n    execute_github_research_love_two_projections,\n)\n\n\n",
           "end_location": {
             "column": 1,
-            "row": 20
+            "row": 21
           },
           "location": {
             "column": 1,
