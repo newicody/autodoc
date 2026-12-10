@@ -1098,3 +1098,14 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Les trois SIM115, les quatre UP022, les deux B017, les deux B008, les deux I001, F842 et FLY002 du relevé 230 ont reçu des corrections ciblées dans les tranches 80–81.
 - Les captures silencieuses S110 sont annotées comme nettoyage/rollback qui ne doit pas masquer l'erreur principale.
 - Le relevé de 230 diagnostics est désormais obsolète après ces patches. Il reste impératif de produire un relevé Ruff frais avant de conclure sur le nombre résiduel ; BLE001 reste à traiter avec prudence.
+
+
+## Tranche 82 — Ruff : relevé frais après la tranche 81 (10 décembre 2026)
+
+- Le relevé utilisateur `tmp/e46-ruff-current.json` est associé au commit `a68b0b63` et contient 66 diagnostics : BLE001 63, TRY004 2, F841 1. Les familles précédemment corrigées (PLW1510, SIM115, UP022, B017/B008, I001, FLY002, F842 et autres petits groupes) ne figurent plus dans ce relevé.
+- F841 : suppression de la lecture sparse inutilisée dans `src/context/love_manual_runtime_readiness_0287.py` ; le calcul `sparse_present` est conservé.
+- TRY004 : deux erreurs de type dans `tools/apply_specialist_capability_growth_projects_projection_0286.py` lèvent désormais TypeError lorsque le plan JSON ou un entier attendu a un type incorrect. Les erreurs de conversion de valeur et les contrôles métier restent ValueError.
+- Les 63 BLE001 restants sont des captures larges dans des frontières d'exécution, de cycle de vie, de publication distante, d'observation passive, de fermeture/nettoyage et de CLI. Ils doivent être examinés selon leur contrat : ne pas remplacer mécaniquement Exception par des exceptions plus étroites si cela ferait échapper une panne qu'une frontière doit convertir en état/rapport structuré.
+- Corrections publiées après le relevé : F841 `0404f574` ; TRY004 `90dc1f98`. Aucun résultat de tests locaux n'est revendiqué.
+- HEAD de référence du relevé : `a68b0b634554712509999b08ef469409568d2d54` ; corrections suivantes publiées sur la même branche.
+- État : latest_fresh_ruff_count=66_at_a68b0b63, F841=corrected, TRY004=2_corrected, BLE001=63_semantic_review_pending, pytest_revalidation=pending, pyright_revalidation=pending, final_documentation=pending.
