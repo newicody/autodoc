@@ -30,7 +30,7 @@ def _fixture(tmp_path: Path) -> tuple[Path, Path]:
         "run_manifest": "dual_artifact_manifest.json",
     }
     for role, (artifact_id, _name) in artifacts.items():
-        payload = {"schema": "fixture"}
+        payload: dict[str, object] = {"schema": "fixture"}
         if role == "authoritative_request":
             payload.update(repository="newicody/projects", issue_number=15)
         _write(
