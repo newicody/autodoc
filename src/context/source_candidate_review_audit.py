@@ -218,7 +218,7 @@ def _load_audits(
 
 
 def _audit_paths(policy: SourceCandidateReviewAuditPolicy) -> tuple[Path, ...]:
-    paths = list(Path(path) for path in policy.audit_paths)
+    paths = [Path(path) for path in policy.audit_paths]
     if policy.audit_dir is not None and Path(policy.audit_dir).exists():
         paths.extend(sorted(Path(policy.audit_dir).rglob("*.json")))
     return tuple(sorted(set(paths)))
