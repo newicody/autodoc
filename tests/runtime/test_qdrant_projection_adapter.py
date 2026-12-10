@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Sequence
+from typing import Any, Sequence, cast
 
 import pytest
 
@@ -110,7 +110,8 @@ def test_projection_batch_is_bounded_and_serializable() -> None:
     assert batch.capped is True
     assert batch.point_count == 1
     assert batch.sql_context_refs == ("sql:chunk:001",)
-    assert batch.to_mapping()["target"]["storage_path"] == "/srv/autodoc/qdrant/storage"
+    target_payload = cast(dict[str, Any], batch.to_mapping()["target"])
+    assert target_payload["storage_path"] == "/srv/autodoc/qdrant/storage"
 
 
 def test_projection_adapter_uses_injected_executor_without_importing_qdrant_client() -> None:
