@@ -103,3 +103,26 @@ def test_external_probe_operator_summary_render_is_stable() -> None:
     assert "check_count: 1" in text
     assert "blocked_count: 1" in text
     assert "newicody/autodoc" in text
+
+import pytest
+
+import context.source_candidate_external_probe_operator_summary as summary_module
+
+
+def test_external_probe_operator_summary_cleans_temporary_file_on_replace_failure(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    output = tmp_path / "summary.json"
+    summary = build_source_candidate_external_probe_operator_summary_from_index_payload(_index_payload())
+
+    def fail_replace(source: str | Path, destination: str | Path) -> None:
+        raise OSError("simulated replace failure")
+
+    monkeypatch.setattr(summary_module.os, "replace", fail_replace)
+
+    with pytest.raises(OSError, match="simulated replace failure"):
+        write_source_candidate_external_probe_operator_summary(output, summary)
+
+    assert not output.exists()
+    assert list(tmp_path.glob(".summary.json.*.tmp")) == []
