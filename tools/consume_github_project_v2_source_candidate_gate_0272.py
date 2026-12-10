@@ -15,6 +15,7 @@ if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
 from context.github_project_v2_source_candidate_durable_consumer_0272 import (  # noqa: E402
+    ExistingSqlContextStore,
     GitHubProjectV2DurableConsumerCommand,
     build_durable_consumer_plan,
     close_durable_consumer_result,
@@ -76,7 +77,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 result = consume_approved_gate_record(
                     gate_record,
                     command,
-                    store=store,
+                    store=cast(ExistingSqlContextStore | None, store),
                 )
         except (OSError, TypeError, ValueError, json.JSONDecodeError) as exc:
             errors.append(f"{type(exc).__name__}:{exc}")
