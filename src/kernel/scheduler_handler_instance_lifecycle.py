@@ -480,7 +480,7 @@ def _parse_utc(name: str, value: object) -> datetime:
     if not isinstance(value, str) or not value.endswith("Z"):
         raise TypeError(f"{name} doit être un horodatage UTC terminé par Z")
     try:
-        parsed = datetime.fromisoformat(value[:-1] + "+00:00")
+        parsed = datetime.fromisoformat(value)
     except ValueError as exc:
         raise TypeError(f"{name} est invalide") from exc
     if parsed.tzinfo != UTC:
