@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import cast
+
 import pytest
 
 from context.context_variation_core import (
@@ -16,6 +18,7 @@ from context.github_project_scenario import (
 )
 from context.context_variation_core import ContextVariationAxis
 from inference.llm_specialist_adapter import (
+    LLMSpecialistPrompt,
     LLMSpecialistTarget,
     build_llm_solution_candidate,
     build_llm_specialist_result,
@@ -171,7 +174,7 @@ def _specialist_result(*, plan_id: str, draft_id: str, evidence_ref: str, candid
         )
         for index in range(1, candidate_count + 1)
     )
-    return build_llm_specialist_result(prompt=prompt, target=target, candidates=candidates)
+    return build_llm_specialist_result(prompt=cast(LLMSpecialistPrompt, prompt), target=target, candidates=candidates)
 
 
 class _Prompt:
