@@ -89,7 +89,7 @@ def inspect_e5_context_engine(
     if inference_context is None:
         inference_context = getattr(engine, "last_inference_context", None)
     if not isinstance(inference_context, InferenceContext):
-        raise ValueError("engine must expose an InferenceContext")
+        raise TypeError("engine must expose an InferenceContext")
     snapshot = getattr(engine, "last_snapshot", None)
     return inspect_e5_inference_context(inference_context, policy, snapshot=snapshot)
 
