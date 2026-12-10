@@ -406,10 +406,11 @@ async def test_scheduler_cell_request_remains_pending_until_caller_timeout() -> 
         received = await asyncio.wait_for(inbox_b.get(), timeout=2.0)
         assert received.id == request.id
         assert not reply.done()
-        assert request.request is not None
+        request_contract = request.request
+        assert request_contract is not None
 
         with pytest.raises(asyncio.TimeoutError):
-            await asyncio.wait_for(reply, timeout=request.request.timeout)
+            await asyncio.wait_for(reply, timeout=request_contract.timeout)
 
         assert reply.cancelled()
     finally:
