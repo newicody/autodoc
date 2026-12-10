@@ -160,8 +160,7 @@ def run_controlproxy_routeproxy_coherence_acceptance(
         command,
         cwd=root,
         text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         check=False,
     )
 
