@@ -246,7 +246,7 @@ def test_command_and_plan_are_immutable() -> None:
     with pytest.raises(FrozenInstanceError):
         setattr(command, "issue_number", 9)
     with pytest.raises(FrozenInstanceError):
-        setattr(plan, "action", "replay"
+        setattr(plan, "action", "replay")
 
 
 def test_non_approved_operator_intent_is_rejected() -> None:
