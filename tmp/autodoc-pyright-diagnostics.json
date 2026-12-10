@@ -1,6 +1,6 @@
 {
     "version": "1.1.414",
-    "time": "1796872096137",
+    "time": "1796872826385",
     "generalDiagnostics": [
         {
             "file": "/home/eric/projet/git/autodoc/templates/github/projects-repository/scripts/build_copilot_advisory_publication_preview.py",
@@ -1265,86 +1265,6 @@
                 }
             },
             "rule": "reportCallIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_scheduler_command_0287.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 158,
-                    "character": 11
-                },
-                "end": {
-                    "line": 158,
-                    "character": 21
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_scheduler_command_0287.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 159,
-                    "character": 11
-                },
-                "end": {
-                    "line": 159,
-                    "character": 21
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_scheduler_command_0287.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 160,
-                    "character": 11
-                },
-                "end": {
-                    "line": 160,
-                    "character": 21
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_scheduler_command_0287.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 161,
-                    "character": 11
-                },
-                "end": {
-                    "line": 161,
-                    "character": 21
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_scheduler_command_0287.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 222,
-                    "character": 34
-                },
-                "end": {
-                    "line": 222,
-                    "character": 60
-                }
-            },
-            "rule": "reportIndexIssue"
         },
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_github_research_scheduler_command_sql_authority_0287_r16_r25.py",
@@ -2915,70 +2835,6 @@
             "rule": "reportArgumentType"
         },
         {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_scheduler_managed_db_api_sql_context_store_record_adapter_0260.py",
-            "severity": "error",
-            "message": "\"controlled_write\" is not a known attribute of \"None\"",
-            "range": {
-                "start": {
-                    "line": 43,
-                    "character": 21
-                },
-                "end": {
-                    "line": 43,
-                    "character": 37
-                }
-            },
-            "rule": "reportOptionalMemberAccess"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_scheduler_managed_db_api_sql_context_store_record_adapter_0260.py",
-            "severity": "error",
-            "message": "\"controlled_write\" is not a known attribute of \"None\"",
-            "range": {
-                "start": {
-                    "line": 60,
-                    "character": 21
-                },
-                "end": {
-                    "line": 60,
-                    "character": 37
-                }
-            },
-            "rule": "reportOptionalMemberAccess"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_scheduler_managed_db_api_sql_context_store_record_adapter_0260.py",
-            "severity": "error",
-            "message": "\"schema_bootstrap_called\" is not a known attribute of \"None\"",
-            "range": {
-                "start": {
-                    "line": 81,
-                    "character": 19
-                },
-                "end": {
-                    "line": 81,
-                    "character": 42
-                }
-            },
-            "rule": "reportOptionalMemberAccess"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_scheduler_managed_db_api_sql_context_store_record_adapter_0260.py",
-            "severity": "error",
-            "message": "\"controlled_write\" is not a known attribute of \"None\"",
-            "range": {
-                "start": {
-                    "line": 82,
-                    "character": 21
-                },
-                "end": {
-                    "line": 82,
-                    "character": 37
-                }
-            },
-            "rule": "reportOptionalMemberAccess"
-        },
-        {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_scheduler_managed_qdrant_projection_binding_0283.py",
             "severity": "error",
             "message": "Argument of type \"(configuration: Unknown, factory_policy: Unknown) -> FakeBinding\" cannot be assigned to parameter \"binding_builder\" of type \"(...) -> QdrantScopedExecutorBinding\" in function \"run_qdrant_controlled_scheduler_projection_binding\"\n  Type \"(configuration: Unknown, factory_policy: Unknown) -> FakeBinding\" is not assignable to type \"(...) -> QdrantScopedExecutorBinding\"\n    Function return type \"FakeBinding\" is incompatible with type \"QdrantScopedExecutorBinding\"\n      \"FakeBinding\" is not assignable to \"QdrantScopedExecutorBinding\"",
@@ -3153,102 +3009,6 @@
                 }
             },
             "rule": "reportOperatorIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_source_candidate_review.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 113,
-                    "character": 11
-                },
-                "end": {
-                    "line": 113,
-                    "character": 27
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_source_candidate_review.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 114,
-                    "character": 11
-                },
-                "end": {
-                    "line": 114,
-                    "character": 27
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_source_candidate_review.py",
-            "severity": "error",
-            "message": "Argument of type \"object\" cannot be assigned to parameter \"include_terminal\" of type \"bool\" in function \"__init__\"\n  \"object\" is not assignable to \"bool\"",
-            "range": {
-                "start": {
-                    "line": 146,
-                    "character": 38
-                },
-                "end": {
-                    "line": 146,
-                    "character": 44
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_source_candidate_review.py",
-            "severity": "error",
-            "message": "Argument of type \"object\" cannot be assigned to parameter \"status_filter\" of type \"tuple[str, ...]\" in function \"__init__\"\n  \"object\" is not assignable to \"tuple[str, ...]\"",
-            "range": {
-                "start": {
-                    "line": 146,
-                    "character": 38
-                },
-                "end": {
-                    "line": 146,
-                    "character": 44
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_source_candidate_review.py",
-            "severity": "error",
-            "message": "Argument of type \"object\" cannot be assigned to parameter \"limit\" of type \"int\" in function \"__init__\"\n  \"object\" is not assignable to \"int\"",
-            "range": {
-                "start": {
-                    "line": 146,
-                    "character": 38
-                },
-                "end": {
-                    "line": 146,
-                    "character": 44
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_source_candidate_review.py",
-            "severity": "error",
-            "message": "Argument of type \"object\" cannot be assigned to parameter \"body_preview_chars\" of type \"int\" in function \"__init__\"\n  \"object\" is not assignable to \"int\"",
-            "range": {
-                "start": {
-                    "line": 146,
-                    "character": 38
-                },
-                "end": {
-                    "line": 146,
-                    "character": 44
-                }
-            },
-            "rule": "reportArgumentType"
         },
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_source_candidate_review_audit.py",
@@ -4225,134 +3985,6 @@
                 }
             },
             "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/kernel/test_scheduler_task_launch_preparation_0287_r16_r31.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"task\" for class \"object\"\n  Attribute \"task\" is unknown",
-            "range": {
-                "start": {
-                    "line": 94,
-                    "character": 41
-                },
-                "end": {
-                    "line": 94,
-                    "character": 45
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/kernel/test_scheduler_task_launch_preparation_0287_r16_r31.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"task\" for class \"object\"\n  Attribute \"task\" is unknown",
-            "range": {
-                "start": {
-                    "line": 95,
-                    "character": 38
-                },
-                "end": {
-                    "line": 95,
-                    "character": 42
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/kernel/test_scheduler_task_launch_preparation_0287_r16_r31.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"attempt\" for class \"object\"\n  Attribute \"attempt\" is unknown",
-            "range": {
-                "start": {
-                    "line": 96,
-                    "character": 41
-                },
-                "end": {
-                    "line": 96,
-                    "character": 48
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/kernel/test_scheduler_task_launch_preparation_0287_r16_r31.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"reservation_ref\" for class \"object\"\n  Attribute \"reservation_ref\" is unknown",
-            "range": {
-                "start": {
-                    "line": 97,
-                    "character": 43
-                },
-                "end": {
-                    "line": 97,
-                    "character": 58
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/kernel/test_scheduler_task_launch_preparation_0287_r16_r31.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"plan_digest\" for class \"object\"\n  Attribute \"plan_digest\" is unknown",
-            "range": {
-                "start": {
-                    "line": 98,
-                    "character": 42
-                },
-                "end": {
-                    "line": 98,
-                    "character": 53
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/kernel/test_scheduler_task_launch_preparation_0287_r16_r31.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"task\" for class \"object\"\n  Attribute \"task\" is unknown",
-            "range": {
-                "start": {
-                    "line": 99,
-                    "character": 48
-                },
-                "end": {
-                    "line": 99,
-                    "character": 52
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/kernel/test_scheduler_task_launch_preparation_0287_r16_r31.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"scheduler_steps_after\" for class \"object\"\n  Attribute \"scheduler_steps_after\" is unknown",
-            "range": {
-                "start": {
-                    "line": 100,
-                    "character": 53
-                },
-                "end": {
-                    "line": 100,
-                    "character": 74
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/kernel/test_scheduler_task_launch_preparation_0287_r16_r31.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"specialist_visits_after\" for class \"object\"\n  Attribute \"specialist_visits_after\" is unknown",
-            "range": {
-                "start": {
-                    "line": 101,
-                    "character": 55
-                },
-                "end": {
-                    "line": 101,
-                    "character": 78
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
         },
         {
             "file": "/home/eric/projet/git/autodoc/tests/observability/test_cell_lens_linux_runtime_observer.py",
@@ -5955,112 +5587,16 @@
             "rule": "reportGeneralTypeIssues"
         },
         {
-            "file": "/home/eric/projet/git/autodoc/tests/runtime/test_vector_contract_indexing_plan.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 76,
-                    "character": 11
-                },
-                "end": {
-                    "line": 76,
-                    "character": 42
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/runtime/test_vector_contract_indexing_plan.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 129,
-                    "character": 11
-                },
-                "end": {
-                    "line": 129,
-                    "character": 36
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/runtime/test_vector_contract_indexing_plan.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 130,
-                    "character": 11
-                },
-                "end": {
-                    "line": 130,
-                    "character": 42
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/runtime/test_vector_contract_indexing_plan.py",
-            "severity": "error",
-            "message": "\"object\" is not iterable\n  \"__iter__\" method not defined",
-            "range": {
-                "start": {
-                    "line": 131,
-                    "character": 41
-                },
-                "end": {
-                    "line": 131,
-                    "character": 75
-                }
-            },
-            "rule": "reportGeneralTypeIssues"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/runtime/test_vector_contract_indexing_plan.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"startswith\" for class \"object\"\n  Attribute \"startswith\" is unknown",
-            "range": {
-                "start": {
-                    "line": 151,
-                    "character": 41
-                },
-                "end": {
-                    "line": 151,
-                    "character": 51
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/runtime/test_vector_indexing_job_plan.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"startswith\" for class \"object\"\n  Attribute \"startswith\" is unknown",
-            "range": {
-                "start": {
-                    "line": 71,
-                    "character": 41
-                },
-                "end": {
-                    "line": 71,
-                    "character": 51
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
             "file": "/home/eric/projet/git/autodoc/tests/runtime/test_vector_indexing_job_plan.py",
             "severity": "error",
             "message": "\"__getitem__\" method not defined on type \"object\"",
             "range": {
                 "start": {
-                    "line": 89,
+                    "line": 128,
                     "character": 11
                 },
                 "end": {
-                    "line": 89,
+                    "line": 128,
                     "character": 45
                 }
             },
@@ -6072,12 +5608,12 @@
             "message": "\"__getitem__\" method not defined on type \"object\"",
             "range": {
                 "start": {
-                    "line": 124,
-                    "character": 25
+                    "line": 129,
+                    "character": 11
                 },
                 "end": {
-                    "line": 124,
-                    "character": 61
+                    "line": 129,
+                    "character": 45
                 }
             },
             "rule": "reportIndexIssue"
@@ -8533,10 +8069,10 @@
     ],
     "summary": {
         "filesAnalyzed": 1809,
-        "errorCount": 533,
+        "errorCount": 504,
         "warningCount": 0,
         "informationCount": 0,
-        "timeInSec": 36.612
+        "timeInSec": 37.314
     }
 }
 
