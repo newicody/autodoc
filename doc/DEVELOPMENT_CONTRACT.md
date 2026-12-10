@@ -17451,3 +17451,22 @@ Le rapport publié après la rectification ProjectV2 compte 605 erreurs, sans av
 - Dans le test de délégation async, les doubles volontairement légers sont adaptés localement aux contrats canoniques `HybridRetrievalQuery`, `QdrantCollectionProfile`, `QdrantHybridQueryExecutor` et `SqlAuthorityReader`. La lecture du mapping de reçu resserre également le sous-mapping `boundaries`. Les doubles et scénarios runtime restent identiques ; aucun code de production n'est modifié.
 
 La validation ciblée, la suite complète et une nouvelle mesure Pyright restent à effectuer après synchronisation locale.
+
+
+#### E-46 — tranche groupée Pyright : bindings PostgreSQL du Scheduler
+
+Le rapport publié après la tranche Qdrant/retrieval compte 587 erreurs, sans
+avertissement ; les deux tests corrigés précédemment sont désormais absents des
+diagnostics. La tranche suivante regroupe les tests de binding PostgreSQL des
+transactions de lancement de tâche et d'exécution de handler, qui partagent le
+même montage de connexion et les mêmes doubles locaux.
+
+Les settings simulés sont explicitement adaptés au contrat
+`ManualInstalledRuntimeSettings`. Les assertions qui inspectent les attributs
+internes des faux stores et transactions passent par des casts locaux vers
+leurs classes de test concrètes, après les gardes de présence des ports
+optionnels. Cela conserve les Protocols de production et le comportement des
+scénarios ; aucun code de production n'est modifié.
+
+La validation ciblée, la suite complète et le rapport Pyright post-correction
+restent à exécuter.
