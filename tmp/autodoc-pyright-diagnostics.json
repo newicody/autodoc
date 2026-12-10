@@ -1,6 +1,6 @@
 {
     "version": "1.1.414",
-    "time": "1796879927281",
+    "time": "1796880345869",
     "generalDiagnostics": [
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_autonomous_scheduler_cell_lens_0289.py",
@@ -35,80 +35,16 @@
             "rule": "reportArgumentType"
         },
         {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_copilot_advisory_v2_operator_laboratory_projection_0287_r7_r4.py",
-            "severity": "error",
-            "message": "\"SourceCandidateDecision\" is not defined",
-            "range": {
-                "start": {
-                    "line": 161,
-                    "character": 17
-                },
-                "end": {
-                    "line": 161,
-                    "character": 40
-                }
-            },
-            "rule": "reportUndefinedVariable"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_copilot_advisory_v2_operator_laboratory_projection_0287_r7_r4.py",
-            "severity": "error",
-            "message": "\"FakeLaboratoryClosedLoopSmokeCommand\" is not defined",
-            "range": {
-                "start": {
-                    "line": 162,
-                    "character": 24
-                },
-                "end": {
-                    "line": 162,
-                    "character": 60
-                }
-            },
-            "rule": "reportUndefinedVariable"
-        },
-        {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_e5_context_attachment.py",
             "severity": "error",
             "message": "\"__getitem__\" method not defined on type \"object\"",
             "range": {
                 "start": {
-                    "line": 99,
+                    "line": 104,
                     "character": 11
                 },
                 "end": {
-                    "line": 99,
-                    "character": 30
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_e5_context_attachment.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 100,
-                    "character": 11
-                },
-                "end": {
-                    "line": 100,
-                    "character": 32
-                }
-            },
-            "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_e5_context_engine_intake.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 98,
-                    "character": 11
-                },
-                "end": {
-                    "line": 98,
+                    "line": 104,
                     "character": 32
                 }
             },
@@ -177,22 +113,6 @@
                 }
             },
             "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_github_project_v2_parent_theme_query_normalization_0282.py",
-            "severity": "error",
-            "message": "\"__getitem__\" method not defined on type \"object\"",
-            "range": {
-                "start": {
-                    "line": 221,
-                    "character": 4
-                },
-                "end": {
-                    "line": 221,
-                    "character": 19
-                }
-            },
-            "rule": "reportIndexIssue"
         },
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_github_real_closed_loop_closure_matrix_0281.py",
@@ -3509,46 +3429,14 @@
         {
             "file": "/home/eric/projet/git/autodoc/tools/audit_architecture_docs_and_surfaces.py",
             "severity": "error",
-            "message": "\"object\" is not iterable\n  \"__iter__\" method not defined",
-            "range": {
-                "start": {
-                    "line": 176,
-                    "character": 34
-                },
-                "end": {
-                    "line": 176,
-                    "character": 55
-                }
-            },
-            "rule": "reportGeneralTypeIssues"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tools/audit_architecture_docs_and_surfaces.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"values\" for class \"object\"\n  Attribute \"values\" is unknown",
-            "range": {
-                "start": {
-                    "line": 197,
-                    "character": 89
-                },
-                "end": {
-                    "line": 197,
-                    "character": 95
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tools/audit_architecture_docs_and_surfaces.py",
-            "severity": "error",
             "message": "Type \"dict[str, Unknown | str]\" is not assignable to return type \"dict[str, object]\"\n  \"dict[str, Unknown | str]\" is not assignable to \"dict[str, object]\"\n    Type parameter \"_VT@dict\" is invariant, but \"Unknown | str\" is not the same as \"object\"\n    Consider switching from \"dict\" to \"Mapping\" which is covariant in the value type",
             "range": {
                 "start": {
-                    "line": 355,
+                    "line": 375,
                     "character": 11
                 },
                 "end": {
-                    "line": 355,
+                    "line": 375,
                     "character": 79
                 }
             },
@@ -3560,11 +3448,11 @@
             "message": "Argument of type \"object\" cannot be assigned to parameter \"args\" of type \"StrPath\" in function \"__new__\"\n  Type \"object\" is not assignable to type \"StrPath\"\n    \"object\" is not assignable to \"str\"\n    \"object\" is incompatible with protocol \"PathLike[str]\"\n      \"__fspath__\" is not present",
             "range": {
                 "start": {
-                    "line": 373,
+                    "line": 393,
                     "character": 23
                 },
                 "end": {
-                    "line": 373,
+                    "line": 393,
                     "character": 43
                 }
             },
@@ -3576,11 +3464,11 @@
             "message": "Argument of type \"object\" cannot be assigned to parameter \"args\" of type \"StrPath\" in function \"__init__\"\n  Type \"object\" is not assignable to type \"StrPath\"\n    \"object\" is not assignable to \"str\"\n    \"object\" is incompatible with protocol \"PathLike[str]\"\n      \"__fspath__\" is not present",
             "range": {
                 "start": {
-                    "line": 373,
+                    "line": 393,
                     "character": 23
                 },
                 "end": {
-                    "line": 373,
+                    "line": 393,
                     "character": 43
                 }
             },
@@ -4339,22 +4227,6 @@
             "rule": "reportArgumentType"
         },
         {
-            "file": "/home/eric/projet/git/autodoc/tools/write_forward_only_provenance_repair_acceptance.py",
-            "severity": "error",
-            "message": "Argument of type \"list[dict[str, Any]]\" cannot be assigned to parameter \"registry_entries\" of type \"list[Mapping[str, Any]]\" in function \"_audit_registry_artifact\"\n  \"list[dict[str, Any]]\" is not assignable to \"list[Mapping[str, Any]]\"\n    Type parameter \"_T@list\" is invariant, but \"dict[str, Any]\" is not the same as \"Mapping[str, Any]\"\n    Consider switching from \"list\" to \"Sequence\" which is covariant",
-            "range": {
-                "start": {
-                    "line": 132,
-                    "character": 25
-                },
-                "end": {
-                    "line": 132,
-                    "character": 41
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
             "file": "/home/eric/projet/git/autodoc/typings/vispy/app/__init__.pyi",
             "severity": "error",
             "message": "\"KeyEvent\" is unknown import symbol",
@@ -4629,10 +4501,10 @@
     ],
     "summary": {
         "filesAnalyzed": 1809,
-        "errorCount": 289,
+        "errorCount": 281,
         "warningCount": 0,
         "informationCount": 0,
-        "timeInSec": 38.549
+        "timeInSec": 38.659
     }
 }
 
