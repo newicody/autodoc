@@ -12,7 +12,7 @@ Chaque fonctionnalité est un composant indépendant.
 
 Aucun composant n'appelle directement un autre composant.
 
-Toutes les interactions transitent exclusivement par des événements interprétés par un Scheduler central.
+Les demandes d'exécution transitent par des événements soumis au Scheduler central, qui applique les politiques, ordonne et dispatche. Les messages cellulaires entre composants transitent par l'EventBus canonique ; celui-ci assure leur livraison et leur observation sans prendre les décisions d'orchestration.
 
 Le Scheduler constitue le cœur du système. Il ne contient aucune logique métier. Il orchestre uniquement l'exécution, les ressources, les priorités, les politiques de sécurité et le cycle de vie des composants.
 
@@ -44,9 +44,9 @@ Le projet privilégie systématiquement :
 
 ## Contrat d'un composant
 
-Un composant ne réalise jamais directement une action.
+Un composant ne commande pas directement un autre composant et ne lui délègue pas une capacité par appel direct.
 
-Il exprime uniquement une intention :
+Il exprime une demande d'exécution par une intention typée :
 
 ```python
 yield Event(...)
@@ -54,12 +54,7 @@ yield Event(...)
 
 Le Scheduler est le seul autorisé à interpréter cette intention.
 
-Chaque composant expose uniquement un contrat minimal :
-
-```text
-tick()
-context()
-```
+Le contrat de base d'un composant expose les hooks `initialize()`, `tick()` et `context()`. `on_cell_message(event)` est un point d'entrée optionnel pour les messages cellulaires entrants ; il ne remplace ni le Scheduler ni les politiques d'exécution.
 
 Le reste de son comportement est géré par le noyau.
 
@@ -91,7 +86,7 @@ Ils servent exclusivement à :
 - tracer l'exécution ;
 - garantir la reproductibilité.
 
-Chaque composant est exposé au système à travers un `ComponentProxy`, chargé d'intercepter les accès, de publier les événements et de préserver l'isolation entre le noyau et les composants.
+Chaque composant est exposé au noyau à travers un `ComponentProxy`. Celui-ci encadre son initialisation, sa coroutine `tick()`, les événements soumis au Scheduler, sa boîte de réception cellulaire et l'exposition de son contexte. Il préserve ainsi l'isolation entre le noyau et le composant sans transformer les appels de messages en appels directs.
 
 ## Contexte global
 
