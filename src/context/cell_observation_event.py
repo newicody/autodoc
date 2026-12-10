@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from typing import Any, Iterable, Mapping
+from typing import Any
 
 from context.cell_snapshot import CellSnapshot
 
@@ -110,7 +111,7 @@ class CellObservationEvent:
         return json.dumps(self.to_json_dict(), ensure_ascii=False, sort_keys=True) + "\n"
 
     @classmethod
-    def from_mapping(cls, mapping: Mapping[str, Any]) -> "CellObservationEvent":
+    def from_mapping(cls, mapping: Mapping[str, Any]) -> CellObservationEvent:
         schema = str(mapping.get("schema", ""))
         if schema != CELL_OBSERVATION_EVENT_SCHEMA:
             raise ValueError(f"unsupported cell observation event schema: {schema!r}")
