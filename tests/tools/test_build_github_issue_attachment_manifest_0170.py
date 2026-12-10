@@ -40,8 +40,7 @@ def test_0170_tool_builds_attachment_manifest_from_event(tmp_path: Path) -> None
         ],
         cwd=ROOT,
         text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         check=True,
     )
     report = json.loads(completed.stdout)
