@@ -990,3 +990,13 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Les changements de typage conservent les valeurs retournées et la variance déclarée ; les noms inutilisés sont préfixés par underscore. La vérification Pyright complète reste à refaire après la série Ruff.
 - HEAD distant au moment de cette note : 305ea109c1041ae58a93698602b0a517168752aa.
 - État : ruff_SIM102=42_patched, ruff_SIM118=7_patched, ruff_syntax=8_patched, ruff_unused_typing=8_patched, fresh_ruff_remeasurement=pending, full_pytest_last_validated=4829_passed_1_skipped, pyright_last_validated=zero_diagnostics, full_revalidation=pending, final_documentation=pending.
+
+
+## Soixante-et-onzième tranche — compléments Ruff sur les tests et les itérations (10 décembre 2026)
+
+- Correction du défaut de classe mutable RUF012 : l'état de requêtes partagé du faux adaptateur de test est désormais déclaré explicitement `ClassVar[list[Any]]`.
+- Correction PLC0206 : itération sur `_IDS.items()`, en conservant la clé de rôle et en utilisant directement l'identifiant associé.
+- Quatre diagnostics C408 (constructions de tuples vides) remplacés par le littéral `()` ; quatre diagnostics SIM117 simplifiés en gestionnaires de contexte groupés, avec le même ordre d'entrée et de sortie.
+- Deux diagnostics RUF007 remplacés par `itertools.pairwise` pour parcourir les paires adjacentes sans modifier l'ordre ni les comparaisons.
+- HEAD distant au moment de cette note : d89254c1a2cd7f75bf0f2f8f1cd6d93f8f49d1a0.
+- État : ruff_SIM102=42_patched, ruff_SIM118=7_patched, ruff_SIM117=4_patched, ruff_C408=4_patched, ruff_RUF007=2_patched, ruff_RUF012=1_patched, ruff_PLC0206=1_patched, ruff_remeasurement=pending, full_pytest_last_validated=4829_passed_1_skipped, pyright_last_validated=zero_diagnostics, full_revalidation=pending, final_documentation=pending.
