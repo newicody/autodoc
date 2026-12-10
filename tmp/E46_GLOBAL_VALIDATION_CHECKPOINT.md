@@ -784,3 +784,13 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Le HEAD avait avancé par le commit utilisateur `f3abebc7eabd124a2edc2f396093ce6ff1af2a5b` (création de `tmp/acv`) ; le correctif est ajouté au-dessus, sans réécrire cet historique.
 - Les 882 tests représentent le nombre atteint avant ce blocage, pas le total collectable. Collecte complète, suite Pytest, Pyright et Ruff restent en attente d'exécution locale.
 - État : twentieth_collection_blocker=patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
+
+
+## Cinquante-et-unième tranche — audit préventif des readiness PostgreSQL/EventBus/Qdrant
+
+- L'examen des modules voisins de la chaîne de readiness a trouvé deux imports relatifs invalides supplémentaires, avant qu'ils ne deviennent les prochains blocages de collecte :
+  - `src/context/prod_server_qdrant_collection_readiness_0247.py` ;
+  - `src/context/prod_server_sql_controlled_write_handler_readiness_0251.py`.
+- Les deux imports `..contracts.report_io` sont remplacés par l'import absolu `contracts.report_io`. Aucune logique Qdrant, SQL ou de readiness n'est modifiée.
+- Portée de cet audit : huit modules `prod_server_*readiness*` de la chaîne serveur examinés ; il ne constitue pas un scan exhaustif de tous les modules Python du dépôt.
+- État : known_readiness_chain_imports=patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
