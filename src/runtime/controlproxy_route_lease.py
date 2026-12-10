@@ -38,6 +38,8 @@ It is lease state only, not the lease authority.
 
 from __future__ import annotations
 
+from ..contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
+
 from dataclasses import dataclass
 import json
 from pathlib import Path
@@ -316,7 +318,7 @@ def route_lease_summary(controlfs_root: Path | str, route_id: str) -> dict[str, 
 def _write_lease(controlfs_root: Path | str, lease: RouteLease) -> None:
     path = lease_path(controlfs_root, lease.route_id)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(lease.to_mapping(), indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    write_json_report_atomic(JsonReportWritePolicy(path=path), lease.to_mapping())
 
 
 def _load_active_status(path: Path) -> dict[str, Any]:
