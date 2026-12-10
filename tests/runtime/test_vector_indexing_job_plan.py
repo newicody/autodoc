@@ -69,7 +69,7 @@ def test_vector_indexing_route_frames_are_dev_shm_multitask_interface() -> None:
     embedding_jobs = cast(list[object], plan.to_mapping()["embedding_jobs"])
     embedding_job = cast(dict[str, object], embedding_jobs[0])
     request_frame = cast(dict[str, object], embedding_job["request_frame"])
-    assert request_frame["dev_shm_path"].startswith("/dev/shm/autodoc/routes/vector-indexing/default/")
+    assert cast(str, request_frame["dev_shm_path"]).startswith("/dev/shm/autodoc/routes/vector-indexing/default/")
     assert request_frame["data_plane"] == "dev_shm_multitask_interface"
     assert request_frame["future_grid_seam"] is True
     assert request_frame["durable_authority"] is False
@@ -87,7 +87,8 @@ def test_vector_indexing_plan_is_bounded_and_caps_items() -> None:
     plan = build_vector_indexing_job_plan(items, max_items=2)
     assert plan.item_count == 2
     assert plan.capped is True
-    assert plan.to_mapping()["batch_command"]["bounded_indexing_batch"] is True
+    batch_command = cast(dict[str, object], plan.to_mapping()["batch_command"])
+    assert batch_command["bounded_indexing_batch"] is True
 
 
 def test_vector_indexable_item_requires_e5_prefix_for_direct_construction() -> None:
@@ -122,7 +123,8 @@ def test_specialist_ref_stays_payload_filter_not_collection_name() -> None:
         specialist_ref="specialist:material",
     )
     plan = build_vector_indexing_job_plan((item,))
-    projection_mapping = plan.to_mapping()["projection_jobs"][0]
+    projection_jobs = cast(list[object], plan.to_mapping()["projection_jobs"])
+    projection_mapping = cast(dict[str, object], projection_jobs[0])
     assert projection_mapping["collection_ref"] == "qdrant:specialist_outputs_e5_384"
     assert projection_mapping["routing_plan"]["specialist_ref"] == "specialist:material"
     assert projection_mapping["routing_plan"]["collection_name"] == "specialist_outputs_e5_384"
