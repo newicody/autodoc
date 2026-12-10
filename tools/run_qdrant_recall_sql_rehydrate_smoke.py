@@ -14,7 +14,7 @@ import json
 from pathlib import Path
 import sqlite3
 import sys
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any, Iterable, Mapping, Sequence, cast
 
 DEFAULT_OUTPUT_DIR = ".var/smoke/artifacts/0159"
 DEFAULT_RECALL_JSON = ".var/smoke/artifacts/0158/p1_closed_loop_operator_result.json"
@@ -227,7 +227,7 @@ def rehydrate_sql_refs_from_store(root: Path, db_path: Path, sql_refs: Sequence[
     db_path.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(str(db_path))
     try:
-        store = DbApiSqlContextStore(connection)
+        store = DbApiSqlContextStore(cast(Any, connection))
         if hasattr(store, "initialize_schema"):
             store.initialize_schema()
         return [_record_to_rehydrated(ref, store.get_record(ref)) for ref in sql_refs]
