@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-import pytest
 from typing import Any, cast
+
+import pytest
 
 from context import (
     github_research_love_externally_managed_postgresql_execution_core_0287 as module,
