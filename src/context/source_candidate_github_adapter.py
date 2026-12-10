@@ -177,11 +177,11 @@ def _operation_plan(raw: Mapping[str, Any]) -> SourceCandidateGithubAdapterOpera
 def _operations(payload: Mapping[str, Any]) -> tuple[Mapping[str, Any], ...]:
     raw = payload.get("operations")
     if not isinstance(raw, Sequence) or isinstance(raw, (str, bytes, bytearray)):
-        raise ValueError("payload operations must be a list")
+        raise TypeError("payload operations must be a list")
     operations: list[Mapping[str, Any]] = []
     for operation in raw:
         if not isinstance(operation, Mapping):
-            raise ValueError("payload operation must be an object")
+            raise TypeError("payload operation must be an object")
         operations.append(operation)
     return tuple(operations)
 
