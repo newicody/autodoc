@@ -60,8 +60,8 @@ def test_projects_field_preview_matches_the_copied_bundle_contract() -> None:
 
 def test_projects_field_preview_rejects_authority_or_server_field_drift() -> None:
     preview = _project_fields_preview(
-        command=_command(),
-        projection=_projection(),
+        command=cast(ProjectsCopilotSpecialistIntegratedSmokeCommand, _command()),
+        projection=cast(GitHubCopilotAdvisoryLaboratoryProjection, _projection()),
     )
     preview["advisory_is_authority"] = True
     preview["fields"]["Serveur"] = "Terminé"
