@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import cast
+
 import pytest
 
 from context.context_graph_export import (
@@ -16,7 +18,7 @@ from context.github_project_scenario import (
     build_github_project_scenario_packet,
     build_github_source_candidate,
 )
-from inference.llm_specialist_adapter import LLMSpecialistTarget, build_llm_solution_candidate, build_llm_specialist_result
+from inference.llm_specialist_adapter import LLMSpecialistPrompt, LLMSpecialistTarget, build_llm_solution_candidate, build_llm_specialist_result
 
 
 def test_github_project_context_graph_links_sql_authority_projection_and_publication() -> None:
@@ -126,7 +128,7 @@ def _packet():
         confidence=0.8,
     )
     specialist_result = build_llm_specialist_result(
-        prompt=prompt,
+        prompt=cast(LLMSpecialistPrompt, prompt),
         target=LLMSpecialistTarget(),
         candidates=(candidate,),
     )
