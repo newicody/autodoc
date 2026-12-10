@@ -15,6 +15,8 @@ Boundary:
 
 from __future__ import annotations
 
+from ..contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
+
 from dataclasses import dataclass, field
 import json
 from pathlib import Path
@@ -310,4 +312,4 @@ def write_result_frame(output: Path, frame: SchedulerManagedClosedResultFrame) -
     """Write a JSON ResultFrame report."""
 
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(frame.to_mapping(), indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    write_json_report_atomic(JsonReportWritePolicy(path=output), frame.to_mapping())
