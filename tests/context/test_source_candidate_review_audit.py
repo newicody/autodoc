@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 import json
 from pathlib import Path
 
@@ -62,8 +64,14 @@ def test_review_audit_summary_uses_stored_decision_and_audit_file(tmp_path: Path
     assert result.items[0].decision.action == "archive"
     assert result.items[0].audit is not None
     assert result.items[0].audit.path == audit_path
-    assert payload["items"][0]["audit_present"] is True
-    assert payload["items"][0]["decision_summary"]["reason"] == "done"
+    items = payload["items"]
+    assert isinstance(items, list) and items
+    first_item = items[0]
+    assert isinstance(first_item, Mapping)
+    decision_summary = first_item["decision_summary"]
+    assert isinstance(decision_summary, Mapping)
+    assert first_item["audit_present"] is True
+    assert decision_summary["reason"] == "done"
     assert "audit:" in result.to_text()
 
 
