@@ -356,12 +356,12 @@ def build_love_externally_managed_installed_backend_foundation(
         if qdrant_executor is not None:
             try:
                 qdrant_executor.close()
-            except Exception:
+            except Exception:  # noqa: S110 - cleanup must preserve the initialization error
                 pass
         if postgres_binding is not None:
             try:
                 postgres_binding.close()
-            except Exception:
+            except Exception:  # noqa: S110 - cleanup must preserve the initialization error
                 pass
         raise
 
