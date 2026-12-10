@@ -9,8 +9,7 @@ closed ResultFrame -> EventBus observation facts
 ```
 
 The EventBus is the canonical local cellular transport and observation surface.
-0265 publishes observation-only facts to that shared bus; those events are facts,
-not commands. This local observation use does not reduce the EventBus to an
+0265 publishes observation-only facts to that shared bus. Events are facts, not commands. This local observation use does not reduce the EventBus to an
 observation-only component or grant 0265 orchestration authority.
 
 ## Boundary
