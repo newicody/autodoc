@@ -146,9 +146,9 @@ def test_core_reuses_shared_connection_and_installed_transactions(
     runner_values = cast(Any, runner).values
     assert runner_values["task_launch_transaction"] is launch
     assert runner_values["handler_execution_transaction"] is finish
-    assert runner.values["continuation_store"] is core.continuation_store
-    assert runner.values["postgresql_adapter_port"] is port
-    assert runner.values["custom_ref"] == "custom:test"
+    assert runner_values["continuation_store"] is core.continuation_store
+    assert runner_values["postgresql_adapter_port"] is port
+    assert runner_values["custom_ref"] == "custom:test"
 
     mapping = core.to_mapping()
     assert mapping["postgresql_connection_reused"] is True
