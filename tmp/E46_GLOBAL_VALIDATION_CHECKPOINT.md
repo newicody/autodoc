@@ -374,3 +374,19 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Les rapports Phase 4 antérieurs à l'addendum qui a rendu ces champs obligatoires restent des traces historiques ; ils ne sont pas artificiellement réécrits rétroactivement.
 - Commits : `d54131fa` (rapport) et `4ce06e6b` (test).
 - HEAD de branche avant ce complément : `4ce06e6b56bd62782ff831f0bb39e99df7666f9c`.
+
+
+## Vingtième tranche — réalignement du CLI E5 rank
+
+- L'audit des autres chemins E5 a révélé que `e5_rank_cli.py` restait en retrait du contrat Phase 4.12-r2 : le parsing `Namespace` alimentait directement la construction du runtime et le ranking, sans commande/politique dédiée ; le plafond `--limit` était également optionnel sans valeur par défaut.
+- Correction publiée :
+  - ajout de `E5RankCommand` et `E5RankPolicy`, dataclasses immuables validées ;
+  - extraction du use-case `_run_rank_command(command, builder)`, qui ne reçoit ni `argparse.Namespace` ni flux CLI ;
+  - lecture des passages et adaptation des arguments conservées dans la frontière CLI ;
+  - limite par défaut de 10 résultats, partagée avec la règle de recherche simple bornée ;
+  - tests du défaut de politique/parser et garde de conformité du contrat Command/Policy.
+- Le comportement du ranker et sa fonction de score ne sont pas modifiés ; le changement borne la sortie de la commande et explicite son intention.
+- Commits : `7f30cbd8`, `53b6fe2f`, `1417d157`, `4d443ff3`, `e0936e2e`.
+- Relecture distante des fichiers effectuée ; tests et Pyright non exécutés dans cette session.
+- HEAD de branche avant ce checkpoint : `e0936e2e6e9888af6e467abeb9abf71fa489fadf`.
+- État : E5_search_and_rank_commands=finite_default_10_pending_test, E5_rank_cli=typed_command_policy_aligned, E5_cli_surface=aligned_pending_local_validation, ruff=deferred, stable_development_contract=deferred_until_final_validation.
