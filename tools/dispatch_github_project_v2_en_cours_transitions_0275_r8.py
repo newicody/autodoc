@@ -258,7 +258,7 @@ def _post_workflow_dispatch(
 def _read_json(path: Path) -> Mapping[str, Any]:
     payload = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(payload, Mapping):
-        raise ValueError(f"JSON payload must be an object: {path}")
+        raise TypeError(f"JSON payload must be an object: {path}")
     return payload
 
 
