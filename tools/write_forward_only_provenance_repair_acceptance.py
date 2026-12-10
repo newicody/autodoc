@@ -39,6 +39,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+from collections.abc import Sequence
 from typing import Any, Mapping
 
 
@@ -270,7 +271,7 @@ def _audit_source_artifact(
 
 def _audit_registry_artifact(
     *,
-    registry_entries: list[Mapping[str, Any]],
+    registry_entries: Sequence[Mapping[str, Any]],
     planned_source_entry_digest: str,
     planned_registry_entry_ref: str,
     issues: list[str],
