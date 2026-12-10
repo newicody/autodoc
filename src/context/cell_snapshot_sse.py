@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Iterable
 
 from context.cell_snapshot import CellSnapshot
-from context.cell_snapshot_journal_reader import read_cell_snapshot_jsonl
+from context.cell_snapshot_journal_reader import CellRecord, read_cell_snapshot_jsonl
 
 
 CELL_SNAPSHOT_SSE_SCHEMA = "missipy.cell_snapshot_sse.v1"
@@ -73,6 +73,14 @@ def snapshots_to_sse_text(snapshots: Iterable[CellSnapshot], *, start_sequence: 
     return "".join(chunks)
 
 
+def cell_records_to_sse_text(
+    records: Iterable[CellRecord], *, start_sequence: int = 0
+) -> str:
+    """Project mixed journal records to the snapshot-only SSE contract."""
+    snapshots = (record for record in records if isinstance(record, CellSnapshot))
+    return snapshots_to_sse_text(snapshots, start_sequence=start_sequence)
+
+
 def cell_journal_to_sse_text(path: Path, *, limit: int | None = None, start_sequence: int = 0) -> str:
     """Convert snapshot records from a mixed cell journal to read-only SSE.
 
@@ -83,5 +91,4 @@ def cell_journal_to_sse_text(path: Path, *, limit: int | None = None, start_sequ
     """
 
     result = read_cell_snapshot_jsonl(path, limit=limit)
-    snapshots = (record for record in result.snapshots if isinstance(record, CellSnapshot))
-    return snapshots_to_sse_text(snapshots, start_sequence=start_sequence)
+    return cell_records_to_sse_text(result.snapshots, start_sequence=start_sequence)
