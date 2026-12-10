@@ -114,8 +114,7 @@ def test_0162_cli_execute_writes_local_review_without_remote_mutation(tmp_path: 
         ],
         cwd=ROOT,
         text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         check=True,
     )
 
