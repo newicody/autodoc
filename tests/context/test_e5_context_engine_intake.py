@@ -96,7 +96,9 @@ def test_context_engine_intake_json_projection_is_stable(tmp_path: Path) -> None
     assert payload["changed"] is True
     assert payload["previous_feature_count"] == 0
     assert payload["feature_count"] == 1
-    assert payload["attachment"]["schema"] == "missipy.e5.context_attachment.v1"
+    attachment = payload["attachment"]
+    assert isinstance(attachment, dict)
+    assert attachment["schema"] == "missipy.e5.context_attachment.v1"
 
 
 def test_context_engine_can_attach_runtime_result_directly(tmp_path: Path) -> None:
