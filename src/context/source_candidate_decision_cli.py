@@ -100,7 +100,7 @@ async def run_source_candidate_decision_via_scheduler(
         await scheduler_task
 
     if not isinstance(result, SourceCandidateDecisionResult):
-        raise ValueError("SOURCE_CANDIDATE_DECISION result must be SourceCandidateDecisionResult")
+        raise TypeError("SOURCE_CANDIDATE_DECISION result must be SourceCandidateDecisionResult")
     return result
 
 
