@@ -7,6 +7,7 @@ text for review, but it does not connect to PostgreSQL or execute SQL.
 
 from __future__ import annotations
 
+from ..inference.report_io import JsonReportWritePolicy, write_json_report_atomic
 import json
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -216,5 +217,5 @@ def write_postgresql_schema_readiness_report(*, config_path: Path, output_path: 
         "boundary": dict(POSTGRESQL_SCHEMA_READINESS_BOUNDARY),
     }
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(json.dumps(payload, indent=2, sort_keys=True) + chr(10), encoding="utf-8")
+    write_json_report_atomic(JsonReportWritePolicy(path=output_path), payload)
     return payload
