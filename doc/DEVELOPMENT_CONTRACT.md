@@ -1,6 +1,6 @@
 # Document directeur de reprise — développement Autodoc / MissiPy
 
-> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-45 corrigés sur branche ; validation locale globale attendue  
+> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-45 corrigés sur branche ; E-46 en réconciliation statique, validation pytest globale à revalider  
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
@@ -17747,3 +17747,36 @@ et le rapport Pyright post-correction restent à exécuter.
 - Aucun test ni Pyright n'a été exécuté à distance par cette modification.
   La mesure de référence demeure 281 erreurs et 0 avertissement jusqu'à
   publication du prochain rapport local recalculé.
+
+## E-46 — état de reprise après la grande tranche Qdrant / spécialistes / Scheduler
+
+État mesuré après la publication locale `f8ee8594` sur `docs/unification-027x` :
+
+- Pyright 1.1.414 : **247 erreurs, 0 avertissement, 0 information**, 1 809
+  fichiers analysés en 41,804 s. La mesure précédente était de 281 erreurs ;
+  la baisse nette est de 34. La répartition est de 184 diagnostics dans
+  `tests/`, 46 dans `tools/` et 17 dans `typings/` ; `src/` reste à zéro.
+- Familles dominantes : `reportArgumentType` 94, `reportIndexIssue` 57 et
+  `reportAttributeAccessIssue` 34. Les stubs VisPy représentent encore
+  15 diagnostics et doivent être traités séparément sans masquer les
+  incompatibilités d'héritage.
+- Ruff : **2 777 diagnostics** dans le rapport publié, contre 2 741 dans
+  la mesure de référence précédente. Cette hausse de 36 doit être analysée ;
+  aucune conformité Ruff ne peut être déclarée.
+- Validation fournie pour la tranche : ciblée **66 réussis, 1 échec** ;
+  suite complète **4 793 réussis, 1 échec, 1 ignoré**. L'échec est le test
+  `test_projection_port_delegates_reference_only_readback` : l'assertion
+  attendait un `Mapping`, alors que `read_named_reference_point` expose
+  explicitement `object | None`. Le test a été rectifié pour vérifier
+  `result is not None`, puis le mapping du champ `payload`, sans modifier
+  le contrat de production. Cette rectification est publiée après le rapport
+  `f8ee8594` et reste à valider localement.
+- HEAD de validation rapportée : `f8ee8594`. Correctif du test de readback :
+  `b96b1c13`. La prochaine validation doit reprendre la suite ciblée et la
+  suite complète avant de publier de nouveaux rapports Ruff/Pyright.
+
+```text
+code_rule_review: in_progress
+code_rule_update_required: pending_pytest_and_static_diagnostic_reconciliation
+validation_status: pyright_improved_ruff_regressed_pytest_one_failure_corrected_pending
+```
