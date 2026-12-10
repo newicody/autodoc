@@ -76,8 +76,7 @@ def test_0160_cli_json_dry_run_is_machine_readable(tmp_path: Path) -> None:
         ],
         cwd=ROOT,
         text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         check=True,
     )
     payload = json.loads(completed.stdout)
