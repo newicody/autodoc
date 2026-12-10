@@ -162,8 +162,14 @@ def test_prepare_route_for_scheduler_writes_bus_facts(tmp_path: Path) -> None:
     assert result.bus_context_count == 4
     assert all(isinstance(event, EventBusMessage) for event in events)
     assert all(isinstance(context, ContextBusMessage) for context in contexts)
-    assert "scheduler.route.handshake.ready" in {event.topic for event in events}
-    assert "scheduler.route.lease.active" in {context.topic for context in contexts}
+    assert "scheduler.route.handshake.ready" in {
+        event.topic for event in events if isinstance(event, EventBusMessage)
+    }
+    assert "scheduler.route.lease.active" in {
+        context.topic
+        for context in contexts
+        if isinstance(context, ContextBusMessage)
+    }
 
 
 def test_prepare_route_for_scheduler_errors_when_route_missing(tmp_path: Path) -> None:
