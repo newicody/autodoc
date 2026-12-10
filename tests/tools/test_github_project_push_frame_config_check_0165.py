@@ -66,8 +66,7 @@ def test_0165_config_check_writes_candidate_without_touching_system_scheduler(tm
         ],
         cwd=ROOT,
         text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         check=True,
     )
     report = json.loads(completed.stdout)
@@ -95,8 +94,7 @@ def test_0165_config_check_writes_candidate_without_touching_system_scheduler(tm
         ],
         cwd=ROOT,
         text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         check=True,
     )
     report_again = json.loads(completed_again.stdout)
