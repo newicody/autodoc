@@ -265,3 +265,18 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Commit de correction : `9a7edb6daaa75e535e54eb0429e7588da7436205`.
 - La correction est publiée, mais doit encore être validée localement. Pyright est vert sur le HEAD précédent ; le nouveau changement ne touche qu'un test.
 - Dernière suite complète : 4 796 passed, 1 skipped, 1 failed avant cette correction. Ne pas déclarer la suite entièrement verte avant relance.
+
+## Quinzième tranche — validation globale verte et nettoyage des formulations historiques EventBus
+
+- Validation locale communiquée sur le HEAD 9b102bfb après git pull --ff-only :
+  - tests/rules/test_e5_code_rule_alignment.py : **8 passed** ;
+  - tests/rules/test_code_rule_compliance.py : **6 passed** ;
+  - suite complète : **4 797 passed, 1 skipped, 0 failed**.
+- La correction de l'assertion E5 est donc validée. Pyright reste à zéro diagnostic sur la dernière exécution confirmée ; les commits postérieurs à cette mesure ne modifiaient que des tests et le checkpoint.
+- La relecture du contrat source a révélé deux formulations historiques encore littéralement erronées : elles réduisaient l'EventBus à l'observation seule. Elles ont été remplacées par une description cohérente avec l'implémentation : livraison des messages cellulaires et observation sur le même EventBus canonique, sans autorité d'orchestration qui reste au Scheduler.
+- Un test de conformité supplémentaire empêche la réintroduction de ces deux formulations obsolètes.
+- Commits publiés :
+  - 2a9b464e8d94c514b3c8a90bc6df21abefa643bc — clarification du texte historique ;
+  - 71c2624cbb3ae6b3a650f36fbe7e932019e37e8c — garde de non-régression.
+- Ces deux derniers commits sont documentaires/de tests et restent à valider localement. Pyright n'est pas à relancer pour ce changement.
+- État : pyright=green_on_prior_code_head, full_pytest=green_on_9b102bfb, eventbus_historical_wording=corrected_pending_local_tests, ruff=deferred, stable_development_contract=deferred_until_final_validation.
