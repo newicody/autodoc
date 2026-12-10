@@ -33,8 +33,7 @@ def test_0177_tool_builds_unauthorized_candidate(tmp_path: Path) -> None:
         [sys.executable, str(TOOL), "--input", str(input_path), "--format", "json"],
         cwd=ROOT,
         text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         check=True,
     )
     report = json.loads(completed.stdout)
@@ -61,8 +60,7 @@ def test_0177_tool_builds_authorized_route_request_only_with_policy(tmp_path: Pa
         ],
         cwd=ROOT,
         text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         check=True,
     )
     report = json.loads(completed.stdout)
