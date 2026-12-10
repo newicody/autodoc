@@ -962,3 +962,13 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Corrections publiées directement sur la branche unique ; aucun correctif unsafe global n'a été appliqué. La mesure Ruff doit être renouvelée après synchronisation locale.
 - HEAD distant au moment de cette note : 701040322fb9de62b1b78f47d5e19368d4d3de4e.
 - État : full_pytest_last_validated=4829_passed_1_skipped, pyright_last_validated=zero_diagnostics, ruff_fresh=480_diagnostics, ruff_SIM102_first_batch=21_patched, full_revalidation=pending, ruff_remeasurement=pending, final_documentation=pending.
+
+
+## Soixante-huitième tranche — clôture des diagnostics Ruff SIM102 (10 décembre 2026)
+
+- Les **42 diagnostics SIM102** du rapport de référence `tmp/e46-ruff-current.json` ont été traités dans 24 fichiers : validations de contexte et de contrats, politique, observabilité, runtime, tests et outils d'acceptation.
+- Les conditions imbriquées ont été combinées en préservant les prédicats, leur ordre d'évaluation court-circuité, les branches de contrôle, les messages d'erreur et les effets observables. Les contrôles de chemins conservent leurs gardes `is_absolute()` et les vérifications de confinement.
+- Une vérification croisée du relevé initial a identifié un dernier contrôle `pipeline_output` dans `tools/accept_controlled_dev_routeproxy_smoke_post_execution.py`, également corrigé avant clôture de la tranche.
+- Corrections publiées sur la branche unique. Aucune exécution Ruff/Pytest/Pyright locale n'est revendiquée ; une nouvelle mesure Ruff est nécessaire pour confirmer le résiduel.
+- HEAD distant au moment de cette note : ea40b1c9072dbaca89c4bc1fb04d17646d0f0c97.
+- État : ruff_SIM102_baseline=42_patched, ruff_remeasurement=pending, full_pytest_last_validated=4829_passed_1_skipped, pyright_last_validated=zero_diagnostics, full_revalidation=pending, final_documentation=pending.
