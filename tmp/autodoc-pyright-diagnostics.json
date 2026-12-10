@@ -1,6 +1,6 @@
 {
     "version": "1.1.414",
-    "time": "1796878081411",
+    "time": "1796878356335",
     "generalDiagnostics": [
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_autonomous_scheduler_cell_lens_0289.py",
@@ -945,22 +945,6 @@
                 }
             },
             "rule": "reportIndexIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_async_hybrid_recall_liaison_synthesis_0287_r7_r15_r3_r13.py",
-            "severity": "error",
-            "message": "\"AsyncHybridExecutor\" is unknown import symbol",
-            "range": {
-                "start": {
-                    "line": 9,
-                    "character": 63
-                },
-                "end": {
-                    "line": 9,
-                    "character": 82
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
         },
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_love_async_hybrid_retrieval_execution_0287_r7_r15_r3_r8.py",
@@ -5573,10 +5557,10 @@
     ],
     "summary": {
         "filesAnalyzed": 1809,
-        "errorCount": 348,
+        "errorCount": 347,
         "warningCount": 0,
         "informationCount": 0,
-        "timeInSec": 37.734
+        "timeInSec": 39.045
     }
 }
 
