@@ -243,7 +243,7 @@ def _load_ini_fallback(path: Path) -> dict[str, dict[str, str]]:
     result: dict[str, dict[str, str]] = {}
     for raw_line in path.read_text(encoding="utf-8").splitlines():
         line = raw_line.strip()
-        if not line or line.startswith("#") or line.startswith(";"):
+        if not line or line.startswith(("#", ";")):
             continue
         if line.startswith("[") and line.endswith("]"):
             current = line[1:-1].strip()
