@@ -17,5 +17,6 @@ def test_reuse_audit_selects_existing_chain():
 def test_audit_mapping_is_stable():
     payload = inspect_specialists_laboratories_reuse().to_mapping()
     assert payload["schema"] == "missipy.specialists_laboratories.reuse_audit.v1"
-    refs = {item["ref"] for item in payload["surfaces"]}
+    surfaces = cast(list[dict[str, Any]], payload["surfaces"])
+    refs = {item["ref"] for item in surfaces}
     assert {"laboratory-contract-0273", "scheduler-smoke-0274", "dual-artifact-smoke-0275"} <= refs
