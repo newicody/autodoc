@@ -2,9 +2,18 @@ from typing import Any
 
 class Node:
     name: str | None
-    visible: bool
     parent: Node | None
     canvas: Any
+
+    @property
+    def visible(self) -> bool: ...
+    @visible.setter
+    def visible(self, value: bool) -> None: ...
+
+    @property
+    def transform(self) -> Any: ...
+    @transform.setter
+    def transform(self, value: Any) -> None: ...
 
     def __init__(
         self,
