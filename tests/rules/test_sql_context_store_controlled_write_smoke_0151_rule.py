@@ -20,7 +20,7 @@ def test_0151_uses_existing_dbapi_sql_context_store_surface() -> None:
     assert "DbApiSqlContextStore" in contract
     assert "SqlContextRecord" in contract
     assert "upsert_record" in contract
-    assert "DbApiSqlContextStore(connection)" in tool
+    assert "DbApiSqlContextStore(cast(Any, connection))" in tool
     assert "store.upsert_record(record)" in tool
     assert "store.get_record(record.context_ref)" in tool
 
