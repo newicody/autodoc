@@ -107,3 +107,18 @@ HEAD confirmé à la reprise : 8d5dbbe410efc5dbbd32aaec86ffdf02c17dc117
 - Cette étape corrige la modélisation initiale à partir de la documentation API : elle ne doit pas être interprétée comme une suppression des symboles ou propriétés publics.
 - Les stubs ont été relus après publication. L'exécution Pyright demeure nécessaire pour confirmer que les 17 diagnostics VisPy sont effectivement résolus.
 
+## Quatrième tranche — tests d'adaptateurs et de contrats (10 décembre 2026)
+- HEAD avant actualisation du checkpoint : `d687aceaff558d28a16a7079a5fa42c442d53427`.
+- Relecture du rapport Pyright JSON détaillé précédemment fourni : plusieurs diagnostics de ce rapport étaient déjà couverts par des commits ultérieurs (casts des connexions SQLite, narrowing des optional values, factories Qdrant, etc.). Ils n'ont pas été comptés comme des erreurs encore ouvertes.
+- Corrections supplémentaires publiées sur la branche :
+  - test du handler d'inférence : adaptateur factice explicitement typé au point d'injection ;
+  - test de cible OpenVINO : narrowing du chemin XML sérialisé ;
+  - test d'immutabilité ReplayPlan : mutation de test isolée derrière un cast dynamique ;
+  - test de règle E5 : narrowing de l'annotation AST avant `ast.unparse` ;
+  - fixtures volontairement invalides de rappel Love et de dispatch Scheduler : contrats dynamiques explicités ;
+  - test du timeout EventBus : référence de requête optionnelle extraite et vérifiée avant accès au timeout ;
+  - test du spécialiste multitâche : référence spécialiste optionnelle extraite avant construction du tuple ;
+  - tests d'intake GitHub, Qdrant readiness, route adapter, ControlProxy et projection Cell Lens : narrowing/casts limités aux frontières de fixtures.
+- Les modifications ont été publiées individuellement sur `docs/unification-027x`. Aucun test ni Pyright n'a été exécuté dans cette session.
+- La commande de collecte de la prochaine mesure doit produire le JSON Pyright complet, le journal pytest complet et les codes de retour séparément ; le prochain retour servira à traiter les diagnostics restants mesurés plutôt que ceux du rapport devenu ancien.
+
