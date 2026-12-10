@@ -1,6 +1,6 @@
 {
     "version": "1.1.414",
-    "time": "1796875934810",
+    "time": "1796876133652",
     "generalDiagnostics": [
         {
             "file": "/home/eric/projet/git/autodoc/templates/github/projects-repository/scripts/build_copilot_advisory_publication_preview.py",
@@ -6616,7 +6616,7 @@
         "errorCount": 413,
         "warningCount": 0,
         "informationCount": 0,
-        "timeInSec": 37.004
+        "timeInSec": 38.409
     }
 }
 
