@@ -97,9 +97,7 @@ class ReplayReader:
             return False
         if source is not None and record.source != source:
             return False
-        if dest is not None and record.dest != dest:
-            return False
-        return True
+        return dest is None or record.dest == dest
 
     @staticmethod
     def _to_replay_event(record: EventRecord) -> ReplayEvent:
