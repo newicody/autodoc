@@ -103,7 +103,7 @@ class E5CorpusBuildLock:
             self._acquired = False
             self._info = None
 
-    def __enter__(self) -> E5CorpusBuildLock:
+    def __enter__(self) -> Self:
         self.acquire()
         return self
 
