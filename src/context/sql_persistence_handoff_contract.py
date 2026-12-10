@@ -180,7 +180,7 @@ def build_sql_persistence_handoff_contract(
         ),
         payload={
             "artifact_result_keys": sorted(str(key) for key in artifact_result),
-            "artifact_contract_keys": sorted(str(key) for key in artifact_contract.keys()),
+            "artifact_contract_keys": sorted(str(key) for key in artifact_contract),
             "result_frame_payload_keys": sorted(str(key) for key in result_frame_payload.keys()),
         },
     )
