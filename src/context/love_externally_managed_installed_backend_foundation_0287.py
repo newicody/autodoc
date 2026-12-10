@@ -13,6 +13,7 @@ store, JSONL queue, second Scheduler, thread or child process is introduced.
 from __future__ import annotations
 
 import os
+from contextlib import suppress
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
@@ -352,17 +353,13 @@ def build_love_externally_managed_installed_backend_foundation(
                 )
             ),
         )
-    except Exception:  # noqa: BLE001 - cleanup must preserve the initialization failure
+    except Exception:
         if qdrant_executor is not None:
-            try:
+            with suppress(Exception):
                 qdrant_executor.close()
-            except Exception:  # noqa: BLE001 - cleanup must preserve the initialization failure  # noqa: S110 - cleanup must preserve the initialization error
-                pass
         if postgres_binding is not None:
-            try:
+            with suppress(Exception):
                 postgres_binding.close()
-            except Exception:  # noqa: BLE001 - cleanup must preserve the initialization failure  # noqa: S110 - cleanup must preserve the initialization error
-                pass
         raise
 
 
