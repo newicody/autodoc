@@ -18,7 +18,7 @@ def test_0152_tool_exposes_configured_db_path_without_new_store() -> None:
     assert "AUTODOC_SQL_CONTEXT_DB" in text
     assert ".var/local/sql_context_store.sqlite3" in text
     assert "resolve_configured_sql_context_db_path" in text
-    assert "DbApiSqlContextStore(connection)" in text
+    assert "DbApiSqlContextStore(cast(Any, connection))" in text
     assert "store.upsert_record(record)" in text
     assert "db_path_source" in text
 
