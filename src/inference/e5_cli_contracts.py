@@ -21,6 +21,7 @@ from .report_io import JsonReportWritePolicy
 
 
 E5CliOutputFormat = Literal["text", "json"]
+DEFAULT_E5_SEARCH_LIMIT = 10
 
 
 @dataclass(frozen=True, slots=True)
@@ -128,12 +129,12 @@ class E5BuildCommand:
 class E5SearchPolicy:
     """Politique de recherche E5 locale."""
 
-    limit: int | None = None
+    limit: int = DEFAULT_E5_SEARCH_LIMIT
     min_score: float | None = None
 
     def __post_init__(self) -> None:
-        if self.limit is not None and self.limit <= 0:
-            raise ValueError("--limit must be positive")
+        if not isinstance(self.limit, int) or isinstance(self.limit, bool) or self.limit <= 0:
+            raise ValueError("--limit must be a positive integer")
         if self.min_score is not None and not -1.0 <= self.min_score <= 1.0:
             raise ValueError("--min-score must be between -1.0 and 1.0")
 
