@@ -158,5 +158,5 @@ def test_scheduler_route_adapter_writes_bus_facts(tmp_path: Path) -> None:
     typed_contexts = cast(list[ContextBusMessage], contexts)
     assert "scheduler.route.adapter.ready" in {event.topic for event in typed_events}
     assert "scheduler.route.adapter.reply" in {context.topic for context in typed_contexts}
-    assert "scheduler.route.handshake.ready" in {event.topic for event in events}
+    assert "scheduler.route.handshake.ready" in {event.topic for event in typed_events}
     assert "controlproxy.pump.route_materialized" in {event.topic for event in events}
