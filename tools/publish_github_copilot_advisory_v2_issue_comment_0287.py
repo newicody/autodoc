@@ -141,8 +141,7 @@ def _gh_json(command: str, arguments: Sequence[str]) -> object:
         [command, *arguments],
         cwd=_REPO_ROOT,
         text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         check=False,
     )
     if completed.returncode != 0:
