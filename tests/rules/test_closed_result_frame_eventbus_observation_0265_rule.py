@@ -9,7 +9,8 @@ def test_0265_source_locks_eventbus_observation_boundary() -> None:
         encoding="utf-8"
     )
 
-    assert "EventBus is observation only" in source
+    assert "EventBus is the canonical local cellular transport and observation surface" in source
+    assert "This module publishes fact-only observation events" in source
     assert "Events are facts, not commands" in source
     assert "0265 does not execute SQL, OpenVINO, or Qdrant" in source
     assert "EventBus()" in source
@@ -26,7 +27,8 @@ def test_0265_docs_lock_axis() -> None:
     )
 
     assert "Closed ResultFrame EventBus observation" in doc
-    assert "EventBus observation only" in doc
+    assert "canonical local cellular transport and observation surface" in doc
+    assert "does not reduce the EventBus to an" in doc
     assert "Events are facts, not commands" in doc
     assert "does not execute SQL, OpenVINO, or Qdrant" in doc
     assert "0266 can attach PassiveSupervisor observation" in doc
