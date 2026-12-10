@@ -107,3 +107,26 @@ def test_gate_report_can_be_run_from_bundle_path(tmp_path: Path) -> None:
     assert report.passed is True
     assert report.item_count == 1
     assert output.exists()
+
+def test_gate_report_cleans_temporary_file_on_replace_failure(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    bundle = tmp_path / "bundle"
+    output = tmp_path / "gate_report.json"
+    _write_bundle(bundle)
+    result = run_source_candidate_projection_gate(bundle)
+
+    def fail_replace(source: str | Path, destination: str | Path) -> None:
+        raise OSError("simulated replace failure")
+
+    monkeypatch.setattr(report_module.os, "replace", fail_replace)
+
+    with pytest.raises(OSError, match="simulated replace failure"):
+        write_source_candidate_projection_gate_report(
+            result,
+            SourceCandidateProjectionGateReportPolicy(output_path=output),
+        )
+
+    assert not output.exists()
+    assert list(tmp_path.glob(".gate_report.json.*.tmp")) == []
