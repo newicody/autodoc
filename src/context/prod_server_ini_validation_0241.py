@@ -11,6 +11,8 @@ EventBus events, call GitHub, or mutate PostgreSQL/Qdrant.
 
 from __future__ import annotations
 
+from ..contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
+
 import configparser
 
 
@@ -221,6 +223,6 @@ def write_ini_validation_report(*, config_path: Path, output_path: Path) -> dict
         "validation": validation_to_dict(result),
         "boundary": dict(INI_VALIDATION_BOUNDARY),
     }
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(json.dumps(payload, indent=2, sort_keys=True) + chr(10), encoding="utf-8")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    write_json_report_atomic(JsonReportWritePolicy(path=path), payload)
     return payload
