@@ -73,7 +73,7 @@ def test_first_append_and_sql_authority_contract():
 
 def test_second_append_continues_digest_chain():
     adapter = DeterministicMultiLaboratoryEvidenceHistoryAdapter()
-    first = adapter.append(_command(1))
+    _first = adapter.append(_command(1))
     second = adapter.append(
         _command(2, count=1, head=first.snapshot.head_entry_digest)
     )
