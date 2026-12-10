@@ -12,7 +12,10 @@ if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
 from contracts.git_artifact_exchange import validate_git_exchange_artifact
-from publish_git_exchange_artifact import _handshake, _read_remote
+if __package__:
+    from .publish_git_exchange_artifact import _handshake, _read_remote
+else:
+    from publish_git_exchange_artifact import _handshake, _read_remote
 
 
 def restore(
