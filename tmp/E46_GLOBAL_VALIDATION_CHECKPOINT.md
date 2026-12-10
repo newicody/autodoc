@@ -99,3 +99,11 @@ HEAD confirmé à la reprise : 8d5dbbe410efc5dbbd32aaec86ffdf02c17dc117
 - Limite de validation : aucun shell/runner n'est disponible dans cette session. Ces modifications ont été publiées et relues sur la branche, mais ni Pyright ni pytest n'ont été exécutés après cette tranche. Les 86 diagnostics restent donc le dernier décompte mesuré avant les corrections.
 - Ruff reste différé ; `doc/DEVELOPMENT_CONTRACT.md` reste réservé à la dernière étape, après une nouvelle mesure locale.
 
+## Affinage du contrat des stubs VisPy — même passe
+- HEAD après affinage : `df82a44cb38c89001233ee30220a73493e45682f`.
+- La vérification complémentaire de l'index API VisPy a confirmé que `KeyEvent` et `MouseEvent` sont bien des types publics de `vispy.app.canvas`. La correction a donc été affinée : les exports publics sont conservés et les deux classes d'événements sont déclarées dans `canvas.pyi`.
+- L'index API confirme également que `Node.transform` et `Node.visible` sont des propriétés. Le stub `Node` expose maintenant leurs accesseurs getter/setter, avec le même contrat de propriété que les classes visuelles, au lieu de déclarations d'attributs simples.
+- `VisualNode` reste l'intermédiaire d'héritage conforme à l'implémentation VisPy ; il hérite maintenant des propriétés du stub `Node` sans les redéclarer.
+- Cette étape corrige la modélisation initiale à partir de la documentation API : elle ne doit pas être interprétée comme une suppression des symboles ou propriétés publics.
+- Les stubs ont été relus après publication. L'exécution Pyright demeure nécessaire pour confirmer que les 17 diagnostics VisPy sont effectivement résolus.
+
