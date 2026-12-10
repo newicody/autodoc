@@ -337,7 +337,7 @@ def run_cli(
                     execute=args.execute,
                 )
             )
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - convert live binding failures into smoke report issues
         return _report(
             args,
             issues=[
@@ -355,7 +355,7 @@ def run_cli(
             try:
                 cast(Any, store).close()
                 sql_store_closed = True
-            except Exception:
+            except Exception:  # noqa: BLE001 - best-effort SQL close must not mask the smoke report
                 sql_store_closed = False
 
     action_payload = action.to_json_dict()
