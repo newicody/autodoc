@@ -17561,3 +17561,21 @@ numérique de la confiance avant conversion en `float`, en rejetant aussi les
 booléens ; la même validation est réutilisée lors de la construction du plan.
 Aucun contrat runtime ni comportement métier valide n'est modifié. La validation
 ciblée, la suite complète et une nouvelle mesure Pyright restent à effectuer.
+
+
+
+#### E-46 — rectification des doubles E5 et des cas négatifs tokenizer
+
+La relecture du rapport publié à `fd0e565e` montre 413 diagnostics, mais ce
+rapport a été produit depuis le checkout local antérieur à la synchronisation
+de la tranche E5/tokenizer ; il ne mesure donc pas encore ses corrections.
+Les diagnostics E5 identifiaient précisément des méthodes factices retournant
+`object`, incompatibles avec le résultat canonique du pipeline. Les doubles
+de tests déclarent désormais `OpenVINOEmbeddingPipelineResult` et confinent
+leur adaptation de données synthétiques à une conversion locale explicite.
+Les appels restants à `E5CorpusBuilder` et `E5LocalRanker` utilisent leurs
+Protocols canoniques. Les cas négatifs tokenizer conservent leurs données
+hétérogènes, avec un cast limité à la frontière de test paramétrée.
+
+La nouvelle mesure Pyright devra être générée après récupération de ces commits ;
+aucune baisse n'est revendiquée avant cette mesure.
