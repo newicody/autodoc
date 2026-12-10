@@ -15,7 +15,7 @@ Boundary:
 
 from __future__ import annotations
 
-from ..contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 
 import asyncio
 from dataclasses import asdict, dataclass, field, is_dataclass
