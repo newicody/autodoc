@@ -106,6 +106,8 @@ def _publish(repository: str, branch: str, envelope: Mapping[str, Any]) -> tuple
     validate_git_exchange_artifact(readback)
     if readback.get("payload_digest") != envelope.get("payload_digest"):
         raise RuntimeError("published Git artifact readback digest mismatch")
+    if not isinstance(write_result, Mapping):
+        raise RuntimeError("GitHub Contents API returned an invalid publication response")
     commit = write_result.get("commit")
     commit_sha = str(commit.get("sha", "")).strip() if isinstance(commit, Mapping) else ""
     if not commit_sha:
