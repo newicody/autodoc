@@ -116,7 +116,7 @@ def load_recorded_observation_ingest_state(
 
     payload = json.loads(state_path.read_text(encoding="utf-8"))
     if not isinstance(payload, dict):
-        raise ValueError("recorded observation ingest state must be a JSON object")
+        raise TypeError("recorded observation ingest state must be a JSON object")
 
     state = CellRecordedObservationIngestState.from_mapping(payload)
     if state.source_path != str(source_path):
