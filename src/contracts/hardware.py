@@ -369,7 +369,7 @@ def _require_utc_timestamp(name: str, value: object) -> None:
     if not isinstance(value, str) or not value.endswith("Z"):
         raise HardwareContractError(f"{name} must be a UTC ISO-8601 timestamp ending in Z")
     try:
-        parsed = datetime.fromisoformat(value[:-1] + "+00:00")
+        parsed = datetime.fromisoformat(value)
     except ValueError as exc:
         raise HardwareContractError(f"{name} must be a valid ISO-8601 timestamp") from exc
     if parsed.tzinfo is None or parsed.utcoffset() != UTC.utcoffset(parsed):
