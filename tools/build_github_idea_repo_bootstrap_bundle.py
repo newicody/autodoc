@@ -14,7 +14,8 @@ import json
 from pathlib import Path
 import shutil
 import sys
-from typing import Any, Mapping, Sequence
+from collections.abc import Mapping, Sequence
+from typing import Any
 
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -161,8 +162,8 @@ def _report(
     output_dir: Path,
     external_repo_root: Path | None,
     write: bool,
-    files: list[Mapping[str, Any]],
-    issues: list[Mapping[str, str]],
+    files: Sequence[Mapping[str, Any]],
+    issues: Sequence[Mapping[str, str]],
 ) -> dict[str, Any]:
     return {
         "schema": _SCHEMA,
