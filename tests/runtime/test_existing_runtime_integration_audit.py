@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
 
 from tools.audit_existing_runtime_integration import audit_existing_runtime_integration
@@ -15,12 +16,14 @@ def test_audit_detects_existing_runtime_surfaces(tmp_path: Path) -> None:
 
     audit = audit_existing_runtime_integration(tmp_path)
     data = audit.to_mapping()
+    category_counts = data["category_counts"]
+    assert isinstance(category_counts, Mapping)
 
     assert data["new_module_default_allowed"] is False
     assert data["scheduler_run_mutation_allowed"] is False
-    assert data["category_counts"]["route_runtime"] >= 1
-    assert data["category_counts"]["scheduler"] >= 1
-    assert data["category_counts"]["code_rules"] >= 1
+    assert category_counts["route_runtime"] >= 1
+    assert category_counts["scheduler"] >= 1
+    assert category_counts["code_rules"] >= 1
     scheduler_decision = [decision for decision in audit.decisions if decision.category == "scheduler"][0]
     assert scheduler_decision.decision == "reuse_or_extend_existing"
 
