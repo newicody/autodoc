@@ -1,0 +1,1645 @@
+ "list[Unknown]"
+(python) eric@bareaux ~/projet/git/autodoc $ cd /home/eric/projet/git/autodoc 
+git pull --ff-only origin docs/unification-027x
+
+# Vérifier d'abord les deux fichiers qui bloquaient la collecte
+python -m pytest -q \
+  tests/context/test_specialist_capability_growth_projects_publication_plan_0286.py \
+  tests/tools/test_restore_git_exchange_artifact.py
+
+# Recalculer Pyright après correction de la syntaxe
+pyright --outputjson > tmp/e46-validation/pyright-after-fixes.json
+
+# Relancer toute la suite
+python -m pytest -q
+remote: Enumerating objects: 15, done.
+remote: Counting objects: 100% (15/15), done.
+remote: Compressing objects: 100% (9/9), done.
+remote: Total 9 (delta 7), reused 0 (delta 0), pack-reused 0 (from 0)
+Dépaquetage des objets: 100% (9/9), 886 octets | 80.00 KiO/s, fait.
+Depuis https://github.com/newicody/autodoc
+ * branch              docs/unification-027x -> FETCH_HEAD
+   cd33c2ed..355481b8  docs/unification-027x -> origin/docs/unification-027x
+Mise à jour cd33c2ed..355481b8
+Fast-forward
+ ...specialist_capability_growth_projects_publication_plan_0286.py | 2 +-
+ tools/restore_git_exchange_artifact.py                            | 5 ++++-
+ 2 files changed, 5 insertions(+), 2 deletions(-)
+.................                                                     [100%]
+17 passed in 0.37s
+..................................................................... [  1%]
+..........F.......................................................... [  2%]
+..................................................................... [  4%]
+..................................................................... [  5%]
+..................................................................... [  7%]
+..................................................................... [  8%]
+..................................................................... [ 10%]
+..................................................................... [ 11%]
+..................................................................... [ 12%]
+..................................................................... [ 14%]
+..................................................................... [ 15%]
+..................................................................... [ 17%]
+..................................................................... [ 18%]
+..................................................................... [ 20%]
+..................................................................... [ 21%]
+..................................................................... [ 23%]
+..................................................................... [ 24%]
+..................................................................... [ 25%]
+..................................................................... [ 27%]
+..................................................................... [ 28%]
+..................................................................... [ 30%]
+..................................................................... [ 31%]
+..................................................................... [ 33%]
+..................................................................... [ 34%]
+..................................................................... [ 35%]
+...............................................s..................... [ 37%]
+..................................................................... [ 38%]
+..................................................................... [ 40%]
+..................................................................... [ 41%]
+..................................................................... [ 43%]
+..................................................................... [ 44%]
+..................................................................... [ 46%]
+..................................................................... [ 47%]
+..................................................................... [ 48%]
+..................................................................... [ 50%]
+..................................................................... [ 51%]
+..................................................................... [ 53%]
+..................................................................... [ 54%]
+..................................................................... [ 56%]
+..................................................................... [ 57%]
+..................................................................... [ 58%]
+..................................................................... [ 60%]
+..................................................................... [ 61%]
+..................................................................... [ 63%]
+..................................................................... [ 64%]
+..................................................................... [ 66%]
+..................................................................... [ 67%]
+..................................................................... [ 69%]
+..................................................................... [ 70%]
+..................................................................... [ 71%]
+..................................................................... [ 73%]
+..................................................................... [ 74%]
+..................................................................... [ 76%]
+..................................................................... [ 77%]
+..................................................................... [ 79%]
+..................................................................... [ 80%]
+..................................................................... [ 82%]
+..................................................................... [ 83%]
+..................................................................... [ 84%]
+..................................................................... [ 86%]
+..................................................................... [ 87%]
+..................................................................... [ 89%]
+..................................................................... [ 90%]
+..................................................................... [ 92%]
+..................................................................... [ 93%]
+..................................................................... [ 94%]
+.............................................................FF.FFFFF [ 96%]
+FFFFF..FFFF.......................................................... [ 97%]
+..................................................................... [ 99%]
+...................................                                   [100%]
+================================= FAILURES ==================================
+_ test_cell_records_to_sse_text_filters_component_cells_and_sequences_snapshots _
+
+    def test_cell_records_to_sse_text_filters_component_cells_and_sequences_snapshots() -> None:
+        text = cell_records_to_sse_text(
+            [_cell_state(1), _snapshot(2), _cell_state(3), _snapshot(4)],
+            start_sequence=5,
+        )
+    
+>       assert "id: 5\\nevent: cell_snapshot" in text
+E       assert 'id: 5\\nevent: cell_snapshot' in 'id: 5\nevent: cell_snapshot\ndata: {"schema": "missipy.cell_snapshot_sse.v1", "snapshot": {"activity": {}, "activity_...sipy.cell.v1", "score": 0.8, "source_class": "llm.answer", "source_component_id": "", "source_task_id": "task-4"}}\n\n'
+
+tests/context/test_cell_snapshot_sse.py:119: AssertionError
+________ test_artifact_selection_requires_one_exact_member_per_name _________
+
+    def test_artifact_selection_requires_one_exact_member_per_name() -> None:
+>       tool = _load_tool(
+            "run_love_actions_closed_loop",
+            "run_love_actions_closed_loop_0287.py",
+        )
+
+tests/tools/test_run_love_actions_closed_loop_0287_r7_r15_r2.py:53: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests/tools/test_run_love_actions_closed_loop_0287_r7_r15_r2.py:19: in _load_tool
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:759: in exec_module
+    ???
+<frozen importlib._bootstrap>:491: in _call_with_frames_removed
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    #!/usr/bin/env python3
+    """Import one real Actions run, execute r14 on declared real ports, and preview.
+    
+    The command downloads exactly three correlated artifacts, loads an explicit
+    existing-runtime factory, executes the already-closed r14 composition, writes a
+    reusable r14 JSON file, then performs the r15-r1 remote publication preview.  It
+    never performs a remote mutation and contains no fallback dummy backend.
+    """
+    
+    from __future__ import annotations
+    
+    import argparse
+    import asyncio
+    import configparser
+    from collections.abc import Mapping, Sequence
+    from dataclasses import dataclass
+    import hashlib
+    import importlib
+    import json
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+    import tempfile
+    from typing import Any, cast
+    
+    _ROOT = Path(__file__).resolve().parents[1]
+    _SRC = _ROOT / "src"
+    if str(_SRC) not in sys.path:
+        sys.path.insert(0, str(_SRC))
+    
+    from context.github_dual_artifact_run_assembly_0281 import (  # noqa: E402
+        GitHubDualArtifactRunAssemblyCommand,
+        GitHubDualArtifactRunAssemblyPolicy,
+        GitHubDualArtifactRunMember,
+        run_github_dual_artifact_run_assembly,
+    )
+    from context.love_final_deliverable_remote_publication_0287 import (  # noqa: E402
+        LOVE_FINAL_DELIVERABLE_REMOTE_PUBLICATION_COMMAND_SCHEMA,
+        LoveFinalDeliverableRemotePublicationCommand,
+        execute_love_final_deliverable_remote_publication,
+    )
+    from context.love_full_deterministic_local_smoke_0287 import (  # noqa: E402
+        LOVE_FULL_DETERMINISTIC_LOCAL_SMOKE_COMMAND_SCHEMA,
+        LoveFullDeterministicLocalSmokeCommand,
+        run_love_full_deterministic_local_smoke,
+    )
+    from context.love_imported_actions_runtime_contract_0287 import (  # noqa: E402
+        ImportedActionsRuntimeLease,
+        ImportedActionsRuntimeContractError,
+        ImportedActionsRuntimeFactory,
+        acquire_imported_actions_runtime_lease,
+        validate_imported_actions_runtime_ports,
+    )
+    from context.human_readable_artifact_identity_0287 import (  # noqa: E402
+        matches_actions_artifact_name,
+    )
+    from context.love_actions_closed_loop_resolution_0287 import (  # noqa: E402
+        LoveActionsClosedLoopResolutionError,
+        LoveProjectV2TargetRequest,
+    )
+    from context.love_imported_actions_run_preview_0287 import (  # noqa: E402
+        GitHubActionsArtifactIdentity,
+        LOVE_IMPORTED_ACTIONS_RUN_PREVIEW_COMMAND_SCHEMA,
+        LoveImportedActionsRunPreviewCommand,
+        correlate_imported_actions_run_preview,
+    )
+    from context.source_candidate import SourceCandidateDecision  # noqa: E402
+>   from publish_love_final_deliverable_0287 import (  # noqa: E402
+        GitHubCliFinalDeliverablePublicationAdapter,
+    )
+E   ModuleNotFoundError: No module named 'publish_love_final_deliverable_0287'
+
+tools/run_love_actions_closed_loop_0287.py:69: ModuleNotFoundError
+____________________ test_download_member_must_be_unique ____________________
+
+tmp_path = PosixPath('/tmp/pytest-of-eric/pytest-211/test_download_member_must_be_u0')
+
+    def test_download_member_must_be_unique(tmp_path: Path) -> None:
+>       tool = _load_tool(
+            "run_love_actions_closed_loop_unique",
+            "run_love_actions_closed_loop_0287.py",
+        )
+
+tests/tools/test_run_love_actions_closed_loop_0287_r7_r15_r2.py:70: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests/tools/test_run_love_actions_closed_loop_0287_r7_r15_r2.py:19: in _load_tool
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:759: in exec_module
+    ???
+<frozen importlib._bootstrap>:491: in _call_with_frames_removed
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    #!/usr/bin/env python3
+    """Import one real Actions run, execute r14 on declared real ports, and preview.
+    
+    The command downloads exactly three correlated artifacts, loads an explicit
+    existing-runtime factory, executes the already-closed r14 composition, writes a
+    reusable r14 JSON file, then performs the r15-r1 remote publication preview.  It
+    never performs a remote mutation and contains no fallback dummy backend.
+    """
+    
+    from __future__ import annotations
+    
+    import argparse
+    import asyncio
+    import configparser
+    from collections.abc import Mapping, Sequence
+    from dataclasses import dataclass
+    import hashlib
+    import importlib
+    import json
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+    import tempfile
+    from typing import Any, cast
+    
+    _ROOT = Path(__file__).resolve().parents[1]
+    _SRC = _ROOT / "src"
+    if str(_SRC) not in sys.path:
+        sys.path.insert(0, str(_SRC))
+    
+    from context.github_dual_artifact_run_assembly_0281 import (  # noqa: E402
+        GitHubDualArtifactRunAssemblyCommand,
+        GitHubDualArtifactRunAssemblyPolicy,
+        GitHubDualArtifactRunMember,
+        run_github_dual_artifact_run_assembly,
+    )
+    from context.love_final_deliverable_remote_publication_0287 import (  # noqa: E402
+        LOVE_FINAL_DELIVERABLE_REMOTE_PUBLICATION_COMMAND_SCHEMA,
+        LoveFinalDeliverableRemotePublicationCommand,
+        execute_love_final_deliverable_remote_publication,
+    )
+    from context.love_full_deterministic_local_smoke_0287 import (  # noqa: E402
+        LOVE_FULL_DETERMINISTIC_LOCAL_SMOKE_COMMAND_SCHEMA,
+        LoveFullDeterministicLocalSmokeCommand,
+        run_love_full_deterministic_local_smoke,
+    )
+    from context.love_imported_actions_runtime_contract_0287 import (  # noqa: E402
+        ImportedActionsRuntimeLease,
+        ImportedActionsRuntimeContractError,
+        ImportedActionsRuntimeFactory,
+        acquire_imported_actions_runtime_lease,
+        validate_imported_actions_runtime_ports,
+    )
+    from context.human_readable_artifact_identity_0287 import (  # noqa: E402
+        matches_actions_artifact_name,
+    )
+    from context.love_actions_closed_loop_resolution_0287 import (  # noqa: E402
+        LoveActionsClosedLoopResolutionError,
+        LoveProjectV2TargetRequest,
+    )
+    from context.love_imported_actions_run_preview_0287 import (  # noqa: E402
+        GitHubActionsArtifactIdentity,
+        LOVE_IMPORTED_ACTIONS_RUN_PREVIEW_COMMAND_SCHEMA,
+        LoveImportedActionsRunPreviewCommand,
+        correlate_imported_actions_run_preview,
+    )
+    from context.source_candidate import SourceCandidateDecision  # noqa: E402
+>   from publish_love_final_deliverable_0287 import (  # noqa: E402
+        GitHubCliFinalDeliverablePublicationAdapter,
+    )
+E   ModuleNotFoundError: No module named 'publish_love_final_deliverable_0287'
+
+tools/run_love_actions_closed_loop_0287.py:69: ModuleNotFoundError
+______ test_runtime_factory_reference_is_explicit_and_has_no_fallback _______
+
+tmp_path = PosixPath('/tmp/pytest-of-eric/pytest-211/test_runtime_factory_reference0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7efec05db150>
+
+    def test_runtime_factory_reference_is_explicit_and_has_no_fallback(
+        tmp_path: Path,
+        monkeypatch,
+    ) -> None:
+>       tool = _load_tool(
+            "run_love_actions_closed_loop_factory",
+            "run_love_actions_closed_loop_0287.py",
+        )
+
+tests/tools/test_run_love_actions_closed_loop_0287_r7_r15_r2.py:117: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests/tools/test_run_love_actions_closed_loop_0287_r7_r15_r2.py:19: in _load_tool
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:759: in exec_module
+    ???
+<frozen importlib._bootstrap>:491: in _call_with_frames_removed
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    #!/usr/bin/env python3
+    """Import one real Actions run, execute r14 on declared real ports, and preview.
+    
+    The command downloads exactly three correlated artifacts, loads an explicit
+    existing-runtime factory, executes the already-closed r14 composition, writes a
+    reusable r14 JSON file, then performs the r15-r1 remote publication preview.  It
+    never performs a remote mutation and contains no fallback dummy backend.
+    """
+    
+    from __future__ import annotations
+    
+    import argparse
+    import asyncio
+    import configparser
+    from collections.abc import Mapping, Sequence
+    from dataclasses import dataclass
+    import hashlib
+    import importlib
+    import json
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+    import tempfile
+    from typing import Any, cast
+    
+    _ROOT = Path(__file__).resolve().parents[1]
+    _SRC = _ROOT / "src"
+    if str(_SRC) not in sys.path:
+        sys.path.insert(0, str(_SRC))
+    
+    from context.github_dual_artifact_run_assembly_0281 import (  # noqa: E402
+        GitHubDualArtifactRunAssemblyCommand,
+        GitHubDualArtifactRunAssemblyPolicy,
+        GitHubDualArtifactRunMember,
+        run_github_dual_artifact_run_assembly,
+    )
+    from context.love_final_deliverable_remote_publication_0287 import (  # noqa: E402
+        LOVE_FINAL_DELIVERABLE_REMOTE_PUBLICATION_COMMAND_SCHEMA,
+        LoveFinalDeliverableRemotePublicationCommand,
+        execute_love_final_deliverable_remote_publication,
+    )
+    from context.love_full_deterministic_local_smoke_0287 import (  # noqa: E402
+        LOVE_FULL_DETERMINISTIC_LOCAL_SMOKE_COMMAND_SCHEMA,
+        LoveFullDeterministicLocalSmokeCommand,
+        run_love_full_deterministic_local_smoke,
+    )
+    from context.love_imported_actions_runtime_contract_0287 import (  # noqa: E402
+        ImportedActionsRuntimeLease,
+        ImportedActionsRuntimeContractError,
+        ImportedActionsRuntimeFactory,
+        acquire_imported_actions_runtime_lease,
+        validate_imported_actions_runtime_ports,
+    )
+    from context.human_readable_artifact_identity_0287 import (  # noqa: E402
+        matches_actions_artifact_name,
+    )
+    from context.love_actions_closed_loop_resolution_0287 import (  # noqa: E402
+        LoveActionsClosedLoopResolutionError,
+        LoveProjectV2TargetRequest,
+    )
+    from context.love_imported_actions_run_preview_0287 import (  # noqa: E402
+        GitHubActionsArtifactIdentity,
+        LOVE_IMPORTED_ACTIONS_RUN_PREVIEW_COMMAND_SCHEMA,
+        LoveImportedActionsRunPreviewCommand,
+        correlate_imported_actions_run_preview,
+    )
+    from context.source_candidate import SourceCandidateDecision  # noqa: E402
+>   from publish_love_final_deliverable_0287 import (  # noqa: E402
+        GitHubCliFinalDeliverablePublicationAdapter,
+    )
+E   ModuleNotFoundError: No module named 'publish_love_final_deliverable_0287'
+
+tools/run_love_actions_closed_loop_0287.py:69: ModuleNotFoundError
+_____________ test_r14_runs_inside_injected_scheduler_lifecycle _____________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7efec061fd90>
+
+    def test_r14_runs_inside_injected_scheduler_lifecycle(monkeypatch) -> None:
+        import asyncio
+        from types import SimpleNamespace
+    
+>       tool = _load_tool(
+            "run_love_actions_closed_loop_scheduler",
+            "run_love_actions_closed_loop_0287.py",
+        )
+
+tests/tools/test_run_love_actions_closed_loop_0287_r7_r15_r2.py:142: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests/tools/test_run_love_actions_closed_loop_0287_r7_r15_r2.py:19: in _load_tool
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:759: in exec_module
+    ???
+<frozen importlib._bootstrap>:491: in _call_with_frames_removed
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    #!/usr/bin/env python3
+    """Import one real Actions run, execute r14 on declared real ports, and preview.
+    
+    The command downloads exactly three correlated artifacts, loads an explicit
+    existing-runtime factory, executes the already-closed r14 composition, writes a
+    reusable r14 JSON file, then performs the r15-r1 remote publication preview.  It
+    never performs a remote mutation and contains no fallback dummy backend.
+    """
+    
+    from __future__ import annotations
+    
+    import argparse
+    import asyncio
+    import configparser
+    from collections.abc import Mapping, Sequence
+    from dataclasses import dataclass
+    import hashlib
+    import importlib
+    import json
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+    import tempfile
+    from typing import Any, cast
+    
+    _ROOT = Path(__file__).resolve().parents[1]
+    _SRC = _ROOT / "src"
+    if str(_SRC) not in sys.path:
+        sys.path.insert(0, str(_SRC))
+    
+    from context.github_dual_artifact_run_assembly_0281 import (  # noqa: E402
+        GitHubDualArtifactRunAssemblyCommand,
+        GitHubDualArtifactRunAssemblyPolicy,
+        GitHubDualArtifactRunMember,
+        run_github_dual_artifact_run_assembly,
+    )
+    from context.love_final_deliverable_remote_publication_0287 import (  # noqa: E402
+        LOVE_FINAL_DELIVERABLE_REMOTE_PUBLICATION_COMMAND_SCHEMA,
+        LoveFinalDeliverableRemotePublicationCommand,
+        execute_love_final_deliverable_remote_publication,
+    )
+    from context.love_full_deterministic_local_smoke_0287 import (  # noqa: E402
+        LOVE_FULL_DETERMINISTIC_LOCAL_SMOKE_COMMAND_SCHEMA,
+        LoveFullDeterministicLocalSmokeCommand,
+        run_love_full_deterministic_local_smoke,
+    )
+    from context.love_imported_actions_runtime_contract_0287 import (  # noqa: E402
+        ImportedActionsRuntimeLease,
+        ImportedActionsRuntimeContractError,
+        ImportedActionsRuntimeFactory,
+        acquire_imported_actions_runtime_lease,
+        validate_imported_actions_runtime_ports,
+    )
+    from context.human_readable_artifact_identity_0287 import (  # noqa: E402
+        matches_actions_artifact_name,
+    )
+    from context.love_actions_closed_loop_resolution_0287 import (  # noqa: E402
+        LoveActionsClosedLoopResolutionError,
+        LoveProjectV2TargetRequest,
+    )
+    from context.love_imported_actions_run_preview_0287 import (  # noqa: E402
+        GitHubActionsArtifactIdentity,
+        LOVE_IMPORTED_ACTIONS_RUN_PREVIEW_COMMAND_SCHEMA,
+        LoveImportedActionsRunPreviewCommand,
+        correlate_imported_actions_run_preview,
+    )
+    from context.source_candidate import SourceCandidateDecision  # noqa: E402
+>   from publish_love_final_deliverable_0287 import (  # noqa: E402
+        GitHubCliFinalDeliverablePublicationAdapter,
+    )
+E   ModuleNotFoundError: No module named 'publish_love_final_deliverable_0287'
+
+tools/run_love_actions_closed_loop_0287.py:69: ModuleNotFoundError
+________ test_externally_managed_scheduler_is_not_started_or_stopped ________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7efec061e0b0>
+
+    def test_externally_managed_scheduler_is_not_started_or_stopped(monkeypatch) -> None:
+        import asyncio
+        from types import SimpleNamespace
+    
+>       tool = _load_tool(
+            "run_love_actions_closed_loop_external_scheduler",
+            "run_love_actions_closed_loop_0287.py",
+        )
+
+tests/tools/test_run_love_actions_closed_loop_0287_r7_r15_r2.py:194: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests/tools/test_run_love_actions_closed_loop_0287_r7_r15_r2.py:19: in _load_tool
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:759: in exec_module
+    ???
+<frozen importlib._bootstrap>:491: in _call_with_frames_removed
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    #!/usr/bin/env python3
+    """Import one real Actions run, execute r14 on declared real ports, and preview.
+    
+    The command downloads exactly three correlated artifacts, loads an explicit
+    existing-runtime factory, executes the already-closed r14 composition, writes a
+    reusable r14 JSON file, then performs the r15-r1 remote publication preview.  It
+    never performs a remote mutation and contains no fallback dummy backend.
+    """
+    
+    from __future__ import annotations
+    
+    import argparse
+    import asyncio
+    import configparser
+    from collections.abc import Mapping, Sequence
+    from dataclasses import dataclass
+    import hashlib
+    import importlib
+    import json
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+    import tempfile
+    from typing import Any, cast
+    
+    _ROOT = Path(__file__).resolve().parents[1]
+    _SRC = _ROOT / "src"
+    if str(_SRC) not in sys.path:
+        sys.path.insert(0, str(_SRC))
+    
+    from context.github_dual_artifact_run_assembly_0281 import (  # noqa: E402
+        GitHubDualArtifactRunAssemblyCommand,
+        GitHubDualArtifactRunAssemblyPolicy,
+        GitHubDualArtifactRunMember,
+        run_github_dual_artifact_run_assembly,
+    )
+    from context.love_final_deliverable_remote_publication_0287 import (  # noqa: E402
+        LOVE_FINAL_DELIVERABLE_REMOTE_PUBLICATION_COMMAND_SCHEMA,
+        LoveFinalDeliverableRemotePublicationCommand,
+        execute_love_final_deliverable_remote_publication,
+    )
+    from context.love_full_deterministic_local_smoke_0287 import (  # noqa: E402
+        LOVE_FULL_DETERMINISTIC_LOCAL_SMOKE_COMMAND_SCHEMA,
+        LoveFullDeterministicLocalSmokeCommand,
+        run_love_full_deterministic_local_smoke,
+    )
+    from context.love_imported_actions_runtime_contract_0287 import (  # noqa: E402
+        ImportedActionsRuntimeLease,
+        ImportedActionsRuntimeContractError,
+        ImportedActionsRuntimeFactory,
+        acquire_imported_actions_runtime_lease,
+        validate_imported_actions_runtime_ports,
+    )
+    from context.human_readable_artifact_identity_0287 import (  # noqa: E402
+        matches_actions_artifact_name,
+    )
+    from context.love_actions_closed_loop_resolution_0287 import (  # noqa: E402
+        LoveActionsClosedLoopResolutionError,
+        LoveProjectV2TargetRequest,
+    )
+    from context.love_imported_actions_run_preview_0287 import (  # noqa: E402
+        GitHubActionsArtifactIdentity,
+        LOVE_IMPORTED_ACTIONS_RUN_PREVIEW_COMMAND_SCHEMA,
+        LoveImportedActionsRunPreviewCommand,
+        correlate_imported_actions_run_preview,
+    )
+    from context.source_candidate import SourceCandidateDecision  # noqa: E402
+>   from publish_love_final_deliverable_0287 import (  # noqa: E402
+        GitHubCliFinalDeliverablePublicationAdapter,
+    )
+E   ModuleNotFoundError: No module named 'publish_love_final_deliverable_0287'
+
+tools/run_love_actions_closed_loop_0287.py:69: ModuleNotFoundError
+______________ test_tool_bounded_scheduler_failure_cancels_r14 ______________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7efec061f700>
+
+    def test_tool_bounded_scheduler_failure_cancels_r14(monkeypatch) -> None:
+        import asyncio
+        from types import SimpleNamespace
+    
+>       tool = _load_tool(
+            "run_love_actions_closed_loop_scheduler_failure",
+            "run_love_actions_closed_loop_0287.py",
+        )
+
+tests/tools/test_run_love_actions_closed_loop_0287_r7_r15_r2.py:236: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests/tools/test_run_love_actions_closed_loop_0287_r7_r15_r2.py:19: in _load_tool
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:759: in exec_module
+    ???
+<frozen importlib._bootstrap>:491: in _call_with_frames_removed
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    #!/usr/bin/env python3
+    """Import one real Actions run, execute r14 on declared real ports, and preview.
+    
+    The command downloads exactly three correlated artifacts, loads an explicit
+    existing-runtime factory, executes the already-closed r14 composition, writes a
+    reusable r14 JSON file, then performs the r15-r1 remote publication preview.  It
+    never performs a remote mutation and contains no fallback dummy backend.
+    """
+    
+    from __future__ import annotations
+    
+    import argparse
+    import asyncio
+    import configparser
+    from collections.abc import Mapping, Sequence
+    from dataclasses import dataclass
+    import hashlib
+    import importlib
+    import json
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+    import tempfile
+    from typing import Any, cast
+    
+    _ROOT = Path(__file__).resolve().parents[1]
+    _SRC = _ROOT / "src"
+    if str(_SRC) not in sys.path:
+        sys.path.insert(0, str(_SRC))
+    
+    from context.github_dual_artifact_run_assembly_0281 import (  # noqa: E402
+        GitHubDualArtifactRunAssemblyCommand,
+        GitHubDualArtifactRunAssemblyPolicy,
+        GitHubDualArtifactRunMember,
+        run_github_dual_artifact_run_assembly,
+    )
+    from context.love_final_deliverable_remote_publication_0287 import (  # noqa: E402
+        LOVE_FINAL_DELIVERABLE_REMOTE_PUBLICATION_COMMAND_SCHEMA,
+        LoveFinalDeliverableRemotePublicationCommand,
+        execute_love_final_deliverable_remote_publication,
+    )
+    from context.love_full_deterministic_local_smoke_0287 import (  # noqa: E402
+        LOVE_FULL_DETERMINISTIC_LOCAL_SMOKE_COMMAND_SCHEMA,
+        LoveFullDeterministicLocalSmokeCommand,
+        run_love_full_deterministic_local_smoke,
+    )
+    from context.love_imported_actions_runtime_contract_0287 import (  # noqa: E402
+        ImportedActionsRuntimeLease,
+        ImportedActionsRuntimeContractError,
+        ImportedActionsRuntimeFactory,
+        acquire_imported_actions_runtime_lease,
+        validate_imported_actions_runtime_ports,
+    )
+    from context.human_readable_artifact_identity_0287 import (  # noqa: E402
+        matches_actions_artifact_name,
+    )
+    from context.love_actions_closed_loop_resolution_0287 import (  # noqa: E402
+        LoveActionsClosedLoopResolutionError,
+        LoveProjectV2TargetRequest,
+    )
+    from context.love_imported_actions_run_preview_0287 import (  # noqa: E402
+        GitHubActionsArtifactIdentity,
+        LOVE_IMPORTED_ACTIONS_RUN_PREVIEW_COMMAND_SCHEMA,
+        LoveImportedActionsRunPreviewCommand,
+        correlate_imported_actions_run_preview,
+    )
+    from context.source_candidate import SourceCandidateDecision  # noqa: E402
+>   from publish_love_final_deliverable_0287 import (  # noqa: E402
+        GitHubCliFinalDeliverablePublicationAdapter,
+    )
+E   ModuleNotFoundError: No module named 'publish_love_final_deliverable_0287'
+
+tools/run_love_actions_closed_loop_0287.py:69: ModuleNotFoundError
+____________ test_artifact_selection_rejects_other_workflow_run _____________
+
+    def test_artifact_selection_rejects_other_workflow_run() -> None:
+>       tool = _load_tool(
+            "run_love_actions_closed_loop_wrong_run",
+            "run_love_actions_closed_loop_0287.py",
+        )
+
+tests/tools/test_run_love_actions_closed_loop_0287_r7_r15_r2.py:276: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests/tools/test_run_love_actions_closed_loop_0287_r7_r15_r2.py:19: in _load_tool
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:759: in exec_module
+    ???
+<frozen importlib._bootstrap>:491: in _call_with_frames_removed
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    #!/usr/bin/env python3
+    """Import one real Actions run, execute r14 on declared real ports, and preview.
+    
+    The command downloads exactly three correlated artifacts, loads an explicit
+    existing-runtime factory, executes the already-closed r14 composition, writes a
+    reusable r14 JSON file, then performs the r15-r1 remote publication preview.  It
+    never performs a remote mutation and contains no fallback dummy backend.
+    """
+    
+    from __future__ import annotations
+    
+    import argparse
+    import asyncio
+    import configparser
+    from collections.abc import Mapping, Sequence
+    from dataclasses import dataclass
+    import hashlib
+    import importlib
+    import json
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+    import tempfile
+    from typing import Any, cast
+    
+    _ROOT = Path(__file__).resolve().parents[1]
+    _SRC = _ROOT / "src"
+    if str(_SRC) not in sys.path:
+        sys.path.insert(0, str(_SRC))
+    
+    from context.github_dual_artifact_run_assembly_0281 import (  # noqa: E402
+        GitHubDualArtifactRunAssemblyCommand,
+        GitHubDualArtifactRunAssemblyPolicy,
+        GitHubDualArtifactRunMember,
+        run_github_dual_artifact_run_assembly,
+    )
+    from context.love_final_deliverable_remote_publication_0287 import (  # noqa: E402
+        LOVE_FINAL_DELIVERABLE_REMOTE_PUBLICATION_COMMAND_SCHEMA,
+        LoveFinalDeliverableRemotePublicationCommand,
+        execute_love_final_deliverable_remote_publication,
+    )
+    from context.love_full_deterministic_local_smoke_0287 import (  # noqa: E402
+        LOVE_FULL_DETERMINISTIC_LOCAL_SMOKE_COMMAND_SCHEMA,
+        LoveFullDeterministicLocalSmokeCommand,
+        run_love_full_deterministic_local_smoke,
+    )
+    from context.love_imported_actions_runtime_contract_0287 import (  # noqa: E402
+        ImportedActionsRuntimeLease,
+        ImportedActionsRuntimeContractError,
+        ImportedActionsRuntimeFactory,
+        acquire_imported_actions_runtime_lease,
+        validate_imported_actions_runtime_ports,
+    )
+    from context.human_readable_artifact_identity_0287 import (  # noqa: E402
+        matches_actions_artifact_name,
+    )
+    from context.love_actions_closed_loop_resolution_0287 import (  # noqa: E402
+        LoveActionsClosedLoopResolutionError,
+        LoveProjectV2TargetRequest,
+    )
+    from context.love_imported_actions_run_preview_0287 import (  # noqa: E402
+        GitHubActionsArtifactIdentity,
+        LOVE_IMPORTED_ACTIONS_RUN_PREVIEW_COMMAND_SCHEMA,
+        LoveImportedActionsRunPreviewCommand,
+        correlate_imported_actions_run_preview,
+    )
+    from context.source_candidate import SourceCandidateDecision  # noqa: E402
+>   from publish_love_final_deliverable_0287 import (  # noqa: E402
+        GitHubCliFinalDeliverablePublicationAdapter,
+    )
+E   ModuleNotFoundError: No module named 'publish_love_final_deliverable_0287'
+
+tools/run_love_actions_closed_loop_0287.py:69: ModuleNotFoundError
+_______ test_candidate_decision_is_explicit_and_merge_requires_target _______
+
+tmp_path = PosixPath('/tmp/pytest-of-eric/pytest-211/test_candidate_decision_is_exp0')
+
+    def test_candidate_decision_is_explicit_and_merge_requires_target(tmp_path: Path) -> None:
+>       tool = _load_tool(
+            "run_love_actions_closed_loop_candidate_gate",
+            "run_love_actions_closed_loop_0287.py",
+        )
+
+tests/tools/test_run_love_actions_closed_loop_0287_r7_r15_r2.py:291: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests/tools/test_run_love_actions_closed_loop_0287_r7_r15_r2.py:19: in _load_tool
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:759: in exec_module
+    ???
+<frozen importlib._bootstrap>:491: in _call_with_frames_removed
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    #!/usr/bin/env python3
+    """Import one real Actions run, execute r14 on declared real ports, and preview.
+    
+    The command downloads exactly three correlated artifacts, loads an explicit
+    existing-runtime factory, executes the already-closed r14 composition, writes a
+    reusable r14 JSON file, then performs the r15-r1 remote publication preview.  It
+    never performs a remote mutation and contains no fallback dummy backend.
+    """
+    
+    from __future__ import annotations
+    
+    import argparse
+    import asyncio
+    import configparser
+    from collections.abc import Mapping, Sequence
+    from dataclasses import dataclass
+    import hashlib
+    import importlib
+    import json
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+    import tempfile
+    from typing import Any, cast
+    
+    _ROOT = Path(__file__).resolve().parents[1]
+    _SRC = _ROOT / "src"
+    if str(_SRC) not in sys.path:
+        sys.path.insert(0, str(_SRC))
+    
+    from context.github_dual_artifact_run_assembly_0281 import (  # noqa: E402
+        GitHubDualArtifactRunAssemblyCommand,
+        GitHubDualArtifactRunAssemblyPolicy,
+        GitHubDualArtifactRunMember,
+        run_github_dual_artifact_run_assembly,
+    )
+    from context.love_final_deliverable_remote_publication_0287 import (  # noqa: E402
+        LOVE_FINAL_DELIVERABLE_REMOTE_PUBLICATION_COMMAND_SCHEMA,
+        LoveFinalDeliverableRemotePublicationCommand,
+        execute_love_final_deliverable_remote_publication,
+    )
+    from context.love_full_deterministic_local_smoke_0287 import (  # noqa: E402
+        LOVE_FULL_DETERMINISTIC_LOCAL_SMOKE_COMMAND_SCHEMA,
+        LoveFullDeterministicLocalSmokeCommand,
+        run_love_full_deterministic_local_smoke,
+    )
+    from context.love_imported_actions_runtime_contract_0287 import (  # noqa: E402
+        ImportedActionsRuntimeLease,
+        ImportedActionsRuntimeContractError,
+        ImportedActionsRuntimeFactory,
+        acquire_imported_actions_runtime_lease,
+        validate_imported_actions_runtime_ports,
+    )
+    from context.human_readable_artifact_identity_0287 import (  # noqa: E402
+        matches_actions_artifact_name,
+    )
+    from context.love_actions_closed_loop_resolution_0287 import (  # noqa: E402
+        LoveActionsClosedLoopResolutionError,
+        LoveProjectV2TargetRequest,
+    )
+    from context.love_imported_actions_run_preview_0287 import (  # noqa: E402
+        GitHubActionsArtifactIdentity,
+        LOVE_IMPORTED_ACTIONS_RUN_PREVIEW_COMMAND_SCHEMA,
+        LoveImportedActionsRunPreviewCommand,
+        correlate_imported_actions_run_preview,
+    )
+    from context.source_candidate import SourceCandidateDecision  # noqa: E402
+>   from publish_love_final_deliverable_0287 import (  # noqa: E402
+        GitHubCliFinalDeliverablePublicationAdapter,
+    )
+E   ModuleNotFoundError: No module named 'publish_love_final_deliverable_0287'
+
+tools/run_love_actions_closed_loop_0287.py:69: ModuleNotFoundError
+___ test_low_level_project_identifiers_and_runtime_override_are_optional ____
+
+    def test_low_level_project_identifiers_and_runtime_override_are_optional() -> None:
+>       tool = _load_tool(
+            "run_love_actions_closed_loop_short_cli",
+            "run_love_actions_closed_loop_0287.py",
+        )
+
+tests/tools/test_run_love_actions_closed_loop_0287_r7_r15_r2.py:334: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests/tools/test_run_love_actions_closed_loop_0287_r7_r15_r2.py:19: in _load_tool
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:759: in exec_module
+    ???
+<frozen importlib._bootstrap>:491: in _call_with_frames_removed
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    #!/usr/bin/env python3
+    """Import one real Actions run, execute r14 on declared real ports, and preview.
+    
+    The command downloads exactly three correlated artifacts, loads an explicit
+    existing-runtime factory, executes the already-closed r14 composition, writes a
+    reusable r14 JSON file, then performs the r15-r1 remote publication preview.  It
+    never performs a remote mutation and contains no fallback dummy backend.
+    """
+    
+    from __future__ import annotations
+    
+    import argparse
+    import asyncio
+    import configparser
+    from collections.abc import Mapping, Sequence
+    from dataclasses import dataclass
+    import hashlib
+    import importlib
+    import json
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+    import tempfile
+    from typing import Any, cast
+    
+    _ROOT = Path(__file__).resolve().parents[1]
+    _SRC = _ROOT / "src"
+    if str(_SRC) not in sys.path:
+        sys.path.insert(0, str(_SRC))
+    
+    from context.github_dual_artifact_run_assembly_0281 import (  # noqa: E402
+        GitHubDualArtifactRunAssemblyCommand,
+        GitHubDualArtifactRunAssemblyPolicy,
+        GitHubDualArtifactRunMember,
+        run_github_dual_artifact_run_assembly,
+    )
+    from context.love_final_deliverable_remote_publication_0287 import (  # noqa: E402
+        LOVE_FINAL_DELIVERABLE_REMOTE_PUBLICATION_COMMAND_SCHEMA,
+        LoveFinalDeliverableRemotePublicationCommand,
+        execute_love_final_deliverable_remote_publication,
+    )
+    from context.love_full_deterministic_local_smoke_0287 import (  # noqa: E402
+        LOVE_FULL_DETERMINISTIC_LOCAL_SMOKE_COMMAND_SCHEMA,
+        LoveFullDeterministicLocalSmokeCommand,
+        run_love_full_deterministic_local_smoke,
+    )
+    from context.love_imported_actions_runtime_contract_0287 import (  # noqa: E402
+        ImportedActionsRuntimeLease,
+        ImportedActionsRuntimeContractError,
+        ImportedActionsRuntimeFactory,
+        acquire_imported_actions_runtime_lease,
+        validate_imported_actions_runtime_ports,
+    )
+    from context.human_readable_artifact_identity_0287 import (  # noqa: E402
+        matches_actions_artifact_name,
+    )
+    from context.love_actions_closed_loop_resolution_0287 import (  # noqa: E402
+        LoveActionsClosedLoopResolutionError,
+        LoveProjectV2TargetRequest,
+    )
+    from context.love_imported_actions_run_preview_0287 import (  # noqa: E402
+        GitHubActionsArtifactIdentity,
+        LOVE_IMPORTED_ACTIONS_RUN_PREVIEW_COMMAND_SCHEMA,
+        LoveImportedActionsRunPreviewCommand,
+        correlate_imported_actions_run_preview,
+    )
+    from context.source_candidate import SourceCandidateDecision  # noqa: E402
+>   from publish_love_final_deliverable_0287 import (  # noqa: E402
+        GitHubCliFinalDeliverablePublicationAdapter,
+    )
+E   ModuleNotFoundError: No module named 'publish_love_final_deliverable_0287'
+
+tools/run_love_actions_closed_loop_0287.py:69: ModuleNotFoundError
+______ test_local_settings_reuse_project_config_and_one_runtime_config ______
+
+tmp_path = PosixPath('/tmp/pytest-of-eric/pytest-211/test_local_settings_reuse_proj0')
+
+    def test_local_settings_reuse_project_config_and_one_runtime_config(
+        tmp_path: Path,
+    ) -> None:
+>       tool = _load_tool(
+            "run_love_actions_closed_loop_settings",
+            "run_love_actions_closed_loop_0287.py",
+        )
+
+tests/tools/test_run_love_actions_closed_loop_0287_r7_r15_r2.py:356: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests/tools/test_run_love_actions_closed_loop_0287_r7_r15_r2.py:19: in _load_tool
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:759: in exec_module
+    ???
+<frozen importlib._bootstrap>:491: in _call_with_frames_removed
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    #!/usr/bin/env python3
+    """Import one real Actions run, execute r14 on declared real ports, and preview.
+    
+    The command downloads exactly three correlated artifacts, loads an explicit
+    existing-runtime factory, executes the already-closed r14 composition, writes a
+    reusable r14 JSON file, then performs the r15-r1 remote publication preview.  It
+    never performs a remote mutation and contains no fallback dummy backend.
+    """
+    
+    from __future__ import annotations
+    
+    import argparse
+    import asyncio
+    import configparser
+    from collections.abc import Mapping, Sequence
+    from dataclasses import dataclass
+    import hashlib
+    import importlib
+    import json
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+    import tempfile
+    from typing import Any, cast
+    
+    _ROOT = Path(__file__).resolve().parents[1]
+    _SRC = _ROOT / "src"
+    if str(_SRC) not in sys.path:
+        sys.path.insert(0, str(_SRC))
+    
+    from context.github_dual_artifact_run_assembly_0281 import (  # noqa: E402
+        GitHubDualArtifactRunAssemblyCommand,
+        GitHubDualArtifactRunAssemblyPolicy,
+        GitHubDualArtifactRunMember,
+        run_github_dual_artifact_run_assembly,
+    )
+    from context.love_final_deliverable_remote_publication_0287 import (  # noqa: E402
+        LOVE_FINAL_DELIVERABLE_REMOTE_PUBLICATION_COMMAND_SCHEMA,
+        LoveFinalDeliverableRemotePublicationCommand,
+        execute_love_final_deliverable_remote_publication,
+    )
+    from context.love_full_deterministic_local_smoke_0287 import (  # noqa: E402
+        LOVE_FULL_DETERMINISTIC_LOCAL_SMOKE_COMMAND_SCHEMA,
+        LoveFullDeterministicLocalSmokeCommand,
+        run_love_full_deterministic_local_smoke,
+    )
+    from context.love_imported_actions_runtime_contract_0287 import (  # noqa: E402
+        ImportedActionsRuntimeLease,
+        ImportedActionsRuntimeContractError,
+        ImportedActionsRuntimeFactory,
+        acquire_imported_actions_runtime_lease,
+        validate_imported_actions_runtime_ports,
+    )
+    from context.human_readable_artifact_identity_0287 import (  # noqa: E402
+        matches_actions_artifact_name,
+    )
+    from context.love_actions_closed_loop_resolution_0287 import (  # noqa: E402
+        LoveActionsClosedLoopResolutionError,
+        LoveProjectV2TargetRequest,
+    )
+    from context.love_imported_actions_run_preview_0287 import (  # noqa: E402
+        GitHubActionsArtifactIdentity,
+        LOVE_IMPORTED_ACTIONS_RUN_PREVIEW_COMMAND_SCHEMA,
+        LoveImportedActionsRunPreviewCommand,
+        correlate_imported_actions_run_preview,
+    )
+    from context.source_candidate import SourceCandidateDecision  # noqa: E402
+>   from publish_love_final_deliverable_0287 import (  # noqa: E402
+        GitHubCliFinalDeliverablePublicationAdapter,
+    )
+E   ModuleNotFoundError: No module named 'publish_love_final_deliverable_0287'
+
+tools/run_love_actions_closed_loop_0287.py:69: ModuleNotFoundError
+_______________ test_cli_values_override_local_configuration ________________
+
+tmp_path = PosixPath('/tmp/pytest-of-eric/pytest-211/test_cli_values_override_local0')
+
+    def test_cli_values_override_local_configuration(tmp_path: Path) -> None:
+>       tool = _load_tool(
+            "run_love_actions_closed_loop_settings_override",
+            "run_love_actions_closed_loop_0287.py",
+        )
+
+tests/tools/test_run_love_actions_closed_loop_0287_r7_r15_r2.py:398: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests/tools/test_run_love_actions_closed_loop_0287_r7_r15_r2.py:19: in _load_tool
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:759: in exec_module
+    ???
+<frozen importlib._bootstrap>:491: in _call_with_frames_removed
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    #!/usr/bin/env python3
+    """Import one real Actions run, execute r14 on declared real ports, and preview.
+    
+    The command downloads exactly three correlated artifacts, loads an explicit
+    existing-runtime factory, executes the already-closed r14 composition, writes a
+    reusable r14 JSON file, then performs the r15-r1 remote publication preview.  It
+    never performs a remote mutation and contains no fallback dummy backend.
+    """
+    
+    from __future__ import annotations
+    
+    import argparse
+    import asyncio
+    import configparser
+    from collections.abc import Mapping, Sequence
+    from dataclasses import dataclass
+    import hashlib
+    import importlib
+    import json
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+    import tempfile
+    from typing import Any, cast
+    
+    _ROOT = Path(__file__).resolve().parents[1]
+    _SRC = _ROOT / "src"
+    if str(_SRC) not in sys.path:
+        sys.path.insert(0, str(_SRC))
+    
+    from context.github_dual_artifact_run_assembly_0281 import (  # noqa: E402
+        GitHubDualArtifactRunAssemblyCommand,
+        GitHubDualArtifactRunAssemblyPolicy,
+        GitHubDualArtifactRunMember,
+        run_github_dual_artifact_run_assembly,
+    )
+    from context.love_final_deliverable_remote_publication_0287 import (  # noqa: E402
+        LOVE_FINAL_DELIVERABLE_REMOTE_PUBLICATION_COMMAND_SCHEMA,
+        LoveFinalDeliverableRemotePublicationCommand,
+        execute_love_final_deliverable_remote_publication,
+    )
+    from context.love_full_deterministic_local_smoke_0287 import (  # noqa: E402
+        LOVE_FULL_DETERMINISTIC_LOCAL_SMOKE_COMMAND_SCHEMA,
+        LoveFullDeterministicLocalSmokeCommand,
+        run_love_full_deterministic_local_smoke,
+    )
+    from context.love_imported_actions_runtime_contract_0287 import (  # noqa: E402
+        ImportedActionsRuntimeLease,
+        ImportedActionsRuntimeContractError,
+        ImportedActionsRuntimeFactory,
+        acquire_imported_actions_runtime_lease,
+        validate_imported_actions_runtime_ports,
+    )
+    from context.human_readable_artifact_identity_0287 import (  # noqa: E402
+        matches_actions_artifact_name,
+    )
+    from context.love_actions_closed_loop_resolution_0287 import (  # noqa: E402
+        LoveActionsClosedLoopResolutionError,
+        LoveProjectV2TargetRequest,
+    )
+    from context.love_imported_actions_run_preview_0287 import (  # noqa: E402
+        GitHubActionsArtifactIdentity,
+        LOVE_IMPORTED_ACTIONS_RUN_PREVIEW_COMMAND_SCHEMA,
+        LoveImportedActionsRunPreviewCommand,
+        correlate_imported_actions_run_preview,
+    )
+    from context.source_candidate import SourceCandidateDecision  # noqa: E402
+>   from publish_love_final_deliverable_0287 import (  # noqa: E402
+        GitHubCliFinalDeliverablePublicationAdapter,
+    )
+E   ModuleNotFoundError: No module named 'publish_love_final_deliverable_0287'
+
+tools/run_love_actions_closed_loop_0287.py:69: ModuleNotFoundError
+_______ test_missing_runtime_configuration_has_operator_facing_error ________
+
+tmp_path = PosixPath('/tmp/pytest-of-eric/pytest-211/test_missing_runtime_configura0')
+
+    def test_missing_runtime_configuration_has_operator_facing_error(
+        tmp_path: Path,
+    ) -> None:
+>       tool = _load_tool(
+            "run_love_actions_closed_loop_missing_runtime",
+            "run_love_actions_closed_loop_0287.py",
+        )
+
+tests/tools/test_run_love_actions_closed_loop_0287_r7_r15_r2.py:429: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests/tools/test_run_love_actions_closed_loop_0287_r7_r15_r2.py:19: in _load_tool
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:759: in exec_module
+    ???
+<frozen importlib._bootstrap>:491: in _call_with_frames_removed
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    #!/usr/bin/env python3
+    """Import one real Actions run, execute r14 on declared real ports, and preview.
+    
+    The command downloads exactly three correlated artifacts, loads an explicit
+    existing-runtime factory, executes the already-closed r14 composition, writes a
+    reusable r14 JSON file, then performs the r15-r1 remote publication preview.  It
+    never performs a remote mutation and contains no fallback dummy backend.
+    """
+    
+    from __future__ import annotations
+    
+    import argparse
+    import asyncio
+    import configparser
+    from collections.abc import Mapping, Sequence
+    from dataclasses import dataclass
+    import hashlib
+    import importlib
+    import json
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+    import tempfile
+    from typing import Any, cast
+    
+    _ROOT = Path(__file__).resolve().parents[1]
+    _SRC = _ROOT / "src"
+    if str(_SRC) not in sys.path:
+        sys.path.insert(0, str(_SRC))
+    
+    from context.github_dual_artifact_run_assembly_0281 import (  # noqa: E402
+        GitHubDualArtifactRunAssemblyCommand,
+        GitHubDualArtifactRunAssemblyPolicy,
+        GitHubDualArtifactRunMember,
+        run_github_dual_artifact_run_assembly,
+    )
+    from context.love_final_deliverable_remote_publication_0287 import (  # noqa: E402
+        LOVE_FINAL_DELIVERABLE_REMOTE_PUBLICATION_COMMAND_SCHEMA,
+        LoveFinalDeliverableRemotePublicationCommand,
+        execute_love_final_deliverable_remote_publication,
+    )
+    from context.love_full_deterministic_local_smoke_0287 import (  # noqa: E402
+        LOVE_FULL_DETERMINISTIC_LOCAL_SMOKE_COMMAND_SCHEMA,
+        LoveFullDeterministicLocalSmokeCommand,
+        run_love_full_deterministic_local_smoke,
+    )
+    from context.love_imported_actions_runtime_contract_0287 import (  # noqa: E402
+        ImportedActionsRuntimeLease,
+        ImportedActionsRuntimeContractError,
+        ImportedActionsRuntimeFactory,
+        acquire_imported_actions_runtime_lease,
+        validate_imported_actions_runtime_ports,
+    )
+    from context.human_readable_artifact_identity_0287 import (  # noqa: E402
+        matches_actions_artifact_name,
+    )
+    from context.love_actions_closed_loop_resolution_0287 import (  # noqa: E402
+        LoveActionsClosedLoopResolutionError,
+        LoveProjectV2TargetRequest,
+    )
+    from context.love_imported_actions_run_preview_0287 import (  # noqa: E402
+        GitHubActionsArtifactIdentity,
+        LOVE_IMPORTED_ACTIONS_RUN_PREVIEW_COMMAND_SCHEMA,
+        LoveImportedActionsRunPreviewCommand,
+        correlate_imported_actions_run_preview,
+    )
+    from context.source_candidate import SourceCandidateDecision  # noqa: E402
+>   from publish_love_final_deliverable_0287 import (  # noqa: E402
+        GitHubCliFinalDeliverablePublicationAdapter,
+    )
+E   ModuleNotFoundError: No module named 'publish_love_final_deliverable_0287'
+
+tools/run_love_actions_closed_loop_0287.py:69: ModuleNotFoundError
+______ test_tool_bounded_runtime_lease_closes_after_scheduler_shutdown ______
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7efec064acf0>
+
+    def test_tool_bounded_runtime_lease_closes_after_scheduler_shutdown(
+        monkeypatch,
+    ) -> None:
+>       tool = _load_tool("run_love_actions_closed_loop_runtime_lease")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/tools/test_run_love_actions_closed_loop_runtime_lease_0287_r7_r15_r3_r3.py:54: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests/tools/test_run_love_actions_closed_loop_runtime_lease_0287_r7_r15_r3_r3.py:23: in _load_tool
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:759: in exec_module
+    ???
+<frozen importlib._bootstrap>:491: in _call_with_frames_removed
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    #!/usr/bin/env python3
+    """Import one real Actions run, execute r14 on declared real ports, and preview.
+    
+    The command downloads exactly three correlated artifacts, loads an explicit
+    existing-runtime factory, executes the already-closed r14 composition, writes a
+    reusable r14 JSON file, then performs the r15-r1 remote publication preview.  It
+    never performs a remote mutation and contains no fallback dummy backend.
+    """
+    
+    from __future__ import annotations
+    
+    import argparse
+    import asyncio
+    import configparser
+    from collections.abc import Mapping, Sequence
+    from dataclasses import dataclass
+    import hashlib
+    import importlib
+    import json
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+    import tempfile
+    from typing import Any, cast
+    
+    _ROOT = Path(__file__).resolve().parents[1]
+    _SRC = _ROOT / "src"
+    if str(_SRC) not in sys.path:
+        sys.path.insert(0, str(_SRC))
+    
+    from context.github_dual_artifact_run_assembly_0281 import (  # noqa: E402
+        GitHubDualArtifactRunAssemblyCommand,
+        GitHubDualArtifactRunAssemblyPolicy,
+        GitHubDualArtifactRunMember,
+        run_github_dual_artifact_run_assembly,
+    )
+    from context.love_final_deliverable_remote_publication_0287 import (  # noqa: E402
+        LOVE_FINAL_DELIVERABLE_REMOTE_PUBLICATION_COMMAND_SCHEMA,
+        LoveFinalDeliverableRemotePublicationCommand,
+        execute_love_final_deliverable_remote_publication,
+    )
+    from context.love_full_deterministic_local_smoke_0287 import (  # noqa: E402
+        LOVE_FULL_DETERMINISTIC_LOCAL_SMOKE_COMMAND_SCHEMA,
+        LoveFullDeterministicLocalSmokeCommand,
+        run_love_full_deterministic_local_smoke,
+    )
+    from context.love_imported_actions_runtime_contract_0287 import (  # noqa: E402
+        ImportedActionsRuntimeLease,
+        ImportedActionsRuntimeContractError,
+        ImportedActionsRuntimeFactory,
+        acquire_imported_actions_runtime_lease,
+        validate_imported_actions_runtime_ports,
+    )
+    from context.human_readable_artifact_identity_0287 import (  # noqa: E402
+        matches_actions_artifact_name,
+    )
+    from context.love_actions_closed_loop_resolution_0287 import (  # noqa: E402
+        LoveActionsClosedLoopResolutionError,
+        LoveProjectV2TargetRequest,
+    )
+    from context.love_imported_actions_run_preview_0287 import (  # noqa: E402
+        GitHubActionsArtifactIdentity,
+        LOVE_IMPORTED_ACTIONS_RUN_PREVIEW_COMMAND_SCHEMA,
+        LoveImportedActionsRunPreviewCommand,
+        correlate_imported_actions_run_preview,
+    )
+    from context.source_candidate import SourceCandidateDecision  # noqa: E402
+>   from publish_love_final_deliverable_0287 import (  # noqa: E402
+        GitHubCliFinalDeliverablePublicationAdapter,
+    )
+E   ModuleNotFoundError: No module named 'publish_love_final_deliverable_0287'
+
+tools/run_love_actions_closed_loop_0287.py:69: ModuleNotFoundError
+__________ test_scheduler_failure_still_closes_tool_bounded_lease ___________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7efec0691e10>
+
+    def test_scheduler_failure_still_closes_tool_bounded_lease(monkeypatch) -> None:
+>       tool = _load_tool("run_love_actions_closed_loop_runtime_lease_failure")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/tools/test_run_love_actions_closed_loop_runtime_lease_0287_r7_r15_r3_r3.py:106: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests/tools/test_run_love_actions_closed_loop_runtime_lease_0287_r7_r15_r3_r3.py:23: in _load_tool
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:759: in exec_module
+    ???
+<frozen importlib._bootstrap>:491: in _call_with_frames_removed
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    #!/usr/bin/env python3
+    """Import one real Actions run, execute r14 on declared real ports, and preview.
+    
+    The command downloads exactly three correlated artifacts, loads an explicit
+    existing-runtime factory, executes the already-closed r14 composition, writes a
+    reusable r14 JSON file, then performs the r15-r1 remote publication preview.  It
+    never performs a remote mutation and contains no fallback dummy backend.
+    """
+    
+    from __future__ import annotations
+    
+    import argparse
+    import asyncio
+    import configparser
+    from collections.abc import Mapping, Sequence
+    from dataclasses import dataclass
+    import hashlib
+    import importlib
+    import json
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+    import tempfile
+    from typing import Any, cast
+    
+    _ROOT = Path(__file__).resolve().parents[1]
+    _SRC = _ROOT / "src"
+    if str(_SRC) not in sys.path:
+        sys.path.insert(0, str(_SRC))
+    
+    from context.github_dual_artifact_run_assembly_0281 import (  # noqa: E402
+        GitHubDualArtifactRunAssemblyCommand,
+        GitHubDualArtifactRunAssemblyPolicy,
+        GitHubDualArtifactRunMember,
+        run_github_dual_artifact_run_assembly,
+    )
+    from context.love_final_deliverable_remote_publication_0287 import (  # noqa: E402
+        LOVE_FINAL_DELIVERABLE_REMOTE_PUBLICATION_COMMAND_SCHEMA,
+        LoveFinalDeliverableRemotePublicationCommand,
+        execute_love_final_deliverable_remote_publication,
+    )
+    from context.love_full_deterministic_local_smoke_0287 import (  # noqa: E402
+        LOVE_FULL_DETERMINISTIC_LOCAL_SMOKE_COMMAND_SCHEMA,
+        LoveFullDeterministicLocalSmokeCommand,
+        run_love_full_deterministic_local_smoke,
+    )
+    from context.love_imported_actions_runtime_contract_0287 import (  # noqa: E402
+        ImportedActionsRuntimeLease,
+        ImportedActionsRuntimeContractError,
+        ImportedActionsRuntimeFactory,
+        acquire_imported_actions_runtime_lease,
+        validate_imported_actions_runtime_ports,
+    )
+    from context.human_readable_artifact_identity_0287 import (  # noqa: E402
+        matches_actions_artifact_name,
+    )
+    from context.love_actions_closed_loop_resolution_0287 import (  # noqa: E402
+        LoveActionsClosedLoopResolutionError,
+        LoveProjectV2TargetRequest,
+    )
+    from context.love_imported_actions_run_preview_0287 import (  # noqa: E402
+        GitHubActionsArtifactIdentity,
+        LOVE_IMPORTED_ACTIONS_RUN_PREVIEW_COMMAND_SCHEMA,
+        LoveImportedActionsRunPreviewCommand,
+        correlate_imported_actions_run_preview,
+    )
+    from context.source_candidate import SourceCandidateDecision  # noqa: E402
+>   from publish_love_final_deliverable_0287 import (  # noqa: E402
+        GitHubCliFinalDeliverablePublicationAdapter,
+    )
+E   ModuleNotFoundError: No module named 'publish_love_final_deliverable_0287'
+
+tools/run_love_actions_closed_loop_0287.py:69: ModuleNotFoundError
+_______ test_externally_managed_runtime_does_not_close_injected_lease _______
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7efec05dbaf0>
+
+    def test_externally_managed_runtime_does_not_close_injected_lease(
+        monkeypatch,
+    ) -> None:
+>       tool = _load_tool("run_love_actions_closed_loop_runtime_lease_external")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/tools/test_run_love_actions_closed_loop_runtime_lease_0287_r7_r15_r3_r3.py:143: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests/tools/test_run_love_actions_closed_loop_runtime_lease_0287_r7_r15_r3_r3.py:23: in _load_tool
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:759: in exec_module
+    ???
+<frozen importlib._bootstrap>:491: in _call_with_frames_removed
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    #!/usr/bin/env python3
+    """Import one real Actions run, execute r14 on declared real ports, and preview.
+    
+    The command downloads exactly three correlated artifacts, loads an explicit
+    existing-runtime factory, executes the already-closed r14 composition, writes a
+    reusable r14 JSON file, then performs the r15-r1 remote publication preview.  It
+    never performs a remote mutation and contains no fallback dummy backend.
+    """
+    
+    from __future__ import annotations
+    
+    import argparse
+    import asyncio
+    import configparser
+    from collections.abc import Mapping, Sequence
+    from dataclasses import dataclass
+    import hashlib
+    import importlib
+    import json
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+    import tempfile
+    from typing import Any, cast
+    
+    _ROOT = Path(__file__).resolve().parents[1]
+    _SRC = _ROOT / "src"
+    if str(_SRC) not in sys.path:
+        sys.path.insert(0, str(_SRC))
+    
+    from context.github_dual_artifact_run_assembly_0281 import (  # noqa: E402
+        GitHubDualArtifactRunAssemblyCommand,
+        GitHubDualArtifactRunAssemblyPolicy,
+        GitHubDualArtifactRunMember,
+        run_github_dual_artifact_run_assembly,
+    )
+    from context.love_final_deliverable_remote_publication_0287 import (  # noqa: E402
+        LOVE_FINAL_DELIVERABLE_REMOTE_PUBLICATION_COMMAND_SCHEMA,
+        LoveFinalDeliverableRemotePublicationCommand,
+        execute_love_final_deliverable_remote_publication,
+    )
+    from context.love_full_deterministic_local_smoke_0287 import (  # noqa: E402
+        LOVE_FULL_DETERMINISTIC_LOCAL_SMOKE_COMMAND_SCHEMA,
+        LoveFullDeterministicLocalSmokeCommand,
+        run_love_full_deterministic_local_smoke,
+    )
+    from context.love_imported_actions_runtime_contract_0287 import (  # noqa: E402
+        ImportedActionsRuntimeLease,
+        ImportedActionsRuntimeContractError,
+        ImportedActionsRuntimeFactory,
+        acquire_imported_actions_runtime_lease,
+        validate_imported_actions_runtime_ports,
+    )
+    from context.human_readable_artifact_identity_0287 import (  # noqa: E402
+        matches_actions_artifact_name,
+    )
+    from context.love_actions_closed_loop_resolution_0287 import (  # noqa: E402
+        LoveActionsClosedLoopResolutionError,
+        LoveProjectV2TargetRequest,
+    )
+    from context.love_imported_actions_run_preview_0287 import (  # noqa: E402
+        GitHubActionsArtifactIdentity,
+        LOVE_IMPORTED_ACTIONS_RUN_PREVIEW_COMMAND_SCHEMA,
+        LoveImportedActionsRunPreviewCommand,
+        correlate_imported_actions_run_preview,
+    )
+    from context.source_candidate import SourceCandidateDecision  # noqa: E402
+>   from publish_love_final_deliverable_0287 import (  # noqa: E402
+        GitHubCliFinalDeliverablePublicationAdapter,
+    )
+E   ModuleNotFoundError: No module named 'publish_love_final_deliverable_0287'
+
+tools/run_love_actions_closed_loop_0287.py:69: ModuleNotFoundError
+_________ test_scheduler_failure_at_r14_completion_is_not_silenced __________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7efec061fc40>
+
+    def test_scheduler_failure_at_r14_completion_is_not_silenced(
+        monkeypatch,
+    ) -> None:
+>       tool = _load_tool("run_love_actions_closed_loop_runtime_lease_race")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/tools/test_run_love_actions_closed_loop_runtime_lease_0287_r7_r15_r3_r3.py:177: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests/tools/test_run_love_actions_closed_loop_runtime_lease_0287_r7_r15_r3_r3.py:23: in _load_tool
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:759: in exec_module
+    ???
+<frozen importlib._bootstrap>:491: in _call_with_frames_removed
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    #!/usr/bin/env python3
+    """Import one real Actions run, execute r14 on declared real ports, and preview.
+    
+    The command downloads exactly three correlated artifacts, loads an explicit
+    existing-runtime factory, executes the already-closed r14 composition, writes a
+    reusable r14 JSON file, then performs the r15-r1 remote publication preview.  It
+    never performs a remote mutation and contains no fallback dummy backend.
+    """
+    
+    from __future__ import annotations
+    
+    import argparse
+    import asyncio
+    import configparser
+    from collections.abc import Mapping, Sequence
+    from dataclasses import dataclass
+    import hashlib
+    import importlib
+    import json
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+    import tempfile
+    from typing import Any, cast
+    
+    _ROOT = Path(__file__).resolve().parents[1]
+    _SRC = _ROOT / "src"
+    if str(_SRC) not in sys.path:
+        sys.path.insert(0, str(_SRC))
+    
+    from context.github_dual_artifact_run_assembly_0281 import (  # noqa: E402
+        GitHubDualArtifactRunAssemblyCommand,
+        GitHubDualArtifactRunAssemblyPolicy,
+        GitHubDualArtifactRunMember,
+        run_github_dual_artifact_run_assembly,
+    )
+    from context.love_final_deliverable_remote_publication_0287 import (  # noqa: E402
+        LOVE_FINAL_DELIVERABLE_REMOTE_PUBLICATION_COMMAND_SCHEMA,
+        LoveFinalDeliverableRemotePublicationCommand,
+        execute_love_final_deliverable_remote_publication,
+    )
+    from context.love_full_deterministic_local_smoke_0287 import (  # noqa: E402
+        LOVE_FULL_DETERMINISTIC_LOCAL_SMOKE_COMMAND_SCHEMA,
+        LoveFullDeterministicLocalSmokeCommand,
+        run_love_full_deterministic_local_smoke,
+    )
+    from context.love_imported_actions_runtime_contract_0287 import (  # noqa: E402
+        ImportedActionsRuntimeLease,
+        ImportedActionsRuntimeContractError,
+        ImportedActionsRuntimeFactory,
+        acquire_imported_actions_runtime_lease,
+        validate_imported_actions_runtime_ports,
+    )
+    from context.human_readable_artifact_identity_0287 import (  # noqa: E402
+        matches_actions_artifact_name,
+    )
+    from context.love_actions_closed_loop_resolution_0287 import (  # noqa: E402
+        LoveActionsClosedLoopResolutionError,
+        LoveProjectV2TargetRequest,
+    )
+    from context.love_imported_actions_run_preview_0287 import (  # noqa: E402
+        GitHubActionsArtifactIdentity,
+        LOVE_IMPORTED_ACTIONS_RUN_PREVIEW_COMMAND_SCHEMA,
+        LoveImportedActionsRunPreviewCommand,
+        correlate_imported_actions_run_preview,
+    )
+    from context.source_candidate import SourceCandidateDecision  # noqa: E402
+>   from publish_love_final_deliverable_0287 import (  # noqa: E402
+        GitHubCliFinalDeliverablePublicationAdapter,
+    )
+E   ModuleNotFoundError: No module named 'publish_love_final_deliverable_0287'
+
+tools/run_love_actions_closed_loop_0287.py:69: ModuleNotFoundError
+========================== short test summary info ==========================
+FAILED tests/context/test_cell_snapshot_sse.py::test_cell_records_to_sse_text_filters_component_cells_and_sequences_snapshots - assert 'id: 5\\nevent: cell_snapshot' in 'id: 5\nevent: cell_snapshot\nd...
+FAILED tests/tools/test_run_love_actions_closed_loop_0287_r7_r15_r2.py::test_artifact_selection_requires_one_exact_member_per_name - ModuleNotFoundError: No module named 'publish_love_final_deliverable_0287'
+FAILED tests/tools/test_run_love_actions_closed_loop_0287_r7_r15_r2.py::test_download_member_must_be_unique - ModuleNotFoundError: No module named 'publish_love_final_deliverable_0287'
+FAILED tests/tools/test_run_love_actions_closed_loop_0287_r7_r15_r2.py::test_runtime_factory_reference_is_explicit_and_has_no_fallback - ModuleNotFoundError: No module named 'publish_love_final_deliverable_0287'
+FAILED tests/tools/test_run_love_actions_closed_loop_0287_r7_r15_r2.py::test_r14_runs_inside_injected_scheduler_lifecycle - ModuleNotFoundError: No module named 'publish_love_final_deliverable_0287'
+FAILED tests/tools/test_run_love_actions_closed_loop_0287_r7_r15_r2.py::test_externally_managed_scheduler_is_not_started_or_stopped - ModuleNotFoundError: No module named 'publish_love_final_deliverable_0287'
+FAILED tests/tools/test_run_love_actions_closed_loop_0287_r7_r15_r2.py::test_tool_bounded_scheduler_failure_cancels_r14 - ModuleNotFoundError: No module named 'publish_love_final_deliverable_0287'
+FAILED tests/tools/test_run_love_actions_closed_loop_0287_r7_r15_r2.py::test_artifact_selection_rejects_other_workflow_run - ModuleNotFoundError: No module named 'publish_love_final_deliverable_0287'
+FAILED tests/tools/test_run_love_actions_closed_loop_0287_r7_r15_r2.py::test_candidate_decision_is_explicit_and_merge_requires_target - ModuleNotFoundError: No module named 'publish_love_final_deliverable_0287'
+FAILED tests/tools/test_run_love_actions_closed_loop_0287_r7_r15_r2.py::test_low_level_project_identifiers_and_runtime_override_are_optional - ModuleNotFoundError: No module named 'publish_love_final_deliverable_0287'
+FAILED tests/tools/test_run_love_actions_closed_loop_0287_r7_r15_r2.py::test_local_settings_reuse_project_config_and_one_runtime_config - ModuleNotFoundError: No module named 'publish_love_final_deliverable_0287'
+FAILED tests/tools/test_run_love_actions_closed_loop_0287_r7_r15_r2.py::test_cli_values_override_local_configuration - ModuleNotFoundError: No module named 'publish_love_final_deliverable_0287'
+FAILED tests/tools/test_run_love_actions_closed_loop_0287_r7_r15_r2.py::test_missing_runtime_configuration_has_operator_facing_error - ModuleNotFoundError: No module named 'publish_love_final_deliverable_0287'
+FAILED tests/tools/test_run_love_actions_closed_loop_runtime_lease_0287_r7_r15_r3_r3.py::test_tool_bounded_runtime_lease_closes_after_scheduler_shutdown - ModuleNotFoundError: No module named 'publish_love_final_deliverable_0287'
+FAILED tests/tools/test_run_love_actions_closed_loop_runtime_lease_0287_r7_r15_r3_r3.py::test_scheduler_failure_still_closes_tool_bounded_lease - ModuleNotFoundError: No module named 'publish_love_final_deliverable_0287'
+FAILED tests/tools/test_run_love_actions_closed_loop_runtime_lease_0287_r7_r15_r3_r3.py::test_externally_managed_runtime_does_not_close_injected_lease - ModuleNotFoundError: No module named 'publish_love_final_deliverable_0287'
+FAILED tests/tools/test_run_love_actions_closed_loop_runtime_lease_0287_r7_r15_r3_r3.py::test_scheduler_failure_at_r14_completion_is_not_silenced - ModuleNotFoundError: No module named 'publish_love_final_deliverable_0287'
+17 failed, 4778 passed, 1 skipped in 53.43s
+(python) eric@bareaux ~/projet/git/autodoc $ 
