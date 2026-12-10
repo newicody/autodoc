@@ -19,5 +19,5 @@ def test_digest_tamper_blocks_intake():
  rb,mb,ab=artifacts(); result=run_github_dual_artifact_source_candidate_intake(rb+b" ",mb,ab)
  assert not result.valid and "request digest mismatch" in result.issues
 def test_advisory_can_be_absent():
- rb,mb,ab=artifacts(False); result=run_github_dual_artifact_source_candidate_intake(rb,mb)
+ rb,mb,_ab=artifacts(False); result=run_github_dual_artifact_source_candidate_intake(rb,mb)
  assert result.valid and result.advisory=={}
