@@ -7,7 +7,7 @@ import configparser
 import json
 from pathlib import Path
 import sys
-from typing import Any, Mapping, Sequence
+from typing import Any, Mapping, Sequence, cast
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 _SRC_ROOT = _REPO_ROOT / "src"
@@ -59,7 +59,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         max_handoffs=(
             args.max_handoffs
             if args.max_handoffs is not None
-            else int(config["max_handoffs"])
+            else int(cast(int | str, config["max_handoffs"]))
         ),
     )
     command = GitHubProjectV2ChangeHandoffCommand(
@@ -83,7 +83,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
             handoff_batch_path = str(
                 _write_immutable_handoff_batch(
-                    Path(config["handoff_dir"]),
+                    Path(cast(str | Path, config["handoff_dir"])),
                     handoff_batch,
                 )
             )
@@ -126,7 +126,7 @@ def _load_config(path: Path) -> dict[str, object]:
 def _select_change_set(
     *,
     explicit: Path | None,
-    change_set_dir: object,
+    change_set_dir: str | Path,
 ) -> tuple[Path | None, tuple[str, ...]]:
     if explicit is not None:
         return explicit, ()
