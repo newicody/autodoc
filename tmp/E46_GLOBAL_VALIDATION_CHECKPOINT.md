@@ -190,3 +190,11 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - HEAD de cette tranche : `7073c2ba05790fbdadf23f0b1e5805ce67e52283`.
 - Aucune exécution Pyright/pytest n'est disponible depuis cette session ; le compte 16 reste la dernière mesure locale et précède ces corrections. Il faut recalculer Pyright sur ce HEAD avant de conclure que les diagnostics sont clos.
 - Ordre inchangé : fermer Pyright et les contrats, ensuite seulement ouvrir Ruff ; mettre à jour `doc/DEVELOPMENT_CONTRACT.md` en dernier.
+
+
+## Dixième tranche — dernière réduction Pyright (10 décembre 2026)
+- Validation locale exécutée par l'utilisateur sur le HEAD `6be321a3` : 4 795 tests passés, 1 ignoré, aucun échec (54,11 s) ; Pyright 1 809 fichiers, 2 erreurs, 0 avertissement, 0 information.
+- Les deux diagnostics restants étaient des `reportAssignmentType` dans `tools/plan_context_recall_integration.py` et `tools/plan_sql_qdrant_projection.py`, sur l'affectation de payloads `matched_tokens` optionnels à une liste d'objets.
+- Correction publiée : liste initialisée explicitement puis alimentée après garde `isinstance(..., list)` et cast local à la frontière de payload. Commits : `62adeddf33a2a14bbe20e2a472d0eb2006120e65` et `7d8f57ef41e3abd82dc3a8346f8811c4afc3da6c`.
+- La correction est publiée mais non encore validée par une nouvelle exécution Pyright/pytest. Ne pas annoncer zéro diagnostic avant cette mesure.
+- La dernière suite complète reste verte. Ruff demeure en attente ; les contrats et la mise à jour finale de `doc/DEVELOPMENT_CONTRACT.md` restent après la clôture Pyright.
