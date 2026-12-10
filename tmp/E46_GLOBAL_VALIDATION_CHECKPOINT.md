@@ -390,3 +390,18 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Relecture distante des fichiers effectuée ; tests et Pyright non exécutés dans cette session.
 - HEAD de branche avant ce checkpoint : `e0936e2e6e9888af6e467abeb9abf71fa489fadf`.
 - État : E5_search_and_rank_commands=finite_default_10_pending_test, E5_rank_cli=typed_command_policy_aligned, E5_cli_surface=aligned_pending_local_validation, ruff=deferred, stable_development_contract=deferred_until_final_validation.
+
+
+## Vingt-et-unième tranche — réalignement du CLI E5 embed
+
+- La revue complète des sous-commandes de `tools/e5.py` a montré que `e5_cli.py` (embed) conservait encore la construction de configuration et l'appel du backend directement à partir de `argparse.Namespace`.
+- Correction publiée :
+  - ajout de `E5EmbedCommand` et `E5EmbedPolicy`, dataclasses immuables validées ;
+  - extraction de `_run_embed_command(command, builder)`, sans dépendance à argparse ni aux flux CLI ;
+  - déplacement du choix de rôle, de la configuration du modèle, du preview et de l'inclusion du vecteur dans la politique ;
+  - ajout de tests de contrat Command/Policy et d'une garde de conformité.
+- Les frontières stdout/stderr restent dans l'adaptateur ; le builder/runtime reste injecté.
+- Commits : `a5193852`, `9d325c72`, `085fda81`, `07ee8fab`.
+- Relecture distante des fichiers effectuée ; tests et Pyright non exécutés dans cette session.
+- Après les tranches rank et embed, les sous-commandes E5 embed/rank/build/search/rebuild/inspect disposent chacune d'une intention typée et d'une politique ou d'un contrat équivalent.
+- HEAD de branche avant ce checkpoint : `07ee8fab554de5d422d061ede527f15b3b94a86b`.
