@@ -58,8 +58,8 @@ class Observation:
     def initialize_schema(self) -> None:
         return None
 
-    def append_many(self, values: Any) -> int:
-        return len(values)
+    def append_many(self, observations: Any) -> int:
+        return len(observations)
 
 
 def build_step_runner(**kwargs: Any) -> SchedulerReadyTaskStepRunner:
