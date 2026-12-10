@@ -1,4 +1,5 @@
 from dataclasses import FrozenInstanceError
+from typing import Literal
 
 import pytest
 
@@ -101,7 +102,7 @@ def _weight(
 
 
 def _disposition(
-    action: str,
+    action: Literal["prefer_left", "prefer_right", "retain_both", "exclude_both", "defer"],
 ) -> MultiLaboratoryEvidenceContradictionDisposition:
     return MultiLaboratoryEvidenceContradictionDisposition(
         schema=(
