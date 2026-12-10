@@ -137,3 +137,23 @@ def test_eventbus_is_canonical_cellular_transport_and_observation_surface() -> N
     assert "def subscribe(" in event_bus
     assert "self.policy_engine.decide(event" in scheduler
     assert "await self.queue.put(event.priority, event)" in scheduler
+
+
+def test_component_contract_matches_scheduler_and_cellular_runtime() -> None:
+    rule = (ROOT / "doc/history/code-rules/code_rule.md").read_text(encoding="utf-8")
+    component = (SRC / "contracts" / "component.py").read_text(encoding="utf-8")
+    proxy = (SRC / "runtime" / "component.py").read_text(encoding="utf-8")
+    event_bus = (SRC / "kernel" / "event_bus.py").read_text(encoding="utf-8")
+    scheduler = (SRC / "kernel" / "scheduler.py").read_text(encoding="utf-8")
+
+    assert "Les demandes d'exécution transitent par des événements soumis au Scheduler central" in rule
+    assert "messages cellulaires entre composants transitent par l'EventBus canonique" in rule
+    assert "async def initialize(" in component
+    assert "def tick(" in component
+    assert "async def context(" in component
+    assert "subscribe_component(" in proxy
+    assert "await self.scheduler.emit(outbound)" in proxy
+    assert "on_cell_message" in proxy
+    assert "await self.scheduler.event_bus.reply(" in proxy
+    assert "self.policy_engine.decide(event" in scheduler
+    assert "await self.queue.put(event.priority, event)" in scheduler
