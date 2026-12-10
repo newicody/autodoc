@@ -313,3 +313,19 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - La revue des effets de bord est avancée pour la filière E5, mais ne vaut pas audit exhaustif de tous les use-cases du dépôt. Les contrats de chemin vivant et la documentation de phase restent à finir.
 - HEAD de code après les deux commits de correction : `c7cd1f8452dbb30ba82125a1385bfd958a19f806` ; HEAD de branche après publication du checkpoint : `d8fa7753225e2a559b5db81a5809215f74558887`.
 - État : E5_command_policy_contract=covered_by_code_and_tests, E5_report_writer=centralized_and_temp_collision_fixed_pending_test, side_effect_boundary_audit=partial, live_path_audit=in_progress, pyright=green_on_prior_code_head, ruff=deferred, stable_development_contract=deferred_until_final_validation.
+
+
+## Dix-huitième tranche — cohérence des rapports de phase 6
+
+- Inventaire des 18 rapports de test Phase 6 présents dans `doc/history/reports/phase6`.
+- Contrôle des champs attendus par l'addendum Phase 6-r1 : `code_rule_review`, `code_rule_update_required`, `code_rule_reason`, `live_path_status`, `live_path_uses_real_backend`, `external_dependencies_added` et `search_commands_bounded`.
+- Trois lacunes documentaires ont été corrigées :
+  - Phase 6.1 : statut explicite `live_path_status: transition` et absence de chemin vivant Scheduler avec backend réel à ce stade (`live_path_uses_real_backend: false`) ;
+  - Phase 6.11 : ajout de la justification de revue de règle ;
+  - Phase 6.1-r1 : déclaration explicite de l'absence de nouvelle dépendance externe.
+- Nouveau test de règle `tests/rules/test_phase6_report_contract_metadata_rule.py` : parcourt les rapports Phase 6 et verrouille la présence de ces sept champs.
+- Relecture distante après correction : 18 rapports examinés, aucun champ manquant.
+- Commits : `6863cb7f`, `9a89f645`, `99f6efbd`, `78000b93`.
+- Limite : la vérification des 18 fichiers est statique ; le nouveau test de règle doit encore être exécuté localement.
+- HEAD de branche avant ce checkpoint : `78000b93d6f35eeb692405fd4b4a3f2f307110c1`.
+- État : phase6_report_metadata=18_of_18_complete, report_metadata_regression_test=added_pending_execution, live_path_audit=coverage_present_phase6, side_effect_boundary_audit=partial, ruff=deferred, stable_development_contract=deferred_until_final_validation.
