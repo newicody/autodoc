@@ -1,6 +1,6 @@
 {
     "version": "1.1.414",
-    "time": "1796876882662",
+    "time": "1796877133952",
     "generalDiagnostics": [
         {
             "file": "/home/eric/projet/git/autodoc/templates/github/projects-repository/scripts/build_copilot_advisory_publication_preview.py",
@@ -3955,70 +3955,6 @@
             "rule": "reportArgumentType"
         },
         {
-            "file": "/home/eric/projet/git/autodoc/tests/runtime/test_controlproxy_route_runtime_handler.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"action\" for class \"object\"\n  Attribute \"action\" is unknown",
-            "range": {
-                "start": {
-                    "line": 89,
-                    "character": 18
-                },
-                "end": {
-                    "line": 89,
-                    "character": 24
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/runtime/test_controlproxy_route_runtime_handler.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"status\" for class \"object\"\n  Attribute \"status\" is unknown",
-            "range": {
-                "start": {
-                    "line": 90,
-                    "character": 18
-                },
-                "end": {
-                    "line": 90,
-                    "character": 24
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/runtime/test_controlproxy_route_runtime_handler.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"route_id\" for class \"object\"\n  Attribute \"route_id\" is unknown",
-            "range": {
-                "start": {
-                    "line": 91,
-                    "character": 18
-                },
-                "end": {
-                    "line": 91,
-                    "character": 26
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/runtime/test_controlproxy_route_runtime_handler.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"payload\" for class \"object\"\n  Attribute \"payload\" is unknown",
-            "range": {
-                "start": {
-                    "line": 92,
-                    "character": 23
-                },
-                "end": {
-                    "line": 92,
-                    "character": 30
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
             "file": "/home/eric/projet/git/autodoc/tests/runtime/test_existing_runtime_integration_audit.py",
             "severity": "error",
             "message": "\"__getitem__\" method not defined on type \"object\"",
@@ -5123,70 +5059,6 @@
             "rule": "reportIndexIssue"
         },
         {
-            "file": "/home/eric/projet/git/autodoc/tools/audit_sql_qdrant_projection_readiness.py",
-            "severity": "error",
-            "message": "Argument of type \"list[dict[str, Any]]\" cannot be assigned to parameter \"reports\" of type \"list[Mapping[str, Any]]\" in function \"_matching_reports\"\n  \"list[dict[str, Any]]\" is not assignable to \"list[Mapping[str, Any]]\"\n    Type parameter \"_T@list\" is invariant, but \"dict[str, Any]\" is not the same as \"Mapping[str, Any]\"\n    Consider switching from \"list\" to \"Sequence\" which is covariant",
-            "range": {
-                "start": {
-                    "line": 147,
-                    "character": 37
-                },
-                "end": {
-                    "line": 147,
-                    "character": 52
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tools/audit_sql_qdrant_projection_readiness.py",
-            "severity": "error",
-            "message": "Argument of type \"list[dict[str, Any]]\" cannot be assigned to parameter \"reports\" of type \"list[Mapping[str, Any]]\" in function \"_matching_reports\"\n  \"list[dict[str, Any]]\" is not assignable to \"list[Mapping[str, Any]]\"\n    Type parameter \"_T@list\" is invariant, but \"dict[str, Any]\" is not the same as \"Mapping[str, Any]\"\n    Consider switching from \"list\" to \"Sequence\" which is covariant",
-            "range": {
-                "start": {
-                    "line": 148,
-                    "character": 40
-                },
-                "end": {
-                    "line": 148,
-                    "character": 55
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tools/audit_sql_qdrant_projection_readiness.py",
-            "severity": "error",
-            "message": "Argument of type \"list[dict[str, Any]]\" cannot be assigned to parameter \"reports\" of type \"list[Mapping[str, Any]]\" in function \"_matching_reports\"\n  \"list[dict[str, Any]]\" is not assignable to \"list[Mapping[str, Any]]\"\n    Type parameter \"_T@list\" is invariant, but \"dict[str, Any]\" is not the same as \"Mapping[str, Any]\"\n    Consider switching from \"list\" to \"Sequence\" which is covariant",
-            "range": {
-                "start": {
-                    "line": 149,
-                    "character": 43
-                },
-                "end": {
-                    "line": 149,
-                    "character": 58
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tools/audit_sql_qdrant_projection_readiness.py",
-            "severity": "error",
-            "message": "Argument of type \"list[dict[str, Any]]\" cannot be assigned to parameter \"reports\" of type \"list[Mapping[str, Any]]\" in function \"_matching_reports\"\n  \"list[dict[str, Any]]\" is not assignable to \"list[Mapping[str, Any]]\"\n    Type parameter \"_T@list\" is invariant, but \"dict[str, Any]\" is not the same as \"Mapping[str, Any]\"\n    Consider switching from \"list\" to \"Sequence\" which is covariant",
-            "range": {
-                "start": {
-                    "line": 150,
-                    "character": 44
-                },
-                "end": {
-                    "line": 150,
-                    "character": 59
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
             "file": "/home/eric/projet/git/autodoc/tools/build_github_idea_repo_bootstrap_bundle.py",
             "severity": "error",
             "message": "Argument of type \"list[dict[str, str]]\" cannot be assigned to parameter \"issues\" of type \"list[Mapping[str, str]]\" in function \"_report\"\n  \"list[dict[str, str]]\" is not assignable to \"list[Mapping[str, str]]\"\n    Type parameter \"_T@list\" is invariant, but \"dict[str, str]\" is not the same as \"Mapping[str, str]\"\n    Consider switching from \"list\" to \"Sequence\" which is covariant",
@@ -5717,46 +5589,14 @@
         {
             "file": "/home/eric/projet/git/autodoc/tools/run_isolated_scheduler_route_handler_smoke.py",
             "severity": "error",
-            "message": "Argument of type \"list[dict[str, Any]]\" cannot be assigned to parameter \"items\" of type \"list[Mapping[str, Any]]\" in function \"_write_smoke_jsonl\"\n  \"list[dict[str, Any]]\" is not assignable to \"list[Mapping[str, Any]]\"\n    Type parameter \"_T@list\" is invariant, but \"dict[str, Any]\" is not the same as \"Mapping[str, Any]\"\n    Consider switching from \"list\" to \"Sequence\" which is covariant",
-            "range": {
-                "start": {
-                    "line": 60,
-                    "character": 46
-                },
-                "end": {
-                    "line": 60,
-                    "character": 51
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tools/run_isolated_scheduler_route_handler_smoke.py",
-            "severity": "error",
-            "message": "\"object\" is not iterable\n  \"__iter__\" method not defined",
-            "range": {
-                "start": {
-                    "line": 135,
-                    "character": 47
-                },
-                "end": {
-                    "line": 135,
-                    "character": 84
-                }
-            },
-            "rule": "reportGeneralTypeIssues"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tools/run_isolated_scheduler_route_handler_smoke.py",
-            "severity": "error",
             "message": "Argument of type \"object\" cannot be assigned to parameter \"iterable\" of type \"Iterable[_T@list]\" in function \"__init__\"\n  \"object\" is incompatible with protocol \"Iterable[_T@list]\"\n    \"__iter__\" is not present",
             "range": {
                 "start": {
-                    "line": 153,
+                    "line": 154,
                     "character": 35
                 },
                 "end": {
-                    "line": 153,
+                    "line": 154,
                     "character": 79
                 }
             },
@@ -5768,11 +5608,11 @@
             "message": "Argument of type \"object\" cannot be assigned to parameter \"iterable\" of type \"Iterable[_T@list]\" in function \"__init__\"\n  \"object\" is incompatible with protocol \"Iterable[_T@list]\"\n    \"__iter__\" is not present",
             "range": {
                 "start": {
-                    "line": 154,
+                    "line": 155,
                     "character": 34
                 },
                 "end": {
-                    "line": 154,
+                    "line": 155,
                     "character": 77
                 }
             },
@@ -6293,10 +6133,10 @@
     ],
     "summary": {
         "filesAnalyzed": 1809,
-        "errorCount": 393,
+        "errorCount": 383,
         "warningCount": 0,
         "informationCount": 0,
-        "timeInSec": 39.849
+        "timeInSec": 37.557
     }
 }
 
