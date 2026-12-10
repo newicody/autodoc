@@ -159,7 +159,7 @@ def test_partial_overrides_are_rejected_before_remote_read() -> None:
             field_name="Résumé",
             project_item_id_override="PVTI_issue_15",
             field_ref_override="",
-            adapter_factory=FakeAdapter,
+            adapter_factory=cast(Any, FakeAdapter),
         )
 
 
