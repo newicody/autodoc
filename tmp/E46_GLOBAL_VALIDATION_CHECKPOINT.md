@@ -765,3 +765,12 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Correction publiée : import absolu `from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic`. Les exigences de configuration, validations et sorties du rapport restent inchangées.
 - La collecte doit être relancée après récupération du correctif. Les 876 tests sont le nombre atteint avant ce blocage, pas le total collectable.
 - État : eighteenth_collection_blocker=patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
+
+
+## Quarante-neuvième tranche — dix-neuvième cause de collecte : import relatif dans EventBus attributes readiness
+
+- Le relevé utilisateur `tmp/cccccc`, après récupération du HEAD `f3a45a6a`, montre **882 tests collectés** avant l'échec de collecte de `tests/context/test_prod_server_eventbus_attributes_readiness_0249.py`.
+- La traceback identifie `src/context/prod_server_eventbus_attributes_readiness_0249.py:14` : import relatif `from ..contracts.report_io import ...`. Le package `context` étant chargé au premier niveau, cet import dépasse la racine.
+- Correction publiée : import absolu `from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic`. La validation des attributs EventBus et la politique d'écriture du rapport restent inchangées.
+- La collecte doit être relancée après récupération du correctif. Les 882 tests sont le nombre atteint avant ce blocage, pas le total collectable.
+- État : nineteenth_collection_blocker=patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
