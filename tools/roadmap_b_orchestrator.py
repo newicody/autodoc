@@ -126,6 +126,7 @@ def run_cmd(
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         timeout=timeout,
+        check=False,
     )
     if proc.stdout:
         print(proc.stdout)
