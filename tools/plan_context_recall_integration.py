@@ -43,7 +43,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Mapping, cast
 
 
 CONTEXT_RECALL_INTEGRATION_PLAN_SCHEMA = "missipy.context_recall.integration_plan.v1"
@@ -305,7 +305,9 @@ def _select_surface(surfaces: Any, *, preferred_tokens: tuple[str, ...]) -> dict
     for surface in surfaces or ():
         if isinstance(surface, Mapping) and surface.get("path"):
             raw_tokens = surface.get("matched_tokens")
-            tokens: list[object] = raw_tokens if isinstance(raw_tokens, list) else []
+            tokens: list[object] = []
+            if isinstance(raw_tokens, list):
+                tokens.extend(cast(list[object], raw_tokens))
             return {
                 "path": str(surface.get("path")),
                 "matched_tokens": [str(item) for item in tokens],
