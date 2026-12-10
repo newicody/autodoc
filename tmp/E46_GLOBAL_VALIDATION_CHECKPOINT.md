@@ -756,3 +756,12 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Commit de code : `07d7b6a743c1f3d60d41034bfc860709fff7dabb`.
 - Les 876 tests représentent le nombre atteint avant ce blocage, pas le total de la suite. La collecte complète, la suite Pytest, Pyright et Ruff restent à valider localement.
 - État : seventeenth_collection_blocker=patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
+
+
+## Quarante-huitième tranche — dix-huitième cause de collecte : import relatif dans les exigences initiales serveur
+
+- Le relevé utilisateur `tmp/zzz`, après récupération du HEAD `1390babc`, montre **876 tests collectés** avant l'échec de collecte de `tests/context/test_prod_server_component_registry_0242.py`.
+- La chaîne d'import atteint `src/context/prod_server_initial_config_requirements_0240.py:11`, qui importait encore `..contracts.report_io`. Le package `context` étant chargé au premier niveau, l'import relatif dépasse la racine.
+- Correction publiée : import absolu `from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic`. Les exigences de configuration, validations et sorties du rapport restent inchangées.
+- La collecte doit être relancée après récupération du correctif. Les 876 tests sont le nombre atteint avant ce blocage, pas le total collectable.
+- État : eighteenth_collection_blocker=patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
