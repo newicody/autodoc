@@ -265,9 +265,7 @@ class LoveMemoryEvidenceSynthesisCommand:
 
     @property
     def effective_query_text(self) -> str:
-        return self.query_text.strip() or " ".join(
-            (self.study.objective, self.study.subject_text)
-        )
+        return self.query_text.strip() or f"{self.study.objective} {self.study.subject_text}"
 
 
 @dataclass(frozen=True, slots=True)
