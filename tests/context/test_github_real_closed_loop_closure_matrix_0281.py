@@ -143,7 +143,9 @@ def _dataset(
     root.mkdir(parents=True)
     collected = []
     for number, entry in enumerate(entries, 1):
-        content = bytes(entry["content"])
+        raw_content = entry["content"]
+        assert isinstance(raw_content, bytes)
+        content = raw_content
         filename = str(entry["filename"])
         relative = Path(str(number)) / filename
         path = root / relative
