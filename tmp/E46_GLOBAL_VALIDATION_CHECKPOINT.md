@@ -280,3 +280,14 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
   - 71c2624cbb3ae6b3a650f36fbe7e932019e37e8c — garde de non-régression.
 - Ces deux derniers commits sont documentaires/de tests et restent à valider localement. Pyright n'est pas à relancer pour ce changement.
 - État : pyright=green_on_prior_code_head, full_pytest=green_on_9b102bfb, eventbus_historical_wording=corrected_pending_local_tests, ruff=deferred, stable_development_contract=deferred_until_final_validation.
+
+## Seizième tranche — audit de couverture des règles CLI, dépendances et chemins vivants
+
+- Inventaire de `tests/rules` sur la branche : 501 fichiers de règles. La couverture n'est pas concentrée dans `test_code_rule_compliance.py` : elle comprend déjà des tests dédiés aux CLI, aux frontières OpenVINO/E5, aux chemins vivants, aux patch queues et aux intégrations Scheduler/EventBus.
+- Vérifications ciblées par lecture :
+  - les tests `test_source_candidate_operator_cli_rule.py` et `test_source_candidate_operator_cli_help_rule.py` vérifient que la CLI opérateur reste un adaptateur et expose les commandes attendues ;
+  - `test_openvino_e5_live_smoke_existing_path_0138_rule.py` verrouille la réutilisation des surfaces existantes, l'isolation des imports OpenVINO et l'absence de runner/adapter parallèle ;
+  - `test_patch_queue_status_rule.py` vérifie la commande de statut et l'absence d'exposition de chemins SSH privés dans son rendu.
+- Aucun élargissement artificiel de `test_code_rule_compliance.py` n'est ajouté à ce stade : les règles transversales sont déjà couvertes par de nombreux tests spécialisés et les tests génériques par simple recherche de chaînes risqueraient de figer des détails d'implémentation.
+- Limite de l'audit actuel : il s'agit d'une revue statique des règles et des tests existants, pas d'une preuve que chaque capacité dispose d'un chemin vivant matériellement exercé. La vérification des frontières d'effets de bord, des politiques explicites et de la documentation de phase reste à approfondir.
+- État : inventaire tests/rules=501, CLI_adapter_coverage=present, OpenVINO_boundary_coverage=present, patch_queue_coverage=present, side_effect_boundary_audit=in_progress, live_path_audit=in_progress.
