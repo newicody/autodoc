@@ -1,6 +1,6 @@
 from collections.abc import Callable
 
-from .canvas import Canvas, KeyEvent, MouseEvent
+from .canvas import Canvas
 
 class Timer:
     def __init__(
@@ -16,4 +16,4 @@ class Timer:
 
 def run() -> None: ...
 
-__all__ = ["Canvas", "KeyEvent", "MouseEvent", "Timer", "run"]
+__all__ = ["Canvas", "Timer", "run"]
