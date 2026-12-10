@@ -235,7 +235,7 @@ def _root_field_candidates(fields: Iterable[str]) -> list[str]:
     candidates: list[str] = []
     for field in fields:
         lowered = field.lower()
-        if "root" in lowered or lowered.endswith("_dir") or lowered.endswith("_path"):
+        if "root" in lowered or lowered.endswith(("_dir", "_path")):
             candidates.append(field)
     return candidates
 
