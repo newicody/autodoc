@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import os
+import tempfile
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
@@ -309,16 +311,24 @@ def _write_json_atomic(
 ) -> None:
     if create_parent_dirs:
         path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(f".{path.name}.tmp")
+    temporary_path: Path | None = None
     try:
-        temporary.write_text(
-            json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+        with tempfile.NamedTemporaryFile(
+            mode="w",
             encoding=encoding,
-        )
-        temporary.replace(path)
+            dir=path.parent,
+            prefix=f".{path.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as temporary_file:
+            temporary_path = Path(temporary_file.name)
+            temporary_file.write(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\n")
+            temporary_file.flush()
+            os.fsync(temporary_file.fileno())
+        os.replace(temporary_path, path)
     finally:
-        if temporary.exists():
-            temporary.unlink()
+        if temporary_path is not None:
+            temporary_path.unlink(missing_ok=True)
 
 
 def _required_str(payload: dict[str, object], key: str) -> str:
