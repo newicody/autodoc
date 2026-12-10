@@ -40,7 +40,8 @@ import argparse
 import ast
 import json
 from pathlib import Path
-from typing import Any, Mapping
+from collections.abc import Mapping, Sequence
+from typing import Any
 
 
 SQL_QDRANT_PROJECTION_READINESS_AUDIT_SCHEMA = (
@@ -323,7 +324,7 @@ def _scan_repository_surfaces(root: Path) -> list[dict[str, Any]]:
     return reports
 
 
-def _matching_reports(reports: list[Mapping[str, Any]], tokens: tuple[str, ...]) -> list[dict[str, Any]]:
+def _matching_reports(reports: Sequence[Mapping[str, Any]], tokens: tuple[str, ...]) -> list[dict[str, Any]]:
     matches: list[dict[str, Any]] = []
     token_set = set(tokens)
     for report in reports:
