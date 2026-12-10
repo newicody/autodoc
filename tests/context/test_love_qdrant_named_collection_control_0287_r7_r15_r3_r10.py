@@ -242,6 +242,7 @@ def test_manual_readiness_validates_both_named_vector_spaces(
     readiness = inspect_qdrant_readiness(settings, loader=loader)
     assert readiness.valid is True
     evidence = readiness.to_mapping()["evidence"]
+    assert isinstance(evidence, dict)
     assert evidence["dense_vector_name"] == "dense_e5_v1"
     assert evidence["sparse_vector_name"] == "sparse_lexical_v1"
     assert evidence["sparse_configured"] is True
