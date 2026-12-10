@@ -287,7 +287,8 @@ def _select_surface(surfaces: Any, *, required_token: str) -> dict[str, Any]:
             }
     for surface in surfaces or ():
         if isinstance(surface, Mapping) and surface.get("path"):
-            tokens = surface.get("matched_tokens") if isinstance(surface.get("matched_tokens"), list) else []
+            raw_tokens = surface.get("matched_tokens")
+            tokens: list[object] = raw_tokens if isinstance(raw_tokens, list) else []
             return {
                 "path": str(surface.get("path")),
                 "matched_tokens": [str(token) for token in tokens],
