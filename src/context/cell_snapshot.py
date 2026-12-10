@@ -3,7 +3,8 @@ from __future__ import annotations
 import json
 import math
 from dataclasses import dataclass, field
-from typing import Any, Mapping
+from collections.abc import Mapping
+from typing import Any
 
 
 CELL_SNAPSHOT_SCHEMA = "missipy.cell.v1"
@@ -104,7 +105,7 @@ class CellSnapshot:
         return json.dumps(self.to_json_dict(), ensure_ascii=False, sort_keys=True) + "\n"
 
     @classmethod
-    def from_mapping(cls, mapping: Mapping[str, Any]) -> "CellSnapshot":
+    def from_mapping(cls, mapping: Mapping[str, Any]) -> CellSnapshot:
         schema = str(mapping.get("schema", ""))
         if schema != CELL_SNAPSHOT_SCHEMA:
             raise ValueError(f"unsupported cell snapshot schema: {schema!r}")
