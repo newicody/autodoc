@@ -13,7 +13,6 @@ from ..contracts.report_io import JsonReportWritePolicy, write_json_report_atomi
 from dataclasses import dataclass, field
 import hashlib
 import json
-import os
 from pathlib import Path
 import re
 from typing import Any
