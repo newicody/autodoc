@@ -153,6 +153,12 @@ def _project(configuration: Mapping[str, Any]) -> tuple[str, int]:
     return owner, number
 
 
+def _required_number(name: str, value: object) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{name} must be numeric")
+    return float(value)
+
+
 def _required_text(name: str, value: object) -> str:
     if not isinstance(value, str) or not value.strip():
         raise ValueError(f"{name} must be non-empty")
@@ -169,13 +175,11 @@ def _validate_preview(preview: Mapping[str, Any]) -> tuple[str, ...]:
     ):
         if not isinstance(preview.get(name), str) or not str(preview.get(name)).strip():
             issues.append(f"{name} must be non-empty")
-    try:
-        confidence = float(preview.get("confidence"))
-    except (TypeError, ValueError):
+    confidence_value = preview.get("confidence")
+    if isinstance(confidence_value, bool) or not isinstance(confidence_value, (int, float)):
         issues.append("confidence must be numeric")
-    else:
-        if not 0.0 <= confidence <= 1.0:
-            issues.append("confidence must be between 0 and 1")
+    elif not 0.0 <= float(confidence_value) <= 1.0:
+        issues.append("confidence must be between 0 and 1")
     if preview.get("advisory_is_authority") is not False:
         issues.append("advisory_is_authority must remain false")
     if preview.get("operator_decision_required") is not True:
@@ -329,7 +333,12 @@ def plan_copilot_field_projection(
             _mutation(status_field, "single_select", status_value, fields, option_name=status_value),
             _mutation(_field(configuration, "summary_field"), "text", _bounded(_required_text("summary", preview.get("summary")), 1024), fields),
             _mutation(_field(configuration, "route_field"), "text", _bounded(_required_text("suggested_route", preview.get("suggested_route")), 1024), fields),
-            _mutation(_field(configuration, "confidence_field"), "number", float(preview.get("confidence")), fields),
+            _mutation(
+                _field(configuration, "confidence_field"),
+                "number",
+                _required_number("confidence", preview.get("confidence")),
+                fields,
+            ),
             _mutation(_field(configuration, "updated_field"), "date", command.updated_date, fields),
             _mutation(_field(configuration, "artifact_field"), "text", _bounded(_required_text("advisory_artifact_ref", preview.get("advisory_artifact_ref")), 256), fields),
             _mutation(_field(configuration, "cycle_field"), "text", _bounded(_required_text("source_candidate_ref", preview.get("source_candidate_ref")), 256), fields),
