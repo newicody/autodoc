@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from types import SimpleNamespace
+from typing import Any, cast
 
 import pytest
 
@@ -88,7 +89,7 @@ def test_upsert_uses_uuid_storage_id_and_preserves_autodoc_refs() -> None:
     assert result.acknowledged is True
     assert result.point_ids == ("qdrant-point:abc123",)
     request = client.upserts[0]
-    stored = request["points"][0]
+    stored = cast(Any, request["points"])[0]
     assert stored.id != "qdrant-point:abc123"
     assert len(str(stored.id)) == 36
     assert stored.payload["autodoc_point_ref"] == "qdrant-point:abc123"
