@@ -265,21 +265,33 @@ class FakeLaboratoryClosedHandoffResult:
             raise FakeLaboratoryClosedHandoffError(
                 "closed handoff must not claim a parallel authority"
             )
-        if self.command.execute and self.valid:
-            if not self.sql_write_performed or not self.sql_readback_performed:
-                raise FakeLaboratoryClosedHandoffError(
-                    "successful execute mode requires SQL write and readback"
-                )
-        if self.command.vector_execute and self.valid:
-            if not self.openvino_call_performed or not self.qdrant_write_performed:
-                raise FakeLaboratoryClosedHandoffError(
-                    "successful vector execution requires embedding and projection"
-                )
-        if self.command.publish_observations and self.valid:
-            if not self.eventbus_publish_performed:
-                raise FakeLaboratoryClosedHandoffError(
-                    "successful observation mode requires existing EventBus publish"
-                )
+        if (
+            self.command.execute
+            and self.valid
+            and (not self.sql_write_performed or not self.sql_readback_performed)
+        ):
+            raise FakeLaboratoryClosedHandoffError(
+                "successful execute mode requires SQL write and readback"
+            )
+        if (
+            self.command.vector_execute
+            and self.valid
+            and (
+                not self.openvino_call_performed
+                or not self.qdrant_write_performed
+            )
+        ):
+            raise FakeLaboratoryClosedHandoffError(
+                "successful vector execution requires embedding and projection"
+            )
+        if (
+            self.command.publish_observations
+            and self.valid
+            and not self.eventbus_publish_performed
+        ):
+            raise FakeLaboratoryClosedHandoffError(
+                "successful observation mode requires existing EventBus publish"
+            )
 
     def to_mapping(self) -> dict[str, object]:
         return {
