@@ -11,7 +11,7 @@ from dataclasses import dataclass
 import hashlib
 import json
 import re
-from typing import Any, Mapping
+from typing import Any
 
 from context.github_project_push_frame import build_origin_frame_id
 
