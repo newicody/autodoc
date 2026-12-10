@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any, cast
 from types import SimpleNamespace
 
 import pytest
@@ -192,10 +193,14 @@ async def test_execution_reuses_live_probe_twice_without_synthesis(
     mapping = receipt.to_mapping()
 
     assert calls == ["context-object:first", "context-object:second"]
-    assert receipt.first["object_ref"] != receipt.second["object_ref"]
-    assert mapping["checks"]["two_qdrant_points_written"] is True
-    assert mapping["boundaries"]["embedding_dimension"] == 384
-    assert mapping["boundaries"]["global_synthesis_created"] is False
+    assert receipt.first.get("object_ref") != receipt.second.get("object_ref")
+    checks = mapping.get("checks")
+    boundaries = mapping.get("boundaries")
+    assert isinstance(checks, dict)
+    assert isinstance(boundaries, dict)
+    assert checks["two_qdrant_points_written"] is True
+    assert boundaries["embedding_dimension"] == 384
+    assert boundaries["global_synthesis_created"] is False
 
 
 def test_wrong_embedding_dimension_fails_closed(
@@ -203,7 +208,7 @@ def test_wrong_embedding_dimension_fails_closed(
 ) -> None:
     store = Store()
     command = _command(store)
-    command.runtime_ports.attestation.embedding_dimension = 385
+    cast(Any, command.runtime_ports.attestation).embedding_dimension = 385
     monkeypatch.setattr(
         module,
         "validate_imported_actions_runtime_ports",
