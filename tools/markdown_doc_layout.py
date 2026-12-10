@@ -184,9 +184,7 @@ def _is_skipped_path(rel: Path) -> bool:
         return True
     if rel.parts[0] in {".git", ".mypy_cache", ".pytest_cache", "__pycache__"}:
         return True
-    if rel.parts[0] == "patch":
-        return True
-    return False
+    return rel.parts[0] == "patch"
 
 
 def _phase_number(name: str) -> str | None:
