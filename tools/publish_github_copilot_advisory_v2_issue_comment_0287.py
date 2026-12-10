@@ -101,7 +101,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         ),
     )
     if not isinstance(published, Mapping):
-        raise RuntimeError("GitHub create-comment response must be an object")
+        raise TypeError("GitHub create-comment response must be an object")
 
     readback = _fetch_comments(args.gh_command, args.repository, args.issue_number)
     matches = [item for item in readback if plan.marker in item.body]
