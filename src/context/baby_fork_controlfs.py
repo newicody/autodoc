@@ -28,6 +28,8 @@ existing dry-run reconciler against that ControlFS root.
 
 from __future__ import annotations
 
+from ..contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
+
 import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -255,10 +257,7 @@ def write_baby_fork_desired_manifests(
         manifest = spec.to_manifest()
         path = route_manifest_path(root, manifest.route_id)
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(
-            json.dumps(manifest.to_mapping(), indent=2, sort_keys=True) + "\n",
-            encoding="utf-8",
-        )
+        write_json_report_atomic(JsonReportWritePolicy(path=path), manifest.to_mapping())
         written.append(path)
 
     return tuple(written)
