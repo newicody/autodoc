@@ -169,7 +169,7 @@ def load_source_candidate_store(policy: SourceCandidateStorePolicy) -> SourceCan
         return SourceCandidateStoreSnapshot(repository=policy.repository)
     payload = json.loads(path.read_text(encoding=policy.encoding))
     if not isinstance(payload, dict):
-        raise ValueError("source candidate store payload must be an object")
+        raise TypeError("source candidate store payload must be an object")
     return source_candidate_store_snapshot_from_json_dict(payload)
 
 
@@ -234,13 +234,13 @@ def source_candidate_store_snapshot_from_json_dict(
         raise ValueError("source candidate store schema must be missipy.source_candidate.store.v1")
     raw_candidates = payload.get("candidates", [])
     if not isinstance(raw_candidates, list):
-        raise ValueError("source candidate store candidates must be a list")
+        raise TypeError("source candidate store candidates must be a list")
     repository = payload.get("repository")
     if repository is not None and not isinstance(repository, str):
         raise ValueError("source candidate store repository must be a string or null")
     metadata = payload.get("metadata", {})
     if not isinstance(metadata, dict):
-        raise ValueError("source candidate store metadata must be an object")
+        raise TypeError("source candidate store metadata must be an object")
     return SourceCandidateStoreSnapshot(
         candidates=tuple(_source_candidate_from_json_dict(candidate) for candidate in raw_candidates),
         repository=repository,
@@ -250,13 +250,13 @@ def source_candidate_store_snapshot_from_json_dict(
 
 def _source_candidate_from_json_dict(payload: object) -> SourceCandidate:
     if not isinstance(payload, dict):
-        raise ValueError("source candidate payload must be an object")
+        raise TypeError("source candidate payload must be an object")
     if payload.get("schema") != "missipy.source_candidate.v1":
         raise ValueError("source candidate schema must be missipy.source_candidate.v1")
 
     origin_payload = payload.get("origin")
     if not isinstance(origin_payload, dict):
-        raise ValueError("source candidate origin must be an object")
+        raise TypeError("source candidate origin must be an object")
     origin = SourceCandidateOrigin(
         kind=_required_str(origin_payload, "kind"),
         reference=_optional_str(origin_payload, "reference") or "",
@@ -276,10 +276,10 @@ def _source_candidate_from_json_dict(payload: object) -> SourceCandidate:
 
     labels_payload = payload.get("labels", [])
     if not isinstance(labels_payload, list):
-        raise ValueError("source candidate labels must be a list")
+        raise TypeError("source candidate labels must be a list")
     metadata_payload = payload.get("metadata", {})
     if not isinstance(metadata_payload, dict):
-        raise ValueError("source candidate metadata must be an object")
+        raise TypeError("source candidate metadata must be an object")
 
     return SourceCandidate(
         candidate_id=_required_str(payload, "candidate_id"),
@@ -343,5 +343,5 @@ def _optional_str(payload: dict[str, object], key: str) -> str | None:
 
 def _require_str_value(value: object, name: str) -> str:
     if not isinstance(value, str):
-        raise ValueError(f"{name} must be a string")
+        raise TypeError(f"{name} must be a string")
     return value
