@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pytest
 
+import context.source_candidate_github_export_bundle as writer_module
+
 from context.source_candidate_github_export_bundle import (
     SourceCandidateGithubExportBundlePolicy,
     build_source_candidate_github_export_bundle,
@@ -156,3 +158,20 @@ def test_github_export_bundle_rejects_conflicting_names(tmp_path: Path) -> None:
                 payload_name="same.json",
             ),
         )
+
+def test_atomic_json_writer_cleans_temporary_file_on_replace_failure(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    output = tmp_path / "report.json"
+
+    def fail_replace(source: str | Path, destination: str | Path) -> None:
+        raise OSError("simulated replace failure")
+
+    monkeypatch.setattr(writer_module.os, "replace", fail_replace)
+
+    with pytest.raises(OSError, match="simulated replace failure"):
+        writer_module._atomic_write_json(output, {"ok": True})
+
+    assert not output.exists()
+    assert list(tmp_path.glob(".report.json.*.tmp")) == []
