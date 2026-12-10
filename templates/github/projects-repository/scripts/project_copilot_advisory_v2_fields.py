@@ -287,7 +287,7 @@ def _verify_readback(
     mutations: Sequence[FieldMutation],
 ) -> None:
     if not isinstance(payload, Mapping):
-        raise RuntimeError("ProjectV2 readback must be an object")
+        raise TypeError("ProjectV2 readback must be an object")
     data = payload.get("data")
     node = data.get("node") if isinstance(data, Mapping) else None
     if not isinstance(node, Mapping) or node.get("id") != item_id:
@@ -295,7 +295,7 @@ def _verify_readback(
     connection = node.get("fieldValues")
     nodes = connection.get("nodes") if isinstance(connection, Mapping) else None
     if not isinstance(nodes, list):
-        raise RuntimeError("ProjectV2 readback field values are missing")
+        raise TypeError("ProjectV2 readback field values are missing")
     values: dict[str, Mapping[str, Any]] = {}
     for entry in nodes:
         if not isinstance(entry, Mapping):
