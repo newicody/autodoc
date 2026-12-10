@@ -53,7 +53,7 @@ def test_current_roadmap_records_r8_r6_closure_and_r9_next() -> None:
 def test_r8_r6_deliverables_record_boundaries_and_installation_review() -> None:
     report = REPORT.read_text(encoding="utf-8")
     architecture = ARCHITECTURE.read_text(encoding="utf-8")
-    changelog = CHANGELOG.read_text(encoding="utf-8")
+    _changelog = CHANGELOG.read_text(encoding="utf-8")
     manifest = MANIFEST.read_text(encoding="utf-8")
 
     for marker in (
