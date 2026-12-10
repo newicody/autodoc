@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pytest
+from typing import cast
 
 from context.vector_indexing_job_plan import (
     VectorIndexableItem,
@@ -53,8 +54,8 @@ def test_build_vector_indexing_plan_routes_items_by_role_collections() -> None:
         "qdrant:synthesis_candidates_e5_384",
     ]
     assert mapping["item_count"] == 5
-    assert len(mapping["embedding_jobs"]) == 5
-    assert len(mapping["projection_jobs"]) == 5
+    assert len(cast(list[object], mapping["embedding_jobs"])) == 5
+    assert len(cast(list[object], mapping["projection_jobs"])) == 5
 
 
 def test_vector_indexing_route_frames_are_dev_shm_multitask_interface() -> None:
@@ -64,8 +65,9 @@ def test_vector_indexing_route_frames_are_dev_shm_multitask_interface() -> None:
         text="bois alimentaire texture bebe",
     )
     plan = build_vector_indexing_job_plan((item,))
-    embedding_job = plan.to_mapping()["embedding_jobs"][0]
-    request_frame = embedding_job["request_frame"]
+    embedding_jobs = cast(list[object], plan.to_mapping()["embedding_jobs"])
+    embedding_job = cast(dict[str, object], embedding_jobs[0])
+    request_frame = cast(dict[str, object], embedding_job["request_frame"])
     assert request_frame["dev_shm_path"].startswith("/dev/shm/autodoc/routes/vector-indexing/default/")
     assert request_frame["data_plane"] == "dev_shm_multitask_interface"
     assert request_frame["future_grid_seam"] is True
@@ -105,7 +107,8 @@ def test_query_item_uses_query_prefix_and_routes_contract_retrieval_signal() -> 
     )
     assert item.text_for_embedding.startswith("query: ")
     plan = build_vector_indexing_job_plan((item,))
-    projection_mapping = plan.to_mapping()["projection_jobs"][0]
+    projection_jobs = cast(list[object], plan.to_mapping()["projection_jobs"])
+    projection_mapping = cast(dict[str, object], projection_jobs[0])
     assert projection_mapping["collection_role"] == "deliberation_signals"
     assert projection_mapping["qdrant_decides"] is False
 
