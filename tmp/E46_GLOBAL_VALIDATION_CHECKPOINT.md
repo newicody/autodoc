@@ -311,5 +311,5 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Commits : `5c38dfd3dac9367f09d117a0c4cedb8cf3551abe` (écrivain) et `c7cd1f8452dbb30ba82125a1385bfd958a19f806` (test).
 - Limite : revue statique uniquement dans cette session ; le test `tests/inference/test_report_io.py` et la suite complète restent à exécuter localement après pull.
 - La revue des effets de bord est avancée pour la filière E5, mais ne vaut pas audit exhaustif de tous les use-cases du dépôt. Les contrats de chemin vivant et la documentation de phase restent à finir.
-- HEAD constaté après publication : `c7cd1f8452dbb30ba82125a1385bfd958a19f806`.
+- HEAD de code après les deux commits de correction : `c7cd1f8452dbb30ba82125a1385bfd958a19f806` ; HEAD de branche après publication du checkpoint : `d8fa7753225e2a559b5db81a5809215f74558887`.
 - État : E5_command_policy_contract=covered_by_code_and_tests, E5_report_writer=centralized_and_temp_collision_fixed_pending_test, side_effect_boundary_audit=partial, live_path_audit=in_progress, pyright=green_on_prior_code_head, ruff=deferred, stable_development_contract=deferred_until_final_validation.
