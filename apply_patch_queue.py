@@ -426,9 +426,7 @@ def commit_candidate(path: str, *, include_patch_artifact: bool) -> bool:
 
     if path == ".var" or path.startswith(".var/"):
         return False
-    if not include_patch_artifact and path.startswith("patch/"):
-        return False
-    return True
+    return include_patch_artifact or not path.startswith("patch/")
 
 
 def changed_files_for_commit(root: Path, *, include_patch_artifact: bool) -> tuple[str, ...]:
