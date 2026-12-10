@@ -816,3 +816,14 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Commit de code : `fc515fa6d048fa85c3deb9fd4347512ed2d3ac4c`.
 - Les 1068 tests représentent le nombre atteint avant ce blocage, pas le total collectable. Collecte complète, suite Pytest, Pyright et Ruff restent à valider localement.
 - État : twenty_second_collection_blocker=patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
+
+
+## Cinquante-quatrième tranche — vingt-troisième cause de collecte : import relatif dans la carte de réutilisation runtime
+
+- Le relevé utilisateur montre **1074 tests collectés** avant l'échec de collecte de `tests/context/test_scheduler_owned_runtime_reuse_source_map_0256.py`.
+- La traceback identifie `src/context/scheduler_owned_runtime_reuse_source_map_0256.py:15`, qui utilisait encore `from ..contracts.report_io import ...`. Le package `context` étant importé au premier niveau, cet import relatif dépasse la racine.
+- Correction publiée : import absolu `from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic`. La carte de réutilisation runtime et le contrat du rapport ne sont pas modifiés.
+- Audit ciblé des modules voisins `scheduler_owned_runtime_*` présents sur la branche : `scheduler_owned_runtime_component_lifecycle_0254.py` et `scheduler_owned_runtime_registry_0257.py` utilisent déjà l'import absolu. Les chemins 0253, 0255 et 0258 testés ne correspondent pas à des fichiers présents sous ces noms.
+- Commit de code : `d37a4188bf772526db1456a8e9f210a3638524b8`.
+- Les 1074 tests représentent le nombre atteint avant ce blocage, pas le total collectable. Collecte complète, suite Pytest, Pyright et Ruff restent à valider localement.
+- État : twenty_third_collection_blocker=patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
