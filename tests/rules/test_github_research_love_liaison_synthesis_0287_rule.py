@@ -275,7 +275,7 @@ def test_digest_mismatch_fails_closed() -> None:
         status="recalled",
         issues=(),
         plan=recall.plan,
-        retrieval_execution=SimpleNamespace(),
+        retrieval_execution=cast(Any, SimpleNamespace()),
         items_by_sql_ref={
             broken.sql_ref: broken,
             recall.second_item.sql_ref: recall.second_item,
