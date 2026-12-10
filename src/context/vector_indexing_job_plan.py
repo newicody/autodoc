@@ -354,7 +354,7 @@ def build_vector_indexing_job_plan(
     observation_refs: list[str] = [f"scheduler-trace:vector-indexing-batch-{_stable_suffix(command_ref)}"]
     for index, item in enumerate(selected, start=1):
         route_seed = _stable_suffix(f"{command_ref}|{index}|{item.item_ref}")
-        route_prefix = f"{route_root_ref}/{route_seed}"
+        _route_prefix = f"{route_root_ref}/{route_seed}"
         path_prefix = f"{dev_shm_root_path}/{route_seed}"
         request_frame = VectorIndexingRouteFrameRef(
             route_ref=f"route-frame:embedding-request-{route_seed}",
