@@ -136,9 +136,10 @@ def _is_negative_existence_check(
         return False
     call = parents.get(access)
     assertion = parents.get(call) if call is not None else None
-    if isinstance(assertion, ast.UnaryOp) and isinstance(assertion.op, ast.Not):
-        return True
     return (
+        isinstance(assertion, ast.UnaryOp)
+        and isinstance(assertion.op, ast.Not)
+    ) or (
         isinstance(assertion, ast.Compare)
         and len(assertion.ops) == 1
         and isinstance(assertion.ops[0], (ast.Eq, ast.Is))
