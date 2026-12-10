@@ -363,7 +363,7 @@ def test_two_visits_use_same_scheduler_and_close_v2_conversation() -> None:
         assert tuple(
             message.sequence_no for message in record.conversation.messages
         ) == (0, 1, 2, 3)
-        assert len(record.conversation.to_mapping()["visit_refs"]) == 2
+        assert len(cast(dict[str, Any], record.conversation.to_mapping())["visit_refs"]) == 2
         assert record.direct_specialist_invocation is False
         assert record.global_synthesis_created is False
         assert record.second_analysis.source_analysis_refs == (
