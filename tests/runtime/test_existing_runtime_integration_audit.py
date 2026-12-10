@@ -31,7 +31,7 @@ def test_audit_detects_existing_runtime_surfaces(tmp_path: Path) -> None:
 def test_audit_marks_missing_surfaces_as_create_only_after_documented_gap(tmp_path: Path) -> None:
     (tmp_path / "README.md").write_text("empty project\n", encoding="utf-8")
     audit = audit_existing_runtime_integration(tmp_path)
-    missing = [decision for decision in audit.decisions if decision.category == "openvino_adapter"][0]
+    missing = next(decision for decision in audit.decisions if decision.category == "openvino_adapter")
     assert missing.decision == "create_only_after_documented_gap"
     assert "documented no-reinvent justification" in missing.reason
 
