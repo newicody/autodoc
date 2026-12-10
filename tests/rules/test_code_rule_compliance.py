@@ -139,6 +139,17 @@ def test_eventbus_is_canonical_cellular_transport_and_observation_surface() -> N
     assert "await self.queue.put(event.priority, event)" in scheduler
 
 
+def test_historical_eventbus_statements_do_not_reintroduce_observation_only_contract() -> None:
+    rule = (ROOT / "doc" / "history" / "code-rules" / "code_rule.md").read_text(
+        encoding="utf-8"
+    )
+
+    assert "L'EventBus est le chemin d'observation et ne commande pas les composants." not in rule
+    assert "Il reste le canal d'observation pour la télémétrie, le recorder et le replay." not in rule
+    assert "L'EventBus assure le transport cellulaire local canonique et l'observation" in rule
+    assert "Il assure la livraison des messages cellulaires ainsi que leur observation" in rule
+
+
 def test_component_contract_matches_scheduler_and_cellular_runtime() -> None:
     rule = (ROOT / "doc/history/code-rules/code_rule.md").read_text(encoding="utf-8")
     component = (SRC / "contracts" / "component.py").read_text(encoding="utf-8")
