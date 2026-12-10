@@ -17852,3 +17852,14 @@ signature de production ni sémantique métier n'est modifiée. La validation
 ciblée, la suite complète et la nouvelle publication des rapports Pyright/Ruff
 restent à effectuer. La migration locale des références archivées via
 `tools/maintenance/realign_archived_test_references.py` demeure non confirmée.
+
+
+### E-46 — correctif immédiat de validation Qdrant
+
+La validation locale de la tranche précédente a identifié quatre erreurs
+`NameError: cast is not defined` dans les deux tests de binding Qdrant.
+La cause est limitée aux imports des tests : les appels de narrowing utilisent
+`cast`, mais les imports n'avaient pas été ajoutés. Correctif appliqué sur
+`docs/unification-027x`. Le commit de rapports `30ef4fb2` a été publié malgré
+les échecs et ne constitue pas une validation verte ; les rapports Pyright/Ruff
+doivent être régénérés après la suite redevenue verte.
