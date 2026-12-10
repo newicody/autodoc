@@ -25,8 +25,7 @@ def test_0169_bootstrap_bundle_stages_templates(tmp_path: Path) -> None:
         ],
         cwd=ROOT,
         text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         check=True,
     )
 
@@ -64,8 +63,7 @@ def test_0169_bootstrap_bundle_writes_explicit_external_repo_root(tmp_path: Path
         ],
         cwd=ROOT,
         text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         check=True,
     )
 
@@ -95,8 +93,7 @@ def test_0169_bootstrap_rejects_development_repository(tmp_path: Path) -> None:
         ],
         cwd=ROOT,
         text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         check=False,
     )
 
