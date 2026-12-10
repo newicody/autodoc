@@ -3,63 +3,6 @@
     "cell": null,
     "code": "BLE001",
     "end_location": {
-      "column": 37,
-      "row": 279
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/context/event_bus_cell_lens_live_bridge_0284.py",
-    "fix": null,
-    "location": {
-      "column": 28,
-      "row": 279
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 279,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 29,
-      "row": 300
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/context/event_bus_cell_lens_live_bridge_0284.py",
-    "fix": null,
-    "location": {
-      "column": 20,
-      "row": 300
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 300,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 29,
-      "row": 233
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/context/git_exchange_artifact_watcher.py",
-    "fix": null,
-    "location": {
-      "column": 20,
-      "row": 233
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 233,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
       "column": 18,
       "row": 47
     },
@@ -77,589 +20,219 @@
   },
   {
     "cell": null,
-    "code": "BLE001",
+    "code": "RUF100",
     "end_location": {
-      "column": 29,
-      "row": 391
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/context/github_research_love_openrc_scheduler_service_0287.py",
-    "fix": null,
-    "location": {
-      "column": 20,
-      "row": 391
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 391,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 25,
-      "row": 212
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/context/github_research_love_postgresql_continuation_store_0287.py",
-    "fix": null,
-    "location": {
-      "column": 16,
-      "row": 212
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 212,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 25,
-      "row": 337
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/context/github_research_love_postgresql_continuation_store_0287.py",
-    "fix": null,
-    "location": {
-      "column": 16,
-      "row": 337
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 337,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 25,
-      "row": 582
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/context/github_research_love_postgresql_continuation_store_0287.py",
-    "fix": null,
-    "location": {
-      "column": 16,
-      "row": 582
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 582,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 25,
-      "row": 904
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/context/github_research_love_postgresql_continuation_store_0287.py",
-    "fix": null,
-    "location": {
-      "column": 16,
-      "row": 904
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 904,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 21,
-      "row": 242
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/context/github_research_scheduler_dispatch_0287.py",
-    "fix": null,
-    "location": {
-      "column": 12,
-      "row": 242
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 242,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 29,
-      "row": 52
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/context/handlers.py",
-    "fix": null,
-    "location": {
-      "column": 20,
-      "row": 52
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 52,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 29,
-      "row": 359
+      "column": 38,
+      "row": 355
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/love_externally_managed_installed_backend_foundation_0287.py",
-    "fix": null,
-    "location": {
-      "column": 20,
-      "row": 359
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 359,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 29,
-      "row": 364
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/context/love_externally_managed_installed_backend_foundation_0287.py",
-    "fix": null,
-    "location": {
-      "column": 20,
-      "row": 364
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 364,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 21,
-      "row": 354
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/context/love_final_deliverable_remote_publication_0287.py",
-    "fix": null,
-    "location": {
-      "column": 12,
-      "row": 354
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 354,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 21,
-      "row": 428
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/context/love_final_deliverable_remote_publication_0287.py",
-    "fix": null,
-    "location": {
-      "column": 12,
-      "row": 428
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 428,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 21,
-      "row": 460
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/context/love_final_deliverable_remote_publication_0287.py",
-    "fix": null,
-    "location": {
-      "column": 12,
-      "row": 460
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 460,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "F841",
-    "end_location": {
-      "column": 24,
-      "row": 280
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/context/love_manual_runtime_readiness_0287.py",
     "fix": {
-      "applicability": "unsafe",
+      "applicability": "safe",
       "edits": [
         {
           "content": "",
           "end_location": {
-            "column": 27,
-            "row": 280
+            "column": 89,
+            "row": 355
           },
           "location": {
-            "column": 9,
-            "row": 280
+            "column": 22,
+            "row": 355
           }
         }
       ],
-      "message": "Remove assignment to unused variable `selected_sparse`"
+      "message": "Remove unused `noqa` directive"
     },
     "location": {
-      "column": 9,
-      "row": 280
+      "column": 24,
+      "row": 355
     },
-    "message": "Local variable `selected_sparse` is assigned to but never used",
-    "name": "unused-variable",
-    "noqa_row": 280,
+    "message": "Unused `noqa` directive (unused: `BLE001`)",
+    "name": "unused-noqa",
+    "noqa_row": 355,
     "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/unused-variable"
+    "url": "https://docs.astral.sh/ruff/rules/unused-noqa"
   },
   {
     "cell": null,
-    "code": "BLE001",
+    "code": "S110",
     "end_location": {
-      "column": 25,
-      "row": 449
+      "column": 21,
+      "row": 360
+    },
+    "filename": "/home/eric/projet/git/autodoc/src/context/love_externally_managed_installed_backend_foundation_0287.py",
+    "fix": null,
+    "location": {
+      "column": 13,
+      "row": 359
+    },
+    "message": "`try`-`except`-`pass` detected, consider logging the exception",
+    "name": "try-except-pass",
+    "noqa_row": 359,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/try-except-pass"
+  },
+  {
+    "cell": null,
+    "code": "S110",
+    "end_location": {
+      "column": 21,
+      "row": 365
+    },
+    "filename": "/home/eric/projet/git/autodoc/src/context/love_externally_managed_installed_backend_foundation_0287.py",
+    "fix": null,
+    "location": {
+      "column": 13,
+      "row": 364
+    },
+    "message": "`try`-`except`-`pass` detected, consider logging the exception",
+    "name": "try-except-pass",
+    "noqa_row": 364,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/try-except-pass"
+  },
+  {
+    "cell": null,
+    "code": "RUF100",
+    "end_location": {
+      "column": 49,
+      "row": 380
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/love_qdrant_live_analysis_projection_0287.py",
-    "fix": null,
-    "location": {
-      "column": 16,
-      "row": 449
+    "fix": {
+      "applicability": "safe",
+      "edits": [
+        {
+          "content": "",
+          "end_location": {
+            "column": 90,
+            "row": 380
+          },
+          "location": {
+            "column": 33,
+            "row": 380
+          }
+        }
+      ],
+      "message": "Remove unused `noqa` directive"
     },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 449,
+    "location": {
+      "column": 35,
+      "row": 380
+    },
+    "message": "Unused `noqa` directive (unused: `BLE001`)",
+    "name": "unused-noqa",
+    "noqa_row": 380,
     "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
+    "url": "https://docs.astral.sh/ruff/rules/unused-noqa"
   },
   {
     "cell": null,
-    "code": "BLE001",
+    "code": "RUF100",
     "end_location": {
-      "column": 29,
-      "row": 388
+      "column": 38,
+      "row": 384
+    },
+    "filename": "/home/eric/projet/git/autodoc/src/context/love_tool_bounded_installed_runtime_composer_0287.py",
+    "fix": {
+      "applicability": "safe",
+      "edits": [
+        {
+          "content": "",
+          "end_location": {
+            "column": 86,
+            "row": 384
+          },
+          "location": {
+            "column": 22,
+            "row": 384
+          }
+        }
+      ],
+      "message": "Remove unused `noqa` directive"
+    },
+    "location": {
+      "column": 24,
+      "row": 384
+    },
+    "message": "Unused `noqa` directive (unused: `BLE001`)",
+    "name": "unused-noqa",
+    "noqa_row": 384,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/unused-noqa"
+  },
+  {
+    "cell": null,
+    "code": "S110",
+    "end_location": {
+      "column": 21,
+      "row": 389
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/love_tool_bounded_installed_runtime_composer_0287.py",
     "fix": null,
     "location": {
-      "column": 20,
+      "column": 13,
       "row": 388
     },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
+    "message": "`try`-`except`-`pass` detected, consider logging the exception",
+    "name": "try-except-pass",
     "noqa_row": 388,
     "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
+    "url": "https://docs.astral.sh/ruff/rules/try-except-pass"
   },
   {
     "cell": null,
-    "code": "BLE001",
+    "code": "S110",
     "end_location": {
-      "column": 29,
-      "row": 393
+      "column": 21,
+      "row": 394
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/love_tool_bounded_installed_runtime_composer_0287.py",
     "fix": null,
     "location": {
-      "column": 20,
+      "column": 13,
       "row": 393
     },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
+    "message": "`try`-`except`-`pass` detected, consider logging the exception",
+    "name": "try-except-pass",
     "noqa_row": 393,
     "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
+    "url": "https://docs.astral.sh/ruff/rules/try-except-pass"
   },
   {
     "cell": null,
-    "code": "BLE001",
+    "code": "RUF100",
     "end_location": {
-      "column": 21,
-      "row": 367
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/context/portable_specialist_real_memory_closure_0284.py",
-    "fix": null,
-    "location": {
-      "column": 12,
-      "row": 367
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 367,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 29,
-      "row": 377
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/context/portable_specialist_real_memory_closure_0284.py",
-    "fix": null,
-    "location": {
-      "column": 20,
-      "row": 377
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 377,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 29,
-      "row": 386
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/context/portable_specialist_real_memory_closure_0284.py",
-    "fix": null,
-    "location": {
-      "column": 20,
-      "row": 386
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 386,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 21,
-      "row": 191
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/context/scheduler_managed_qdrant_projection_binding_0283.py",
-    "fix": null,
-    "location": {
-      "column": 12,
-      "row": 191
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 191,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 29,
-      "row": 201
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/context/scheduler_managed_qdrant_projection_binding_0283.py",
-    "fix": null,
-    "location": {
-      "column": 20,
-      "row": 201
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 201,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 21,
-      "row": 203
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/context/scheduler_managed_qdrant_recall_binding_0283.py",
-    "fix": null,
-    "location": {
-      "column": 12,
-      "row": 203
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 203,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 29,
-      "row": 213
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/context/scheduler_managed_qdrant_recall_binding_0283.py",
-    "fix": null,
-    "location": {
-      "column": 20,
-      "row": 213
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 213,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 21,
-      "row": 243
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/inference/e5_cli.py",
-    "fix": null,
-    "location": {
-      "column": 12,
-      "row": 243
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 243,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 21,
-      "row": 244
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/inference/e5_corpus_cli.py",
-    "fix": null,
-    "location": {
-      "column": 12,
-      "row": 244
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 244,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 21,
-      "row": 314
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/inference/e5_corpus_cli.py",
-    "fix": null,
-    "location": {
-      "column": 12,
-      "row": 314
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 314,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 21,
-      "row": 86
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/inference/e5_corpus_inspect_cli.py",
-    "fix": null,
-    "location": {
-      "column": 12,
-      "row": 86
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 86,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 21,
-      "row": 285
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/inference/e5_rank_cli.py",
-    "fix": null,
-    "location": {
-      "column": 12,
-      "row": 285
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 285,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 21,
-      "row": 323
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/inference/e5_rebuild_cli.py",
-    "fix": null,
-    "location": {
-      "column": 12,
-      "row": 323
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 323,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 25,
-      "row": 158
+      "column": 49,
+      "row": 51
     },
     "filename": "/home/eric/projet/git/autodoc/src/inference/handlers.py",
-    "fix": null,
-    "location": {
-      "column": 16,
-      "row": 158
+    "fix": {
+      "applicability": "safe",
+      "edits": [
+        {
+          "content": "",
+          "end_location": {
+            "column": 98,
+            "row": 51
+          },
+          "location": {
+            "column": 33,
+            "row": 51
+          }
+        }
+      ],
+      "message": "Remove unused `noqa` directive"
     },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 158,
+    "location": {
+      "column": 35,
+      "row": 51
+    },
+    "message": "Unused `noqa` directive (unused: `BLE001`)",
+    "name": "unused-noqa",
+    "noqa_row": 51,
     "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
+    "url": "https://docs.astral.sh/ruff/rules/unused-noqa"
   },
   {
     "cell": null,
@@ -701,136 +274,38 @@
   },
   {
     "cell": null,
-    "code": "BLE001",
+    "code": "RUF100",
     "end_location": {
-      "column": 37,
-      "row": 378
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/kernel/scheduler_handler_execution.py",
-    "fix": null,
-    "location": {
-      "column": 28,
-      "row": 378
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 378,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 29,
-      "row": 508
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/kernel/scheduler_handler_execution.py",
-    "fix": null,
-    "location": {
-      "column": 20,
-      "row": 508
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 508,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 21,
-      "row": 628
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/kernel/scheduler_handler_execution.py",
-    "fix": null,
-    "location": {
-      "column": 12,
-      "row": 628
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 628,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 21,
-      "row": 653
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/kernel/scheduler_handler_execution.py",
-    "fix": null,
-    "location": {
-      "column": 12,
-      "row": 653
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 653,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 21,
-      "row": 669
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/kernel/scheduler_handler_execution.py",
-    "fix": null,
-    "location": {
-      "column": 12,
-      "row": 669
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 669,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 21,
-      "row": 418
+      "column": 49,
+      "row": 289
     },
     "filename": "/home/eric/projet/git/autodoc/src/kernel/scheduler_handler_instance_lifecycle.py",
-    "fix": null,
+    "fix": {
+      "applicability": "safe",
+      "edits": [
+        {
+          "content": "",
+          "end_location": {
+            "column": 98,
+            "row": 289
+          },
+          "location": {
+            "column": 33,
+            "row": 289
+          }
+        }
+      ],
+      "message": "Remove unused `noqa` directive"
+    },
     "location": {
-      "column": 12,
-      "row": 418
+      "column": 35,
+      "row": 289
     },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 418,
+    "message": "Unused `noqa` directive (unused: `BLE001`)",
+    "name": "unused-noqa",
+    "noqa_row": 289,
     "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 25,
-      "row": 63
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/runtime/component.py",
-    "fix": null,
-    "location": {
-      "column": 16,
-      "row": 63
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 63,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
+    "url": "https://docs.astral.sh/ruff/rules/unused-noqa"
   },
   {
     "cell": null,
@@ -894,120 +369,6 @@
     "code": "BLE001",
     "end_location": {
       "column": 25,
-      "row": 207
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/runtime/controlproxy_pump.py",
-    "fix": null,
-    "location": {
-      "column": 16,
-      "row": 207
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 207,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 21,
-      "row": 187
-    },
-    "filename": "/home/eric/projet/git/autodoc/tools/apply_github_project_v2_operator_authorized_mutations_0282.py",
-    "fix": null,
-    "location": {
-      "column": 12,
-      "row": 187
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 187,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 21,
-      "row": 330
-    },
-    "filename": "/home/eric/projet/git/autodoc/tools/apply_specialist_capability_growth_projects_projection_0286.py",
-    "fix": null,
-    "location": {
-      "column": 12,
-      "row": 330
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 330,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "TRY004",
-    "end_location": {
-      "column": 68,
-      "row": 516
-    },
-    "filename": "/home/eric/projet/git/autodoc/tools/apply_specialist_capability_growth_projects_projection_0286.py",
-    "fix": null,
-    "location": {
-      "column": 9,
-      "row": 516
-    },
-    "message": "Prefer `TypeError` exception for invalid type",
-    "name": "type-check-without-type-error",
-    "noqa_row": 516,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/type-check-without-type-error"
-  },
-  {
-    "cell": null,
-    "code": "TRY004",
-    "end_location": {
-      "column": 56,
-      "row": 559
-    },
-    "filename": "/home/eric/projet/git/autodoc/tools/apply_specialist_capability_growth_projects_projection_0286.py",
-    "fix": null,
-    "location": {
-      "column": 9,
-      "row": 559
-    },
-    "message": "Prefer `TypeError` exception for invalid type",
-    "name": "type-check-without-type-error",
-    "noqa_row": 559,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/type-check-without-type-error"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 25,
-      "row": 267
-    },
-    "filename": "/home/eric/projet/git/autodoc/tools/audit_provenance_repair.py",
-    "fix": null,
-    "location": {
-      "column": 16,
-      "row": 267
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 267,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 25,
       "row": 101
     },
     "filename": "/home/eric/projet/git/autodoc/tools/build_scheduler_route_handler_command_smoke.py",
@@ -1019,196 +380,6 @@
     "message": "Do not catch blind exception: `Exception`",
     "name": "blind-except",
     "noqa_row": 101,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 25,
-      "row": 564
-    },
-    "filename": "/home/eric/projet/git/autodoc/tools/roadmap_b_aider_orchestrator.py",
-    "fix": null,
-    "location": {
-      "column": 16,
-      "row": 564
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 564,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 25,
-      "row": 522
-    },
-    "filename": "/home/eric/projet/git/autodoc/tools/roadmap_b_orchestrator.py",
-    "fix": null,
-    "location": {
-      "column": 16,
-      "row": 522
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 522,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 25,
-      "row": 95
-    },
-    "filename": "/home/eric/projet/git/autodoc/tools/run_autonomous_scheduler_openrc_0289.py",
-    "fix": null,
-    "location": {
-      "column": 16,
-      "row": 95
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 95,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 25,
-      "row": 135
-    },
-    "filename": "/home/eric/projet/git/autodoc/tools/run_controlled_dev_routeproxy_smoke.py",
-    "fix": null,
-    "location": {
-      "column": 16,
-      "row": 135
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 135,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 17,
-      "row": 38
-    },
-    "filename": "/home/eric/projet/git/autodoc/tools/run_github_actions_artifact_fetch_once.py",
-    "fix": null,
-    "location": {
-      "column": 8,
-      "row": 38
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 38,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 21,
-      "row": 340
-    },
-    "filename": "/home/eric/projet/git/autodoc/tools/run_qdrant_real_binding_0283.py",
-    "fix": null,
-    "location": {
-      "column": 12,
-      "row": 340
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 340,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 29,
-      "row": 358
-    },
-    "filename": "/home/eric/projet/git/autodoc/tools/run_qdrant_real_binding_0283.py",
-    "fix": null,
-    "location": {
-      "column": 20,
-      "row": 358
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 358,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 21,
-      "row": 661
-    },
-    "filename": "/home/eric/projet/git/autodoc/tools/run_qdrant_real_closed_loop_smoke_0283.py",
-    "fix": null,
-    "location": {
-      "column": 12,
-      "row": 661
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 661,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 29,
-      "row": 682
-    },
-    "filename": "/home/eric/projet/git/autodoc/tools/run_qdrant_real_closed_loop_smoke_0283.py",
-    "fix": null,
-    "location": {
-      "column": 20,
-      "row": 682
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 682,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 21,
-      "row": 209
-    },
-    "filename": "/home/eric/projet/git/autodoc/tools/run_qdrant_recall_sql_rehydrate_smoke.py",
-    "fix": null,
-    "location": {
-      "column": 12,
-      "row": 209
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 209,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/blind-except"
   },
@@ -1228,44 +399,6 @@
     "message": "Do not catch blind exception: `Exception`",
     "name": "blind-except",
     "noqa_row": 213,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 21,
-      "row": 166
-    },
-    "filename": "/home/eric/projet/git/autodoc/tools/run_scheduler_managed_embedding_qdrant_projection_0262.py",
-    "fix": null,
-    "location": {
-      "column": 12,
-      "row": 166
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 166,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "BLE001",
-    "end_location": {
-      "column": 21,
-      "row": 200
-    },
-    "filename": "/home/eric/projet/git/autodoc/tools/run_scheduler_managed_qdrant_recall_sql_rehydrate_0263.py",
-    "fix": null,
-    "location": {
-      "column": 12,
-      "row": 200
-    },
-    "message": "Do not catch blind exception: `Exception`",
-    "name": "blind-except",
-    "noqa_row": 200,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/blind-except"
   }
