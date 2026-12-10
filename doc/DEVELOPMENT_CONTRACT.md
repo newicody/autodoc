@@ -18093,3 +18093,12 @@ Scheduler. Elle est une correction de type à la frontière des consommateurs.
 Aucun pytest, Pyright ou Ruff n'a été exécuté depuis l'interface GitHub ; les
 rapports statiques versionnés restent antérieurs aux tranches distantes et ne
 mesurent pas ces changements.
+
+### Complément E-46 — rétrécissement des résumés d'audit
+
+Deux CLI de synthèse calculaient la taille du champ `issues` directement depuis
+un mapping de valeurs `object`. Elles vérifient désormais que ce champ est une
+séquence (`list` ou `tuple`) avant de le compter. Le contrôle explicite conserve
+un échec clair en cas de rapport mal formé et évite de traiter arbitrairement
+une valeur sérialisée comme une collection. Les formats de rapport et les
+résultats d'audit ne changent pas.
