@@ -38,4 +38,8 @@ PYTHONPATH=src python3 -m context.source_candidate_intake_cli --help
 code_rule_review: done
 code_rule_update_required: false
 code_rule_reason: 6.1 ajoute une bordure CLI manuelle autour des contrats SourceCandidate existants ; aucune règle de programmation nouvelle n'est nécessaire.
+live_path_status: transition
+live_path_uses_real_backend: false
+external_dependencies_added: false
+search_commands_bounded: n/a
 ```
