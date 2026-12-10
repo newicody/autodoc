@@ -57,7 +57,7 @@ def _load_mapping(path: str, name: str) -> Mapping[str, Any]:
     except json.JSONDecodeError as exc:
         raise ValueError(f"{name} file is not valid JSON: {source}") from exc
     if not isinstance(value, Mapping):
-        raise ValueError(f"{name} file must contain a JSON object")
+        raise TypeError(f"{name} file must contain a JSON object")
     return value
 
 
