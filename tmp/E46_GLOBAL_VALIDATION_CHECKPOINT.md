@@ -1049,3 +1049,12 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - La correction couvre les trois appels concernés dans `apply_patch_queue.py`, les tests d'outils concernés et les runners de smoke Qdrant/vectorisation/roadmap.
 - HEAD distant au moment de cette note : 519ea1d5c7e576e2ea61a9658d713f3e3076caf8.
 - État : PLW1510_baseline=14_explicit, SIM103_baseline=8_simplified, FLY002_baseline=6_simplified, RUF015_baseline=3_simplified, C401_baseline=1_simplified, F821_regression=corrected, fresh_ruff_remeasurement=pending, full_pytest_last_validated=4829_passed_1_skipped, pyright_last_validated=zero_diagnostics, full_revalidation=pending, final_documentation=pending.
+
+
+## Tranche 77 — Ruff TRY004 : contrats de type explicites
+
+- Relevé de référence : `tmp/e46-ruff-current.json`, 282 diagnostics au commit utilisateur `90371579`.
+- 34 occurrences TRY004 ont été corrigées dans neuf modules de validation/transport SourceCandidate, CellSnapshot, CellTransportEvent et GitHub Actions.
+- Les gardes qui rejettent explicitement un type incorrect lèvent désormais `TypeError`, sans modifier les rejets de valeurs métier invalides (`ValueError`).
+- Modules : `source_candidate_store.py`, `source_candidate_handlers.py`, `cell_snapshot.py`, `cell_transport_event.py`, `git_exchange_refined_artifact_receiver.py`, `github_actions_ready_run_copilot_issue_publication_once_0287.py`, `github_actions_ready_run_copilot_v2_projection_0287.py`, `source_candidate_external_projection_contract.py`, `source_candidate_projection_preview.py`.
+- Les autres occurrences TRY004 et BLE001 restent à traiter sémantiquement. Aucun résultat de test local n'est revendiqué.
