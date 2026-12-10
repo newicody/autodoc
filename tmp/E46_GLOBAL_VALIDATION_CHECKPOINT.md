@@ -329,3 +329,13 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Limite : la vérification des 18 fichiers est statique ; le nouveau test de règle doit encore être exécuté localement.
 - HEAD de branche avant ce checkpoint : `78000b93d6f35eeb692405fd4b4a3f2f307110c1`.
 - État : phase6_report_metadata=18_of_18_complete, report_metadata_regression_test=added_pending_execution, live_path_audit=coverage_present_phase6, side_effect_boundary_audit=partial, ruff=deferred, stable_development_contract=deferred_until_final_validation.
+
+
+## Complément — preuve du chemin vivant Phase 6
+
+- Lecture du test d'intégration `tests/context/test_source_candidate_live_path.py` et de son handler.
+- Le test construit réellement `Registry`, `EventBus`, `Dispatcher`, `PriorityQueue`, `PolicyEngine` et `Scheduler`, soumet une `SourceCandidateIntakeCommand`, attend la réponse corrélée et l'événement de résultat, puis vérifie les écritures du store JSON et du rapport.
+- Le handler valide le type de commande, exécute le use-case et publie le résultat sur le même EventBus avec corrélation à l'événement initial. Le store JSON est le backend réel local déclaré pour cette phase ; aucun backend distant n'est introduit.
+- La preuve du chemin vivant Phase 6.1-r1 est donc présente dans le code et dans un test d'intégration dédié. Elle n'a pas été exécutée dans cette session.
+- La fonction de feuille `run_source_candidate_intake` franchit explicitement la frontière du store JSON via une politique injectée ; elle ne lit pas les arguments CLI ni les flux globaux. Ce point est documenté comme frontière IO de la feuille, pas comme logique d'orchestration parallèle.
+- HEAD de branche avant ce complément : `f0354cb59793d5d19cc6a14ce9ad4af6063eef26`.
