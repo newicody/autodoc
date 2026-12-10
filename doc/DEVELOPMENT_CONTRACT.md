@@ -18122,3 +18122,19 @@ vérifier le `TypeError` à l'exécution sans dégrader la signature canonique d
 la factory. Un faux port runtime utilisé dans un test de composition est
 également casté uniquement à son point d'injection, en conservant le type
 public `ImportedActionsRuntimePorts`.
+
+### Complément E-46 — séparation stricte des cellules et snapshots SSE
+
+Le journal Cell Lens contient deux contrats distincts : les snapshots
+`missipy.cell.v1` et les publications de composants `missipy.cell_state.v1`.
+Les trois serveurs SSE relisaient jusque-là les enregistrements du tail sans
+filtrer ce second type avant de les transmettre au sérialiseur snapshot-only.
+La projection est maintenant centralisée dans `cell_records_to_sse_text` :
+elle ne transmet que les `CellSnapshot`, préserve l'ordre et numérote les
+événements SSE sans trous. Les chemins replay et tail partagent ainsi la même
+règle, sans requalifier les cellules de composants en snapshots. Un test mixte
+couvre explicitement le filtrage et la continuité des identifiants.
+
+Cette correction modifie un comportement de projection live, pas seulement une
+annotation. Les tests ne sont pas exécutés depuis l'interface GitHub ; le
+résultat local reste à confirmer lors du prochain point de validation groupé.
