@@ -565,3 +565,14 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Commits de correction successifs : `9cadbf16`, `e7c6d9f5`, `1dac35a0`, `f49e5de2`, `464aefd9`, `055863c0`, `10a08d2b`, `2ae0c509`.
 - Validation locale après correction non encore disponible. Ne pas considérer les 192 erreurs de collecte ni les 14 diagnostics comme clos avant une nouvelle exécution complète de pytest et Pyright sur le HEAD actualisé.
 - État : collection_root_cause=identified_and_patched, readiness_output_path_diagnostics=patched, full_pytest=awaiting_local_validation, pyright=awaiting_local_validation, ruff=deferred.
+
+
+## Trente-et-unième tranche — deuxième cause de collecte : import relatif dans mmap fixed-slot route
+
+- La nouvelle exécution utilisateur de `pytest --collect-only -x -vv --tb=long` confirme que la première correction a levé le premier blocage, puis révèle le même défaut d'import dans `src/runtime/mmap_fixed_slot_route.py:27` : `from ..contracts.report_io ...`.
+- La chaîne de dépendances est désormais établie : `context.authorized_route_request_queue` → `context.github_artifact_context_bus_scheduler_intake` → `context.github_artifact_scheduler_intake` → `runtime.scheduler_route_adapter` → `runtime.scheduler_route_handshake` → `runtime.controlproxy_active_routes` → `runtime.mmap_fixed_slot_route`.
+- Le projet expose `src` dans `sys.path` et importe `runtime.*`, `context.*` et `contracts.*` comme packages de premier niveau ; l'import relatif parent dans un package de premier niveau est invalide.
+- Correction publiée : import de `contracts.report_io` absolu dans `src/runtime/mmap_fixed_slot_route.py` (commit `b4b13299`).
+- Le dernier run a collecté 7 tests avant l'erreur ; cela confirme que la collecte progresse jusqu'au premier module bloquant, sans encore démontrer que les autres imports sont tous valides.
+- Validation locale complète, Pyright et Ruff restent en attente. Continuer par `pytest --collect-only -x` après récupération du commit, puis traiter chaque nouvelle première traceback si elle apparaît ; ne pas assimiler les 191 erreurs initiales à des défauts indépendants.
+- État : second_collection_blocker=identified_and_patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
