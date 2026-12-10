@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Mapping, cast
 
 import pytest
 
@@ -11,6 +12,7 @@ from context.context_revision_sql_authority_0287 import (
     ContextRevision,
 )
 from context.github_research_love_sql_persistence_0287 import (
+    GitHubResearchLoveSqlAuthorityStore,
     build_github_research_love_sql_persistence_plan,
     execute_github_research_love_sql_persistence,
     inspect_github_research_love_sql_persistence,
@@ -252,17 +254,20 @@ def test_execute_writes_revision_last_and_replays_idempotently(
         created_at="2026-07-18T12:00:00Z",
     )
 
-    readiness = inspect_github_research_love_sql_persistence(store, plan)
-    first = execute_github_research_love_sql_persistence(store, plan)
-    second = execute_github_research_love_sql_persistence(store, plan)
+    authority_store = cast(GitHubResearchLoveSqlAuthorityStore, store)
+    readiness = inspect_github_research_love_sql_persistence(authority_store, plan)
+    first = execute_github_research_love_sql_persistence(authority_store, plan)
+    second = execute_github_research_love_sql_persistence(authority_store, plan)
 
     assert readiness.ready is True
     assert first.action == "created"
     assert second.action == "replay"
     assert first.readback_verified is True
     assert store.get_revision(plan.revision.revision_ref) == plan.revision
-    assert first.to_mapping()["boundaries"]["qdrant_write_performed"] is False
-    assert first.to_mapping()["boundaries"]["global_synthesis_created"] is False
+    mapping = cast(Mapping[str, object], first.to_mapping())
+    boundaries = cast(Mapping[str, object], mapping["boundaries"])
+    assert boundaries["qdrant_write_performed"] is False
+    assert boundaries["global_synthesis_created"] is False
 
 
 def test_collision_is_rejected_before_write(
@@ -285,7 +290,9 @@ def test_collision_is_rejected_before_write(
         to_mapping=lambda: {"collision": True}
     )
 
-    readiness = inspect_github_research_love_sql_persistence(store, plan)
+    readiness = inspect_github_research_love_sql_persistence(
+        cast(GitHubResearchLoveSqlAuthorityStore, store), plan
+    )
 
     assert readiness.ready is False
     assert "immutable first_object collision" in readiness.issues
