@@ -63,7 +63,9 @@ def test_exact_readback_uses_payload_only_and_disables_vectors() -> None:
     assert cast(dict[str, Any], result.payload)["source_content_digest"] == "sha256:" + "a" * 64
     assert client.calls[0]["with_payload"] is True
     assert client.calls[0]["with_vectors"] is False
-    assert result.to_mapping()["boundaries"]["vectors_serialized"] is False
+    mapping = cast(dict[str, Any], result.to_mapping())
+    boundaries = cast(dict[str, Any], mapping["boundaries"])
+    assert boundaries["vectors_serialized"] is False
 
 
 def test_missing_exact_point_returns_none() -> None:
