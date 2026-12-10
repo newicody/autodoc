@@ -17607,3 +17607,16 @@ pour les paramètres de configuration et un chemin de répertoire déclaré.
 Les contrats métier, les données acceptées et les comportements d'exécution
 restent inchangés. La validation ciblée, la suite complète et le rapport Pyright
 post-correction restent à effectuer.
+
+
+#### E-46 — tranche groupée : contrats de doubles de test Qdrant et laboratoire
+
+Quatre tests ont été rapprochés des contrats canoniques : décision SourceCandidate
+et commande de laboratoire, commande/résultat de synthèse et ports de recall
+hybride, paramètres de fondation installée, puis mappings de reçu de projection
+Qdrant. Les conversions des objets de test restent confinées à leurs frontières
+de fixtures ; les assertions lisent désormais des mappings explicitement rétrécis.
+Aucun comportement de production n'est modifié.
+
+La validation ciblée, la suite complète et le rapport Pyright post-correction
+restent à effectuer.
