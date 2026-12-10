@@ -15,7 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import hashlib
 import re
-from typing import Any, Iterable
+from typing import Any
 from urllib.parse import unquote, urlparse
 
 
