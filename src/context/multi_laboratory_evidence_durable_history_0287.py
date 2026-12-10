@@ -188,7 +188,7 @@ class MultiLaboratoryEvidenceHistorySnapshot:
             raise MultiLaboratoryEvidenceDurableHistoryError(
                 "first entry must use the zero previous digest"
             )
-        for previous, entry in zip(entries, entries[1:]):
+        for previous, entry in itertools.pairwise(entries):
             if entry.previous_entry_digest != previous.entry_digest:
                 raise MultiLaboratoryEvidenceDurableHistoryError(
                     "history digest chain mismatch"
