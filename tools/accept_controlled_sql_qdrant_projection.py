@@ -118,9 +118,12 @@ def accept_controlled_sql_qdrant_projection(
     final_output = Path(output_path) if output_path is not None else target_runtime_root / DEFAULT_OUTPUT_NAME
     if final_output.name != DEFAULT_OUTPUT_NAME:
         issues.append("output filename must be controlled_sql_qdrant_projection_acceptance.json")
-    if target_runtime_root.is_absolute() and final_output.is_absolute():
-        if not _is_within_or_equal(final_output, target_runtime_root):
-            issues.append("controlled projection acceptance output must be inside target_runtime_root")
+    if (
+        target_runtime_root.is_absolute()
+        and final_output.is_absolute()
+        and not _is_within_or_equal(final_output, target_runtime_root)
+    ):
+        issues.append("controlled projection acceptance output must be inside target_runtime_root")
 
     selected_surfaces = _selected_surfaces(plan)
     _audit_selected_surfaces(root, selected_surfaces, issues)
