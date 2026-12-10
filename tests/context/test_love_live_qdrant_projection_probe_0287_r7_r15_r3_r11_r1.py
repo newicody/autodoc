@@ -1,5 +1,7 @@
 import asyncio
+from collections.abc import Mapping
 from types import SimpleNamespace
+from typing import cast
 
 import pytest
 
@@ -196,16 +198,19 @@ def test_execute_projects_one_point_persists_metadata_and_rehydrates_sql() -> No
             _gate(plan),
         )
     )
-    mapping = receipt.to_mapping()
+    mapping = cast(Mapping[str, object], receipt.to_mapping())
+    checks = cast(Mapping[str, object], mapping["checks"])
+    boundaries = cast(Mapping[str, object], mapping["boundaries"])
+    payload = cast(Mapping[str, object], mapping["qdrant_payload"])
     assert mapping["schema"] == LOVE_LIVE_QDRANT_PROJECTION_RECEIPT_SCHEMA
     assert projector.calls == 1
     assert len(reader.calls) == 1
-    assert mapping["checks"]["sql_source_rehydrated"] is True
-    assert mapping["checks"]["sql_projection_metadata_rehydrated"] is True
-    assert mapping["boundaries"]["qdrant_vectors_serialized"] is False
-    assert mapping["boundaries"]["authoritative_body_serialized"] is False
-    assert "body" not in mapping["qdrant_payload"]
-    assert "vector" not in mapping["qdrant_payload"]
+    assert checks["sql_source_rehydrated"] is True
+    assert checks["sql_projection_metadata_rehydrated"] is True
+    assert boundaries["qdrant_vectors_serialized"] is False
+    assert boundaries["authoritative_body_serialized"] is False
+    assert "body" not in payload
+    assert "vector" not in payload
 
 
 def test_gate_rejects_before_projector_or_reader() -> None:
