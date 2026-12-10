@@ -1,6 +1,6 @@
 # Document directeur de reprise — développement Autodoc / MissiPy
 
-> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-45 corrigés sur branche ; E-46 en réconciliation statique, suite pytest globale verte, dernière mesure : 213 erreurs Pyright et 2 777 diagnostics Ruff  
+> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-45 corrigés sur branche ; E-46 en réconciliation statique, dernière suite complète verte avant la tranche courante, 213 erreurs Pyright et 2 777 diagnostics Ruff (rapports antérieurs à la tranche)  
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
@@ -17919,3 +17919,88 @@ path_reference_migration: execution_not_confirmed
 **Prochaine unité :** une tranche groupée de tests centrée sur les contrats
 d'arguments et les rétrécissements d'indexation, sélectionnée depuis le rapport
 Pyright 213, en évitant les stubs VisPy et les corrections Ruff dans ce lot.
+
+
+## E-46 — grande tranche de rétrécissement des contrats de tests et outils
+
+Après la mesure de référence de 213 erreurs Pyright et 2 777 diagnostics Ruff,
+une tranche étendue a été appliquée directement sur `docs/unification-027x`.
+Elle couvre les tests des contrats spécialistes/laboratoires, Qdrant et SQL,
+les compositions Love et ProjectV2, les routes Scheduler, les tests de règles,
+les outils d'audit et les fixtures de runtime.
+
+Les corrections réalisées portent principalement sur :
+
+- le rétrécissement explicite des valeurs `object` issues des projections
+  `to_mapping()` avant indexation, itération ou accès aux sous-mappings ;
+- l'emploi de `Mapping` et de `Sequence` lorsque les fonctions consomment
+  des interfaces en lecture plutôt que des listes mutables invariantes ;
+- le typage des valeurs `Literal` de cycle de vie et des résultats de fixtures ;
+- l'explicitation des doubles de test aux frontières d'injection, sans modifier
+  les contrats de production ;
+- la conservation des tests négatifs sur les objets immuables et les résultats
+  invalides, avec des opérations dynamiques explicites lorsque la mutation
+  constitue précisément le scénario testé ;
+- le rétrécissement des chemins, des octets, des collections de routes et des
+  reçus de publication avant leur utilisation.
+
+Fichiers concernés dans cette tranche :
+
+- `tests/context/test_specialist_laboratory_message_contract_0284.py`
+- `tests/inference/test_qdrant_sql_authority_scope_0271.py`
+- `tests/context/test_love_imported_actions_runtime_lease_0287_r7_r15_r3_r3.py`
+- `tests/context/test_love_tool_bounded_scheduler_owner_0287_r16_r42.py`
+- `tests/context/test_love_async_hybrid_retrieval_execution_0287_r7_r15_r3_r8.py`
+- `tests/context/test_love_qdrant_named_collection_control_0287_r7_r15_r3_r10.py`
+- `tests/context/test_love_study_contracts_0287_r7_r9.py`
+- `tests/context/test_qdrant_client_named_hybrid_projection_0287_r7_r15_r3_r11.py`
+- `tests/context/test_source_candidate_github_adapter.py`
+- `tests/context/test_source_candidate_projection_gate_report.py`
+- `tests/context/test_source_candidate_review_audit.py`
+- `tests/context/test_specialists_laboratories_live_path_evidence_0284.py`
+- `tests/context/test_multi_laboratory_evidence_durable_history_0287.py`
+- `tests/context/test_specialist_capability_growth_projects_publication_plan_0286.py`
+- `tests/context/test_projects_copilot_specialist_integrated_smoke_0284.py`
+- `tests/context/test_github_real_closed_loop_closure_matrix_0281.py`
+- `tests/runtime/test_existing_runtime_integration_audit.py`
+- `tests/runtime/test_scheduler_route_handler_minimal.py`
+- `tests/runtime/test_vector_collection_registry.py`
+- `tests/tools/test_execute_prototype_live_execution_0218.py`
+- `tests/kernel/test_scheduler_handler_execution_0287_r16_r33.py`
+- `tests/kernel/test_scheduler_handler_instance_lifecycle_0287_r16_r32.py`
+- `tests/rules/test_github_ready_run_research_admissibility_assembly_0287_rule.py`
+- `tests/rules/test_github_research_love_first_visit_dispatch_0287_rule.py`
+- `tests/rules/test_github_research_love_final_remote_publication_0287_rule.py`
+- `tests/rules/test_github_research_love_complete_closed_loop_0287_rule.py`
+- `tests/rules/test_resolve_github_research_project_target_0287_rule.py`
+- `tests/inference/test_e5_search_report.py`
+- `tools/audit_architecture_docs_and_surfaces.py`
+- `tools/build_github_idea_repo_bootstrap_bundle.py`
+- `tools/run_specialist_capability_growth_reuse_audit_0285.py`
+
+Aucune signature runtime métier ni autorité Scheduler/SQL/Qdrant n'a été
+volontairement modifiée dans cette tranche. Les adaptations restent dans les
+tests et les outils d'audit/présentation, à l'exception des annotations
+d'interface de ces outils.
+
+**Limite de vérification :** l'accès GitHub utilisé pour cette intervention
+permet la lecture et la mise à jour des fichiers, mais ne fournit pas
+d'environnement d'exécution du dépôt. Aucun pytest, Pyright ou Ruff n'a donc
+été exécuté après ces modifications. La suite complète verte
+(4 794 réussis, 1 ignoré) et la mesure Pyright 213 / Ruff 2 777 restent les
+dernières preuves locales fournies, antérieures à cette tranche. Les rapports
+JSON versionnés ne doivent pas être interprétés comme une mesure de cette
+nouvelle version.
+
+La prochaine passe doit continuer à partir des diagnostics détaillés encore
+ouverts, en privilégiant les familles `reportArgumentType` et
+`reportIndexIssue`, puis reprendre les diagnostics de stubs VisPy et la
+réconciliation Ruff dans des lots séparés.
+
+```text
+validation_status: last_reported_pytest_green_before_current_batch
+current_batch_tests: not_executed_in_remote_environment
+static_reports: stale_before_current_batch
+code_rule_review: in_progress
+path_reference_migration: execution_not_confirmed
+```
