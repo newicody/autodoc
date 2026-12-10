@@ -257,3 +257,11 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Nouveau test `test_component_contract_matches_scheduler_and_cellular_runtime` : vérifie l'alignement entre la règle, `contracts.component`, `runtime.component`, EventBus et Scheduler.
 - Commits publiés : `a2365cf3` (règle) et `fa736d15` (test).
 - Validation locale en attente pour cette tranche. Pyright reste précédemment vert ; suite complète validée sur `ab4ec4f9` : 4 796 passed, 1 skipped.
+
+## Quatorzième tranche — réalignement du test historique E5
+- Validation locale communiquée sur `86dee86c` : `tests/rules/test_code_rule_compliance.py` = 6 passed ; Pyright = 0 erreur, 0 avertissement, 0 information ; suite complète = 4 796 passed, 1 skipped, 1 failed.
+- L'unique échec est `test_code_rule_preserves_kernel_identity_and_adds_only_e5_addendum` dans `tests/rules/test_e5_code_rule_alignment.py`. Son assertion vérifiait une ancienne phrase supprimée lors de la clarification du contrat Scheduler/EventBus.
+- Correction du test : il vérifie désormais séparément que les demandes d'exécution passent par le Scheduler et que les messages cellulaires passent par l'EventBus canonique.
+- Commit de correction : `9a7edb6daaa75e535e54eb0429e7588da7436205`.
+- La correction est publiée, mais doit encore être validée localement. Pyright est vert sur le HEAD précédent ; le nouveau changement ne touche qu'un test.
+- Dernière suite complète : 4 796 passed, 1 skipped, 1 failed avant cette correction. Ne pas déclarer la suite entièrement verte avant relance.
