@@ -758,19 +758,19 @@ class DbApiGitHubResearchLovePostgreSqlContinuationStore:
         ]
         sources = (
             (
-                "SELECT transaction_ref, committed_at "
+                "SELECT transaction_ref, committed_at " +
                 "FROM scheduler_task_graph_promotion_transactions "
                 f"WHERE command_ref = {self._p}",
                 (command_ref,),
             ),
             (
-                "SELECT transaction_ref, committed_at "
+                "SELECT transaction_ref, committed_at " +
                 "FROM scheduler_task_launch_transactions "
                 f"WHERE command_ref = {self._p}",
                 (command_ref,),
             ),
             (
-                "SELECT transaction_ref, released_at "
+                "SELECT transaction_ref, released_at " +
                 "FROM scheduler_handler_execution_transactions "
                 f"WHERE command_ref = {self._p}",
                 (command_ref,),
