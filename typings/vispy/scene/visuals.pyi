@@ -15,7 +15,14 @@ _ColorLike = str | Sequence[float] | NDArray[np.generic]
 _ArrayLike = NDArray[np.generic] | Sequence[float] | Sequence[Sequence[float]]
 
 
-class Text(Node, TextVisual):
+class VisualNode(Node):
+    @property
+    def visible(self) -> bool: ...
+    @visible.setter
+    def visible(self, value: bool) -> None: ...
+
+
+class Text(VisualNode, TextVisual):
     def __init__(
         self,
         text: str | None = None,
@@ -38,7 +45,7 @@ class Text(Node, TextVisual):
     ) -> None: ...
 
 
-class Markers(Node, MarkersVisual):
+class Markers(VisualNode, MarkersVisual):
     def __init__(
         self,
         scaling: str = "fixed",
@@ -67,7 +74,7 @@ class Markers(Node, MarkersVisual):
     ) -> None: ...
 
 
-class Line(Node, LineVisual):
+class Line(VisualNode, LineVisual):
     def __init__(
         self,
         pos: _ArrayLike | None = None,
@@ -83,7 +90,7 @@ class Line(Node, LineVisual):
     ) -> None: ...
 
 
-class Rectangle(Node, RectangleVisual):
+class Rectangle(VisualNode, RectangleVisual):
     def __init__(
         self,
         center: Sequence[float] | None = None,
@@ -99,7 +106,7 @@ class Rectangle(Node, RectangleVisual):
     ) -> None: ...
 
 
-class Mesh(Node, MeshVisual):
+class Mesh(VisualNode, MeshVisual):
     def __init__(
         self,
         vertices: _ArrayLike | None = None,
