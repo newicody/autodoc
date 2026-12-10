@@ -179,7 +179,9 @@ def test_routeproxy_plan_sees_sizing_change_as_update(tmp_path: Path) -> None:
 
     update_items = [item for item in plan.by_action("update") if item.route_id == "baby_fork.retrieval"]
     assert len(update_items) == 1
-    assert update_items[0].desired.slot_size != update_items[0].active.slot_size
+    active = update_items[0].active
+    assert active is not None
+    assert update_items[0].desired.slot_size != active.slot_size
 
 
 def test_prepare_request_is_short_and_contains_required_frame_size() -> None:
