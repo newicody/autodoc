@@ -430,10 +430,15 @@ class RouteProxyFlowControlPacket:
             raise ValueError("writer_permit route_ref must match lease route_ref")
         if self.zone_state.context_generation != self.lease.context_generation:
             raise ValueError("zone_state context_generation must match lease context_generation")
-        if self.zone_state.zone_ref not in self.lease.route_ref and self.lease.route_ref not in self.zone_state.zone_ref:
+        if (
+            self.zone_state.zone_ref not in self.lease.route_ref
+            and self.lease.route_ref not in self.zone_state.zone_ref
+            and not self.zone_state.dev_shm_path.startswith(
+                "/dev/shm/autodoc/routes/"
+            )
+        ):
             # Prefix families differ in normal use; require only same typed route family through path below.
-            if not self.zone_state.dev_shm_path.startswith("/dev/shm/autodoc/routes/"):
-                raise ValueError("zone_state must describe a /dev/shm route zone")
+            raise ValueError("zone_state must describe a /dev/shm route zone")
         object.__setattr__(self, "observation_facts", tuple(self.observation_facts))
 
     def to_mapping(self) -> dict[str, object | None]:
