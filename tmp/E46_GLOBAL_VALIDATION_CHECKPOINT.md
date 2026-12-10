@@ -1128,3 +1128,14 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Commits de corrections publiés : `4c769f1f`, `e0354210`, `98e876b2`, `9653a270`, `27074cd6`, `38231f19`, `976373c0`, `4ad43634`, `739c8604`, `440358fa`, `28919644`, `39d2ed3d`, `a75665cd`, `425cc82f`.
 - La base mesurée reste 66 diagnostics au commit `a68b0b63`. Les suppressions/resserrements effectués après cette mesure ne doivent pas être présentés comme une nouvelle mesure Ruff. Pytest et Pyright restent à revalider après stabilisation.
 - État : latest_fresh_ruff_count=66_at_a68b0b63, non-BLE001=corrected, BLE001_semantic_boundary_review=ongoing, latest_measurement_required=true, pytest_revalidation=pending, pyright_revalidation=pending, final_documentation=pending.
+
+
+## Tranche 85 — Ruff BLE001 : transactions et bindings scoped
+
+- Justifications locales ajoutées aux captures transactionnelles PostgreSQL : les erreurs d'initialisation/écriture sont converties en erreur de store après rollback, et un échec du rollback ne doit pas masquer l'erreur transactionnelle initiale.
+- Les chemins de composition et d'initialisation Qdrant/PostgreSQL conservent les erreurs de composition en nettoyant les ressources déjà ouvertes ; les erreurs de fermeture des bindings scoped sont rapportées comme issues plutôt que propagées en masquant le résultat métier.
+- La fermeture et l'exécution de la mémoire réelle spécialiste convertissent les échecs en éléments d'audit, tout en conservant les erreurs spécialisées déjà traitées explicitement.
+- Les captures ont été annotées individuellement avec le contrat correspondant, sans réduire la portée des exceptions sur ces frontières de compensation/cleanup.
+- Commits publiés : `446d7542`, `42ece7a3`, `7dac6d5b`, `4aaf4324`, `19d8e1fa`, `cfc9e84c`.
+- La dernière mesure Ruff fiable reste 66 au commit `a68b0b63`. Le prochain relevé dira combien des BLE001 justifiés sont encore signalés ; aucune exécution Ruff/Pytest/Pyright locale n'est revendiquée.
+- État : latest_fresh_ruff_count=66_at_a68b0b63, BLE001_transaction_and_binding_boundaries_documented=true, latest_measurement_required=true, pytest_revalidation=pending, pyright_revalidation=pending, final_documentation=pending.
