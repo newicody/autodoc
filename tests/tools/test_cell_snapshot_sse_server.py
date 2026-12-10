@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any, cast
 
 import pytest
 
@@ -67,7 +68,7 @@ def test_make_cell_sse_handler_exposes_expected_paths(tmp_path: Path) -> None:
 
 def test_serve_cell_sse_is_local_only(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="local-only"):
-        serve_cell_sse(journal=tmp_path / "cells.jsonl", host="0.0.0.0", server_factory=FakeServer)
+        serve_cell_sse(journal=tmp_path / "cells.jsonl", host="0.0.0.0", server_factory=cast(Any, FakeServer))
 
 
 def test_serve_cell_sse_uses_local_default_host(tmp_path: Path) -> None:
@@ -75,7 +76,7 @@ def test_serve_cell_sse_uses_local_default_host(tmp_path: Path) -> None:
     FakeServer.served = False
     FakeServer.closed = False
 
-    serve_cell_sse(journal=tmp_path / "cells.jsonl", server_factory=FakeServer)
+    serve_cell_sse(journal=tmp_path / "cells.jsonl", server_factory=cast(Any, FakeServer))
 
     assert FakeServer.created_with is not None
     assert FakeServer.created_with[0] == (DEFAULT_BIND_HOST, 8765)
