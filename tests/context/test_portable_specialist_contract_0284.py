@@ -1,4 +1,5 @@
 from dataclasses import FrozenInstanceError
+from typing import Any, cast
 
 import pytest
 
@@ -12,6 +13,7 @@ from context.portable_specialist_contract_0284 import (
     SpecialistCapabilityContract,
     SpecialistExecutionProfile,
     SpecialistLaboratoryBinding,
+    SpecialistLaboratoryVisitMode,
     validate_portable_specialist_visit_contract,
 )
 
@@ -40,7 +42,7 @@ def _binding(
     laboratory_ref: str,
     *,
     priority: int,
-    visit_modes: tuple[str, ...] = ("visitor",),
+    visit_modes: tuple[SpecialistLaboratoryVisitMode, ...] = ("visitor",),
 ) -> SpecialistLaboratoryBinding:
     return SpecialistLaboratoryBinding(
         schema=SPECIALIST_LABORATORY_BINDING_SCHEMA,
@@ -79,7 +81,7 @@ def test_descriptor_preserves_one_identity_across_laboratories() -> None:
         "laboratory:local-fake",
         "laboratory:partner-b",
     )
-    mapping = descriptor.to_mapping()
+    mapping = cast(dict[str, Any], descriptor.to_mapping())
     assert mapping["stable_identity_portable"] is True
     assert mapping["provider_instantiated"] is False
     assert mapping["runtime_attached"] is False
