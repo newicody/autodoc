@@ -469,7 +469,10 @@ def test_r12_has_no_scheduler_control_proxy_or_github_side_effect() -> None:
         embedder=_Embedder(),
         executor=_Executor(projection),
     )
-    mapping = result.to_mapping()["boundaries"]
+    raw_mapping = result.to_mapping()
+    boundaries = raw_mapping["boundaries"]
+    assert isinstance(boundaries, dict)
+    mapping = boundaries
 
     assert mapping["scheduler_modified"] is False
     assert mapping["control_proxy_modified"] is False
