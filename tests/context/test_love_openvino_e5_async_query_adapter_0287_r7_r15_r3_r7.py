@@ -140,7 +140,7 @@ def test_receipt_exposes_boundaries_without_vector() -> None:
         settings=_settings(),
     )
 
-    mapping = adapter.receipt.to_mapping()
+    mapping = cast(dict[str, object], adapter.receipt.to_mapping())
 
     assert mapping["dimension"] == 384
     assert mapping["boundaries"]["asyncio_run_used"] is False
