@@ -232,7 +232,7 @@ def render_github_advisory_issue_comment(
         f"<!-- {marker} -->",
         "## Autodoc — avis Copilot contrôlé",
         "",
-        "> Avis consultatif et non autoritatif. "
+        "> Avis consultatif et non autoritatif. " +
         "La requête GitHub et la décision opérateur restent l’autorité.",
         "",
         "### Résumé",
@@ -254,9 +254,9 @@ def render_github_advisory_issue_comment(
         "",
         f"- Contexte : `{context_ref}`",
         f"- Artefact : `{artifact_ref}`",
-        f"- Source SQL laboratoire : "
+        f"- Source SQL laboratoire : " +
         f"`{preview.get('laboratory_source_sql_ref', '')!s}`",
-        f"- Résultat laboratoire : "
+        f"- Résultat laboratoire : " +
         f"`{preview.get('laboratory_source_final_ref', '')!s}`",
         "",
         "</details>",
@@ -270,7 +270,7 @@ def render_github_advisory_issue_comment(
         f"<!-- {marker} -->",
         "## Autodoc — avis Copilot contrôlé",
         "",
-        "> Avis consultatif et non autoritatif. "
+        "> Avis consultatif et non autoritatif. " +
         "La requête GitHub et la décision opérateur restent l’autorité.",
         "",
         "### Résumé",
