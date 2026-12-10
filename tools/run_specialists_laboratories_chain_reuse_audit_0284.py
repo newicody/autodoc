@@ -71,10 +71,13 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 def _summary(payload: Mapping[str, object]) -> str:
+    issues = payload.get("issues")
+    if not isinstance(issues, (list, tuple)):
+        raise TypeError("issues must be a sequence")
     return " ".join(
         (
             f"specialists_laboratories_audit_valid={payload['valid']}",
-            f"issues={len(payload['issues'])}",
+            f"issues={len(issues)}",
             (
                 "portable_specialist_contract_needed="
                 f"{payload['portable_specialist_contract_needed']}"
