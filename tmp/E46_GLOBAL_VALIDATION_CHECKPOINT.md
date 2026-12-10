@@ -247,3 +247,13 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Commit `18829fe0cebd868b51c47ed451abdbc17183fba4` : assertion du test de conformité alignée sur la formulation réellement publiée (`bus cellulaire local canonique`).
 - Validation locale précédente : Pyright vert ; tests EventBus dataplane (4) et topologie/supervision (5) verts ; suite complète : 4 795 passés, 1 ignoré, un seul échec dû à cette assertion textuelle.
 - État après correction : test ciblé à relancer ; la suite complète n'a pas encore été relancée sur ce commit.
+
+
+## Treizième tranche — réalignement du contrat de composant avec le runtime cellulaire
+
+- Revue du code courant : `Component` expose `initialize()`, `tick()` et `context()` ; `ComponentProxy` soumet les événements de `tick()` au Scheduler et gère séparément l'inbox `CELL_MESSAGE` via l'EventBus, avec `on_cell_message()` optionnel et réponse corrélée.
+- La formulation initiale « toutes les interactions [...] interprétées par un Scheduler central » était trop large : elle ne distinguait pas les demandes d'exécution des messages cellulaires. Elle est désormais précisée dans `code_rule.md`.
+- Le contrat minimal `tick()/context()` a été actualisé pour inclure `initialize()` et le point d'entrée cellulaire optionnel. La description du `ComponentProxy` ne parle plus d'interception générique des accès, mais de son rôle réel d'encadrement des événements, de l'inbox et du contexte.
+- Nouveau test `test_component_contract_matches_scheduler_and_cellular_runtime` : vérifie l'alignement entre la règle, `contracts.component`, `runtime.component`, EventBus et Scheduler.
+- Commits publiés : `a2365cf3` (règle) et `fa736d15` (test).
+- Validation locale en attente pour cette tranche. Pyright reste précédemment vert ; suite complète validée sur `ab4ec4f9` : 4 796 passed, 1 skipped.
