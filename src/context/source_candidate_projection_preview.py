@@ -119,7 +119,7 @@ def write_source_candidate_projection_preview(
         ) as handle:
             tmp_path = Path(handle.name)
             handle.write(payload)
-        os.replace(tmp_path, path)
+        tmp_path.replace(path)
     finally:
         if tmp_path is not None:
             tmp_path.unlink(missing_ok=True)
