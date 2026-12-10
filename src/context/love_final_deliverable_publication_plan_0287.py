@@ -527,7 +527,7 @@ def render_love_final_deliverable_markdown(
         f"<!-- {marker} -->",
         "## Autodoc — livrable final",
         "",
-        "> Synthèse finale issue du laboratoire après analyses spécialisées, "
+        "> Synthèse finale issue du laboratoire après analyses spécialisées, " +
         "mutualisation des preuves et liaison contrôlée.",
         "",
         f"### {title}",
