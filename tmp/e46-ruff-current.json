@@ -1,146 +1,6 @@
 [
   {
     "cell": null,
-    "code": "PLW1510",
-    "end_location": {
-      "column": 23,
-      "row": 350
-    },
-    "filename": "/home/eric/projet/git/autodoc/apply_patch_queue.py",
-    "fix": {
-      "applicability": "displayonly",
-      "edits": [
-        {
-          "content": "check=False, ",
-          "end_location": {
-            "column": 13,
-            "row": 352
-          },
-          "location": {
-            "column": 13,
-            "row": 352
-          }
-        }
-      ],
-      "message": "Add explicit `check=False`"
-    },
-    "location": {
-      "column": 9,
-      "row": 350
-    },
-    "message": "`subprocess.run` without explicit `check` argument",
-    "name": "subprocess-run-without-check",
-    "noqa_row": 350,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/subprocess-run-without-check"
-  },
-  {
-    "cell": null,
-    "code": "PLW1510",
-    "end_location": {
-      "column": 27,
-      "row": 389
-    },
-    "filename": "/home/eric/projet/git/autodoc/apply_patch_queue.py",
-    "fix": {
-      "applicability": "displayonly",
-      "edits": [
-        {
-          "content": "check=False, ",
-          "end_location": {
-            "column": 62,
-            "row": 389
-          },
-          "location": {
-            "column": 62,
-            "row": 389
-          }
-        }
-      ],
-      "message": "Add explicit `check=False`"
-    },
-    "location": {
-      "column": 13,
-      "row": 389
-    },
-    "message": "`subprocess.run` without explicit `check` argument",
-    "name": "subprocess-run-without-check",
-    "noqa_row": 389,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/subprocess-run-without-check"
-  },
-  {
-    "cell": null,
-    "code": "PLW1510",
-    "end_location": {
-      "column": 35,
-      "row": 397
-    },
-    "filename": "/home/eric/projet/git/autodoc/apply_patch_queue.py",
-    "fix": {
-      "applicability": "displayonly",
-      "edits": [
-        {
-          "content": "check=False, ",
-          "end_location": {
-            "column": 9,
-            "row": 399
-          },
-          "location": {
-            "column": 9,
-            "row": 399
-          }
-        }
-      ],
-      "message": "Add explicit `check=False`"
-    },
-    "location": {
-      "column": 21,
-      "row": 397
-    },
-    "message": "`subprocess.run` without explicit `check` argument",
-    "name": "subprocess-run-without-check",
-    "noqa_row": 397,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/subprocess-run-without-check"
-  },
-  {
-    "cell": null,
-    "code": "SIM103",
-    "end_location": {
-      "column": 16,
-      "row": 431
-    },
-    "filename": "/home/eric/projet/git/autodoc/apply_patch_queue.py",
-    "fix": {
-      "applicability": "unsafe",
-      "edits": [
-        {
-          "content": "return not (not include_patch_artifact and path.startswith(\"patch/\"))",
-          "end_location": {
-            "column": 16,
-            "row": 431
-          },
-          "location": {
-            "column": 5,
-            "row": 429
-          }
-        }
-      ],
-      "message": "Inline condition"
-    },
-    "location": {
-      "column": 5,
-      "row": 429
-    },
-    "message": "Return the negated condition directly",
-    "name": "needless-bool",
-    "noqa_row": 429,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/needless-bool"
-  },
-  {
-    "cell": null,
     "code": "TRY004",
     "end_location": {
       "column": 67,
@@ -293,63 +153,6 @@
   },
   {
     "cell": null,
-    "code": "RUF009",
-    "end_location": {
-      "column": 67,
-      "row": 30
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/context/e5_artifact_cli.py",
-    "fix": null,
-    "location": {
-      "column": 44,
-      "row": 30
-    },
-    "message": "Do not perform function call `E5RuntimeBridgePolicy` in dataclass defaults",
-    "name": "function-call-in-dataclass-default-argument",
-    "noqa_row": 30,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/function-call-in-dataclass-default-argument"
-  },
-  {
-    "cell": null,
-    "code": "RUF009",
-    "end_location": {
-      "column": 72,
-      "row": 53
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/context/e5_context_engine_cli.py",
-    "fix": null,
-    "location": {
-      "column": 43,
-      "row": 53
-    },
-    "message": "Do not perform function call `E5ContextEngineIntakePolicy` in dataclass defaults",
-    "name": "function-call-in-dataclass-default-argument",
-    "noqa_row": 53,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/function-call-in-dataclass-default-argument"
-  },
-  {
-    "cell": null,
-    "code": "RUF009",
-    "end_location": {
-      "column": 72,
-      "row": 54
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/context/e5_context_engine_cli.py",
-    "fix": null,
-    "location": {
-      "column": 43,
-      "row": 54
-    },
-    "message": "Do not perform function call `E5ContextEngineStatusPolicy` in dataclass defaults",
-    "name": "function-call-in-dataclass-default-argument",
-    "noqa_row": 54,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/function-call-in-dataclass-default-argument"
-  },
-  {
-    "cell": null,
     "code": "TRY004",
     "end_location": {
       "column": 67,
@@ -461,41 +264,6 @@
     "noqa_row": 49,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/type-check-without-type-error"
-  },
-  {
-    "cell": null,
-    "code": "FLY002",
-    "end_location": {
-      "column": 71,
-      "row": 238
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/context/github_action_ticket_artifact.py",
-    "fix": {
-      "applicability": "unsafe",
-      "edits": [
-        {
-          "content": "f\"{ticket_title}\\x00{ticket_body}\\x00{column_name}\"",
-          "end_location": {
-            "column": 71,
-            "row": 238
-          },
-          "location": {
-            "column": 20,
-            "row": 238
-          }
-        }
-      ],
-      "message": "Replace with f-string"
-    },
-    "location": {
-      "column": 20,
-      "row": 238
-    },
-    "message": "Consider f-string instead of string join",
-    "name": "static-join-to-f-string",
-    "noqa_row": 238,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/static-join-to-f-string"
   },
   {
     "cell": null,
@@ -689,41 +457,6 @@
   },
   {
     "cell": null,
-    "code": "SIM103",
-    "end_location": {
-      "column": 17,
-      "row": 182
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/context/github_artifact_server_fetch_config.py",
-    "fix": {
-      "applicability": "unsafe",
-      "edits": [
-        {
-          "content": "return bool(len(stripped) >= 40 and \"_\" not in stripped and stripped.upper() != stripped)",
-          "end_location": {
-            "column": 17,
-            "row": 182
-          },
-          "location": {
-            "column": 5,
-            "row": 180
-          }
-        }
-      ],
-      "message": "Inline condition"
-    },
-    "location": {
-      "column": 5,
-      "row": 180
-    },
-    "message": "Return the condition directly",
-    "name": "needless-bool",
-    "noqa_row": 180,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/needless-bool"
-  },
-  {
-    "cell": null,
     "code": "TRY004",
     "end_location": {
       "column": 66,
@@ -835,157 +568,6 @@
     "noqa_row": 689,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/type-check-without-type-error"
-  },
-  {
-    "cell": null,
-    "code": "SIM103",
-    "end_location": {
-      "column": 17,
-      "row": 283
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/context/github_project_push_frame_config.py",
-    "fix": {
-      "applicability": "unsafe",
-      "edits": [
-        {
-          "content": "return bool(len(stripped) >= 40 and \"_\" not in stripped and stripped.upper() != stripped)",
-          "end_location": {
-            "column": 17,
-            "row": 283
-          },
-          "location": {
-            "column": 5,
-            "row": 281
-          }
-        }
-      ],
-      "message": "Inline condition"
-    },
-    "location": {
-      "column": 5,
-      "row": 281
-    },
-    "message": "Return the condition directly",
-    "name": "needless-bool",
-    "noqa_row": 281,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/needless-bool"
-  },
-  {
-    "cell": null,
-    "code": "C401",
-    "end_location": {
-      "column": 77,
-      "row": 209
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/context/github_project_v2_en_cours_dispatch_0275_r8.py",
-    "fix": {
-      "applicability": "unsafe",
-      "edits": [
-        {
-          "content": "{",
-          "end_location": {
-            "column": 21,
-            "row": 209
-          },
-          "location": {
-            "column": 17,
-            "row": 209
-          }
-        },
-        {
-          "content": "}",
-          "end_location": {
-            "column": 77,
-            "row": 209
-          },
-          "location": {
-            "column": 76,
-            "row": 209
-          }
-        }
-      ],
-      "message": "Rewrite as a set comprehension"
-    },
-    "location": {
-      "column": 17,
-      "row": 209
-    },
-    "message": "Unnecessary generator (rewrite as a set comprehension)",
-    "name": "unnecessary-generator-set",
-    "noqa_row": 209,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/unnecessary-generator-set"
-  },
-  {
-    "cell": null,
-    "code": "F841",
-    "end_location": {
-      "column": 12,
-      "row": 214
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/context/github_project_v2_en_cours_dispatch_0275_r8.py",
-    "fix": {
-      "applicability": "unsafe",
-      "edits": [
-        {
-          "content": "",
-          "end_location": {
-            "column": 15,
-            "row": 214
-          },
-          "location": {
-            "column": 5,
-            "row": 214
-          }
-        }
-      ],
-      "message": "Remove assignment to unused variable `changed`"
-    },
-    "location": {
-      "column": 5,
-      "row": 214
-    },
-    "message": "Local variable `changed` is assigned to but never used",
-    "name": "unused-variable",
-    "noqa_row": 214,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/unused-variable"
-  },
-  {
-    "cell": null,
-    "code": "FLY002",
-    "end_location": {
-      "column": 18,
-      "row": 301
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/context/github_project_v2_parent_theme_query_normalization_0282.py",
-    "fix": {
-      "applicability": "unsafe",
-      "edits": [
-        {
-          "content": "f\"{snapshot_ref}\\x00{item_id}\\x00{status_field_ref}\\x00{status_name}\"",
-          "end_location": {
-            "column": 18,
-            "row": 301
-          },
-          "location": {
-            "column": 17,
-            "row": 294
-          }
-        }
-      ],
-      "message": "Replace with f-string"
-    },
-    "location": {
-      "column": 17,
-      "row": 294
-    },
-    "message": "Consider f-string instead of string join",
-    "name": "static-join-to-f-string",
-    "noqa_row": 294,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/static-join-to-f-string"
   },
   {
     "cell": null,
@@ -1198,44 +780,6 @@
   },
   {
     "cell": null,
-    "code": "RUF009",
-    "end_location": {
-      "column": 72,
-      "row": 72
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/context/local_context_loop_cli.py",
-    "fix": null,
-    "location": {
-      "column": 43,
-      "row": 72
-    },
-    "message": "Do not perform function call `E5ContextEngineIntakePolicy` in dataclass defaults",
-    "name": "function-call-in-dataclass-default-argument",
-    "noqa_row": 72,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/function-call-in-dataclass-default-argument"
-  },
-  {
-    "cell": null,
-    "code": "RUF009",
-    "end_location": {
-      "column": 72,
-      "row": 73
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/context/local_context_loop_cli.py",
-    "fix": null,
-    "location": {
-      "column": 43,
-      "row": 73
-    },
-    "message": "Do not perform function call `E5ContextEngineStatusPolicy` in dataclass defaults",
-    "name": "function-call-in-dataclass-default-argument",
-    "noqa_row": 73,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/function-call-in-dataclass-default-argument"
-  },
-  {
-    "cell": null,
     "code": "S110",
     "end_location": {
       "column": 21,
@@ -1410,7 +954,7 @@
     "code": "F841",
     "end_location": {
       "column": 22,
-      "row": 302
+      "row": 292
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/love_manual_runtime_readiness_0287.py",
     "fix": {
@@ -1419,12 +963,12 @@
         {
           "content": "",
           "end_location": {
-            "column": 1,
-            "row": 303
+            "column": 25,
+            "row": 292
           },
           "location": {
-            "column": 1,
-            "row": 302
+            "column": 9,
+            "row": 292
           }
         }
       ],
@@ -1432,55 +976,20 @@
     },
     "location": {
       "column": 9,
-      "row": 302
+      "row": 292
     },
     "message": "Local variable `sparse_config` is assigned to but never used",
     "name": "unused-variable",
-    "noqa_row": 302,
+    "noqa_row": 292,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/unused-variable"
-  },
-  {
-    "cell": null,
-    "code": "FLY002",
-    "end_location": {
-      "column": 10,
-      "row": 270
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/context/love_memory_evidence_liaison_synthesis_0287.py",
-    "fix": {
-      "applicability": "unsafe",
-      "edits": [
-        {
-          "content": "f\"{self.study.objective} {self.study.subject_text}\"",
-          "end_location": {
-            "column": 10,
-            "row": 270
-          },
-          "location": {
-            "column": 43,
-            "row": 268
-          }
-        }
-      ],
-      "message": "Replace with f-string"
-    },
-    "location": {
-      "column": 43,
-      "row": 268
-    },
-    "message": "Consider f-string instead of string join",
-    "name": "static-join-to-f-string",
-    "noqa_row": 268,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/static-join-to-f-string"
   },
   {
     "cell": null,
     "code": "C401",
     "end_location": {
       "column": 62,
-      "row": 306
+      "row": 304
     },
     "filename": "/home/eric/projet/git/autodoc/src/context/love_memory_evidence_liaison_synthesis_0287.py",
     "fix": {
@@ -1490,22 +999,22 @@
           "content": "{",
           "end_location": {
             "column": 16,
-            "row": 306
+            "row": 304
           },
           "location": {
             "column": 12,
-            "row": 306
+            "row": 304
           }
         },
         {
           "content": "}",
           "end_location": {
             "column": 62,
-            "row": 306
+            "row": 304
           },
           "location": {
             "column": 61,
-            "row": 306
+            "row": 304
           }
         }
       ],
@@ -1513,11 +1022,11 @@
     },
     "location": {
       "column": 12,
-      "row": 306
+      "row": 304
     },
     "message": "Unnecessary generator (rewrite as a set comprehension)",
     "name": "unnecessary-generator-set",
-    "noqa_row": 306,
+    "noqa_row": 304,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/unnecessary-generator-set"
   },
@@ -1694,41 +1203,6 @@
   },
   {
     "cell": null,
-    "code": "FLY002",
-    "end_location": {
-      "column": 86,
-      "row": 110
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/context/prod_server_scheduler_intention_event_emission_0250.py",
-    "fix": {
-      "applicability": "unsafe",
-      "edits": [
-        {
-          "content": "f\"{intention.intent_id}|{intention.intent_type}|{intention.trace_id}\"",
-          "end_location": {
-            "column": 86,
-            "row": 110
-          },
-          "location": {
-            "column": 12,
-            "row": 110
-          }
-        }
-      ],
-      "message": "Replace with f-string"
-    },
-    "location": {
-      "column": 12,
-      "row": 110
-    },
-    "message": "Consider f-string instead of string join",
-    "name": "static-join-to-f-string",
-    "noqa_row": 110,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/static-join-to-f-string"
-  },
-  {
-    "cell": null,
     "code": "TRY004",
     "end_location": {
       "column": 55,
@@ -1745,41 +1219,6 @@
     "noqa_row": 598,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/type-check-without-type-error"
-  },
-  {
-    "cell": null,
-    "code": "SIM103",
-    "end_location": {
-      "column": 17,
-      "row": 127
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/context/scheduler_managed_db_api_sql_context_store_binding_0260.py",
-    "fix": {
-      "applicability": "unsafe",
-      "edits": [
-        {
-          "content": "return path.suffix == \".pyc\"",
-          "end_location": {
-            "column": 17,
-            "row": 127
-          },
-          "location": {
-            "column": 5,
-            "row": 125
-          }
-        }
-      ],
-      "message": "Replace with `return path.suffix == \".pyc\"`"
-    },
-    "location": {
-      "column": 5,
-      "row": 125
-    },
-    "message": "Return the condition `path.suffix == \".pyc\"` directly",
-    "name": "needless-bool",
-    "noqa_row": 125,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/needless-bool"
   },
   {
     "cell": null,
@@ -1856,41 +1295,6 @@
     "noqa_row": 213,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "SIM103",
-    "end_location": {
-      "column": 17,
-      "row": 215
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/context/scheduler_owned_runtime_reuse_source_map_0256.py",
-    "fix": {
-      "applicability": "unsafe",
-      "edits": [
-        {
-          "content": "return path.suffix == \".pyc\"",
-          "end_location": {
-            "column": 17,
-            "row": 215
-          },
-          "location": {
-            "column": 5,
-            "row": 213
-          }
-        }
-      ],
-      "message": "Replace with `return path.suffix == \".pyc\"`"
-    },
-    "location": {
-      "column": 5,
-      "row": 213
-    },
-    "message": "Return the condition `path.suffix == \".pyc\"` directly",
-    "name": "needless-bool",
-    "noqa_row": 213,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/needless-bool"
   },
   {
     "cell": null,
@@ -2195,25 +1599,6 @@
     "noqa_row": 184,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/type-check-without-type-error"
-  },
-  {
-    "cell": null,
-    "code": "RUF009",
-    "end_location": {
-      "column": 101,
-      "row": 34
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/context/source_candidate_github_export_bundle.py",
-    "fix": null,
-    "location": {
-      "column": 60,
-      "row": 34
-    },
-    "message": "Do not perform function call `SourceCandidateRemoteMutationGatePolicy` in dataclass defaults",
-    "name": "function-call-in-dataclass-default-argument",
-    "noqa_row": 34,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/function-call-in-dataclass-default-argument"
   },
   {
     "cell": null,
@@ -2901,73 +2286,38 @@
   },
   {
     "cell": null,
-    "code": "F841",
+    "code": "UP012",
     "end_location": {
-      "column": 21,
-      "row": 357
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/context/vector_indexing_job_plan.py",
-    "fix": {
-      "applicability": "unsafe",
-      "edits": [
-        {
-          "content": "",
-          "end_location": {
-            "column": 1,
-            "row": 358
-          },
-          "location": {
-            "column": 1,
-            "row": 357
-          }
-        }
-      ],
-      "message": "Remove assignment to unused variable `route_prefix`"
-    },
-    "location": {
-      "column": 9,
-      "row": 357
-    },
-    "message": "Local variable `route_prefix` is assigned to but never used",
-    "name": "unused-variable",
-    "noqa_row": 357,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/unused-variable"
-  },
-  {
-    "cell": null,
-    "code": "FLY002",
-    "end_location": {
-      "column": 55,
+      "column": 67,
       "row": 91
     },
     "filename": "/home/eric/projet/git/autodoc/src/contracts/copilot_scientific_framing.py",
     "fix": {
-      "applicability": "unsafe",
+      "applicability": "safe",
       "edits": [
         {
-          "content": "f\"{request_ref}\\x00{advisory_ref}\\x00{digest}\"",
+          "content": "()",
           "end_location": {
-            "column": 55,
+            "column": 67,
             "row": 91
           },
           "location": {
-            "column": 9,
+            "column": 58,
             "row": 91
           }
         }
       ],
-      "message": "Replace with `f\"{request_ref}\\x00{advisory_ref}\\x00{digest}\"`"
+      "message": "Remove unnecessary `encoding` argument"
     },
     "location": {
       "column": 9,
       "row": 91
     },
-    "message": "Consider `f\"{request_ref}\\x00{advisory_ref}\\x00{digest}\"` instead of string join",
-    "name": "static-join-to-f-string",
+    "message": "Unnecessary UTF-8 `encoding` argument to `encode`",
+    "name": "unnecessary-encode-utf8",
     "noqa_row": 91,
     "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/static-join-to-f-string"
+    "url": "https://docs.astral.sh/ruff/rules/unnecessary-encode-utf8"
   },
   {
     "cell": null,
@@ -3092,139 +2442,6 @@
     "noqa_row": 243,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/blind-except"
-  },
-  {
-    "cell": null,
-    "code": "RUF009",
-    "end_location": {
-      "column": 69,
-      "row": 200
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/inference/e5_cli_contracts.py",
-    "fix": null,
-    "location": {
-      "column": 37,
-      "row": 200
-    },
-    "message": "Do not perform function call `JsonReportWritePolicy` in dataclass defaults",
-    "name": "function-call-in-dataclass-default-argument",
-    "noqa_row": 200,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/function-call-in-dataclass-default-argument"
-  },
-  {
-    "cell": null,
-    "code": "RUF009",
-    "end_location": {
-      "column": 70,
-      "row": 201
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/inference/e5_cli_contracts.py",
-    "fix": null,
-    "location": {
-      "column": 38,
-      "row": 201
-    },
-    "message": "Do not perform function call `JsonReportWritePolicy` in dataclass defaults",
-    "name": "function-call-in-dataclass-default-argument",
-    "noqa_row": 201,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/function-call-in-dataclass-default-argument"
-  },
-  {
-    "cell": null,
-    "code": "RUF009",
-    "end_location": {
-      "column": 79,
-      "row": 202
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/inference/e5_cli_contracts.py",
-    "fix": null,
-    "location": {
-      "column": 47,
-      "row": 202
-    },
-    "message": "Do not perform function call `JsonReportWritePolicy` in dataclass defaults",
-    "name": "function-call-in-dataclass-default-argument",
-    "noqa_row": 202,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/function-call-in-dataclass-default-argument"
-  },
-  {
-    "cell": null,
-    "code": "RUF009",
-    "end_location": {
-      "column": 69,
-      "row": 203
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/inference/e5_cli_contracts.py",
-    "fix": null,
-    "location": {
-      "column": 37,
-      "row": 203
-    },
-    "message": "Do not perform function call `JsonReportWritePolicy` in dataclass defaults",
-    "name": "function-call-in-dataclass-default-argument",
-    "noqa_row": 203,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/function-call-in-dataclass-default-argument"
-  },
-  {
-    "cell": null,
-    "code": "RUF009",
-    "end_location": {
-      "column": 83,
-      "row": 204
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/inference/e5_cli_contracts.py",
-    "fix": null,
-    "location": {
-      "column": 55,
-      "row": 204
-    },
-    "message": "Do not perform function call `E5ContextConsumptionPolicy` in dataclass defaults",
-    "name": "function-call-in-dataclass-default-argument",
-    "noqa_row": 204,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/function-call-in-dataclass-default-argument"
-  },
-  {
-    "cell": null,
-    "code": "RUF009",
-    "end_location": {
-      "column": 65,
-      "row": 205
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/inference/e5_cli_contracts.py",
-    "fix": null,
-    "location": {
-      "column": 43,
-      "row": 205
-    },
-    "message": "Do not perform function call `E5AnswerPromptPolicy` in dataclass defaults",
-    "name": "function-call-in-dataclass-default-argument",
-    "noqa_row": 205,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/function-call-in-dataclass-default-argument"
-  },
-  {
-    "cell": null,
-    "code": "RUF009",
-    "end_location": {
-      "column": 69,
-      "row": 287
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/inference/e5_cli_contracts.py",
-    "fix": null,
-    "location": {
-      "column": 37,
-      "row": 287
-    },
-    "message": "Do not perform function call `JsonReportWritePolicy` in dataclass defaults",
-    "name": "function-call-in-dataclass-default-argument",
-    "noqa_row": 287,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/function-call-in-dataclass-default-argument"
   },
   {
     "cell": null,
@@ -3561,41 +2778,6 @@
     "noqa_row": 483,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/fromisoformat-replace-z"
-  },
-  {
-    "cell": null,
-    "code": "SIM103",
-    "end_location": {
-      "column": 20,
-      "row": 102
-    },
-    "filename": "/home/eric/projet/git/autodoc/src/observability/replay_reader.py",
-    "fix": {
-      "applicability": "unsafe",
-      "edits": [
-        {
-          "content": "return not (dest is not None and record.dest != dest)",
-          "end_location": {
-            "column": 20,
-            "row": 102
-          },
-          "location": {
-            "column": 9,
-            "row": 100
-          }
-        }
-      ],
-      "message": "Replace with `return not (dest is not None and record.dest != dest)`"
-    },
-    "location": {
-      "column": 9,
-      "row": 100
-    },
-    "message": "Return the condition `not (dest is not None and record.dest != dest)` directly",
-    "name": "needless-bool",
-    "noqa_row": 100,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/needless-bool"
   },
   {
     "cell": null,
@@ -4562,6 +3744,44 @@
   },
   {
     "cell": null,
+    "code": "F821",
+    "end_location": {
+      "column": 40,
+      "row": 78
+    },
+    "filename": "/home/eric/projet/git/autodoc/tests/context/test_multi_laboratory_evidence_durable_history_0287.py",
+    "fix": null,
+    "location": {
+      "column": 35,
+      "row": 78
+    },
+    "message": "Undefined name `first`",
+    "name": "undefined-name",
+    "noqa_row": 78,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/undefined-name"
+  },
+  {
+    "cell": null,
+    "code": "F821",
+    "end_location": {
+      "column": 55,
+      "row": 80
+    },
+    "filename": "/home/eric/projet/git/autodoc/tests/context/test_multi_laboratory_evidence_durable_history_0287.py",
+    "fix": null,
+    "location": {
+      "column": 50,
+      "row": 80
+    },
+    "message": "Undefined name `first`",
+    "name": "undefined-name",
+    "noqa_row": 80,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/undefined-name"
+  },
+  {
+    "cell": null,
     "code": "F841",
     "end_location": {
       "column": 10,
@@ -4616,6 +3836,63 @@
   },
   {
     "cell": null,
+    "code": "F821",
+    "end_location": {
+      "column": 51,
+      "row": 138
+    },
+    "filename": "/home/eric/projet/git/autodoc/tests/rules/test_code_rule_compliance.py",
+    "fix": null,
+    "location": {
+      "column": 42,
+      "row": 138
+    },
+    "message": "Undefined name `event_bus`",
+    "name": "undefined-name",
+    "noqa_row": 138,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/undefined-name"
+  },
+  {
+    "cell": null,
+    "code": "F821",
+    "end_location": {
+      "column": 45,
+      "row": 139
+    },
+    "filename": "/home/eric/projet/git/autodoc/tests/rules/test_code_rule_compliance.py",
+    "fix": null,
+    "location": {
+      "column": 36,
+      "row": 139
+    },
+    "message": "Undefined name `event_bus`",
+    "name": "undefined-name",
+    "noqa_row": 139,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/undefined-name"
+  },
+  {
+    "cell": null,
+    "code": "F821",
+    "end_location": {
+      "column": 41,
+      "row": 140
+    },
+    "filename": "/home/eric/projet/git/autodoc/tests/rules/test_code_rule_compliance.py",
+    "fix": null,
+    "location": {
+      "column": 32,
+      "row": 140
+    },
+    "message": "Undefined name `event_bus`",
+    "name": "undefined-name",
+    "noqa_row": 140,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/undefined-name"
+  },
+  {
+    "cell": null,
     "code": "F841",
     "end_location": {
       "column": 14,
@@ -4648,286 +3925,6 @@
     "noqa_row": 160,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/unused-variable"
-  },
-  {
-    "cell": null,
-    "code": "F841",
-    "end_location": {
-      "column": 14,
-      "row": 56
-    },
-    "filename": "/home/eric/projet/git/autodoc/tests/rules/test_context_revision_scheduler_execution_0287_r7_r8_r6_rule.py",
-    "fix": {
-      "applicability": "unsafe",
-      "edits": [
-        {
-          "content": "",
-          "end_location": {
-            "column": 17,
-            "row": 56
-          },
-          "location": {
-            "column": 5,
-            "row": 56
-          }
-        }
-      ],
-      "message": "Remove assignment to unused variable `changelog`"
-    },
-    "location": {
-      "column": 5,
-      "row": 56
-    },
-    "message": "Local variable `changelog` is assigned to but never used",
-    "name": "unused-variable",
-    "noqa_row": 56,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/unused-variable"
-  },
-  {
-    "cell": null,
-    "code": "F841",
-    "end_location": {
-      "column": 9,
-      "row": 180
-    },
-    "filename": "/home/eric/projet/git/autodoc/tests/rules/test_github_research_love_two_analysis_recall_0287_rule.py",
-    "fix": {
-      "applicability": "unsafe",
-      "edits": [
-        {
-          "content": "",
-          "end_location": {
-            "column": 12,
-            "row": 180
-          },
-          "location": {
-            "column": 5,
-            "row": 180
-          }
-        }
-      ],
-      "message": "Remove assignment to unused variable `plan`"
-    },
-    "location": {
-      "column": 5,
-      "row": 180
-    },
-    "message": "Local variable `plan` is assigned to but never used",
-    "name": "unused-variable",
-    "noqa_row": 180,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/unused-variable"
-  },
-  {
-    "cell": null,
-    "code": "FLY002",
-    "end_location": {
-      "column": 53,
-      "row": 78
-    },
-    "filename": "/home/eric/projet/git/autodoc/tests/rules/test_specialist_capability_growth_reuse_audit_0285_rule.py",
-    "fix": {
-      "applicability": "unsafe",
-      "edits": [
-        {
-          "content": "f\"{architecture}\\n{plan}\\n{report}\"",
-          "end_location": {
-            "column": 53,
-            "row": 78
-          },
-          "location": {
-            "column": 14,
-            "row": 78
-          }
-        }
-      ],
-      "message": "Replace with `f\"{architecture}\\n{plan}\\n{report}\"`"
-    },
-    "location": {
-      "column": 14,
-      "row": 78
-    },
-    "message": "Consider `f\"{architecture}\\n{plan}\\n{report}\"` instead of string join",
-    "name": "static-join-to-f-string",
-    "noqa_row": 78,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/static-join-to-f-string"
-  },
-  {
-    "cell": null,
-    "code": "RUF015",
-    "end_location": {
-      "column": 107,
-      "row": 27
-    },
-    "filename": "/home/eric/projet/git/autodoc/tests/runtime/test_existing_runtime_integration_audit.py",
-    "fix": {
-      "applicability": "unsafe",
-      "edits": [
-        {
-          "content": "next(decision for decision in audit.decisions if decision.category == \"scheduler\")",
-          "end_location": {
-            "column": 107,
-            "row": 27
-          },
-          "location": {
-            "column": 26,
-            "row": 27
-          }
-        }
-      ],
-      "message": "Replace with `next(...)`"
-    },
-    "location": {
-      "column": 26,
-      "row": 27
-    },
-    "message": "Prefer `next(...)` over single element slice",
-    "name": "unnecessary-iterable-allocation-for-first-element",
-    "noqa_row": 27,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/unnecessary-iterable-allocation-for-first-element"
-  },
-  {
-    "cell": null,
-    "code": "RUF015",
-    "end_location": {
-      "column": 103,
-      "row": 34
-    },
-    "filename": "/home/eric/projet/git/autodoc/tests/runtime/test_existing_runtime_integration_audit.py",
-    "fix": {
-      "applicability": "unsafe",
-      "edits": [
-        {
-          "content": "next(decision for decision in audit.decisions if decision.category == \"openvino_adapter\")",
-          "end_location": {
-            "column": 103,
-            "row": 34
-          },
-          "location": {
-            "column": 15,
-            "row": 34
-          }
-        }
-      ],
-      "message": "Replace with `next(...)`"
-    },
-    "location": {
-      "column": 15,
-      "row": 34
-    },
-    "message": "Prefer `next(...)` over single element slice",
-    "name": "unnecessary-iterable-allocation-for-first-element",
-    "noqa_row": 34,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/unnecessary-iterable-allocation-for-first-element"
-  },
-  {
-    "cell": null,
-    "code": "RUF015",
-    "end_location": {
-      "column": 93,
-      "row": 85
-    },
-    "filename": "/home/eric/projet/git/autodoc/tests/runtime/test_scheduler_deliberation_route_contract.py",
-    "fix": {
-      "applicability": "unsafe",
-      "edits": [
-        {
-          "content": "next(frame for frame in frames if frame.specialist_ref == \"specialist:thermal\")",
-          "end_location": {
-            "column": 93,
-            "row": 85
-          },
-          "location": {
-            "column": 15,
-            "row": 85
-          }
-        }
-      ],
-      "message": "Replace with `next(...)`"
-    },
-    "location": {
-      "column": 15,
-      "row": 85
-    },
-    "message": "Prefer `next(...)` over single element slice",
-    "name": "unnecessary-iterable-allocation-for-first-element",
-    "noqa_row": 85,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/unnecessary-iterable-allocation-for-first-element"
-  },
-  {
-    "cell": null,
-    "code": "PLW1510",
-    "end_location": {
-      "column": 28,
-      "row": 9
-    },
-    "filename": "/home/eric/projet/git/autodoc/tests/tools/test_build_scheduler_owned_runtime_reuse_source_map_0256.py",
-    "fix": {
-      "applicability": "displayonly",
-      "edits": [
-        {
-          "content": "check=False, ",
-          "end_location": {
-            "column": 9,
-            "row": 16
-          },
-          "location": {
-            "column": 9,
-            "row": 16
-          }
-        }
-      ],
-      "message": "Add explicit `check=False`"
-    },
-    "location": {
-      "column": 14,
-      "row": 9
-    },
-    "message": "`subprocess.run` without explicit `check` argument",
-    "name": "subprocess-run-without-check",
-    "noqa_row": 9,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/subprocess-run-without-check"
-  },
-  {
-    "cell": null,
-    "code": "PLW1510",
-    "end_location": {
-      "column": 27,
-      "row": 96
-    },
-    "filename": "/home/eric/projet/git/autodoc/tests/tools/test_gate_github_project_v2_source_candidate_0272.py",
-    "fix": {
-      "applicability": "displayonly",
-      "edits": [
-        {
-          "content": "check=False, ",
-          "end_location": {
-            "column": 37,
-            "row": 96
-          },
-          "location": {
-            "column": 37,
-            "row": 96
-          }
-        }
-      ],
-      "message": "Add explicit `check=False`"
-    },
-    "location": {
-      "column": 13,
-      "row": 96
-    },
-    "message": "`subprocess.run` without explicit `check` argument",
-    "name": "subprocess-run-without-check",
-    "noqa_row": 96,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/subprocess-run-without-check"
   },
   {
     "cell": null,
@@ -5044,41 +4041,6 @@
     "noqa_row": 77,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/static-join-to-f-string"
-  },
-  {
-    "cell": null,
-    "code": "PLW1510",
-    "end_location": {
-      "column": 31,
-      "row": 20
-    },
-    "filename": "/home/eric/projet/git/autodoc/tests/tools/test_run_github_project_system_deployment_readiness_0272.py",
-    "fix": {
-      "applicability": "displayonly",
-      "edits": [
-        {
-          "content": "check=False, ",
-          "end_location": {
-            "column": 8,
-            "row": 25
-          },
-          "location": {
-            "column": 8,
-            "row": 25
-          }
-        }
-      ],
-      "message": "Add explicit `check=False`"
-    },
-    "location": {
-      "column": 17,
-      "row": 20
-    },
-    "message": "`subprocess.run` without explicit `check` argument",
-    "name": "subprocess-run-without-check",
-    "noqa_row": 20,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/subprocess-run-without-check"
   },
   {
     "cell": null,
@@ -5206,44 +4168,6 @@
     "noqa_row": 112,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/replace-stdout-stderr"
-  },
-  {
-    "cell": null,
-    "code": "F821",
-    "end_location": {
-      "column": 21,
-      "row": 308
-    },
-    "filename": "/home/eric/projet/git/autodoc/tests/tools/test_visualize_cell_population_vispy.py",
-    "fix": null,
-    "location": {
-      "column": 12,
-      "row": 308
-    },
-    "message": "Undefined name `positions`",
-    "name": "undefined-name",
-    "noqa_row": 308,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/undefined-name"
-  },
-  {
-    "cell": null,
-    "code": "F821",
-    "end_location": {
-      "column": 42,
-      "row": 311
-    },
-    "filename": "/home/eric/projet/git/autodoc/tests/tools/test_visualize_cell_population_vispy.py",
-    "fix": null,
-    "location": {
-      "column": 33,
-      "row": 311
-    },
-    "message": "Undefined name `positions`",
-    "name": "undefined-name",
-    "noqa_row": 311,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/undefined-name"
   },
   {
     "cell": null,
@@ -5822,76 +4746,6 @@
   },
   {
     "cell": null,
-    "code": "SIM103",
-    "end_location": {
-      "column": 17,
-      "row": 150
-    },
-    "filename": "/home/eric/projet/git/autodoc/tools/maintenance/realign_archived_test_references.py",
-    "fix": {
-      "applicability": "unsafe",
-      "edits": [
-        {
-          "content": "return bool(isinstance(assertion, ast.Compare) and len(assertion.ops) == 1 and isinstance(assertion.ops[0], (ast.Eq, ast.Is)) and len(assertion.comparators) == 1 and isinstance(assertion.comparators[0], ast.Constant) and assertion.comparators[0].value is False)",
-          "end_location": {
-            "column": 17,
-            "row": 150
-          },
-          "location": {
-            "column": 5,
-            "row": 141
-          }
-        }
-      ],
-      "message": "Inline condition"
-    },
-    "location": {
-      "column": 5,
-      "row": 141
-    },
-    "message": "Return the condition directly",
-    "name": "needless-bool",
-    "noqa_row": 141,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/needless-bool"
-  },
-  {
-    "cell": null,
-    "code": "SIM103",
-    "end_location": {
-      "column": 17,
-      "row": 189
-    },
-    "filename": "/home/eric/projet/git/autodoc/tools/markdown_doc_layout.py",
-    "fix": {
-      "applicability": "unsafe",
-      "edits": [
-        {
-          "content": "return rel.parts[0] == \"patch\"",
-          "end_location": {
-            "column": 17,
-            "row": 189
-          },
-          "location": {
-            "column": 5,
-            "row": 187
-          }
-        }
-      ],
-      "message": "Replace with `return rel.parts[0] == \"patch\"`"
-    },
-    "location": {
-      "column": 5,
-      "row": 187
-    },
-    "message": "Return the condition `rel.parts[0] == \"patch\"` directly",
-    "name": "needless-bool",
-    "noqa_row": 187,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/needless-bool"
-  },
-  {
-    "cell": null,
     "code": "TRY004",
     "end_location": {
       "column": 68,
@@ -6196,109 +5050,39 @@
   },
   {
     "cell": null,
-    "code": "PLW1510",
-    "end_location": {
-      "column": 31,
-      "row": 313
-    },
-    "filename": "/home/eric/projet/git/autodoc/tools/roadmap_b_aider_orchestrator.py",
-    "fix": {
-      "applicability": "displayonly",
-      "edits": [
-        {
-          "content": "check=False, ",
-          "end_location": {
-            "column": 9,
-            "row": 315
-          },
-          "location": {
-            "column": 9,
-            "row": 315
-          }
-        }
-      ],
-      "message": "Add explicit `check=False`"
-    },
-    "location": {
-      "column": 17,
-      "row": 313
-    },
-    "message": "`subprocess.run` without explicit `check` argument",
-    "name": "subprocess-run-without-check",
-    "noqa_row": 313,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/subprocess-run-without-check"
-  },
-  {
-    "cell": null,
     "code": "BLE001",
     "end_location": {
       "column": 25,
-      "row": 563
+      "row": 564
     },
     "filename": "/home/eric/projet/git/autodoc/tools/roadmap_b_aider_orchestrator.py",
     "fix": null,
     "location": {
       "column": 16,
-      "row": 563
+      "row": 564
     },
     "message": "Do not catch blind exception: `Exception`",
     "name": "blind-except",
-    "noqa_row": 563,
+    "noqa_row": 564,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/blind-except"
   },
   {
     "cell": null,
-    "code": "PLW1510",
-    "end_location": {
-      "column": 26,
-      "row": 122
-    },
-    "filename": "/home/eric/projet/git/autodoc/tools/roadmap_b_orchestrator.py",
-    "fix": {
-      "applicability": "displayonly",
-      "edits": [
-        {
-          "content": "check=False, ",
-          "end_location": {
-            "column": 9,
-            "row": 124
-          },
-          "location": {
-            "column": 9,
-            "row": 124
-          }
-        }
-      ],
-      "message": "Add explicit `check=False`"
-    },
-    "location": {
-      "column": 12,
-      "row": 122
-    },
-    "message": "`subprocess.run` without explicit `check` argument",
-    "name": "subprocess-run-without-check",
-    "noqa_row": 122,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/subprocess-run-without-check"
-  },
-  {
-    "cell": null,
     "code": "BLE001",
     "end_location": {
       "column": 25,
-      "row": 521
+      "row": 522
     },
     "filename": "/home/eric/projet/git/autodoc/tools/roadmap_b_orchestrator.py",
     "fix": null,
     "location": {
       "column": 16,
-      "row": 521
+      "row": 522
     },
     "message": "Do not catch blind exception: `Exception`",
     "name": "blind-except",
-    "noqa_row": 521,
+    "noqa_row": 522,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/blind-except"
   },
@@ -6521,90 +5305,20 @@
   },
   {
     "cell": null,
-    "code": "PLW1510",
-    "end_location": {
-      "column": 31,
-      "row": 406
-    },
-    "filename": "/home/eric/projet/git/autodoc/tools/run_local_artifact_vector_indexing_runner.py",
-    "fix": {
-      "applicability": "displayonly",
-      "edits": [
-        {
-          "content": "check=False, ",
-          "end_location": {
-            "column": 9,
-            "row": 408
-          },
-          "location": {
-            "column": 9,
-            "row": 408
-          }
-        }
-      ],
-      "message": "Add explicit `check=False`"
-    },
-    "location": {
-      "column": 17,
-      "row": 406
-    },
-    "message": "`subprocess.run` without explicit `check` argument",
-    "name": "subprocess-run-without-check",
-    "noqa_row": 406,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/subprocess-run-without-check"
-  },
-  {
-    "cell": null,
-    "code": "PLW1510",
-    "end_location": {
-      "column": 35,
-      "row": 448
-    },
-    "filename": "/home/eric/projet/git/autodoc/tools/run_p1_closed_loop_operator_smoke.py",
-    "fix": {
-      "applicability": "displayonly",
-      "edits": [
-        {
-          "content": "check=False, ",
-          "end_location": {
-            "column": 13,
-            "row": 450
-          },
-          "location": {
-            "column": 13,
-            "row": 450
-          }
-        }
-      ],
-      "message": "Add explicit `check=False`"
-    },
-    "location": {
-      "column": 21,
-      "row": 448
-    },
-    "message": "`subprocess.run` without explicit `check` argument",
-    "name": "subprocess-run-without-check",
-    "noqa_row": 448,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/subprocess-run-without-check"
-  },
-  {
-    "cell": null,
     "code": "TRY004",
     "end_location": {
       "column": 60,
-      "row": 596
+      "row": 597
     },
     "filename": "/home/eric/projet/git/autodoc/tools/run_p1_closed_loop_operator_smoke.py",
     "fix": null,
     "location": {
       "column": 9,
-      "row": 596
+      "row": 597
     },
     "message": "Prefer `TypeError` exception for invalid type",
     "name": "type-check-without-type-error",
-    "noqa_row": 596,
+    "noqa_row": 597,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/type-check-without-type-error"
   },
@@ -6648,55 +5362,20 @@
   },
   {
     "cell": null,
-    "code": "PLW1510",
-    "end_location": {
-      "column": 31,
-      "row": 308
-    },
-    "filename": "/home/eric/projet/git/autodoc/tools/run_qdrant_live_recall_sql_rehydrate_smoke.py",
-    "fix": {
-      "applicability": "displayonly",
-      "edits": [
-        {
-          "content": "check=False, ",
-          "end_location": {
-            "column": 9,
-            "row": 310
-          },
-          "location": {
-            "column": 9,
-            "row": 310
-          }
-        }
-      ],
-      "message": "Add explicit `check=False`"
-    },
-    "location": {
-      "column": 17,
-      "row": 308
-    },
-    "message": "`subprocess.run` without explicit `check` argument",
-    "name": "subprocess-run-without-check",
-    "noqa_row": 308,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/subprocess-run-without-check"
-  },
-  {
-    "cell": null,
     "code": "TRY004",
     "end_location": {
       "column": 66,
-      "row": 387
+      "row": 388
     },
     "filename": "/home/eric/projet/git/autodoc/tools/run_qdrant_live_recall_sql_rehydrate_smoke.py",
     "fix": null,
     "location": {
       "column": 9,
-      "row": 387
+      "row": 388
     },
     "message": "Prefer `TypeError` exception for invalid type",
     "name": "type-check-without-type-error",
-    "noqa_row": 387,
+    "noqa_row": 388,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/type-check-without-type-error"
   },
@@ -6705,17 +5384,17 @@
     "code": "TRY004",
     "end_location": {
       "column": 60,
-      "row": 470
+      "row": 471
     },
     "filename": "/home/eric/projet/git/autodoc/tools/run_qdrant_live_recall_sql_rehydrate_smoke.py",
     "fix": null,
     "location": {
       "column": 9,
-      "row": 470
+      "row": 471
     },
     "message": "Prefer `TypeError` exception for invalid type",
     "name": "type-check-without-type-error",
-    "noqa_row": 470,
+    "noqa_row": 471,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/type-check-without-type-error"
   },
@@ -6927,41 +5606,6 @@
     "noqa_row": 278,
     "severity": "error",
     "url": "https://docs.astral.sh/ruff/rules/type-check-without-type-error"
-  },
-  {
-    "cell": null,
-    "code": "PLW1510",
-    "end_location": {
-      "column": 31,
-      "row": 264
-    },
-    "filename": "/home/eric/projet/git/autodoc/tools/run_query_recall_rehydrate_contract_smoke.py",
-    "fix": {
-      "applicability": "displayonly",
-      "edits": [
-        {
-          "content": "check=False, ",
-          "end_location": {
-            "column": 58,
-            "row": 264
-          },
-          "location": {
-            "column": 58,
-            "row": 264
-          }
-        }
-      ],
-      "message": "Add explicit `check=False`"
-    },
-    "location": {
-      "column": 17,
-      "row": 264
-    },
-    "message": "`subprocess.run` without explicit `check` argument",
-    "name": "subprocess-run-without-check",
-    "noqa_row": 264,
-    "severity": "error",
-    "url": "https://docs.astral.sh/ruff/rules/subprocess-run-without-check"
   },
   {
     "cell": null,
