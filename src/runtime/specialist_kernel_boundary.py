@@ -151,11 +151,13 @@ class SpecialistKernelBoundaryPlan:
             raise SpecialistKernelBoundaryError("kernel_path must not be empty")
         if self.next_boundary != "Scheduler.emit()":
             raise SpecialistKernelBoundaryError("next_boundary must be Scheduler.emit()")
-        if self.command.command_kind == "route_runtime_prepare":
-            if self.runtime_boundary != "Handler -> RouteRuntimeManager":
-                raise SpecialistKernelBoundaryError(
-                    "route runtime commands must converge through Handler -> RouteRuntimeManager"
-                )
+        if (
+            self.command.command_kind == "route_runtime_prepare"
+            and self.runtime_boundary != "Handler -> RouteRuntimeManager"
+        ):
+            raise SpecialistKernelBoundaryError(
+                "route runtime commands must converge through Handler -> RouteRuntimeManager"
+            )
         if not self.forbidden_direct_boundaries:
             raise SpecialistKernelBoundaryError("forbidden_direct_boundaries must not be empty")
         if self.status != "kernel_path_required":
