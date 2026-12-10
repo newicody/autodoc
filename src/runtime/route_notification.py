@@ -239,7 +239,7 @@ class RouteNotifier:
             _close_fd(self._write_fd)
         self._closed = True
 
-    def __enter__(self) -> RouteNotifier:
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, exc_type, exc, tb) -> None:
