@@ -393,7 +393,7 @@ def _delegate_to_adapter_entrypoint(plan: QdrantProjectionSmokePlan) -> int:
 def _qdrant_request(
     method: str,
     url: str,
-    payload: dict[str, object],
+    payload: Mapping[str, object],
     *,
     timeout: float = 5.0,
     allow_http_statuses: tuple[int, ...] = (),
