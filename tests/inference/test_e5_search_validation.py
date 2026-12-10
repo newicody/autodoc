@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import asyncio
 from types import SimpleNamespace
+from typing import cast
 
 import pytest
 
-from inference.e5_corpus import E5CorpusEmbedding, E5CorpusIndex
+from inference.e5_corpus import E5CorpusEmbedding, E5CorpusIndex, E5CorpusPipelineLike
 from inference.e5_search_validation import E5SearchValidationQueryResult, validate_e5_search_queries
 
 
@@ -75,7 +76,7 @@ def _alpha_only_index() -> E5CorpusIndex:
 def test_validate_e5_search_queries_reports_each_query() -> None:
     results = asyncio.run(
         validate_e5_search_queries(
-            FakePipeline(),
+            cast(E5CorpusPipelineLike, FakePipeline()),
             _index(),
             ("alpha", "beta"),
             limit=1,
@@ -125,6 +126,6 @@ def test_search_validation_query_result_json_is_stable() -> None:
 
 def test_validate_e5_search_queries_rejects_invalid_options() -> None:
     with pytest.raises(ValueError, match="limit"):
-        asyncio.run(validate_e5_search_queries(FakePipeline(), _index(), ("alpha",), limit=0))
+        asyncio.run(validate_e5_search_queries(cast(E5CorpusPipelineLike, FakePipeline()), _index(), ("alpha",), limit=0))
     with pytest.raises(ValueError, match="min_score"):
         asyncio.run(validate_e5_search_queries(FakePipeline(), _index(), ("alpha",), min_score=1.1))
