@@ -3,12 +3,23 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Mapping
 from contextlib import suppress
+from typing import Protocol
 
 from contracts.cell import CellState
 from contracts.event import Event, EventType
 from kernel.event_bus import EventBus
 from observability.linux_hardware_collector import LinuxHardwareCollector
 from observability.linux_process_collector import LinuxProcessCollector
+
+
+class _HardwareCollectorPort(Protocol):
+    def collect(self) -> object: ...
+
+    def to_cell_states(self) -> tuple[CellState, ...]: ...
+
+
+class _ProcessCollectorPort(Protocol):
+    def collect(self) -> tuple[CellState, ...]: ...
 
 
 class CellLensLinuxRuntimeObserver:
@@ -23,8 +34,8 @@ class CellLensLinuxRuntimeObserver:
         self,
         event_bus: EventBus,
         *,
-        hardware_collector: LinuxHardwareCollector | None = None,
-        process_collector: LinuxProcessCollector | None = None,
+        hardware_collector: _HardwareCollectorPort | None = None,
+        process_collector: _ProcessCollectorPort | None = None,
     ) -> None:
         self._event_bus = event_bus
         self._hardware = hardware_collector or LinuxHardwareCollector()
