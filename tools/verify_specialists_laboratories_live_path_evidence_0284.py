@@ -42,7 +42,7 @@ def _parser() -> argparse.ArgumentParser:
 def _load_json(path: Path) -> dict[str, Any]:
     value = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(value, dict):
-        raise ValueError("integrated result must contain one JSON object")
+        raise TypeError("integrated result must contain one JSON object")
     return value
 
 
