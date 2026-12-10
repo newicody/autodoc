@@ -144,3 +144,13 @@ HEAD confirmé à la reprise : 8d5dbbe410efc5dbbd32aaec86ffdf02c17dc117
 - Les commits de correction successifs se terminent actuellement par `c1aae70a612e216cf81a683fe3ad542ddb4103ee` sur `docs/unification-027x`.
 - Aucun test ni Pyright n'a été exécuté après ces dernières modifications depuis cette session. Les mesures 45 diagnostics et 7 échecs restent la référence du checkout antérieur, et non une validation des corrections récentes.
 - Ruff reste différé jusqu'à la clôture Pyright/contrats. `doc/DEVELOPMENT_CONTRACT.md` reste à mettre à jour en dernier.
+
+## Sixième tranche — narrowing des payloads et fixtures dynamiques
+- Après la mesure locale à 45 diagnostics, corrections statiques additionnelles publiées :
+  - narrowing explicite des sous-structures JSON dans les assertions des tests SourceCandidate, Specialist Laboratory, Qdrant, OpenVINO et LLM Specialist ;
+  - typage explicite des handoffs imbriqués du test de gate GitHub ProjectV2 ;
+  - casts de mapping limités aux frontières de sérialisation, sans modifier les contrats de production.
+- Commits de cette tranche : `51adc5e9`, `d4012523`, `6134d919`, `317eb65c`, `cbc679f1`, `db661513`, `82db8972`, `7f7fc719`, `14c21e93`.
+- Ces corrections ciblent les diagnostics `reportIndexIssue` du rapport fourni. Certaines lignes du rapport ont pu se déplacer avec les commits précédents ; seule une nouvelle exécution Pyright permettra de confirmer le nombre réellement résolu.
+- Dernier lot de changements relu sur la branche ; pas d'exécution Pyright/pytest disponible dans cette session.
+- La suite de travail reste : achever Pyright et les contrats, puis Ruff, puis mettre à jour `doc/DEVELOPMENT_CONTRACT.md` en dernier.
