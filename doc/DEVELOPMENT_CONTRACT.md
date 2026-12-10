@@ -17828,3 +17828,27 @@ encore présents :
 Ces modifications ne changent ni les flux runtime, ni les garanties SQL/Qdrant,
 ni les contrats de messages. Les tests ciblés, la suite complète et une
 nouvelle publication Pyright/Ruff restent nécessaires pour mesurer leur effet.
+
+
+## E-46 — tranche groupée : contrats Qdrant, spécialistes et composition installée
+
+La mesure publiée après la tranche Love/route compte **229 erreurs Pyright,
+0 avertissement** sur 1 809 fichiers, contre 247 auparavant ; `src/` reste
+sans diagnostic. Ruff reste à **2 777 diagnostics** : ce lot ne traite pas
+encore la réconciliation Ruff.
+
+Cette tranche regroupe six tests relevés dans le rapport Pyright :
+
+- les tests de binding Qdrant projection et recall isolent leurs builders
+  factices à la frontière d'injection, sans relâcher les Protocols runtime ;
+- le contrat portable spécialiste et le smoke du prototype resserrent les
+  mappings sérialisés avant indexation ;
+- le test d'autorité PostgreSQL explicite le mapping public du reçu ;
+- le test de composition installée isole l'inspection des statistiques du
+  bridge passif, dont le type public ne déclare pas ces métriques.
+
+Les changements restent confinés aux tests et à leurs fixtures ; aucune
+signature de production ni sémantique métier n'est modifiée. La validation
+ciblée, la suite complète et la nouvelle publication des rapports Pyright/Ruff
+restent à effectuer. La migration locale des références archivées via
+`tools/maintenance/realign_archived_test_references.py` demeure non confirmée.
