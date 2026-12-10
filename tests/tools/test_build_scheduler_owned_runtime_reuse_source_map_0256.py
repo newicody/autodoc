@@ -16,6 +16,7 @@ def test_source_map_tool_runs_on_repository() -> None:
         cwd=ROOT,
         text=True,
         capture_output=True,
+        check=False,
     )
 
     assert "scheduler_owned_runtime_reuse_source_map_complete=" in result.stdout
