@@ -18029,3 +18029,25 @@ masquer le diagnostic par un élargissement en `Any` ou `object`.
 Aucune exécution pytest/Pyright/Ruff n'est disponible via l'interface GitHub
 utilisée pour cette passe. Les rapports restent donc antérieurs à l'ensemble
 des modifications E-46 décrites ci-dessus.
+
+
+### Complément E-46 — fixtures Memfd et contrats de composition
+
+La passe supplémentaire a également réaligné plusieurs tests spécialisés :
+
+- le test Memfd conserve ses scénarios négatifs (handle invalide et élément
+  non-Memfd) en explicitant les casts uniquement à la frontière du générateur
+  volontairement mal typé ; les wrappers d'acquisition conservent leur valeur
+  de retour ;
+- les fixtures de Qdrant SQL typent le tuple de points écrits et rétrécissent
+  le résultat de recherche avant lecture ;
+- les fixtures de publication ProjectV2, de fermeture Love et de lecture des
+  artefacts GitHub distinguent les mappings imbriqués avant indexation ;
+- le test de composition Love utilise désormais le même type de fixture
+  `Stage` pour l'étape de planification, sans objet dynamique incompatible
+  avec le contrat de résultats des étapes.
+
+Ces changements complètent la grande tranche E-46 précédente. Ils restent
+non validés par exécution dans cet environnement : aucune suite locale n'est
+disponible ici et les rapports JSON versionnés ne sont pas recalculés à partir
+de ces fichiers.
