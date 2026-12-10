@@ -393,9 +393,12 @@ def _validate_snapshot(
         issues.append("GitHub scan must not write SQL")
     if snapshot.allow_qdrant_write:
         issues.append("GitHub scan must not write Qdrant")
-    if command.execute and policy.require_policy_decision_for_execute:
-        if not command.policy_decision_id.strip():
-            issues.append("policy_decision_id is required for execute mode")
+    if (
+        command.execute
+        and policy.require_policy_decision_for_execute
+        and not command.policy_decision_id.strip()
+    ):
+        issues.append("policy_decision_id is required for execute mode")
     return issues
 
 
