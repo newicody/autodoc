@@ -17666,3 +17666,20 @@ reprennent les valeurs littérales du contrat.
 Aucun contrat de production ni comportement métier n'est modifié. La
 validation ciblée, la suite complète et le rapport Pyright post-correction
 restent à exécuter.
+
+
+#### E-46 — tranche groupée : contrats Dispatcher, Cell Lens et laboratoire
+
+La mesure publiée après la tranche Scheduler/context compte 293 erreurs
+Pyright et zéro avertissement. Cette tranche traite plusieurs diagnostics
+convergents : le port Dispatcher du binding laboratoire reprend désormais le
+contrat canonique `Handler` ; le port Scheduler de Cell Lens expose son
+collecteur matériel en lecture seule et rétrécit le type après validation ;
+les tests EventBus déclarent le type concret de la réponse ; les fixtures
+d'advisory utilisent les commandes et décisions canoniques ; les tests du
+cycle laboratoire rétrécissent explicitement les résultats optionnels.
+
+Les changements de production restent limités aux signatures de Protocol et
+à la frontière de validation du collecteur. Aucun comportement Scheduler,
+EventBus ou laboratoire n'est modifié. La validation ciblée, la suite complète
+et le rapport Pyright post-correction restent à exécuter.
