@@ -24,6 +24,8 @@ The mmap file is the data surface. Notification remains future work.
 
 from __future__ import annotations
 
+from ..contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
+
 from dataclasses import dataclass
 import hashlib
 import json
@@ -454,7 +456,7 @@ class MmapFixedSlotRoute:
         if extra:
             payload.update(dict(extra))
         self.status_path.parent.mkdir(parents=True, exist_ok=True)
-        self.status_path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        write_json_report_atomic(JsonReportWritePolicy(path=self.status_path), payload)
         return payload
 
     def _require_mmap(self) -> mmap.mmap:
