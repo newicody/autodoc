@@ -1000,3 +1000,12 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Deux diagnostics RUF007 remplacés par `itertools.pairwise` pour parcourir les paires adjacentes sans modifier l'ordre ni les comparaisons.
 - HEAD distant au moment de cette note : d89254c1a2cd7f75bf0f2f8f1cd6d93f8f49d1a0.
 - État : ruff_SIM102=42_patched, ruff_SIM118=7_patched, ruff_SIM117=4_patched, ruff_C408=4_patched, ruff_RUF007=2_patched, ruff_RUF012=1_patched, ruff_PLC0206=1_patched, ruff_remeasurement=pending, full_pytest_last_validated=4829_passed_1_skipped, pyright_last_validated=zero_diagnostics, full_revalidation=pending, final_documentation=pending.
+
+
+## Soixante-douzième tranche — simplifications de chaînes et contrôles Ruff (10 décembre 2026)
+
+- Les 11 diagnostics PIE810 ont été corrigés en regroupant les préfixes/suffixes alternatifs dans les formes tuple de `str.startswith` et `str.endswith`. Les deux cas distincts du contrat de bundle GitHub ont été traités séparément.
+- Les corrections déjà publiées des tranches précédentes incluent également RUF012, PLC0206, C408, SIM117 et RUF007.
+- Ces transformations conservent les alternatives, leur ordre et la sémantique de comparaison ; aucune règle d'exception n'a été modifiée dans cette passe.
+- HEAD distant au moment de cette note : f9fc984ea7782ad314270cb39ba335346f9b520b.
+- État : ruff_SIM102=42_patched, ruff_SIM118=7_patched, ruff_SIM117=4_patched, ruff_C408=4_patched, ruff_RUF007=2_patched, ruff_PIE810=11_patched, ruff_RUF012=1_patched, ruff_PLC0206=1_patched, ruff_remeasurement=pending, full_pytest_last_validated=4829_passed_1_skipped, pyright_last_validated=zero_diagnostics, full_revalidation=pending, final_documentation=pending.
