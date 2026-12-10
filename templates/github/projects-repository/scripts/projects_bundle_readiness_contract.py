@@ -18,7 +18,7 @@ def _string_tuple(value: object, *, name: str) -> tuple[str, ...]:
     if value is None:
         return ()
     if not isinstance(value, Sequence) or isinstance(value, (str, bytes, bytearray)):
-        raise ValueError(f"{name} must be an array of strings")
+        raise TypeError(f"{name} must be an array of strings")
     result = tuple(_text(item) for item in value)
     if any(not item for item in result):
         raise ValueError(f"{name} contains an empty value")
@@ -27,11 +27,11 @@ def _string_tuple(value: object, *, name: str) -> tuple[str, ...]:
 
 def _mapping_tuple(value: object, *, name: str) -> tuple[dict[str, Any], ...]:
     if not isinstance(value, Sequence) or isinstance(value, (str, bytes, bytearray)):
-        raise ValueError(f"{name} must be an array")
+        raise TypeError(f"{name} must be an array")
     result: list[dict[str, Any]] = []
     for item in value:
         if not isinstance(item, Mapping):
-            raise ValueError(f"{name} entries must be objects")
+            raise TypeError(f"{name} entries must be objects")
         result.append(dict(item))
     return tuple(result)
 
