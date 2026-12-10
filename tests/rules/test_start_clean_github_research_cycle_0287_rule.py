@@ -87,6 +87,7 @@ class FakeGh:
         if label == "list Issue workflow runs":
             return {"items": self.run_lists.pop(0)}
         if label == "create issue":
+            assert stdin_payload is not None
             assert stdin_payload["title"].startswith("[Recherche] ")
             assert "autodoc-cycle-ref:love-cycle-clean-1" in (
                 stdin_payload["body"]
