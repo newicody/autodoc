@@ -7,6 +7,7 @@ belongs behind ``MultiLaboratoryEvidenceHistoryPort``.
 
 from __future__ import annotations
 
+import itertools
 import json
 import re
 from collections.abc import Sequence
