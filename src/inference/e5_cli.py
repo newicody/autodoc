@@ -4,7 +4,7 @@ import argparse
 import asyncio
 import json
 import sys
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal, Protocol, TextIO
 
@@ -253,7 +253,6 @@ async def run_async(
     return 0
 
 
-
 async def _run_embed_command(
     command: E5EmbedCommand,
     builder: E5PipelineBuilder,
@@ -271,6 +270,7 @@ async def _run_embed_command(
             command.policy.include_full_vector and command.policy.output_format == "json"
         ),
     )
+
 
 def run(
     argv: Sequence[str] | None = None,
