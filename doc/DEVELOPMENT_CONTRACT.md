@@ -17700,3 +17700,26 @@ et le rapport Pyright post-correction restent à exécuter.
   avant une nouvelle mesure après validation.
 - La suite complète précédente n'est donc pas verte : 4 793 réussis,
   1 échec, 1 ignoré. La tranche reste à revalider après correction de l'import.
+
+## E-46 — tranche groupée E5, ProjectV2 et audit de provenance
+
+- Le test de projection laboratoire ProjectV2 a reçu les imports manquants
+  des contrats canoniques `SourceCandidateDecision` et
+  `FakeLaboratoryClosedLoopSmokeCommand` ; la correction suit le test
+  voisin déjà conforme.
+- Une nouvelle tranche traite cinq fichiers relevés dans le rapport Pyright
+  à 289 erreurs :
+  - deux tests E5 resserrent les valeurs JSON imbriquées après vérification
+    de leur type dictionnaire ;
+  - le test de normalisation hiérarchique ProjectV2 vérifie chaque niveau
+    du payload avant mutation de la fixture ;
+  - l'audit de réparation de provenance accepte une `Sequence` covariante
+    plutôt qu'une `list` invariante ;
+  - l'audit des surfaces documentaires borne les collections issues de
+    `Mapping` et convertit explicitement les arguments CLI en chemins.
+- Ces changements restent limités au typage des fixtures, aux annotations
+  et à la validation des entrées ; aucun flux métier ni effet distant n'est
+  modifié.
+- La mesure de référence reste celle du rapport `549a2c63` : 289 erreurs,
+  0 avertissement. La nouvelle mesure et les tests ciblés doivent confirmer
+  l'effet de cette tranche avant de considérer ces diagnostics clos.
