@@ -179,3 +179,28 @@ def test_operator_external_review_report_render_is_stable(tmp_path: Path) -> Non
     assert "operator external review: BLOCKED" in text
     assert "repository: newicody/autodoc" in text
     assert "operator_not_confirmed" in text
+
+import pytest
+
+import context.source_candidate_operator_external_review_report as report_module
+
+
+def test_operator_external_review_report_cleans_temporary_file_on_replace_failure(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    bundle = tmp_path / "github_export_bundle"
+    output = tmp_path / "operator_external_review_report.json"
+    _write_bundle(bundle, mutation_allowed=True)
+    report = build_source_candidate_operator_external_review_report(bundle)
+
+    def fail_replace(source: str | Path, destination: str | Path) -> None:
+        raise OSError("simulated replace failure")
+
+    monkeypatch.setattr(report_module.os, "replace", fail_replace)
+
+    with pytest.raises(OSError, match="simulated replace failure"):
+        write_source_candidate_operator_external_review_report(output, report)
+
+    assert not output.exists()
+    assert list(tmp_path.glob(".operator_external_review_report.json.*.tmp")) == []
