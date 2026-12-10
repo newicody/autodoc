@@ -17,7 +17,7 @@ component-specific production CLI becomes the runtime API.
 
 from __future__ import annotations
 
-from ..contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 from dataclasses import dataclass, field
 import json
 from pathlib import Path
