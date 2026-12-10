@@ -1,11 +1,12 @@
 """Publish operational snapshots to an already configured Git worktree."""
 from __future__ import annotations
 
-import json
 import os
 from pathlib import Path
 import subprocess
 from typing import Any
+
+from ..inference.report_io import JsonReportWritePolicy, write_json_report_atomic
 
 
 class GitOperationalReportPublisher:
@@ -48,10 +49,7 @@ class GitOperationalReportPublisher:
         self._push_pending_report_commits(relative)
         target = self.repository / self.relative_path
         target.parent.mkdir(parents=True, exist_ok=True)
-        payload = json.dumps(report, ensure_ascii=False, sort_keys=True, indent=2) + "\n"
-        temporary = target.with_name(target.name + ".tmp")
-        temporary.write_text(payload, encoding="utf-8")
-        os.replace(temporary, target)
+        write_json_report_atomic(JsonReportWritePolicy(path=target), report)
 
         self._git("add", "--", relative)
         staged_after = self._git("diff", "--cached", "--name-only").stdout.splitlines()
