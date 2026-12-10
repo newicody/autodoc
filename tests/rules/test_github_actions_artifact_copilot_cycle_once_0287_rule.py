@@ -128,8 +128,7 @@ print(json.dumps({
         cwd=ROOT,
         env=env,
         text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         check=False,
     )
     assert completed.returncode == 0, completed.stderr or completed.stdout
@@ -189,8 +188,7 @@ def test_r16_r4_r3_execute_requires_local_publication_gates(tmp_path: Path) -> N
         cwd=ROOT,
         env=env,
         text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         check=False,
     )
     assert completed.returncode == 2
