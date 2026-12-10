@@ -179,7 +179,7 @@ def build_sql_persistence_handoff_contract(
             field_name="strict_vector_handoff",
         ),
         payload={
-            "artifact_result_keys": sorted(str(key) for key in artifact_result.keys()),
+            "artifact_result_keys": sorted(str(key) for key in artifact_result),
             "artifact_contract_keys": sorted(str(key) for key in artifact_contract.keys()),
             "result_frame_payload_keys": sorted(str(key) for key in result_frame_payload.keys()),
         },
