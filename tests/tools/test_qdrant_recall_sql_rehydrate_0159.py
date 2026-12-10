@@ -35,7 +35,7 @@ def test_0159_plan_reuses_existing_surfaces_without_new_backend(tmp_path: Path) 
 def test_0159_cli_json_dry_run_is_machine_readable(tmp_path: Path) -> None:
     recall_json = tmp_path / "recall.json"
     recall_json.write_text(json.dumps({"sql_ref": "sql:artifact/vector-indexing/0158"}), encoding="utf-8")
-    completed = subprocess.run([sys.executable, str(TOOL), str(ROOT), "--recall-json", str(recall_json), "--output-dir", str(tmp_path / "out"), "--db-path", str(tmp_path / "sql.sqlite3"), "--format", "json"], cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True)
+    completed = subprocess.run([sys.executable, str(TOOL), str(ROOT), "--recall-json", str(recall_json), "--output-dir", str(tmp_path / "out"), "--db-path", str(tmp_path / "sql.sqlite3"), "--format", "json"], cwd=ROOT, text=True, capture_output=True, check=True)
     payload = json.loads(completed.stdout)
     assert payload["ready_for_qdrant_recall_sql_rehydrate"] is True
     assert payload["db_path_source"] == "cli:--db-path"
