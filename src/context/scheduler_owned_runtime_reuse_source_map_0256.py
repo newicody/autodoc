@@ -237,7 +237,7 @@ def iter_runtime_source_files(root: Path) -> Iterable[Path]:
 
 def _preferred_match(relative_path: str, preferred_paths: Sequence[str]) -> bool:
     normalized = relative_path.replace("\\", "/")
-    return any(normalized == preferred or normalized.startswith(preferred.rstrip("/") + "/") or normalized.startswith(preferred) for preferred in preferred_paths)
+    return any(normalized == preferred or normalized.startswith((preferred.rstrip("/") + "/", preferred)) for preferred in preferred_paths)
 
 
 def _scan_surface(
