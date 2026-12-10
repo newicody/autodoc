@@ -15,6 +15,8 @@ Boundary:
 
 from __future__ import annotations
 
+from ..contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
+
 from dataclasses import dataclass, field
 import hashlib
 import json
@@ -419,4 +421,4 @@ def write_report(output: Path, payload: Mapping[str, Any]) -> None:
     """Write a JSON report."""
 
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(dict(payload), indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    write_json_report_atomic(JsonReportWritePolicy(path=output), dict(payload))
