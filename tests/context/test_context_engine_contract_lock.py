@@ -2,10 +2,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from collections.abc import Mapping
+from typing import cast
 
 import pytest
 
-from contracts.context import InferenceContext, freeze_mapping
+from contracts.context import GlobalContextSnapshot, InferenceContext, freeze_mapping
 from context.engine import ContextEngine
 
 
@@ -80,7 +81,8 @@ async def test_execute_tick_returns_snapshot_and_updates_current_inference_conte
     returned = await engine.execute_tick()
 
     assert returned is snapshot
-    assert returned.components["Ctx"]["value"] == "from component"
+    snapshot_result = cast(GlobalContextSnapshot, returned)
+    assert snapshot_result.components["Ctx"]["value"] == "from component"
     assert engine.last_snapshot is snapshot
     assert engine.current_inference_context is built_context
     assert engine.current_inference_context.features["tick_context"]["status"] == "ready"
