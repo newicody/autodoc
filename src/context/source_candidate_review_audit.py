@@ -45,7 +45,7 @@ class SourceCandidateDecisionSummary:
     def from_decision(
         cls,
         decision: SourceCandidateDecision | None,
-    ) -> "SourceCandidateDecisionSummary | None":
+    ) -> SourceCandidateDecisionSummary | None:
         if decision is None:
             return None
         payload = decision.to_json_dict()
