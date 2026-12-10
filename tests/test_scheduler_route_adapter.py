@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -153,7 +154,9 @@ def test_scheduler_route_adapter_writes_bus_facts(tmp_path: Path) -> None:
 
     assert all(isinstance(event, EventBusMessage) for event in events)
     assert all(isinstance(context, ContextBusMessage) for context in contexts)
-    assert "scheduler.route.adapter.ready" in {event.topic for event in events}
-    assert "scheduler.route.adapter.reply" in {context.topic for context in contexts}
+    typed_events = cast(list[EventBusMessage], events)
+    typed_contexts = cast(list[ContextBusMessage], contexts)
+    assert "scheduler.route.adapter.ready" in {event.topic for event in typed_events}
+    assert "scheduler.route.adapter.reply" in {context.topic for context in typed_contexts}
     assert "scheduler.route.handshake.ready" in {event.topic for event in events}
     assert "controlproxy.pump.route_materialized" in {event.topic for event in events}
