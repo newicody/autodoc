@@ -1,8 +1,7 @@
 """Strict request/advisory separation for GitHub-produced artifacts."""
 from __future__ import annotations
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from collections.abc import Mapping, Sequence
-from types import MappingProxyType
 from typing import Any
 import hashlib, json, re
 
