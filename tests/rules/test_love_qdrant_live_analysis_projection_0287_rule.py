@@ -54,8 +54,8 @@ def test_projection_port_delegates_reference_only_readback(
             "qdrant-point:test",
         )
     ]
-    assert isinstance(result, Mapping)
-    payload = result.get("payload")
+    assert result is not None
+    payload = getattr(result, "payload", None)
     assert isinstance(payload, Mapping)
     assert payload["sql_ref"] == "context-object:test"
 
