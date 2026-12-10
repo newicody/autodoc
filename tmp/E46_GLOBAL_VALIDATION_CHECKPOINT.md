@@ -1040,3 +1040,12 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Les changements PLW1510, S110, FURB162 et les derniers cas UP022 demandent encore une passe ciblée. Les familles TRY004 et BLE001 restent prioritaires pour une analyse sémantique.
 - HEAD distant au moment de cette note : 62aafb5b7ff480b9e9f424ad52eb1e7789c266e6.
 - État : latest_fresh_ruff_count=325_at_3ed54e99, post_measurement_fixes=published, fresh_ruff_remeasurement=pending, full_pytest_last_validated=4829_passed_1_skipped, pyright_last_validated=zero_diagnostics, full_revalidation=pending, final_documentation=pending.
+
+
+## Soixante-seizième tranche — explicitation des statuts subprocess (10 décembre 2026)
+
+- Les 14 diagnostics PLW1510 du relevé de référence ont été traités : les appels `subprocess.run` qui inspectent explicitement `returncode` ou dont les tests vérifient le code de sortie déclarent désormais `check=False`.
+- Les options de capture `stdout`/`stderr`, les environnements, délais, répertoires de travail et comportements de retour sont inchangés. Pour ces appels, `check=False` explicite le comportement Python déjà appliqué par défaut.
+- La correction couvre les trois appels concernés dans `apply_patch_queue.py`, les tests d'outils concernés et les runners de smoke Qdrant/vectorisation/roadmap.
+- HEAD distant au moment de cette note : 519ea1d5c7e576e2ea61a9658d713f3e3076caf8.
+- État : PLW1510_baseline=14_explicit, SIM103_baseline=8_simplified, FLY002_baseline=6_simplified, RUF015_baseline=3_simplified, C401_baseline=1_simplified, F821_regression=corrected, fresh_ruff_remeasurement=pending, full_pytest_last_validated=4829_passed_1_skipped, pyright_last_validated=zero_diagnostics, full_revalidation=pending, final_documentation=pending.
