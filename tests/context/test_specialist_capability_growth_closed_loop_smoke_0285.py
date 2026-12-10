@@ -346,7 +346,7 @@ def test_non_durable_history_port_is_rejected_before_append() -> None:
             run_specialist_capability_growth_closed_loop_smoke(
                 _command(),
                 history_port=history,
-                laboratory_executor=cast(Any, RecordingLaboratoryExecutor(),
+                laboratory_executor=cast(Any, RecordingLaboratoryExecutor()),
                 event_bus=RecordingEventBus(),
             )
         )
@@ -362,7 +362,7 @@ def test_laboratory_execution_must_preserve_existing_scheduler_path() -> None:
             run_specialist_capability_growth_closed_loop_smoke(
                 _command(),
                 history_port=DurableHistoryPort(),
-                laboratory_executor=RecordingLaboratoryExecutor(
+                laboratory_executor=cast(Any, RecordingLaboratoryExecutor(
                     existing_scheduler_path_verified=False,
                     valid=False,
                 )),
@@ -380,7 +380,7 @@ def test_laboratory_provider_must_match_scheduler_selection() -> None:
             run_specialist_capability_growth_closed_loop_smoke(
                 _command(),
                 history_port=DurableHistoryPort(),
-                laboratory_executor=RecordingLaboratoryExecutor(
+                laboratory_executor=cast(Any, RecordingLaboratoryExecutor(
                     provider_ref="laboratory:other"
                 )),
                 event_bus=RecordingEventBus(),
@@ -408,7 +408,7 @@ def test_result_is_immutable() -> None:
         run_specialist_capability_growth_closed_loop_smoke(
             _command(),
             history_port=DurableHistoryPort(),
-            laboratory_executor=RecordingLaboratoryExecutor(),
+            laboratory_executor=cast(Any, RecordingLaboratoryExecutor()),
             event_bus=RecordingEventBus(),
         )
     )
