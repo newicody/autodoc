@@ -317,6 +317,7 @@ def run_command(command: Sequence[str], *, timeout: int | None = None) -> Comman
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         timeout=timeout,
+        check=False,
     )
     return CommandResult(tuple(command), completed.returncode, completed.stdout)
 
