@@ -17516,3 +17516,15 @@ Le rapport publié après la tranche précédente compte 504 erreurs Pyright, sa
 Les mappings de routage sont resserrés à leur frontière d'inspection. Les résultats dynamiques de handlers et les ports retournés par les factories factices sont isolés derrière des casts locaux dans les tests. Les modules factices sont configurés via `setattr`, et les messages EventBus/ContextBus sont rétrécis après vérification de leur classe. Les valeurs invalides des tests négatifs sont conservées à l'exécution, sans relâcher les signatures de production.
 
 La validation ciblée, la suite complète et le rapport Pyright post-correction restent à effectuer.
+
+
+#### E-46 — tranche groupée : stores SQL de publication, smoke spécialiste et plan prototype
+
+Le rapport Pyright publié après la tranche runtime/route compte 480 erreurs, sans avertissement : 373 dans `tests/`, 81 dans `tools/), 17 dans `typings/` et 9 dans `templates/`. `src/` reste à zéro diagnostic. Cette tranche regroupe cinq fichiers présentant des frontières de typage distinctes :
+
+- Les tests de finalisation et de preuve de publication isolent les stores mémoire, les reçus imbriqués et les frontières de mapping dans leurs assertions, sans élargir les contrats SQL de production.
+- Le smoke de croissance de capacité spécialiste adapte ses exécutants factices à la frontière du test et conserve le contrôle d'immuabilité du résultat.
+- Le test du cœur d'exécution PostgreSQL inspecte les attributs concrets de ses doubles via une vue locale, sans modifier les Protocols exposés.
+- Le planificateur du prototype resserre explicitement `live_requirements` en mapping avant lecture et sérialisation.
+
+Aucun scénario métier ni comportement runtime n'est intentionnellement modifié. La validation locale ciblée, la suite complète et le rapport Pyright après cette tranche restent à effectuer.
