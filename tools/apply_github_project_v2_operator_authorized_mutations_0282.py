@@ -546,8 +546,7 @@ def _gh_json(
         [command, *arguments],
         text=True,
         input=input_text,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         check=False,
     )
     if completed.returncode != 0:
