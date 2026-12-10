@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TextIO
 
@@ -27,8 +27,8 @@ class E5ArtifactContextCommand:
     """Commande typée pour charger un artifact-dir et afficher le contexte runtime."""
 
     artifact_dir: Path
-    bridge_policy: E5RuntimeBridgePolicy = E5RuntimeBridgePolicy()
-    render: E5ArtifactContextRenderPolicy = E5ArtifactContextRenderPolicy()
+    bridge_policy: E5RuntimeBridgePolicy = field(default_factory=E5RuntimeBridgePolicy)
+    render: E5ArtifactContextRenderPolicy = field(default_factory=E5ArtifactContextRenderPolicy)
 
     def __post_init__(self) -> None:
         if not str(self.artifact_dir).strip():
