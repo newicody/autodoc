@@ -17470,3 +17470,22 @@ scénarios ; aucun code de production n'est modifié.
 
 La validation ciblée, la suite complète et le rapport Pyright post-correction
 restent à exécuter.
+
+
+#### E-46 — tranche groupée Pyright : contrats de retrieval SQL et provider runtime
+
+Le rapport de référence après les bindings PostgreSQL du Scheduler compte 569
+erreurs et aucun avertissement. Cette tranche regroupe deux tests ciblés : la
+réhydratation du retrieval hybride depuis l'autorité SQL et le provider du
+runtime installé.
+
+Le test de retrieval réutilise les alias canoniques `GroupingField`,
+`RetrievalSource` et `ContextMembershipState` au lieu d'élargir ces paramètres
+aux chaînes génériques. Les mappings sérialisés dont les valeurs sont
+volontairement hétérogènes sont réduits localement aux formes nécessaires aux
+assertions. Le test du provider exprime ses objets propriétaires factices comme
+`ImportedActionsRuntimePorts` sans modifier le contrat du provider ni son
+comportement d'identité.
+
+Aucun code de production n'est modifié. La validation ciblée, la suite complète
+et le rapport Pyright post-correction restent à exécuter.
