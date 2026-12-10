@@ -74,7 +74,9 @@ def test_request_keeps_authority_and_defers_global_synthesis() -> None:
     assert payload["global_synthesis_created"] is False
     assert payload["scheduler_route_created"] is False
     assert payload["synthesis_policy"] == "liaison_after_domain_analyses"
-    assert set(payload["requested_specialist_refs"]) == {
+    requested_specialist_refs = payload["requested_specialist_refs"]
+    assert isinstance(requested_specialist_refs, (list, tuple))
+    assert set(requested_specialist_refs) == {
         LOVE_CONCEPT_AFFECT_SPECIALIST_REF,
         LOVE_RELATIONAL_DYNAMICS_SPECIALIST_REF,
     }
@@ -145,9 +147,11 @@ def test_concept_affect_analysis_is_attributable_and_not_global_synthesis() -> N
     assert payload["specialist_ref"] == LOVE_CONCEPT_AFFECT_SPECIALIST_REF
     assert payload["contribution_kind"] == "domain_analysis"
     assert payload["global_synthesis_claimed"] is False
-    assert payload["findings"][0]["evidence_refs"] == [
-        "artifact:issue-body-42"
-    ]
+    findings = payload["findings"]
+    assert isinstance(findings, list) and findings
+    first_finding = findings[0]
+    assert isinstance(first_finding, dict)
+    assert first_finding["evidence_refs"] == ["artifact:issue-body-42"]
 
 
 def test_relational_analysis_requires_first_analysis_reference() -> None:
