@@ -87,8 +87,7 @@ def test_0167_server_sync_copies_artifact_and_queues_attachments(tmp_path: Path)
         ],
         cwd=ROOT,
         text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         check=True,
     )
 
