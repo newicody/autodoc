@@ -205,8 +205,12 @@ def test_plan_reuses_existing_planner_and_is_cli_parseable() -> None:
     assert "autodoc:final-deliverable:" in plan.publication_plan.body
     assert "Synthèse finale de l’étude" in plan.publication_plan.body
     assert reparsed.plan_digest == plan.plan_digest
-    assert mapping["publication_plan"]["plan_digest"] == plan.plan_digest
-    assert mapping["boundaries"]["preview_is_default"] is True
+    publication_mapping = mapping["publication_plan"]
+    boundaries = mapping["boundaries"]
+    assert isinstance(publication_mapping, dict)
+    assert isinstance(boundaries, dict)
+    assert publication_mapping["plan_digest"] == plan.plan_digest
+    assert boundaries["preview_is_default"] is True
 
 
 def test_preview_reads_remote_state_without_mutation() -> None:
@@ -226,9 +230,9 @@ def test_preview_reads_remote_state_without_mutation() -> None:
     assert result.status == "preview"
     assert ports.create_count == 0
     assert ports.update_count == 0
-    assert result.to_mapping()["boundaries"][
-        "exact_remote_readback_confirmed"
-    ] is False
+    boundaries = result.to_mapping()["boundaries"]
+    assert isinstance(boundaries, dict)
+    assert boundaries["exact_remote_readback_confirmed"] is False
 
 
 def test_execute_publishes_issue_and_project_then_reads_back_exactly() -> None:
