@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from types import SimpleNamespace
+from typing import cast
 
 import pytest
 
@@ -44,7 +45,10 @@ def test_resolution_reuses_existing_adapter_and_returns_exact_target() -> None:
         field_name="Résumé",
         gh_command="gh",
         token_env="AUTODOC_PROJECT_TOKEN",
-        adapter_factory=FakeAdapter,
+        adapter_factory=cast(
+            type[tool.RepositoryOwnerGitHubCliFinalDeliverablePublicationAdapter],
+            FakeAdapter,
+        ),
     )
 
     assert result["valid"] is True
