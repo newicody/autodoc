@@ -70,6 +70,12 @@ def test_search_parser_accepts_min_score() -> None:
     assert args.min_score == 0.82
 
 
+
+def test_search_parser_uses_a_finite_default_limit() -> None:
+    args = build_search_parser().parse_args(["--index", "/tmp/corpus.json", "query"])
+
+    assert args.limit == 10
+
 def test_search_e5_corpus_cli_reads_index_and_ranks(tmp_path) -> None:
     corpus = tmp_path / "corpus.json"
 
