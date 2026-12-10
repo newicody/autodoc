@@ -160,7 +160,7 @@ def test_provider_must_return_every_existing_port(
     with pytest.raises(factory.InstalledRuntimeFactoryError, match="dispatcher"):
         factory.build_runtime(
             repository="newicody/projects",
-            run_id=123,
+            run_id=cast(str, 123),
             request_payload={},
             runtime_context={},
             created_at="2026-07-17T00:00:00Z",
