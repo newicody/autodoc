@@ -422,7 +422,7 @@ def _run_server_dataset_sync(sync_tool: Path, config_path: Path, artifact_dir: P
         "--format",
         "json",
     ]
-    completed = subprocess.run(command, cwd=_REPO_ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True)
+    completed = subprocess.run(command, cwd=_REPO_ROOT, text=True, capture_output=True, check=True)
     payload = json.loads(completed.stdout)
     return payload if isinstance(payload, Mapping) else {}
 
