@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TextIO
 
@@ -50,10 +50,10 @@ class E5ContextEngineCliCommand:
     """Commande typée : artifact-dir Phase 4 -> ContextEngine -> statut E5."""
 
     artifact_dir: Path
-    intake: E5ContextEngineIntakePolicy = E5ContextEngineIntakePolicy()
-    status: E5ContextEngineStatusPolicy = E5ContextEngineStatusPolicy()
-    render: E5ContextEngineCliRenderPolicy = E5ContextEngineCliRenderPolicy()
-    report: E5ContextEngineCliReportPolicy = E5ContextEngineCliReportPolicy()
+    intake: E5ContextEngineIntakePolicy = field(default_factory=E5ContextEngineIntakePolicy)
+    status: E5ContextEngineStatusPolicy = field(default_factory=E5ContextEngineStatusPolicy)
+    render: E5ContextEngineCliRenderPolicy = field(default_factory=E5ContextEngineCliRenderPolicy)
+    report: E5ContextEngineCliReportPolicy = field(default_factory=E5ContextEngineCliReportPolicy)
 
     def __post_init__(self) -> None:
         if not str(self.artifact_dir).strip():
