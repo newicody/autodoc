@@ -616,3 +616,14 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Les occurrences successives montrent que le contrôle doit porter sur le contenu exact de la branche et non sur l'index GitHub code. Une inspection exhaustive des blobs Python de la branche est à privilégier pour identifier les imports relatifs restants.
 - La collecte complète, la suite Pytest, Pyright et Ruff restent en attente d'exécution locale. Continuer avec `pytest --collect-only -x -q` après récupération du commit ; ne lancer la suite complète qu'une fois la collecte achevée sans erreur.
 - État : sixth_collection_blocker=identified_and_patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
+
+
+## Trente-sixième tranche — septième cause de collecte : import relatif dans Scheduler-owned runtime registry
+
+- Le run utilisateur de `pytest --collect-only -x -q` après récupération du commit `49311c1b` passe les six blocages précédents et atteint 140 tests avant de s'arrêter pendant l'import de `tests/context/test_copilot_advisory_v2_operator_laboratory_projection_0287_r7_r4.py`.
+- La chaîne d'import remonte via les modules de laboratoire GitHub/Scheduler jusqu'à `src/context/scheduler_owned_runtime_registry_0257.py:14`, qui importait encore `..contracts.report_io`. Même cause : `context.*` est chargé comme package de premier niveau, donc le parent relatif est hors package.
+- Correction publiée : import absolu `from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic` dans `scheduler_owned_runtime_registry_0257.py`, commit `8cb07070`.
+- La progression de collecte observée est maintenant 7 → 25 → 38 → 91 → 140 tests atteints avant le premier blocage de chaque exécution. Ces nombres ne sont pas le total de tests collectés.
+- Les occurrences successives imposent toujours un audit direct des blobs de la branche de travail pour repérer les imports relatifs restants ; la recherche GitHub code indexée n'est pas une preuve d'exhaustivité.
+- Suite : récupérer ce commit puis relancer `python -m pytest --collect-only -x -q`. Ne lancer la suite complète qu'après collecte sans erreur. Pyright et Ruff restent à recalculer sur le HEAD stabilisé ; Ruff demeure différé.
+- État : seventh_collection_blocker=identified_and_patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
