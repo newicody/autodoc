@@ -49,7 +49,7 @@ class ContextRequestHandler:
                 context = await asyncio.wait_for(proxy.context(), timeout=timeout)
             except TimeoutError:
                 return name, {"ok": False, "error": "context_request_timeout"}
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - isolate each component context failure
                 return name, {
                     "ok": False,
                     "error": "component_context_failed",
