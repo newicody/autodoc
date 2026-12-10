@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
-from typing import cast
+from typing import Any, cast
 
 import pytest
 
@@ -75,7 +75,8 @@ def test_adapter_prefixes_query_and_returns_locked_dense_embedding() -> None:
     assert result.normalized is True
     assert result.model_ref == "model:multilingual-e5-small"
     assert result.backend_ref == "openvino:multilingual-e5-small"
-    assert result.to_mapping()["raw_vector_serialized"] is False
+    mapping = cast(dict[str, Any], result.to_mapping())
+    assert mapping["raw_vector_serialized"] is False
 
 
 def test_adapter_does_not_duplicate_existing_query_prefix() -> None:
