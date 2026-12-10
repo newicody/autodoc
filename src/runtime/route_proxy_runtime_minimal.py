@@ -8,6 +8,8 @@ facts.  It is deliberately small: no daemon, no Scheduler mutation, no mount sca
 
 from __future__ import annotations
 
+from ..contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
+
 from dataclasses import dataclass, field
 import hashlib
 import json
@@ -442,9 +444,7 @@ def _is_under_dev_shm(path: Path) -> bool:
 
 def _atomic_write_json(path: Path, data: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp_path = path.with_name(f".{path.name}.tmp-{os.getpid()}")
-    tmp_path.write_text(json.dumps(data, sort_keys=True, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    os.replace(tmp_path, path)
+    write_json_report_atomic(JsonReportWritePolicy(path=path), data)
 
 
 def _assert_under_root(state: RouteProxyRuntimeState, path: Path) -> None:
