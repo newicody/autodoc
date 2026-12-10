@@ -13,7 +13,7 @@ from typing import Any
 def _load_mapping(path: Path) -> Mapping[str, Any]:
     payload = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(payload, dict):
-        raise ValueError("issue payload must be a JSON object")
+        raise TypeError("issue payload must be a JSON object")
     return payload
 
 
