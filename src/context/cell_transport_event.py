@@ -67,7 +67,7 @@ class CellTransportEvent:
         ):
             raise ValueError("data_bytes must be an integer >= 0 when present")
         if not isinstance(self.issue_title, str):
-            raise ValueError("issue_title must be a string")
+            raise TypeError("issue_title must be a string")
         if any(not isinstance(ref, str) or not ref.startswith("component:") for ref in self.component_refs):
             raise ValueError("component_refs must contain typed component references")
         if len(set(self.component_refs)) != len(self.component_refs):
@@ -129,7 +129,7 @@ class CellTransportEvent:
     def from_json_line(cls, line: str) -> CellTransportEvent:
         value = json.loads(line)
         if not isinstance(value, dict):
-            raise ValueError("transport journal line must contain an object")
+            raise TypeError("transport journal line must contain an object")
         return cls.from_mapping(value)
 
 
