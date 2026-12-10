@@ -1,6 +1,6 @@
 """Compatibility exports for the shared JSON report writer."""
 
-from ..contracts.report_io import (
+from contracts.report_io import (
     JsonReportPayload,
     JsonReportWritePolicy,
     JsonReportWriteResult,
