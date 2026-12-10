@@ -12,6 +12,7 @@ from context.cell_snapshot_sse import (
     CELL_SNAPSHOT_SSE_SCHEMA,
     CellSnapshotSseEvent,
     cell_journal_to_sse_text,
+    cell_records_to_sse_text,
     format_sse_event,
     snapshot_to_sse_event,
     snapshots_to_sse_text,
@@ -107,6 +108,18 @@ def test_cell_journal_to_sse_text_projects_only_snapshot_records(tmp_path: Path)
     assert "cell-4" in text
     assert "state-1" not in text
     assert "state-3" not in text
+
+
+def test_cell_records_to_sse_text_filters_component_cells_and_sequences_snapshots() -> None:
+    text = cell_records_to_sse_text(
+        [_cell_state(1), _snapshot(2), _cell_state(3), _snapshot(4)],
+        start_sequence=5,
+    )
+
+    assert "id: 5\\nevent: cell_snapshot" in text
+    assert "id: 6\\nevent: cell_snapshot" in text
+    assert "cell-2" in text and "cell-4" in text
+    assert "state-1" not in text and "state-3" not in text
 
 
 def test_cell_journal_sse_limit_applies_before_snapshot_projection(tmp_path: Path) -> None:
