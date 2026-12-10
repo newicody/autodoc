@@ -221,7 +221,7 @@ def _fetch_git_framing_exchange(
     )
     request = json.loads(request_content.decode("utf-8"))
     if not isinstance(request, Mapping):
-        raise ValueError("authoritative request artifact must be a JSON object")
+        raise TypeError("authoritative request artifact must be a JSON object")
     issue_number = request.get("issue_number")
     if isinstance(issue_number, bool) or not isinstance(issue_number, int) or issue_number <= 0:
         raise ValueError("authoritative request issue_number must be positive")
@@ -260,7 +260,7 @@ def _fetch_git_framing_exchange(
             raise RuntimeError(f"{role} Git fetch failed: {child.stderr.strip()}")
         envelope = json.loads(output.read_text(encoding="utf-8"))
         if not isinstance(envelope, Mapping):
-            raise ValueError(f"{role} Git envelope must be an object")
+            raise TypeError(f"{role} Git envelope must be an object")
         result[role] = dict(envelope)
     return result
 
