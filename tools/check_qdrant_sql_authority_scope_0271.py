@@ -88,8 +88,12 @@ def main() -> int:
         encoding="utf-8",
     )
     if args.format == "summary":
-        scope = report.get("scope") or {}
-        transport = report.get("transport") or {}
+        raw_scope = report.get("scope")
+        scope = raw_scope if isinstance(raw_scope, dict) else {}
+        raw_transport = report.get("transport")
+        transport = (
+            raw_transport if isinstance(raw_transport, dict) else {}
+        )
         print(
             "qdrant_sql_authority_scope_ready="
             f"{report['valid']} issues={len(report['issues'])} "
