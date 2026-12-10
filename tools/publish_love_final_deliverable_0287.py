@@ -489,7 +489,7 @@ def _graphql_field_value(
 
 def _flatten_pages(value: Any) -> tuple[Any, ...]:
     if not isinstance(value, list):
-        raise RuntimeError("GitHub Issue comments response must be an array")
+        raise TypeError("GitHub Issue comments response must be an array")
     if value and all(isinstance(page, list) for page in value):
         return tuple(item for page in value for item in page)
     return tuple(value)
@@ -497,7 +497,7 @@ def _flatten_pages(value: Any) -> tuple[Any, ...]:
 
 def _mapping(value: object, name: str) -> Mapping[str, Any]:
     if not isinstance(value, Mapping):
-        raise RuntimeError(f"{name} must be a JSON object")
+        raise TypeError(f"{name} must be a JSON object")
     return value
 
 
@@ -550,7 +550,7 @@ def _load_plan_payload(path: Path) -> Mapping[str, Any]:
     except json.JSONDecodeError as exc:
         raise ValueError(f"plan file is not valid JSON: {path}") from exc
     if not isinstance(payload, Mapping):
-        raise ValueError("plan file must contain a JSON object")
+        raise TypeError("plan file must contain a JSON object")
     return payload
 
 
