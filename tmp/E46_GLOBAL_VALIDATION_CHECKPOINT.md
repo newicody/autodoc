@@ -2,6 +2,7 @@
 
 Date de cadrage : 2026-12-10
 Branche cible : docs/unification-027x
+HEAD confirmé à cette étape : e370e568ca207ffb308017bc41b1e934e76b5350
 
 ## État initial observé
 - Rapport Pyright : tmp/autodoc-pyright-diagnostics.json, version 1.1.414, horodatage 2026-12-10T07:27:29.390Z, 213 erreurs.
@@ -28,5 +29,9 @@ Branche cible : docs/unification-027x
 6. Recalculer et publier les rapports, versions et preuves de validation.
 7. En dernier, mettre à jour doc/DEVELOPMENT_CONTRACT.md et le journal de progression A2/E-46 avec le bilan, les limites et le prochain point de reprise.
 
-## Limite connue à l'ouverture
-Les outils GitHub disponibles dans cette session permettent de lire et modifier les fichiers/commits, mais aucun runner shell/pytest/Pyright/Ruff ni workflow CI exploitable n'a encore été établi. Aucune exécution de tests ne doit être déclarée avant qu'un runner effectif soit trouvé et utilisé.
+## Validation de l'infrastructure (vérification complémentaire)
+- `.github/workflows/README.md` confirme explicitement qu'aucun workflow Autodoc n'est actif dans ce dépôt et demande de ne pas ajouter de fichiers `.yml`/`.yaml` à ce répertoire. La source de workflow maintenue appartient au bundle d'installation `newicody/projects` ; il ne faut donc pas créer un workflow local contraire à cette règle.
+- `fetch_commit_workflow_runs` pour le HEAD `e370e568...` retourne une liste vide ; le statut combiné du commit ne contient aucun status check.
+- Les outils connectés disponibles dans cette session donnent accès aux opérations GitHub (lecture/écriture des fichiers, commits, statuts), mais pas à un terminal dans le checkout. Aucun runner shell/pytest/Pyright/Ruff n'est accessible.
+- Le rapport Pyright a été parcouru par fichier pour séparer les pistes déjà corrigées des diagnostics à revalider. Les lignes et diagnostics sont datés du 2026-12-10T07:27:29.390Z et ne permettent pas de conclure à l'état courant. Aucune correction supplémentaire n'est appliquée à partir de ce rapport périmé seul.
+- Les contrôles d'exécution restent donc non exécutés ; ne pas déclarer de résultat pytest, Ruff ou Pyright.
