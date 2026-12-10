@@ -1,6 +1,6 @@
 {
     "version": "1.1.414",
-    "time": "1796879276178",
+    "time": "1796879589389",
     "generalDiagnostics": [
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_autonomous_scheduler_cell_lens_0289.py",
@@ -8,143 +8,15 @@
             "message": "Argument of type \"Scheduler\" cannot be assigned to parameter \"scheduler\" of type \"_SchedulerObservationPort\" in function \"__init__\"\n  \"Scheduler\" is incompatible with protocol \"_SchedulerObservationPort\"\n    \"hardware_collector\" is invariant because it is mutable\n    \"hardware_collector\" is an incompatible type\n      Type \"CellularProducer | None\" is not assignable to type \"LinuxHardwareCollector | None\"\n        Type \"CellularProducer\" is not assignable to type \"LinuxHardwareCollector | None\"\n          \"CellularProducer\" is not assignable to \"LinuxHardwareCollector\"",
             "range": {
                 "start": {
-                    "line": 42,
+                    "line": 103,
                     "character": 8
                 },
                 "end": {
-                    "line": 42,
+                    "line": 103,
                     "character": 17
                 }
             },
             "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_autonomous_scheduler_cell_lens_0289.py",
-            "severity": "error",
-            "message": "Argument of type \"Scheduler\" cannot be assigned to parameter \"scheduler\" of type \"_SchedulerObservationPort\" in function \"__init__\"\n  \"Scheduler\" is incompatible with protocol \"_SchedulerObservationPort\"\n    \"hardware_collector\" is invariant because it is mutable\n    \"hardware_collector\" is an incompatible type\n      Type \"CellularProducer | None\" is not assignable to type \"LinuxHardwareCollector | None\"\n        Type \"CellularProducer\" is not assignable to type \"LinuxHardwareCollector | None\"\n          \"CellularProducer\" is not assignable to \"LinuxHardwareCollector\"",
-            "range": {
-                "start": {
-                    "line": 99,
-                    "character": 8
-                },
-                "end": {
-                    "line": 99,
-                    "character": 17
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_autonomous_scheduler_openrc_service_0289.py",
-            "severity": "error",
-            "message": "Argument of type \"object\" cannot be assigned to parameter \"scheduler\" of type \"Scheduler\" in function \"__init__\"\n  \"object\" is not assignable to \"Scheduler\"",
-            "range": {
-                "start": {
-                    "line": 35,
-                    "character": 57
-                },
-                "end": {
-                    "line": 35,
-                    "character": 65
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_context_engine_contract_lock.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"components\" for class \"InferenceContext\"\n  Attribute \"components\" is unknown",
-            "range": {
-                "start": {
-                    "line": 82,
-                    "character": 20
-                },
-                "end": {
-                    "line": 82,
-                    "character": 30
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_context_engine_contract_lock.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"components\" for class \"object\"\n  Attribute \"components\" is unknown",
-            "range": {
-                "start": {
-                    "line": 82,
-                    "character": 20
-                },
-                "end": {
-                    "line": 82,
-                    "character": 30
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_context_revision_scheduler_execution_0287_r7_r8_r6.py",
-            "severity": "error",
-            "message": "Argument of type \"str\" cannot be assigned to parameter \"execution_state\" of type \"TaskExecutionState\" in function \"__init__\"\n  Type \"str\" is not assignable to type \"TaskExecutionState\"\n    \"str\" is not assignable to type \"Literal['queued']\"\n    \"str\" is not assignable to type \"Literal['running']\"\n    \"str\" is not assignable to type \"Literal['checkpointed']\"\n    \"str\" is not assignable to type \"Literal['completed']\"\n    \"str\" is not assignable to type \"Literal['failed']\"\n    \"str\" is not assignable to type \"Literal['cancelled']\"",
-            "range": {
-                "start": {
-                    "line": 54,
-                    "character": 24
-                },
-                "end": {
-                    "line": 54,
-                    "character": 29
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_context_revision_scheduler_execution_0287_r7_r8_r6.py",
-            "severity": "error",
-            "message": "Argument of type \"str\" cannot be assigned to parameter \"action\" of type \"TaskContextImpactAction\" in function \"__init__\"\n  Type \"str\" is not assignable to type \"TaskContextImpactAction\"\n    \"str\" is not assignable to type \"Literal['no_action']\"\n    \"str\" is not assignable to type \"Literal['continue_snapshot']\"\n    \"str\" is not assignable to type \"Literal['notify_only']\"\n    \"str\" is not assignable to type \"Literal['rebind_before_start']\"\n    \"str\" is not assignable to type \"Literal['wait_for_checkpoint']\"\n    \"str\" is not assignable to type \"Literal['rebase_at_checkpoint']\"\n    \"str\" is not assignable to type \"Literal['restart_task']\"\n  ...",
-            "range": {
-                "start": {
-                    "line": 55,
-                    "character": 15
-                },
-                "end": {
-                    "line": 55,
-                    "character": 21
-                }
-            },
-            "rule": "reportArgumentType"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_copilot_advisory_v1_v2_intake_compatibility_0287_r7_r3.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"summary\" for class \"GitHubCopilotFirstOpinionAdvisoryArtifact\"\n  Attribute \"summary\" is unknown",
-            "range": {
-                "start": {
-                    "line": 90,
-                    "character": 14
-                },
-                "end": {
-                    "line": 90,
-                    "character": 21
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
-        },
-        {
-            "file": "/home/eric/projet/git/autodoc/tests/context/test_copilot_advisory_v1_v2_intake_compatibility_0287_r7_r3.py",
-            "severity": "error",
-            "message": "Cannot access attribute \"concrete_objective\" for class \"GitHubCopilotAdvisoryArtifact\"\n  Attribute \"concrete_objective\" is unknown",
-            "range": {
-                "start": {
-                    "line": 93,
-                    "character": 14
-                },
-                "end": {
-                    "line": 93,
-                    "character": 32
-                }
-            },
-            "rule": "reportAttributeAccessIssue"
         },
         {
             "file": "/home/eric/projet/git/autodoc/tests/context/test_copilot_advisory_v2_operator_laboratory_projection_0287_r7_r4.py",
@@ -4821,10 +4693,10 @@
     ],
     "summary": {
         "filesAnalyzed": 1809,
-        "errorCount": 301,
+        "errorCount": 293,
         "warningCount": 0,
         "informationCount": 0,
-        "timeInSec": 36.002
+        "timeInSec": 38.79
     }
 }
 
