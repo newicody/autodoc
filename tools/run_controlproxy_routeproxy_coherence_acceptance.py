@@ -113,9 +113,12 @@ def run_controlproxy_routeproxy_coherence_acceptance(
 
     if final_output.name != DEFAULT_OUTPUT_NAME:
         issues.append("output filename must be controlproxy_routeproxy_coherence_acceptance.json")
-    if target_runtime_root.is_absolute() and final_output.is_absolute():
-        if not _is_within_or_equal(final_output, target_runtime_root):
-            issues.append("acceptance output must be inside target_runtime_root")
+    if (
+        target_runtime_root.is_absolute()
+        and final_output.is_absolute()
+        and not _is_within_or_equal(final_output, target_runtime_root)
+    ):
+        issues.append("acceptance output must be inside target_runtime_root")
 
     if issues:
         report = _build_acceptance(
