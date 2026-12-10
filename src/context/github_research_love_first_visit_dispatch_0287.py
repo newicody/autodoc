@@ -344,7 +344,7 @@ async def dispatch_first_love_visit_from_github_research(
         return _invalid(
             "scheduler-not-running",
             (
-                "the existing Scheduler must already be running; "
+                "the existing Scheduler must already be running; " +
                 "r16-r10 will not start another Scheduler",
             ),
             surface=surface,
