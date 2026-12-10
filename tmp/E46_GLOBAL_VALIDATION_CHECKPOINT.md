@@ -805,3 +805,14 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Commit de code : `a692f55f1771c65142d2a8ac72d80f975aa3fb6a`.
 - Les 887 tests représentent le nombre atteint avant ce blocage, pas le total collectable. Collecte complète, suite Pytest, Pyright et Ruff restent à valider localement.
 - État : twenty_first_collection_blocker=patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
+
+
+## Cinquante-troisième tranche — vingt-deuxième cause de collecte : import relatif dans le cycle de vie des composants runtime
+
+- Le relevé utilisateur montre **1068 tests collectés** avant l'échec de collecte de `tests/context/test_scheduler_owned_runtime_component_lifecycle_0254.py`.
+- La traceback identifie `src/context/scheduler_owned_runtime_component_lifecycle_0254.py:18`, qui utilisait encore `from ..contracts.report_io import ...`. Le package `context` étant importé au premier niveau, cet import relatif dépasse la racine.
+- Correction publiée : import absolu `from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic`. Le cycle de vie des composants runtime et le contrat du rapport ne sont pas modifiés.
+- Audit ciblé des modules Scheduler-owned/managed voisins déjà présents sur la branche : les modules `scheduler_owned_runtime_registry_0257.py` et `scheduler_managed_0259–0264` examinés utilisent déjà l'import absolu ; aucune autre occurrence fautive trouvée dans cet échantillon. Les noms 0255 et 0256 ne correspondent pas à des fichiers présents sous ces chemins.
+- Commit de code : `fc515fa6d048fa85c3deb9fd4347512ed2d3ac4c`.
+- Les 1068 tests représentent le nombre atteint avant ce blocage, pas le total collectable. Collecte complète, suite Pytest, Pyright et Ruff restent à valider localement.
+- État : twenty_second_collection_blocker=patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
