@@ -16,6 +16,7 @@ from __future__ import annotations
 import os
 from contextlib import suppress
 from collections.abc import Mapping
+from contextlib import suppress
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
