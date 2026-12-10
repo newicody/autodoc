@@ -1109,3 +1109,12 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Corrections publiées après le relevé : F841 `0404f574` ; TRY004 `90dc1f98`. Aucun résultat de tests locaux n'est revendiqué.
 - HEAD de référence du relevé : `a68b0b634554712509999b08ef469409568d2d54` ; corrections suivantes publiées sur la même branche.
 - État : latest_fresh_ruff_count=66_at_a68b0b63, F841=corrected, TRY004=2_corrected, BLE001=63_semantic_review_pending, pytest_revalidation=pending, pyright_revalidation=pending, final_documentation=pending.
+
+
+## Tranche 83 — Ruff BLE001 : premiers resserrements de frontières d'import
+
+- Deux captures BLE001 qui ne protégeaient qu'un import optionnel ont été resserrées vers `ImportError` : chargement du module de configuration GitHub Actions et chargement de l'adaptateur Qdrant de rappel SQL.
+- Les captures d'exécution de l'adaptateur Qdrant restent séparées : elles convertissent une panne de compatibilité de l'adaptateur facultatif en absence de références, et nécessitent une décision de contrat distincte avant resserrement.
+- Les autres captures BLE001 restent à examiner une par une : observer passif, Scheduler/composants, handlers, transactions PostgreSQL, fermeture des bindings, publication GitHub et CLIs. Les captures de rollback/close doivent préserver l'erreur principale ; les frontières de composants et d'observation doivent empêcher une panne secondaire de contaminer le Scheduler ou le producteur.
+- Corrections publiées : `0078c788` et `da703a53`. Le relevé à 66 diagnostics demeure la dernière mesure disponible ; aucune mesure Ruff locale ni suite de tests n'est revendiquée.
+- État : latest_fresh_ruff_count=66_at_a68b0b63, F841=corrected, TRY004=corrected, BLE001_optional_import_fallbacks=2_narrowed, BLE001_remaining_at_baseline=61_unremeasured, pytest_revalidation=pending, pyright_revalidation=pending, final_documentation=pending.
