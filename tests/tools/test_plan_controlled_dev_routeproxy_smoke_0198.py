@@ -136,8 +136,7 @@ def test_0198_cli_outputs_json(tmp_path: Path) -> None:
         ],
         cwd=ROOT,
         text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         check=True,
     )
 
