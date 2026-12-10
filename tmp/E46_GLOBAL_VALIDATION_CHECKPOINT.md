@@ -692,3 +692,14 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Les changements ne modifient pas les responsabilités SQL, Qdrant ou Scheduler; ils corrigent uniquement le chemin d'import du contrat de rapport.
 - Portée de l'audit : neuf modules Scheduler-managed uniquement; aucun constat d'exhaustivité sur tout `src/`.
 - État : known_scheduler_managed_imports=patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
+
+
+## Quarante-troisième tranche — treizième cause de collecte : import relatif dans E5 ContextEngine CLI
+
+- Après récupération du HEAD `bf7907ea`, la collecte Pytest atteint 192 tests puis échoue à l'import de `tests/context/test_e5_context_engine_cli.py`.
+- La traceback identifie `src/context/e5_context_engine_cli.py:10` : `from ..contracts.report_io import ...`. Le package `context` étant chargé au premier niveau, cet import relatif dépasse la racine.
+- Correction publiée : import absolu `from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic`, sans changement du contrat CLI ni du comportement d'écriture atomique.
+- Commit de code : `f5eee01d13422af5293ee69372f90dead01b653b`.
+- Le compteur de 192 correspond aux tests collectés avant le premier blocage, pas au total de la suite.
+- La collecte complète, la suite Pytest, Pyright et Ruff restent à valider localement. Poursuivre la collecte avant de lancer la suite complète ; Pyright sera recalculé après stabilisation des imports/contrats et Ruff reste différé.
+- État : thirteenth_collection_blocker=patched, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
