@@ -838,3 +838,14 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - Commit de code : `d3cc1234e916c475e84d20e89d2e2b5f97fec889`.
 - Les 1075 tests représentent le nombre atteint avant ce blocage, pas le total collectable. Collecte complète, suite Pytest, Pyright et Ruff restent à valider localement.
 - État : twenty_fourth_collection_blocker=patched, scheduler_runtime_family_relative_import_audit=clean, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
+
+
+## Cinquante-sixième tranche — import relatif invalide dans la famille runtime des routes
+
+- Le relevé utilisateur montre **3875 tests collectés** avant l'échec de collecte de `tests/runtime/test_controlproxy_route_runtime_handler.py`.
+- La chaîne d'import atteint `src/runtime/route_generation_lifecycle.py:30`, où `from ..contracts.report_io import ...` dépasse la racine puisque `runtime` est importé comme package de premier niveau.
+- Correction publiée dans `route_generation_lifecycle.py` : import absolu depuis `contracts.report_io`.
+- Audit ciblé des 28 modules `src/runtime` liés aux routes, au control proxy et au cycle de vie : deux autres occurrences ont été trouvées et corrigées dans `route_generation_table.py` et `route_proxy_runtime_minimal.py`. Les autres fichiers examinés ne contiennent pas ce motif.
+- Commits de code : `2747175a5d35adb2516fa6b53fbfa439085d799a` (lifecycle), `980b7946ed27c446a01dd2497e640ef2d7f0c940` (generation table), `e9f8046b2c7fafc0363b7807b430ed17476805f6` (proxy runtime).
+- Les 3875 tests représentent le nombre atteint avant ce blocage, pas le total collectable. Collecte complète, suite Pytest, Pyright et Ruff restent à valider localement.
+- État : twenty_fifth_collection_blocker=patched, runtime_route_family_relative_import_audit=completed_28_modules, three_import_fixes_published, full_collection=pending, full_pytest=pending, pyright=pending, ruff=deferred.
