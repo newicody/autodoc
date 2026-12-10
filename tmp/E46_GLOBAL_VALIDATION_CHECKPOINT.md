@@ -890,3 +890,13 @@ No local Pyright or pytest execution was available from the GitHub editing sessi
 - HEAD distant vérifié pendant cette reprise : `9d8d5865fdecb3703eec035a7c9dec56e9292855`.
 - Étape suivante : obtenir une mesure Pyright fraîche sur ce HEAD. Le rapport `tmp/autodoc-pyright-diagnostics.json` est un instantané antérieur (version 1.1.414, 213 erreurs initiales) et ne doit pas servir de décompte courant. Ruff reste différé jusqu'à la clôture Pyright.
 - État : full_collection=passed_4830, full_pytest=passed_4829_skipped_1, pyright=fresh_measurement_required, ruff=deferred, final_documentation=pending.
+
+
+## Soixante-et-unième tranche — Pyright global validé
+
+- Sur le checkout local synchronisé après le commit de validation Pytest, l'utilisateur a exécuté Pyright 1.1.414 avec sortie JSON dans `tmp/e46-pyright-after-pytest.json`.
+- Résultat : **1 811 fichiers analysés, 0 erreur, 0 avertissement, 0 information**. Aucun diagnostic résiduel.
+- Les validations globales fonctionnelles et statiques Pyright sont donc vertes : **4 829 passed, 1 skipped** pour Pytest et **0 diagnostic Pyright**.
+- Ruff est la prochaine étape. Le fichier `tmp/autodoc-ruff-diagnostics.json` disponible dans le dépôt contient toujours le relevé historique de 2 777 diagnostics (I001 1 207, RUF100 299, UP035 263, TRY004 175, EXE001 130, etc.). Il précède les corrections et les validations récentes ; il ne constitue pas une mesure courante et ne doit pas servir de base à des modifications automatiques.
+- La prochaine mesure doit être générée sur le HEAD courant avec Ruff 0.17.6 et conservée dans un nouveau fichier, distinct du rapport historique. Le rapport frais permettra de prioriser les corrections sûres (imports, compatibilité de typing, règles mécaniques) et de séparer les transformations sémantiques nécessitant une lecture de code.
+- État : full_collection=passed_4830, full_pytest=passed_4829_skipped_1, pyright=passed_1811_files_zero_diagnostics, ruff=fresh_measurement_required, final_documentation=pending.
