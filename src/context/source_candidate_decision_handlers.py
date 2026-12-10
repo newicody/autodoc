@@ -20,7 +20,7 @@ class SourceCandidateDecisionHandler:
 
     async def handle(self, event: Event) -> SourceCandidateDecisionResult:
         if not isinstance(event.payload, SourceCandidateDecisionCommand):
-            raise ValueError(
+            raise TypeError(
                 "SOURCE_CANDIDATE_DECISION payload must be SourceCandidateDecisionCommand"
             )
 
@@ -46,7 +46,7 @@ def source_candidate_decision_result_payload(event: Event) -> SourceCandidateDec
 
     payload: Any = event.payload
     if not isinstance(payload, SourceCandidateDecisionResult):
-        raise ValueError(
+        raise TypeError(
             "source candidate decision event payload must be SourceCandidateDecisionResult"
         )
     return payload
