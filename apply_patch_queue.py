@@ -176,8 +176,7 @@ def repo_root(start: Path) -> Path:
         cwd=start,
         check=True,
         text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
     )
     return Path(result.stdout.strip()).resolve()
 
@@ -296,8 +295,7 @@ def run_capture(command: Sequence[str], *, root: Path, env: Mapping[str, str] | 
         env=dict(env) if env is not None else None,
         check=True,
         text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
     )
     return result.stdout
 
