@@ -239,7 +239,7 @@ async def dispatch_authorized_research_through_existing_scheduler(
             policy_decision_id=route_request.policy_decision_id,
             registration_action=registration_action,
         )
-    except Exception as exc:  # preserve the handler/kernel failure as evidence
+    except Exception as exc:  # noqa: BLE001 - convert handler and kernel failures into dispatch evidence
         return _invalid(
             "scheduler-dispatch-failed",
             (f"{type(exc).__name__}: {exc}",),
