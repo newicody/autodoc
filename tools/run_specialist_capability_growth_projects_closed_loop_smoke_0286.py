@@ -189,7 +189,7 @@ def load_readback_evidence(
 def _read_mapping(path: Path) -> dict[str, Any]:
     payload = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(payload, Mapping):
-        raise ValueError("JSON input must be an object")
+        raise TypeError("JSON input must be an object")
     return dict(payload)
 
 
@@ -227,7 +227,7 @@ def _required_text(value: object, label: str) -> str:
 
 def _positive_int(value: object, label: str) -> int:
     if isinstance(value, bool) or not isinstance(value, (str, int, float)):
-        raise ValueError(f"{label} must be an integer")
+        raise TypeError(f"{label} must be an integer")
     try:
         parsed = int(value)
     except (TypeError, ValueError) as exc:
