@@ -1020,12 +1020,12 @@ def run_vispy_viewer(
             font_size=8, anchor_x="left", anchor_y="top", parent=canvas.scene,
         )
         for label in (
-            "Sphère métallique : cellule observée / composant actif",
-            "Halo bleu : présence et identité de la cellule",
-            "Anneau bleu : instance publiée / instanciée",
-            "Anneau ambre : activité récente / état en cours",
-            "Tunnel lumineux : message observé (EventBus)",
-            "Point mobile : progression temporelle du message",
+            "Sphère métallique : composant / cellule / source",
+            "Reflet renforcé : sphère sélectionnée",
+            "Anneau cyan : composant instancié",
+            "Anneau ambre : activité et charge observées",
+            "Tube lumineux : message réellement transmis (EventBus)",
+            "Texte mobile : type et corrélation du message",
         )
     ]
     _protect_overlay_visual(legend_panel)
@@ -2533,8 +2533,8 @@ def run_vispy_viewer(
         )
         _set_torus_mesh(
             selected_rings,
-            [(point.x, point.y, 0.0, 0.53, 0.014,
-              (0.90, 0.96, 1.0, 0.98), 0.92)
+            [(point.x, point.y, 0.0, 0.57, 0.024,
+              (0.98, 1.0, 1.0, 1.0), 0.96)
              for point in selected_points],
         )
         selected_rings.visible = filters["groups"]
