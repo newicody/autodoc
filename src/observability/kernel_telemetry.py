@@ -194,10 +194,15 @@ tracepoint:sched:sched_process_exit
         if event.kind == "exit":
             self._processes.pop(event.pid, None)
         else:
+            parent_pid = (
+                event.parent_pid
+                if event.parent_pid is not None
+                else current.get("parent_pid") if current is not None else None
+            )
             self._processes[event.pid] = {
                 "process_ref": process_ref,
                 "pid": event.pid,
-                "parent_pid": event.parent_pid,
+                "parent_pid": parent_pid,
                 "command": event.command,
                 "last_event": event.kind,
                 "kernel_timestamp_ns": event.kernel_timestamp_ns,
