@@ -120,7 +120,7 @@ def load_initial_points(
             raise ValueError("limit must be >= 1")
         visible_records = visible_records[-limit:]
     latest = latest_snapshot_by_cell(visible_records)
-    return latest, journal.stat().st_size if journal.exists() else 0
+    return latest, result.next_offset or 0
 
 
 def _git_exchange_geometry(events, component_positions):
@@ -944,7 +944,7 @@ def run_vispy_viewer(
             raise ValueError("limit must be >= 1")
         history = history[-limit:]
     latest = latest_snapshot_by_cell(history)
-    offset = journal.stat().st_size if journal.exists() else 0
+    offset = cell_read.next_offset or 0
     transport_path = transport_journal or journal.with_name("cell-transport.jsonl")
     transport_read = read_cell_transport_jsonl_recent(
         transport_path, limit=history_limit
