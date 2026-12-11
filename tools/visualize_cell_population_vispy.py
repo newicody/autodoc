@@ -1607,7 +1607,6 @@ def run_vispy_viewer(
     )
     transport_3d_particle_glow = scene.visuals.Markers(parent=view.scene, symbol="disc")
     transport_3d_particles = scene.visuals.Markers(parent=view.scene, symbol="disc")
-    cluster_labels: dict[str, Any] = {}
     zone_labels: dict[str, Any] = {}
     transport_endpoint_labels: dict[str, Any] = {}
     transport_endpoint_markers = scene.visuals.Markers(parent=view.scene, symbol="diamond")
@@ -2461,8 +2460,6 @@ def run_vispy_viewer(
         zone_frames.visible = filters["groups"]
         process_satellite_markers.visible = False
         process_satellite_links.visible = False
-        for visual in cluster_labels.values():
-            visual.visible = filters["groups"]
         for visual in zone_labels.values():
             visual.visible = filters["groups"]
         detail.visible = filters["metrics"]
@@ -2767,29 +2764,6 @@ def run_vispy_viewer(
             instantiated_refs=instantiated_refs,
             active_refs=active_refs,
         )
-
-        for cluster in clusters:
-            color = FAMILY_COLORS.get(cluster.family, FAMILY_COLORS["component"])
-            label = (
-                f"{cluster.label[:30]}  ·  {cluster.cell_count} cellules"
-                + (f"  !{cluster.degraded_count}" if cluster.degraded_count else "")
-            )
-            visual = cluster_labels.get(cluster.key)
-            if visual is None:
-                visual = scene.visuals.Text(
-                    label, pos=(cluster.center_x, cluster.center_y + cluster.radius + 0.18),
-                    color=color, font_size=9, anchor_x="center", anchor_y="bottom",
-                    parent=view.scene,
-                )
-                cluster_labels[cluster.key] = visual
-            else:
-                visual.text = label
-                visual.pos = (cluster.center_x, cluster.center_y + cluster.radius + 0.18)
-                visual.color = color
-            visual.visible = filters["groups"] and selection.get("cell_id") is None
-        for key in tuple(cluster_labels):
-            if key not in {cluster.key for cluster in clusters}:
-                cluster_labels.pop(key).parent = None
 
         visible_transport_events = tuple(
             item for item in _events_at_cursor()[-300:]
