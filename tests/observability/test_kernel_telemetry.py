@@ -201,3 +201,42 @@ async def test_kernel_telemetry_is_a_component_with_requestable_context() -> Non
     assert context["process_tracking_scope"] == "observed_since_attach"
     assert context["retained_events"] == 0
     await component.finalize()
+
+
+@pytest.mark.asyncio
+async def test_python_execution_batches_are_retained_as_selectable_cells() -> None:
+    component = KernelTelemetry()
+    event = Event(
+        EventType.CELL_MESSAGE,
+        source="component:probe",
+        dest=component.COMPONENT_ID,
+        payload={
+            "kind": "python.execution.observations",
+            "observations": [
+                {
+                    "observation_ref": "python-execution:test-1",
+                    "kind": "attribute.write",
+                    "component_ref": "component:probe",
+                    "execution_ref": "execution:probe-1",
+                    "parent_execution_ref": "execution:parent",
+                    "function_ref": "probe:build",
+                    "object_ref": "object:123",
+                    "attribute": "state",
+                    "outcome": "observed",
+                    "duration_ns": 0,
+                    "observed_at_ns": 123456,
+                }
+            ],
+        },
+    )
+
+    result = await component.on_cell_message(event)
+    selected = component.select_events(KernelTelemetrySelectionRequest(limit=10))
+
+    assert result == {"ok": True, "accepted": 1}
+    assert len(selected["python_events"]) == 1
+    cell = selected["python_events"][0]
+    assert cell["activity_type"] == "python.execution"
+    assert cell["activity"]["execution_ref"] == "execution:probe-1"
+    assert cell["activity"]["attribute"] == "state"
+    assert cell["provenance"]["component_ref"] == "component:probe"
