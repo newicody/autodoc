@@ -110,6 +110,7 @@ tracepoint:sched:sched_process_exit
         self._errors: list[str] = []
         self._processes: dict[int, dict[str, Any]] = {}
         self._event_history: dict[str, KernelTelemetryRecord] = {}
+        self._python_observations: list[dict[str, Any]] = []
 
     @property
     def status(self) -> str:
@@ -184,12 +185,18 @@ tracepoint:sched:sched_process_exit
 
     async def on_cell_message(self, event: Event) -> dict[str, Any]:
         payload = event.payload
+        if isinstance(payload, dict) and payload.get("kind") == "python.execution.observations":
+            observations = payload.get("observations", ())
+            if isinstance(observations, (tuple, list)):
+                self._accumulate_python_observations(observations)
+            return {"ok": True, "accepted": len(observations)}
         if isinstance(payload, KernelTelemetryStatusRequest):
             return {
                 "ok": True,
                 "status": self._status,
                 "errors": list(self._errors[-8:]),
                 "retained_event_count": self.retained_event_count,
+                "python_observation_count": len(self._python_observations),
                 "active_process_count": len(self._processes),
             }
         if isinstance(payload, KernelProcessSnapshotRequest):
@@ -205,6 +212,7 @@ tracepoint:sched:sched_process_exit
             "observed_events": ("fork", "exec", "exit"),
             "tracked_processes": len(self._processes),
             "retained_events": self.retained_event_count,
+            "python_observations": len(self._python_observations),
             "event_history_capacity": self.max_history,
             "event_half_life_seconds": self.event_half_life_seconds,
             "process_tracking_scope": "observed_since_attach",
@@ -316,7 +324,76 @@ tracepoint:sched:sched_process_exit
             "selected_event_count": len(cells),
             "retained_event_count": self.retained_event_count,
             "active_processes": list(self._processes.values()),
+            "python_events": self._select_python_events(request),
         }
+
+    def _accumulate_python_observations(self, observations: Any) -> None:
+        for observation in observations:
+            if not isinstance(observation, dict):
+                continue
+            required = ("observation_ref", "kind", "component_ref", "execution_ref")
+            if any(not isinstance(observation.get(key), str) for key in required):
+                continue
+            record = dict(observation)
+            record["captured_monotonic_ns"] = time.monotonic_ns()
+            self._python_observations.append(record)
+        if len(self._python_observations) > self.max_history:
+            del self._python_observations[:-self.max_history]
+
+    def _select_python_events(
+        self,
+        request: KernelTelemetrySelectionRequest,
+    ) -> list[dict[str, Any]]:
+        now_ns = time.monotonic_ns()
+        selected: list[tuple[float, dict[str, Any]]] = []
+        for record in self._python_observations:
+            age = max(0.0, (now_ns - record["captured_monotonic_ns"]) / 1_000_000_000)
+            score = 0.9 * (0.5 ** (age / self.event_half_life_seconds))
+            if score >= request.minimum_interest_score:
+                selected.append((score, record))
+        selected.sort(key=lambda item: (item[0], item[1]["observed_at_ns"]), reverse=True)
+        cells: list[dict[str, Any]] = []
+        for score, record in selected[:request.limit]:
+            age = max(0.0, (now_ns - record["captured_monotonic_ns"]) / 1_000_000_000)
+            cells.append(
+                CellState(
+                    cell_id=f"cell:python-execution:{record['observation_ref']}",
+                    component_id=record["component_ref"],
+                    activity_type="python.execution",
+                    observed_at=_utc_now(),
+                    activity={
+                        "observation_ref": record["observation_ref"],
+                        "event": record["kind"],
+                        "execution_ref": record["execution_ref"],
+                        "parent_execution_ref": record.get("parent_execution_ref"),
+                        "function_ref": record.get("function_ref"),
+                        "object_ref": record.get("object_ref"),
+                        "attribute": record.get("attribute"),
+                        "outcome": record.get("outcome"),
+                        "duration_ns": record.get("duration_ns", 0),
+                        "interest_score": round(score, 6),
+                        "age_seconds": round(age, 3),
+                    },
+                    load={},
+                    capabilities=("python.execution.observe",),
+                    interactions=(
+                        {"kind": "python-execution", "target": record["execution_ref"]},
+                    ),
+                    freshness={
+                        "status": "fresh" if age < self.event_half_life_seconds else "stale",
+                        "age_seconds": round(age, 3),
+                        "interest_score": round(score, 6),
+                    },
+                    provenance={
+                        "source_ref": "python:component-proxy-native-hooks",
+                        "publisher_ref": self.COMPONENT_ID,
+                        "observation_ref": record["observation_ref"],
+                        "component_ref": record["component_ref"],
+                    },
+                    source_class="python",
+                ).to_json_dict()
+            )
+        return cells
 
     def _event_cell(
         self,
