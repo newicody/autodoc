@@ -186,3 +186,45 @@ def test_cell_message_broadcast_draws_only_to_observed_component_cells() -> None
 
     assert segments == [(0.0, 0.0), (3.0, 0.0)]
     assert len(particles) == 1
+
+
+def test_observation_components_are_linked_to_their_process_and_resource_cells() -> None:
+    from tools.visualize_cell_population_vispy import _relationship_geometry
+    from visualization.cell_lens_projection import CellRenderPoint
+
+    kernel = CellRenderPoint(
+        cell_id="kernel-component",
+        component_id="component:kernel-telemetry",
+        x=1.0, y=1.0, z=0.0, size=6.0,
+        source_class="component", lifecycle_state="observed",
+        health_score=None, status="fresh", age=None, cost=None,
+    )
+    process = CellRenderPoint(
+        cell_id="process-cell",
+        component_id="process:linux:42:1234",
+        x=2.0, y=2.0, z=0.0, size=6.0,
+        interactions=({"kind": "kernel-process-publisher", "target": "component:kernel-telemetry"},),
+        source_class="process", lifecycle_state="observed",
+        health_score=None, status="fresh", age=None, cost=None,
+    )
+    hardware = CellRenderPoint(
+        cell_id="hardware-component",
+        component_id="component:linux-hardware-collector",
+        x=4.0, y=1.0, z=0.0, size=6.0,
+        source_class="component", lifecycle_state="observed",
+        health_score=None, status="fresh", age=None, cost=None,
+    )
+    resource = CellRenderPoint(
+        cell_id="cpu-resource",
+        component_id="resource:bareaux:cpu",
+        x=5.0, y=2.0, z=0.0, size=6.0,
+        interactions=({"kind": "hardware-resource-publisher", "target": "component:linux-hardware-collector"},),
+        source_class="hardware", lifecycle_state="observed",
+        health_score=None, status="fresh", age=None, cost=None,
+    )
+
+    segments = _relationship_geometry((kernel, process, hardware, resource))
+    assert segments == [
+        (2.0, 2.0), (1.0, 1.0),
+        (5.0, 2.0), (4.0, 1.0),
+    ]
