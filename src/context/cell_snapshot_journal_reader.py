@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections import deque
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -156,6 +157,60 @@ def read_cell_snapshot_jsonl(
         if strict:
             raise
         errors.append(f"{type(exc).__name__}: {exc}")
+
+    return CellSnapshotJournalReadResult(
+        path=str(path),
+        attempted_lines=attempted,
+        snapshots=tuple(snapshots),
+        dropped_count=dropped,
+        errors=tuple(errors),
+    )
+
+
+
+def read_cell_snapshot_jsonl_recent(
+    path: Path,
+    *,
+    limit: int,
+    strict: bool = False,
+) -> CellSnapshotJournalReadResult:
+    """Load only the most recent complete records from a journal.
+
+    The file is scanned as text, but CellState/CellSnapshot objects are
+    constructed only for the retained window. The journal is never modified.
+    """
+    if limit < 1:
+        raise ValueError("limit must be >= 1")
+
+    recent: deque[tuple[int, str]] = deque(maxlen=limit)
+    errors: list[str] = []
+    attempted = 0
+    try:
+        if not path.exists():
+            raise FileNotFoundError(path)
+        with path.open("r", encoding="utf-8") as handle:
+            for line_number, line in enumerate(handle, start=1):
+                stripped = line.strip()
+                if not stripped:
+                    continue
+                attempted += 1
+                recent.append((line_number, stripped))
+    except Exception as exc:
+        if strict:
+            raise
+        errors.append(f"{type(exc).__name__}: {exc}")
+
+    snapshots: list[CellRecord] = []
+    dropped = 0
+    for line_number, line in recent:
+        try:
+            snapshots.append(_record_from_json_line(line))
+        except Exception as exc:
+            dropped += 1
+            message = f"line {line_number}: {type(exc).__name__}: {exc}"
+            if strict:
+                raise ValueError(message) from exc
+            errors.append(message)
 
     return CellSnapshotJournalReadResult(
         path=str(path),
