@@ -688,7 +688,7 @@ def _inspection_overlay_geometry(
     canvas_height = max(1.0, float(canvas_height))
     width = min(420.0, max(1.0, canvas_width - 24.0))
     height = min(290.0, max(1.0, canvas_height - 36.0))
-    left = min(max(0.0, canvas_width - width), canvas_width - width - 12.0)
+    left = max(0.0, min(canvas_width - width, canvas_width - width - 12.0))
     top = min(18.0, max(0.0, canvas_height - height))
     wrap_width = max(12, min(52, int((width - 48.0) / 7.2)))
     visible_lines = max(1, min(12, int((height - 92.0) / 16.0)))
@@ -2304,16 +2304,27 @@ def run_vispy_viewer(
             clusters,
             observed_refs,
         )
-        declared_positions = [
-            declaration_positions[item["ref"]]
-            for item in declaration_records
+        declared_records = [
+            item for item in declaration_records
             if item["ref"] in declaration_only_refs
         ]
+        declared_positions = [
+            declaration_positions[item["ref"]] for item in declared_records
+        ]
+        selected_declaration_ref = selection.get("declaration_ref")
         _set_sphere_mesh(
             declaration_sphere_mesh,
             [
-                (x, y, -0.02, 0.235, (0.82, 0.86, 0.90, 0.98))
-                for x, y in declared_positions
+                (
+                    declaration_positions[item["ref"]][0],
+                    declaration_positions[item["ref"]][1],
+                    -0.02,
+                    0.268 if item["ref"] == selected_declaration_ref else 0.235,
+                    (0.98, 0.99, 1.0, 1.0)
+                    if item["ref"] == selected_declaration_ref
+                    else (0.82, 0.86, 0.90, 0.98),
+                )
+                for item in declared_records
             ],
         )
         # Instantiation is evidenced by a real published CellState. A mere
