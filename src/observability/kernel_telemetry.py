@@ -345,7 +345,8 @@ tracepoint:sched:sched_process_exit
                 "age_seconds": round(age_seconds, 3),
                 "cell_lens": {
                     "component_name": (
-                        f"Événement processus · {event.kind} · {event.command or event.pid}"
+                        f"Événement processus · {event.kind} · "
+                        f"{event.command or event.pid}"
                     ),
                 },
             },
