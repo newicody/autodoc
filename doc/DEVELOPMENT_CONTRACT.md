@@ -18533,3 +18533,8 @@ Fichiers de référence :
 - tests/contracts/test_artifact_security.py
 
 Cette tranche ne modifie pas encore le format v1 des artefacts existants et n'active pas l'exécution. L'intégration au watcher, au processeur initial et au récepteur raffiné constitue l'étape suivante, après validation locale des contrats et du mécanisme cryptographique.
+
+
+## Composants d'observation Linux
+
+Les collecteurs d'observation ne disposent d'aucune voie de cycle de vie spéciale. KernelTelemetry et LinuxHardwareCollector implémentent le contrat Component, sont enveloppés par ComponentProxy, inscrits dans le Registry et démarrés/arrêtés par le Scheduler. Leurs messages et publications utilisent les événements cellulaires admis par Scheduler puis transportés par l'EventBus ; les demandes ciblées utilisent les réponses corrélées du même bus. KernelTelemetry est un composant qui utilise eBPF/bpftrace, et non un composant eBPF. LinuxHardwareCollector collecte les mesures matérielles non couvertes par les hooks eBPF via les interfaces sysconf/sysfs ; il ne lit pas /proc. SchedulerTelemetry reste le recorder interne des compteurs de queue et dispatch et ne doit pas être confondu avec la passerelle noyau ou le collecteur matériel.
