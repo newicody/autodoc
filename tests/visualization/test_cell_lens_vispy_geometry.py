@@ -619,3 +619,88 @@ def test_eventbus_pipes_terminate_at_the_single_declared_component_sphere() -> N
     assert positions["component:eventbus"] == (-20.0, 12.0)
     assert segments[0] == (-20.0, 12.0)
 
+
+
+def test_message_activity_rings_follow_recent_cell_messages_and_decay() -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from context.cell_transport_event import CellTransportEvent
+    from tools.visualize_cell_population_vispy import _message_activity_ring_geometry
+    from visualization.cell_lens_projection import CellRenderPoint
+
+    now = datetime(2026, 12, 11, 12, 0, tzinfo=UTC)
+    points = (
+        CellRenderPoint(
+            cell_id="scheduler-cell", component_id="component:scheduler",
+            x=0.0, y=0.0, z=0.0, size=6.0,
+            source_class="component", lifecycle_state="observed",
+            health_score=None, status="fresh", age=None, cost=None,
+        ),
+        CellRenderPoint(
+            cell_id="worker-cell", component_id="component:worker",
+            x=3.0, y=0.0, z=0.0, size=6.0,
+            source_class="component", lifecycle_state="observed",
+            health_score=None, status="fresh", age=None, cost=None,
+        ),
+    )
+    recent = CellTransportEvent(
+        event_id="message-1", source="component:scheduler",
+        destination="component:worker",
+        observed_at=(now - timedelta(milliseconds=100)).isoformat(),
+        timestamp_ns=1,
+    )
+    second = CellTransportEvent(
+        event_id="message-2", source="component:scheduler",
+        destination="component:scheduler",
+        observed_at=(now - timedelta(milliseconds=200)).isoformat(),
+        timestamp_ns=2,
+    )
+    expired = CellTransportEvent(
+        event_id="message-expired", source="component:scheduler",
+        destination="external:old",
+        observed_at=(now - timedelta(seconds=8)).isoformat(),
+        timestamp_ns=3,
+    )
+    not_a_message = CellTransportEvent(
+        event_id="other-event", source="component:scheduler",
+        destination="component:worker",
+        observed_at=(now - timedelta(milliseconds=50)).isoformat(),
+        timestamp_ns=4,
+        event_type="COMPONENT_STATUS",
+    )
+
+    entries = _message_activity_ring_geometry(
+        points, (recent, second, expired, not_a_message), now,
+        phase_seconds=0.5,
+    )
+
+    assert len(entries) == 2
+    scheduler_ring = next(item for item in entries if item[0] == 0.0)
+    worker_ring = next(item for item in entries if item[0] == 3.0)
+    assert scheduler_ring[4] > worker_ring[4]
+    assert scheduler_ring[5][2] == 1.0
+    assert all(item[3] > 0.0 for item in entries)
+
+
+def test_message_activity_rings_can_activate_a_declared_component_without_a_cell() -> None:
+    from datetime import UTC, datetime
+
+    from context.cell_transport_event import CellTransportEvent
+    from tools.visualize_cell_population_vispy import _message_activity_ring_geometry
+
+    now = datetime(2026, 12, 11, 12, 0, tzinfo=UTC)
+    event = CellTransportEvent(
+        event_id="declared-message",
+        source="component:eventbus",
+        destination="component:worker",
+        observed_at=now.isoformat(),
+        timestamp_ns=5,
+    )
+
+    entries = _message_activity_ring_geometry(
+        (), (event,), now, phase_seconds=1.0,
+        declared_positions={"component:eventbus": (-20.0, 12.0)},
+    )
+
+    assert len(entries) == 1
+    assert entries[0][:2] == (-20.0, 12.0)
