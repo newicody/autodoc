@@ -50,8 +50,8 @@ digraph MissiPy {
     label="Recherche, contexte et capacités";
     ServerProcessor [label="GitExchangeServerProcessor\ncollecte ponctuelle", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
     ComponentSnapshots [label="Snapshots composants\nétat + capacités + fraîcheur", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
-    Labs [label="Laboratoires", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
-    Specialists [label="Spécialistes / handlers", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+    Labs [label="Laboratoires\\nmodules présents / non composés", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];
+    Specialists [label="Spécialistes / handlers\\nmodules présents / non composés", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];
     ServerProcessor -> ComponentSnapshots;
     Registry -> ComponentSnapshots [label="requêtes aux proxies"];
     Scheduler -> Labs [style=dashed,label="dispatch autorisé"];
@@ -85,11 +85,11 @@ digraph MissiPy {
     Prepared -> OpenVINO [style=dashed,label="modèle candidat"];
     Prepared -> Qdrant [style=dashed,label="collection vérifiée"];
     Prepared -> RAM [style=dashed,label="buffers bornés"];
-    GitRefined -> Scheduler [label="demande validée / intake"];
+    GitRefined -> Scheduler [label="Scheduler.emit(SCHEDULER_ROUTE_REQUEST)"];
     Scheduler -> Prepared [style=dashed,label="réutiliser ou libérer"];
   }
 
-  subgraph cluster_observation {
+  subgraph cluster_architecture_navigation {\n    label="Navigation des diagrammes d’architecture";\n    GraphvizViews [label="6 vues Graphviz\\nstatiques / multi-échelles", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    ArchitectureGraphDrilldown [label="Zoom sémantique\\ndomaine → sous-graphe détaillé", style="rounded,dashed,filled", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];\n    GraphvizViews -> ArchitectureGraphDrilldown [style=dashed,label="à concevoir"];\n  }\n\n  subgraph cluster_observation {
     label="Observation passive";
     CellLensBridge [label="Cell Lens Bridge", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
     CellJournal [label="Journal append-only", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
