@@ -57,9 +57,9 @@ digraph Runtime {
     Qdrant [label="Qdrant", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
     PostgreSQL [label="PostgreSQL", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
     NVMe [label="NVMe", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];
-    Scheduler -> ControlProxy [label="demande autorisée"];
-    ControlProxy -> ControlFS [label="manifeste / génération"];
-    ControlProxy -> SharedMemory [label="route / blocs"];
+    Scheduler -> ControlProxy [style=dashed,label="intégration optionnelle / non active dans le runtime canonique"];
+    ControlProxy -> ControlFS [style=dashed,label="route optionnelle"];
+    ControlProxy -> SharedMemory [style=dashed,label="route optionnelle"];
     Scheduler -> OpenVINO [style=dashed,label="inférence décidée"];
     Scheduler -> Qdrant [style=dashed,label="retrieval décidé"];
     PostgreSQL -> NVMe [label="persistance"];
