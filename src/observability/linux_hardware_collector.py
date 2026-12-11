@@ -12,8 +12,9 @@ from typing import Any
 from contracts.cell import CellState
 from contracts.component import Component
 from contracts.event import Event, EventType
-from contracts.hardware import HardwareMetricsRequest, HardwareSnapshotRequest
 from contracts.hardware import (
+    HardwareMetricsRequest,
+    HardwareSnapshotRequest,
     HardwareAvailability,
     HardwareCell,
     HardwareCollectionError,
