@@ -27,7 +27,7 @@ digraph MissiPy {
 
   subgraph cluster_kernel {
     RouteRequestHandler [label="Handler SCHEDULER_ROUTE_REQUEST", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
-    ReceivedRouteRequests [label="received_route_requests\\nmémoire volatile", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];
+    ReceivedRouteRequests [label="received_route_requests\nmémoire volatile", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];
     label="Kernel — autorité unique";
     Scheduler [label="Scheduler\nadmission + décision + orchestration", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
     PolicyEngine [label="PolicyEngine", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
@@ -112,5 +112,5 @@ digraph MissiPy {
     LegendPlanned [label="Cible / non implémenté", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
     LegendContract [label="Contrat seul / interface", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];
   }
-  note [shape=note,label="Trait plein : contrat ou raccord présent selon la documentation.\nTrait pointillé : cible / adaptateur ou intégration à réaliser.\nLa signature et la politique locale ont leurs contrats, mais ne sont pas encore raccordées au watcher.\nXKMS est optionnel ; aucune dépendance OpenID. Le Scheduler reste l'unique autorité."];
+  note [shape=note,label="Le flux Git raffiné est conservé en mémoire par le handler natif : pas de persistance métier via ce chemin.\nLe parcours ready_run / commande SQL / runtime externe est distinct et dépend de sa composition/configuration.\nSignature/XKMS et préparation anticipée ne sont pas raccordés. Aucun élément n'est déclaré abandonné sans preuve explicite. Scheduler reste l'autorité unique."];
 }
