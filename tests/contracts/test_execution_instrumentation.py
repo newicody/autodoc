@@ -35,7 +35,11 @@ def test_observable_object_records_only_declared_attribute_accesses() -> None:
         "attribute.write",
         "attribute.delete",
     ]
-    assert {item.attribute for item in observations} == {"state"}
+    assert {
+        item.attribute
+        for item in observations
+        if item.kind.startswith("attribute.")
+    } == {"state"}
     assert all(item.component_ref == "component:probe" for item in observations)
     assert all(item.execution_ref == "execution:probe" for item in observations)
 
@@ -113,7 +117,7 @@ def test_execution_recorder_bounds_memory_and_counts_dropped_observations() -> N
     recorder = ExecutionRecorder(capacity=2)
     probe = ObservedProbe()
     with execution_scope(recorder, component_ref="component:bounded"):
-        probe.state
+        _ = probe.state
         probe.state = "ready"
         probe.state = "done"
 
