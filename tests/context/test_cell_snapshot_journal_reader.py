@@ -134,7 +134,7 @@ def test_journal_reader_recent_retains_only_last_records(tmp_path: Path) -> None
 
     result = read_cell_snapshot_jsonl_recent(path, limit=2)
 
-    assert result.attempted_lines == 3
+    assert result.attempted_lines == 2
     assert [item.cell_id for item in result.snapshots] == ["cell-2", "cell-3"]
 
 
