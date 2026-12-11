@@ -2,11 +2,14 @@ from __future__ import annotations
 
 import asyncio
 import os
+from collections.abc import AsyncGenerator
+from typing import Any
 
 import pytest
 
 from contracts.cell import CellState
-from contracts.event import EventType
+from contracts.component import Component
+from contracts.event import Event, EventType, Request
 from kernel.dispatcher import Dispatcher
 from kernel.event_bus import EventBus
 from kernel.queue import PriorityQueue
@@ -84,3 +87,55 @@ async def test_scheduler_manages_hardware_and_ebpf_components_independently(
 
     assert all(proxy.state.name == "STOPPED" for proxy in proxies)
     assert all(proxy._cell_message_queue is None for proxy in proxies)
+
+
+class HardwareSnapshotRequester(Component):
+    name = "component:hardware-snapshot-requester"
+
+    def __init__(self) -> None:
+        self.response: Event | None = None
+
+    async def tick(self) -> AsyncGenerator[Event, Any]:
+        self.response = yield Event(
+            EventType.CELL_MESSAGE,
+            source=self.name,
+            dest=LinuxHardwareCollector.COMPONENT_ID,
+            payload={"kind": "hardware.snapshot.request"},
+            request=Request(timeout=2.0),
+        )
+
+    async def context(self) -> dict[str, Any]:
+        return {"received_snapshot": self.response is not None}
+
+
+@pytest.mark.asyncio
+async def test_component_request_and_reply_use_only_the_cellular_event_bus(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(os, "sysconf", lambda name: {
+        "SC_PAGE_SIZE": 4096,
+        "SC_PHYS_PAGES": 1000,
+        "SC_AVPHYS_PAGES": 500,
+    }[name])
+    monkeypatch.setattr(os, "cpu_count", lambda: 4)
+    monkeypatch.setattr(os, "getloadavg", lambda: (0.2, 0.1, 0.05))
+    bus = EventBus()
+    registry = Registry()
+    scheduler = Scheduler(PriorityQueue(), Dispatcher(bus), bus, registry, context_interval=60.0)
+    hardware = ComponentProxy(LinuxHardwareCollector(interval_seconds=60.0), scheduler)
+    requester_component = HardwareSnapshotRequester()
+    requester = ComponentProxy(requester_component, scheduler)
+    registry.register(hardware.name, hardware)
+    registry.register(requester.name, requester)
+
+    running = asyncio.create_task(scheduler.run())
+    try:
+        await asyncio.wait_for(requester.wait(), timeout=2.0)
+        response = requester_component.response
+        assert response is not None
+        assert response.correlation_id
+        assert response.payload["ok"] is True
+        assert response.payload["snapshot"]["sample"]["schema"] == "missipy.hardware_sample.v1"
+    finally:
+        await scheduler.shutdown()
+        await running
