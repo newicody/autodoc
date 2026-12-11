@@ -567,3 +567,33 @@ def test_component_inventory_distinguishes_declared_instantiated_observed_and_ac
         active_refs={"component:active"},
     ) == "ACTIF"
 
+def test_event_laser_satellites_exist_only_during_the_transient_pulse() -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from context.cell_transport_event import CellTransportEvent
+    from tools.visualize_cell_population_vispy import _active_transport_events
+
+    now = datetime(2026, 12, 11, 12, 0, tzinfo=UTC)
+    recent = CellTransportEvent(
+        event_id="recent", source="component:eventbus",
+        destination="external:worker",
+        observed_at=(now - timedelta(seconds=1)).isoformat(),
+        timestamp_ns=1,
+    )
+    expired = CellTransportEvent(
+        event_id="expired", source="component:eventbus",
+        destination="external:old",
+        observed_at=(now - timedelta(seconds=5)).isoformat(),
+        timestamp_ns=2,
+    )
+    future = CellTransportEvent(
+        event_id="future", source="component:eventbus",
+        destination="external:future",
+        observed_at=(now + timedelta(seconds=1)).isoformat(),
+        timestamp_ns=3,
+    )
+
+    active = _active_transport_events((recent, expired, future), now)
+
+    assert tuple(item.event_id for item in active) == ("recent",)
+
