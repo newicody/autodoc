@@ -178,7 +178,7 @@ def _stable_transport_anchor(component_id: str) -> tuple[float, float]:
     if component_id.startswith(("resource:", "hardware:")):
         center = (0.0, -32.0)
     elif (
-        component_id.startswith(("scheduler:", "handler:", "component:linux-hardware-collector:"))
+        component_id.startswith(("scheduler:", "handler:"))
         or component_id in _SCHEDULER_TRANSPORT_ENDPOINTS
     ):
         center = (-31.0, 11.0)
@@ -1346,7 +1346,7 @@ def run_vispy_viewer(
         declaration_records.append({
             "ref": component_ref,
             "name": label,
-            "role": "composant interne Scheduler",
+            "role": "composant MissiPy",
             "kind": "composant déclaré",
         })
     # These two handlers are installed by every canonical Scheduler instance.
