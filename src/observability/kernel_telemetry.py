@@ -89,7 +89,7 @@ tracepoint:sched:sched_process_exit
     @staticmethod
     def decode_line(line: str) -> KernelProcessEvent | None:
         """Decode one tab-delimited bpftrace record; ignore unrelated output."""
-        fields = line.rstrip("\\r\\n").split("\\t", 4)
+        fields = line.rstrip("\r\n").split("\t", 4)
         if len(fields) != 5 or fields[0] not in {"fork", "exec", "exit"}:
             return None
         try:
