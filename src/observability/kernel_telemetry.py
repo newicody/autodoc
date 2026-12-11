@@ -364,6 +364,16 @@ tracepoint:sched:sched_process_exit
         cells: list[dict[str, Any]] = []
         for score, record in selected[:request.limit]:
             age = max(0.0, (now_ns - record["captured_monotonic_ns"]) / 1_000_000_000)
+            interactions = [
+                {
+                    "kind": "creates" if record["kind"] == "object.create" else "python-execution",
+                    "target": record.get("object_ref") or record["execution_ref"],
+                }
+            ]
+            if record.get("parent_execution_ref"):
+                interactions.append(
+                    {"kind": "nested-in-execution", "target": record["parent_execution_ref"]}
+                )
             cells.append(
                 CellState(
                     cell_id=f"cell:python-execution:{record['observation_ref']}",
@@ -385,9 +395,7 @@ tracepoint:sched:sched_process_exit
                     },
                     load={},
                     capabilities=("python.execution.observe",),
-                    interactions=(
-                        {"kind": "python-execution", "target": record["execution_ref"]},
-                    ),
+                    interactions=tuple(interactions),
                     freshness={
                         "status": "fresh" if age < self.event_half_life_seconds else "stale",
                         "age_seconds": round(age, 3),
