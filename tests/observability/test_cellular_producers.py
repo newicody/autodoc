@@ -74,7 +74,7 @@ async def test_scheduler_manages_hardware_and_ebpf_components_independently(
             ):
                 hardware_types.add(event.payload.activity_type)
         assert hardware_types & {"hardware.cpu", "hardware.memory"}
-        assert LinuxHardwareCollector.COMPONENT_ID in observed or hardware_types
+        assert LinuxHardwareCollector.COMPONENT_ID in observed
         assert registry.get(KernelTelemetry.COMPONENT_ID).state.name in {
             "RUNNING", "STARTED"
         }
