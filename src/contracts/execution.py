@@ -447,6 +447,9 @@ class _ObservedCoroutine(Coroutine[Any, Any, Any]):
     def __iter__(self):
         return self
 
+    def __next__(self) -> Any:
+        return self.send(None)
+
     def _frame(self) -> ExecutionFrame:
         return ExecutionFrame(
             self._component_ref,
