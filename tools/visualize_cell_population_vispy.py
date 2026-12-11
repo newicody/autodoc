@@ -882,6 +882,24 @@ def _inspection_overlay_geometry(
     return left, top, width, height, wrap_width, visible_lines
 
 
+def _inspection_scroll_offset_for_position(
+    y: float,
+    *,
+    track_top: float,
+    track_bottom: float,
+    thumb_height: float,
+    maximum: int,
+) -> int:
+    """Map a pointer position on the scrollbar track to a bounded line offset."""
+    if maximum <= 0:
+        return 0
+    travel = max(0.0, float(track_bottom) - float(track_top) - float(thumb_height))
+    if travel <= 0.0:
+        return 0
+    fraction = (float(y) - float(track_top) - float(thumb_height) / 2.0) / travel
+    return max(0, min(int(maximum), round(fraction * int(maximum))))
+
+
 def _active_transport_events(
     events: tuple[CellTransportEvent, ...],
     cursor_time: datetime,
@@ -1155,7 +1173,7 @@ def run_vispy_viewer(
     inspection_scroll_thumb.visible = False
     inspection_scroll_state: dict[str, Any] = {
         "source_lines": (), "lines": (), "offset": 0, "visible_lines": 5, "owner": None,
-        "track_top": 0.0, "track_bottom": 0.0,
+        "track_top": 0.0, "track_bottom": 0.0, "dragging": False,
     }
     _protect_overlay_visual(inspection_panel)
     _protect_overlay_visual(inspection_title)
@@ -1197,6 +1215,39 @@ def run_vispy_viewer(
         inspection_scroll_thumb.visible = True
         inspection_scroll_state["track_top"] = track_top
         inspection_scroll_state["track_bottom"] = track_bottom
+
+    def _scroll_inspection_to_y(y: float) -> None:
+        lines = inspection_scroll_state["lines"]
+        visible = inspection_scroll_state["visible_lines"]
+        maximum = max(0, len(lines) - visible)
+        track_top = float(inspection_scroll_state["track_top"])
+        track_bottom = float(inspection_scroll_state["track_bottom"])
+        track_height = max(0.0, track_bottom - track_top)
+        thumb_height = max(
+            22.0,
+            track_height * visible / max(1, len(lines)),
+        )
+        inspection_scroll_state["offset"] = _inspection_scroll_offset_for_position(
+            y,
+            track_top=track_top,
+            track_bottom=track_bottom,
+            thumb_height=thumb_height,
+            maximum=maximum,
+        )
+        inspection_details.text = "\n".join(
+            lines[
+                inspection_scroll_state["offset"]:
+                inspection_scroll_state["offset"] + visible
+            ]
+        )
+        geometry = inspection_hit_geometry
+        _layout_inspection_scrollbar(
+            float(geometry["left"]),
+            float(geometry["top"]),
+            float(inspection_panel.width),
+            float(inspection_panel.height),
+        )
+        canvas.update()
 
     component_menu_panel = scene.visuals.Rectangle(
         center=(150.0, 300.0), width=286.0, height=520.0,
@@ -4136,6 +4187,16 @@ def run_vispy_viewer(
             and popup["left"] <= menu_x <= popup["right"]
             and popup["top"] <= menu_y <= popup["bottom"]
         ):
+            scrollbar_x = float(popup["right"]) - 22.0
+            if (
+                button == 1
+                and inspection_scroll_track.visible
+                and abs(menu_x - scrollbar_x) <= 12.0
+                and inspection_scroll_state["track_top"] <= menu_y
+                <= inspection_scroll_state["track_bottom"]
+            ):
+                inspection_scroll_state["dragging"] = True
+                _scroll_inspection_to_y(menu_y)
             event.handled = True
             return
         # Screen-space transport controls are hit-tested before any camera transform.
@@ -4312,6 +4373,10 @@ def run_vispy_viewer(
         redraw()
 
     def on_mouse_move(event: Any) -> None:
+        if inspection_scroll_state["dragging"]:
+            event.handled = True
+            _scroll_inspection_to_y(float(event.pos[1]))
+            return
         if timeline_state["dragging"]:
             event.handled = True
             _seek_to_x(float(event.pos[0]))
@@ -4417,6 +4482,10 @@ def run_vispy_viewer(
         canvas.update()
 
     def on_mouse_release(event: Any) -> None:
+        if inspection_scroll_state["dragging"]:
+            inspection_scroll_state["dragging"] = False
+            event.handled = True
+            return
         if camera_drag["active"]:
             camera_drag.update(active=False, button=None, last=None, origin=None, moved=False)
             event.handled = True
