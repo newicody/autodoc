@@ -459,3 +459,46 @@ def test_sphere_label_prefers_owning_component_over_cell_activity() -> None:
 
     assert _component_sphere_label(point) == "KernelTelemetry"
 
+def test_all_component_nodes_share_metallic_sphere_style_and_selection_only_emphasizes() -> None:
+    from tools.visualize_cell_population_vispy import _sphere_mesh_entries
+    from visualization.cell_lens_projection import CellRenderPoint
+
+    points = (
+        CellRenderPoint(
+            cell_id="eventbus", component_id="component:eventbus",
+            x=1.0, y=2.0, z=0.0, size=6.0,
+            source_class="component", lifecycle_state="observed",
+            health_score=None, status="fresh", age=None, cost=None,
+        ),
+        CellRenderPoint(
+            cell_id="kernel", component_id="component:kernel-telemetry",
+            x=3.0, y=4.0, z=0.0, size=6.0,
+            source_class="component", lifecycle_state="observed",
+            health_score=None, status="fresh", age=None, cost=None,
+        ),
+    )
+
+    entries = _sphere_mesh_entries(
+        points, selected_cell_id="kernel",
+    )
+
+    assert entries[0][3] == 0.235
+    assert entries[1][3] == 0.268
+    assert entries[0][4] == (0.82, 0.86, 0.90, 1.0)
+    assert entries[1][4] == (0.98, 0.99, 1.0, 1.0)
+
+
+def test_inspection_overlay_remains_inside_very_small_canvas() -> None:
+    from tools.visualize_cell_population_vispy import _inspection_overlay_geometry
+
+    left, top, width, height, wrap_width, visible_lines = (
+        _inspection_overlay_geometry(10.0, 12.0)
+    )
+
+    assert left >= 0.0
+    assert top >= 0.0
+    assert left + width <= 10.0
+    assert top + height <= 12.0
+    assert wrap_width >= 12
+    assert visible_lines >= 1
+
