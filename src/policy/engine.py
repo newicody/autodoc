@@ -87,6 +87,11 @@ class PolicyEngine:
         event: Event,
         registered_components: Iterable[str],
     ) -> Decision:
+        if (
+            event.type is EventType.CELL_MESSAGE
+            and event.dest in {"*", "all", "broadcast"}
+        ):
+            return Decision.allow(rule="event.destination.cell_broadcast")
         if event.dest in self.config.allowed_destinations:
             return Decision.allow(rule="event.destination.kernel")
         if (
