@@ -2231,32 +2231,42 @@ def run_vispy_viewer(
         points, clusters = cluster_cell_points(projected)
         render_cache["points"] = points
         render_cache["clusters"] = clusters
-        # Static declarations come from the canonical Scheduler runtime specs
-        # and the handler-type tuple used by the real grouped bootstrap.
-        # They are not inserted into CellState, the live Registry or EventBus.
-        declared_positions = [declaration_positions[item["ref"]] for item in declaration_records]
-        # Upload the immutable declaration geometry once, not on every redraw.
-        nonlocal _declaration_mesh_uploaded
-        if not _declaration_mesh_uploaded:
-            _declaration_xy = np.asarray(declared_positions, dtype=np.float32)
-            _set_marker_geometry(
-                declaration_outer_halos, _declaration_xy,
-                face_color=(0.24, 0.42, 0.68, 0.10),
-                edge_color=(0, 0, 0, 0), size=42.0,
-            )
-            _set_marker_geometry(
-                declaration_inner_halos, _declaration_xy,
-                face_color=(0.32, 0.52, 0.78, 0.16),
-                edge_color=(0, 0, 0, 0), size=27.0,
-            )
-            _set_sphere_mesh(declaration_sphere_mesh, [
-                (x, y, -0.02, 0.255, (0.82, 0.86, 0.90, 0.98))
+        # Declarations and observations describe one physical component.
+        # Reuse the observed cluster position whenever a component has published
+        # a CellState, and draw a declaration sphere only while no observed node
+        # exists. This prevents the former duplicate two-graph representation.
+        observed_refs = {point.component_id for point in points if point.component_id}
+        observed_cluster_by_ref = {
+            cluster.key: cluster for cluster in clusters
+        }
+        for item in declaration_records:
+            ref = item["ref"]
+            cluster = observed_cluster_by_ref.get(ref)
+            if cluster is None and ref.startswith("component:"):
+                cluster = observed_cluster_by_ref.get(ref.removeprefix("component:"))
+            if cluster is not None:
+                declaration_positions[ref] = (
+                    cluster.center_x, cluster.center_y,
+                )
+        declaration_only_refs = {
+            item["ref"] for item in declaration_records
+            if item["ref"] not in observed_refs
+            and item["ref"].removeprefix("component:") not in observed_refs
+        }
+        declared_positions = [
+            declaration_positions[item["ref"]]
+            for item in declaration_records
+            if item["ref"] in declaration_only_refs
+        ]
+        _set_sphere_mesh(
+            declaration_sphere_mesh,
+            [
+                (x, y, -0.02, 0.235, (0.82, 0.86, 0.90, 0.98))
                 for x, y in declared_positions
-            ])
-            _declaration_mesh_uploaded = True
+            ],
+        )
         # Instantiation is evidenced by a real published CellState. A mere
         # EventBus endpoint is participation evidence, not registry membership.
-        observed_refs = {point.component_id for point in points if point.component_id}
         # Git-exchange context_collection_completed carries refs collected from
         # Scheduler.registry.all(); this is explicit runtime membership evidence,
         # unlike an arbitrary transport endpoint or a static handler declaration.
@@ -2294,19 +2304,21 @@ def run_vispy_viewer(
         # A component observed doing work is necessarily instantiated; keep
         # the two visual indicators while retaining the higher-level work state.
         instantiated_refs.update(active_refs)
+        declaration_only_instantiated = instantiated_refs & declaration_only_refs
+        declaration_only_active = active_refs & declaration_only_refs
         _set_torus_mesh(
             declaration_instantiated_rings,
             [(declaration_positions[ref][0], declaration_positions[ref][1], 0.0,
               0.39, 0.018, (0.40, 0.78, 0.98, 0.96), 0.30)
-             for ref in sorted(instantiated_refs)],
+             for ref in sorted(declaration_only_instantiated)],
         )
         _set_torus_mesh(
             declaration_working_rings,
             [(declaration_positions[ref][0], declaration_positions[ref][1], -0.02,
               0.48, 0.022, (1.0, 0.48, 0.12, 1.0), -0.48)
-             for ref in sorted(active_refs)],
+             for ref in sorted(declaration_only_active)],
         )
-        declaration_sphere_mesh.visible = filters["groups"]
+        declaration_sphere_mesh.visible = filters["groups"] and bool(declared_positions)
         declaration_outer_halos.visible = False
         declaration_inner_halos.visible = False
         declaration_instantiated_rings.visible = filters["groups"]
