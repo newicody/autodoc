@@ -320,13 +320,14 @@ tracepoint:sched:sched_process_exit
             self._event_cell(record, score, age_seconds).to_json_dict()
             for score, age_seconds, record in selected[:request.limit]
         ]
+        python_events = self._select_python_events(request)
         return {
             "events": cells,
             "selected_event_count": len(cells),
-            "selected_python_event_count": len(self._select_python_events(request)),
+            "selected_python_event_count": len(python_events),
             "retained_event_count": self.retained_event_count,
             "active_processes": list(self._processes.values()),
-            "python_events": self._select_python_events(request),
+            "python_events": python_events,
         }
 
     def _accumulate_python_observations(self, observations: Any) -> int:
