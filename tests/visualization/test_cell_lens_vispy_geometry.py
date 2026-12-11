@@ -306,6 +306,7 @@ def test_inspection_overlay_is_clamped_and_text_wrap_tracks_panel_width() -> Non
     assert top + height <= 180.0
     assert 18 <= wrap_width <= 52
     assert visible_lines >= 2
+    assert visible_lines <= 10
 
 
 def test_transport_message_label_uses_observed_event_type_and_correlation() -> None:
