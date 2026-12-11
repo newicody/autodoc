@@ -979,7 +979,7 @@ def run_vispy_viewer(
         track_bottom = top + height - 18.0
         track_height = max(24.0, track_bottom - track_top)
         maximum = max(0, len(lines) - visible)
-        if maximum <= 0:
+        if maximum <= 0 or height <= 100.0 or width <= 64.0:
             inspection_scroll_track.visible = False
             inspection_scroll_thumb.visible = False
             inspection_scroll_state["track_top"] = track_top
