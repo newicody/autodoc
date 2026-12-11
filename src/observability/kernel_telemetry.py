@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import AsyncGenerator
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Final
+from typing import Any, Final
 
 from contracts.cell import CellState
+from contracts.component import Component
 from contracts.event import Event, EventType
-from kernel.event_bus import EventBus
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,12 +34,11 @@ class KernelProcessEvent:
             raise TypeError("command must be a string")
 
 
-class KernelTelemetry:
-    """eBPF/bpftrace gateway from Linux process tracepoints to the EventBus.
+class KernelTelemetry(Component):
+    """MissiPy component using eBPF/bpftrace to observe Linux kernel events.
 
-    The component observes process lifecycle only. It never signals, starts,
-    stops, or otherwise controls a process. CPU and memory sampling remain the
-    responsibility of LinuxHardwareCollector.
+    All publications are yielded to ComponentProxy and admitted by Scheduler.
+    The component never controls processes and never accesses procfs.
     """
 
     COMPONENT_ID: Final[str] = "component:kernel-telemetry"
@@ -62,16 +62,18 @@ tracepoint:sched:sched_process_exit
 }
 """
 
+    name = COMPONENT_ID
+
     def __init__(self, *, executable: str = "bpftrace") -> None:
         if not executable:
             raise ValueError("executable must be a non-empty path")
         self.executable = executable
         self._process: asyncio.subprocess.Process | None = None
-        self._reader_task: asyncio.Task[None] | None = None
         self._stderr_task: asyncio.Task[None] | None = None
-        self._event_bus: EventBus | None = None
-        self._status = "stopped"
+        self._status = "created"
         self._errors: list[str] = []
+        self._processes: dict[int, dict[str, Any]] = []
+        self._status_published = False
 
     @property
     def status(self) -> str:
@@ -84,7 +86,7 @@ tracepoint:sched:sched_process_exit
     @staticmethod
     def decode_line(line: str) -> KernelProcessEvent | None:
         """Decode one tab-delimited bpftrace record; ignore unrelated output."""
-        fields = line.rstrip("\r\n").split("\t", 4)
+        fields = line.rstrip("\\r\\n").split("\\t", 4)
         if len(fields) != 5 or fields[0] not in {"fork", "exec", "exit"}:
             return None
         try:
@@ -99,13 +101,8 @@ tracepoint:sched:sched_process_exit
         except (TypeError, ValueError):
             return None
 
-    async def start(self, event_bus: EventBus, *, interval_seconds: float = 30.0) -> None:
-        """Attach the configured tracepoints without blocking the Scheduler."""
-        del interval_seconds  # eBPF is event-driven; it has no sampling interval.
-        if self._reader_task is not None and not self._reader_task.done():
-            return
-        self._event_bus = event_bus
-        self._errors = []
+    async def initialize(self) -> None:
+        self._errors.clear()
         try:
             self._process = await asyncio.create_subprocess_exec(
                 self.executable,
@@ -118,22 +115,54 @@ tracepoint:sched:sched_process_exit
         except (FileNotFoundError, PermissionError, OSError) as exc:
             self._status = "unavailable"
             self._errors.append(f"{type(exc).__name__}: {exc}")
-            await self._publish_status(event_bus, "unavailable")
             return
-
         self._status = "running"
-        await self._publish_status(event_bus, "running")
-        self._reader_task = asyncio.create_task(
-            self._read_events(),
-            name="missipy-kernel-ebpf-event-reader",
-        )
         self._stderr_task = asyncio.create_task(
-            self._read_errors(),
-            name="missipy-kernel-ebpf-stderr-reader",
+            self._read_errors(), name="missipy-kernel-ebpf-stderr-reader"
         )
 
-    async def stop(self) -> None:
+    async def tick(self) -> AsyncGenerator[Event, Any]:
+        yield self._status_event()
+        while True:
+            process = self._process
+            if process is None or process.stdout is None:
+                await asyncio.sleep(30.0)
+                continue
+            raw_line = await process.stdout.readline()
+            if not raw_line:
+                return_code = await process.wait()
+                self._status = "error" if return_code else "stopped"
+                if return_code:
+                    self._errors.append(f"bpftrace exited with status {return_code}")
+                yield self._status_event()
+                return
+            decoded = self.decode_line(raw_line.decode("utf-8", errors="replace"))
+            if decoded is not None:
+                self._track_process(decoded)
+                yield self._process_event(decoded)
+
+    async def on_cell_message(self, event: Event) -> dict[str, Any]:
+        payload = event.payload
+        if not isinstance(payload, dict):
+            return {"ok": False, "error": "invalid_request"}
+        if payload.get("kind") == "kernel.telemetry.status.request":
+            return {"ok": True, "status": self._status, "errors": list(self._errors[-8:])}
+        if payload.get("kind") == "kernel.telemetry.processes.request":
+            return {"ok": True, "processes": list(self._processes.values())}
+        return {"ok": False, "error": "unsupported_request"}
+
+    async def context(self) -> dict[str, Any]:
+        return {
+            "status": self._status,
+            "backend": "bpftrace",
+            "observed_events": ("fork", "exec", "exit"),
+            "tracked_processes": len(self._processes),
+            "errors": tuple(self._errors[-8:]),
+        }
+
+    async def finalize(self) -> None:
         process = self._process
+        self._process = None
         if process is not None and process.returncode is None:
             try:
                 process.terminate()
@@ -144,62 +173,29 @@ tracepoint:sched:sched_process_exit
             except TimeoutError:
                 process.kill()
                 await process.wait()
-        for task in (self._reader_task, self._stderr_task):
-            if task is not None and not task.done():
-                task.cancel()
-                try:
-                    await task
-                except asyncio.CancelledError:
-                    pass
-        self._reader_task = None
+        task = self._stderr_task
         self._stderr_task = None
-        self._process = None
-        if self._status != "unavailable":
-            self._status = "stopped"
-        if self._event_bus is not None:
-            await self._publish_status(self._event_bus, self._status)
+        if task is not None and not task.done():
+            task.cancel()
+            try:
+                await task
+            except asyncio.CancelledError:
+                pass
+        self._status = "stopped"
 
-    async def _read_events(self) -> None:
-        process = self._process
-        event_bus = self._event_bus
-        if process is None or process.stdout is None or event_bus is None:
+    def _track_process(self, event: KernelProcessEvent) -> None:
+        if event.kind == "exit":
+            self._processes.pop(event.pid, None)
             return
-        try:
-            async for raw_line in process.stdout:
-                decoded = self.decode_line(raw_line.decode("utf-8", errors="replace"))
-                if decoded is not None:
-                    await self._publish_process_event(event_bus, decoded)
-            return_code = await process.wait()
-            if return_code and self._status == "running":
-                self._status = "error"
-                self._errors.append(f"bpftrace exited with status {return_code}")
-                await self._publish_status(event_bus, "error")
-        except asyncio.CancelledError:
-            raise
-        except (OSError, RuntimeError) as exc:
-            self._status = "error"
-            self._errors.append(f"{type(exc).__name__}: {exc}")
-            await self._publish_status(event_bus, "error")
+        self._processes[event.pid] = {
+            "pid": event.pid,
+            "parent_pid": event.parent_pid,
+            "command": event.command,
+            "last_event": event.kind,
+            "kernel_timestamp_ns": event.kernel_timestamp_ns,
+        }
 
-    async def _read_errors(self) -> None:
-        process = self._process
-        if process is None or process.stderr is None:
-            return
-        try:
-            while line := await process.stderr.readline():
-                message = line.decode("utf-8", errors="replace").strip()
-                if message:
-                    self._errors.append(message[:1000])
-                    if len(self._errors) > 32:
-                        del self._errors[:-32]
-        except asyncio.CancelledError:
-            raise
-
-    async def _publish_process_event(
-        self,
-        event_bus: EventBus,
-        process_event: KernelProcessEvent,
-    ) -> None:
+    def _process_event(self, process_event: KernelProcessEvent) -> Event:
         observed_at = _utc_now()
         state = CellState(
             cell_id=(
@@ -215,7 +211,7 @@ tracepoint:sched:sched_process_exit
                 "parent_pid": process_event.parent_pid,
                 "command": process_event.command,
                 "kernel_timestamp_ns": process_event.kernel_timestamp_ns,
-                "cell_lens": {"component_name": "Passerelle eBPF du noyau Linux"},
+                "cell_lens": {"component_name": "KernelTelemetry · passerelle eBPF"},
             },
             load={},
             capabilities=("kernel.process_lifecycle.observe",),
@@ -229,14 +225,14 @@ tracepoint:sched:sched_process_exit
             },
             source_class="kernel",
         )
-        await event_bus.publish(Event(
+        return Event(
             type=EventType.CELL_MESSAGE,
             source=self.COMPONENT_ID,
             dest="*",
             payload=state,
-        ))
+        )
 
-    async def _publish_status(self, event_bus: EventBus, status: str) -> None:
+    def _status_event(self) -> Event:
         observed_at = _utc_now()
         state = CellState(
             cell_id=self.CELL_ID,
@@ -244,11 +240,11 @@ tracepoint:sched:sched_process_exit
             activity_type="kernel.ebpf_gateway",
             observed_at=observed_at,
             activity={
-                "status": status,
+                "status": self._status,
                 "backend": "bpftrace",
                 "events": ("fork", "exec", "exit"),
                 "errors": tuple(self._errors[-8:]),
-                "cell_lens": {"component_name": "Passerelle eBPF du noyau Linux"},
+                "cell_lens": {"component_name": "KernelTelemetry · passerelle eBPF"},
             },
             load={},
             capabilities=("kernel.tracepoint.observe",),
@@ -260,12 +256,26 @@ tracepoint:sched:sched_process_exit
             },
             source_class="kernel",
         )
-        await event_bus.publish(Event(
+        return Event(
             type=EventType.CELL_MESSAGE,
             source=self.COMPONENT_ID,
             dest="*",
             payload=state,
-        ))
+        )
+
+    async def _read_errors(self) -> None:
+        process = self._process
+        if process is None or process.stderr is None:
+            return
+        try:
+            while line := await process.stderr.readline():
+                message = line.decode("utf-8", errors="replace").strip()
+                if message:
+                    self._errors.append(message[:1000])
+                    if len(self._errors) > 32:
+                        del self._errors[:-32]
+        except asyncio.CancelledError:
+            raise
 
 
 def _utc_now() -> str:
