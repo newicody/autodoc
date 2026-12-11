@@ -408,6 +408,23 @@ def _correlated_state_updates(
             matched.append(point)
     return tuple(matched)
 
+def _component_sphere_label(point: CellRenderPoint) -> str:
+    """Prefer the owning component name over an individual cell activity name."""
+    activity = dict(point.activity)
+    lens = activity.get("cell_lens", {})
+    if not isinstance(lens, dict):
+        lens = {}
+    explicit = activity.get("component_name") or lens.get("component_name")
+    if isinstance(explicit, str) and explicit.strip():
+        return explicit.strip()[:30]
+    component_id = point.component_id or ""
+    if component_id.startswith("component:"):
+        name = component_id.removeprefix("component:").replace("-", " ").replace("_", " ")
+        return name.title()[:30]
+    fallback = activity.get("display_name") or activity.get("name") or component_id or point.cell_id
+    return str(fallback)[:30]
+
+
 def _load_metric(point: CellRenderPoint, name: str) -> float | None:
     raw = point.load.get(name)
     if isinstance(raw, dict):
@@ -2483,16 +2500,7 @@ def run_vispy_viewer(
         live_cell_ids = set()
         for point in points:
             live_cell_ids.add(point.cell_id)
-            activity = dict(point.activity)
-            component_name = (
-                point.component_id.removeprefix("component:").replace("-", " ").title()
-                if point.component_id else point.cell_id
-            )
-            title = str(
-                activity.get("name")
-                or activity.get("display_name")
-                or component_name
-            )[:30]
+            title = _component_sphere_label(point)
             label_visual = sphere_title_labels.get(point.cell_id)
             label_pos = (point.x, point.y + 0.38, 0.30)
             if label_visual is None:
