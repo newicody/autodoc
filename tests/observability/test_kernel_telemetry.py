@@ -118,6 +118,12 @@ def test_kernel_telemetry_decodes_supported_tracepoint_records() -> None:
     assert event.pid == 42
     assert event.parent_pid == 7
     assert event.command == "worker"
+    assert "nsecs, args->child_pid, args->parent_pid, args->child_comm" in KernelTelemetry.TRACE_PROGRAM
+    component = KernelTelemetry()
+    process_ref = component._track_process(event)
+    assert component._processes[42]["pid"] == 42
+    assert component._processes[42]["parent_pid"] == 7
+    assert component._processes[42]["process_ref"] == process_ref
     assert KernelTelemetry.decode_line("unrelated output") is None
 
 
