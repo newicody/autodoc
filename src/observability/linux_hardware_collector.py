@@ -12,6 +12,7 @@ from typing import Any
 from contracts.cell import CellState
 from contracts.component import Component
 from contracts.event import Event, EventType
+from contracts.hardware import HardwareMetricsRequest, HardwareSnapshotRequest
 from contracts.hardware import (
     HardwareAvailability,
     HardwareCell,
@@ -89,14 +90,12 @@ class LinuxHardwareCollector(Component):
         }
 
     async def on_cell_message(self, event: Event) -> dict[str, Any]:
-        if not isinstance(event.payload, dict):
-            return {"ok": False, "error": "invalid_request"}
-        if event.payload.get("kind") == "hardware.snapshot.request":
+        if isinstance(event.payload, HardwareSnapshotRequest):
             return {
                 "ok": self._last_sample is not None,
                 "snapshot": self.snapshot(),
             }
-        if event.payload.get("kind") == "hardware.metrics.request":
+        if isinstance(event.payload, HardwareMetricsRequest):
             sample = self._last_sample
             return {
                 "ok": sample is not None,
