@@ -1,1 +1,38 @@
-digraph Data {graph[label="Données et inférence — flux présents",labelloc=t,rankdir=LR];node[shape=box,style=rounded];ContextHandlers->PostgreSQL [label="durable read/write"];ContextHandlers->OpenVINO_E5 [label="embedding"];OpenVINO_E5->Qdrant [label="vector projection"];Qdrant->SQLRehydration [label="references"];SQLRehydration->PostgreSQL [label="authoritative read"];HardwareContracts[shape=note,label="HardwareSample / HardwareCell"];HardwareContracts->HardwareCollector[style=dashed,label="collector absent"];}
+digraph Data {
+  graph [label="Données, retrieval et inférence — chemins complémentaires", labelloc=t, rankdir=LR, fontname="sans-serif"];
+  node [shape=box, style="rounded", fontname="sans-serif"];
+  edge [fontname="sans-serif", fontsize=9];
+
+  Sources [label="Sources / laboratoires\ndonnées et résultats"];
+  NVMe [label="NVMe\nstockage durable + lecture anticipée"];
+  PostgreSQL [label="PostgreSQL\nautorité durable / références"];
+  RAM [label="RAM\npréparation + lots + buffers"];
+  DataHandle [label="DataHandle\nréférence typée"];
+  Memfd [label="memfd scellé\npartage FD process-local présent"];
+  OpenVINO [label="OpenVINO / E5\nembeddings 384-D + inférence"];
+  Qdrant [label="Qdrant\nrecherche vectorielle / projection"];
+  Retrieval [label="Rappel de références\néléments candidats"];
+  Scheduler [label="Scheduler\ndécide les opérations"];
+
+  Sources -> PostgreSQL [label="ingestion durable"];
+  PostgreSQL -> NVMe [label="stockage"];
+  NVMe -> RAM [label="préchargement asynchrone"];
+  PostgreSQL -> RAM [label="lecture / réhydratation"];
+  RAM -> OpenVINO [label="données préparées"];
+  RAM -> Memfd [label="blocs volumineux"];
+  Memfd -> DataHandle [label="métadonnées de référence"];
+  DataHandle -> Scheduler [label="référence dans Event.data_handles"];
+  Scheduler -> OpenVINO [label="inférence décidée"];
+  OpenVINO -> Qdrant [label="embedding / indexation"];
+  Qdrant -> Retrieval [label="similarité / rappel"];
+  Retrieval -> PostgreSQL [label="réhydratation autoritative"];
+  PostgreSQL -> RAM [label="données retrouvées"];
+
+  Prepare [label="Préparation anticipée\nmodèle candidat + collection + buffers",style="rounded,dashed"];
+  Scheduler -> Prepare [style=dashed,label="préparer après autorisation"];
+  Prepare -> OpenVINO [style=dashed,label="charger / compiler candidat"];
+  Prepare -> Qdrant [style=dashed,label="vérifier collection"];
+  Prepare -> RAM [style=dashed,label="réserver buffers bornés"];
+
+  note [shape=note,label="OpenVINO calcule ; Qdrant indexe et rappelle : ils ne forment pas une chaîne obligatoire.\nPostgreSQL est l'autorité durable ; Qdrant est reconstructible.\nLe transfert de FD memfd entre processus n'est pas implémenté. Le préchauffage anticipé est une cible."];
+}
