@@ -2331,9 +2331,20 @@ def run_vispy_viewer(
             if selection.get("declaration_ref") in declaration_positions else [],
         )
         declaration_selected_rings.visible = filters["groups"]
-        declaration_title.visible = filters["groups"] and selection.get("cell_id") is None
-        for group_label in declaration_group_labels.values():
-            group_label.visible = filters["groups"]
+        declaration_title.visible = (
+            filters["groups"]
+            and bool(declaration_only_refs)
+            and selection.get("cell_id") is None
+        )
+        for group, group_label in declaration_group_labels.items():
+            group_label.visible = (
+                filters["groups"]
+                and any(
+                    item["ref"] in declaration_only_refs
+                    and _declaration_group(item) == group
+                    for item in declaration_records
+                )
+            )
         for item in declaration_records:
             ref = item["ref"]
             x, y = declaration_positions[ref]
@@ -2353,7 +2364,7 @@ def run_vispy_viewer(
                 visual.text = label
                 visual.pos = (x, y + 0.38, 0.30)
                 visual.color = color
-            visual.visible = filters["groups"]
+            visual.visible = filters["groups"] and ref in declaration_only_refs
         selected_keys = set(selection["cluster_keys"])
         if filters["isolate"] and selected_keys:
             points = tuple(point for point in points if point.component_id in selected_keys)
