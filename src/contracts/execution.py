@@ -74,9 +74,15 @@ class ExecutionRecorder:
         )
 
     def drain(self, *, limit: int | None = None) -> tuple[ExecutionObservation, ...]:
-        if limit is not None and (isinstance(limit, bool) or not isinstance(limit, int) or limit < 0):
+        if limit is not None and (
+            isinstance(limit, bool) or not isinstance(limit, int) or limit < 0
+        ):
             raise ValueError("limit must be a non-negative integer")
-        count = len(self._observations) if limit is None else min(limit, len(self._observations))
+        count = (
+            len(self._observations)
+            if limit is None
+            else min(limit, len(self._observations))
+        )
         return tuple(self._observations.popleft() for _ in range(count))
 
     def snapshot(self) -> tuple[ExecutionObservation, ...]:
@@ -85,8 +91,10 @@ class ExecutionRecorder:
     def __len__(self) -> int:
         return len(self._observations)
 
-_active_recorder: contextvars.ContextVar[ExecutionRecorder | None] = contextvars.ContextVar(
-    "missipy_execution_recorder", default=None
+_active_recorder: contextvars.ContextVar[ExecutionRecorder | None] = (
+    contextvars.ContextVar(
+        "missipy_execution_recorder", default=None
+    )
 )
 _active_frame: contextvars.ContextVar[ExecutionFrame | None] = contextvars.ContextVar(
     "missipy_execution_frame", default=None
@@ -187,13 +195,21 @@ class ObservableObject:
         object.__setattr__(self, name, value)
         observed = type(self).__observed_attributes__
         if name in observed:
-            _record("attribute.write", object_ref=f"object:{id(self):x}", attribute=name)
+            _record(
+                "attribute.write",
+                object_ref=f"object:{id(self):x}",
+                attribute=name,
+            )
 
     def __delattr__(self, name: str) -> None:
         observed = type(self).__observed_attributes__
         object.__delattr__(self, name)
         if name in observed:
-            _record("attribute.delete", object_ref=f"object:{id(self):x}", attribute=name)
+            _record(
+                "attribute.delete",
+                object_ref=f"object:{id(self):x}",
+                attribute=name,
+            )
 
 class ObservedDescriptor:
     """Transparent descriptor wrapper that observes get, set and delete hooks."""
@@ -213,7 +229,11 @@ class ObservedDescriptor:
     def __get__(self, instance: Any, owner: type[Any] | None = None) -> Any:
         value = self._descriptor.__get__(instance, owner)
         if instance is not None:
-            _record("descriptor.read", object_ref=f"object:{id(instance):x}", attribute=self._name)
+            _record(
+                "descriptor.read",
+                object_ref=f"object:{id(instance):x}",
+                attribute=self._name,
+            )
         return value
 
     def __set__(self, instance: Any, value: Any) -> None:
@@ -221,14 +241,22 @@ class ObservedDescriptor:
         if not callable(setter):
             raise AttributeError(f"{self._name} is read-only")
         setter(instance, value)
-        _record("descriptor.write", object_ref=f"object:{id(instance):x}", attribute=self._name)
+        _record(
+            "descriptor.write",
+            object_ref=f"object:{id(instance):x}",
+            attribute=self._name,
+        )
 
     def __delete__(self, instance: Any) -> None:
         deleter = getattr(self._descriptor, "__delete__", None)
         if not callable(deleter):
             raise AttributeError(f"{self._name} cannot be deleted")
         deleter(instance)
-        _record("descriptor.delete", object_ref=f"object:{id(instance):x}", attribute=self._name)
+        _record(
+            "descriptor.delete",
+            object_ref=f"object:{id(instance):x}",
+            attribute=self._name,
+        )
 
 
 def observed_descriptor(descriptor: Any) -> ObservedDescriptor:
@@ -237,7 +265,14 @@ def observed_descriptor(descriptor: Any) -> ObservedDescriptor:
 
 
 class _ObservedGenerator:
-    def __init__(self, generator: Any, recorder: ExecutionRecorder, component_ref: str, function_ref: str, parent_execution_ref: str) -> None:
+    def __init__(
+        self,
+        generator: Any,
+        recorder: ExecutionRecorder,
+        component_ref: str,
+        function_ref: str,
+        parent_execution_ref: str,
+    ) -> None:
         self._generator = generator
         self._recorder = recorder
         self._component_ref = component_ref
@@ -254,7 +289,12 @@ class _ObservedGenerator:
     def _finish(self, outcome: str) -> None:
         if not self._finished:
             self._finished = True
-            frame = ExecutionFrame(self._component_ref, self._execution_ref, self._parent_execution_ref, self._function_ref)
+            frame = ExecutionFrame(
+                self._component_ref,
+                self._execution_ref,
+                self._parent_execution_ref,
+                self._function_ref,
+            )
             self._recorder.record(
                 kind="function.finish",
                 frame=frame,
@@ -368,7 +408,7 @@ class _ObservedAsyncGenerator:
 
 
 def observed_function(function: F) -> F:
-    """Observe selected calls without changing sync, coroutine or generator protocols."""
+    """Observe selected calls without changing execution protocols."""
     function_ref = f"{function.__module__}:{function.__qualname__}"
     if inspect.isasyncgenfunction(function):
         @functools.wraps(function)
@@ -378,7 +418,9 @@ def observed_function(function: F) -> F:
             generator = function(*args, **kwargs)
             if recorder is None or frame is None:
                 return generator
-            return _ObservedAsyncGenerator(generator, recorder, frame.component_ref, function_ref, frame.execution_ref)
+            return _ObservedAsyncGenerator(
+                generator, recorder, frame.component_ref, function_ref, frame.execution_ref
+            )
         return async_generator_wrapper  # type: ignore[return-value]
     if inspect.isgeneratorfunction(function):
         @functools.wraps(function)
@@ -388,7 +430,9 @@ def observed_function(function: F) -> F:
             generator = function(*args, **kwargs)
             if recorder is None or frame is None:
                 return generator
-            return _ObservedGenerator(generator, recorder, frame.component_ref, function_ref, frame.execution_ref)
+            return _ObservedGenerator(
+                generator, recorder, frame.component_ref, function_ref, frame.execution_ref
+            )
         return generator_wrapper  # type: ignore[return-value]
     if inspect.iscoroutinefunction(function):
         @functools.wraps(function)
@@ -398,7 +442,11 @@ def observed_function(function: F) -> F:
             frame = _active_frame.get()
             if frame is None or recorder is None:
                 return await function(*args, **kwargs)
-            with execution_scope(recorder, component_ref=frame.component_ref, function_ref=function_ref) as child:
+            with execution_scope(
+                recorder,
+                component_ref=frame.component_ref,
+                function_ref=function_ref,
+            ) as child:
                 recorder.record(kind="function.start", frame=child)
                 outcome = "completed"
                 try:
@@ -407,7 +455,12 @@ def observed_function(function: F) -> F:
                     outcome = "raised"
                     raise
                 finally:
-                    recorder.record(kind="function.finish", frame=child, outcome=outcome, duration_ns=time.monotonic_ns()-started)
+                    recorder.record(
+                        kind="function.finish",
+                        frame=child,
+                        outcome=outcome,
+                        duration_ns=time.monotonic_ns() - started,
+                    )
         return coroutine_wrapper  # type: ignore[return-value]
     @functools.wraps(function)
     def wrapper(*args: Any, **kwargs: Any):
@@ -416,7 +469,11 @@ def observed_function(function: F) -> F:
         frame = _active_frame.get()
         if frame is None or recorder is None:
             return function(*args, **kwargs)
-        with execution_scope(recorder, component_ref=frame.component_ref, function_ref=function_ref) as child:
+        with execution_scope(
+            recorder,
+            component_ref=frame.component_ref,
+            function_ref=function_ref,
+        ) as child:
             recorder.record(kind="function.start", frame=child)
             outcome = "completed"
             try:
@@ -425,5 +482,10 @@ def observed_function(function: F) -> F:
                 outcome = "raised"
                 raise
             finally:
-                recorder.record(kind="function.finish", frame=child, outcome=outcome, duration_ns=time.monotonic_ns()-started)
+                recorder.record(
+                    kind="function.finish",
+                    frame=child,
+                    outcome=outcome,
+                    duration_ns=time.monotonic_ns() - started,
+                )
     return wrapper  # type: ignore[return-value]
