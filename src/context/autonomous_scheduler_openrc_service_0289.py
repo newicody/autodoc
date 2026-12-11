@@ -17,6 +17,7 @@ from kernel.registry import Registry
 from kernel.scheduler import Scheduler
 from observability.kernel_telemetry import KernelTelemetry
 from observability.linux_hardware_collector import LinuxHardwareCollector
+from observability.telemetry import SchedulerTelemetry
 from runtime.component import ComponentProxy
 
 SCHEDULER_CORE_SERVICE_REF = "service:missipy-scheduler-core"
@@ -62,6 +63,7 @@ def build_autonomous_scheduler() -> Scheduler:
         dispatcher=dispatcher,
         event_bus=event_bus,
         registry=registry,
+        telemetry=SchedulerTelemetry(),
     )
     for component in (KernelTelemetry(), LinuxHardwareCollector()):
         proxy = ComponentProxy(component, scheduler)
