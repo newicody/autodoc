@@ -328,3 +328,34 @@ def test_unified_observation_components_and_their_cells_use_separate_groups() ->
     assert groups["component:linux-hardware-collector"] == "scheduler"
     assert groups["process:linux:42:1234"] == "applications"
     assert groups["resource:bareaux:cpu"] == "hardware"
+
+def test_kernel_telemetry_is_the_stable_center_of_the_scheduler_constellation() -> None:
+    kernel = _point(
+        "kernel-cell",
+        component_id="component:kernel-telemetry",
+        source_class="component",
+        activity_type="component",
+        activity={"cell_lens": {"component_name": "KernelTelemetry"}},
+    )
+    dispatcher = _point(
+        "dispatcher-cell",
+        component_id="component:dispatcher",
+        source_class="scheduler-component",
+        activity_type="scheduler_component",
+    )
+
+    _, clusters = cluster_cell_points((dispatcher, kernel))
+
+    kernel_cluster = next(
+        item for item in clusters if item.key == "component:kernel-telemetry"
+    )
+    dispatcher_cluster = next(
+        item for item in clusters if item.key == "component:dispatcher"
+    )
+
+    assert (kernel_cluster.center_x, kernel_cluster.center_y) == (-31.0, 11.0)
+    assert math.hypot(
+        dispatcher_cluster.center_x - kernel_cluster.center_x,
+        dispatcher_cluster.center_y - kernel_cluster.center_y,
+    ) >= 4.0
+
