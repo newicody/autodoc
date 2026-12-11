@@ -34,6 +34,7 @@ class HardwareMetricUnit(str, Enum):
     PACKETS_PER_SECOND = "packets_per_second"
     LOAD = "load"
     CELSIUS = "celsius"
+    HERTZ = "hertz"
 
 
 class HardwareResourceKind(str, Enum):
