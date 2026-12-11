@@ -1,5 +1,5 @@
 digraph Observation {
-  graph [label="Observation cellulaire — un flux, plusieurs lectures passives", labelloc=t, rankdir=LR, fontname="sans-serif", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];
+  graph [label="Observation cellulaire — un flux, plusieurs lectures passives", labelloc=t, rankdir=LR, fontname="sans-serif"];
   node [shape=box, style="rounded,filled", fillcolor="#FCE8CC", color="#C27A22", fontname="sans-serif"];
   edge [fontname="sans-serif", fontsize=9];
 
@@ -10,7 +10,7 @@ digraph Observation {
   AppendOnlyJournal [label="Journal append-only", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   CellProjection [label="Projection / replay", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   PassiveVisualReadModel [label="Read model visuel passif", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
-  VisPyRenderer [label="Renderer VisPy\nraccord runtime à confirmer",style="rounded,dashed,filled", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  VisPyRenderer [label="Renderer VisPy\\nzoom / orbit / focus animé / retour global", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   CameraNavigation [label="Navigation 3D\\nzoom / orbit / sélection / retour", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   VisPyRenderer -> CameraNavigation [label="interaction locale"];
   DataHandles [label="Références DataHandle\nblocs / tailles / producteur / destinataire", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
