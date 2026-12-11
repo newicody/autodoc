@@ -348,3 +348,37 @@ def test_kernel_source_constellation_is_absent_without_kernel_status_cell() -> N
     )
 
     assert _kernel_source_geometry((unrelated,)) == ([], [])
+
+def test_load_ring_uses_measured_utilization_and_memory_ratio() -> None:
+    from tools.visualize_cell_population_vispy import _load_ratio, _load_ring_geometry
+    from visualization.cell_lens_projection import CellRenderPoint
+
+    cpu = CellRenderPoint(
+        cell_id="cpu-cell", source_class="hardware", lifecycle_state="observed",
+        x=1.0, y=2.0, z=0.0, size=6.0, health_score=None,
+        status="fresh", age=None, cost=None,
+        load={"cpu.utilization": 72.0},
+    )
+    memory = CellRenderPoint(
+        cell_id="memory-cell", source_class="hardware", lifecycle_state="observed",
+        x=3.0, y=4.0, z=0.0, size=6.0, health_score=None,
+        status="fresh", age=None, cost=None,
+        load={
+            "memory.used_estimate": {"value": 75},
+            "memory.total": {"value": 100},
+        },
+    )
+    unknown = CellRenderPoint(
+        cell_id="unknown-cell", source_class="component", lifecycle_state="observed",
+        x=5.0, y=6.0, z=0.0, size=6.0, health_score=None,
+        status="fresh", age=None, cost=None,
+        load={"thread_count": 8},
+    )
+
+    assert _load_ratio(cpu) == 0.72
+    assert _load_ratio(memory) == 0.75
+    assert _load_ratio(unknown) is None
+    rings = _load_ring_geometry((cpu, memory, unknown))
+    assert len(rings) == 2
+    assert rings[0][4] > 0.012
+    assert rings[1][4] > rings[0][4]
