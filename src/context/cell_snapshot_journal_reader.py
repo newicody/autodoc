@@ -171,7 +171,6 @@ def read_cell_snapshot_jsonl(
     )
 
 
-
 def read_cell_snapshot_jsonl_recent(
     path: Path,
     *,
