@@ -50,8 +50,8 @@ def _identity(point: CellRenderPoint) -> tuple[str, str, str, str, str]:
     component_id = point.component_id or point.source_class or point.cell_id
     family = point.source_class or "component"
 
-    # Older journals used one process/resource reference as component_id.
-    # Preserve their data while placing those cells under their real publisher.
+    # Older journals stored process/resource references in component_id.
+    # Normalize current and historical records to their own process/resource identity.
     host = str(point.host_ref or point.provenance.get("host_ref") or "unknown-host")
     host = host.removeprefix("host:")
     host_slug = re.sub(r"[^a-z0-9]+", "-", host.lower()).strip("-") or "unknown-host"
