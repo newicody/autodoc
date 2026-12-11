@@ -63,6 +63,7 @@ async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
             if (
                 getattr(payload, "component_id", None)
                 == "component:linux-hardware-collector"
+                and getattr(payload, "activity_type", "").startswith("hardware.")
             ):
                 hardware_states.append(payload)
         assert hardware_states
