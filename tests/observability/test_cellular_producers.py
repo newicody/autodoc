@@ -11,6 +11,7 @@ import pytest
 from contracts.cell import CellState
 from contracts.component import Component
 from contracts.event import Event, EventType, Request
+from contracts.hardware import HardwareSnapshotRequest
 from kernel.dispatcher import Dispatcher
 from kernel.event_bus import EventBus
 from kernel.queue import PriorityQueue
@@ -102,7 +103,7 @@ class HardwareSnapshotRequester(Component):
             EventType.CELL_MESSAGE,
             source=self.name,
             dest=LinuxHardwareCollector.COMPONENT_ID,
-            payload={"kind": "hardware.snapshot.request"},
+            payload=HardwareSnapshotRequest(),
             request=Request(timeout=2.0),
         )
 
