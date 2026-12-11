@@ -3650,7 +3650,7 @@ def run_vispy_viewer(
         # Put a short, readable event label directly on each currently active
         # EventBus tube. The journal stores metadata, not arbitrary payloads, so
         # labels expose the real event type and correlation token only.
-        message_positions = _transport_component_positions(recent_events, points)
+        message_positions = _transport_component_positions(recent_events, points, declaration_positions)
         active_message_labels: list[tuple[str, tuple[float, float, float]]] = []
         for message in reversed(recent_events):
             if message.observation_kind == "git_exchange":
@@ -3720,7 +3720,7 @@ def run_vispy_viewer(
         # A real CELL_MESSAGE also produces a short-lived pulse at each
         # observed endpoint. Broadcasts only pulse their known source; no
         # destination is fabricated when it has not published a cell.
-        component_positions = _transport_component_positions(recent_events, points)
+        component_positions = _transport_component_positions(recent_events, points, declaration_positions)
         pulse_positions: list[tuple[float, float]] = []
         pulse_sizes: list[float] = []
         pulse_colors: list[tuple[float, float, float, float]] = []
