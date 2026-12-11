@@ -105,8 +105,8 @@ async def test_observed_async_generator_preserves_yield_resume_protocol() -> Non
 
 def test_execution_recorder_bounds_memory_and_counts_dropped_observations() -> None:
     recorder = ExecutionRecorder(capacity=2)
+    probe = ObservedProbe()
     with execution_scope(recorder, component_ref="component:bounded"):
-        probe = ObservedProbe()
         probe.state
         probe.state = "ready"
         probe.state = "done"
@@ -115,3 +115,16 @@ def test_execution_recorder_bounds_memory_and_counts_dropped_observations() -> N
     assert recorder.dropped_count == 1
     assert len(recorder.drain(limit=1)) == 1
     assert len(recorder) == 1
+
+
+def test_observable_object_creation_is_linked_to_active_execution() -> None:
+    recorder = ExecutionRecorder()
+    with execution_scope(recorder, component_ref="component:factory", execution_ref="execution:factory"):
+        probe = ObservedProbe()
+
+    observation = recorder.drain()[0]
+    assert observation.kind == "object.create"
+    assert observation.component_ref == "component:factory"
+    assert observation.execution_ref == "execution:factory"
+    assert observation.outcome.endswith(":ObservedProbe")
+    assert probe.untracked == "private"
