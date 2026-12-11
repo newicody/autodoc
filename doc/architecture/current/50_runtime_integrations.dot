@@ -40,7 +40,11 @@ digraph Runtime {
     Dispatcher [label="Dispatcher", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
     Scheduler -> PolicyEngine [label="droits / admission"];
     Scheduler -> Dispatcher [label="décision d'exécution"];
-    RefinedReceiver -> Scheduler [label="Scheduler.emit(SCHEDULER_ROUTE_REQUEST)"];\n    RouteRequestHandler [label="Handler natif de routage"];\n    ReceivedRouteRequests [label="Dictionnaire mémoire\\nvolatile"];\n    Scheduler -> RouteRequestHandler [label="dispatch"];\n    RouteRequestHandler -> ReceivedRouteRequests [label="sans délégué par défaut"];
+    RefinedReceiver -> Scheduler [label="Scheduler.emit(SCHEDULER_ROUTE_REQUEST)"];
+    RouteRequestHandler [label="Handler natif de routage"];
+    ReceivedRouteRequests [label="Dictionnaire mémoire\nvolatile"];
+    Scheduler -> RouteRequestHandler [label="dispatch"];
+    RouteRequestHandler -> ReceivedRouteRequests [label="sans délégué par défaut"];
   }
   LocalGroups -> Scheduler [style=dashed,label="droits vérifiés"];
 
@@ -82,5 +86,5 @@ digraph Runtime {
     LegendPlanned [label="Cible / non implémenté", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
     LegendContract [label="Contrat seul / interface", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];
   }
-  note [shape=note,label="Les artefacts Git transportent le cadrage, pas l'identité à eux seuls : signature vérifiée et permissions locales sont requises.\nXKMS n'est qu'une source optionnelle de clés ; aucun OpenID Connect.\nLa préparation ne lance rien : le Scheduler décide seul. Les traits pointillés marquent les raccordements futurs.\nmemfd/FD est actuellement process-local ; pas de transfert SCM_RIGHTS démontré."];
+  note [shape=note,label="Le récepteur Git valide l'enveloppe et émet SCHEDULER_ROUTE_REQUEST ; le handler natif conserve l'événement en mémoire. Le parcours ready_run/SQL/runtime externe est distinct.\nSignature vérifiée, XKMS et préparation restent à raccorder. Le Scheduler décide seul.\nmemfd/FD reste process-local ; pas de transfert SCM_RIGHTS démontré."];
 }
