@@ -3,7 +3,9 @@ digraph Observation {
   node [shape=box, style="rounded,filled", fillcolor="#F3F4F6", color="#64748B", fontcolor="#1F2937", fontname="sans-serif"];
   edge [fontname="sans-serif", fontsize=9];
 
-  Components [label="Composants / Scheduler / ressources", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  Components [label="Composants MissiPy abonnés via ComponentProxy", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  KernelTelemetry [label="KernelTelemetry · utilise eBPF", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+  LinuxHardwareCollector [label="LinuxHardwareCollector · sysconf / sysfs", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
   EventBus [label="EventBus\nmessages ciblés + diffusion + observations", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   CellLensBridge [label="Cell Lens Bridge", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   CellObservationEvent [label="CellObservationEvent\nmissipy.cell.v1", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
@@ -15,7 +17,11 @@ digraph Observation {
   VisPyRenderer -> CameraNavigation [label="interaction locale"];
   DataHandles [label="Références DataHandle\nblocs / tailles / producteur / destinataire", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   ExternalInteractions [label="Processus, logiciels, services\net ressources matérielles", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
-  Components -> EventBus [label="publication cellulaire"];
+  Components -> EventBus [label="publication cellulaire via Scheduler / Dispatcher"];
+  KernelTelemetry -> EventBus [label="processus / événements eBPF"];
+  LinuxHardwareCollector -> EventBus [label="mesures CPU / mémoire / thermique"];
+  EventBus -> KernelTelemetry [label="requêtes ciblées / corrélation"];
+  EventBus -> LinuxHardwareCollector [label="requêtes ciblées / corrélation"];
   EventBus -> Components [label="messages / réponses corrélées"];
   EventBus -> CellLensBridge [label="subscribe"];
   CellLensBridge -> CellObservationEvent [label="map"];
@@ -46,5 +52,5 @@ digraph Observation {
     LegendPlanned [label="Cible / non implémenté", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
     LegendContract [label="Contrat seul / interface", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];
   }
-  note [shape=note,label="La palette cellulaire ci-dessus est un vocabulaire visuel distinct ; elle décrit les états et flux cellulaires, pas la maturité des modules. Son application uniforme au renderer doit être vérifiée séparément.\\nLe renderer VisPy est présent : zoom, orbit, déplacement, sélection cellule/composant et recentrage animé avec retour à la vue globale. Cell Lens reste passif vis-à-vis du Scheduler.\nLe zoom caméra Cell Lens ne réalise pas le drill-down architectural. Les diagrammes Graphviz restent statiques ; la navigation cliquable entre vue globale, domaines et détails reste à concevoir. Les messages, DataHandle et interactions externes sont des lectures du même flux cellulaire, pas des bus séparés.\nDataHandle n'est pas le FD : le transfert interprocessus de descripteurs reste non implémenté."];
+  note [shape=note,label="La palette cellulaire ci-dessus est un vocabulaire visuel distinct ; elle décrit les états et flux cellulaires, pas la maturité des modules. KernelTelemetry et LinuxHardwareCollector sont deux composants ordinaires : ComponentProxy leur fournit chacun une inbox et le Scheduler pilote leur cycle de vie. KernelTelemetry utilise eBPF ; LinuxHardwareCollector mesure les informations matérielles non fournies par eBPF via sysconf/sysfs, sans /proc.\\nLe renderer VisPy est présent : zoom, orbit, déplacement, sélection cellule/composant et recentrage animé avec retour à la vue globale. Cell Lens reste passif vis-à-vis du Scheduler.\nLe zoom caméra Cell Lens ne réalise pas le drill-down architectural. Les diagrammes Graphviz restent statiques ; la navigation cliquable entre vue globale, domaines et détails reste à concevoir. Les messages, DataHandle et interactions externes sont des lectures du même flux cellulaire, pas des bus séparés.\nDataHandle n'est pas le FD : le transfert interprocessus de descripteurs reste non implémenté."];
 }
