@@ -42,7 +42,7 @@ def test_hardware_collector_uses_sysconf_and_sysfs_without_procfs(
     assert metrics["cpu.logical_count"] == 12
     assert metrics["cpu.load_1m"] == 1.0
     assert metrics["memory.total"] == 1024 * 1024 * 4096
-    assert metrics["memory.available"] == 512 * 1024 * 4096
+    assert metrics["memory.free"] == 512 * 1024 * 4096
     assert metrics["temperature.zone_0"] == 42.5
     assert not (tmp_path / "proc").exists()
 
