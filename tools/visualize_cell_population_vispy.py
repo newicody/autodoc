@@ -3526,17 +3526,6 @@ def run_vispy_viewer(
               (1.0, 0.54, 0.14, 0.94), -0.48)
              for point in working_points],
         )
-        agitation_phase = (
-            time.time() if timeline_state["live"]
-            else (timeline_state["cursor"].timestamp() if timeline_state["cursor"] is not None else 0.0)
-        )
-        animated_sizes = []
-        for point in points:
-            count = activity_counts.get(point.component_id, 0)
-            amplitude = min(3.0, math.sqrt(count) * 0.9)
-            pulse = 0.5 + 0.5 * math.sin(agitation_phase * (2.0 + min(count, 8) * 0.35))
-            animated_sizes.append(7.0 + amplitude * pulse)
-        # Sphere geometry changes only when the observed state changes in redraw().
         non_git_events = tuple(
             item for item in recent_events if item.observation_kind != "git_exchange"
         )
