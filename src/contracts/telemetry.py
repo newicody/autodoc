@@ -19,7 +19,7 @@ class KernelProcessSnapshotRequest:
 
 @dataclass(frozen=True, slots=True)
 class TelemetrySnapshot:
-    """Image immuable de la télémétrie kernel minimale."""
+    """Snapshot immuable des compteurs internes du Scheduler."""
 
     events_enqueued: int = 0
     events_dequeued: int = 0
