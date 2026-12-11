@@ -1,1 +1,56 @@
-digraph Research {graph[label="Recherche et contexte — capacités raccordées",labelloc=t,rankdir=LR];node[shape=box,style=rounded];Scheduler->HandlerCatalog [label="selected task"];HandlerCatalog->HandlerFactory;HandlerFactory->ResearchHandlers;ResearchHandlers->ContextServices [label="results/evidence"];ContextServices->PostgreSQL [label="durable"];GitHubProjects->ContextServices [label="external workflow"];CopilotAdvisory->GitHubProjects [label="advisory projection"];note[shape=note,label="Snapshot serveur global Copilot : spécification, producteur runtime non livré."];}
+digraph Research {
+  graph [label="Recherche et contexte — échange Copilot, sécurité et admission", labelloc=t, rankdir=LR, fontname="sans-serif"];
+  node [shape=box, style="rounded", fontname="sans-serif"];
+  edge [fontname="sans-serif", fontsize=9];
+
+  CopilotInitial [label="Copilot initial\nobjectif + résultat attendu"];
+  InitialArtifact [label="copilot-initial.json\nGit append-only"];
+  ServerProcessor [label="GitExchangeServerProcessor\ncollecte ponctuelle"];
+  Snapshots [label="État plateforme\ncomposants + laboratoires + ressources\nprovenance + fraîcheur + limites"];
+  ServerResponse [label="server-response.json\nréponse structurée"];
+  CopilotRefinement [label="Copilot reformule\nstructuration générale attendue"];
+  RefinedArtifact [label="copilot-refined.json\nGit append-only"];
+  CopilotInitial -> InitialArtifact;
+  InitialArtifact -> ServerProcessor [label="watcher Git"];
+  ServerProcessor -> Snapshots [label="requêtes cellulaires + matériel"];
+  Snapshots -> ServerResponse [label="évaluation cohérence"];
+  ServerResponse -> CopilotRefinement [label="push déclencheur"];
+  CopilotRefinement -> RefinedArtifact;
+
+  subgraph cluster_security {
+    label="Authentification et autorisation — contrats présents, raccord à réaliser";
+    Proof [label="Signature détachée\ncontenu canonique + key_id"];
+    Verifier [label="Vérifier possession de clé\nempreinte SHA-256", style="rounded,dashed"];
+    XKMS [label="Découverte / résolution XKMS\noptionnelle", style="rounded,dashed"];
+    Principal [label="Association locale\nclé → utilisateur / compte technique"];
+    Groups [label="Groupes + permissions\nportée dépôt / projet"];
+    Proof -> Verifier [style=dashed];
+    XKMS -> Verifier [style=dashed];
+    Verifier -> Principal [style=dashed];
+    Principal -> Groups;
+  }
+  InitialArtifact -> Proof [label="signature exigée à terme"];
+  RefinedArtifact -> Proof [label="signature renouvelée + digest précédent"];
+
+  subgraph cluster_prepare {
+    label="Préparation anticipée — cible";
+    Candidate [label="Contexte projet connu\nmodèles / collections / données"];
+    Prewarm [label="Précharger modèles OpenVINO\nvalider Qdrant + préparer buffers", style="rounded,dashed"];
+    Ready [label="Ressources préparées\nTTL / quotas / isolation projet", style="rounded,dashed"];
+    ServerProcessor -> Candidate [style=dashed,label="après droit prepare"];
+    Candidate -> Prewarm [style=dashed];
+    Prewarm -> Ready [style=dashed];
+    ServerResponse -> CopilotRefinement [label="préparation en parallèle",style=dotted];
+  }
+
+  RefinedArtifact -> Scheduler [label="intake après validation"];
+  Scheduler [label="Scheduler\nréévalue droits + décide admission"];
+  Scheduler -> HandlerCatalog [label="sélection de tâche"];
+  HandlerCatalog -> HandlerFactory;
+  HandlerFactory -> ResearchHandlers;
+  ResearchHandlers -> ContextServices [label="résultats / évidences"];
+  ContextServices -> PostgreSQL [label="durable"];
+  Ready -> Scheduler [style=dashed,label="candidats réutilisables"];
+
+  note [shape=note,label="Le cadrage initial / réponse / reformulation est un échange unique, pas une boucle et pas une admission.\nLa première autorisation permet seulement collecte et préparation bornée. L'exécution reste sous contrôle du Scheduler.\nLes intégrations de signature/XKMS et le préchauffage restent à raccorder."];
+}
