@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import time
 from collections.abc import AsyncGenerator
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -11,6 +12,7 @@ from contracts.component import Component
 from contracts.event import Event, EventType
 from contracts.telemetry import (
     KernelProcessSnapshotRequest,
+    KernelTelemetrySelectionRequest,
     KernelTelemetryStatusRequest,
 )
 
@@ -38,11 +40,24 @@ class KernelProcessEvent:
             raise TypeError("command must be a string")
 
 
-class KernelTelemetry(Component):
-    """MissiPy component using eBPF/bpftrace to observe Linux kernel events.
+@dataclass(frozen=True, slots=True)
+class KernelTelemetryRecord:
+    """An accumulated kernel event retained for later cellular selection."""
 
-    All publications are yielded to ComponentProxy and admitted by Scheduler.
-    The component never controls processes and never accesses procfs.
+    event_ref: str
+    process_ref: str
+    event: KernelProcessEvent
+    observed_at: str
+    captured_monotonic_ns: int
+    initial_interest_score: float
+
+
+class KernelTelemetry(Component):
+    """Observe Linux tracepoints and accumulate events as cellular memory.
+
+    Raw tracepoint events stay inside this component. Selected cellular
+    observations are returned only when another component requests them;
+    individual kernel events are never forwarded to Scheduler.
     """
 
     COMPONENT_ID: Final[str] = "component:kernel-telemetry"
@@ -65,18 +80,36 @@ tracepoint:sched:sched_process_exit
            nsecs, pid, comm);
 }
 """
+    EVENT_INITIAL_SCORES: Final[dict[str, float]] = {
+        "fork": 0.65,
+        "exec": 1.0,
+        "exit": 0.85,
+    }
 
     name = COMPONENT_ID
 
-    def __init__(self, *, executable: str = "bpftrace") -> None:
+    def __init__(
+        self,
+        *,
+        executable: str = "bpftrace",
+        event_half_life_seconds: float = 300.0,
+        max_history: int = 8192,
+    ) -> None:
         if not executable:
             raise ValueError("executable must be a non-empty path")
+        if event_half_life_seconds <= 0:
+            raise ValueError("event_half_life_seconds must be positive")
+        if max_history <= 0:
+            raise ValueError("max_history must be positive")
         self.executable = executable
+        self.event_half_life_seconds = event_half_life_seconds
+        self.max_history = max_history
         self._process: asyncio.subprocess.Process | None = None
         self._stderr_task: asyncio.Task[None] | None = None
         self._status = "created"
         self._errors: list[str] = []
         self._processes: dict[int, dict[str, Any]] = {}
+        self._event_history: dict[str, KernelTelemetryRecord] = {}
 
     @property
     def status(self) -> str:
@@ -86,10 +119,14 @@ tracepoint:sched:sched_process_exit
     def errors(self) -> tuple[str, ...]:
         return tuple(self._errors)
 
+    @property
+    def retained_event_count(self) -> int:
+        return len(self._event_history)
+
     @staticmethod
     def decode_line(line: str) -> KernelProcessEvent | None:
         """Decode one tab-delimited bpftrace record; ignore unrelated output."""
-        fields = line.rstrip("\r\n").split("\t", 4)
+        fields = line.rstrip("\\r\\n").split("\\t", 4)
         if len(fields) != 5 or fields[0] not in {"fork", "exec", "exit"}:
             return None
         try:
@@ -125,6 +162,8 @@ tracepoint:sched:sched_process_exit
         )
 
     async def tick(self) -> AsyncGenerator[Event, Any]:
+        # Publish component availability once. Tracepoint events are accumulated
+        # locally and do not enter Scheduler's queue one by one.
         yield self._status_event()
         while True:
             process = self._process
@@ -141,15 +180,22 @@ tracepoint:sched:sched_process_exit
                 return
             decoded = self.decode_line(raw_line.decode("utf-8", errors="replace"))
             if decoded is not None:
-                process_ref = self._track_process(decoded)
-                yield self._process_event(decoded, process_ref)
+                self._accumulate_process_event(decoded)
 
     async def on_cell_message(self, event: Event) -> dict[str, Any]:
         payload = event.payload
         if isinstance(payload, KernelTelemetryStatusRequest):
-            return {"ok": True, "status": self._status, "errors": list(self._errors[-8:])}
+            return {
+                "ok": True,
+                "status": self._status,
+                "errors": list(self._errors[-8:]),
+                "retained_event_count": self.retained_event_count,
+                "active_process_count": len(self._processes),
+            }
         if isinstance(payload, KernelProcessSnapshotRequest):
             return {"ok": True, "processes": list(self._processes.values())}
+        if isinstance(payload, KernelTelemetrySelectionRequest):
+            return {"ok": True, **self.select_events(payload)}
         return {"ok": False, "error": "unsupported_request"}
 
     async def context(self) -> dict[str, Any]:
@@ -158,6 +204,9 @@ tracepoint:sched:sched_process_exit
             "backend": "bpftrace",
             "observed_events": ("fork", "exec", "exit"),
             "tracked_processes": len(self._processes),
+            "retained_events": self.retained_event_count,
+            "event_history_capacity": self.max_history,
+            "event_half_life_seconds": self.event_half_life_seconds,
             "process_tracking_scope": "observed_since_attach",
             "errors": tuple(self._errors[-8:]),
         }
@@ -209,56 +258,114 @@ tracepoint:sched:sched_process_exit
             }
         return process_ref
 
-    def _process_event(
+    def _accumulate_process_event(self, event: KernelProcessEvent) -> str:
+        process_ref = self._track_process(event)
+        event_ref = (
+            f"kernel-event:linux:{event.pid}:"
+            f"{event.kernel_timestamp_ns}:{event.kind}"
+        )
+        self._event_history[event_ref] = KernelTelemetryRecord(
+            event_ref=event_ref,
+            process_ref=process_ref,
+            event=event,
+            observed_at=_utc_now(),
+            captured_monotonic_ns=time.monotonic_ns(),
+            initial_interest_score=self.EVENT_INITIAL_SCORES[event.kind],
+        )
+        while len(self._event_history) > self.max_history:
+            self._event_history.pop(next(iter(self._event_history)))
+        return event_ref
+
+    def _event_score(
         self,
-        process_event: KernelProcessEvent,
-        process_ref: str,
-    ) -> Event:
-        observed_at = _utc_now()
-        state = CellState(
-            cell_id=f"cell:linux-process:{process_ref}",
+        record: KernelTelemetryRecord,
+        *,
+        now_monotonic_ns: int | None = None,
+    ) -> tuple[float, float]:
+        now_ns = time.monotonic_ns() if now_monotonic_ns is None else now_monotonic_ns
+        age_seconds = max(0.0, (now_ns - record.captured_monotonic_ns) / 1_000_000_000)
+        score = record.initial_interest_score * (
+            0.5 ** (age_seconds / self.event_half_life_seconds)
+        )
+        return score, age_seconds
+
+    def select_events(
+        self,
+        request: KernelTelemetrySelectionRequest,
+        *,
+        now_monotonic_ns: int | None = None,
+    ) -> dict[str, Any]:
+        """Return the highest-scoring retained event cells for an artefact."""
+        selected: list[tuple[float, float, KernelTelemetryRecord]] = []
+        for record in self._event_history.values():
+            score, age_seconds = self._event_score(
+                record, now_monotonic_ns=now_monotonic_ns
+            )
+            if score >= request.minimum_interest_score:
+                selected.append((score, age_seconds, record))
+        selected.sort(key=lambda item: (item[0], item[2].event.kernel_timestamp_ns), reverse=True)
+        cells = [
+            self._event_cell(record, score, age_seconds).to_json_dict()
+            for score, age_seconds, record in selected[:request.limit]
+        ]
+        return {
+            "events": cells,
+            "selected_event_count": len(cells),
+            "retained_event_count": self.retained_event_count,
+            "active_processes": list(self._processes.values()),
+        }
+
+    def _event_cell(
+        self,
+        record: KernelTelemetryRecord,
+        score: float,
+        age_seconds: float,
+    ) -> CellState:
+        event = record.event
+        observed_at = record.observed_at
+        return CellState(
+            cell_id=f"cell:linux-process-event:{record.event_ref}",
             component_id=self.COMPONENT_ID,
-            activity_type="process",
+            activity_type="process.event",
             observed_at=observed_at,
             activity={
-                "event": process_event.kind,
-                "lifecycle_state": (
-                    "completed" if process_event.kind == "exit" else "running"
-                ),
-                "name": process_event.command,
-                "process_ref": process_ref,
-                "pid": process_event.pid,
-                "parent_pid": process_event.parent_pid,
-                "command": process_event.command,
-                "kernel_timestamp_ns": process_event.kernel_timestamp_ns,
+                "event_ref": record.event_ref,
+                "event": event.kind,
+                "lifecycle_state": "completed" if event.kind == "exit" else "observed",
+                "process_ref": record.process_ref,
+                "pid": event.pid,
+                "parent_pid": event.parent_pid,
+                "command": event.command,
+                "kernel_timestamp_ns": event.kernel_timestamp_ns,
+                "interest_score": round(score, 6),
+                "initial_interest_score": record.initial_interest_score,
+                "age_seconds": round(age_seconds, 3),
                 "cell_lens": {
-                    "component_name": (
-                        f"Processus Linux · {process_event.command or process_event.pid}"
-                    )
+                    "component_name": f"Événement processus · {event.kind} · {event.command or event.pid}"
                 },
             },
             load={},
             capabilities=("kernel.process_lifecycle.observe",),
             interactions=(
-                {"kind": "kernel-process-publisher", "target": self.COMPONENT_ID},
+                {"kind": "kernel-process-event", "target": record.process_ref},
             ),
-            freshness={"status": "fresh", "observed_at": observed_at},
+            freshness={
+                "status": "fresh" if age_seconds < self.event_half_life_seconds else "stale",
+                "observed_at": observed_at,
+                "age_seconds": round(age_seconds, 3),
+                "interest_score": round(score, 6),
+            },
             provenance={
                 "source_ref": self.SOURCE_REF,
                 "publisher_ref": self.COMPONENT_ID,
-                "process_ref": process_ref,
+                "event_ref": record.event_ref,
+                "process_ref": record.process_ref,
                 "transport": "bpftrace",
-                "tracepoint": f"sched:sched_process_{process_event.kind}",
+                "tracepoint": f"sched:sched_process_{event.kind}",
                 "observation_only": True,
                 "process_control": False,
             },
             source_class="process",
-        )
-        return Event(
-            type=EventType.CELL_MESSAGE,
-            source=self.COMPONENT_ID,
-            dest="*",
-            payload=state,
         )
 
     def _status_event(self) -> Event:
@@ -273,6 +380,9 @@ tracepoint:sched:sched_process_exit
                 "backend": "bpftrace",
                 "events": ("fork", "exec", "exit"),
                 "process_tracking_scope": "observed_since_attach",
+                "retained_event_count": self.retained_event_count,
+                "event_history_capacity": self.max_history,
+                "event_half_life_seconds": self.event_half_life_seconds,
                 "errors": tuple(self._errors[-8:]),
                 "cell_lens": {"component_name": "KernelTelemetry · passerelle eBPF"},
             },
