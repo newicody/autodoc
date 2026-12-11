@@ -408,6 +408,24 @@ def _correlated_state_updates(
             matched.append(point)
     return tuple(matched)
 
+def _component_state_label(
+    reference: str,
+    *,
+    observed_refs: set[str],
+    instantiated_refs: set[str],
+    active_refs: set[str],
+) -> str:
+    """Summarize lifecycle evidence without conflating declarations and instances."""
+    aliases = {reference, reference.removeprefix("component:")}
+    if aliases & active_refs:
+        return "ACTIF"
+    if aliases & observed_refs:
+        return "OBSERVÉ"
+    if aliases & instantiated_refs:
+        return "INSTANCIÉ"
+    return "DÉCLARÉ"
+
+
 def _merge_component_declarations(
     declarations: tuple[dict[str, str], ...],
     declaration_positions: dict[str, tuple[float, float]],
@@ -2095,6 +2113,10 @@ def run_vispy_viewer(
     def _component_menu_rows(
         clusters: tuple[CellCluster, ...],
         points: tuple[CellRenderPoint, ...],
+        *,
+        observed_refs: set[str],
+        instantiated_refs: set[str],
+        active_refs: set[str],
     ) -> tuple[dict[str, Any], ...]:
         rows: list[dict[str, Any]] = [
             {"kind": "section", "label": "TOPOLOGIE CELLULAIRE · 3 GROUPES"}
@@ -2111,9 +2133,15 @@ def run_vispy_viewer(
                 if not members:
                     members = cluster.points
                 representative = members[0] if members else None
+                state_label = _component_state_label(
+                    cluster.key,
+                    observed_refs=observed_refs,
+                    instantiated_refs=instantiated_refs,
+                    active_refs=active_refs,
+                )
                 rows.append({
                     "kind": "component",
-                    "label": f"  ◉ {cluster.label[:32]}  ({cluster.cell_count})",
+                    "label": f"  ◉ {cluster.label[:27]} · {state_label} ({cluster.cell_count})",
                     "cell_id": representative.cell_id if representative else None,
                     "component_id": cluster.key,
                 })
@@ -2155,9 +2183,15 @@ def run_vispy_viewer(
                     continue
                 rows.append({"kind": "zone", "label": "▾ " + group.upper()})
                 for item in sorted(members, key=lambda value: value["name"].casefold()):
+                    state_label = _component_state_label(
+                        item["ref"],
+                        observed_refs=observed_refs,
+                        instantiated_refs=instantiated_refs,
+                        active_refs=active_refs,
+                    )
                     rows.append({
                         "kind": "declaration",
-                        "label": "  ◇ " + item["name"][:36],
+                        "label": f"  ◇ {item['name'][:25]} · {state_label}",
                         "declaration_ref": item["ref"],
                     })
         return tuple(rows)
@@ -2168,7 +2202,12 @@ def run_vispy_viewer(
     ) -> None:
         _, height = (float(value) for value in canvas.size)
         state = component_menu_state
-        state["rows"] = _component_menu_rows(clusters, points)
+        state["rows"] = _component_menu_rows(
+            clusters, points,
+            observed_refs=observed_refs,
+            instantiated_refs=instantiated_refs,
+            active_refs=active_refs,
+        )
         visible_count = max(4, min(
             int(state["visible_rows"]),
             int(max(4.0, (height - 110.0) / state["row_height"])),
