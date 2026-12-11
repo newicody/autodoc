@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from collections import deque
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -147,6 +148,26 @@ class CellTransportJournalWriter:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.path.open("a", encoding="utf-8") as handle:
             handle.write(event.to_json_line())
+
+
+
+def read_cell_transport_jsonl_recent(
+    path: Path, *, limit: int
+) -> CellTransportJournalRead:
+    """Read the most recent complete transport events without building older events."""
+    if limit < 1:
+        raise ValueError("limit must be >= 1")
+    if not path.exists():
+        return CellTransportJournalRead((), 0)
+
+    recent: deque[str] = deque(maxlen=limit)
+    with path.open("r", encoding="utf-8") as handle:
+        for line in handle:
+            if line.endswith("\\n") and line.strip():
+                recent.append(line)
+        next_offset = handle.tell()
+    events = tuple(CellTransportEvent.from_json_line(line) for line in recent)
+    return CellTransportJournalRead(events, next_offset)
 
 
 def read_cell_transport_jsonl(
