@@ -92,7 +92,10 @@ class LinuxHardwareCollector(Component):
         if not isinstance(event.payload, dict):
             return {"ok": False, "error": "invalid_request"}
         if event.payload.get("kind") == "hardware.snapshot.request":
-            return {"ok": True, "snapshot": self.snapshot()}
+            return {
+                "ok": self._last_sample is not None,
+                "snapshot": self.snapshot(),
+            }
         if event.payload.get("kind") == "hardware.metrics.request":
             sample = self._last_sample
             return {
