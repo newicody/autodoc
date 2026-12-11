@@ -327,13 +327,13 @@ class ComponentProxy:
         }
 
     async def _flush_execution_observations(self) -> None:
+        telemetry = self.scheduler.registry.all().get("component:kernel-telemetry")
+        if telemetry is None:
+            return
         observations = self._execution_recorder.drain()
         if not observations:
             return
         self._execution_observation_count += len(observations)
-        telemetry = self.scheduler.registry.all().get("component:kernel-telemetry")
-        if telemetry is None:
-            return
         payload = {
             "kind": "python.execution.observations",
             "observations": [
