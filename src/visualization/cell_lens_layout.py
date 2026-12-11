@@ -56,13 +56,15 @@ def _identity(point: CellRenderPoint) -> tuple[str, str, str, str, str]:
     host = host.removeprefix("host:")
     host_slug = re.sub(r"[^a-z0-9]+", "-", host.lower()).strip("-") or "unknown-host"
     if point.activity_type == "process" or family == "process":
-        if component_id.startswith("process:"):
-            component_id = f"component:linux-process-collector:{host_slug}"
-        explicit_name = explicit_name or "Collecteur de processus Linux"
+        process_ref = str(point.process_ref or point.provenance.get("process_ref") or "")
+        if process_ref.startswith("process:"):
+            component_id = process_ref
+        explicit_name = explicit_name or str(activity.get("name") or "Processus Linux")
     elif point.activity_type.startswith("hardware.") or family == "hardware":
-        if component_id.startswith("resource:"):
-            component_id = f"component:linux-hardware-collector:{host_slug}"
-        explicit_name = explicit_name or "Collecteur matériel Linux"
+        resource_ref = str(point.resource_ref or point.provenance.get("resource_ref") or "")
+        if resource_ref.startswith("resource:"):
+            component_id = resource_ref
+        explicit_name = explicit_name or "Ressource matérielle Linux"
 
     label = str(explicit_name or activity.get("name") or activity.get("model") or "").strip()
     if not label:
