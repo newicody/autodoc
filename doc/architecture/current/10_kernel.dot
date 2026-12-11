@@ -10,7 +10,9 @@ digraph Kernel {
   ContextEngine [label="ContextEngine", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   ComponentProxies [label="ComponentProxy", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   Observers [label="Observateurs passifs", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
-  TelemetryRecorder [label="KernelTelemetry / recorder", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  SchedulerTelemetry [label="SchedulerTelemetry · compteurs internes", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  KernelTelemetry [label="KernelTelemetry · composant utilisant eBPF", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  LinuxHardwareCollector [label="LinuxHardwareCollector · sysconf / sysfs", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   Scheduler [label="Scheduler — autorité unique", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   EventBus [label="EventBus — transport cellulaire", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   Scheduler -> PolicyEngine [label="admission / permissions"];
@@ -22,7 +24,12 @@ digraph Kernel {
   EventBus -> ComponentProxies [label="messages ciblés / diffusion"];
   ComponentProxies -> EventBus [label="réponses corrélées / publications"];
   EventBus -> Observers [label="même flux observable"];
-  Scheduler -> TelemetryRecorder [label="mesures"];
+  Scheduler -> SchedulerTelemetry [label="compteurs queue / dispatch"];
+  Scheduler -> ComponentProxies [label="cycle de vie uniforme"];
+  KernelTelemetry -> EventBus [label="événements processus eBPF"];
+  EventBus -> KernelTelemetry [label="requêtes cellulaires ciblées"];
+  LinuxHardwareCollector -> EventBus [label="CellState matériels"];
+  EventBus -> LinuxHardwareCollector [label="requêtes / réponses corrélées"];
 
   RefinedArtifact [label="Artefact raffiné validé\nidentité + permissions + chaîne", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   RefinedArtifact -> Scheduler [label="Scheduler.emit(Event)"];
@@ -49,5 +56,5 @@ digraph Kernel {
     LegendPlanned [label="Cible / non implémenté", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
     LegendContract [label="Contrat seul / interface", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];
   }
-  note [shape=note,label="EventBus transporte les messages et expose les mêmes faits aux observateurs ; il ne décide pas et n'ordonnance pas.\\nLe handler natif conserve la demande en mémoire ; sans délégué métier lié, aucune recherche métier ni persistance durable ne suit.\\nLe Scheduler reste l'autorité unique. Signature/XKMS restent à raccorder."];
+  note [shape=note,label="EventBus transporte les messages et expose les mêmes faits aux observateurs ; il ne décide pas et n'ordonnance pas.\\nLe handler natif conserve la demande en mémoire ; sans délégué métier lié, aucune recherche métier ni persistance durable ne suit.\\nLe Scheduler reste l'autorité unique et démarre les composants du Registry via ComponentProxy. KernelTelemetry utilise eBPF ; LinuxHardwareCollector mesure directement les ressources non couvertes via sysconf/sysfs, sans /proc. SchedulerTelemetry ne collecte pas les ressources physiques. Signature/XKMS restent à raccorder."];
 }
