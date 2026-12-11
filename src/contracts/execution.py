@@ -206,6 +206,8 @@ class _ObservedGenerator:
         self._finished = False
         self._execution_ref = f"execution:{uuid.uuid4().hex}"
         self._started_ns = 0
+        self._execution_ref = f"execution:{uuid.uuid4().hex}"
+        self._started_ns = 0
 
     def __iter__(self):
         return self
@@ -220,7 +222,8 @@ class _ObservedGenerator:
         started_ns = time.monotonic_ns()
         if not self._started:
             self._started = True
-            frame = ExecutionFrame(self._component_ref, f"execution:{uuid.uuid4().hex}", function_ref=self._function_ref)
+            self._started_ns = started_ns
+            frame = ExecutionFrame(self._component_ref, self._execution_ref, function_ref=self._function_ref)
             self._recorder.record(kind="function.start", frame=frame)
         with execution_scope(self._recorder, component_ref=self._component_ref, execution_ref=self._execution_ref, function_ref=self._function_ref):
             try:
@@ -268,7 +271,7 @@ class _ObservedAsyncGenerator:
         if not self._finished:
             self._finished = True
             frame = ExecutionFrame(self._component_ref, f"execution:{uuid.uuid4().hex}", function_ref=self._function_ref)
-            self._recorder.record(kind="function.finish", frame=frame, outcome=outcome, duration_ns=time.monotonic_ns()-started_ns)
+            self._recorder.record(kind="function.finish", frame=frame, outcome=outcome, duration_ns=time.monotonic_ns()-self._started_ns)
 
     async def _invoke(self, method: Callable[..., Any], *args: Any) -> Any:
         started_ns = time.monotonic_ns()
@@ -276,7 +279,7 @@ class _ObservedAsyncGenerator:
             self._started = True
             frame = ExecutionFrame(self._component_ref, f"execution:{uuid.uuid4().hex}", function_ref=self._function_ref)
             self._recorder.record(kind="function.start", frame=frame)
-        with execution_scope(self._recorder, component_ref=self._component_ref, function_ref=self._function_ref):
+        with execution_scope(self._recorder, component_ref=self._component_ref, execution_ref=self._execution_ref, function_ref=self._function_ref):
             try:
                 result = await method(*args)
             except StopAsyncIteration:
