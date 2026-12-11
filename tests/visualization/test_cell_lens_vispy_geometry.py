@@ -382,3 +382,25 @@ def test_load_ring_uses_measured_utilization_and_memory_ratio() -> None:
     assert len(rings) == 2
     assert rings[0][4] > 0.012
     assert rings[1][4] > rings[0][4]
+
+def test_load_summary_reads_nested_sysfs_metric_values() -> None:
+    from tools.visualize_cell_population_vispy import _load_summary
+    from visualization.cell_lens_projection import CellRenderPoint
+
+    hardware = CellRenderPoint(
+        cell_id="hardware-cell:host:cpu",
+        source_class="hardware",
+        lifecycle_state="observed",
+        x=0.0, y=0.0, z=0.0, size=6.0,
+        health_score=None, status="fresh", age=None, cost=None,
+        load={
+            "cpu.logical_count": {"value": 6, "unit": "count"},
+            "cpu.load_1m": {"value": 1.5, "unit": "load"},
+            "cpu.frequency_hz": {"value": 3200000000, "unit": "hertz"},
+        },
+    )
+
+    summary = _load_summary(hardware)
+    assert "CPU" in summary[0]
+    assert "Charge CPU 1m 1.50/6 cœurs" in summary
+    assert "3.20 GHz" in summary
