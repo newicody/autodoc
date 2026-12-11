@@ -167,7 +167,7 @@ class ObservableObject:
     __observed_attributes__: frozenset[str] = frozenset()
 
     def __new__(cls, *args: Any, **kwargs: Any):
-        instance = super(ObservableObject, cls).__new__(cls)
+        instance = super().__new__(cls)
         _record(
             "object.create",
             object_ref=f"object:{id(instance):x}",
@@ -239,7 +239,7 @@ class ObservedDescriptor:
     def __set__(self, instance: Any, value: Any) -> None:
         setter = getattr(self._descriptor, "__set__", None)
         if not callable(setter):
-            raise AttributeError(f"{self._name} is read-only")
+            raise AttributeError(f"{self._name} is read-only")  # noqa: TRY004 - descriptor assignment must preserve Python attribute semantics
         setter(instance, value)
         _record(
             "descriptor.write",
@@ -250,7 +250,7 @@ class ObservedDescriptor:
     def __delete__(self, instance: Any) -> None:
         deleter = getattr(self._descriptor, "__delete__", None)
         if not callable(deleter):
-            raise AttributeError(f"{self._name} cannot be deleted")
+            raise AttributeError(f"{self._name} cannot be deleted")  # noqa: TRY004 - descriptor deletion must preserve Python attribute semantics
         deleter(instance)
         _record(
             "descriptor.delete",
