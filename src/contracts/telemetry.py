@@ -18,6 +18,26 @@ class KernelProcessSnapshotRequest:
 
 
 @dataclass(frozen=True, slots=True)
+class KernelTelemetrySelectionRequest:
+    """Request a bounded, score-ranked selection of retained kernel event cells."""
+
+    limit: int = 100
+    minimum_interest_score: float = 0.0
+
+    def __post_init__(self) -> None:
+        if isinstance(self.limit, bool) or not isinstance(self.limit, int):
+            raise TypeError("limit must be an integer")
+        if not 1 <= self.limit <= 1000:
+            raise ValueError("limit must be between 1 and 1000")
+        if (
+            isinstance(self.minimum_interest_score, bool)
+            or not isinstance(self.minimum_interest_score, (int, float))
+            or not 0.0 <= self.minimum_interest_score <= 1.0
+        ):
+            raise ValueError("minimum_interest_score must be between 0 and 1")
+
+
+@dataclass(frozen=True, slots=True)
 class TelemetrySnapshot:
     """Snapshot immuable des compteurs internes du Scheduler."""
 
