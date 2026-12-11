@@ -158,6 +158,7 @@ tracepoint:sched:sched_process_exit
             "backend": "bpftrace",
             "observed_events": ("fork", "exec", "exit"),
             "tracked_processes": len(self._processes),
+            "process_tracking_scope": "observed_since_attach",
             "errors": tuple(self._errors[-8:]),
         }
 
@@ -266,6 +267,7 @@ tracepoint:sched:sched_process_exit
                 "status": self._status,
                 "backend": "bpftrace",
                 "events": ("fork", "exec", "exit"),
+                "process_tracking_scope": "observed_since_attach",
                 "errors": tuple(self._errors[-8:]),
                 "cell_lens": {"component_name": "KernelTelemetry · passerelle eBPF"},
             },
