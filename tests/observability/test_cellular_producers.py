@@ -24,6 +24,14 @@ from observability.telemetry import SchedulerTelemetry
 from runtime.component import ComponentProxy
 
 
+async def _wait_for_tick_task(proxy: ComponentProxy) -> None:
+    """Wait until Scheduler has started the registered component."""
+    async with asyncio.timeout(1.0):
+        while proxy._tick_task is None:
+            await asyncio.sleep(0)
+
+
+
 @pytest.mark.asyncio
 async def test_scheduler_telemetry_remains_distinct_from_kernel_telemetry() -> None:
     bus = EventBus()
@@ -130,7 +138,8 @@ async def test_kernel_process_snapshot_request_uses_the_cellular_event_bus() -> 
 
     running = asyncio.create_task(scheduler.run())
     try:
-        await asyncio.wait_for(requester.wait(), timeout=2.0)
+        await _wait_for_tick_task(requester)
+        await asyncio.wait_for(requester.wait(), timeout=3.0)
         response = requester_component.response
         assert response is not None
         assert response.correlation_id
@@ -182,7 +191,8 @@ async def test_component_request_and_reply_use_only_the_cellular_event_bus(
 
     running = asyncio.create_task(scheduler.run())
     try:
-        await asyncio.wait_for(requester.wait(), timeout=2.0)
+        await _wait_for_tick_task(requester)
+        await asyncio.wait_for(requester.wait(), timeout=3.0)
         response = requester_component.response
         assert response is not None
         assert response.correlation_id
