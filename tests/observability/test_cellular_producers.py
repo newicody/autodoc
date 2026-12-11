@@ -74,6 +74,7 @@ async def test_scheduler_manages_hardware_and_ebpf_components_independently(
             if (
                 isinstance(event.payload, CellState)
                 and event.payload.component_id == LinuxHardwareCollector.COMPONENT_ID
+                and event.payload.activity_type.startswith("hardware.")
             ):
                 hardware_types.add(event.payload.activity_type)
         assert hardware_types & {"hardware.cpu", "hardware.memory"}
