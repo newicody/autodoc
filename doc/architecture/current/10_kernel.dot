@@ -1,8 +1,16 @@
 digraph Kernel {
-  graph [label="Kernel — autorité, admission et transport cellulaire", labelloc=t, rankdir=LR, fontname="sans-serif", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];
+  graph [label="Kernel — autorité, admission et transport cellulaire", labelloc=t, rankdir=LR, fontname="sans-serif"];
   node [shape=box, style="rounded,filled", fillcolor="#FCE8CC", color="#C27A22", fontname="sans-serif"];
   edge [fontname="sans-serif", fontsize=9];
 
+  PolicyEngine [label="PolicyEngine", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  PriorityQueue [label="PriorityQueue", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  Dispatcher [label="Dispatcher", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  Registry [label="Registry / composants composés", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  ContextEngine [label="ContextEngine", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  ComponentProxies [label="ComponentProxy", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  Observers [label="Observateurs passifs", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  TelemetryRecorder [label="KernelTelemetry / recorder", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   Scheduler -> PolicyEngine [label="admission / permissions"];
   Scheduler -> PriorityQueue [label="put / get"];
   Scheduler -> Dispatcher [label="dispatch autorisé"];
