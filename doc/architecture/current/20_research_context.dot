@@ -42,7 +42,13 @@ digraph Research {
     Prewarm -> Ready [style=dashed];
     }
 
-  GitReceiver [label="GitExchangeRefinedArtifactReceiver\\nvalidation enveloppe"];\n  RouteRequestHandler [label="SCHEDULER_ROUTE_REQUEST\\nhandler natif"];\n  ReceivedRouteRequests [label="received_route_requests\\nmémoire volatile"];\n  RefinedArtifact -> GitReceiver [label="chaîne complète"];\n  GitReceiver -> Scheduler [label="Scheduler.emit(Event)"];\n  Scheduler -> RouteRequestHandler [label="dispatch"];\n  RouteRequestHandler -> ReceivedRouteRequests [label="stockage mémoire"];
+  GitReceiver [label="GitExchangeRefinedArtifactReceiver\nvalidation enveloppe"];
+  RouteRequestHandler [label="SCHEDULER_ROUTE_REQUEST\nhandler natif"];
+  ReceivedRouteRequests [label="received_route_requests\nmémoire volatile"];
+  RefinedArtifact -> GitReceiver [label="chaîne complète"];
+  GitReceiver -> Scheduler [label="Scheduler.emit(Event)"];
+  Scheduler -> RouteRequestHandler [label="dispatch"];
+  RouteRequestHandler -> ReceivedRouteRequests [label="stockage mémoire"];
   Scheduler [label="Scheduler\nréévalue droits + décide admission", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   HandlerCatalog [label="HandlerCatalog", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
   HandlerFactory [label="HandlerFactory", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
@@ -55,7 +61,7 @@ digraph Research {
   ResearchHandlers -> ContextServices [style=dashed,label="résultats / évidences"];
   ContextServices -> PostgreSQL [style=dashed,label="durable"];
   Ready -> Scheduler [style=dashed,label="candidats réutilisables"];
-  ReadyRunArtifacts [label="GitHub Actions ready_run\\ntriplet artefacts", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+  ReadyRunArtifacts [label="GitHub Actions ready_run\ntriplet artefacts", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
   ReadyRunScanFetch [label="Scan / fetch / assemblage 0287", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
   ResearchAdmissibility [label="Admissibilité + politique", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
   TypedSchedulerIntake [label="Intake Scheduler typé", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
@@ -79,5 +85,5 @@ digraph Research {
     LegendPlanned [label="Cible / non implémenté", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
     LegendContract [label="Contrat seul / interface", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];
   }
-  note [shape=note,label="Le cadrage initial / réponse / reformulation est un échange unique, pas une boucle et pas une admission.\nLa première autorisation permet seulement collecte et préparation bornée. L'exécution reste sous contrôle du Scheduler.\nLes intégrations de signature/XKMS et le préchauffage restent à raccorder."];
+  note [shape=note,label="Le flux Git initial/réponse/raffiné se termine par une demande de routage conservée en mémoire ; il ne déclenche pas automatiquement ready_run.\nLe pipeline ready_run / SQL / runtime OpenRC est un parcours distinct, présent dans le code mais dépendant de sa composition/configuration.\nSignature/XKMS et préchauffage restent à raccorder ; admission/exécution relèvent du Scheduler."];
 }
