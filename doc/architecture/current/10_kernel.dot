@@ -1,1 +1,28 @@
-digraph Kernel {graph[label="Kernel — éléments présents",labelloc=t,rankdir=LR];node[shape=box,style=rounded];Scheduler->PolicyEngine [label="admission"];Scheduler->PriorityQueue [label="put/get"];Scheduler->Dispatcher [label="dispatch"];Scheduler->Registry [label="components"];Scheduler->ContextEngine [label="context"];Dispatcher->EventBus [label="publish"];Scheduler->TelemetryRecorder [label="metrics"];note[shape=note,label="EventBus observation-only ; recherche adaptative non livrée."];}
+digraph Kernel {
+  graph [label="Kernel — autorité, admission et transport cellulaire", labelloc=t, rankdir=LR, fontname="sans-serif"];
+  node [shape=box, style="rounded", fontname="sans-serif"];
+  edge [fontname="sans-serif", fontsize=9];
+
+  Scheduler -> PolicyEngine [label="admission / permissions"];
+  Scheduler -> PriorityQueue [label="put / get"];
+  Scheduler -> Dispatcher [label="dispatch autorisé"];
+  Scheduler -> Registry [label="composants composés"];
+  Scheduler -> ContextEngine [label="contexte"];
+  Dispatcher -> EventBus [label="publication d'événements"];
+  EventBus -> ComponentProxies [label="messages ciblés / diffusion"];
+  ComponentProxies -> EventBus [label="réponses corrélées / publications"];
+  EventBus -> Observers [label="même flux observable"];
+  Scheduler -> TelemetryRecorder [label="mesures"];
+
+  RefinedArtifact [label="Artefact raffiné validé\nidentité + permissions + chaîne"];
+  RefinedArtifact -> Scheduler [label="intake / demande"];
+  LocalAccessPolicy [label="Politique locale\nprincipal → groupes → droits"];
+  SignatureVerifier [label="Vérification de signature", style="rounded,dashed"];
+  XKMS [label="Résolution XKMS optionnelle", style="rounded,dashed"];
+  RefinedArtifact -> SignatureVerifier [style=dashed,label="preuve signée"];
+  XKMS -> SignatureVerifier [style=dashed,label="clé publique"];
+  SignatureVerifier -> LocalAccessPolicy [style=dashed];
+  LocalAccessPolicy -> Scheduler [style=dashed,label="droits vérifiés"];
+
+  note [shape=note,label="EventBus transporte les messages et expose les mêmes faits aux observateurs ; il n'admet pas et n'ordonnance pas.\nLes composants restent propriétaires de leurs données. Le Scheduler est l'autorité unique.\nLe vérificateur cryptographique et XKMS ne sont pas encore raccordés au watcher."];
+}
