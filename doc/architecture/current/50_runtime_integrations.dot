@@ -1,6 +1,6 @@
 digraph Runtime {
   graph [label="Runtime, échange Git sécurisé et intégrations", labelloc=t, rankdir=LR, fontname="sans-serif"];
-  node [shape=box, style="rounded,filled", fillcolor="#FCE8CC", color="#C27A22", fontname="sans-serif"];
+  node [shape=box, style="rounded,filled", fillcolor="#F3F4F6", color="#64748B", fontcolor="#1F2937", fontname="sans-serif"];
   edge [fontname="sans-serif", fontsize=9];
 
   subgraph cluster_git {
@@ -86,5 +86,5 @@ digraph Runtime {
     LegendPlanned [label="Cible / non implémenté", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
     LegendContract [label="Contrat seul / interface", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];
   }
-  note [shape=note,label="Le récepteur Git valide l'enveloppe et émet SCHEDULER_ROUTE_REQUEST ; le handler natif conserve l'événement en mémoire. Le parcours ready_run/SQL/runtime externe est distinct.\nSignature vérifiée, XKMS et préparation restent à raccorder. Le Scheduler décide seul.\nmemfd/FD reste process-local ; pas de transfert SCM_RIGHTS démontré."];
+  note [shape=note,label="Les couleurs de maturité des composants ne décrivent pas les couleurs des cellules dans Cell Lens.\\nLe récepteur Git valide l'enveloppe et émet SCHEDULER_ROUTE_REQUEST ; le handler natif conserve l'événement en mémoire. Le parcours ready_run/SQL/runtime externe est distinct.\nSignature vérifiée, XKMS et préparation restent à raccorder. Le Scheduler décide seul.\nmemfd/FD reste process-local ; pas de transfert SCM_RIGHTS démontré."];
 }
