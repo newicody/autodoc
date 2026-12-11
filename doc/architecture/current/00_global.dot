@@ -1,23 +1,23 @@
 digraph MissiPy {
-  graph [label="Autodoc / MissiPy — architecture fonctionnelle et cible de raccordement", labelloc=t, rankdir=LR, compound=true, fontname="sans-serif"];
-  node [shape=box, style="rounded", fontname="sans-serif"];
+  graph [label="Autodoc / MissiPy — architecture fonctionnelle et cible de raccordement", labelloc=t, rankdir=LR, compound=true, fontname="sans-serif", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];
+  node [shape=box, style="rounded,filled", fillcolor="#FCE8CC", color="#C27A22", fontname="sans-serif"];
   edge [fontname="sans-serif", fontsize=9];
 
   subgraph cluster_exchange {
     label="Échange Git / Copilot — asynchrone";
-    GitInitial [label="copilot-initial.json\nobjectif + identité signée"];
-    GitResponse [label="server-response.json\ncapacités + ressources + provenance"];
-    GitRefined [label="copilot-refined.json\ndemande précisée + signature"];
+    GitInitial [label="copilot-initial.json\nobjectif + identité signée", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    GitResponse [label="server-response.json\ncapacités + ressources + provenance", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    GitRefined [label="copilot-refined.json\ndemande précisée + signature", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
     GitInitial -> GitResponse [label="collecte serveur puis commit/push"];
     GitResponse -> GitRefined [label="reformulation Copilot"];
   }
 
   subgraph cluster_security {
     label="Sécurité des artefacts";
-    SignatureContracts [label="Contrats de preuve\ncanonicalisation + empreinte SHA-256"];
-    SignatureVerifier [label="Vérificateur cryptographique\nclé publique + signature", style="rounded,dashed"];
-    XKMS [label="Résolution / découverte XKMS\nsource ouverte optionnelle", style="rounded,dashed"];
-    LocalPolicy [label="Politique locale\nclé → principal → groupes → permissions"];
+    SignatureContracts [label="Contrats de preuve\ncanonicalisation + empreinte SHA-256", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];
+    SignatureVerifier [label="Vérificateur cryptographique\nclé publique + signature", style="rounded,dashed,filled", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
+    XKMS [label="Résolution / découverte XKMS\nsource ouverte optionnelle", style="rounded,dashed,filled", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
+    LocalPolicy [label="Politique locale\nclé → principal → groupes → permissions", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];
     SignatureContracts -> SignatureVerifier [style=dashed,label="adaptateur à raccorder"];
     XKMS -> SignatureVerifier [style=dashed,label="résolution de clé"];
     SignatureVerifier -> LocalPolicy [style=dashed,label="identité vérifiée"];
@@ -27,13 +27,13 @@ digraph MissiPy {
 
   subgraph cluster_kernel {
     label="Kernel — autorité unique";
-    Scheduler [label="Scheduler\nadmission + décision + orchestration"];
-    PolicyEngine [label="PolicyEngine"];
-    PriorityQueue [label="PriorityQueue"];
-    Dispatcher [label="Dispatcher"];
-    Registry [label="Registry / composants composés"];
-    EventBus [label="EventBus\nmessages cellulaires + observations"];
-    ContextEngine [label="ContextEngine"];
+    Scheduler [label="Scheduler\nadmission + décision + orchestration", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    PolicyEngine [label="PolicyEngine", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    PriorityQueue [label="PriorityQueue", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    Dispatcher [label="Dispatcher", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    Registry [label="Registry / composants composés", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    EventBus [label="EventBus\nmessages cellulaires + observations", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    ContextEngine [label="ContextEngine", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
     Scheduler -> PolicyEngine [label="autorisation/admission"];
     Scheduler -> PriorityQueue [label="queue"];
     Scheduler -> Dispatcher [label="dispatch"];
@@ -44,10 +44,10 @@ digraph MissiPy {
 
   subgraph cluster_context {
     label="Recherche, contexte et capacités";
-    ServerProcessor [label="GitExchangeServerProcessor\ncollecte ponctuelle"];
-    ComponentSnapshots [label="Snapshots composants\nétat + capacités + fraîcheur"];
-    Labs [label="Laboratoires"];
-    Specialists [label="Spécialistes / handlers"];
+    ServerProcessor [label="GitExchangeServerProcessor\ncollecte ponctuelle", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    ComponentSnapshots [label="Snapshots composants\nétat + capacités + fraîcheur", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    Labs [label="Laboratoires", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+    Specialists [label="Spécialistes / handlers", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
     ServerProcessor -> ComponentSnapshots;
     Registry -> ComponentSnapshots [label="requêtes aux proxies"];
     Scheduler -> Labs [style=dashed,label="dispatch autorisé"];
@@ -56,12 +56,12 @@ digraph MissiPy {
 
   subgraph cluster_data {
     label="Données et inférence";
-    NVMe [label="NVMe\nstockage + préchargement asynchrone"];
-    RAM [label="RAM\nbuffers + lots + données de travail"];
-    Memfd [label="memfd / DataHandle\npartage local processuel présent"];
-    PostgreSQL [label="PostgreSQL\nautorité durable"];
-    OpenVINO [label="OpenVINO / E5\nembeddings 384-D + inférence"];
-    Qdrant [label="Qdrant\nprojection vectorielle reconstructible"];
+    NVMe [label="NVMe\nstockage + préchargement asynchrone", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];
+    RAM [label="RAM\nbuffers + lots + données de travail", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    Memfd [label="memfd / DataHandle\npartage local processuel présent", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    PostgreSQL [label="PostgreSQL\nautorité durable", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    OpenVINO [label="OpenVINO / E5\nembeddings 384-D + inférence", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+    Qdrant [label="Qdrant\nprojection vectorielle reconstructible", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
     NVMe -> RAM [label="lecture anticipée"];
     PostgreSQL -> RAM [label="lecture / réhydratation"];
     RAM -> Memfd [label="blocs partagés selon besoin"];
@@ -74,8 +74,8 @@ digraph MissiPy {
 
   subgraph cluster_prepare {
     label="Préparation anticipée — cible non autoritative";
-    Prepare [label="Préparer ressources candidates\nmodèles, index, références, buffers", style="rounded,dashed"];
-    Prepared [label="Ressources chaudes réutilisables\nTTL + quotas + portée projet", style="rounded,dashed"];
+    Prepare [label="Préparer ressources candidates\nmodèles, index, références, buffers", style="rounded,dashed,filled", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
+    Prepared [label="Ressources chaudes réutilisables\nTTL + quotas + portée projet", style="rounded,dashed,filled", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
     ServerProcessor -> Prepare [style=dashed,label="après autorisation prepare"];
     Prepare -> Prepared [style=dashed];
     Prepared -> OpenVINO [style=dashed,label="modèle candidat"];
@@ -87,15 +87,26 @@ digraph MissiPy {
 
   subgraph cluster_observation {
     label="Observation passive";
-    CellLensBridge [label="Cell Lens Bridge"];
-    CellJournal [label="Journal append-only"];
-    CellProjection [label="Projection / replay"];
-    VisualReadModel [label="Read model visuel"];
+    CellLensBridge [label="Cell Lens Bridge", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    CellJournal [label="Journal append-only", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    CellProjection [label="Projection / replay", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    VisualReadModel [label="Read model visuel", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
     EventBus -> CellLensBridge [label="subscribe"];
     CellLensBridge -> CellJournal [label="append"];
     CellJournal -> CellProjection [label="replay/read"];
     CellProjection -> VisualReadModel;
   }
 
+
+  subgraph cluster_status_legend {
+    label="Maturité du code et du raccordement"; color="#AAB4C0"; fontsize=10;
+    LegendActive [label="Raccordé / opérationnel", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    LegendWired [label="Implémenté, non raccordé", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+    LegendDormant [label="Présent, dormant / non composé", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];
+    LegendReview [label="À réexaminer", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];
+    LegendAbandoned [label="Abandonné explicitement", fillcolor="#F8DDDD", color="#B54747", fontcolor="#681F1F"];
+    LegendPlanned [label="Cible / non implémenté", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
+    LegendContract [label="Contrat seul / interface", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];
+  }
   note [shape=note,label="Trait plein : contrat ou raccord présent selon la documentation.\nTrait pointillé : cible / adaptateur ou intégration à réaliser.\nLa signature et la politique locale ont leurs contrats, mais ne sont pas encore raccordées au watcher.\nXKMS est optionnel ; aucune dépendance OpenID. Le Scheduler reste l'unique autorité."];
 }
