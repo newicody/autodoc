@@ -54,7 +54,7 @@ class AutonomousSchedulerReceipt:
 
 
 def build_autonomous_scheduler() -> Scheduler:
-    """Build the canonical core with hardware observation, but no Git intake."""
+    """Build the canonical core with eBPF and hardware components, but no Git intake."""
     event_bus = EventBus()
     dispatcher = Dispatcher(event_bus)
     registry = Registry()
