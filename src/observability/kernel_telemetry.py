@@ -297,13 +297,12 @@ tracepoint:sched:sched_process_exit
         process = self._process
         if process is None or process.stderr is None:
             return
-        try:
-            while line := await process.stderr.readline():
-                message = line.decode("utf-8", errors="replace").strip()
-                if message:
-                    self._errors.append(message[:1000])
-                    if len(self._errors) > 32:
-                        del self._errors[:-32]
+        while line := await process.stderr.readline():
+            message = line.decode("utf-8", errors="replace").strip()
+            if message:
+                self._errors.append(message[:1000])
+                if len(self._errors) > 32:
+                    del self._errors[:-32]
 
 
 def _utc_now() -> str:
