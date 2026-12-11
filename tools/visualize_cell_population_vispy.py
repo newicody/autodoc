@@ -111,7 +111,7 @@ def _declaration_group(item: dict[str, str]) -> str:
 def load_initial_points(
     journal: Path, *, limit: int | None = None
 ) -> tuple[dict[str, Any], int]:
-    result = read_cell_snapshot_jsonl(journal)
+    result = read_cell_snapshot_jsonl_recent(journal, limit=limit or 5000)
     visible_records = tuple(
         record for record in result.snapshots if not _is_process_record(record)
     )
