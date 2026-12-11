@@ -192,14 +192,19 @@ def read_cell_snapshot_jsonl_recent(
         if not path.exists():
             raise FileNotFoundError(path)
         with path.open("r", encoding="utf-8") as handle:
-            for line_number, line in enumerate(handle, start=1):
-                stripped = line.strip()
+            line_number = 0
+            while True:
+                line = handle.readline()
+                if line == "":
+                    next_offset = handle.tell()
+                    break
+                line_number += 1
                 if not line.endswith("\n"):
                     break
                 next_offset = handle.tell()
-                if not stripped:
-                    continue
-                recent.append((line_number, stripped))
+                stripped = line.strip()
+                if stripped:
+                    recent.append((line_number, stripped))
     except Exception as exc:
         if strict:
             raise
