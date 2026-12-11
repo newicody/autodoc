@@ -2199,6 +2199,10 @@ def run_vispy_viewer(
     def _update_component_menu(
         clusters: tuple[CellCluster, ...],
         points: tuple[CellRenderPoint, ...],
+        *,
+        observed_refs: set[str],
+        instantiated_refs: set[str],
+        active_refs: set[str],
     ) -> None:
         _, height = (float(value) for value in canvas.size)
         state = component_menu_state
@@ -2747,7 +2751,12 @@ def run_vispy_viewer(
             inspection_scroll_thumb.visible = False
             inspection_hit_geometry["active"] = False
 
-        _update_component_menu(clusters, points)
+        _update_component_menu(
+            clusters, points,
+            observed_refs=observed_refs,
+            instantiated_refs=instantiated_refs,
+            active_refs=active_refs,
+        )
 
         for cluster in clusters:
             color = FAMILY_COLORS.get(cluster.family, FAMILY_COLORS["component"])
