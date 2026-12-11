@@ -281,7 +281,7 @@ class _ObservedAsyncGenerator:
     def _finish(self, outcome: str) -> None:
         if not self._finished:
             self._finished = True
-            frame = ExecutionFrame(self._component_ref, self._execution_ref, function_ref=self._function_ref)
+            frame = ExecutionFrame(self._component_ref, self._execution_ref, self._parent_execution_ref, self._function_ref)
             self._recorder.record(
                 kind="function.finish",
                 frame=frame,
