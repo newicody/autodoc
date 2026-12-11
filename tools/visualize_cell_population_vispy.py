@@ -12,11 +12,12 @@ from pathlib import Path
 from typing import Any
 
 from context.cell_snapshot_journal_reader import (
-    read_cell_snapshot_jsonl,
+    read_cell_snapshot_jsonl_recent,
     tail_cell_snapshot_jsonl,
 )
 from context.cell_transport_event import (
     CellTransportEvent,
+    read_cell_transport_jsonl_recent,
     read_cell_transport_jsonl,
 )
 from context.github_research_love_grouped_publication_closure_0287 import (
@@ -922,6 +923,7 @@ def run_vispy_viewer(
     interval_seconds: float,
     limit: int | None,
     transport_journal: Path | None = None,
+    history_limit: int = 5000,
 ) -> int:
     try:
         import numpy as np
@@ -931,7 +933,9 @@ def run_vispy_viewer(
             "VisPy is required for the desktop viewer. Install it in the active environment before running this tool."
         ) from exc
 
-    cell_read = read_cell_snapshot_jsonl(journal)
+    if history_limit < 1:
+        raise ValueError("history_limit must be >= 1")
+    cell_read = read_cell_snapshot_jsonl_recent(journal, limit=history_limit)
     history = [item for item in cell_read.snapshots if not _is_process_record(item)]
     process_history = [item for item in cell_read.snapshots if _is_process_record(item)]
     process_latest = latest_snapshot_by_cell(process_history)
@@ -942,18 +946,11 @@ def run_vispy_viewer(
     latest = latest_snapshot_by_cell(history)
     offset = journal.stat().st_size if journal.exists() else 0
     transport_path = transport_journal or journal.with_name("cell-transport.jsonl")
-    transport_events: list[CellTransportEvent] = []
-    transport_offset = 0
-    while True:
-        transport_read = read_cell_transport_jsonl(
-            transport_path, offset=transport_offset, max_lines=4096
-        )
-        transport_events.extend(transport_read.events)
-        if transport_read.next_offset <= transport_offset:
-            break
-        transport_offset = transport_read.next_offset
-        if not transport_read.events:
-            break
+    transport_read = read_cell_transport_jsonl_recent(
+        transport_path, limit=history_limit
+    )
+    transport_events: list[CellTransportEvent] = list(transport_read.events)
+    transport_offset = transport_read.next_offset
     timeline_state: dict[str, Any] = {"live": True, "playing": False, "cursor": None, "dragging": False, "speed": 1.0, "playback_stop": None}
     profile_enabled = os.environ.get("AUTODOC_VISPY_PROFILE") == "1"
     profile_window: dict[str, Any] = {
@@ -4533,7 +4530,8 @@ def main() -> int:
     parser.add_argument("--transport-journal", default=None, help="Optional cellular transport JSONL journal.")
     parser.add_argument("--tail", action="store_true", help="Follow both journals with non-blocking tail reads.")
     parser.add_argument("--interval-seconds", type=float, default=0.25)
-    parser.add_argument("--limit", type=int, default=None, help="Optional cell replay limit before tailing.")
+    parser.add_argument("--limit", type=int, default=None, help="Optional visible cell cap.")
+    parser.add_argument("--history-limit", type=int, default=5000, help="Recent cell and transport events retained for the timeline (default: 5000).")
     args = parser.parse_args()
 
     if args.interval_seconds <= 0:
@@ -4545,6 +4543,7 @@ def main() -> int:
         interval_seconds=args.interval_seconds,
         limit=args.limit,
         transport_journal=Path(args.transport_journal) if args.transport_journal else None,
+        history_limit=args.history_limit,
     )
 
 
