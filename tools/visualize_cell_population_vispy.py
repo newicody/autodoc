@@ -89,6 +89,29 @@ def _is_process_record(record: Any) -> bool:
     )
 
 
+def _declaration_group(item: dict[str, str]) -> str:
+    """Place declared runtime components in the Scheduler family."""
+    ref = item["ref"]
+    component_name = ref.removeprefix("component:")
+    if (
+        ref == "scheduler:main"
+        or ref.startswith("handler:")
+        or component_name in {
+            "dispatcher", "eventbus", "priority-queue", "registry",
+            "context-engine", "policy-engine", "telemetry", "hardware-collector",
+            "kernel-telemetry", "linux-hardware-collector",
+            "controlproxy-scheduler-handler", "controlproxy-scheduler-adapter",
+            "scheduler-route-adapter", "controlproxy-route-runtime-handler",
+            "route-runtime-manager", "controlproxy-pump", "routeproxy-reconciler",
+            "controlproxy-active-routes",
+        }
+    ):
+        return "Composants du Scheduler"
+    if ref.startswith(("resource:", "hardware:")):
+        return "Ressources matérielles"
+    return "Processus et applications"
+
+
 def load_initial_points(
     journal: Path, *, limit: int | None = None
 ) -> tuple[dict[str, Any], int]:
@@ -1401,26 +1424,6 @@ def run_vispy_viewer(
     declaration_records = list({
         item["ref"]: item for item in declaration_records
     }.values())
-    def _declaration_group(item: dict[str, str]) -> str:
-        ref = item["ref"]
-        component_name = ref.removeprefix("component:")
-        if (
-            ref == "scheduler:main"
-            or ref.startswith("handler:")
-            or component_name in {
-                "dispatcher", "eventbus", "priority-queue", "registry",
-                "context-engine", "policy-engine", "telemetry", "hardware-collector",
-                "controlproxy-scheduler-handler", "controlproxy-scheduler-adapter",
-                "scheduler-route-adapter", "controlproxy-route-runtime-handler",
-                "route-runtime-manager", "controlproxy-pump", "routeproxy-reconciler",
-                "controlproxy-active-routes",
-            }
-        ):
-            return "Composants du Scheduler"
-        if ref.startswith(("resource:", "hardware:")):
-            return "Ressources matérielles"
-        return "Processus et applications"
-
     declaration_group_order = (
         "Composants du Scheduler",
         "Processus et applications",
