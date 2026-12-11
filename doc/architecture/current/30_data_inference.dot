@@ -1,6 +1,6 @@
 digraph Data {
-  graph [label="Données, retrieval et inférence — chemins complémentaires", labelloc=t, rankdir=LR, fontname="sans-serif", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];
-  node [shape=box, style="rounded,filled", fillcolor="#FCE8CC", color="#C27A22", fontname="sans-serif"];
+  graph [label="Données, retrieval et inférence — chemins complémentaires", labelloc=t, rankdir=LR, fontname="sans-serif", bgcolor="#FFFFFF"];
+  node [shape=box, style="rounded,filled", fillcolor="#F3F4F6", color="#64748B", fontcolor="#1F2937", fontname="sans-serif"];
   edge [fontname="sans-serif", fontsize=9];
 
   Sources [label="Sources / laboratoires\ndonnées et résultats", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];
@@ -44,5 +44,5 @@ digraph Data {
     LegendPlanned [label="Cible / non implémenté", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
     LegendContract [label="Contrat seul / interface", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];
   }
-  note [shape=note,label="OpenVINO calcule ; Qdrant indexe et rappelle : ils ne forment pas une chaîne obligatoire.\nPostgreSQL est l'autorité durable ; Qdrant est reconstructible.\nLe transfert de FD memfd entre processus n'est pas implémenté. Le préchauffage anticipé est une cible."];
+  note [shape=note,label="Les couleurs de ce diagramme indiquent uniquement la maturité logicielle. La palette de la représentation cellulaire est indépendante.\\nOpenVINO calcule ; Qdrant indexe et rappelle : ils ne forment pas une chaîne obligatoire.\nPostgreSQL est l'autorité durable ; Qdrant est reconstructible.\nLe transfert de FD memfd entre processus n'est pas implémenté. Le préchauffage anticipé est une cible."];
 }
