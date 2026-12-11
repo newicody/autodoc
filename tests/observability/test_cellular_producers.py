@@ -211,8 +211,7 @@ class BroadcastReceiver(Component):
     async def tick(self) -> AsyncGenerator[Event, Any]:
         while True:
             await asyncio.sleep(30.0)
-            if False:
-                yield Event(EventType.TICK, source=self.name)
+            yield Event(EventType.TICK, source=self.name)
 
     async def on_cell_message(self, event: Event) -> dict[str, bool]:
         if event.payload == {"kind": "test.broadcast"}:
