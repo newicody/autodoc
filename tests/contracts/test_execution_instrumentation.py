@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import inspect
+
 import pytest
 
 from contracts.execution import (
@@ -194,8 +196,6 @@ async def test_observed_coroutine_records_entry_suspend_resume_and_completion() 
     async def wait_for_gate() -> str:
         await gate.wait()
         return "released"
-
-    import inspect
 
     assert inspect.iscoroutinefunction(wait_for_gate)
     recorder = ExecutionRecorder()
