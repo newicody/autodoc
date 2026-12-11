@@ -306,7 +306,7 @@ class EventBusCellLensLiveBridge:
                                 continue
                             for selected_cell in selected_cells:
                                 if not isinstance(selected_cell, Mapping):
-                                    raise ValueError(
+                                    raise TypeError(
                                         "selected telemetry cells must be mappings"
                                     )
                                 state = CellState.from_payload(selected_cell)
