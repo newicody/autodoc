@@ -226,7 +226,7 @@ class _ObservedGenerator:
         if not self._started:
             self._started = True
             self._started_ns = time.monotonic_ns()
-            frame = ExecutionFrame(self._component_ref, self._execution_ref, function_ref=self._function_ref)
+            frame = ExecutionFrame(self._component_ref, self._execution_ref, self._parent_execution_ref, self._function_ref)
             self._recorder.record(kind="function.start", frame=frame)
         with execution_scope(
             self._recorder,
@@ -264,11 +264,12 @@ class _ObservedGenerator:
 
 
 class _ObservedAsyncGenerator:
-    def __init__(self, generator: Any, recorder: ExecutionRecorder, component_ref: str, function_ref: str) -> None:
+    def __init__(self, generator: Any, recorder: ExecutionRecorder, component_ref: str, function_ref: str, parent_execution_ref: str) -> None:
         self._generator = generator
         self._recorder = recorder
         self._component_ref = component_ref
         self._function_ref = function_ref
+        self._parent_execution_ref = parent_execution_ref
         self._execution_ref = f"execution:{uuid.uuid4().hex}"
         self._started = False
         self._finished = False
