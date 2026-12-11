@@ -469,6 +469,28 @@ def _journal_datetime(value: str) -> datetime | None:
     return parsed if parsed.tzinfo is not None else parsed.replace(tzinfo=UTC)
 
 
+def _inspection_overlay_geometry(
+    canvas_width: float,
+    canvas_height: float,
+) -> tuple[float, float, float, float, int, int]:
+    """Clamp the upper-right inspection card and its text to the canvas."""
+    width = max(1.0, min(420.0, float(canvas_width) - 24.0))
+    height = max(1.0, min(290.0, float(canvas_height) - 36.0))
+    left = max(12.0, float(canvas_width) - width - 12.0)
+    top = 18.0
+    wrap_width = max(18, min(52, int((width - 48.0) / 7.2)))
+    visible_lines = max(2, min(12, int((height - 92.0) / 16.0)))
+    return left, top, width, height, wrap_width, visible_lines
+
+
+def _transport_message_label(event: CellTransportEvent) -> str:
+    """Expose the observed event kind and correlation, never an invented payload."""
+    label = event.event_type.replace("_", " ")
+    if event.correlation_id:
+        label += f" · {event.correlation_id[:10]}"
+    return label[:42]
+
+
 def run_vispy_viewer(
     journal: Path,
     *,
@@ -653,6 +675,16 @@ def run_vispy_viewer(
         visual.events.mouse_wheel.connect(_consume_overlay_scene_event)
     # Per-sphere identity labels and a two-layer translucent inspection card.
     sphere_title_labels: dict[str, Any] = {}
+    transport_message_labels = [
+        scene.visuals.Text(
+            "", pos=(0.0, 0.0, 0.0), color=(0.56, 0.94, 1.0, 0.98),
+            font_size=7, bold=True, anchor_x="center", anchor_y="center",
+            parent=view.scene,
+        )
+        for _ in range(8)
+    ]
+    for visual in transport_message_labels:
+        visual.visible = False
     # Inspection text lives in the canvas overlay, not on world-space quads:
     # it stays screen-facing and follows the selected sphere's projected point.
     inspection_panel = scene.visuals.Rectangle(
@@ -1598,11 +1630,11 @@ def run_vispy_viewer(
             environment * 0.96,
             environment,
         ), axis=1)
-        # Keep the component family identifiable only as a subtle metallic tint.
-        family_tint = np.clip(base[:, :3], 0.0, 1.0)
-        lit_rgb = (
-            silver[None, :, :] * 0.88
-            + family_tint[:, None, :] * environment[None, :, None] * 0.12
+        # Every node uses the same neutral chrome material. Lifecycle, family
+        # and selection are carried by rings, halos and labels, never by sphere
+        # pigment: there is only one visual class of sphere in Cell Lens.
+        lit_rgb = np.broadcast_to(
+            silver[None, :, :], (len(entries), _sphere_vertex_count, 3)
         )
         # Small, sharp white glint on the key light reflection.
         glint = np.power(np.clip(key_dot, 0.0, 1.0), 52.0)
@@ -2037,7 +2069,7 @@ def run_vispy_viewer(
                 edge_color=(0, 0, 0, 0), size=27.0,
             )
             _set_sphere_mesh(declaration_sphere_mesh, [
-                (x, y, -0.02, 0.255, (0.42, 0.52, 0.64, 0.98))
+                (x, y, -0.02, 0.255, (0.82, 0.86, 0.90, 0.98))
                 for x, y in declared_positions
             ])
             _declaration_mesh_uploaded = True
@@ -2108,7 +2140,7 @@ def run_vispy_viewer(
         declaration_selected_rings.visible = filters["groups"]
         declaration_title.visible = filters["groups"] and selection.get("cell_id") is None
         for group_label in declaration_group_labels.values():
-            group_label.visible = filters["groups"] and selection.get("cell_id") is None
+            group_label.visible = filters["groups"]
         for item in declaration_records:
             ref = item["ref"]
             x, y = declaration_positions[ref]
@@ -2117,20 +2149,18 @@ def run_vispy_viewer(
             )
             label = f'{item["name"][:30]}  ·  {state_label}'
             visual = declaration_labels.get(ref)
-            color = (1.0, 0.66, 0.20, 1.0) if ref in active_refs else (
-                (0.42, 0.80, 1.0, 1.0) if ref in instantiated_refs else (0.70, 0.77, 0.84, 0.92)
-            )
+            color = (0.96, 0.98, 1.0, 1.0)
             if visual is None:
                 visual = scene.visuals.Text(
-                    label, pos=(x, y - 0.48), color=color, font_size=8,
-                    anchor_x="center", anchor_y="top", parent=view.scene,
+                    label, pos=(x, y + 0.38, 0.30), color=color, font_size=8,
+                    anchor_x="center", anchor_y="bottom", parent=view.scene,
                 )
                 declaration_labels[ref] = visual
             else:
                 visual.text = label
-                visual.pos = (x, y - 0.48)
+                visual.pos = (x, y + 0.38, 0.30)
                 visual.color = color
-            visual.visible = filters["groups"] and selection.get("cell_id") is None
+            visual.visible = filters["groups"]
         selected_keys = set(selection["cluster_keys"])
         if filters["isolate"] and selected_keys:
             points = tuple(point for point in points if point.component_id in selected_keys)
@@ -2210,7 +2240,7 @@ def run_vispy_viewer(
             edge_color=(0, 0, 0, 0), size=23.0 if points else 1.0,
         )
         _set_sphere_mesh(sphere_mesh, [
-            (point.x, point.y, 0.0, 0.235, _family_color(point))
+            (point.x, point.y, 0.0, 0.235, (0.82, 0.86, 0.90, 1.0))
             for point in points
         ])
         _set_torus_mesh(
@@ -2232,8 +2262,14 @@ def run_vispy_viewer(
         selected_component_ids = set(selection.get("cluster_keys", ()))
         if selection.get("cluster_key"):
             selected_component_ids.add(selection["cluster_key"])
+        selected_cell_id = selection.get("cell_id")
         selected_points = tuple(
-            point for point in points if point.component_id in selected_component_ids
+            point for point in points
+            if (
+                point.cell_id == selected_cell_id
+                if selected_cell_id is not None
+                else point.component_id in selected_component_ids
+            )
         )
         _set_torus_mesh(
             selected_rings,
@@ -2281,22 +2317,18 @@ def run_vispy_viewer(
                 or point.cell_id
             )[:26]
             label_visual = sphere_title_labels.get(point.cell_id)
-            label_pos = (point.x + 0.30, point.y + 0.25, 0.04)
+            label_pos = (point.x, point.y + 0.38, 0.30)
             if label_visual is None:
                 label_visual = scene.visuals.Text(
-                    title, pos=label_pos, color=(0.82, 0.90, 0.98, 0.88),
-                    font_size=7, anchor_x="left", anchor_y="bottom",
+                    title, pos=label_pos, color=(0.92, 0.96, 1.0, 0.96),
+                    font_size=8, bold=True, anchor_x="center", anchor_y="bottom",
                     parent=view.scene,
                 )
                 sphere_title_labels[point.cell_id] = label_visual
             else:
                 label_visual.text = title
                 label_visual.pos = label_pos
-            label_visual.visible = (
-                filters["groups"]
-                and selection.get("cell_id") is None
-                and selection.get("declaration_ref") is None
-            )
+            label_visual.visible = filters["groups"]
         for cell_id in tuple(sphere_title_labels):
             if cell_id not in live_cell_ids:
                 sphere_title_labels.pop(cell_id).parent = None
@@ -2312,9 +2344,11 @@ def run_vispy_viewer(
             hover_tooltip.visible = False
         if selected_point is not None:
             width, height = (float(value) for value in canvas.size)
-            popup_width, popup_height = 420.0, min(290.0, max(210.0, height - 36.0))
-            popup_left, popup_top = max(12.0, width - popup_width - 16.0), 18.0
-            popup_actual_width = min(popup_width, max(250.0, width - 24.0))
+            (
+                popup_left, popup_top, popup_actual_width, popup_height,
+                popup_wrap_width, popup_visible_lines,
+            ) = _inspection_overlay_geometry(width, height)
+            inspection_scroll_state["visible_lines"] = popup_visible_lines
             inspection_panel.center = (
                 popup_left + popup_actual_width / 2.0,
                 popup_top + popup_height / 2.0,
@@ -2342,7 +2376,7 @@ def run_vispy_viewer(
                 wrapped_line
                 for line in _inspection_lines(selected_point)
                 for wrapped_line in textwrap.wrap(
-                    line, width=46, subsequent_indent="    ",
+                    line, width=popup_wrap_width, subsequent_indent="    ",
                     break_long_words=True, break_on_hyphens=False,
                 )
             )
@@ -2390,9 +2424,11 @@ def run_vispy_viewer(
             )
             if selected_decl is not None:
                 width, height = (float(value) for value in canvas.size)
-                popup_width, popup_height = 420.0, min(290.0, max(210.0, height - 36.0))
-                popup_left, popup_top = max(12.0, width - popup_width - 16.0), 18.0
-                popup_actual_width = min(popup_width, max(250.0, width - 24.0))
+                (
+                    popup_left, popup_top, popup_actual_width, popup_height,
+                    popup_wrap_width, popup_visible_lines,
+                ) = _inspection_overlay_geometry(width, height)
+                inspection_scroll_state["visible_lines"] = popup_visible_lines
                 inspection_panel.center = (
                     popup_left + popup_actual_width / 2.0,
                     popup_top + popup_height / 2.0,
@@ -2418,7 +2454,7 @@ def run_vispy_viewer(
                         "ÉTAT · déclaration architecturale, instance non confirmée",
                     )
                     for wrapped_line in textwrap.wrap(
-                        line, width=46, subsequent_indent="    ",
+                        line, width=popup_wrap_width, subsequent_indent="    ",
                         break_long_words=True, break_on_hyphens=False,
                     )
                 )
@@ -3066,10 +3102,11 @@ def run_vispy_viewer(
         ) if selected_id is not None else None
         if selected_id is not None and selected_point is not None:
             width, height = canvas.size
-            popup_width, popup_height = 420.0, min(290.0, max(210.0, float(height) - 36.0))
-            popup_left = max(12.0, float(width) - popup_width - 16.0)
-            popup_top = 18.0
-            popup_actual_width = min(popup_width, max(250.0, float(width) - 24.0))
+            (
+                popup_left, popup_top, popup_actual_width, popup_height,
+                _popup_wrap_width, popup_visible_lines,
+            ) = _inspection_overlay_geometry(float(width), float(height))
+            inspection_scroll_state["visible_lines"] = popup_visible_lines
             inspection_panel.width = popup_actual_width
             inspection_panel.height = popup_height
             inspection_panel.center = (
@@ -3283,6 +3320,42 @@ def run_vispy_viewer(
             transport_3d_beams, beam_3d_paths,
             radius=0.026, color=(0.36, 0.88, 1.0, 0.96),
         )
+        # Put a short, readable event label directly on each currently active
+        # EventBus tube. The journal stores metadata, not arbitrary payloads, so
+        # labels expose the real event type and correlation token only.
+        message_positions = _transport_component_positions(recent_events, points)
+        active_message_labels: list[tuple[str, tuple[float, float, float]]] = []
+        for message in reversed(recent_events):
+            if message.observation_kind == "git_exchange":
+                continue
+            source = message_positions.get(message.source)
+            destination = message_positions.get(message.destination)
+            if source is None or destination is None or source == destination:
+                continue
+            message_time = _journal_datetime(message.observed_at)
+            if message_time is None:
+                continue
+            message_age = (cursor_time - message_time).total_seconds()
+            if not 0.0 <= message_age <= duration_seconds:
+                continue
+            progress = min(1.0, message_age / duration_seconds)
+            height = _beam_height(*source, *destination)
+            x = source[0] + (destination[0] - source[0]) * progress
+            y = source[1] + (destination[1] - source[1]) * progress
+            z = height * math.sin(math.pi * progress) + 0.18
+            active_message_labels.append(
+                (_transport_message_label(message), (x, y, z))
+            )
+            if len(active_message_labels) >= len(transport_message_labels):
+                break
+        for index, visual in enumerate(transport_message_labels):
+            if index < len(active_message_labels):
+                label, position = active_message_labels[index]
+                visual.text = label
+                visual.pos = position
+                visual.visible = camera_mode["value"] == "3d"
+            else:
+                visual.visible = False
         _set_marker_geometry(
             transport_3d_particle_glow, particle_3d_positions,
             face_color=(0.20, 0.86, 1.0, 0.34) if particle_3d_positions else (0, 0, 0, 0),
