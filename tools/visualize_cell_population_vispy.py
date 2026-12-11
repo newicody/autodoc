@@ -953,7 +953,7 @@ def run_vispy_viewer(
     inspection_scroll_track.visible = False
     inspection_scroll_thumb.visible = False
     inspection_scroll_state: dict[str, Any] = {
-        "lines": (), "offset": 0, "visible_lines": 5, "owner": None,
+        "source_lines": (), "lines": (), "offset": 0, "visible_lines": 5, "owner": None,
         "track_top": 0.0, "track_bottom": 0.0,
     }
     _protect_overlay_visual(inspection_panel)
@@ -2643,9 +2643,10 @@ def run_vispy_viewer(
             if inspection_scroll_state["owner"] != selected_point.cell_id:
                 inspection_scroll_state["owner"] = selected_point.cell_id
                 inspection_scroll_state["offset"] = 0
+            inspection_scroll_state["source_lines"] = _inspection_lines(selected_point)
             inspection_scroll_state["lines"] = tuple(
                 wrapped_line
-                for line in _inspection_lines(selected_point)
+                for line in inspection_scroll_state["source_lines"]
                 for wrapped_line in textwrap.wrap(
                     line, width=popup_wrap_width, subsequent_indent="    ",
                     break_long_words=True, break_on_hyphens=False,
@@ -2716,14 +2717,15 @@ def run_vispy_viewer(
                 if inspection_scroll_state["owner"] != selected_decl["ref"]:
                     inspection_scroll_state["owner"] = selected_decl["ref"]
                     inspection_scroll_state["offset"] = 0
+                inspection_scroll_state["source_lines"] = (
+                    "TYPE · " + selected_decl["kind"],
+                    "RÔLE · " + selected_decl["role"],
+                    "RÉFÉRENCE · " + selected_decl["ref"],
+                    "ÉTAT · déclaration architecturale, instance non confirmée",
+                )
                 inspection_scroll_state["lines"] = tuple(
                     wrapped_line
-                    for line in (
-                        "TYPE · " + selected_decl["kind"],
-                        "RÔLE · " + selected_decl["role"],
-                        "RÉFÉRENCE · " + selected_decl["ref"],
-                        "ÉTAT · déclaration architecturale, instance non confirmée",
-                    )
+                    for line in inspection_scroll_state["source_lines"]
                     for wrapped_line in textwrap.wrap(
                         line, width=popup_wrap_width, subsequent_indent="    ",
                         break_long_words=True, break_on_hyphens=False,
@@ -3324,9 +3326,28 @@ def run_vispy_viewer(
             width, height = canvas.size
             (
                 popup_left, popup_top, popup_actual_width, popup_height,
-                _popup_wrap_width, popup_visible_lines,
+                popup_wrap_width, popup_visible_lines,
             ) = _inspection_overlay_geometry(float(width), float(height))
             inspection_scroll_state["visible_lines"] = popup_visible_lines
+            inspection_scroll_state["lines"] = tuple(
+                wrapped_line
+                for line in inspection_scroll_state["source_lines"]
+                for wrapped_line in textwrap.wrap(
+                    line, width=popup_wrap_width, subsequent_indent="    ",
+                    break_long_words=True, break_on_hyphens=False,
+                )
+            )
+            maximum_scroll = max(
+                0,
+                len(inspection_scroll_state["lines"]) - popup_visible_lines,
+            )
+            inspection_scroll_state["offset"] = min(
+                inspection_scroll_state["offset"], maximum_scroll,
+            )
+            offset = inspection_scroll_state["offset"]
+            inspection_details.text = "\n".join(
+                inspection_scroll_state["lines"][offset:offset + popup_visible_lines]
+            )
             inspection_panel.width = popup_actual_width
             inspection_panel.height = popup_height
             inspection_panel.center = (
@@ -3370,6 +3391,25 @@ def run_vispy_viewer(
                 _popup_wrap_width, popup_visible_lines,
             ) = _inspection_overlay_geometry(float(width), float(height))
             inspection_scroll_state["visible_lines"] = popup_visible_lines
+            inspection_scroll_state["lines"] = tuple(
+                wrapped_line
+                for line in inspection_scroll_state["source_lines"]
+                for wrapped_line in textwrap.wrap(
+                    line, width=_popup_wrap_width, subsequent_indent="    ",
+                    break_long_words=True, break_on_hyphens=False,
+                )
+            )
+            maximum_scroll = max(
+                0,
+                len(inspection_scroll_state["lines"]) - popup_visible_lines,
+            )
+            inspection_scroll_state["offset"] = min(
+                inspection_scroll_state["offset"], maximum_scroll,
+            )
+            offset = inspection_scroll_state["offset"]
+            inspection_details.text = "\n".join(
+                inspection_scroll_state["lines"][offset:offset + popup_visible_lines]
+            )
             inspection_panel.width = popup_actual_width
             inspection_panel.height = popup_height
             inspection_panel.center = (
