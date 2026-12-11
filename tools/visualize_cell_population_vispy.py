@@ -1375,6 +1375,7 @@ def run_vispy_viewer(
         vertex_colors=np.zeros((3, 4), dtype=np.float32),
         shading=None, parent=view.scene,
     )
+    transport_endpoint_sphere_mesh.visible = False
     declaration_labels: dict[str, Any] = {}
     declaration_records: list[dict[str, str]] = []
     for spec in CANONICAL_COMPONENT_SPECS:
@@ -2301,12 +2302,16 @@ def run_vispy_viewer(
         live_cell_ids = set()
         for point in points:
             live_cell_ids.add(point.cell_id)
+            activity = dict(point.activity)
+            component_name = (
+                point.component_id.removeprefix("component:").replace("-", " ").title()
+                if point.component_id else point.cell_id
+            )
             title = str(
-                dict(point.activity).get("name")
-                or dict(point.activity).get("display_name")
-                or point.component_id
-                or point.cell_id
-            )[:26]
+                activity.get("name")
+                or activity.get("display_name")
+                or component_name
+            )[:30]
             label_visual = sphere_title_labels.get(point.cell_id)
             label_pos = (point.x, point.y + 0.38, 0.30)
             if label_visual is None:
