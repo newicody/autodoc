@@ -138,7 +138,12 @@ class ComponentProxy:
         future: asyncio.Future[Any] = loop.create_future()
         timeout = event.request.timeout if event.request else 5.0
         request = Request(reply=future, timeout=timeout)
-        outbound = replace(event, source=event.source or self.name, request=request)
+        outbound = replace(
+            event,
+            source=event.source or self.name,
+            correlation_id=event.correlation_id or event.id,
+            request=request,
+        )
         started_ns = time.monotonic_ns()
         self._dispatches_started += 1
         self._dispatches_in_flight += 1
