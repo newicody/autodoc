@@ -8,6 +8,16 @@ from datetime import UTC, datetime
 from enum import Enum
 from typing import Any
 
+@dataclass(frozen=True, slots=True)
+class HardwareSnapshotRequest:
+    """Typed cellular request for the latest physical hardware sample."""
+
+
+@dataclass(frozen=True, slots=True)
+class HardwareMetricsRequest:
+    """Typed cellular request for the latest normalized hardware metrics."""
+
+
 HARDWARE_SAMPLE_SCHEMA = "missipy.hardware_sample.v1"
 HARDWARE_CELL_SCHEMA = "missipy.hardware_cell.v1"
 
