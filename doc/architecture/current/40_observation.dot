@@ -1,19 +1,18 @@
 digraph Observation {
-  graph [label="Observation cellulaire — un flux, plusieurs lectures passives", labelloc=t, rankdir=LR, fontname="sans-serif"];
-  node [shape=box, style="rounded", fontname="sans-serif"];
+  graph [label="Observation cellulaire — un flux, plusieurs lectures passives", labelloc=t, rankdir=LR, fontname="sans-serif", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];
+  node [shape=box, style="rounded,filled", fillcolor="#FCE8CC", color="#C27A22", fontname="sans-serif"];
   edge [fontname="sans-serif", fontsize=9];
 
-  Components [label="Composants / Scheduler / ressources"];
-  EventBus [label="EventBus\nmessages ciblés + diffusion + observations"];
-  CellLensBridge [label="Cell Lens Bridge"];
-  CellObservationEvent [label="CellObservationEvent\nmissipy.cell.v1"];
-  AppendOnlyJournal [label="Journal append-only"];
-  CellProjection [label="Projection / replay"];
-  PassiveVisualReadModel [label="Read model visuel passif"];
-  VisPyRenderer [label="Renderer VisPy\nraccord runtime à confirmer",style="rounded,dashed"];
-  DataHandles [label="Références DataHandle\nblocs / tailles / producteur / destinataire"];
-  ExternalInteractions [label="Processus, logiciels, services\net ressources matérielles"];
-
+  Components [label="Composants / Scheduler / ressources", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  EventBus [label="EventBus\nmessages ciblés + diffusion + observations", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  CellLensBridge [label="Cell Lens Bridge", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  CellObservationEvent [label="CellObservationEvent\nmissipy.cell.v1", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  AppendOnlyJournal [label="Journal append-only", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  CellProjection [label="Projection / replay", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  PassiveVisualReadModel [label="Read model visuel passif", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  VisPyRenderer [label="Renderer VisPy\nraccord runtime à confirmer",style="rounded,dashed,filled", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  DataHandles [label="Références DataHandle\nblocs / tailles / producteur / destinataire", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  ExternalInteractions [label="Processus, logiciels, services\net ressources matérielles", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   Components -> EventBus [label="publication cellulaire"];
   EventBus -> Components [label="messages / réponses corrélées"];
   EventBus -> CellLensBridge [label="subscribe"];
@@ -25,5 +24,16 @@ digraph Observation {
   EventBus -> DataHandles [label="métadonnées dans événements"];
   EventBus -> ExternalInteractions [label="faits publiés"];
 
+
+  subgraph cluster_status_legend {
+    label="Maturité du code et du raccordement"; color="#AAB4C0"; fontsize=10;
+    LegendActive [label="Raccordé / opérationnel", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    LegendWired [label="Implémenté, non raccordé", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+    LegendDormant [label="Présent, dormant / non composé", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];
+    LegendReview [label="À réexaminer", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];
+    LegendAbandoned [label="Abandonné explicitement", fillcolor="#F8DDDD", color="#B54747", fontcolor="#681F1F"];
+    LegendPlanned [label="Cible / non implémenté", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
+    LegendContract [label="Contrat seul / interface", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];
+  }
   note [shape=note,label="Cell Lens, PassiveSupervisor et VisPy observent ; ils ne décident pas et ne commandent pas le Scheduler.\nLes messages, DataHandle et interactions externes sont des lectures du même flux cellulaire, pas des bus séparés.\nDataHandle n'est pas le FD : le transfert interprocessus de descripteurs reste non implémenté."];
 }
