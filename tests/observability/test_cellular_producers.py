@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import os
 from collections.abc import AsyncGenerator
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -144,7 +145,7 @@ async def test_component_request_and_reply_use_only_the_cellular_event_bus(
 
 @pytest.mark.asyncio
 async def test_component_hardware_cells_reach_the_canonical_cell_lens_journal(
-    tmp_path,
+    tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     import json
