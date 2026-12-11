@@ -5,9 +5,10 @@ from collections.abc import AsyncGenerator
 from typing import Any
 
 from .event import Event
+from .execution import ObservableObject
 
 
-class Component(ABC):
+class Component(ObservableObject, ABC):
     """Contrat minimal d'un expert ou service piloté par MissiPy."""
 
     name: str
