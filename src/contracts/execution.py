@@ -197,11 +197,12 @@ class ObservableObject:
             _record("attribute.delete", object_ref=f"object:{id(self):x}", attribute=name)
 
 class _ObservedGenerator:
-    def __init__(self, generator: Any, recorder: ExecutionRecorder, component_ref: str, function_ref: str) -> None:
+    def __init__(self, generator: Any, recorder: ExecutionRecorder, component_ref: str, function_ref: str, parent_execution_ref: str) -> None:
         self._generator = generator
         self._recorder = recorder
         self._component_ref = component_ref
         self._function_ref = function_ref
+        self._parent_execution_ref = parent_execution_ref
         self._execution_ref = f"execution:{uuid.uuid4().hex}"
         self._started = False
         self._finished = False
@@ -213,7 +214,7 @@ class _ObservedGenerator:
     def _finish(self, outcome: str) -> None:
         if not self._finished:
             self._finished = True
-            frame = ExecutionFrame(self._component_ref, self._execution_ref, function_ref=self._function_ref)
+            frame = ExecutionFrame(self._component_ref, self._execution_ref, self._parent_execution_ref, self._function_ref)
             self._recorder.record(
                 kind="function.finish",
                 frame=frame,
@@ -336,7 +337,7 @@ def observed_function(function: F) -> F:
             generator = function(*args, **kwargs)
             if recorder is None or frame is None:
                 return generator
-            return _ObservedAsyncGenerator(generator, recorder, frame.component_ref, function_ref)
+            return _ObservedAsyncGenerator(generator, recorder, frame.component_ref, function_ref, frame.execution_ref)
         return async_generator_wrapper  # type: ignore[return-value]
     if inspect.isgeneratorfunction(function):
         @functools.wraps(function)
@@ -346,7 +347,7 @@ def observed_function(function: F) -> F:
             generator = function(*args, **kwargs)
             if recorder is None or frame is None:
                 return generator
-            return _ObservedGenerator(generator, recorder, frame.component_ref, function_ref)
+            return _ObservedGenerator(generator, recorder, frame.component_ref, function_ref, frame.execution_ref)
         return generator_wrapper  # type: ignore[return-value]
     if inspect.iscoroutinefunction(function):
         @functools.wraps(function)
