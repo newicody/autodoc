@@ -138,8 +138,8 @@ tracepoint:sched:sched_process_exit
                 return
             decoded = self.decode_line(raw_line.decode("utf-8", errors="replace"))
             if decoded is not None:
-                self._track_process(decoded)
-                yield self._process_event(decoded)
+                process_ref = self._track_process(decoded)
+                yield self._process_event(decoded, process_ref)
 
     async def on_cell_message(self, event: Event) -> dict[str, Any]:
         payload = event.payload
@@ -183,19 +183,30 @@ tracepoint:sched:sched_process_exit
                 pass
         self._status = "stopped"
 
-    def _track_process(self, event: KernelProcessEvent) -> None:
+    def _track_process(self, event: KernelProcessEvent) -> str:
+        current = self._processes.get(event.pid)
+        process_ref = (
+            str(current["process_ref"]) if current is not None
+            else f"process:linux:{event.pid}:{event.kernel_timestamp_ns}"
+        )
         if event.kind == "exit":
             self._processes.pop(event.pid, None)
-            return
-        self._processes[event.pid] = {
-            "pid": event.pid,
-            "parent_pid": event.parent_pid,
-            "command": event.command,
-            "last_event": event.kind,
-            "kernel_timestamp_ns": event.kernel_timestamp_ns,
-        }
+        else:
+            self._processes[event.pid] = {
+                "process_ref": process_ref,
+                "pid": event.pid,
+                "parent_pid": event.parent_pid,
+                "command": event.command,
+                "last_event": event.kind,
+                "kernel_timestamp_ns": event.kernel_timestamp_ns,
+            }
+        return process_ref
 
-    def _process_event(self, process_event: KernelProcessEvent) -> Event:
+    def _process_event(
+        self,
+        process_event: KernelProcessEvent,
+        process_ref: str,
+    ) -> Event:
         observed_at = _utc_now()
         state = CellState(
             cell_id=(
@@ -207,6 +218,7 @@ tracepoint:sched:sched_process_exit
             observed_at=observed_at,
             activity={
                 "event": process_event.kind,
+                "process_ref": process_ref,
                 "pid": process_event.pid,
                 "parent_pid": process_event.parent_pid,
                 "command": process_event.command,
@@ -218,6 +230,7 @@ tracepoint:sched:sched_process_exit
             freshness={"status": "fresh", "observed_at": observed_at},
             provenance={
                 "source_ref": self.SOURCE_REF,
+                "process_ref": process_ref,
                 "transport": "bpftrace",
                 "tracepoint": f"sched:sched_process_{process_event.kind}",
                 "observation_only": True,
