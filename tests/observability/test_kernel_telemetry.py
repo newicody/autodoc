@@ -128,4 +128,5 @@ async def test_kernel_telemetry_is_a_component_with_requestable_context() -> Non
     context = await component.context()
     assert context["backend"] == "bpftrace"
     assert context["status"] == "unavailable"
+    assert context["process_tracking_scope"] == "observed_since_attach"
     await component.finalize()
