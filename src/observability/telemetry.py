@@ -12,15 +12,15 @@ from kernel.event_bus import EventBus
 
 
 @dataclass(slots=True)
-class KernelTelemetry:
-    """Mesures du noyau et producteur autonome de son état cellulaire.
+class SchedulerTelemetry:
+    """Mesures internes du Scheduler et producteur de son état cellulaire.
 
     Les compteurs décrivent exclusivement la queue et le dispatch du Scheduler.
     Ils ne représentent ni les métriques physiques ni la capacité logique disponible.
     """
 
-    COMPONENT_ID = "kernel-telemetry"
-    CELL_ID = "cell:kernel-telemetry"
+    COMPONENT_ID = "component:scheduler-telemetry"
+    CELL_ID = "cell:scheduler-telemetry"
 
     events_enqueued: int = 0
     events_dequeued: int = 0
@@ -99,7 +99,7 @@ class KernelTelemetry:
         return CellState(
             cell_id=self.CELL_ID,
             component_id=self.COMPONENT_ID,
-            activity_type="kernel.event_processing",
+            activity_type="scheduler.event_processing",
             observed_at=timestamp,
             activity={
                 "events_enqueued": snapshot.events_enqueued,
@@ -117,10 +117,10 @@ class KernelTelemetry:
                 "queue_depth": snapshot.current_queue_size,
                 "queue_depth_peak": snapshot.max_queue_size,
             },
-            capabilities=("kernel.event_telemetry",),
+            capabilities=("scheduler.event_telemetry",),
             freshness={"state": "fresh", "sample_interval_seconds": interval_seconds},
             provenance={
-                "source_ref": "component:kernel-telemetry",
+                "source_ref": "component:scheduler-telemetry",
                 "scope": "scheduler_queue_and_dispatch",
             },
             source_class="kernel",
