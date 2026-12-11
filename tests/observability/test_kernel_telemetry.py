@@ -17,6 +17,7 @@ from kernel.lifecycle import LifecycleManager
 from kernel.queue import PriorityQueue
 from kernel.registry import Registry
 from kernel.scheduler import Scheduler
+from observability.kernel_telemetry import KernelTelemetry
 from observability.telemetry import SchedulerTelemetry
 from runtime.component import ComponentProxy
 
@@ -35,7 +36,7 @@ class TelemetryProbe(Component):
 
 
 @pytest.mark.asyncio
-async def test_kernel_telemetry_records_component_roundtrip() -> None:
+async def test_scheduler_telemetry_records_component_roundtrip() -> None:
     registry = Registry()
     bus = EventBus()
     dispatcher = Dispatcher(bus)
@@ -107,3 +108,24 @@ async def test_scheduler_telemetry_records_policy_denial_without_queueing() -> N
     assert snapshot.events_enqueued == 0
     assert snapshot.last_denial_rule == "inference.model.denied"
     assert snapshot.last_event_type == "INFERENCE_REQUEST"
+
+
+def test_kernel_telemetry_decodes_supported_tracepoint_records() -> None:
+    event = KernelTelemetry.decode_line("fork\\t123456\\t42\\t7\\tworker\\n")
+    assert event is not None
+    assert event.kind == "fork"
+    assert event.kernel_timestamp_ns == 123456
+    assert event.pid == 42
+    assert event.parent_pid == 7
+    assert event.command == "worker"
+    assert KernelTelemetry.decode_line("unrelated output") is None
+
+
+@pytest.mark.asyncio
+async def test_kernel_telemetry_is_a_component_with_requestable_context() -> None:
+    component = KernelTelemetry(executable="missipy-bpftrace-not-installed")
+    await component.initialize()
+    context = await component.context()
+    assert context["backend"] == "bpftrace"
+    assert context["status"] == "unavailable"
+    await component.finalize()
