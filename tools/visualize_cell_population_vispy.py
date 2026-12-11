@@ -408,6 +408,30 @@ def _correlated_state_updates(
             matched.append(point)
     return tuple(matched)
 
+def _merge_component_declarations(
+    declarations: tuple[dict[str, str], ...],
+    declaration_positions: dict[str, tuple[float, float]],
+    clusters: tuple[CellCluster, ...],
+    observed_refs: set[str],
+) -> tuple[dict[str, tuple[float, float]], set[str]]:
+    """Co-locate observed components with declarations and return declaration-only nodes."""
+    positions = dict(declaration_positions)
+    cluster_by_ref = {cluster.key: cluster for cluster in clusters}
+    for item in declarations:
+        reference = item["ref"]
+        cluster = cluster_by_ref.get(reference)
+        if cluster is None and reference.startswith("component:"):
+            cluster = cluster_by_ref.get(reference.removeprefix("component:"))
+        if cluster is not None:
+            positions[reference] = (cluster.center_x, cluster.center_y)
+    declaration_only = {
+        item["ref"] for item in declarations
+        if item["ref"] not in observed_refs
+        and item["ref"].removeprefix("component:") not in observed_refs
+    }
+    return positions, declaration_only
+
+
 def _sphere_mesh_entries(
     points: tuple[CellRenderPoint, ...],
     *,
@@ -2236,23 +2260,12 @@ def run_vispy_viewer(
         # a CellState, and draw a declaration sphere only while no observed node
         # exists. This prevents the former duplicate two-graph representation.
         observed_refs = {point.component_id for point in points if point.component_id}
-        observed_cluster_by_ref = {
-            cluster.key: cluster for cluster in clusters
-        }
-        for item in declaration_records:
-            ref = item["ref"]
-            cluster = observed_cluster_by_ref.get(ref)
-            if cluster is None and ref.startswith("component:"):
-                cluster = observed_cluster_by_ref.get(ref.removeprefix("component:"))
-            if cluster is not None:
-                declaration_positions[ref] = (
-                    cluster.center_x, cluster.center_y,
-                )
-        declaration_only_refs = {
-            item["ref"] for item in declaration_records
-            if item["ref"] not in observed_refs
-            and item["ref"].removeprefix("component:") not in observed_refs
-        }
+        declaration_positions, declaration_only_refs = _merge_component_declarations(
+            tuple(declaration_records),
+            declaration_positions,
+            clusters,
+            observed_refs,
+        )
         declared_positions = [
             declaration_positions[item["ref"]]
             for item in declaration_records
