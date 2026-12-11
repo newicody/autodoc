@@ -2304,12 +2304,16 @@ def run_vispy_viewer(
         # a CellState, and draw a declaration sphere only while no observed node
         # exists. This prevents the former duplicate two-graph representation.
         observed_refs = {point.component_id for point in points if point.component_id}
-        declaration_positions, declaration_only_refs = _merge_component_declarations(
-            tuple(declaration_records),
-            declaration_base_positions,
-            clusters,
-            observed_refs,
+        merged_declaration_positions, declaration_only_refs = (
+            _merge_component_declarations(
+                tuple(declaration_records),
+                declaration_base_positions,
+                clusters,
+                observed_refs,
+            )
         )
+        declaration_positions.clear()
+        declaration_positions.update(merged_declaration_positions)
         declared_records = [
             item for item in declaration_records
             if item["ref"] in declaration_only_refs
