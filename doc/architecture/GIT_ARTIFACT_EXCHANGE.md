@@ -105,3 +105,84 @@ Dans le dépôt cible `newicody/projects`, les workflows utilisent les secrets
 `AUTODOC_EXCHANGE_GIT_TOKEN` et `AUTODOC_ISSUE_COMMENT_TOKEN`. Le service
 local utilise l'authentification GitHub CLI du compte de service ; aucun jeton
 n'est versionné.
+
+
+## Identité cryptographique et permissions locales
+
+Le transport Git reste inchangé et ne constitue pas une preuve d'identité. Chaque
+artefact Copilot entrant doit porter une preuve de signature liée à une clé
+publique. Le serveur vérifie cryptographiquement cette preuve avant toute
+collecte de contexte, préparation de ressource ou admission.
+
+Le modèle d'identité ne dépend pas d'OpenID Connect ni d'un fournisseur
+d'identité central. Une empreinte de clé publique est associée localement à un
+principal Autodoc (utilisateur ou compte technique), puis à zéro ou plusieurs
+groupes. Les permissions sont attribuées aux groupes et peuvent être complétées
+par des permissions directes du principal. L'absence d'association, une
+association désactivée ou une permission absente entraîne un refus par défaut.
+
+XKMS peut être utilisé comme mécanisme ouvert de publication, découverte ou
+résolution de clés publiques. Il n'est ni l'autorité des permissions Autodoc,
+ni une preuve de possession de la clé privée. La vérification de signature
+reste obligatoire ; la clé publique déclarée dans un artefact n'est jamais
+acceptée sur simple déclaration. Les clés et leurs sources de confiance sont
+validées selon une politique locale, avec possibilité de cache, d'expiration et
+de révocation. Une source XKMS distante ne doit pas être appelée sans limites
+ni être considérée comme autorité de groupe.
+
+L'identité cryptographique est stable entre l'artefact initial et l'artefact
+raffiné. Le second artefact doit être signé à nouveau et rester lié au premier
+par les références et digests de la chaîne. Le serveur vérifie à nouveau la
+signature et réévalue les permissions sur l'action précise ; la continuité
+d'identité ne vaut pas autorisation permanente.
+
+Les permissions distinguent au minimum :
+- la soumission d'un cadrage initial ;
+- la consultation des capacités et ressources ;
+- la préparation anticipée de ressources ;
+- la soumission d'une demande raffinée ;
+- l'autorisation de traitement/exécution.
+
+La première authentification peut autoriser la collecte de contexte et une
+préparation anticipée strictement bornée. Elle ne permet pas de lancer une
+inférence de recherche ni de dispatcher un laboratoire. Le serveur peut
+identifier des modèles, index Qdrant, données et composants candidats, vérifier
+leur disponibilité et préparer des ressources réutilisables. Le Scheduler
+reste seul décisionnaire de l'admission et de l'exécution après réception et
+validation de la demande raffinée.
+
+## Préparation anticipée et chemin de données
+
+La préparation anticipée est opportuniste, bornée et non autoritative. Elle
+peut réutiliser les contrats et adaptateurs existants :
+- PostgreSQL reste l'autorité durable des données et références ;
+- Qdrant reste une projection vectorielle de rappel, réhydratable depuis SQL ;
+- OpenVINO exécute les modèles et produit notamment les embeddings E5 ;
+- la RAM héberge les données de travail et les buffers réutilisables ;
+- memfd/DataHandle transporte les références et blocs volumineux selon les
+  mécanismes déjà présents ;
+- NVMe sert au stockage durable et au préchargement asynchrone, pas au chemin
+  critique de chaque échange.
+
+La préparation peut charger ou compiler un modèle candidat, vérifier une
+collection Qdrant, résoudre les références de données et préparer des buffers.
+Elle doit respecter des limites de mémoire, de durée de vie, de concurrence et
+de portée projet. Une ressource préparée n'est ni une admission ni une
+autorisation d'exécution. À réception de l'artefact raffiné, le Scheduler
+réévalue le besoin réel et décide de réutiliser, compléter ou libérer cette
+préparation.
+
+## Séquence d'autorité
+
+1. Vérifier la signature et résoudre la clé vers un principal local.
+2. Calculer les permissions effectives depuis les groupes et permissions
+   directes, dans le périmètre du dépôt/projet.
+3. Autoriser séparément la collecte et la préparation anticipée.
+4. Publier la réponse serveur avec capacités, ressources, provenance et état
+   de préparation, sans autoriser l'exécution.
+5. Vérifier la signature du raffinement, son identité, sa chaîne et ses droits.
+6. Transmettre la demande validée au Scheduler ; lui seul décide du traitement.
+
+La vérification cryptographique, la résolution XKMS et la politique locale
+d'accès sont des responsabilités séparées. Aucun de ces mécanismes ne devient
+un nouvel orchestrateur, registre de composants ou Scheduler parallèle.
