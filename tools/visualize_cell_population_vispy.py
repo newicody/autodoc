@@ -22,7 +22,6 @@ from context.cell_transport_event import (
 from context.github_research_love_grouped_publication_closure_0287 import (
     GITHUB_RESEARCH_LOVE_FULL_GROUPED_HANDLER_TYPES,
 )
-from context.scheduler_owned_runtime_registry_0257 import CANONICAL_COMPONENT_SPECS
 from contracts.scheduler import SCHEDULER_RUNTIME_COMPONENT_SPECS
 from visualization.cell_lens_layout import CellCluster, cluster_cell_points, unit_hash
 from visualization.cell_lens_projection import (
@@ -100,10 +99,6 @@ def _declaration_group(item: dict[str, str]) -> str:
             "dispatcher", "eventbus", "priority-queue", "registry",
             "context-engine", "policy-engine", "scheduler-telemetry",
             "kernel-telemetry", "linux-hardware-collector",
-            "controlproxy-scheduler-handler", "controlproxy-scheduler-adapter",
-            "scheduler-route-adapter", "controlproxy-route-runtime-handler",
-            "route-runtime-manager", "controlproxy-pump", "routeproxy-reconciler",
-            "controlproxy-active-routes",
         }
     ):
         return "Composants du Scheduler"
@@ -420,6 +415,47 @@ def _correlated_state_updates(
         ):
             matched.append(point)
     return tuple(matched)
+
+def _kernel_source_geometry(
+    points: tuple[CellRenderPoint, ...],
+) -> tuple[list[tuple[float, float]], list[tuple[str, str, float, float]]]:
+    """Place only tracepoints explicitly advertised by KernelTelemetry."""
+    kernel = next(
+        (
+            point for point in points
+            if point.component_id == "component:kernel-telemetry"
+            and point.activity_type == "kernel.ebpf_gateway"
+        ),
+        None,
+    )
+    if kernel is None:
+        return [], []
+    raw_sources = kernel.activity.get("events", ())
+    if not isinstance(raw_sources, (tuple, list, set, frozenset)):
+        return [], []
+    event_kinds = tuple(
+        kind for kind in ("fork", "exec", "exit")
+        if kind in raw_sources
+    )
+    if not event_kinds:
+        return [], []
+    center = (kernel.x, kernel.y)
+    radius = 1.42
+    segments: list[tuple[float, float]] = []
+    satellites: list[tuple[str, str, float, float]] = []
+    start_angle = -math.pi / 2.0
+    for index, kind in enumerate(event_kinds):
+        angle = start_angle + math.tau * index / len(event_kinds)
+        position = (
+            center[0] + math.cos(angle) * radius,
+            center[1] + math.sin(angle) * radius,
+        )
+        source_ref = f"tracepoint:sched:sched_process_{kind}"
+        label = f"sched_process_{kind}"
+        segments.extend((center, position))
+        satellites.append((source_ref, label, position[0], position[1]))
+    return segments, satellites
+
 
 def _process_satellite_geometry(
     process_points: tuple[CellRenderPoint, ...],
@@ -1376,16 +1412,19 @@ def run_vispy_viewer(
         shading=None, parent=view.scene,
     )
     transport_endpoint_sphere_mesh.visible = False
+    kernel_source_links = scene.visuals.Line(
+        pos=_empty_line, connect="segments",
+        color=(0.40, 0.86, 1.0, 0.82), width=1.8, parent=view.scene,
+    )
+    kernel_source_mesh = scene.visuals.Mesh(
+        vertices=np.zeros((3, 3), dtype=np.float32),
+        faces=np.asarray(((0, 1, 2),), dtype=np.uint32),
+        vertex_colors=np.zeros((3, 4), dtype=np.float32),
+        shading=None, parent=view.scene,
+    )
+    kernel_source_labels: dict[str, Any] = {}
     declaration_labels: dict[str, Any] = {}
     declaration_records: list[dict[str, str]] = []
-    for spec in CANONICAL_COMPONENT_SPECS:
-        component_id = str(spec["component_id"])
-        declaration_records.append({
-            "ref": "component:" + component_id,
-            "name": component_id.replace("_", " ").title(),
-            "role": str(spec["role"]),
-            "kind": "composant déclaré",
-        })
     declaration_records.append({
         "ref": "component:git-exchange-server",
         "name": "Git Exchange Server",
@@ -2181,6 +2220,8 @@ def run_vispy_viewer(
         )
         markers.visible = False
         sphere_mesh.visible = filters["groups"]
+        kernel_source_mesh.visible = False
+        kernel_source_links.visible = False
         sphere_outer_halos.visible = filters["groups"]
         sphere_inner_halos.visible = filters["groups"]
         instantiated_rings.visible = filters["groups"]
@@ -2235,6 +2276,36 @@ def run_vispy_viewer(
             (point.x, point.y, 0.0, 0.235, (0.82, 0.86, 0.90, 1.0))
             for point in points
         ])
+        kernel_source_segments, kernel_sources = _kernel_source_geometry(points)
+        _set_line_geometry(kernel_source_links, kernel_source_segments)
+        kernel_source_links.visible = filters["groups"] and bool(kernel_sources)
+        _set_sphere_mesh(
+            kernel_source_mesh,
+            [
+                (x, y, 0.0, 0.135, (0.82, 0.86, 0.90, 1.0))
+                for _source_ref, _label, x, y in kernel_sources
+            ],
+        )
+        kernel_source_mesh.visible = filters["groups"] and bool(kernel_sources)
+        live_kernel_sources = set()
+        for source_ref, label, x, y in kernel_sources:
+            live_kernel_sources.add(source_ref)
+            visual = kernel_source_labels.get(source_ref)
+            label_pos = (x, y + 0.19, 0.18)
+            if visual is None:
+                visual = scene.visuals.Text(
+                    label, pos=label_pos, color=(0.72, 0.90, 1.0, 0.98),
+                    font_size=7, bold=True, anchor_x="center",
+                    anchor_y="bottom", parent=view.scene,
+                )
+                kernel_source_labels[source_ref] = visual
+            else:
+                visual.text = label
+                visual.pos = label_pos
+            visual.visible = filters["groups"]
+        for source_ref in tuple(kernel_source_labels):
+            if source_ref not in live_kernel_sources:
+                kernel_source_labels.pop(source_ref).parent = None
         _set_torus_mesh(
             instantiated_rings,
             [(point.x, point.y, 0.0, 0.36, 0.016,
@@ -2707,45 +2778,11 @@ def run_vispy_viewer(
                 f"Rôle : {selected_declaration['role']}",
                 f"État : {'EN TRAVAIL' if selected_ref in active_refs else 'INSTANCIÉ' if selected_ref in instantiated_refs else 'DÉCLARÉ'}",
             ]
-            relationship_edges = (
-                ("scheduler:main", "component:dispatcher", "dépendance"),
-                ("scheduler:main", "component:eventbus", "dépendance"),
-                ("scheduler:main", "component:priority-queue", "dépendance"),
-                ("scheduler:main", "component:registry", "dépendance"),
-                ("scheduler:main", "component:context-engine", "dépendance"),
-                ("scheduler:main", "component:policy-engine", "dépendance"),
-                ("scheduler:main", "component:telemetry", "dépendance"),
-                ("scheduler:main", "component:hardware-collector", "dépendance"),
-                ("component:dispatcher", "component:eventbus", "dépendance"),
-                ("component:context-engine", "component:registry", "dépendance"),
-                ("component:context-engine", "component:eventbus", "dépendance"),
-                ("component:context-engine", "scheduler:main", "dépendance"),
-                ("component:dispatcher", "handler:dispatcher:context_request", "handler"),
-                ("component:dispatcher", "handler:dispatcher:scheduler_route_request", "handler"),
-                ("component:controlproxy-scheduler-handler", "component:controlproxy-scheduler-adapter", "extension"),
-                ("component:controlproxy-scheduler-adapter", "component:scheduler-route-adapter", "extension"),
-                ("component:controlproxy-route-runtime-handler", "component:route-runtime-manager", "extension"),
-                ("component:controlproxy-pump", "component:routeproxy-reconciler", "extension"),
-                ("component:controlproxy-pump", "component:controlproxy-active-routes", "extension"),
+            selected_lines.append("RELATIONS OBSERVÉES")
+            selected_lines.append(
+                "  Les liaisons sont dessinées depuis les interactions explicites "
+                "et les messages réellement journalisés."
             )
-            name_by_ref = {item["ref"]: item["name"] for item in declaration_records}
-            related = [
-                (target, kind, "→")
-                for source, target, kind in relationship_edges
-                if source == selected_ref
-            ] + [
-                (source, kind, "←")
-                for source, target, kind in relationship_edges
-                if target == selected_ref
-            ]
-            selected_lines.append("RELATIONS")
-            if related:
-                selected_lines.extend(
-                    f"  {kind} {direction} {name_by_ref.get(ref, ref)}"
-                    for ref, kind, direction in related[:10]
-                )
-            else:
-                selected_lines.append("  Aucune relation statique déclarée")
             recent_messages = [
                 event for event in _events_at_cursor()[-1000:]
                 if event.observation_kind != "git_exchange"
