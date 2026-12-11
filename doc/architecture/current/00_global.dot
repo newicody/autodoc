@@ -1,1 +1,101 @@
-digraph MissiPy { graph [label="Autodoc/MissiPy — architecture fonctionnelle actuelle",labelloc=t,rankdir=LR,compound=true]; node [shape=box,style=rounded]; subgraph cluster_k {label="Kernel"; Scheduler; PolicyEngine; PriorityQueue; Dispatcher; Registry; EventBus; ContextEngine; Scheduler->PolicyEngine [label="admission"]; Scheduler->PriorityQueue [label="queue"]; Scheduler->Dispatcher [label="dispatch"]; Scheduler->Registry; Scheduler->ContextEngine; Dispatcher->EventBus [label="publish"]; } subgraph cluster_c {label="Recherche / contexte"; ContextServices; Labs; Specialists; GitHub; GitHub->ContextServices [label="workflow externe"]; ContextServices->Labs; ContextServices->Specialists;} subgraph cluster_d {label="Données / inférence"; PostgreSQL; OpenVINO_E5; Qdrant; ContextServices->PostgreSQL [label="durable"]; ContextServices->OpenVINO_E5; OpenVINO_E5->Qdrant [label="384-D"]; Qdrant->PostgreSQL [label="rehydrate refs"];} subgraph cluster_o {label="Observation passive"; CellLensBridge; CellJournal; CellProjection; VisualReadModel; EventBus->CellLensBridge [label="subscribe"]; CellLensBridge->CellJournal [label="append"]; CellJournal->CellProjection [label="replay/read"]; CellProjection->VisualReadModel;} note [shape=note,label="Le graphe de recherche adaptatif, le collecteur matériel et le snapshot serveur Copilot complet restent futurs."]; }
+digraph MissiPy {
+  graph [label="Autodoc / MissiPy — architecture fonctionnelle et cible de raccordement", labelloc=t, rankdir=LR, compound=true, fontname="sans-serif"];
+  node [shape=box, style="rounded", fontname="sans-serif"];
+  edge [fontname="sans-serif", fontsize=9];
+
+  subgraph cluster_exchange {
+    label="Échange Git / Copilot — asynchrone";
+    GitInitial [label="copilot-initial.json\nobjectif + identité signée"];
+    GitResponse [label="server-response.json\ncapacités + ressources + provenance"];
+    GitRefined [label="copilot-refined.json\ndemande précisée + signature"];
+    GitInitial -> GitResponse [label="collecte serveur puis commit/push"];
+    GitResponse -> GitRefined [label="reformulation Copilot"];
+  }
+
+  subgraph cluster_security {
+    label="Sécurité des artefacts";
+    SignatureContracts [label="Contrats de preuve\ncanonicalisation + empreinte SHA-256"];
+    SignatureVerifier [label="Vérificateur cryptographique\nclé publique + signature", style="rounded,dashed"];
+    XKMS [label="Résolution / découverte XKMS\nsource ouverte optionnelle", style="rounded,dashed"];
+    LocalPolicy [label="Politique locale\nclé → principal → groupes → permissions"];
+    SignatureContracts -> SignatureVerifier [style=dashed,label="adaptateur à raccorder"];
+    XKMS -> SignatureVerifier [style=dashed,label="résolution de clé"];
+    SignatureVerifier -> LocalPolicy [style=dashed,label="identité vérifiée"];
+  }
+  GitInitial -> SignatureContracts [label="vérification avant collecte"];
+  GitRefined -> SignatureContracts [label="nouvelle signature + filiation"];
+
+  subgraph cluster_kernel {
+    label="Kernel — autorité unique";
+    Scheduler [label="Scheduler\nadmission + décision + orchestration"];
+    PolicyEngine [label="PolicyEngine"];
+    PriorityQueue [label="PriorityQueue"];
+    Dispatcher [label="Dispatcher"];
+    Registry [label="Registry / composants composés"];
+    EventBus [label="EventBus\nmessages cellulaires + observations"];
+    ContextEngine [label="ContextEngine"];
+    Scheduler -> PolicyEngine [label="autorisation/admission"];
+    Scheduler -> PriorityQueue [label="queue"];
+    Scheduler -> Dispatcher [label="dispatch"];
+    Scheduler -> Registry;
+    Scheduler -> ContextEngine;
+    Dispatcher -> EventBus [label="publication"];
+  }
+
+  subgraph cluster_context {
+    label="Recherche, contexte et capacités";
+    ServerProcessor [label="GitExchangeServerProcessor\ncollecte ponctuelle"];
+    ComponentSnapshots [label="Snapshots composants\nétat + capacités + fraîcheur"];
+    Labs [label="Laboratoires"];
+    Specialists [label="Spécialistes / handlers"];
+    ServerProcessor -> ComponentSnapshots;
+    Registry -> ComponentSnapshots [label="requêtes aux proxies"];
+    Scheduler -> Labs [style=dashed,label="dispatch autorisé"];
+    Scheduler -> Specialists [style=dashed,label="handlers sélectionnés"];
+  }
+
+  subgraph cluster_data {
+    label="Données et inférence";
+    NVMe [label="NVMe\nstockage + préchargement asynchrone"];
+    RAM [label="RAM\nbuffers + lots + données de travail"];
+    Memfd [label="memfd / DataHandle\npartage local processuel présent"];
+    PostgreSQL [label="PostgreSQL\nautorité durable"];
+    OpenVINO [label="OpenVINO / E5\nembeddings 384-D + inférence"];
+    Qdrant [label="Qdrant\nprojection vectorielle reconstructible"];
+    NVMe -> RAM [label="lecture anticipée"];
+    PostgreSQL -> RAM [label="lecture / réhydratation"];
+    RAM -> Memfd [label="blocs partagés selon besoin"];
+    RAM -> OpenVINO [label="lots préparés"];
+    OpenVINO -> Qdrant [label="indexation vectorielle"];
+    Qdrant -> PostgreSQL [label="références à réhydrater"];
+    Qdrant -> RAM [label="rappel des références"];
+    PostgreSQL -> NVMe [label="persistance"];
+  }
+
+  subgraph cluster_prepare {
+    label="Préparation anticipée — cible non autoritative";
+    Prepare [label="Préparer ressources candidates\nmodèles, index, références, buffers", style="rounded,dashed"];
+    Prepared [label="Ressources chaudes réutilisables\nTTL + quotas + portée projet", style="rounded,dashed"];
+    ServerProcessor -> Prepare [style=dashed,label="après autorisation prepare"];
+    Prepare -> Prepared [style=dashed];
+    Prepared -> OpenVINO [style=dashed,label="modèle candidat"];
+    Prepared -> Qdrant [style=dashed,label="collection vérifiée"];
+    Prepared -> RAM [style=dashed,label="buffers bornés"];
+    GitRefined -> Scheduler [label="demande validée / intake"];
+    Scheduler -> Prepared [style=dashed,label="réutiliser ou libérer"];
+  }
+
+  subgraph cluster_observation {
+    label="Observation passive";
+    CellLensBridge [label="Cell Lens Bridge"];
+    CellJournal [label="Journal append-only"];
+    CellProjection [label="Projection / replay"];
+    VisualReadModel [label="Read model visuel"];
+    EventBus -> CellLensBridge [label="subscribe"];
+    CellLensBridge -> CellJournal [label="append"];
+    CellJournal -> CellProjection [label="replay/read"];
+    CellProjection -> VisualReadModel;
+  }
+
+  note [shape=note,label="Trait plein : contrat ou raccord présent selon la documentation.\nTrait pointillé : cible / adaptateur ou intégration à réaliser.\nLa signature et la politique locale ont leurs contrats, mais ne sont pas encore raccordées au watcher.\nXKMS est optionnel ; aucune dépendance OpenID. Le Scheduler reste l'unique autorité."];
+}
