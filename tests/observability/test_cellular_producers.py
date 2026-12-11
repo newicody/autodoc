@@ -13,21 +13,21 @@ from kernel.queue import PriorityQueue
 from kernel.registry import Registry
 from kernel.scheduler import Scheduler
 from observability.linux_hardware_collector import LinuxHardwareCollector
-from observability.telemetry import KernelTelemetry
+from observability.telemetry import SchedulerTelemetry
 
 
 @pytest.mark.asyncio
 async def test_kernel_telemetry_publishes_its_own_cell_state() -> None:
     bus = EventBus()
     events = bus.subscribe(EventType.CELL_MESSAGE)
-    telemetry = KernelTelemetry()
+    telemetry = SchedulerTelemetry()
     telemetry.events_dispatched = 12
     telemetry.current_queue_size = 3
 
     await telemetry.publish_cell_state(bus)
 
     event = await asyncio.wait_for(events.get(), timeout=0.2)
-    assert event.source == KernelTelemetry.COMPONENT_ID
+    assert event.source == SchedulerTelemetry.COMPONENT_ID
     assert event.dest == "*"
     assert isinstance(event.payload, CellState)
     assert event.payload.activity["events_dispatched"] == 12
@@ -71,7 +71,7 @@ async def test_scheduler_starts_and_stops_both_cellular_producers(tmp_path: Path
     )
     bus = EventBus()
     events = bus.subscribe(EventType.CELL_MESSAGE)
-    telemetry = KernelTelemetry()
+    telemetry = SchedulerTelemetry()
     hardware = LinuxHardwareCollector(proc_root=tmp_path)
     scheduler = Scheduler(
         PriorityQueue(),
@@ -89,12 +89,12 @@ async def test_scheduler_starts_and_stops_both_cellular_producers(tmp_path: Path
     producer_sources: set[str] = set()
     while len(received) < 3:
         event = await asyncio.wait_for(events.get(), timeout=2.0)
-        if event.source == KernelTelemetry.COMPONENT_ID or event.source.startswith(
+        if event.source == SchedulerTelemetry.COMPONENT_ID or event.source.startswith(
             f"{hardware.COMPONENT_ID}:"
         ):
             received.append(event)
             producer_sources.add(event.source)
-    assert KernelTelemetry.COMPONENT_ID in producer_sources
+    assert SchedulerTelemetry.COMPONENT_ID in producer_sources
     assert any(
         source.startswith(f"{hardware.COMPONENT_ID}:")
         for source in producer_sources
@@ -134,7 +134,7 @@ async def test_scheduler_cellular_producers_reach_cell_lens_journal(tmp_path: Pa
     bridge = EventBusCellLensLiveBridge(bus, journal_path)
     await bridge.start()
 
-    telemetry = KernelTelemetry()
+    telemetry = SchedulerTelemetry()
     hardware = LinuxHardwareCollector(proc_root=proc_root)
     scheduler = Scheduler(
         PriorityQueue(),
@@ -149,12 +149,12 @@ async def test_scheduler_cellular_producers_reach_cell_lens_journal(tmp_path: Pa
     running = asyncio.create_task(scheduler.run())
 
     try:
-        # KernelTelemetry emits one state and the hardware collector emits CPU
+        # SchedulerTelemetry emits one state and the hardware collector emits CPU
         # and memory states. All three must traverse the same EventBus bridge.
         observed = []
         while len(observed) < 3:
             event = await asyncio.wait_for(events.get(), timeout=2.0)
-            if event.source == KernelTelemetry.COMPONENT_ID or event.source.startswith(
+            if event.source == SchedulerTelemetry.COMPONENT_ID or event.source.startswith(
                 f"{hardware.COMPONENT_ID}:"
             ):
                 observed.append(event)
@@ -171,18 +171,18 @@ async def test_scheduler_cellular_producers_reach_cell_lens_journal(tmp_path: Pa
     producer_records = [
         record
         for record in records
-        if record["component_id"] == KernelTelemetry.COMPONENT_ID
+        if record["component_id"] == SchedulerTelemetry.COMPONENT_ID
         or record["component_id"].startswith(f"{hardware.COMPONENT_ID}:")
     ]
     assert len(producer_records) == 3
-    assert KernelTelemetry.COMPONENT_ID in {event.source for event in observed}
+    assert SchedulerTelemetry.COMPONENT_ID in {event.source for event in observed}
     assert sum(
         isinstance(event.payload, CellState)
         and event.payload.activity_type.startswith("hardware.")
         for event in observed
     ) == 2
     assert {record["activity_type"] for record in producer_records} == {
-        "kernel.event_processing",
+        "scheduler.event_processing",
         "hardware.cpu",
         "hardware.memory",
     }
