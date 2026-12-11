@@ -15,7 +15,9 @@ from kernel.event_bus import EventBus
 from kernel.queue import PriorityQueue
 from kernel.registry import Registry
 from kernel.scheduler import Scheduler
+from observability.kernel_telemetry import KernelTelemetry
 from observability.linux_hardware_collector import LinuxHardwareCollector
+from runtime.component import ComponentProxy
 
 SCHEDULER_CORE_SERVICE_REF = "service:missipy-scheduler-core"
 
@@ -54,14 +56,17 @@ def build_autonomous_scheduler() -> Scheduler:
     """Build the canonical core with hardware observation, but no Git intake."""
     event_bus = EventBus()
     dispatcher = Dispatcher(event_bus)
-    return Scheduler(
+    registry = Registry()
+    scheduler = Scheduler(
         queue=PriorityQueue(),
         dispatcher=dispatcher,
         event_bus=event_bus,
-        registry=Registry(),
-        hardware_collector=LinuxHardwareCollector(),
-        cellular_producers_enabled=True,
+        registry=registry,
     )
+    for component in (KernelTelemetry(), LinuxHardwareCollector()):
+        proxy = ComponentProxy(component, scheduler)
+        registry.register(proxy.name, proxy)
+    return scheduler
 
 
 @dataclass(slots=True)
@@ -137,7 +142,7 @@ class AutonomousSchedulerOpenRcService:
                 "postgresql_authority_replaced": False,
                 "qdrant_or_openvino_required_for_core_start": False,
                 "background_operational_polling": False,
-                "background_cell_polling": True,
+                "background_cell_polling": False,
                 "git_exchange_artifact_watcher_owned": False,
             }),
         )
