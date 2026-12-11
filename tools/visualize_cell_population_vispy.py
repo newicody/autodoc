@@ -408,34 +408,72 @@ def _correlated_state_updates(
             matched.append(point)
     return tuple(matched)
 
+def _load_metric(point: CellRenderPoint, name: str) -> float | None:
+    raw = point.load.get(name)
+    if isinstance(raw, dict):
+        raw = raw.get("value")
+    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+        return None
+    value = float(raw)
+    return value if math.isfinite(value) and value >= 0.0 else None
+
+
+def _load_summary(point: CellRenderPoint) -> tuple[str, ...]:
+    """Format the actual metrics published by the hardware/component cells."""
+    parts: list[str] = []
+    memory_percent = _load_metric(point, "memory.utilization_estimate")
+    memory_used = _load_metric(point, "memory.used_estimate")
+    memory_total = _load_metric(point, "memory.total")
+    if memory_percent is not None:
+        parts.append(f"RAM {memory_percent:.1f}%")
+    elif memory_used is not None and memory_total is not None and memory_total > 0.0:
+        parts.append(f"RAM {memory_used * 100.0 / memory_total:.1f}%")
+    elif (rss := _load_metric(point, "memory.rss_bytes")) is not None:
+        parts.append(f"RAM {rss / (1024 * 1024):.0f} MiB")
+
+    cpu_percent = _load_metric(point, "cpu.utilization")
+    cpu_load = _load_metric(point, "cpu.load_1m")
+    logical_cpus = _load_metric(point, "cpu.logical_count")
+    if cpu_percent is not None:
+        parts.append(f"CPU {cpu_percent:.1f}%")
+    elif cpu_load is not None:
+        suffix = f"/{logical_cpus:.0f} cœurs" if logical_cpus else ""
+        parts.append(f"Charge CPU 1m {cpu_load:.2f}{suffix}")
+    elif logical_cpus is not None:
+        parts.append(f"CPU {logical_cpus:.0f} cœurs")
+
+    frequency = _load_metric(point, "cpu.frequency_hz")
+    if frequency is not None:
+        parts.append(f"{frequency / 1_000_000_000:.2f} GHz")
+    for key in ("active_jobs", "queue_depth", "thread_count"):
+        value = _load_metric(point, key)
+        if value is not None:
+            parts.append(f"{key} {value:g}")
+    for key, raw in point.load.items():
+        if key.startswith("temperature.") and isinstance(raw, dict):
+            value = raw.get("value")
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                parts.append(f"{key.removeprefix('temperature.')} {float(value):.1f} °C")
+    return tuple(parts[:4])
+
+
 def _load_ratio(point: CellRenderPoint) -> float | None:
     """Return a normalized, explicitly measured load indicator when available."""
-    load = point.load
-
-    def metric(name: str) -> float | None:
-        raw = load.get(name)
-        if isinstance(raw, dict):
-            raw = raw.get("value")
-        if isinstance(raw, bool) or not isinstance(raw, (int, float)):
-            return None
-        value = float(raw)
-        return value if math.isfinite(value) and value >= 0.0 else None
-
-    cpu_percent = metric("cpu.utilization")
+    cpu_percent = _load_metric(point, "cpu.utilization")
     if cpu_percent is not None:
         return min(1.0, cpu_percent / 100.0 if cpu_percent > 1.0 else cpu_percent)
 
-    memory_percent = metric("memory.utilization_estimate")
+    memory_percent = _load_metric(point, "memory.utilization_estimate")
     if memory_percent is not None:
         return min(1.0, memory_percent / 100.0)
 
-    memory_used = metric("memory.used_estimate")
-    memory_total = metric("memory.total")
+    memory_used = _load_metric(point, "memory.used_estimate")
+    memory_total = _load_metric(point, "memory.total")
     if memory_used is not None and memory_total is not None and memory_total > 0.0:
         return min(1.0, memory_used / memory_total)
 
-    cpu_load = metric("cpu.load_1m")
-    logical_cpus = metric("cpu.logical_count")
+    cpu_load = _load_metric(point, "cpu.load_1m")
+    logical_cpus = _load_metric(point, "cpu.logical_count")
     if cpu_load is not None and logical_cpus is not None and logical_cpus > 0.0:
         # This is normalized scheduler load average, not a claim of CPU usage.
         return min(1.0, cpu_load / logical_cpus)
@@ -1904,16 +1942,7 @@ def run_vispy_viewer(
         role = str(activity.get("role") or lens.get("role") or "")
         description = str(activity.get("description") or lens.get("description") or "")
         pid = activity.get("pid")
-        load_parts = []
-        for key, value in point.load.items():
-            if value is None:
-                continue
-            if key == "memory.rss_bytes" and isinstance(value, (int, float)):
-                load_parts.append(f"RAM {value / (1024 * 1024):.0f} MiB")
-            elif key == "cpu.utilization" and isinstance(value, (int, float)):
-                load_parts.append(f"CPU {value:.1f}%")
-            elif key in {"active_jobs", "queue_depth", "thread_count"}:
-                load_parts.append(f"{key} {value}")
+        load_parts = _load_summary(point)
         suffix = " · ".join(load_parts[:2]) or "charge non renseignée"
         identity = f"PID {pid}" if pid is not None else (point.component_id or point.cell_id)
         host = point.host_ref.removeprefix("host:") if point.host_ref else ""
@@ -1956,16 +1985,7 @@ def run_vispy_viewer(
             lines.append("CAPACITÉS · " + ", ".join(point.capabilities[:3])[:72])
         if point.needs:
             lines.append("BESOINS · " + ", ".join(point.needs[:3])[:72])
-        load_parts = []
-        for key, value in point.load.items():
-            if value is None:
-                continue
-            if key == "memory.rss_bytes" and isinstance(value, (int, float)):
-                load_parts.append(f"RAM {value / (1024 * 1024):.0f} MiB")
-            elif key == "cpu.utilization" and isinstance(value, (int, float)):
-                load_parts.append(f"CPU {value:.1f}%")
-            elif key in {"active_jobs", "queue_depth", "thread_count"}:
-                load_parts.append(f"{key} {value}")
+        load_parts = _load_summary(point)
         if load_parts:
             lines.append("CHARGE · " + " · ".join(load_parts[:3]))
         # Wrapped continuation lines are indented so they remain visually
