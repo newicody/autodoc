@@ -1690,10 +1690,10 @@ def run_vispy_viewer(
     filter_controls = [
         {"action": "groups", "label": "GROUPES"},
         {"action": "cell_messages", "label": "CELL"},
-        {"action": "other_events", "label": "ÉVÉNEMENTS"},
+        {"action": "other_events", "label": "ÉVTS"},
         {"action": "git", "label": "GIT"},
         {"action": "relations", "label": "LIENS"},
-        {"action": "metrics", "label": "MÉTRIQUES"},
+        {"action": "metrics", "label": "MÉTR."},
         {"action": "isolate", "label": "ISOLER"},
     ]
     playback_visuals = [
@@ -3421,10 +3421,10 @@ def run_vispy_viewer(
                 timeline_card_top=canvas_height - 12.0 - 94.0,
                 timeline_card_bottom=canvas_height - 12.0,
             )
-            controls_heading.pos = (left_panel_x + 12.0, canvas_height - 12.0 - 10.0)
-            timeline_heading.pos = (timeline_left + 12.0, canvas_height - 12.0 - 10.0)
-            playback_row_y = canvas_height - 12.0 - 37.0
-            filter_row_y = canvas_height - 12.0 - 68.0
+            controls_heading.pos = (left_panel_x + 12.0, canvas_height - 12.0 - 80.0)
+            timeline_heading.pos = (timeline_left + 12.0, canvas_height - 12.0 - 80.0)
+            playback_row_y = canvas_height - 12.0 - 24.0
+            filter_row_y = canvas_height - 12.0 - 48.0
             for index, (control, visual) in enumerate(zip(playback_controls, overlay_playback_visuals)):
                 visual.pos = (
                     left_panel_x + 12.0 + (left_panel_width - 24.0) * (index + 0.5) / len(playback_controls),
@@ -3441,12 +3441,12 @@ def run_vispy_viewer(
                     filter_row_y,
                 )
                 enabled = filters[control["action"]]
-                visual.text = f"● {control['label']}" if enabled else f"○ {control['label']}"
+                visual.text = f"[x] {control['label']}" if enabled else f"[ ] {control['label']}"
                 visual.color = (0.45, 0.88, 0.68, 1.0) if enabled else (0.65, 0.74, 0.82, 0.92)
             overlay_timeline_left = timeline_left + 16.0
             overlay_timeline_right = timeline_right - 16.0
-            overlay_timeline_y = canvas_height - 12.0 - 58.0
-            overlay_timeline_label.pos = (overlay_timeline_left, canvas_height - 12.0 - 30.0)
+            overlay_timeline_y = canvas_height - 12.0 - 48.0
+            overlay_timeline_label.pos = (overlay_timeline_left, canvas_height - 12.0 - 24.0)
             overlay_timeline_label.text = (
                 f"{mode}  ·  {cursor_time.astimezone().strftime('%d/%m/%Y  %H:%M:%S')}"
             )
