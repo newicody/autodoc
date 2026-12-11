@@ -29,8 +29,8 @@ digraph Research {
     Verifier -> Principal [style=dashed];
     Principal -> Groups;
   }
-  InitialArtifact -> Proof [label="signature exigée à terme"];
-  RefinedArtifact -> Proof [label="signature renouvelée + digest précédent"];
+  InitialArtifact -> Proof [style=dashed,label="signature exigée, pas encore raccordée"];
+  RefinedArtifact -> Proof [style=dashed,label="signature renouvelée exigée, pas encore raccordée"];
 
   subgraph cluster_prepare {
     label="Préparation anticipée — cible";
