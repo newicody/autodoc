@@ -2817,7 +2817,6 @@ def run_vispy_viewer(
                 or (item.observation_kind == "git_exchange" and filters["git"])
             )
         )
-        endpoint_bounds = _time_bounds()
         endpoint_cursor_time = (
             timeline_state["cursor"]
             if not timeline_state["live"] and timeline_state["cursor"] is not None
