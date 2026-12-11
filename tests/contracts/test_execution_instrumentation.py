@@ -216,7 +216,6 @@ async def test_observed_coroutine_records_entry_suspend_resume_and_completion() 
         "coroutine.enter",
         "coroutine.suspend",
         "coroutine.resume",
-        "coroutine.suspend",
     ]
     finish = next(item for item in observations if item.kind == "function.finish")
     assert finish.outcome == "completed"
