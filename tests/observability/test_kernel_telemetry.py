@@ -240,3 +240,5 @@ async def test_python_execution_batches_are_retained_as_selectable_cells() -> No
     assert cell["activity"]["execution_ref"] == "execution:probe-1"
     assert cell["activity"]["attribute"] == "state"
     assert cell["provenance"]["component_ref"] == "component:probe"
+    from datetime import datetime
+    assert datetime.fromisoformat(cell["observed_at"]).tzinfo is not None
