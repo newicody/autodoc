@@ -175,57 +175,141 @@ class ObservableObject:
         if name in observed:
             _record("attribute.delete", object_ref=f"object:{id(self):x}", attribute=name)
 
+class _ObservedGenerator:
+    def __init__(self, generator: Any, recorder: ExecutionRecorder, component_ref: str, function_ref: str) -> None:
+        self._generator = generator
+        self._recorder = recorder
+        self._component_ref = component_ref
+        self._function_ref = function_ref
+        self._started = False
+        self._finished = False
+
+    def __iter__(self):
+        return self
+
+    def _finish(self, outcome: str, started_ns: int) -> None:
+        if not self._finished:
+            self._finished = True
+            frame = ExecutionFrame(self._component_ref, f"execution:{uuid.uuid4().hex}", function_ref=self._function_ref)
+            self._recorder.record(kind="function.finish", frame=frame, outcome=outcome, duration_ns=time.monotonic_ns()-started_ns)
+
+    def _invoke(self, method: Callable[..., Any], *args: Any) -> Any:
+        started_ns = time.monotonic_ns()
+        if not self._started:
+            self._started = True
+            frame = ExecutionFrame(self._component_ref, f"execution:{uuid.uuid4().hex}", function_ref=self._function_ref)
+            self._recorder.record(kind="function.start", frame=frame)
+        with execution_scope(self._recorder, component_ref=self._component_ref, function_ref=self._function_ref):
+            try:
+                result = method(*args)
+            except StopIteration:
+                self._finish("completed", started_ns)
+                raise
+            except BaseException:
+                self._finish("raised", started_ns)
+                raise
+        if self._generator.gi_frame is None:
+            self._finish("completed", started_ns)
+        return result
+
+    def __next__(self) -> Any:
+        return self._invoke(next, self._generator)
+
+    def send(self, value: Any) -> Any:
+        return self._invoke(self._generator.send, value)
+
+    def throw(self, *args: Any) -> Any:
+        return self._invoke(self._generator.throw, *args)
+
+    def close(self) -> None:
+        try:
+            self._invoke(self._generator.close)
+        finally:
+            if self._started:
+                self._finished = True
+
+
+class _ObservedAsyncGenerator:
+    def __init__(self, generator: Any, recorder: ExecutionRecorder, component_ref: str, function_ref: str) -> None:
+        self._generator = generator
+        self._recorder = recorder
+        self._component_ref = component_ref
+        self._function_ref = function_ref
+        self._started = False
+        self._finished = False
+
+    def __aiter__(self):
+        return self
+
+    def _finish(self, outcome: str, started_ns: int) -> None:
+        if not self._finished:
+            self._finished = True
+            frame = ExecutionFrame(self._component_ref, f"execution:{uuid.uuid4().hex}", function_ref=self._function_ref)
+            self._recorder.record(kind="function.finish", frame=frame, outcome=outcome, duration_ns=time.monotonic_ns()-started_ns)
+
+    async def _invoke(self, method: Callable[..., Any], *args: Any) -> Any:
+        started_ns = time.monotonic_ns()
+        if not self._started:
+            self._started = True
+            frame = ExecutionFrame(self._component_ref, f"execution:{uuid.uuid4().hex}", function_ref=self._function_ref)
+            self._recorder.record(kind="function.start", frame=frame)
+        with execution_scope(self._recorder, component_ref=self._component_ref, function_ref=self._function_ref):
+            try:
+                result = await method(*args)
+            except StopAsyncIteration:
+                self._finish("completed", started_ns)
+                raise
+            except BaseException:
+                self._finish("raised", started_ns)
+                raise
+        return result
+
+    async def __anext__(self) -> Any:
+        return await self._invoke(self._generator.__anext__)
+
+    async def asend(self, value: Any) -> Any:
+        return await self._invoke(self._generator.asend, value)
+
+    async def athrow(self, *args: Any) -> Any:
+        return await self._invoke(self._generator.athrow, *args)
+
+    async def aclose(self) -> None:
+        try:
+            await self._invoke(self._generator.aclose)
+        finally:
+            if self._started:
+                self._finished = True
+
+
 def observed_function(function: F) -> F:
-    """Observe a selected function while preserving its execution protocol."""
+    """Observe selected calls without changing sync, coroutine or generator protocols."""
     function_ref = f"{function.__module__}:{function.__qualname__}"
     if inspect.isasyncgenfunction(function):
         @functools.wraps(function)
-        async def async_generator_wrapper(*args: Any, **kwargs: Any):
-            started = time.monotonic_ns()
-            frame = _active_frame.get()
+        def async_generator_wrapper(*args: Any, **kwargs: Any):
             recorder = _active_recorder.get()
-            if frame is None or recorder is None:
-                async for item in function(*args, **kwargs):
-                    yield item
-                return
-            with execution_scope(recorder, component_ref=frame.component_ref, function_ref=function_ref) as child:
-                recorder.record(kind="function.start", frame=child)
-                outcome = "completed"
-                try:
-                    async for item in function(*args, **kwargs):
-                        yield item
-                except BaseException:
-                    outcome = "raised"
-                    raise
-                finally:
-                    recorder.record(kind="function.finish", frame=child, outcome=outcome, duration_ns=time.monotonic_ns()-started)
+            frame = _active_frame.get()
+            generator = function(*args, **kwargs)
+            if recorder is None or frame is None:
+                return generator
+            return _ObservedAsyncGenerator(generator, recorder, frame.component_ref, function_ref)
         return async_generator_wrapper  # type: ignore[return-value]
     if inspect.isgeneratorfunction(function):
         @functools.wraps(function)
         def generator_wrapper(*args: Any, **kwargs: Any):
-            started = time.monotonic_ns()
-            frame = _active_frame.get()
             recorder = _active_recorder.get()
-            if frame is None or recorder is None:
-                yield from function(*args, **kwargs)
-                return
-            with execution_scope(recorder, component_ref=frame.component_ref, function_ref=function_ref) as child:
-                recorder.record(kind="function.start", frame=child)
-                outcome = "completed"
-                try:
-                    return (yield from function(*args, **kwargs))
-                except BaseException:
-                    outcome = "raised"
-                    raise
-                finally:
-                    recorder.record(kind="function.finish", frame=child, outcome=outcome, duration_ns=time.monotonic_ns()-started)
+            frame = _active_frame.get()
+            generator = function(*args, **kwargs)
+            if recorder is None or frame is None:
+                return generator
+            return _ObservedGenerator(generator, recorder, frame.component_ref, function_ref)
         return generator_wrapper  # type: ignore[return-value]
     if inspect.iscoroutinefunction(function):
         @functools.wraps(function)
         async def coroutine_wrapper(*args: Any, **kwargs: Any):
             started = time.monotonic_ns()
-            frame = _active_frame.get()
             recorder = _active_recorder.get()
+            frame = _active_frame.get()
             if frame is None or recorder is None:
                 return await function(*args, **kwargs)
             with execution_scope(recorder, component_ref=frame.component_ref, function_ref=function_ref) as child:
@@ -242,8 +326,8 @@ def observed_function(function: F) -> F:
     @functools.wraps(function)
     def wrapper(*args: Any, **kwargs: Any):
         started = time.monotonic_ns()
-        frame = _active_frame.get()
         recorder = _active_recorder.get()
+        frame = _active_frame.get()
         if frame is None or recorder is None:
             return function(*args, **kwargs)
         with execution_scope(recorder, component_ref=frame.component_ref, function_ref=function_ref) as child:
