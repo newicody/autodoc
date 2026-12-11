@@ -187,9 +187,10 @@ tracepoint:sched:sched_process_exit
         payload = event.payload
         if isinstance(payload, dict) and payload.get("kind") == "python.execution.observations":
             observations = payload.get("observations", ())
+            accepted = 0
             if isinstance(observations, (tuple, list)):
-                self._accumulate_python_observations(observations)
-            return {"ok": True, "accepted": len(observations)}
+                accepted = self._accumulate_python_observations(observations)
+            return {"ok": True, "accepted": accepted}
         if isinstance(payload, KernelTelemetryStatusRequest):
             return {
                 "ok": True,
@@ -322,23 +323,30 @@ tracepoint:sched:sched_process_exit
         return {
             "events": cells,
             "selected_event_count": len(cells),
+            "selected_python_event_count": len(self._select_python_events(request)),
             "retained_event_count": self.retained_event_count,
             "active_processes": list(self._processes.values()),
             "python_events": self._select_python_events(request),
         }
 
-    def _accumulate_python_observations(self, observations: Any) -> None:
+    def _accumulate_python_observations(self, observations: Any) -> int:
+        accepted = 0
         for observation in observations:
             if not isinstance(observation, dict):
                 continue
             required = ("observation_ref", "kind", "component_ref", "execution_ref")
             if any(not isinstance(observation.get(key), str) for key in required):
                 continue
+            observed_at_ns = observation.get("observed_at_ns")
+            if isinstance(observed_at_ns, bool) or not isinstance(observed_at_ns, int):
+                continue
             record = dict(observation)
             record["captured_monotonic_ns"] = time.monotonic_ns()
             self._python_observations.append(record)
+            accepted += 1
         if len(self._python_observations) > self.max_history:
             del self._python_observations[:-self.max_history]
+        return accepted
 
     def _select_python_events(
         self,
