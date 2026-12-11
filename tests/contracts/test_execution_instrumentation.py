@@ -1,0 +1,117 @@
+from __future__ import annotations
+
+import pytest
+
+from contracts.execution import (
+    ExecutionRecorder,
+    ObservableObject,
+    execution_scope,
+    observed_function,
+)
+
+
+class ObservedProbe(ObservableObject):
+    __observed_attributes__ = frozenset({"state"})
+
+    def __init__(self) -> None:
+        self.state = "created"
+        self.untracked = "private"
+
+
+def test_observable_object_records_only_declared_attribute_accesses() -> None:
+    recorder = ExecutionRecorder()
+    probe = ObservedProbe()
+
+    with execution_scope(recorder, component_ref="component:probe", execution_ref="execution:probe"):
+        assert probe.state == "created"
+        probe.state = "running"
+        del probe.state
+        assert probe.untracked == "private"
+
+    observations = recorder.drain()
+    assert [item.kind for item in observations] == [
+        "attribute.read",
+        "attribute.write",
+        "attribute.delete",
+    ]
+    assert {item.attribute for item in observations} == {"state"}
+    assert all(item.component_ref == "component:probe" for item in observations)
+    assert all(item.execution_ref == "execution:probe" for item in observations)
+
+
+def test_observable_object_preserves_descriptor_and_property_semantics() -> None:
+    class Probe(ObservableObject):
+        __observed_attributes__ = frozenset({"value"})
+
+        def __init__(self) -> None:
+            self._value = 1
+
+        @property
+        def value(self) -> int:
+            return self._value
+
+        @value.setter
+        def value(self, new_value: int) -> None:
+            self._value = new_value
+
+    recorder = ExecutionRecorder()
+    probe = Probe()
+    with execution_scope(recorder, component_ref="component:property"):
+        probe.value = 2
+        assert probe.value == 2
+
+    assert [item.kind for item in recorder.drain()] == [
+        "attribute.write",
+        "attribute.read",
+    ]
+
+
+def test_observed_function_records_nested_call_and_return() -> None:
+    @observed_function
+    def calculate(value: int) -> int:
+        return value * 2
+
+    recorder = ExecutionRecorder()
+    with execution_scope(recorder, component_ref="component:function", execution_ref="execution:root"):
+        assert calculate(21) == 42
+
+    start, finish = recorder.drain()
+    assert start.kind == "function.start"
+    assert finish.kind == "function.finish"
+    assert start.function_ref.endswith(":test_observed_function_records_nested_call_and_return.<locals>.calculate")
+    assert finish.outcome == "completed"
+    assert start.parent_execution_ref == "execution:root"
+
+
+@pytest.mark.asyncio
+async def test_observed_async_generator_preserves_yield_resume_protocol() -> None:
+    @observed_function
+    async def values():
+        received = yield 1
+        yield received
+
+    recorder = ExecutionRecorder()
+    with execution_scope(recorder, component_ref="component:async-generator"):
+        generator = values()
+        assert await generator.__anext__() == 1
+        assert await generator.asend(7) == 7
+        with pytest.raises(StopAsyncIteration):
+            await generator.__anext__()
+
+    observations = recorder.drain()
+    assert [item.kind for item in observations] == ["function.start", "function.finish"]
+    assert observations[-1].outcome == "completed"
+
+
+def test_execution_recorder_bounds_memory_and_counts_dropped_observations() -> None:
+    recorder = ExecutionRecorder(capacity=2)
+    with execution_scope(recorder, component_ref="component:bounded"):
+        probe = ObservedProbe()
+        probe.state
+        probe.state = "ready"
+        probe.state = "done"
+
+    assert len(recorder) == 2
+    assert recorder.dropped_count == 1
+    assert len(recorder.drain(limit=1)) == 1
+    assert len(recorder) == 1
