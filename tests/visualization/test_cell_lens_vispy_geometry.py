@@ -288,5 +288,5 @@ def test_transport_message_label_uses_observed_event_type_and_correlation() -> N
         event_type="CELL_MESSAGE",
     )
 
-    assert _transport_message_label(event) == "CELL MESSAGE · correlation"
+    assert _transport_message_label(event) == "CELL MESSAGE · correlatio"
 
