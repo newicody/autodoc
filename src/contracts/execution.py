@@ -80,6 +80,9 @@ class ExecutionRecorder:
         count = len(self._observations) if limit is None else min(limit, len(self._observations))
         return tuple(self._observations.popleft() for _ in range(count))
 
+    def snapshot(self) -> tuple[ExecutionObservation, ...]:
+        return tuple(self._observations)
+
     def __len__(self) -> int:
         return len(self._observations)
 
