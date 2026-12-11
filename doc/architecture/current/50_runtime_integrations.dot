@@ -1,15 +1,15 @@
 digraph Runtime {
-  graph [label="Runtime, échange Git sécurisé et intégrations", labelloc=t, rankdir=LR, fontname="sans-serif"];
-  node [shape=box, style="rounded", fontname="sans-serif"];
+  graph [label="Runtime, échange Git sécurisé et intégrations", labelloc=t, rankdir=LR, fontname="sans-serif", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];
+  node [shape=box, style="rounded,filled", fillcolor="#FCE8CC", color="#C27A22", fontname="sans-serif"];
   edge [fontname="sans-serif", fontsize=9];
 
   subgraph cluster_git {
     label="Échange externe";
-    GitHubActions [label="GitHub Actions / Copilot"];
-    ProjectV2 [label="ProjectV2 / dépôt d'échange"];
-    GitWatcher [label="GitExchangeArtifactWatcher\nscrutation Git"];
-    ServerProcessor [label="GitExchangeServerProcessor\ncollecte ponctuelle + réponse"];
-    RefinedReceiver [label="Récepteur raffiné\nvalidation enveloppe + émission Event"];
+    GitHubActions [label="GitHub Actions / Copilot", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    ProjectV2 [label="ProjectV2 / dépôt d'échange", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    GitWatcher [label="GitExchangeArtifactWatcher\nscrutation Git", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    ServerProcessor [label="GitExchangeServerProcessor\ncollecte ponctuelle + réponse", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    RefinedReceiver [label="Récepteur raffiné\nvalidation enveloppe + émission Event", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
     GitHubActions -> ProjectV2 [label="workflows externes"];
     ProjectV2 -> GitWatcher [label="artefacts versionnés"];
     GitWatcher -> ServerProcessor [label="initial"];
@@ -20,11 +20,11 @@ digraph Runtime {
 
   subgraph cluster_security {
     label="Sécurité — contrat local présent / adaptateurs à raccorder";
-    SignatureContract [label="artifact_security.py\npreuve + identité vérifiée + politique"];
-    Verify [label="Vérificateur de signature",style="rounded,dashed"];
-    XKMS [label="Résolution XKMS facultative",style="rounded,dashed"];
-    LocalUsers [label="Principal local\nutilisateur / compte technique"];
-    LocalGroups [label="Groupes + permissions\nportée projet / dépôt"];
+    SignatureContract [label="artifact_security.py\npreuve + identité vérifiée + politique", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];
+    Verify [label="Vérificateur de signature",style="rounded,dashed,filled", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
+    XKMS [label="Résolution XKMS facultative",style="rounded,dashed,filled", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
+    LocalUsers [label="Principal local\nutilisateur / compte technique", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+    LocalGroups [label="Groupes + permissions\nportée projet / dépôt", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
     XKMS -> Verify [style=dashed];
     SignatureContract -> Verify [style=dashed];
     Verify -> LocalUsers [style=dashed];
@@ -35,24 +35,24 @@ digraph Runtime {
 
   subgraph cluster_kernel {
     label="Runtime MissiPy";
-    Scheduler [label="Scheduler\nautorité unique"];
-    PolicyEngine [label="PolicyEngine"];
-    Dispatcher [label="Dispatcher"];
+    Scheduler [label="Scheduler\nautorité unique", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    PolicyEngine [label="PolicyEngine", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    Dispatcher [label="Dispatcher", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
     Scheduler -> PolicyEngine [label="droits / admission"];
     Scheduler -> Dispatcher [label="décision d'exécution"];
-    RefinedReceiver -> Scheduler [label="SCHEDULER_ROUTE_REQUEST"];
+    RefinedReceiver -> Scheduler [label="Scheduler.emit(SCHEDULER_ROUTE_REQUEST)"];\n    RouteRequestHandler [label="Handler natif de routage"];\n    ReceivedRouteRequests [label="Dictionnaire mémoire\\nvolatile"];\n    Scheduler -> RouteRequestHandler [label="dispatch"];\n    RouteRequestHandler -> ReceivedRouteRequests [label="sans délégué par défaut"];
   }
   LocalGroups -> Scheduler [style=dashed,label="droits vérifiés"];
 
   subgraph cluster_data {
     label="Ressources de traitement";
-    ControlProxy [label="ControlProxy / routes"];
-    ControlFS [label="ControlFS"];
-    SharedMemory [label="SharedMemory / memfd / DataHandle"];
-    OpenVINO [label="OpenVINO / E5"];
-    Qdrant [label="Qdrant"];
-    PostgreSQL [label="PostgreSQL"];
-    NVMe [label="NVMe"];
+    ControlProxy [label="ControlProxy / routes", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+    ControlFS [label="ControlFS", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+    SharedMemory [label="SharedMemory / memfd / DataHandle", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+    OpenVINO [label="OpenVINO / E5", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+    Qdrant [label="Qdrant", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+    PostgreSQL [label="PostgreSQL", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    NVMe [label="NVMe", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];
     Scheduler -> ControlProxy [label="demande autorisée"];
     ControlProxy -> ControlFS [label="manifeste / génération"];
     ControlProxy -> SharedMemory [label="route / blocs"];
@@ -61,15 +61,26 @@ digraph Runtime {
     PostgreSQL -> NVMe [label="persistance"];
   }
 
-  Prewarm [label="Préparation anticipée bornée\nmodèles / index / buffers",style="rounded,dashed"];
+  Prewarm [label="Préparation anticipée bornée\nmodèles / index / buffers",style="rounded,dashed,filled", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
   ServerProcessor -> Prewarm [style=dashed,label="après droit prepare"];
   Prewarm -> OpenVINO [style=dashed];
   Prewarm -> Qdrant [style=dashed];
   Prewarm -> SharedMemory [style=dashed];
   Prewarm -> Scheduler [style=dashed,label="ressources candidates, jamais autorité"];
 
-  OS [label="OS / OpenRC"];
-  RuntimeProcess [label="Processus runtime"];
+  OS [label="OS / OpenRC", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  RuntimeProcess [label="Processus runtime", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   OS -> RuntimeProcess [label="cycle de vie"];
+
+  subgraph cluster_status_legend {
+    label="Maturité du code et du raccordement"; color="#AAB4C0"; fontsize=10;
+    LegendActive [label="Raccordé / opérationnel", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    LegendWired [label="Implémenté, non raccordé", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+    LegendDormant [label="Présent, dormant / non composé", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];
+    LegendReview [label="À réexaminer", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];
+    LegendAbandoned [label="Abandonné explicitement", fillcolor="#F8DDDD", color="#B54747", fontcolor="#681F1F"];
+    LegendPlanned [label="Cible / non implémenté", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
+    LegendContract [label="Contrat seul / interface", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];
+  }
   note [shape=note,label="Les artefacts Git transportent le cadrage, pas l'identité à eux seuls : signature vérifiée et permissions locales sont requises.\nXKMS n'est qu'une source optionnelle de clés ; aucun OpenID Connect.\nLa préparation ne lance rien : le Scheduler décide seul. Les traits pointillés marquent les raccordements futurs.\nmemfd/FD est actuellement process-local ; pas de transfert SCM_RIGHTS démontré."];
 }
