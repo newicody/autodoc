@@ -129,6 +129,7 @@ class Scheduler(SchedulerContract):
                         self.telemetry.record_dispatch_success(
                             event, queue_latency_ns, dispatch_latency_ns, self.queue.qsize(),
                         )
+                        continue
                     handler_ref = (
                         self._handler_component_ref(event.type)
                         if event.type in self.dispatcher.handlers else None
