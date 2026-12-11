@@ -195,6 +195,9 @@ async def test_observed_coroutine_records_entry_suspend_resume_and_completion() 
         await gate.wait()
         return "released"
 
+    import inspect
+
+    assert inspect.iscoroutinefunction(wait_for_gate)
     recorder = ExecutionRecorder()
     with execution_scope(
         recorder,
@@ -220,3 +223,8 @@ async def test_observed_coroutine_records_entry_suspend_resume_and_completion() 
     finish = next(item for item in observations if item.kind == "function.finish")
     assert finish.outcome == "completed"
     assert finish.parent_execution_ref == "execution:parent"
+    scope_exits = [
+        item for item in observations if item.kind == "execution.exit"
+    ]
+    assert scope_exits
+    assert all(item.outcome == "completed" for item in scope_exits)
