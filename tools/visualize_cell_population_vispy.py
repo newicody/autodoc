@@ -408,6 +408,60 @@ def _correlated_state_updates(
             matched.append(point)
     return tuple(matched)
 
+def _load_ratio(point: CellRenderPoint) -> float | None:
+    """Return a normalized, explicitly measured load indicator when available."""
+    load = point.load
+
+    def metric(name: str) -> float | None:
+        raw = load.get(name)
+        if isinstance(raw, dict):
+            raw = raw.get("value")
+        if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+            return None
+        value = float(raw)
+        return value if math.isfinite(value) and value >= 0.0 else None
+
+    cpu_percent = metric("cpu.utilization")
+    if cpu_percent is not None:
+        return min(1.0, cpu_percent / 100.0 if cpu_percent > 1.0 else cpu_percent)
+
+    memory_percent = metric("memory.utilization_estimate")
+    if memory_percent is not None:
+        return min(1.0, memory_percent / 100.0)
+
+    memory_used = metric("memory.used_estimate")
+    memory_total = metric("memory.total")
+    if memory_used is not None and memory_total is not None and memory_total > 0.0:
+        return min(1.0, memory_used / memory_total)
+
+    cpu_load = metric("cpu.load_1m")
+    logical_cpus = metric("cpu.logical_count")
+    if cpu_load is not None and logical_cpus is not None and logical_cpus > 0.0:
+        # This is normalized scheduler load average, not a claim of CPU usage.
+        return min(1.0, cpu_load / logical_cpus)
+    return None
+
+
+def _load_ring_geometry(
+    points: tuple[CellRenderPoint, ...],
+) -> list[tuple[float, float, float, float, float, tuple[float, float, float, float], float]]:
+    """Encode measured load as a chrome-sphere halo ring's thickness and heat."""
+    entries = []
+    for point in points:
+        ratio = _load_ratio(point)
+        if ratio is None:
+            continue
+        if ratio < 0.65:
+            blend = ratio / 0.65
+            color = (0.20 + 0.78 * blend, 0.88 - 0.10 * blend, 0.34, 0.96)
+        else:
+            blend = (ratio - 0.65) / 0.35
+            color = (1.0, 0.78 - 0.62 * blend, 0.18, 0.98)
+        tube_radius = 0.012 + 0.035 * ratio
+        entries.append((point.x, point.y, 0.0, 0.60, tube_radius, color, 0.12))
+    return entries
+
+
 def _kernel_source_geometry(
     points: tuple[CellRenderPoint, ...],
 ) -> tuple[list[tuple[float, float]], list[tuple[str, str, float, float]]]:
@@ -1349,6 +1403,12 @@ def run_vispy_viewer(
         vertex_colors=np.zeros((3, 4), dtype=np.float32),
         shading="smooth", parent=view.scene,
     )
+    load_rings = scene.visuals.Mesh(
+        vertices=np.zeros((3, 3), dtype=np.float32),
+        faces=np.asarray(((0, 1, 2),), dtype=np.uint32),
+        vertex_colors=np.zeros((3, 4), dtype=np.float32),
+        shading="smooth", parent=view.scene,
+    )
     selected_rings = scene.visuals.Mesh(
         vertices=np.zeros((3, 3), dtype=np.float32),
         faces=np.asarray(((0, 1, 2),), dtype=np.uint32),
@@ -2218,6 +2278,7 @@ def run_vispy_viewer(
         sphere_inner_halos.visible = filters["groups"]
         instantiated_rings.visible = filters["groups"]
         working_rings.visible = filters["groups"]
+        load_rings.visible = False
         cluster_rings.visible = filters["groups"]
         zone_frames.visible = filters["groups"]
         process_satellite_markers.visible = False
@@ -2314,6 +2375,9 @@ def run_vispy_viewer(
               (1.0, 0.48, 0.12, 1.0), -0.48)
              for point in working_points],
         )
+        load_ring_entries = _load_ring_geometry(points)
+        _set_torus_mesh(load_rings, load_ring_entries)
+        load_rings.visible = filters["metrics"] and bool(load_ring_entries)
         selected_component_ids = set(selection.get("cluster_keys", ()))
         if selection.get("cluster_key"):
             selected_component_ids.add(selection["cluster_key"])
