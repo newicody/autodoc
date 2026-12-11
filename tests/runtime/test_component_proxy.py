@@ -92,6 +92,14 @@ async def test_component_proxy_tick_roundtrip() -> None:
     assert component.result["handled"] == "TICK"
     assert proxy.state is ComponentState.STOPPED
     assert lifecycle.state_of("OneShot") is ComponentState.STOPPED
+    tick_observations = [
+        item for item in proxy._execution_recorder.snapshot()
+        if item.function_ref and item.function_ref.endswith("OneShotComponent.tick")
+    ]
+    assert [
+        item.kind for item in tick_observations
+        if item.kind.startswith("coroutine.")
+    ] == ["coroutine.enter", "coroutine.suspend", "coroutine.resume"]
     usage = (await proxy.context())["usage_statistics"]
     assert usage["dispatches_started"] == 1
     assert usage["dispatches_succeeded"] == 1
