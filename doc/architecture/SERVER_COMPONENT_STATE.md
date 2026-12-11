@@ -67,32 +67,51 @@ la télémétrie matérielle reste une observation distincte.
 
 ## Publication et suite du cycle
 
-Le processeur appelle le publisher Git existant après la collecte et publie
-une seule réponse corrélée à l'artefact initial. Le push de
-`server-response.json` déclenche le workflow Copilot de reformulation si ce
-workflow est installé et activé dans le dépôt cible.
+Le processeur initial appelle le publisher Git après la collecte et publie une
+réponse corrélée à l'artefact initial. Le push de `server-response.json`
+déclenche le workflow Copilot de reformulation si ce workflow est installé et
+activé dans le dépôt cible.
 
-Le watcher détecte ensuite `copilot-refined.json` lorsque les deux artefacts
-précédents du même cycle sont présents. Le processeur de reformulation :
+Dans le parcours Git décrit par
+`GitExchangeArtifactWatcher` et
+`GitExchangeRefinedArtifactReceiver`, le watcher transmet l'artefact raffiné
+lorsque les trois artefacts du même cycle sont présents. Le récepteur valide
+l'enveloppe, le dépôt, le rôle, l'horodatage UTC et le payload, puis émet un
+`EventType.SCHEDULER_ROUTE_REQUEST` avec `Scheduler.emit()`.
 
-- relit les artefacts GitHub Actions et sélectionne le `ready_run` de la même
-  Issue ;
-- récupère et vérifie la chaîne Git initiale/réponse/reformulation, en
-  comparant le digest détecté au digest relu ;
-- réutilise l'assemblage, l'admissibilité, la politique et l'intake Scheduler ;
-- construit une commande de recherche typée avec budget explicite ;
-- persiste cette commande dans l'autorité relationnelle PostgreSQL.
+Le handler natif du Scheduler place l'événement dans
+`Scheduler.received_route_requests`, un dictionnaire en mémoire du processus.
+En l'absence de délégué métier explicitement lié, le parcours s'arrête là :
+aucune admissibilité de recherche, aucune création de commande SQL, aucune
+persistance PostgreSQL et aucun dispatch de laboratoire ne découlent de ce
+récepteur. Un redémarrage du processus perd cette conservation en mémoire.
+La validation de l'enveloppe Git n'est pas une vérification cryptographique de
+signature ; le raccordement du vérificateur défini par le contrat de sécurité
+reste à faire.
 
-Ce traitement ne lance pas lui-même l'analyse approfondie. Il ne crée pas de
-tâche dans le graphe Scheduler, ne dispatch pas de handler et ne démarre pas de
-laboratoire. L'exécution nécessite la composition effective du runtime de
-recherche et de ses handlers dans le service canonique. Le Scheduler core-only
-reste indépendant et ne consomme pas implicitement cette commande.
+### Parcours de recherche ready_run distinct
 
-Le traitement raffiné est désactivé tant que les chemins de configuration
-`AUTODOC_EXCHANGE_PROJECT_CONFIG`, `AUTODOC_EXCHANGE_FETCH_CONFIG` et
-`AUTODOC_LOVE_INSTALLED_RUNTIME_CONFIG` ne sont pas fournis. Les exemples
-versionnés ne sont pas utilisés par défaut car ils ciblent d'autres projets.
+Le dépôt contient également un ensemble séparé de modules 0287 pour le
+parcours GitHub Actions `ready_run` : scan/fetch du triplet d'artefacts,
+assemblage et admissibilité, politique d'admission, construction d'une
+commande Scheduler typée, persistance des commandes et états dans PostgreSQL,
+puis runtime externe qui réclame les commandes et exécute des cycles bornés
+sur le Scheduler canonique.
+
+Ce second parcours n'est pas appelé automatiquement par
+`GitExchangeRefinedArtifactReceiver`. Ses unités sont présentes et certaines
+sont reliées dans des scénarios/acceptances dédiés, mais leur activation en
+service dépend de la composition applicative et des configurations explicites
+(`AUTODOC_EXCHANGE_PROJECT_CONFIG`,
+`AUTODOC_EXCHANGE_FETCH_CONFIG`,
+`AUTODOC_LOVE_INSTALLED_RUNTIME_CONFIG`). Les exemples versionnés ne sont pas
+des configurations de production par défaut. Il faut donc distinguer
+l'existence de ce pipeline du raccordement du flux Git initial/réponse/raffiné.
+
+Ce traitement ne doit pas créer un Scheduler, un Dispatcher ou un orchestrateur
+parallèle : le runtime externe coopère avec le Scheduler canonique déjà injecté.
+PostgreSQL reste l'autorité durable des commandes et états ; Qdrant reste une
+projection reconstructible.
 
 ## Autorité
 
