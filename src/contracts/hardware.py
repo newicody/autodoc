@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from enum import Enum
 from typing import Any
 
+
 @dataclass(frozen=True, slots=True)
 class HardwareSnapshotRequest:
     """Typed cellular request for the latest physical hardware sample."""
