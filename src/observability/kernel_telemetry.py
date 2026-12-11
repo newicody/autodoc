@@ -203,7 +203,7 @@ tracepoint:sched:sched_process_exit
                 f"{process_event.kernel_timestamp_ns}:{process_event.kind}"
             ),
             component_id=self.COMPONENT_ID,
-            activity_type="kernel.process",
+            activity_type="process",
             observed_at=observed_at,
             activity={
                 "event": process_event.kind,
@@ -223,7 +223,7 @@ tracepoint:sched:sched_process_exit
                 "observation_only": True,
                 "process_control": False,
             },
-            source_class="kernel",
+            source_class="process",
         )
         return Event(
             type=EventType.CELL_MESSAGE,
