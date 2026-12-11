@@ -2515,13 +2515,6 @@ def run_vispy_viewer(
         known_components = {point.component_id for point in points if point.component_id}
         endpoint_ids = [component_id for component_id in sorted(endpoint_positions) if component_id not in known_components]
         endpoint_coords = [endpoint_positions[component_id] for component_id in endpoint_ids]
-        endpoint_colors = [
-            (0.95, 0.72, 0.30, 0.96) if component_id.startswith("handler:")
-            else (0.42, 0.82, 1.0, 0.96) if component_id.startswith("component:")
-            else (0.72, 0.66, 0.94, 0.96) if component_id.startswith("scheduler:")
-            else (0.62, 0.70, 0.78, 0.88)
-            for component_id in endpoint_ids
-        ]
         _set_marker_geometry(
             transport_endpoint_markers, (),
             face_color=(0.0, 0.0, 0.0, 0.0),
