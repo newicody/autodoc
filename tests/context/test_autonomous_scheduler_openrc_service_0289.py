@@ -5,6 +5,9 @@ from typing import cast
 
 import pytest
 
+from contracts.cell import CellState
+from contracts.event import EventType
+
 from context.autonomous_scheduler_openrc_service_0289 import (
     AutonomousSchedulerOpenRcService,
     build_autonomous_scheduler,
@@ -41,19 +44,32 @@ async def test_autonomous_scheduler_service_rejects_noncanonical_scheduler():
 
 
 @pytest.mark.asyncio
-async def test_autonomous_scheduler_does_not_start_background_reporting_or_cell_polling():
+async def test_autonomous_scheduler_publishes_hardware_cells_without_operational_reporting():
     scheduler = build_autonomous_scheduler()
+    events = scheduler.event_bus.subscribe(EventType.CELL_MESSAGE)
     service = AutonomousSchedulerOpenRcService(scheduler)
     stop_event = asyncio.Event()
     task = asyncio.create_task(service.run(stop_event))
-    for _ in range(256):
-        if scheduler.running:
-            break
-        await asyncio.sleep(0)
-    assert scheduler.running
+    try:
+        hardware_events = []
+        while len(hardware_events) < 2:
+            event = await asyncio.wait_for(events.get(), timeout=2)
+            if (
+                event.source.startswith("component:linux-hardware-collector:")
+                and isinstance(event.payload, CellState)
+            ):
+                hardware_events.append(event)
+        assert {event.payload.activity_type for event in hardware_events} == {
+            "hardware.cpu",
+            "hardware.memory",
+        }
+        assert scheduler.hardware_collector is not None
+        assert scheduler.hardware_collector._publisher_task is not None
+        assert not scheduler.hardware_collector._publisher_task.done()
+        assert getattr(scheduler.telemetry, "_publisher_task", None) is None
+        assert not hasattr(scheduler, "_operational_task")
+    finally:
+        stop_event.set()
+        await asyncio.wait_for(task, timeout=2)
     assert scheduler.hardware_collector is not None
-    assert not hasattr(scheduler, "_operational_task")
-    assert getattr(scheduler.telemetry, "_publisher_task", None) is None
-    assert getattr(scheduler.hardware_collector, "_publisher_task", None) is None
-    stop_event.set()
-    await asyncio.wait_for(task, timeout=2)
+    assert scheduler.hardware_collector._publisher_task is None
