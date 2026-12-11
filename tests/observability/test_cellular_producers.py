@@ -199,3 +199,67 @@ async def test_component_hardware_cells_reach_the_canonical_cell_lens_journal(
     }
     assert all(item["source_class"] == "hardware" for item in hardware_records)
     assert all(item["provenance"]["resource_ref"].startswith("resource:") for item in hardware_records)
+
+
+class BroadcastReceiver(Component):
+    name = "component:cellular-broadcast-receiver"
+
+    def __init__(self) -> None:
+        self.received = asyncio.Event()
+        self.message_count = 0
+
+    async def tick(self) -> AsyncGenerator[Event, Any]:
+        while True:
+            await asyncio.sleep(30.0)
+            if False:
+                yield Event(EventType.TICK, source=self.name)
+
+    async def on_cell_message(self, event: Event) -> dict[str, bool]:
+        if event.payload == {"kind": "test.broadcast"}:
+            self.message_count += 1
+            self.received.set()
+        return {"ok": True}
+
+    async def context(self) -> dict[str, Any]:
+        return {"message_count": self.message_count}
+
+
+class BroadcastPublisher(Component):
+    name = "component:cellular-broadcast-publisher"
+
+    def __init__(self) -> None:
+        self.response: Any = "not-started"
+
+    async def tick(self) -> AsyncGenerator[Event, Any]:
+        self.response = yield Event(
+            EventType.CELL_MESSAGE,
+            source=self.name,
+            dest="*",
+            payload={"kind": "test.broadcast"},
+        )
+
+    async def context(self) -> dict[str, Any]:
+        return {"response": self.response}
+
+
+@pytest.mark.asyncio
+async def test_cellular_broadcast_is_fire_and_forget_but_reaches_subscribers() -> None:
+    bus = EventBus()
+    registry = Registry()
+    scheduler = Scheduler(PriorityQueue(), Dispatcher(bus), bus, registry, context_interval=60.0)
+    receiver_component = BroadcastReceiver()
+    publisher_component = BroadcastPublisher()
+    receiver = ComponentProxy(receiver_component, scheduler)
+    publisher = ComponentProxy(publisher_component, scheduler)
+    registry.register(receiver.name, receiver)
+    registry.register(publisher.name, publisher)
+    running = asyncio.create_task(scheduler.run())
+
+    try:
+        await asyncio.wait_for(receiver_component.received.wait(), timeout=2.0)
+        await asyncio.wait_for(publisher.wait(), timeout=2.0)
+        assert receiver_component.message_count == 1
+        assert publisher_component.response is None
+    finally:
+        await scheduler.shutdown()
+        await running
