@@ -216,15 +216,15 @@ tracepoint:sched:sched_process_exit
     ) -> Event:
         observed_at = _utc_now()
         state = CellState(
-            cell_id=(
-                f"cell:linux-process-event:{process_event.pid}:"
-                f"{process_event.kernel_timestamp_ns}:{process_event.kind}"
-            ),
+            cell_id=f"cell:linux-process:{process_ref}",
             component_id=self.COMPONENT_ID,
             activity_type="process",
             observed_at=observed_at,
             activity={
                 "event": process_event.kind,
+                "lifecycle_state": (
+                    "completed" if process_event.kind == "exit" else "running"
+                ),
                 "name": process_event.command,
                 "process_ref": process_ref,
                 "pid": process_event.pid,
