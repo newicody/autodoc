@@ -256,6 +256,7 @@ class LinuxHardwareCollector(Component):
                 freshness={"state": cell.freshness.value, "observed_at": sample.observed_at},
                 provenance={
                     "source_ref": self.SOURCE_REF,
+                    "publisher_ref": self.COMPONENT_ID,
                     "host_ref": self.host_ref,
                     "resource_ref": cell.resource_ref,
                     "sample_id": sample.sample_id,
