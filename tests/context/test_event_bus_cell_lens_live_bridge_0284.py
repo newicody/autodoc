@@ -286,3 +286,73 @@ def test_live_bridge_records_real_cell_message_source_and_destination(tmp_path: 
     assert record["event_type"] == "CELL_MESSAGE"
     assert record["source"] == "component:a"
     assert record["destination"] == "component:b"
+
+
+def test_live_bridge_journals_only_cells_selected_by_kernel_telemetry(
+    tmp_path: Path,
+) -> None:
+    import json
+
+    journal_path = tmp_path / "cells.jsonl"
+    telemetry_ref = "component:kernel-telemetry"
+    process_cell = CellState(
+        cell_id="cell:kernel-event:exec",
+        component_id=telemetry_ref,
+        activity_type="process.event",
+        observed_at="2026-12-11T12:00:00+00:00",
+        activity={"event": "exec"},
+        load={},
+        provenance={"publisher_ref": telemetry_ref},
+        source_class="process",
+    )
+    python_cell = CellState(
+        cell_id="cell:python-execution:coroutine-suspend",
+        component_id="component:worker",
+        activity_type="python.execution",
+        observed_at="2026-12-11T12:00:01+00:00",
+        activity={
+            "event": "coroutine.suspend",
+            "execution_ref": "execution:worker-1",
+        },
+        load={},
+        provenance={
+            "publisher_ref": telemetry_ref,
+            "component_ref": "component:worker",
+        },
+        source_class="python",
+    )
+
+    async def scenario() -> EventBusCellLensLiveBridge:
+        event_bus = EventBus()
+        bridge = EventBusCellLensLiveBridge(event_bus, journal_path)
+        await bridge.start()
+        await event_bus.publish(
+            Event(
+                EventType.CELL_MESSAGE,
+                source=telemetry_ref,
+                dest="component:requester",
+                payload={
+                    "ok": True,
+                    "selected_event_count": 1,
+                    "selected_python_event_count": 1,
+                    "events": [process_cell.to_json_dict()],
+                    "python_events": [python_cell.to_json_dict()],
+                },
+            )
+        )
+        await bridge.flush()
+        await bridge.stop()
+        return bridge
+
+    bridge = asyncio.run(scenario())
+    cells = [
+        json.loads(line) for line in journal_path.read_text(encoding="utf-8").splitlines()
+    ]
+
+    assert {cell["cell_id"] for cell in cells} == {
+        "cell:kernel-event:exec",
+        "cell:python-execution:coroutine-suspend",
+    }
+    assert bridge.stats.written_count == 2
+    assert bridge.stats.transport_written_count == 1
+    assert bridge.stats.dropped_count == 0
