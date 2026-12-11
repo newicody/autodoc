@@ -8,6 +8,7 @@ patches ni un journal de développement.
 ## Parcours et documents de référence
 
 - [Roadmap du parcours GitHub → Git](ROADMAP.md) — étapes, objectifs et état de réalisation.
+- [Contrat de développement](DEVELOPMENT_CONTRACT.md) — décisions, règles de programmation, progression et état de reprise (document de travail des mainteneurs).
 - [Installation générale](INSTALLATION.md) — environnement, privilèges OpenRC et authentification du service. Les modèles init.d/conf.d sont dans [contrib/openrc](../contrib/openrc/).
 - [Bundle GitHub Projects](../templates/github/projects-repository/README.md) — contenu du bundle et périmètre externe.
 - [Installation du bundle Projects](../templates/github/projects-repository/INSTALLATION.md) — deux installateurs séparés, leurs jetons et leurs confirmations.
