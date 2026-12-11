@@ -253,6 +253,7 @@ class LinuxHardwareCollector(Component):
                 },
                 capabilities=("hardware.observe", "hardware.cpu_observation", "hardware.memory_observation"),
                 interactions=(
+                    {"kind": "hardware-resource-publisher", "target": self.COMPONENT_ID},
                     {"kind": "host-resource-association", "target": cell.host_ref},
                     {"kind": "hardware-source", "target": self.SOURCE_REF},
                 ),
