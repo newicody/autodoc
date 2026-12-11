@@ -3,7 +3,6 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from pathlib import Path
 from typing import Final
 
 from contracts.cell import CellState
@@ -85,7 +84,7 @@ tracepoint:sched:sched_process_exit
     @staticmethod
     def decode_line(line: str) -> KernelProcessEvent | None:
         """Decode one tab-delimited bpftrace record; ignore unrelated output."""
-        fields = line.rstrip("\\r\\n").split("\\t", 4)
+        fields = line.rstrip("\r\n").split("\t", 4)
         if len(fields) != 5 or fields[0] not in {"fork", "exec", "exit"}:
             return None
         try:
@@ -136,7 +135,10 @@ tracepoint:sched:sched_process_exit
     async def stop(self) -> None:
         process = self._process
         if process is not None and process.returncode is None:
-            process.terminate()
+            try:
+                process.terminate()
+            except ProcessLookupError:
+                pass
             try:
                 await asyncio.wait_for(process.wait(), timeout=2.0)
             except TimeoutError:
