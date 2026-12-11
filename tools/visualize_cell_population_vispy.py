@@ -878,7 +878,7 @@ def _inspection_overlay_geometry(
     left = max(0.0, min(canvas_width - width, canvas_width - width - 12.0))
     top = min(18.0, max(0.0, canvas_height - height))
     wrap_width = max(12, min(52, int((width - 48.0) / 7.2)))
-    visible_lines = max(1, min(12, int((height - 92.0) / 16.0)))
+    visible_lines = max(1, min(10, int((height - 116.0) / 16.0)))
     return left, top, width, height, wrap_width, visible_lines
 
 
@@ -1186,7 +1186,7 @@ def run_vispy_viewer(
     ) -> None:
         lines = inspection_scroll_state["lines"]
         visible = inspection_scroll_state["visible_lines"]
-        track_top = top + 76.0
+        track_top = top + 104.0
         track_bottom = top + height - 18.0
         track_height = max(24.0, track_bottom - track_top)
         maximum = max(0, len(lines) - visible)
@@ -2846,7 +2846,10 @@ def run_vispy_viewer(
         zone_segments, zone_anchors, zone_names = _zone_geometry(clusters)
         zone_array = np.asarray(zone_segments, dtype=np.float32) if zone_segments else np.empty((0, 2), dtype=np.float32)
         _set_line_geometry(zone_frames, zone_array)
-        zone_frames.visible = filters["groups"] and bool(zone_segments)
+        zone_frames.visible = (
+            filters["groups"] and bool(zone_segments)
+            and camera_focus["target"] is None
+        )
         for zone_id, anchor in zone_anchors.items():
             label = f"{zone_names[zone_id]}  /  {sum(item.cell_count for item in clusters if item.zone_id == zone_id)} cellules"
             visual = zone_labels.get(zone_id)
@@ -2946,7 +2949,7 @@ def run_vispy_viewer(
             inspection_details.text = "\n".join(
                 inspection_scroll_state["lines"][offset:offset + inspection_scroll_state["visible_lines"]]
             )
-            inspection_details.pos = (popup_left + 18.0, popup_top + 68.0)
+            inspection_details.pos = (popup_left + 18.0, popup_top + 94.0)
             _layout_inspection_scrollbar(
                 popup_left, popup_top, inspection_panel.width, popup_height,
             )
@@ -3023,7 +3026,7 @@ def run_vispy_viewer(
                 inspection_details.text = "\n".join(
                     inspection_scroll_state["lines"][offset:offset + inspection_scroll_state["visible_lines"]]
                 )
-                inspection_details.pos = (popup_left + 18.0, popup_top + 68.0)
+                inspection_details.pos = (popup_left + 18.0, popup_top + 94.0)
                 _layout_inspection_scrollbar(
                     popup_left, popup_top, inspection_panel.width, popup_height,
                 )
@@ -3663,7 +3666,7 @@ def run_vispy_viewer(
                 active=bool(filters["groups"] and camera_focus["phase"] >= 1.0),
             )
             inspection_title.pos = (popup_left + 18.0, popup_top + 34.0)
-            inspection_details.pos = (popup_left + 18.0, popup_top + 68.0)
+            inspection_details.pos = (popup_left + 18.0, popup_top + 94.0)
             _layout_inspection_scrollbar(
                 popup_left, popup_top, popup_actual_width, popup_height,
             )
@@ -3724,7 +3727,7 @@ def run_vispy_viewer(
                 top=popup_top, bottom=popup_top + popup_height,
             )
             inspection_title.pos = (popup_left + 18.0, popup_top + 34.0)
-            inspection_details.pos = (popup_left + 18.0, popup_top + 68.0)
+            inspection_details.pos = (popup_left + 18.0, popup_top + 94.0)
             _layout_inspection_scrollbar(
                 popup_left, popup_top, popup_actual_width, popup_height,
             )
