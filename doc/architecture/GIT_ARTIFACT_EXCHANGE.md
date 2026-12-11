@@ -186,3 +186,30 @@ préparation.
 La vérification cryptographique, la résolution XKMS et la politique locale
 d'accès sont des responsabilités séparées. Aucun de ces mécanismes ne devient
 un nouvel orchestrateur, registre de composants ou Scheduler parallèle.
+
+
+## État de raccordement dans le code actuel
+
+Le modèle de signature et de permissions décrit ci-dessus est la cible
+architecturale. Son état d'implémentation doit être lu séparément :
+
+- `src/contracts/artifact_security.py` fournit les contrats de preuve,
+  canonicalisation, empreinte de clé, protocole de vérification et politique
+  locale principal/groupes/permissions ;
+- aucune implémentation cryptographique concrète du protocole de vérification
+  n'est raccordée au watcher ou au récepteur ;
+- aucune résolution XKMS n'est intégrée ; XKMS reste une possibilité
+  optionnelle de découverte/résolution de clés, jamais une autorité de droits ;
+- le watcher et `GitExchangeServerProcessor` traitent actuellement les
+  enveloppes Git sans exiger une preuve de signature ;
+- `GitExchangeRefinedArtifactReceiver` valide l'enveloppe, le dépôt, le rôle,
+  l'horodatage et le payload, puis émet `SCHEDULER_ROUTE_REQUEST` ;
+- le handler natif conserve ensuite l'événement dans
+  `Scheduler.received_route_requests`, en mémoire du processus. Sans délégué
+  métier lié, ce chemin ne persiste pas la demande dans PostgreSQL et ne lance
+  pas de recherche.
+
+La vérification cryptographique avant collecte, la réévaluation des permissions
+avant admission et la liaison des clés publiques aux principaux/groupes locaux
+restent donc à raccorder. La présence des contrats et de la politique ne doit
+pas être présentée comme une authentification déjà active.
