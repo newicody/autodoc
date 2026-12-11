@@ -182,3 +182,42 @@ def test_observed_descriptor_preserves_property_get_set_protocol() -> None:
     kinds = [item.kind for item in recorder.drain()]
     assert "descriptor.write" in kinds
     assert "descriptor.read" in kinds
+
+
+@pytest.mark.asyncio
+async def test_observed_coroutine_records_entry_suspend_resume_and_completion() -> None:
+    import asyncio
+
+    gate = asyncio.Event()
+
+    @observed_function
+    async def wait_for_gate() -> str:
+        await gate.wait()
+        return "released"
+
+    recorder = ExecutionRecorder()
+    with execution_scope(
+        recorder,
+        component_ref="component:coroutine",
+        execution_ref="execution:parent",
+    ):
+        task = asyncio.create_task(wait_for_gate())
+    await asyncio.sleep(0)
+    assert not task.done()
+    gate.set()
+    assert await task == "released"
+
+    observations = recorder.drain()
+    coroutine_events = [
+        item.kind for item in observations
+        if item.kind.startswith("coroutine.")
+    ]
+    assert coroutine_events == [
+        "coroutine.enter",
+        "coroutine.suspend",
+        "coroutine.resume",
+        "coroutine.suspend",
+    ]
+    finish = next(item for item in observations if item.kind == "function.finish")
+    assert finish.outcome == "completed"
+    assert finish.parent_execution_ref == "execution:parent"
