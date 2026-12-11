@@ -8,6 +8,16 @@ from contracts.policy import Decision
 
 
 @dataclass(frozen=True, slots=True)
+class KernelTelemetryStatusRequest:
+    """Typed request for the eBPF gateway status."""
+
+
+@dataclass(frozen=True, slots=True)
+class KernelProcessSnapshotRequest:
+    """Typed request for the processes currently tracked from eBPF events."""
+
+
+@dataclass(frozen=True, slots=True)
 class TelemetrySnapshot:
     """Image immuable de la télémétrie kernel minimale."""
 
