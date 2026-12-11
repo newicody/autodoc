@@ -11,6 +11,7 @@ from context.cell_snapshot_journal_reader import (
     CELL_SNAPSHOT_JOURNAL_READER_SCHEMA,
     iter_cell_snapshot_jsonl,
     read_cell_snapshot_jsonl,
+    read_cell_snapshot_jsonl_recent,
     tail_cell_snapshot_jsonl,
 )
 
@@ -122,3 +123,21 @@ def test_journal_tail_max_lines_bounds_work(tmp_path: Path) -> None:
 
     assert result.attempted_lines == 2
     assert [snapshot.cell_id for snapshot in result.snapshots] == ["cell-1", "cell-2"]
+
+
+
+def test_journal_reader_recent_retains_only_last_records(tmp_path: Path) -> None:
+    path = tmp_path / "cells.jsonl"
+    CellSnapshotJournalWriter(path).append_many(
+        [_snapshot(1), _snapshot(2), _snapshot(3)]
+    )
+
+    result = read_cell_snapshot_jsonl_recent(path, limit=2)
+
+    assert result.attempted_lines == 3
+    assert [item.cell_id for item in result.snapshots] == ["cell-2", "cell-3"]
+
+
+def test_journal_reader_recent_rejects_non_positive_limit(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="limit must be >= 1"):
+        read_cell_snapshot_jsonl_recent(tmp_path / "cells.jsonl", limit=0)
