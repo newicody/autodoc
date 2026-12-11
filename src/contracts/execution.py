@@ -334,7 +334,7 @@ class _ObservedAsyncGenerator:
         if not self._started:
             self._started = True
             self._started_ns = time.monotonic_ns()
-            frame = ExecutionFrame(self._component_ref, self._execution_ref, function_ref=self._function_ref)
+            frame = ExecutionFrame(self._component_ref, self._execution_ref, self._parent_execution_ref, self._function_ref)
             self._recorder.record(kind="function.start", frame=frame)
         with execution_scope(
             self._recorder,
