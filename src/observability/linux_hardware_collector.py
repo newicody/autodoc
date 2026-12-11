@@ -127,8 +127,8 @@ class LinuxHardwareCollector(Component):
             if frequency_path.is_file():
                 frequency_khz = int(frequency_path.read_text(encoding="ascii").strip())
                 metrics.append(HardwareMetric(
-                    "cpu.frequency_khz", cpu_ref, frequency_khz,
-                    HardwareMetricUnit.COUNT, self.SOURCE_REF,
+                    "cpu.frequency_hz", cpu_ref, frequency_khz * 1000,
+                    HardwareMetricUnit.HERTZ, self.SOURCE_REF,
                 ))
         except (OSError, ValueError) as exc:
             errors.append(HardwareCollectionError(
@@ -140,15 +140,15 @@ class LinuxHardwareCollector(Component):
             total_pages = int(os.sysconf("SC_PHYS_PAGES"))
             available_pages = int(os.sysconf("SC_AVPHYS_PAGES"))
             total_bytes = total_pages * page_size
-            available_bytes = min(total_bytes, available_pages * page_size)
-            used_bytes = total_bytes - available_bytes
+            free_bytes = min(total_bytes, available_pages * page_size)
+            used_estimate = total_bytes - free_bytes
             metrics.extend((
                 HardwareMetric("memory.total", memory_ref, total_bytes, HardwareMetricUnit.BYTES, self.SOURCE_REF),
-                HardwareMetric("memory.available", memory_ref, available_bytes, HardwareMetricUnit.BYTES, self.SOURCE_REF),
-                HardwareMetric("memory.used", memory_ref, used_bytes, HardwareMetricUnit.BYTES, self.SOURCE_REF),
+                HardwareMetric("memory.free", memory_ref, free_bytes, HardwareMetricUnit.BYTES, self.SOURCE_REF),
+                HardwareMetric("memory.used_estimate", memory_ref, used_estimate, HardwareMetricUnit.BYTES, self.SOURCE_REF),
                 HardwareMetric(
-                    "memory.utilization", memory_ref,
-                    round(used_bytes * 100.0 / total_bytes, 3) if total_bytes else 0.0,
+                    "memory.utilization_estimate", memory_ref,
+                    round(used_estimate * 100.0 / total_bytes, 3) if total_bytes else 0.0,
                     HardwareMetricUnit.PERCENT, self.SOURCE_REF,
                 ),
             ))
