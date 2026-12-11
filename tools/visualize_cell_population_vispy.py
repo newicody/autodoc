@@ -1635,7 +1635,7 @@ def run_vispy_viewer(
         # pigment: there is only one visual class of sphere in Cell Lens.
         lit_rgb = np.broadcast_to(
             silver[None, :, :], (len(entries), _sphere_vertex_count, 3)
-        )
+        ).copy()
         # Small, sharp white glint on the key light reflection.
         glint = np.power(np.clip(key_dot, 0.0, 1.0), 52.0)
         lit_rgb += glint[None, :, None] * np.asarray(
