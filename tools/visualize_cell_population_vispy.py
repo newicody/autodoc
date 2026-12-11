@@ -703,6 +703,24 @@ def _inspection_overlay_geometry(
     return left, top, width, height, wrap_width, visible_lines
 
 
+def _active_transport_events(
+    events: tuple[CellTransportEvent, ...],
+    cursor_time: datetime,
+    *,
+    lifetime_seconds: float = 2.4,
+) -> tuple[CellTransportEvent, ...]:
+    """Keep transient endpoint satellites visible only while their laser pulse lives."""
+    active = []
+    for event in events:
+        event_time = _journal_datetime(event.observed_at)
+        if event_time is None:
+            continue
+        age = (cursor_time - event_time).total_seconds()
+        if 0.0 <= age <= lifetime_seconds:
+            active.append(event)
+    return tuple(active)
+
+
 def _transport_message_label(event: CellTransportEvent) -> str:
     """Expose the observed event kind and correlation, never an invented payload."""
     label = event.event_type.replace("_", " ")
@@ -2790,7 +2808,16 @@ def run_vispy_viewer(
                 or (item.observation_kind == "git_exchange" and filters["git"])
             )
         )
-        endpoint_positions = _transport_component_positions(tuple(visible_transport_events), points)
+        endpoint_bounds = _time_bounds()
+        endpoint_cursor_time = (
+            timeline_state["cursor"]
+            if not timeline_state["live"] and timeline_state["cursor"] is not None
+            else (endpoint_bounds[1] if endpoint_bounds is not None else datetime.now(UTC))
+        )
+        active_endpoint_events = _active_transport_events(
+            tuple(visible_transport_events), endpoint_cursor_time,
+        )
+        endpoint_positions = _transport_component_positions(active_endpoint_events, points)
         known_components = {point.component_id for point in points if point.component_id}
         endpoint_ids = [component_id for component_id in sorted(endpoint_positions) if component_id not in known_components]
         endpoint_coords = [endpoint_positions[component_id] for component_id in endpoint_ids]
