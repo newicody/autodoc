@@ -9,7 +9,10 @@ from typing import Any, Final
 from contracts.cell import CellState
 from contracts.component import Component
 from contracts.event import Event, EventType
-from contracts.telemetry import KernelProcessSnapshotRequest, KernelTelemetryStatusRequest
+from contracts.telemetry import (
+    KernelProcessSnapshotRequest,
+    KernelTelemetryStatusRequest,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -222,7 +225,11 @@ tracepoint:sched:sched_process_exit
                 "parent_pid": process_event.parent_pid,
                 "command": process_event.command,
                 "kernel_timestamp_ns": process_event.kernel_timestamp_ns,
-                "cell_lens": {"component_name": f"Processus Linux · {process_event.command or process_event.pid}"},
+                "cell_lens": {
+                    "component_name": (
+                        f"Processus Linux · {process_event.command or process_event.pid}"
+                    )
+                },
             },
             load={},
             capabilities=("kernel.process_lifecycle.observe",),
