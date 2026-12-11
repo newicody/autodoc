@@ -110,6 +110,27 @@ async def test_scheduler_telemetry_records_policy_denial_without_queueing() -> N
     assert snapshot.last_event_type == "INFERENCE_REQUEST"
 
 
+def test_process_lifecycle_events_update_one_stable_cell() -> None:
+    component = KernelTelemetry()
+    fork = KernelTelemetry.decode_line("fork\t123456\t42\t7\tworker\n")
+    execute = KernelTelemetry.decode_line("exec\t123999\t42\t0\t/usr/bin/worker\n")
+    exit_event = KernelTelemetry.decode_line("exit\t124500\t42\t0\tworker\n")
+    assert fork is not None and execute is not None and exit_event is not None
+
+    process_ref = component._track_process(fork)
+    fork_state = component._process_event(fork, process_ref).payload
+    component._track_process(execute)
+    exec_state = component._process_event(execute, process_ref).payload
+    component._track_process(exit_event)
+    exit_state = component._process_event(exit_event, process_ref).payload
+
+    assert fork_state.cell_id == exec_state.cell_id == exit_state.cell_id
+    assert fork_state.activity["lifecycle_state"] == "running"
+    assert exec_state.activity["lifecycle_state"] == "running"
+    assert exit_state.activity["lifecycle_state"] == "completed"
+    assert 42 not in component._processes
+
+
 def test_kernel_telemetry_decodes_supported_tracepoint_records() -> None:
     event = KernelTelemetry.decode_line("fork\t123456\t42\t7\tworker\n")
     assert event is not None
