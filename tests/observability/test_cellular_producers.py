@@ -31,7 +31,6 @@ async def _wait_for_tick_task(proxy: ComponentProxy) -> None:
             await asyncio.sleep(0)
 
 
-
 @pytest.mark.asyncio
 async def test_scheduler_telemetry_remains_distinct_from_kernel_telemetry() -> None:
     bus = EventBus()
