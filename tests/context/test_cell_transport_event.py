@@ -7,6 +7,7 @@ from pathlib import Path
 from context.cell_transport_event import (
     CellTransportEvent,
     read_cell_transport_jsonl,
+    read_cell_transport_jsonl_recent,
 )
 from context.event_bus_cell_lens_live_bridge_0284 import EventBusCellLensLiveBridge
 from contracts.data_handle import DATA_HANDLE_SCHEMA, DataHandle
@@ -163,3 +164,24 @@ def test_live_bridge_preserves_git_exchange_stage_and_issue_metadata(tmp_path: P
     assert row["cycle_ordinal"] == 1
     assert row["issue_title"] == "Cell Lens issue title"
     assert row["component_refs"] == ["component:scheduler", "component:openvino-runtime"]
+
+
+
+def test_transport_reader_recent_retains_only_last_events(tmp_path: Path) -> None:
+    path = tmp_path / "transport.jsonl"
+    events = tuple(
+        CellTransportEvent(
+            event_id=f"event-{index}",
+            source="component:a",
+            destination="component:b",
+            observed_at=f"2026-12-01T04:00:0{index}Z",
+            timestamp_ns=index,
+        )
+        for index in range(1, 4)
+    )
+    path.write_text("".join(event.to_json_line() for event in events), encoding="utf-8")
+
+    result = read_cell_transport_jsonl_recent(path, limit=2)
+
+    assert [event.event_id for event in result.events] == ["event-2", "event-3"]
+    assert result.next_offset == path.stat().st_size
