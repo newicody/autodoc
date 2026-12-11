@@ -38,8 +38,21 @@ digraph Runtime {
     Scheduler [label="Scheduler\nautorité unique", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
     PolicyEngine [label="PolicyEngine", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
     Dispatcher [label="Dispatcher", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    ComponentProxy [label="ComponentProxy · contrat commun", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    EventBus [label="EventBus · abonnements cellulaires", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    KernelTelemetry [label="KernelTelemetry · utilise eBPF", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    LinuxHardwareCollector [label="LinuxHardwareCollector · sysconf / sysfs", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    SchedulerTelemetry [label="SchedulerTelemetry · compteurs internes", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
     Scheduler -> PolicyEngine [label="droits / admission"];
     Scheduler -> Dispatcher [label="décision d'exécution"];
+    Scheduler -> ComponentProxy [label="démarrage / arrêt Registry"];
+    ComponentProxy -> KernelTelemetry [label="initialize / tick / inbox"];
+    ComponentProxy -> LinuxHardwareCollector [label="initialize / tick / inbox"];
+    KernelTelemetry -> EventBus [label="événements eBPF"];
+    LinuxHardwareCollector -> EventBus [label="CellState matériels"];
+    EventBus -> KernelTelemetry [label="requêtes ciblées"];
+    EventBus -> LinuxHardwareCollector [label="requêtes / réponses corrélées"];
+    Scheduler -> SchedulerTelemetry [label="mesures queue / dispatch"];
     RefinedReceiver -> Scheduler [label="Scheduler.emit(SCHEDULER_ROUTE_REQUEST)"];
     RouteRequestHandler [label="Handler natif de routage", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
     ReceivedRouteRequests [label="Dictionnaire mémoire\nvolatile", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];
@@ -86,5 +99,5 @@ digraph Runtime {
     LegendPlanned [label="Cible / non implémenté", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
     LegendContract [label="Contrat seul / interface", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];
   }
-  note [shape=note,label="Les couleurs de maturité des composants ne décrivent pas les couleurs des cellules dans Cell Lens.\\nLe récepteur Git valide l'enveloppe et émet SCHEDULER_ROUTE_REQUEST ; le handler natif conserve l'événement en mémoire. Le parcours ready_run/SQL/runtime externe est distinct.\nSignature vérifiée, XKMS et préparation restent à raccorder. Le Scheduler décide seul.\nmemfd/FD reste process-local ; pas de transfert SCM_RIGHTS démontré."];
+  note [shape=note,label="Les couleurs de maturité des composants ne décrivent pas les couleurs des cellules dans Cell Lens.\\nLe récepteur Git valide l'enveloppe et émet SCHEDULER_ROUTE_REQUEST ; le handler natif conserve l'événement en mémoire. Le parcours ready_run/SQL/runtime externe est distinct.\nSignature vérifiée, XKMS et préparation restent à raccorder. Le Scheduler décide seul et pilote les deux composants via ComponentProxy. KernelTelemetry utilise eBPF ; LinuxHardwareCollector mesure les ressources matérielles non couvertes via sysconf/sysfs, sans /proc.\nmemfd/FD reste process-local ; pas de transfert SCM_RIGHTS démontré."];
 }
