@@ -2345,8 +2345,11 @@ def run_vispy_viewer(
         sphere_mesh.visible = filters["groups"]
         kernel_source_mesh.visible = False
         kernel_source_links.visible = False
-        sphere_outer_halos.visible = filters["groups"]
-        sphere_inner_halos.visible = filters["groups"]
+        # One visual vocabulary: metallic spheres only. Family/status
+        # identity is carried by rings and labels, never blue point-sprite
+        # discs that can be mistaken for a second sphere type.
+        sphere_outer_halos.visible = False
+        sphere_inner_halos.visible = False
         instantiated_rings.visible = filters["groups"]
         working_rings.visible = filters["groups"]
         load_rings.visible = False
@@ -2396,8 +2399,24 @@ def run_vispy_viewer(
             face_color=_sphere_inner_colors if points else (0, 0, 0, 0),
             edge_color=(0, 0, 0, 0), size=23.0 if points else 1.0,
         )
+        selected_component_ids = set(selection.get("cluster_keys", ()))
+        if selection.get("cluster_key"):
+            selected_component_ids.add(selection["cluster_key"])
+        selected_cell_id = selection.get("cell_id")
         _set_sphere_mesh(sphere_mesh, [
-            (point.x, point.y, 0.0, 0.235, (0.82, 0.86, 0.90, 1.0))
+            (
+                point.x, point.y, 0.0,
+                0.268 if (
+                    point.cell_id == selected_cell_id
+                    if selected_cell_id is not None
+                    else point.component_id in selected_component_ids
+                ) else 0.235,
+                (0.98, 0.99, 1.0, 1.0) if (
+                    point.cell_id == selected_cell_id
+                    if selected_cell_id is not None
+                    else point.component_id in selected_component_ids
+                ) else (0.82, 0.86, 0.90, 1.0),
+            )
             for point in points
         ])
         kernel_source_segments, kernel_sources = _kernel_source_geometry(points)
@@ -2449,10 +2468,6 @@ def run_vispy_viewer(
         load_ring_entries = _load_ring_geometry(points)
         _set_torus_mesh(load_rings, load_ring_entries)
         load_rings.visible = filters["metrics"] and bool(load_ring_entries)
-        selected_component_ids = set(selection.get("cluster_keys", ()))
-        if selection.get("cluster_key"):
-            selected_component_ids.add(selection["cluster_key"])
-        selected_cell_id = selection.get("cell_id")
         selected_points = tuple(
             point for point in points
             if (
@@ -3270,8 +3285,8 @@ def run_vispy_viewer(
                 top=popup_top, bottom=popup_top + popup_height,
                 active=bool(filters["groups"] and camera_focus["phase"] >= 1.0),
             )
-            inspection_title.pos = (popup_left + 18.0, popup_top + 18.0)
-            inspection_details.pos = (popup_left + 18.0, popup_top + 48.0)
+            inspection_title.pos = (popup_left + 18.0, popup_top + 34.0)
+            inspection_details.pos = (popup_left + 18.0, popup_top + 68.0)
             _layout_inspection_scrollbar(
                 popup_left, popup_top, popup_actual_width, popup_height,
             )
