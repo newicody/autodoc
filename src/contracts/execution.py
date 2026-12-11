@@ -192,6 +192,8 @@ class _ObservedGenerator:
         self._function_ref = function_ref
         self._started = False
         self._finished = False
+        self._execution_ref = f"execution:{uuid.uuid4().hex}"
+        self._started_ns = 0
 
     def __iter__(self):
         return self
@@ -199,8 +201,8 @@ class _ObservedGenerator:
     def _finish(self, outcome: str, started_ns: int) -> None:
         if not self._finished:
             self._finished = True
-            frame = ExecutionFrame(self._component_ref, f"execution:{uuid.uuid4().hex}", function_ref=self._function_ref)
-            self._recorder.record(kind="function.finish", frame=frame, outcome=outcome, duration_ns=time.monotonic_ns()-started_ns)
+            frame = ExecutionFrame(self._component_ref, self._execution_ref, function_ref=self._function_ref)
+            self._recorder.record(kind="function.finish", frame=frame, outcome=outcome, duration_ns=time.monotonic_ns()-self._started_ns)
 
     def _invoke(self, method: Callable[..., Any], *args: Any) -> Any:
         started_ns = time.monotonic_ns()
@@ -208,7 +210,7 @@ class _ObservedGenerator:
             self._started = True
             frame = ExecutionFrame(self._component_ref, f"execution:{uuid.uuid4().hex}", function_ref=self._function_ref)
             self._recorder.record(kind="function.start", frame=frame)
-        with execution_scope(self._recorder, component_ref=self._component_ref, function_ref=self._function_ref):
+        with execution_scope(self._recorder, component_ref=self._component_ref, execution_ref=self._execution_ref, function_ref=self._function_ref):
             try:
                 result = method(*args)
             except StopIteration:
