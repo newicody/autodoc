@@ -146,7 +146,7 @@ class ComponentProxy:
         except asyncio.CancelledError:
             await self._emit_stop_once()
             raise
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - component boundary records failures and performs controlled shutdown
             self.last_error = exc
             self.state = ComponentState.ERROR
             await self.scheduler.emit(
