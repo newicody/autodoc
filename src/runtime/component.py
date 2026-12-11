@@ -146,8 +146,28 @@ class ComponentProxy:
                 correlation_id=correlation_id,
                 request=None,
             )
-            await self.scheduler.emit(outbound)
-            return None
+            started_ns = time.monotonic_ns()
+            self._dispatches_started += 1
+            self._dispatches_in_flight += 1
+            try:
+                await self.scheduler.emit(outbound)
+                self._dispatches_succeeded += 1
+                return None
+            except asyncio.CancelledError:
+                self._dispatches_cancelled += 1
+                raise
+            except BaseException:
+                self._dispatches_failed += 1
+                raise
+            finally:
+                duration_ns = max(0, time.monotonic_ns() - started_ns)
+                self._dispatches_in_flight = max(0, self._dispatches_in_flight - 1)
+                self._total_dispatch_duration_ns += duration_ns
+                self._last_dispatch_duration_ns = duration_ns
+                self._max_dispatch_duration_ns = max(
+                    self._max_dispatch_duration_ns,
+                    duration_ns,
+                )
 
         loop = asyncio.get_running_loop()
         future: asyncio.Future[Any] = loop.create_future()
