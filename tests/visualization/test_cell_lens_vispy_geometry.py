@@ -502,3 +502,44 @@ def test_inspection_overlay_remains_inside_very_small_canvas() -> None:
     assert wrap_width >= 12
     assert visible_lines >= 1
 
+def test_declared_and_observed_component_share_one_visual_node() -> None:
+    from tools.visualize_cell_population_vispy import _merge_component_declarations
+    from visualization.cell_lens_layout import CellCluster
+
+    declarations = (
+        {
+            "ref": "component:eventbus",
+            "name": "EventBus",
+            "role": "transport",
+            "kind": "composant déclaré",
+        },
+        {
+            "ref": "component:kernel-telemetry",
+            "name": "KernelTelemetry",
+            "role": "observability",
+            "kind": "composant déclaré",
+        },
+    )
+    clusters = (
+        CellCluster(
+            key="component:eventbus", label="EventBus", family="component",
+            zone_id="scheduler", zone_label="Composants du Scheduler",
+            center_x=-20.0, center_y=12.0, radius=0.5,
+            cell_count=1, degraded_count=0, activity_types=("component",),
+            points=(),
+        ),
+    )
+    original = {
+        "component:eventbus": (0.0, 40.0),
+        "component:kernel-telemetry": (-31.0, 11.0),
+    }
+
+    positions, declaration_only = _merge_component_declarations(
+        declarations, original, clusters, {"component:eventbus"},
+    )
+
+    assert positions["component:eventbus"] == (-20.0, 12.0)
+    assert positions["component:kernel-telemetry"] == (-31.0, 11.0)
+    assert declaration_only == {"component:kernel-telemetry"}
+    assert original["component:eventbus"] == (0.0, 40.0)
+
