@@ -356,3 +356,91 @@ def test_live_bridge_journals_only_cells_selected_by_kernel_telemetry(
     assert bridge.stats.written_count == 2
     assert bridge.stats.transport_written_count == 1
     assert bridge.stats.dropped_count == 0
+
+
+def test_selected_python_execution_cells_flow_from_telemetry_to_vispy_journal(
+    tmp_path: Path,
+) -> None:
+    from contracts.telemetry import KernelTelemetrySelectionRequest
+    from kernel.dispatcher import Dispatcher
+    from kernel.lifecycle import LifecycleManager
+    from kernel.queue import PriorityQueue
+    from kernel.scheduler import Scheduler
+    from observability.kernel_telemetry import KernelTelemetry
+    from runtime.component import ComponentProxy
+    from kernel.registry import Registry
+
+    journal_path = tmp_path / "cells.jsonl"
+
+    async def scenario() -> tuple[EventBusCellLensLiveBridge, dict[str, object]]:
+        registry = Registry()
+        event_bus = EventBus()
+        dispatcher = Dispatcher(event_bus)
+        lifecycle = LifecycleManager()
+        lifecycle.register_handlers(dispatcher)
+        scheduler = Scheduler(
+            PriorityQueue(), dispatcher, event_bus, registry,
+            context_interval=60.0,
+        )
+        telemetry = KernelTelemetry(executable="missipy-bpftrace-not-installed")
+        proxy = ComponentProxy(telemetry, scheduler)
+        registry.register(telemetry.COMPONENT_ID, proxy)
+        bridge = EventBusCellLensLiveBridge(event_bus, journal_path)
+        await bridge.start()
+        scheduler_task = asyncio.create_task(scheduler.run())
+        await proxy.start()
+
+        accepted = await event_bus.request(
+            source="component:probe",
+            dest=telemetry.COMPONENT_ID,
+            payload={
+                "kind": "python.execution.observations",
+                "observations": [
+                    {
+                        "observation_ref": "python-execution:coroutine-suspend",
+                        "kind": "coroutine.suspend",
+                        "component_ref": "component:worker",
+                        "execution_ref": "execution:worker-1",
+                        "parent_execution_ref": "execution:parent",
+                        "function_ref": "worker:run",
+                        "observed_at_ns": 123456,
+                    }
+                ],
+            },
+        )
+        selection = await event_bus.request(
+            source="component:cell-lens",
+            dest=telemetry.COMPONENT_ID,
+            payload=KernelTelemetrySelectionRequest(limit=10),
+        )
+        await bridge.flush()
+        await proxy.stop()
+        await scheduler.shutdown()
+        await scheduler_task
+        await bridge.stop()
+        return bridge, {
+            "accepted": accepted.payload,
+            "selection": selection.payload,
+        }
+
+    bridge, result = asyncio.run(scenario())
+    import json
+
+    cells = [
+        json.loads(line) for line in journal_path.read_text(encoding="utf-8").splitlines()
+    ]
+    python_cell = next(
+        cell for cell in cells
+        if cell["cell_id"] == (
+            "cell:python-execution:python-execution:coroutine-suspend"
+        )
+    )
+
+    assert result["accepted"]["accepted"] == 1
+    assert result["selection"]["selected_python_event_count"] == 1
+    assert python_cell["component_id"] == "component:worker"
+    assert python_cell["activity"]["event"] == "coroutine.suspend"
+    assert python_cell["provenance"]["publisher_ref"] == (
+        "component:kernel-telemetry"
+    )
+    assert bridge.stats.dropped_count == 0
