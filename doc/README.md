@@ -52,3 +52,21 @@ instructions d'exploitation actuelles. La page UNIX reste unique :
 ### Lecture des graphes courants
 
 Les graphes Graphviz de `architecture/current/` utilisent une légende de maturité commune : vert = raccordé/opérationnel dans le parcours représenté ; bleu = implémenté mais non raccordé ou activable sous configuration ; gris = module présent mais dormant/non composé ; orange = statut à réexaminer ; rouge = abandon explicitement acté ; violet = cible non implémentée ; turquoise = contrat/interface sans intégration opérationnelle. Un élément n'est jamais coloré « abandonné » sur la seule base de son ancienneté ou de son nom. Les traits pointillés signalent un raccordement optionnel, conditionnel ou projeté ; ils ne signifient pas à eux seuls que le code n'existe pas.\n\nLes diagrammes `.dot` sont des vues statiques. Leur zoom éventuel ne fournit pas de navigation sémantique entre niveaux. La navigation spatiale, le zoom, l'orbit, la sélection d'une cellule/composant et le recentrage animé avec retour à la vue globale sont, eux, implémentés dans `tools/visualize_cell_population_vispy.py` (Cell Lens). Le drill-down cliquable d'un domaine d'architecture vers un sous-graphe dédié reste une évolution à concevoir.\n\nLe flux Git `copilot-initial` → `server-response` → `copilot-refined` aboutit actuellement à `GitExchangeRefinedArtifactReceiver`, qui valide l'enveloppe puis émet `SCHEDULER_ROUTE_REQUEST`. Le handler natif conserve l'événement en mémoire ; sans délégué métier lié, cela ne constitue ni une persistance PostgreSQL ni une exécution de recherche. Les modules `ready_run` / admissibilité / commande SQL / runtime externe sont un parcours distinct, présent dans le code mais dépendant de sa composition et de sa configuration. Les contrats d'identité cryptographique et de permissions locales existent, mais le vérificateur de signature/XKMS n'est pas encore raccordé au watcher Git. La préparation anticipée OpenVINO/Qdrant/RAM reste une cible bornée et non autoritative. Le Scheduler reste l'autorité unique.
+
+
+### Deux navigations et deux langages visuels
+
+Les diagrammes d'architecture décrivent les composants logiciels, leurs contrats,
+leurs dépendances et la maturité de leur raccordement. Leur zoom attendu est
+hiérarchique et sémantique : vue globale → domaine → détails du domaine.
+Le zoom caméra et la sélection d'objets dans Cell Lens ne réalisent pas cette
+navigation entre graphes. Les sources Graphviz sont actuellement statiques ;
+le drill-down interactif reste à implémenter.
+
+La représentation cellulaire est une vue dynamique distincte, intégrée à
+l'architecture comme sous-système d'observation. Elle possède son propre
+vocabulaire de couleurs pour les cellules, messages, ressources, états inactifs
+et alertes. Ces couleurs ne doivent jamais être interprétées comme les états
+d'implémentation des composants logiciels. La palette proposée est indiquée
+dans `40_observation.dot` ; son application complète au renderer Cell Lens
+reste à vérifier.
