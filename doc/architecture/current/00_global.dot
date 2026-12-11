@@ -113,7 +113,8 @@ digraph MissiPy {
     GraphvizViews [label="6 vues Graphviz\nstatiques / multi-échelles", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
     ArchitectureGraphDrilldown [label="Zoom sémantique\ndomaine → sous-graphe détaillé", style="rounded,dashed,filled", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
     GraphvizViews -> ArchitectureGraphDrilldown [style=dashed,label="à concevoir"];
-  }\n
+  }
+
   subgraph cluster_observation {
     label="Observation passive";
     CellLensBridge [label="Cell Lens Bridge", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
