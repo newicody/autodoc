@@ -18341,3 +18341,50 @@ correction ou d'un test supplémentaire.
 
 **Limite de vérification :** cette inspection est statique via les fichiers
 GitHub. Aucun pytest, Ruff ou Pyright n'a été exécuté pendant cette tranche.
+
+
+### Suite de la première tranche — loader, registre et tests du proxy (2026-12-11)
+
+Inspection statique complémentaire de `src/runtime/loader.py`,
+`src/kernel/registry.py`, `tests/runtime/test_component_proxy.py` et
+`tests/kernel/test_scheduler_handler_instance_lifecycle_0287_r16_r32.py`.
+
+- **Loader :** la découverte importe explicitement les modules `experts.*`,
+  lit leur attribut conventionnel `component` avec `getattr(..., None)`,
+  puis ne conserve que les instances satisfaisant le contrat `Component`.
+  Il s'agit d'une résolution ciblée à une frontière de chargement dynamique,
+  pas d'une interception générale d'attributs ni d'une délégation implicite.
+  Aucun écart n'est démontré par cette surface.
+- **Registry :** le registre conserve des `ComponentProxy`, fournit
+  `register()`, `get()` et une copie de la collection via `all()`.
+  Il ne délègue pas les attributs des composants et ne prend pas en charge
+  leur cycle de vie dans le code examiné. Cette séparation est cohérente avec
+  le rôle de registre d'instances actives décrit dans les règles spécialisées.
+- **Tests du proxy :** les tests couvrent le round-trip Scheduler, l'événement
+  inconnu, l'isolation d'une erreur de composant, la requête de contexte
+  corrélée, l'échec d'initialisation restant interrogeable et la livraison
+  d'un message cellulaire au composant. Ils valident la façade explicite et
+  les chemins cellulaires ; ils ne spécifient pas de contrat de transparence
+  d'attributs du proxy. Il n'y a donc pas de preuve qu'un forwarding général
+  soit attendu.
+- **Fixture de ticket immuable :** un test de cycle de vie utilise
+  `object.__new__` et `object.__setattr__` pour construire un ticket
+  négatif/contrôlé sans passer par son constructeur. L'usage est local au test
+  et sert à assembler une fixture ; il ne constitue pas un hook de production
+  ni une violation démontrée de l'immuabilité du contrat en exécution normale.
+  Il mérite néanmoins d'être conservé dans la matrice des usages spéciaux
+  d'immutabilité, avec vérification que les tests n'exposent pas une voie de
+  mutation publique.
+- **Limite de portée :** cette inspection ne couvre pas encore toutes les
+  classes/factories spécialisées ni tous les usages de descripteurs du dépôt.
+  Elle ne permet donc pas de conclure à la conformité globale du modèle objet.
+
+**Bilan de la tranche :** aucun changement de code n'est justifié à ce stade
+pour ComponentProxy, Scheduler, Loader ou Registry. Le constat principal est
+une couverture de tests ciblée et cohérente avec une façade explicite, mais
+une absence de preuve transversale sur les hooks et délégations dans
+l'ensemble de `src/`. La suite consiste à inventorier ces usages dans le
+périmètre de production, puis à confronter chaque usage à sa responsabilité
+avant de décider s'il faut corriger le code ou renforcer les tests.
+
+Aucun test, Ruff ou Pyright n'a été exécuté pendant cette inspection distante.
