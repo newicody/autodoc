@@ -228,3 +228,9 @@ def test_observation_components_are_linked_to_their_process_and_resource_cells()
         (2.0, 2.0), (1.0, 1.0),
         (5.0, 2.0), (4.0, 1.0),
     ]
+
+def test_kernel_and_hardware_collectors_share_scheduler_component_group() -> None:
+    from tools.visualize_cell_population_vispy import _SCHEDULER_TRANSPORT_ENDPOINTS
+
+    assert "component:kernel-telemetry" in _SCHEDULER_TRANSPORT_ENDPOINTS
+    assert "component:linux-hardware-collector" in _SCHEDULER_TRANSPORT_ENDPOINTS
