@@ -13,9 +13,9 @@ from contracts.cell import CellState
 from contracts.component import Component
 from contracts.event import Event, EventType
 from contracts.hardware import (
+    HardwareAvailability,
     HardwareMetricsRequest,
     HardwareSnapshotRequest,
-    HardwareAvailability,
     HardwareCell,
     HardwareCollectionError,
     HardwareCollectionStatus,
@@ -52,7 +52,10 @@ class LinuxHardwareCollector(Component):
         self.sys_root = Path(sys_root)
         self.interval_seconds = interval_seconds
         host = socket.gethostname() or "unknown-host"
-        slug = "".join(char.lower() if char.isalnum() or char in "_.-" else "-" for char in host).strip("-.")
+        slug = "".join(
+            char.lower() if char.isalnum() or char in "_.-" else "-"
+            for char in host
+        ).strip("-.")
         self.host_ref = f"host:{slug or 'unknown'}"
         self._last_sample: HardwareSample | None = None
         self._last_cells: tuple[HardwareCell, ...] = ()
@@ -126,7 +129,10 @@ class LinuxHardwareCollector(Component):
                     f"cpu.load_{period}", cpu_ref, round(value, 3),
                     HardwareMetricUnit.LOAD, self.SOURCE_REF,
                 ))
-            frequency_path = self.sys_root / "devices/system/cpu/cpu0/cpufreq/scaling_cur_freq"
+            frequency_path = (
+                self.sys_root
+                / "devices/system/cpu/cpu0/cpufreq/scaling_cur_freq"
+            )
             if frequency_path.is_file():
                 frequency_khz = int(frequency_path.read_text(encoding="ascii").strip())
                 metrics.append(HardwareMetric(
@@ -235,7 +241,6 @@ class LinuxHardwareCollector(Component):
         states: list[CellState] = []
         for cell in self._last_cells:
             metrics = cell.physical.metrics
-            kind = cell.resource_kind.value
             resource_label = cell.resource_ref.rsplit(":", 1)[-1]
             states.append(CellState(
                 cell_id=cell.cell_id,
@@ -252,7 +257,11 @@ class LinuxHardwareCollector(Component):
                     metric.metric: {"value": metric.value, "unit": metric.unit.value}
                     for metric in metrics
                 },
-                capabilities=("hardware.observe", "hardware.cpu_observation", "hardware.memory_observation"),
+                capabilities=(
+                    "hardware.observe",
+                    "hardware.cpu_observation",
+                    "hardware.memory_observation",
+                ),
                 interactions=(
                     {"kind": "hardware-resource-publisher", "target": self.COMPONENT_ID},
                     {"kind": "host-resource-association", "target": cell.host_ref},
