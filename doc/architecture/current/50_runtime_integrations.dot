@@ -41,7 +41,7 @@ digraph Runtime {
     Scheduler -> PolicyEngine [label="droits / admission"];
     Scheduler -> Dispatcher [label="décision d'exécution"];
     RefinedReceiver -> Scheduler [label="Scheduler.emit(SCHEDULER_ROUTE_REQUEST)"];
-    RouteRequestHandler [label="Handler natif de routage"];
+    RouteRequestHandler [label="Handler natif de routage", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
     ReceivedRouteRequests [label="Dictionnaire mémoire\nvolatile"];
     Scheduler -> RouteRequestHandler [label="dispatch"];
     RouteRequestHandler -> ReceivedRouteRequests [label="sans délégué par défaut"];
