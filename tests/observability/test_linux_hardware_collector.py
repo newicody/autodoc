@@ -1,130 +1,98 @@
-import asyncio
+from __future__ import annotations
+
+import os
 from pathlib import Path
-from typing import cast
+from typing import Any
 
 import pytest
 
 from contracts.cell import CellState
-from contracts.event import EventType
-from kernel.event_bus import EventBus
+from contracts.component import Component
+from contracts.event import Event, EventType
 from observability.linux_hardware_collector import LinuxHardwareCollector
 
 
-def test_linux_collector_reports_memory_and_cpu_baseline_as_partial(tmp_path: Path):
-    (tmp_path / "stat").write_text("cpu 100 0 50 850 0 0 0 0 0 0\n", encoding="ascii")
-    (tmp_path / "meminfo").write_text(
-        "MemTotal: 1000 kB\nMemAvailable: 250 kB\n", encoding="ascii"
-    )
-    collector = LinuxHardwareCollector(proc_root=tmp_path)
-
-    first = collector.collect()
-    first_sample = cast(dict[str, object], first["sample"])
-    first_metrics = cast(list[dict[str, object]], first_sample["metrics"])
-    first_errors = cast(list[dict[str, object]], first_sample["errors"])
-    first_cells = cast(list[dict[str, object]], first["cells"])
-    assert first_sample["schema"] == "missipy.hardware_sample.v1"
-    assert first_sample["status"] == "partial"
-    assert {item["metric"] for item in first_metrics} == {
-        "memory.total", "memory.available", "memory.used", "memory.utilization"
+def _sysconf(name: str) -> int:
+    values = {
+        "SC_PAGE_SIZE": 4096,
+        "SC_PHYS_PAGES": 1024 * 1024,
+        "SC_AVPHYS_PAGES": 512 * 1024,
     }
-    assert first_errors[0]["error_type"] == "cpu_baseline_pending"
-    assert len(first_cells) == 2
-    assert all(
-        cast(dict[str, object], cell["scheduler"])["availability"] == "unknown"
-        for cell in first_cells
-    )
-
-    (tmp_path / "stat").write_text("cpu 150 0 75 1275 0 0 0 0 0 0\n", encoding="ascii")
-    second = collector.collect()
-    second_sample = cast(dict[str, object], second["sample"])
-    second_metrics = cast(list[dict[str, object]], second_sample["metrics"])
-    assert second_sample["status"] == "complete"
-    cpu = next(item for item in second_metrics if item["metric"] == "cpu.utilization")
-    assert cpu["value"] == 15.0
+    return values[name]
 
 
-def test_linux_collector_does_not_invent_missing_procfs_values(tmp_path: Path):
-    collector = LinuxHardwareCollector(proc_root=tmp_path)
-    sample = collector.collect()
-    sample_payload = cast(dict[str, object], sample["sample"])
-
-    assert sample_payload["status"] == "error"
-    assert sample_payload["metrics"] == []
-    assert sample_payload["errors"]
-
-
-
-def test_hardware_cell_ids_and_component_refs_are_stable_across_samples(tmp_path: Path):
-    (tmp_path / "stat").write_text("cpu 100 0 50 850 0 0 0 0 0 0\n", encoding="ascii")
-    (tmp_path / "meminfo").write_text(
-        "MemTotal: 1000 kB\nMemAvailable: 250 kB\n", encoding="ascii"
-    )
-    collector = LinuxHardwareCollector(proc_root=tmp_path)
-    collector.host_ref = "host:bareaux"
-
-    collector.collect()
-    first = collector.to_cell_states()
-    collector.collect()
-    second = collector.to_cell_states()
-
-    assert {state.cell_id for state in first} == {state.cell_id for state in second}
-    assert {state.component_id for state in first} == {
-        "component:linux-hardware-collector:bareaux"
-    }
-    assert {state.provenance["resource_ref"] for state in first} == {
-        "resource:bareaux:cpu", "resource:bareaux:memory"
-    }
-    assert all(state.provenance["host_ref"] == "host:bareaux" for state in second)
-    assert all(
-        state.provenance["scheduler_capacity_inferred"] is False
-        for state in second
-    )
-
-
-def test_to_cell_states_uses_typed_snapshot_without_serialized_roundtrip(
+def test_hardware_collector_uses_sysconf_and_sysfs_without_procfs(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    (tmp_path / "stat").write_text("cpu 100 0 50 850 0 0 0 0 0 0\n", encoding="ascii")
-    (tmp_path / "meminfo").write_text(
-        "MemTotal: 1000 kB\nMemAvailable: 250 kB\n", encoding="ascii"
-    )
-    collector = LinuxHardwareCollector(proc_root=tmp_path)
-    collector.collect()
+    monkeypatch.setattr(os, "sysconf", _sysconf)
+    monkeypatch.setattr(os, "cpu_count", lambda: 12)
+    monkeypatch.setattr(os, "getloadavg", lambda: (1.0, 0.8, 0.5))
+    sys_root = tmp_path / "sys"
+    thermal = sys_root / "class/thermal/thermal_zone0"
+    thermal.mkdir(parents=True)
+    (thermal / "temp").write_text("42500", encoding="ascii")
 
-    monkeypatch.setattr(collector, "snapshot", dict)
+    collector = LinuxHardwareCollector(sys_root=sys_root)
+    sample = collector.collect()
+    payload = sample["sample"]
+    assert payload["schema"] == "missipy.hardware_sample.v1"
+    assert payload["status"] == "complete"
+    metrics = {item["metric"]: item["value"] for item in payload["metrics"]}
+    assert metrics["cpu.logical_count"] == 12
+    assert metrics["cpu.load_1m"] == 1.0
+    assert metrics["memory.total"] == 1024 * 1024 * 4096
+    assert metrics["memory.available"] == 512 * 1024 * 4096
+    assert metrics["temperature.zone_0"] == 42.5
+    assert not (tmp_path / "proc").exists()
+
+
+def test_hardware_cells_keep_scheduler_capacity_unknown(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(os, "sysconf", _sysconf)
+    monkeypatch.setattr(os, "cpu_count", lambda: 8)
+    monkeypatch.setattr(os, "getloadavg", lambda: (0.5, 0.4, 0.3))
+    collector = LinuxHardwareCollector(sys_root=tmp_path)
+    collector.host_ref = "host:test-host"
+    collector.collect()
     states = collector.to_cell_states()
 
-    assert len(states) == 2
     assert all(isinstance(state, CellState) for state in states)
+    assert {state.activity_type for state in states} >= {"hardware.cpu", "hardware.memory"}
+    assert {state.component_id for state in states} == {
+        LinuxHardwareCollector.COMPONENT_ID
+    }
+    assert all(state.provenance["scheduler_capacity_inferred"] is False for state in states)
+    assert all(
+        state.provenance["scheduler_snapshot"]["availability"] == "unknown"
+        for state in states
+    )
 
 
 @pytest.mark.asyncio
-async def test_linux_collector_publishes_cell_states_on_canonical_event_bus(
+async def test_hardware_collector_uses_component_generator_contract(
     tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    (tmp_path / "stat").write_text("cpu 100 0 50 850 0 0 0 0 0 0\n", encoding="ascii")
-    (tmp_path / "meminfo").write_text(
-        "MemTotal: 1000 kB\nMemAvailable: 250 kB\n", encoding="ascii"
-    )
-    collector = LinuxHardwareCollector(proc_root=tmp_path)
-    collector.collect()
-    (tmp_path / "stat").write_text("cpu 150 0 75 1275 0 0 0 0 0 0\n", encoding="ascii")
-    collector.collect()
+    monkeypatch.setattr(os, "sysconf", _sysconf)
+    monkeypatch.setattr(os, "cpu_count", lambda: 4)
+    monkeypatch.setattr(os, "getloadavg", lambda: (0.1, 0.2, 0.3))
+    collector = LinuxHardwareCollector(sys_root=tmp_path, interval_seconds=0.01)
 
-    event_bus = EventBus()
-    inbox = event_bus.subscribe(EventType.CELL_MESSAGE)
-    await collector.publish_cell_states(event_bus)
-    events = [
-        await asyncio.wait_for(inbox.get(), timeout=0.2)
-        for _ in range(2)
-    ]
+    assert isinstance(collector, Component)
+    generator = collector.tick()
+    event = await generator.__anext__()
+    assert event.type is EventType.CELL_MESSAGE
+    assert event.source == collector.COMPONENT_ID
+    assert event.dest == "*"
+    assert isinstance(event.payload, CellState)
+    await generator.aclose()
 
-    states = [
-        event.payload for event in events if isinstance(event.payload, CellState)
-    ]
-    assert len(states) == 2
-    assert {state.activity_type for state in states} == {
-        "hardware.cpu", "hardware.memory"
-    }
-    assert all(event.dest == "*" for event in events)
+
+@pytest.mark.asyncio
+async def test_hardware_context_reports_unknown_when_not_sampled(tmp_path: Path) -> None:
+    collector = LinuxHardwareCollector(sys_root=tmp_path)
+    context: dict[str, Any] = await collector.context()
+    assert context["sample_status"] == "not_collected"
