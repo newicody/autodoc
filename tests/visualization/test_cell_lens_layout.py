@@ -212,7 +212,7 @@ def test_components_of_same_family_share_a_functional_zone() -> None:
 
     scheduler_cluster = next(item for item in clusters if item.key == "component:scheduler")
     dispatcher_cluster = next(item for item in clusters if item.key == "component:dispatcher")
-    hardware_cluster = next(item for item in clusters if item.key == "component:hardware")
+    hardware_cluster = next(item for item in clusters if item.key == "resource:bareaux:cpu")
     assert scheduler_cluster.zone_id == dispatcher_cluster.zone_id == "scheduler"
     assert scheduler_cluster.zone_label == "Composants du Scheduler"
     assert hardware_cluster.zone_id == "hardware"
@@ -265,7 +265,7 @@ def test_all_observed_cells_are_classified_into_the_three_architecture_groups() 
     assert groups["component:linux-process-collector:bareaux"] == "applications"
     assert groups["component:postgres"] == "applications"
     assert groups["component:eventbus"] == "scheduler"
-    assert groups["component:linux-hardware-collector:bareaux"] == "hardware"
+    assert groups["resource:bareaux:cpu"] == "hardware"
 
 
 def test_component_position_does_not_move_when_another_component_joins_its_group() -> None:
@@ -286,3 +286,45 @@ def test_component_position_does_not_move_when_another_component_joins_its_group
     assert (initial_first.center_x, initial_first.center_y) == (
         expanded_first.center_x, expanded_first.center_y
     )
+
+
+def test_unified_observation_components_and_their_cells_use_separate_groups() -> None:
+    kernel_component = _point(
+        "kernel-component",
+        component_id="component:kernel-telemetry",
+        source_class="component",
+        activity_type="component",
+        activity={"cell_lens": {"component_name": "KernelTelemetry"}},
+    )
+    hardware_component = _point(
+        "hardware-component",
+        component_id="component:linux-hardware-collector",
+        source_class="component",
+        activity_type="component",
+        activity={"cell_lens": {"component_name": "LinuxHardwareCollector"}},
+    )
+    process = _point(
+        "process-event",
+        component_id="component:kernel-telemetry",
+        source_class="process",
+        activity_type="process",
+        provenance={"process_ref": "process:linux:42:1234", "publisher_ref": "component:kernel-telemetry"},
+    )
+    resource = _point(
+        "hardware-resource",
+        component_id="component:linux-hardware-collector",
+        source_class="hardware",
+        activity_type="hardware.cpu",
+        resource_ref="resource:bareaux:cpu",
+        provenance={"resource_ref": "resource:bareaux:cpu", "publisher_ref": "component:linux-hardware-collector"},
+    )
+
+    _, clusters = cluster_cell_points(
+        (kernel_component, hardware_component, process, resource)
+    )
+    groups = {item.key: item.zone_id for item in clusters}
+
+    assert groups["component:kernel-telemetry"] == "scheduler"
+    assert groups["component:linux-hardware-collector"] == "scheduler"
+    assert groups["process:linux:42:1234"] == "applications"
+    assert groups["resource:bareaux:cpu"] == "hardware"
