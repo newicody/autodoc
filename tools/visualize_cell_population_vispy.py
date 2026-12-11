@@ -337,7 +337,7 @@ def _relationship_geometry(
     accepted_kinds = (
         {"virtual-process-component-binding"}
         if virtual_only
-        else {"explicit-component-process-binding", "host-resource-association"}
+        else {"explicit-component-process-binding", "host-resource-association", "hardware-resource-publisher", "kernel-process-publisher"}
     )
     segments: list[tuple[float, float]] = []
     seen: set[tuple[str, str]] = set()
