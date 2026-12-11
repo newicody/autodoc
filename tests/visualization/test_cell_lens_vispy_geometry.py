@@ -543,3 +543,27 @@ def test_declared_and_observed_component_share_one_visual_node() -> None:
     assert declaration_only == {"component:kernel-telemetry"}
     assert original["component:eventbus"] == (0.0, 40.0)
 
+def test_component_inventory_distinguishes_declared_instantiated_observed_and_active() -> None:
+    from tools.visualize_cell_population_vispy import _component_state_label
+
+    assert _component_state_label(
+        "component:declared",
+        observed_refs=set(), instantiated_refs=set(), active_refs=set(),
+    ) == "DÉCLARÉ"
+    assert _component_state_label(
+        "component:instantiated",
+        observed_refs=set(), instantiated_refs={"component:instantiated"},
+        active_refs=set(),
+    ) == "INSTANCIÉ"
+    assert _component_state_label(
+        "component:observed",
+        observed_refs={"component:observed"}, instantiated_refs=set(),
+        active_refs=set(),
+    ) == "OBSERVÉ"
+    assert _component_state_label(
+        "component:active",
+        observed_refs={"component:active"},
+        instantiated_refs={"component:active"},
+        active_refs={"component:active"},
+    ) == "ACTIF"
+
