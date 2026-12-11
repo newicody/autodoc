@@ -259,6 +259,21 @@ def test_collector_declarations_belong_to_scheduler_group() -> None:
         "kind": "ressource matérielle",
     }) == "Ressources matérielles"
 
+def test_legend_overlay_stays_inside_resized_canvas() -> None:
+    from tools.visualize_cell_population_vispy import _legend_overlay_geometry
+
+    for canvas_width, canvas_height in ((1200.0, 900.0), (400.0, 300.0), (260.0, 180.0), (10.0, 12.0)):
+        left, top, width, height, visible_lines = _legend_overlay_geometry(
+            canvas_width, canvas_height,
+        )
+
+        assert left >= 0.0
+        assert top >= 0.0
+        assert left + width <= canvas_width
+        assert top + height <= canvas_height
+        assert 0 <= visible_lines <= 8
+
+
 def test_inspection_overlay_is_clamped_and_text_wrap_tracks_panel_width() -> None:
     from tools.visualize_cell_population_vispy import _inspection_overlay_geometry
 
