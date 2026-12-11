@@ -1,6 +1,6 @@
 # Document directeur de reprise — développement Autodoc / MissiPy
 
-> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 à E-10 clôturés ; E-11 à E-45 corrigés sur branche ; E-46 en réconciliation statique, dernière suite complète verte avant la tranche courante, 213 erreurs Pyright et 2 777 diagnostics Ruff (rapports antérieurs à la tranche)  
+> **Statut :** remise en conformité globale suspendue à la demande du mainteneur le 2026-12-11, pour reprendre le développement fonctionnel. E-11 à E-46 ont reçu des corrections partielles ; les validations locales disponibles restent ciblées et ne constituent pas une validation globale fraîche. L'audit direct des Code Rules est partiel : modèle Component/ComponentProxy/Scheduler/Loader/Registry examiné, conformité globale non établie. Reprise de l'audit après achèvement du développement fonctionnel.  
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
@@ -11,12 +11,16 @@ Ce document est le **document directeur de reprise** : il rassemble les décisio
 actuelles, les invariants de développement, l'état des audits, les preuves, les
 priorités et les critères de passage jusqu'au plan de correction.
 
-`code_rule.md` est intégré ici par extraction et synthèse des principes utiles ;
-il reste conservé comme source historique et provenance, mais il n'est plus
-nécessaire de le relire intégralement à chaque reprise. Les règles spécialisées
-ne sont rouvertes que lorsqu'une étape, un test ou une surface de code les rend
-pertinentes. Ce document est mis à jour au fil des étapes et doit refléter l'état
-réellement vérifié du dépôt.
+`doc/history/code-rules/code_rule.md` reste la source normative d'origine.
+La synthèse du présent contrat facilite la reprise, mais ne remplace pas les
+prescriptions pratiques du document source. Lorsqu'un travail de conformité
+sera repris, les règles concernées devront être relues dans leur formulation
+originale et appliquées dans leur portée exacte ; aucune synthèse ne doit faire
+disparaître une convention ou un mécanisme prescrit. Pendant le développement
+fonctionnel courant, les règles doivent être prises en compte dès la conception
+et la réalisation, sans lancer pour autant le chantier global de remise en
+conformité qui est suspendu. Ce document reflète l'état réellement vérifié du
+dépôt et les décisions du mainteneur.
 
 ## 1. Autorité des références et doctrine consolidée
 
@@ -18406,3 +18410,93 @@ périmètre de production, puis à confronter chaque usage à sa responsabilité
 avant de décider s'il faut corriger le code ou renforcer les tests.
 
 Aucun test, Ruff ou Pyright n'a été exécuté pendant cette inspection distante.
+
+
+## 10. Clôture provisoire de la remise en conformité — 2026-12-11
+
+### Décision du mainteneur
+
+La remise en conformité transversale est **mise en pause** afin de reprendre
+et terminer le développement fonctionnel en cours. Aucun nouveau chantier
+d'audit exhaustif, de catalogue d'outillage de conformité ou de correction
+générale Ruff/Pyright ne doit être engagé au titre de cette remise en
+conformité avant cette reprise explicitement décidée.
+
+Cette pause n'annule ni les corrections déjà réalisées ni les règles de
+programmation. Elle signifie que la conformité globale n'est pas l'objectif
+immédiat et qu'aucune conclusion générale ne doit être tirée des contrôles
+partiels disponibles.
+
+### État conservé à la pause
+
+- Les lots de corrections E-11 à E-46 ont fait l'objet de changements
+  successifs sur la branche. Ils ne constituent pas, à eux seuls, une
+  certification globale du dépôt.
+- Les validations disponibles à la clôture comprennent notamment une
+  vérification Ruff sur cinq fichiers et une suite ciblée de neuf tests
+  (tests/runtime/test_component_proxy.py et
+  tests/context/test_github_dual_artifact_source_candidate_intake_0275.py).
+  Ces résultats restent limités à leurs périmètres respectifs.
+- Aucune nouvelle mesure globale fraîche Ruff/Pyright ni exécution complète
+  de pytest n'est attestée pour cette clôture. Les anciens chiffres de
+  diagnostics et les anciennes suites complètes restent historiques.
+- L'inspection directe du modèle Component, ComponentProxy, Scheduler,
+  Loader et Registry est partielle. Elle n'a pas démontré de violation
+  nécessitant une correction immédiate sur ces surfaces examinées, mais ne
+  permet pas de conclure à la conformité générale.
+- Les fichiers temporaires tmp/e46-* et les archives de validation locales
+  restent préservés. Ne pas les supprimer, déplacer ou incorporer sans accord
+  explicite.
+- Les contrôles d'installation et de configuration réalisés séparément ont
+  établi que les fichiers OpenRC principaux installés (/etc/init.d/autodoc
+  et /etc/conf.d/autodoc) sont identiques à leurs modèles du dépôt. Les
+  modifications récentes des installateurs GitHub Projects étaient des
+  ajustements de code et n'imposaient pas de réinstallation. GitHub Research
+  est présent dans le code/configuration mais son service OpenRC dédié n'est
+  pas déployé ; ce constat ne doit pas être confondu avec une absence de code.
+
+### Discipline pendant la poursuite du développement
+
+La pause de l'audit ne vaut pas suspension des Code Rules. Chaque nouvelle
+fonctionnalité doit être conçue et codée en respectant la méthode commune
+existante, plutôt que d'ajouter après coup une correction de style uniforme.
+
+En particulier :
+
+- considérer les générateurs, générateurs asynchrones, coroutines, protocoles
+  de reprise et de transmission comme des structures de programmation à
+  maîtriser conformément aux règles ; ne pas remplacer un yield coopératif
+  par un appel bloquant ou direct par facilité ;
+- examiner les propriétés, accesseurs/mutateurs, descripteurs, délégations,
+  proxys et hooks d'accès aux attributs lorsqu'ils sont pertinents pour la
+  responsabilité de l'objet ; respecter les conventions prescrites sans
+  ajouter indistinctement tous les hooks à toutes les classes ;
+- préserver la séparation entre composants, contrats, intentions typées,
+  politiques, Scheduler, EventBus et adaptateurs ; ne pas créer de chemin
+  parallèle ni de nouvelle autorité d'orchestration ;
+- conserver les mécanismes natifs d'instrumentation comme infrastructure,
+  sans y placer de logique métier ;
+- lors de chaque phase, signaler si une règle de programmation est concernée
+  ou si une nouvelle technique mérite un complément minimal à la source
+  normative. Ne pas modifier une règle pour justifier une dérive du code.
+
+### Condition et méthode de reprise
+
+La remise en conformité globale sera reprise après achèvement du développement
+fonctionnel actuellement prioritaire, sur décision explicite du mainteneur.
+La reprise devra repartir des prescriptions originales de
+doc/history/code-rules/code_rule.md, et non uniquement de la synthèse du
+présent contrat. Elle devra couvrir notamment le modèle objet, les structures
+génératrices et coroutine, les méthodes avancées d'accès aux propriétés et
+attributs, les contrats de composants et les frontières architecturales.
+
+À ce moment seulement, il sera pertinent de décider si des contrôles
+structurels complémentaires sont nécessaires. Aucun moteur de conformité,
+générateur de code ou framework supplémentaire n'est décidé ni à construire
+pendant la pause actuelle. Ruff, Pyright et pytest restent des moyens de
+validation du développement courant, pas le pilote de la méthode de
+programmation.
+
+**État de clôture :** remise en conformité globale suspendue ; développement
+fonctionnel à reprendre ; règles à respecter dès maintenant ; audit exhaustif
+et bilan final de conformité reportés après achèvement du développement.
