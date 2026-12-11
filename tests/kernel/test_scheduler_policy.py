@@ -95,3 +95,18 @@ async def test_component_receives_policy_denial_as_explicit_decision() -> None:
     assert component.result.rule == "inference.model.denied"
     assert denial_event.dest == component.name
     assert proxy.state.name == "STOPPED"
+
+
+def test_policy_admits_cellular_broadcasts_from_registered_components() -> None:
+    from policy.engine import PolicyEngine
+
+    decision = PolicyEngine().decide(
+        Event(
+            EventType.CELL_MESSAGE,
+            source="component:kernel-telemetry",
+            dest="*",
+        ),
+        {"component:kernel-telemetry"},
+    )
+    assert decision.allowed
+    assert decision.rule == "event.destination.cell_broadcast"
