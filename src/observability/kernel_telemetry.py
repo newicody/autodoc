@@ -228,6 +228,9 @@ tracepoint:sched:sched_process_exit
             },
             load={},
             capabilities=("kernel.process_lifecycle.observe",),
+            interactions=(
+                {"kind": "kernel-process-publisher", "target": self.COMPONENT_ID},
+            ),
             freshness={"status": "fresh", "observed_at": observed_at},
             provenance={
                 "source_ref": self.SOURCE_REF,
