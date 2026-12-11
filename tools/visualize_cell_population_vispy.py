@@ -206,6 +206,7 @@ def _is_passive_observer_endpoint(reference: str | None) -> bool:
 def _transport_component_positions(
     events: tuple[CellTransportEvent, ...],
     points: tuple[CellRenderPoint, ...],
+    declared_positions: dict[str, tuple[float, float]] | None = None,
 ) -> dict[str, tuple[float, float]]:
     grouped: dict[str, list[tuple[float, float]]] = {}
     for point in points:
@@ -218,6 +219,13 @@ def _transport_component_positions(
         )
         for component, values in grouped.items()
     }
+    # Declared components without a CellState still have a real architecture
+    # node. Route observed EventBus traffic to that node instead of inventing
+    # a second endpoint sphere at a hash-derived position.
+    for reference, position in (declared_positions or {}).items():
+        positions.setdefault(reference, position)
+        if reference.startswith("component:"):
+            positions.setdefault(reference.removeprefix("component:"), position)
     # Passive observer endpoints (for example observer:cell-lens) are a
     # telemetry destination, not a component inbox or an application node.
     observed_components = set(grouped)
@@ -250,8 +258,9 @@ def _transport_component_positions(
 def _transport_geometry(
     events: tuple[CellTransportEvent, ...],
     points: tuple[CellRenderPoint, ...],
+    declared_positions: dict[str, tuple[float, float]] | None = None,
 ) -> tuple[list[tuple[float, float]], list[tuple[float, float, float, float, int]]]:
-    positions = _transport_component_positions(events, points)
+    positions = _transport_component_positions(events, points, declared_positions)
     segments: list[tuple[float, float]] = []
     particles: list[tuple[float, float, float, float, int]] = []
     for event in events:
@@ -2817,9 +2826,15 @@ def run_vispy_viewer(
         active_endpoint_events = _active_transport_events(
             tuple(visible_transport_events), endpoint_cursor_time,
         )
-        endpoint_positions = _transport_component_positions(active_endpoint_events, points)
+        endpoint_positions = _transport_component_positions(active_endpoint_events, points, declaration_positions)
         known_components = {point.component_id for point in points if point.component_id}
-        endpoint_ids = [component_id for component_id in sorted(endpoint_positions) if component_id not in known_components]
+        for item in declaration_records:
+            known_components.add(item["ref"])
+            known_components.add(item["ref"].removeprefix("component:"))
+        endpoint_ids = [
+            component_id for component_id in sorted(endpoint_positions)
+            if component_id not in known_components
+        ]
         endpoint_coords = [endpoint_positions[component_id] for component_id in endpoint_ids]
         _set_marker_geometry(
             transport_endpoint_markers, (),
@@ -2881,7 +2896,7 @@ def run_vispy_viewer(
                 )
             )
         )
-        segments, _ = _transport_geometry(ordinary_transport_events, points)
+        segments, _ = _transport_geometry(ordinary_transport_events, points, declaration_positions)
         links.visible = filters["cell_messages"] or filters["other_events"] or filters["git"]
         line_positions = np.asarray(segments, dtype=np.float32) if segments else np.empty((0, 2), dtype=np.float32)
         _set_line_geometry(tube_glow, line_positions)
@@ -3530,7 +3545,7 @@ def run_vispy_viewer(
             item for item in recent_events if item.observation_kind != "git_exchange"
         )
         phase_started = time.perf_counter() if profile_enabled else 0.0
-        _, paths = _transport_geometry(non_git_events, points)
+        _, paths = _transport_geometry(non_git_events, points, declaration_positions)
         if profile_enabled:
             _profile_add("transport_geometry", time.perf_counter() - phase_started)
         phase_started = time.perf_counter() if profile_enabled else 0.0
@@ -3576,7 +3591,7 @@ def run_vispy_viewer(
                 particle_sizes.append(9.0 if packet == 0 else 6.0)
                 particle_colors.append((0.48, 0.94, 1.0, 1.0 if packet == 0 else 0.62))
 
-        git_component_positions = _transport_component_positions(recent_events, points)
+        git_component_positions = _transport_component_positions(recent_events, points, declaration_positions)
         for message in recent_events:
             if message.observation_kind != "git_exchange" or not message.issue_number:
                 continue
@@ -4157,7 +4172,7 @@ def run_vispy_viewer(
                     tooltip = f"{nearest_node['name']} · {nearest_node['role']} · {nearest_node['kind']} · {nearest_node['ref']}"
         if not tooltip:
             events = _events_at_cursor()[-300:]
-            positions = _transport_component_positions(tuple(events), points)
+            positions = _transport_component_positions(tuple(events), points, declaration_positions)
             best_distance = 0.20
             for message in reversed(events):
                 source = positions.get(message.source)
