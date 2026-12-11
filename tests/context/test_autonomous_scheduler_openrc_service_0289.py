@@ -7,7 +7,6 @@ import pytest
 
 from contracts.cell import CellState
 from contracts.event import EventType
-
 from context.autonomous_scheduler_openrc_service_0289 import (
     AutonomousSchedulerOpenRcService,
     build_autonomous_scheduler,
