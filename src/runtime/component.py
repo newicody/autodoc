@@ -146,7 +146,7 @@ class ComponentProxy:
         except asyncio.CancelledError:
             await self._emit_stop_once()
             raise
-        except BaseException as exc:
+        except Exception as exc:
             self.last_error = exc
             self.state = ComponentState.ERROR
             await self.scheduler.emit(
@@ -254,7 +254,7 @@ class ComponentProxy:
                 ):
                     try:
                         payload = {"ok": True, "context": await self.context()}
-                    except Exception as exc:
+                    except Exception as exc:  # noqa: BLE001 - report component context failures to the requester
                         payload = {
                             "ok": False,
                             "error": "component_context_failed",
@@ -277,7 +277,7 @@ class ComponentProxy:
                                 if inspect.isawaitable(payload):
                                     payload = await payload
                             await self._flush_execution_observations()
-                        except Exception as exc:
+                        except Exception as exc:  # noqa: BLE001 - isolate handler failures from the inbox loop
                             payload = {
                                 "ok": False,
                                 "error": "component_cell_message_failed",
