@@ -126,7 +126,7 @@ tracepoint:sched:sched_process_exit
     @staticmethod
     def decode_line(line: str) -> KernelProcessEvent | None:
         """Decode one tab-delimited bpftrace record; ignore unrelated output."""
-        fields = line.rstrip("\\r\\n").split("\\t", 4)
+        fields = line.rstrip("\r\n").split("\t", 4)
         if len(fields) != 5 or fields[0] not in {"fork", "exec", "exit"}:
             return None
         try:
@@ -303,7 +303,10 @@ tracepoint:sched:sched_process_exit
             )
             if score >= request.minimum_interest_score:
                 selected.append((score, age_seconds, record))
-        selected.sort(key=lambda item: (item[0], item[2].event.kernel_timestamp_ns), reverse=True)
+        selected.sort(
+            key=lambda item: (item[0], item[2].event.kernel_timestamp_ns),
+            reverse=True,
+        )
         cells = [
             self._event_cell(record, score, age_seconds).to_json_dict()
             for score, age_seconds, record in selected[:request.limit]
@@ -341,7 +344,9 @@ tracepoint:sched:sched_process_exit
                 "initial_interest_score": record.initial_interest_score,
                 "age_seconds": round(age_seconds, 3),
                 "cell_lens": {
-                    "component_name": f"Événement processus · {event.kind} · {event.command or event.pid}"
+                    "component_name": (
+                        f"Événement processus · {event.kind} · {event.command or event.pid}"
+                    ),
                 },
             },
             load={},
@@ -350,7 +355,9 @@ tracepoint:sched:sched_process_exit
                 {"kind": "kernel-process-event", "target": record.process_ref},
             ),
             freshness={
-                "status": "fresh" if age_seconds < self.event_half_life_seconds else "stale",
+                "status": (
+                    "fresh" if age_seconds < self.event_half_life_seconds else "stale"
+                ),
                 "observed_at": observed_at,
                 "age_seconds": round(age_seconds, 3),
                 "interest_score": round(score, 6),
