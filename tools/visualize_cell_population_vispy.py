@@ -1786,9 +1786,7 @@ def run_vispy_viewer(
     for _visual in (transport_3d_particle_glow, transport_3d_particles):
         _set_marker_geometry(_visual, (), face_color=(0.0, 0.0, 0.0, 0.0))
     for _visual in (
-        markers, sphere_outer_halos, sphere_inner_halos,
-        declaration_outer_halos, declaration_inner_halos,
-        particle_halos, particles, incidence_markers, transport_pulses,
+        markers, particle_halos, particles, incidence_markers, transport_pulses,
         timeline_knob, transport_3d_particle_glow, transport_3d_particles,
         process_satellite_markers,
     ):
