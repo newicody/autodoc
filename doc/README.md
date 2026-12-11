@@ -48,3 +48,7 @@ anciens audits, rapports de patches, essais et procédures remplacées sont
 conservés sous `doc/history/` à titre d'archives ; ils ne sont pas des
 instructions d'exploitation actuelles. La page UNIX reste unique :
 `man/man7/missipy.7`.
+
+### Lecture des graphes courants
+
+Les graphes Graphviz de `architecture/current/` distinguent les raccords documentés des évolutions à réaliser : les traits pleins représentent les mécanismes et contrats présents selon les documents de référence ; les traits pointillés représentent les adaptateurs, préparations ou intégrations encore à raccorder. En particulier, les contrats d'identité cryptographique et de permissions locales existent, mais le vérificateur de signature/XKMS n'est pas encore intégré au watcher Git. La préparation anticipée OpenVINO/Qdrant/RAM reste une cible bornée et non autoritative. Aucun graphe ne confère au serveur, à XKMS, à EventBus ou aux laboratoires l'autorité du Scheduler.
