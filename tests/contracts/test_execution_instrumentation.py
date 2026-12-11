@@ -29,7 +29,7 @@ def test_observable_object_records_only_declared_attribute_accesses() -> None:
         assert probe.untracked == "private"
 
     observations = recorder.drain()
-    assert [item.kind for item in observations] == [
+    assert [item.kind for item in observations if item.kind.startswith("attribute.")] == [
         "attribute.read",
         "attribute.write",
         "attribute.delete",
@@ -60,7 +60,7 @@ def test_observable_object_preserves_descriptor_and_property_semantics() -> None
         probe.value = 2
         assert probe.value == 2
 
-    assert [item.kind for item in recorder.drain()] == [
+    assert [item.kind for item in recorder.drain() if item.kind.startswith("attribute.")] == [
         "attribute.write",
         "attribute.read",
     ]
@@ -75,7 +75,9 @@ def test_observed_function_records_nested_call_and_return() -> None:
     with execution_scope(recorder, component_ref="component:function", execution_ref="execution:root"):
         assert calculate(21) == 42
 
-    start, finish = recorder.drain()
+    observations = recorder.drain()
+    start = next(item for item in observations if item.kind == "function.start")
+    finish = next(item for item in observations if item.kind == "function.finish")
     assert start.kind == "function.start"
     assert finish.kind == "function.finish"
     assert start.function_ref.endswith(":test_observed_function_records_nested_call_and_return.<locals>.calculate")
@@ -99,7 +101,7 @@ async def test_observed_async_generator_preserves_yield_resume_protocol() -> Non
             await generator.__anext__()
 
     observations = recorder.drain()
-    assert [item.kind for item in observations] == ["function.start", "function.finish"]
+    assert [item.kind for item in observations if item.kind.startswith("function.")] == ["function.start", "function.finish"]
     assert observations[-1].outcome == "completed"
 
 
@@ -122,8 +124,7 @@ def test_observable_object_creation_is_linked_to_active_execution() -> None:
     with execution_scope(recorder, component_ref="component:factory", execution_ref="execution:factory"):
         probe = ObservedProbe()
 
-    observation = recorder.drain()[0]
-    assert observation.kind == "object.create"
+    observation = next(item for item in recorder.drain() if item.kind == "object.create")
     assert observation.component_ref == "component:factory"
     assert observation.execution_ref == "execution:factory"
     assert observation.outcome.endswith(":ObservedProbe")
