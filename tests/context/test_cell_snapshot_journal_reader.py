@@ -145,8 +145,8 @@ def test_journal_reader_recent_rejects_non_positive_limit(tmp_path: Path) -> Non
 
 def test_journal_reader_recent_preserves_incomplete_line_for_live_tail(tmp_path: Path) -> None:
     path = tmp_path / "cells.jsonl"
-    first_line = _snapshot(1).to_json_line() + "\n"
-    incomplete_line = _snapshot(2).to_json_line()
+    first_line = _snapshot(1).to_json_line().rstrip("\n") + "\n"
+    incomplete_line = _snapshot(2).to_json_line().rstrip("\n")
     path.write_text(first_line + incomplete_line, encoding="utf-8")
 
     result = read_cell_snapshot_jsonl_recent(path, limit=10)
