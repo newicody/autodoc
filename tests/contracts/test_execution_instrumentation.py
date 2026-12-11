@@ -103,8 +103,8 @@ async def test_observed_async_generator_preserves_yield_resume_protocol() -> Non
 
     observations = recorder.drain()
     assert [item.kind for item in observations if item.kind.startswith("function.")] == ["function.start", "function.finish"]
-    assert observations[-1].outcome == "completed"
     function_events = [item for item in observations if item.kind.startswith("function.")]
+    assert function_events[-1].outcome == "completed"
     assert function_events[0].execution_ref == function_events[-1].execution_ref
     assert function_events[0].parent_execution_ref is not None
 
