@@ -172,14 +172,6 @@ def _git_exchange_geometry(events, component_positions):
 
 _SCHEDULER_TRANSPORT_ENDPOINTS = {
     "scheduler:main",
-    "component:controlproxy-scheduler-handler",
-    "component:controlproxy-scheduler-adapter",
-    "component:scheduler-route-adapter",
-    "component:controlproxy-route-runtime-handler",
-    "component:route-runtime-manager",
-    "component:controlproxy-pump",
-    "component:routeproxy-reconciler",
-    "component:controlproxy-active-routes",
     "component:linux-hardware-collector",
     "handler:dispatcher:context_request",
     "handler:dispatcher:scheduler_route_request",
