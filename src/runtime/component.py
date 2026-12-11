@@ -240,6 +240,11 @@ class ComponentProxy:
             if self.state != ComponentState.ERROR:
                 self.state = ComponentState.STOPPED
             await self._stop_cell_inbox()
+            try:
+                await self._real.finalize()
+            except Exception as exc:  # noqa: BLE001 - isolate component cleanup
+                self.last_error = exc
+                self.state = ComponentState.ERROR
             await self.scheduler.emit(Event(EventType.STOP, source=self.name))
 
     async def context(self) -> dict[str, Any]:
