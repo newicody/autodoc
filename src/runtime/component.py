@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any
 
 from contracts.component import Component
 from contracts.event import Event, EventType, Request
-from contracts.execution import ExecutionRecorder, execution_scope
+from contracts.execution import ExecutionRecorder, execution_scope, observed_function
 from contracts.lifecycle import ComponentState
 
 if TYPE_CHECKING:
@@ -67,7 +67,7 @@ class ComponentProxy:
                 component_ref=self.name,
                 function_ref=f"{type(self._real).__qualname__}.initialize",
             ):
-                await self._real.initialize()
+                await observed_function(self._real.initialize)()
             await self._flush_execution_observations()
         except Exception as exc:  # noqa: BLE001 - isolate component lifecycle and inbox failures
             # Dependency checks belong to the component. A failed component
@@ -273,7 +273,7 @@ class ComponentProxy:
                                 component_ref=self.name,
                                 function_ref=f"{type(self._real).__qualname__}.on_cell_message",
                             ):
-                                payload = handler(event)
+                                payload = observed_function(handler)(event)
                                 if inspect.isawaitable(payload):
                                     payload = await payload
                             await self._flush_execution_observations()
@@ -320,7 +320,7 @@ class ComponentProxy:
                     component_ref=self.name,
                     function_ref=f"{type(self._real).__qualname__}.finalize",
                 ):
-                    await self._real.finalize()
+                    await observed_function(self._real.finalize)()
                 await self._flush_execution_observations()
             except Exception as exc:  # noqa: BLE001 - isolate component cleanup
                 self.last_error = exc
@@ -328,7 +328,13 @@ class ComponentProxy:
             await self.scheduler.emit(Event(EventType.STOP, source=self.name))
 
     async def context(self) -> dict[str, Any]:
-        context = await self._real.context()
+        with execution_scope(
+            self._execution_recorder,
+            component_ref=self.name,
+            function_ref=f"{type(self._real).__qualname__}.context",
+        ):
+            context = await observed_function(self._real.context)()
+        await self._flush_execution_observations()
         return {
             "proxy_state": self.state.name,
             "component": context,
@@ -352,7 +358,14 @@ class ComponentProxy:
 
     async def _flush_execution_observations(self) -> None:
         telemetry = self.scheduler.registry.all().get("component:kernel-telemetry")
-        if telemetry is None or telemetry._cell_message_queue is None:
+        if telemetry is None:
+            return
+        if telemetry is self:
+            # KernelTelemetry owns this observation stream; never feed its own
+            # inbox observations back into itself.
+            self._execution_recorder.drain()
+            return
+        if telemetry._cell_message_queue is None:
             return
         observations = self._execution_recorder.drain()
         if not observations:
