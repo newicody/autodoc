@@ -878,7 +878,7 @@ def _inspection_overlay_geometry(
     left = max(0.0, min(canvas_width - width, canvas_width - width - 12.0))
     top = min(18.0, max(0.0, canvas_height - height))
     wrap_width = max(12, min(52, int((width - 48.0) / 7.2)))
-    visible_lines = max(1, min(10, int((height - 116.0) / 16.0)))
+    visible_lines = max(1, min(10, int((height - 100.0) / 16.0)))
     return left, top, width, height, wrap_width, visible_lines
 
 
