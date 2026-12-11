@@ -130,7 +130,7 @@ def test_process_events_accumulate_without_creating_scheduler_messages() -> None
     assert list(component._event_history)[-1] == exit_ref
 
 
-def test_process_event_cells_keep_stable_process_identity_and_distinct_event_identity() -> None:
+def test_process_event_cells_keep_stable_process_and_distinct_event_ids() -> None:
     component = KernelTelemetry()
     fork = KernelTelemetry.decode_line("fork\t123456\t42\t7\tworker\n")
     execute = KernelTelemetry.decode_line("exec\t123999\t42\t0\t/usr/bin/worker\n")
