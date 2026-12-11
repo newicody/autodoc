@@ -10,8 +10,8 @@ digraph Observation {
   AppendOnlyJournal [label="Journal append-only", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   CellProjection [label="Projection / replay", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   PassiveVisualReadModel [label="Read model visuel passif", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
-  VisPyRenderer [label="Renderer VisPy\\nzoom / orbit / focus animé / retour global", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
-  CameraNavigation [label="Navigation 3D\\nzoom / orbit / sélection / retour", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  VisPyRenderer [label="Renderer VisPy\nzoom / orbit / focus animé / retour global", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  CameraNavigation [label="Navigation 3D\nzoom / orbit / sélection / retour", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   VisPyRenderer -> CameraNavigation [label="interaction locale"];
   DataHandles [label="Références DataHandle\nblocs / tailles / producteur / destinataire", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   ExternalInteractions [label="Processus, logiciels, services\net ressources matérielles", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
