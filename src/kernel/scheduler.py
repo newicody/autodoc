@@ -123,6 +123,11 @@ class Scheduler(SchedulerContract):
                     if event.type is EventType.SHUTDOWN:
                         await self.event_bus.publish(event)
                         self._resolve_request(event, {"ok": True, "shutdown": True})
+                        if self._clock_task is not None:
+                            self._clock_task.cancel()
+                            with suppress(asyncio.CancelledError):
+                                await self._clock_task
+                            self._clock_task = None
                         await self._stop_registered_components()
                         self._shutdown_pending = True
                         dispatch_latency_ns = time.monotonic_ns() - dispatch_started_ns
