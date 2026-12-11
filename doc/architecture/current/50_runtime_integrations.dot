@@ -1,1 +1,75 @@
-digraph Runtime {graph[label="Runtime et intégrations — frontières",labelloc=t,rankdir=LR];node[shape=box,style=rounded];Scheduler->AuthorizedRouteRequest [label="authorized"];AuthorizedRouteRequest->ControlProxyAdapter [label="transport"];ControlProxyAdapter->ControlFS [label="manifest/root"];ControlProxyAdapter->SharedMemoryRuntime;GitHubActions->ProjectV2 [label="external workflow"];ProjectV2->ContextServices [label="read/projection"];OS->RuntimeProcess [label="lifecycle"];note[shape=note,label="ControlProxy transporte ; OS/OpenRC gère la durée de vie ; intégrations externes non autoritaires."];}
+digraph Runtime {
+  graph [label="Runtime, échange Git sécurisé et intégrations", labelloc=t, rankdir=LR, fontname="sans-serif"];
+  node [shape=box, style="rounded", fontname="sans-serif"];
+  edge [fontname="sans-serif", fontsize=9];
+
+  subgraph cluster_git {
+    label="Échange externe";
+    GitHubActions [label="GitHub Actions / Copilot"];
+    ProjectV2 [label="ProjectV2 / dépôt d'échange"];
+    GitWatcher [label="GitExchangeArtifactWatcher\nscrutation Git"];
+    ServerProcessor [label="GitExchangeServerProcessor\ncollecte ponctuelle + réponse"];
+    RefinedReceiver [label="Récepteur raffiné\nvalidation enveloppe + émission Event"];
+    GitHubActions -> ProjectV2 [label="workflows externes"];
+    ProjectV2 -> GitWatcher [label="artefacts versionnés"];
+    GitWatcher -> ServerProcessor [label="initial"];
+    ServerProcessor -> ProjectV2 [label="server-response"];
+    ProjectV2 -> GitWatcher [label="copilot-refined"];
+    GitWatcher -> RefinedReceiver [label="chaîne complète"];
+  }
+
+  subgraph cluster_security {
+    label="Sécurité — contrat local présent / adaptateurs à raccorder";
+    SignatureContract [label="artifact_security.py\npreuve + identité vérifiée + politique"];
+    Verify [label="Vérificateur de signature",style="rounded,dashed"];
+    XKMS [label="Résolution XKMS facultative",style="rounded,dashed"];
+    LocalUsers [label="Principal local\nutilisateur / compte technique"];
+    LocalGroups [label="Groupes + permissions\nportée projet / dépôt"];
+    XKMS -> Verify [style=dashed];
+    SignatureContract -> Verify [style=dashed];
+    Verify -> LocalUsers [style=dashed];
+    LocalUsers -> LocalGroups;
+  }
+  GitWatcher -> SignatureContract [style=dashed,label="vérifier avant traitement"];
+  RefinedReceiver -> SignatureContract [style=dashed,label="vérifier à nouveau"];
+
+  subgraph cluster_kernel {
+    label="Runtime MissiPy";
+    Scheduler [label="Scheduler\nautorité unique"];
+    PolicyEngine [label="PolicyEngine"];
+    Dispatcher [label="Dispatcher"];
+    Scheduler -> PolicyEngine [label="droits / admission"];
+    Scheduler -> Dispatcher [label="décision d'exécution"];
+    RefinedReceiver -> Scheduler [label="SCHEDULER_ROUTE_REQUEST"];
+  }
+  LocalGroups -> Scheduler [style=dashed,label="droits vérifiés"];
+
+  subgraph cluster_data {
+    label="Ressources de traitement";
+    ControlProxy [label="ControlProxy / routes"];
+    ControlFS [label="ControlFS"];
+    SharedMemory [label="SharedMemory / memfd / DataHandle"];
+    OpenVINO [label="OpenVINO / E5"];
+    Qdrant [label="Qdrant"];
+    PostgreSQL [label="PostgreSQL"];
+    NVMe [label="NVMe"];
+    Scheduler -> ControlProxy [label="demande autorisée"];
+    ControlProxy -> ControlFS [label="manifeste / génération"];
+    ControlProxy -> SharedMemory [label="route / blocs"];
+    Scheduler -> OpenVINO [style=dashed,label="inférence décidée"];
+    Scheduler -> Qdrant [style=dashed,label="retrieval décidé"];
+    PostgreSQL -> NVMe [label="persistance"];
+  }
+
+  Prewarm [label="Préparation anticipée bornée\nmodèles / index / buffers",style="rounded,dashed"];
+  ServerProcessor -> Prewarm [style=dashed,label="après droit prepare"];
+  Prewarm -> OpenVINO [style=dashed];
+  Prewarm -> Qdrant [style=dashed];
+  Prewarm -> SharedMemory [style=dashed];
+  Prewarm -> Scheduler [style=dashed,label="ressources candidates, jamais autorité"];
+
+  OS [label="OS / OpenRC"];
+  RuntimeProcess [label="Processus runtime"];
+  OS -> RuntimeProcess [label="cycle de vie"];
+  note [shape=note,label="Les artefacts Git transportent le cadrage, pas l'identité à eux seuls : signature vérifiée et permissions locales sont requises.\nXKMS n'est qu'une source optionnelle de clés ; aucun OpenID Connect.\nLa préparation ne lance rien : le Scheduler décide seul. Les traits pointillés marquent les raccordements futurs.\nmemfd/FD est actuellement process-local ; pas de transfert SCM_RIGHTS démontré."];
+}
