@@ -123,23 +123,13 @@ class ComponentProxy:
                 component_ref=self.name,
                 function_ref=f"{type(self._real).__qualname__}.tick",
             ):
-                generator = self._real.tick()
-            with execution_scope(
-                self._execution_recorder,
-                component_ref=self.name,
-                function_ref=f"{type(self._real).__qualname__}.tick.__anext__",
-            ):
-                event = await generator.__anext__()
+                generator = observed_function(self._real.tick)()
+            event = await generator.__anext__()
             await self._flush_execution_observations()
 
             while True:
                 result = await self._dispatch_event(event)
-                with execution_scope(
-                    self._execution_recorder,
-                    component_ref=self.name,
-                    function_ref=f"{type(self._real).__qualname__}.tick.asend",
-                ):
-                    event = await generator.asend(result)
+                event = await generator.asend(result)
                 await self._flush_execution_observations()
         except StopAsyncIteration:
             await self._emit_stop_once()
