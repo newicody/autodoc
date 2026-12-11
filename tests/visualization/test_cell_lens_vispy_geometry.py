@@ -404,3 +404,41 @@ def test_load_summary_reads_nested_sysfs_metric_values() -> None:
     assert "CPU" in summary[0]
     assert "Charge CPU 1m 1.50/6 cœurs" in summary
     assert "3.20 GHz" in summary
+
+def test_broadcast_message_labels_follow_only_observed_component_pipes() -> None:
+    from context.cell_transport_event import CellTransportEvent
+    from tools.visualize_cell_population_vispy import (
+        _transport_component_positions,
+        _transport_label_paths,
+    )
+    from visualization.cell_lens_projection import CellRenderPoint
+
+    scheduler = CellRenderPoint(
+        cell_id="scheduler-cell", component_id="component:scheduler",
+        x=0.0, y=0.0, source_class="component",
+        lifecycle_state="observed", z=0.0, size=6.0,
+        health_score=None, status="fresh", age=None, cost=None,
+    )
+    worker = CellRenderPoint(
+        cell_id="worker-cell", component_id="component:worker",
+        x=3.0, y=0.0, source_class="component",
+        lifecycle_state="observed", z=0.0, size=6.0,
+        health_score=None, status="fresh", age=None, cost=None,
+    )
+    event = CellTransportEvent(
+        event_id="broadcast-label",
+        source="component:scheduler",
+        destination="*",
+        observed_at="2026-12-11T10:00:00Z",
+        timestamp_ns=10,
+        event_type="CELL_MESSAGE",
+    )
+
+    points = (scheduler, worker)
+    positions = _transport_component_positions((event,), points)
+    paths = _transport_label_paths(event, positions, points)
+
+    assert paths == (
+        (positions["component:scheduler"], positions["component:worker"]),
+    )
+
