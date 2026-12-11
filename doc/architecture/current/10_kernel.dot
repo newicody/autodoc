@@ -1,6 +1,6 @@
 digraph Kernel {
   graph [label="Kernel — autorité, admission et transport cellulaire", labelloc=t, rankdir=LR, fontname="sans-serif"];
-  node [shape=box, style="rounded,filled", fillcolor="#FCE8CC", color="#C27A22", fontname="sans-serif"];
+  node [shape=box, style="rounded,filled", fillcolor="#F3F4F6", color="#64748B", fontcolor="#1F2937", fontname="sans-serif"];
   edge [fontname="sans-serif", fontsize=9];
 
   PolicyEngine [label="PolicyEngine", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
