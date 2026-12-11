@@ -1,5 +1,5 @@
 digraph Runtime {
-  graph [label="Runtime, échange Git sécurisé et intégrations", labelloc=t, rankdir=LR, fontname="sans-serif", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];
+  graph [label="Runtime, échange Git sécurisé et intégrations", labelloc=t, rankdir=LR, fontname="sans-serif"];
   node [shape=box, style="rounded,filled", fillcolor="#FCE8CC", color="#C27A22", fontname="sans-serif"];
   edge [fontname="sans-serif", fontsize=9];
 
