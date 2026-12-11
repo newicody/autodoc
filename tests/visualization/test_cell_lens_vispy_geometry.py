@@ -704,3 +704,61 @@ def test_message_activity_rings_can_activate_a_declared_component_without_a_cell
 
     assert len(entries) == 1
     assert entries[0][:2] == (-20.0, 12.0)
+
+
+def test_python_coroutine_phases_have_distinct_rings_on_the_owner_component() -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from tools.visualize_cell_population_vispy import _python_execution_ring_geometry
+    from visualization.cell_lens_layout import CellCluster
+    from visualization.cell_lens_projection import CellRenderPoint
+
+    now = datetime(2026, 12, 11, 12, 0, tzinfo=UTC)
+    points = tuple(
+        CellRenderPoint(
+            cell_id=f"python-{phase}",
+            component_id="component:worker",
+            x=8.0, y=8.0, z=0.0, size=6.0,
+            source_class="python", lifecycle_state="observed",
+            health_score=None, status="fresh", age=None, cost=None,
+            activity_type="python.execution",
+            activity={"event": phase},
+            observed_at=(now - timedelta(milliseconds=100)).isoformat(),
+        )
+        for phase in (
+            "coroutine.enter", "coroutine.suspend", "coroutine.resume",
+        )
+    ) + (
+        CellRenderPoint(
+            cell_id="old-python-event",
+            component_id="component:worker",
+            x=8.0, y=8.0, z=0.0, size=6.0,
+            source_class="python", lifecycle_state="observed",
+            health_score=None, status="fresh", age=None, cost=None,
+            activity_type="python.execution",
+            activity={"event": "coroutine.suspend"},
+            observed_at=(now - timedelta(seconds=8)).isoformat(),
+        ),
+    )
+    clusters = (
+        CellCluster(
+            key="component:worker", label="Worker", family="component",
+            zone_id="scheduler", zone_label="Composants du Scheduler",
+            center_x=2.0, center_y=3.0, radius=0.5,
+            cell_count=3, degraded_count=0, activity_types=("python.execution",),
+            points=(),
+        ),
+    )
+
+    entries = _python_execution_ring_geometry(
+        points, clusters, now, phase_seconds=0.25,
+    )
+
+    assert len(entries) == 3
+    assert {item[:2] for item in entries} == {(2.0, 3.0)}
+    assert len({item[3] for item in entries}) == 3
+    assert {item[5][:3] for item in entries} == {
+        (0.20, 0.78, 1.0),
+        (0.70, 0.48, 1.0),
+        (0.88, 0.96, 1.0),
+    }
