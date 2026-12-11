@@ -17,7 +17,7 @@ from kernel.lifecycle import LifecycleManager
 from kernel.queue import PriorityQueue
 from kernel.registry import Registry
 from kernel.scheduler import Scheduler
-from observability.telemetry import KernelTelemetry
+from observability.telemetry import SchedulerTelemetry
 from runtime.component import ComponentProxy
 
 
@@ -41,7 +41,7 @@ async def test_kernel_telemetry_records_component_roundtrip() -> None:
     dispatcher = Dispatcher(bus)
     lifecycle = LifecycleManager()
     lifecycle.register_handlers(dispatcher)
-    telemetry = KernelTelemetry()
+    telemetry = SchedulerTelemetry()
     scheduler = Scheduler(
         PriorityQueue(),
         dispatcher,
@@ -77,7 +77,7 @@ async def test_kernel_telemetry_records_component_roundtrip() -> None:
 async def test_scheduler_telemetry_records_policy_denial_without_queueing() -> None:
     registry = Registry()
     bus = EventBus()
-    telemetry = KernelTelemetry()
+    telemetry = SchedulerTelemetry()
     scheduler = Scheduler(
         PriorityQueue(),
         Dispatcher(bus),
