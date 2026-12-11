@@ -1717,6 +1717,7 @@ def run_vispy_viewer(
                 declaration_group_centers[group] + (column - (columns - 1) / 2.0) * 3.8,
                 42.0 - row * 2.1,
             )
+    declaration_base_positions = dict(declaration_positions)
     declaration_group_labels = {
         group: scene.visuals.Text(
             group.upper(), pos=(declaration_group_centers[group], 45.0),
@@ -2298,7 +2299,7 @@ def run_vispy_viewer(
         observed_refs = {point.component_id for point in points if point.component_id}
         declaration_positions, declaration_only_refs = _merge_component_declarations(
             tuple(declaration_records),
-            declaration_positions,
+            declaration_base_positions,
             clusters,
             observed_refs,
         )
