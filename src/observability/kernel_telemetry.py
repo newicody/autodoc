@@ -343,6 +343,7 @@ tracepoint:sched:sched_process_exit
                 continue
             record = dict(observation)
             record["captured_monotonic_ns"] = time.monotonic_ns()
+            record["captured_at"] = _utc_now()
             self._python_observations.append(record)
             accepted += 1
         if len(self._python_observations) > self.max_history:
@@ -379,7 +380,7 @@ tracepoint:sched:sched_process_exit
                     cell_id=f"cell:python-execution:{record['observation_ref']}",
                     component_id=record["component_ref"],
                     activity_type="python.execution",
-                    observed_at=_utc_now(),
+                    observed_at=record["captured_at"],
                     activity={
                         "observation_ref": record["observation_ref"],
                         "event": record["kind"],
