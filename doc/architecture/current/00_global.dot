@@ -35,11 +35,23 @@ digraph MissiPy {
     Dispatcher [label="Dispatcher", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
     Registry [label="Registry / composants composés", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
     EventBus [label="EventBus\nmessages cellulaires + observations", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    ComponentProxy [label="ComponentProxy\ncontrat commun / inbox / coroutine", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    SchedulerTelemetry [label="SchedulerTelemetry\ncompteurs queue / dispatch", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    KernelTelemetry [label="KernelTelemetry\ncomposant utilisant eBPF", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    LinuxHardwareCollector [label="LinuxHardwareCollector\nmesures sysconf / sysfs", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
     ContextEngine [label="ContextEngine", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
     Scheduler -> PolicyEngine [label="autorisation/admission"];
     Scheduler -> PriorityQueue [label="queue"];
     Scheduler -> Dispatcher [label="dispatch"];
     Scheduler -> Registry;
+    Scheduler -> ComponentProxy [label="cycle de vie uniforme"];
+    Scheduler -> SchedulerTelemetry [label="compteurs internes"];
+    ComponentProxy -> KernelTelemetry [label="initialize / tick / inbox"];
+    ComponentProxy -> LinuxHardwareCollector [label="initialize / tick / inbox"];
+    KernelTelemetry -> EventBus [label="événements processus eBPF"];
+    LinuxHardwareCollector -> EventBus [label="CellState CPU / mémoire / thermique"];
+    EventBus -> KernelTelemetry [label="requêtes ciblées / réponses corrélées"];
+    EventBus -> LinuxHardwareCollector [label="requêtes ciblées / réponses corrélées"];
     Scheduler -> ContextEngine;
     Dispatcher -> EventBus [label="publication"];
     Scheduler -> RouteRequestHandler [label="dispatch demande raffinée"];
@@ -108,10 +120,14 @@ digraph MissiPy {
     CellJournal [label="Journal append-only", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
     CellProjection [label="Projection / replay", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
     VisualReadModel [label="Read model visuel", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    VisPyCellLens [label="VisPy Cell Lens\ncomposants / processus / ressources / transports", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+    PassiveLinuxObserver [label="Observateur Linux passif\naucune collecte / aucune republication", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
     EventBus -> CellLensBridge [label="subscribe"];
     CellLensBridge -> CellJournal [label="append"];
     CellJournal -> CellProjection [label="replay/read"];
     CellProjection -> VisualReadModel;
+    VisualReadModel -> VisPyCellLens;
+    EventBus -> PassiveLinuxObserver [label="observation seule"];
   }
 
 
