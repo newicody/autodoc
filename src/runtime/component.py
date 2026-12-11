@@ -9,8 +9,8 @@ from typing import TYPE_CHECKING, Any
 
 from contracts.component import Component
 from contracts.event import Event, EventType, Request
-from contracts.lifecycle import ComponentState
 from contracts.execution import ExecutionRecorder, execution_scope
+from contracts.lifecycle import ComponentState
 
 if TYPE_CHECKING:
     from kernel.scheduler import Scheduler
@@ -62,7 +62,11 @@ class ComponentProxy:
         await self.scheduler.emit(Event(EventType.LOAD, source=self.name))
 
         try:
-            with execution_scope(self._execution_recorder, component_ref=self.name, function_ref=f"{type(self._real).__qualname__}.initialize"):
+            with execution_scope(
+                self._execution_recorder,
+                component_ref=self.name,
+                function_ref=f"{type(self._real).__qualname__}.initialize",
+            ):
                 await self._real.initialize()
             await self._flush_execution_observations()
         except Exception as exc:  # noqa: BLE001 - isolate component lifecycle and inbox failures
@@ -114,15 +118,27 @@ class ComponentProxy:
     async def _tick_loop(self) -> None:
         try:
             self.state = ComponentState.RUNNING
-            with execution_scope(self._execution_recorder, component_ref=self.name, function_ref=f"{type(self._real).__qualname__}.tick"):
+            with execution_scope(
+                self._execution_recorder,
+                component_ref=self.name,
+                function_ref=f"{type(self._real).__qualname__}.tick",
+            ):
                 generator = self._real.tick()
-            with execution_scope(self._execution_recorder, component_ref=self.name, function_ref=f"{type(self._real).__qualname__}.tick.__anext__"):
+            with execution_scope(
+                self._execution_recorder,
+                component_ref=self.name,
+                function_ref=f"{type(self._real).__qualname__}.tick.__anext__",
+            ):
                 event = await generator.__anext__()
             await self._flush_execution_observations()
 
             while True:
                 result = await self._dispatch_event(event)
-                with execution_scope(self._execution_recorder, component_ref=self.name, function_ref=f"{type(self._real).__qualname__}.tick.asend"):
+                with execution_scope(
+                    self._execution_recorder,
+                    component_ref=self.name,
+                    function_ref=f"{type(self._real).__qualname__}.tick.asend",
+                ):
                     event = await generator.asend(result)
                 await self._flush_execution_observations()
         except StopAsyncIteration:
@@ -252,7 +268,11 @@ class ComponentProxy:
                         payload = {"ok": True, "handled": False}
                     else:
                         try:
-                            with execution_scope(self._execution_recorder, component_ref=self.name, function_ref=f"{type(self._real).__qualname__}.on_cell_message"):
+                            with execution_scope(
+                                self._execution_recorder,
+                                component_ref=self.name,
+                                function_ref=f"{type(self._real).__qualname__}.on_cell_message",
+                            ):
                                 payload = handler(event)
                                 if inspect.isawaitable(payload):
                                     payload = await payload
@@ -295,7 +315,11 @@ class ComponentProxy:
                 self.state = ComponentState.STOPPED
             await self._stop_cell_inbox()
             try:
-                with execution_scope(self._execution_recorder, component_ref=self.name, function_ref=f"{type(self._real).__qualname__}.finalize"):
+                with execution_scope(
+                    self._execution_recorder,
+                    component_ref=self.name,
+                    function_ref=f"{type(self._real).__qualname__}.finalize",
+                ):
                     await self._real.finalize()
                 await self._flush_execution_observations()
             except Exception as exc:  # noqa: BLE001 - isolate component cleanup
