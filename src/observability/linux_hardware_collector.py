@@ -240,7 +240,7 @@ class LinuxHardwareCollector(Component):
                 observed_at=sample.observed_at,
                 activity={
                     "collection_status": sample.status.value,
-                    "cell_lens": {"component_name": f"LinuxHardwareCollector · {kind}"},
+                    "cell_lens": {"component_name": f"Ressource matérielle · {kind}"},
                     "metrics": [metric.to_dict() for metric in metrics],
                     "collection_errors": [error.to_dict() for error in sample.errors],
                 },
