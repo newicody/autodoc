@@ -11,7 +11,7 @@ from contracts.cell import CellState
 from contracts.event import Event, EventType
 from contracts.policy import Decision
 from contracts.scheduler import SCHEDULER_RUNTIME_COMPONENT_SPECS, SchedulerContract
-from contracts.telemetry import CellularProducer, NullTelemetry, TelemetryRecorder
+from contracts.telemetry import NullTelemetry, TelemetryRecorder
 from policy.engine import PolicyEngine
 
 from .dispatcher import Dispatcher, Handler
@@ -40,7 +40,6 @@ class Scheduler(SchedulerContract):
         context_interval: float = 1.0,
         policy_engine: PolicyEngine | None = None,
         telemetry: TelemetryRecorder | None = None,
-        hardware_collector: CellularProducer | None = None,
         cellular_interval: float = 30.0,
         cellular_producers_enabled: bool = True,
     ) -> None:
@@ -51,7 +50,6 @@ class Scheduler(SchedulerContract):
         self.context_interval = context_interval
         if cellular_interval <= 0:
             raise ValueError("cellular_interval must be positive")
-        self.hardware_collector = hardware_collector
         self.cellular_interval = cellular_interval
         self.cellular_producers_enabled = cellular_producers_enabled
         self.policy_engine = policy_engine or PolicyEngine()
@@ -106,6 +104,8 @@ class Scheduler(SchedulerContract):
         await self._publish_runtime_inventory()
         try:
             await self._start_cellular_producers()
+            for proxy in self.registry.all().values():
+                await proxy.start()
             self._clock_task = asyncio.create_task(
                 self._clock(),
                 name="missipy-context-clock",
@@ -259,8 +259,7 @@ class Scheduler(SchedulerContract):
             if instance is None:
                 continue
             component_name = (
-                type(instance).__name__ if attribute in {"telemetry", "hardware_collector"}
-                else label
+                type(instance).__name__ if attribute == "telemetry" else label
             )
             await self._publish_runtime_unit_state(
                 component_ref, component_name, activity_type, source_class, "ready",
@@ -340,27 +339,24 @@ class Scheduler(SchedulerContract):
             self._clock_task.cancel()
             with suppress(asyncio.CancelledError):
                 await self._clock_task
-        for producer in (self.hardware_collector, self.telemetry):
-            if producer is None:
-                continue
+        for proxy in reversed(tuple(self.registry.all().values())):
             try:
-                await producer.stop()
-            except Exception as exc:  # noqa: BLE001 - continue stopping remaining producers
+                await proxy.stop()
+            except Exception as exc:  # noqa: BLE001 - continue stopping sibling components
                 self._observation_errors.append(
-                    "cellular producer stop "
-                    f"{type(producer).__name__}: {type(exc).__name__}: {exc}"
+                    f"component stop {proxy.name}: {type(exc).__name__}: {exc}"
                 )
+        try:
+            await self.telemetry.stop()
+        except Exception as exc:  # noqa: BLE001 - telemetry cleanup is isolated
+            self._observation_errors.append(
+                f"SchedulerTelemetry stop: {type(exc).__name__}: {exc}"
+            )
 
     async def _start_cellular_producers(self) -> None:
-        """Start configured periodic cell publishers under Scheduler authority."""
-        if not self.cellular_producers_enabled:
-            return
-        await self.telemetry.start(
-            self.event_bus,
-            interval_seconds=self.cellular_interval,
-        )
-        if self.hardware_collector is not None:
-            await self.hardware_collector.start(
+        """Start Scheduler's own recorder; ordinary components use ComponentProxy."""
+        if self.cellular_producers_enabled:
+            await self.telemetry.start(
                 self.event_bus,
                 interval_seconds=self.cellular_interval,
             )
