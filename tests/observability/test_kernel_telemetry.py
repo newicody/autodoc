@@ -111,7 +111,7 @@ async def test_scheduler_telemetry_records_policy_denial_without_queueing() -> N
 
 
 def test_kernel_telemetry_decodes_supported_tracepoint_records() -> None:
-    event = KernelTelemetry.decode_line("fork\\t123456\\t42\\t7\\tworker\\n")
+    event = KernelTelemetry.decode_line("fork\t123456\t42\t7\tworker\n")
     assert event is not None
     assert event.kind == "fork"
     assert event.kernel_timestamp_ns == 123456
