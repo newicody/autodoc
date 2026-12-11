@@ -8,7 +8,7 @@ import pytest
 
 from contracts.cell import CellState
 from contracts.component import Component
-from contracts.event import Event, EventType
+from contracts.event import EventType
 from observability.linux_hardware_collector import LinuxHardwareCollector
 
 
