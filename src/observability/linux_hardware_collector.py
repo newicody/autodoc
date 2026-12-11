@@ -236,14 +236,15 @@ class LinuxHardwareCollector(Component):
         for cell in self._last_cells:
             metrics = cell.physical.metrics
             kind = cell.resource_kind.value
+            resource_label = cell.resource_ref.rsplit(":", 1)[-1]
             states.append(CellState(
                 cell_id=cell.cell_id,
                 component_id=self.COMPONENT_ID,
-                activity_type=f"hardware.{kind}",
+                activity_type=f"hardware.{resource_label}",
                 observed_at=sample.observed_at,
                 activity={
                     "collection_status": sample.status.value,
-                    "cell_lens": {"component_name": f"Ressource matérielle · {kind}"},
+                    "cell_lens": {"component_name": f"Ressource matérielle · {resource_label}"},
                     "metrics": [metric.to_dict() for metric in metrics],
                     "collection_errors": [error.to_dict() for error in sample.errors],
                 },
