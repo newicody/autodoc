@@ -1,5 +1,5 @@
 digraph Research {
-  graph [label="Recherche et contexte — échange Copilot, sécurité et admission", labelloc=t, rankdir=LR, fontname="sans-serif", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];
+  graph [label="Recherche et contexte — échange Copilot, sécurité et admission", labelloc=t, rankdir=LR, fontname="sans-serif"];
   node [shape=box, style="rounded,filled", fillcolor="#FCE8CC", color="#C27A22", fontname="sans-serif"];
   edge [fontname="sans-serif", fontsize=9];
 
@@ -44,6 +44,11 @@ digraph Research {
 
   GitReceiver [label="GitExchangeRefinedArtifactReceiver\\nvalidation enveloppe"];\n  RouteRequestHandler [label="SCHEDULER_ROUTE_REQUEST\\nhandler natif"];\n  ReceivedRouteRequests [label="received_route_requests\\nmémoire volatile"];\n  RefinedArtifact -> GitReceiver [label="chaîne complète"];\n  GitReceiver -> Scheduler [label="Scheduler.emit(Event)"];\n  Scheduler -> RouteRequestHandler [label="dispatch"];\n  RouteRequestHandler -> ReceivedRouteRequests [label="stockage mémoire"];
   Scheduler [label="Scheduler\nréévalue droits + décide admission", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  HandlerCatalog [label="HandlerCatalog", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+  HandlerFactory [label="HandlerFactory", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+  ResearchHandlers [label="Handlers recherche", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+  ContextServices [label="Services contexte / spécialistes", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+  PostgreSQL [label="PostgreSQL / autorité durable", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   Scheduler -> HandlerCatalog [style=dashed,label="parcours ready_run distinct / runtime composé"];
   HandlerCatalog -> HandlerFactory [style=dashed];
   HandlerFactory -> ResearchHandlers [style=dashed];
