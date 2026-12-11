@@ -15,7 +15,7 @@ digraph MissiPy {
   subgraph cluster_security {
     label="Sécurité des artefacts";
     SignatureContracts [label="Contrats de preuve\ncanonicalisation + empreinte SHA-256", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];
-    SignatureVerifier [label="Vérificateur cryptographique\nclé publique + signature", style="rounded,dashed,filled", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
+    SignatureVerifier [label="Port ArtifactSignatureVerifier\\nimplémentation concrète absente", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];
     XKMS [label="Résolution / découverte XKMS\nsource ouverte optionnelle", style="rounded,dashed,filled", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
     LocalPolicy [label="Politique locale\nclé → principal → groupes → permissions", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];
     SignatureContracts -> SignatureVerifier [style=dashed,label="adaptateur à raccorder"];
@@ -89,7 +89,13 @@ digraph MissiPy {
     Scheduler -> Prepared [style=dashed,label="réutiliser ou libérer"];
   }
 
-  subgraph cluster_architecture_navigation {\n    label="Navigation des diagrammes d’architecture";\n    GraphvizViews [label="6 vues Graphviz\\nstatiques / multi-échelles", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    ArchitectureGraphDrilldown [label="Zoom sémantique\\ndomaine → sous-graphe détaillé", style="rounded,dashed,filled", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];\n    GraphvizViews -> ArchitectureGraphDrilldown [style=dashed,label="à concevoir"];\n  }\n\n  subgraph cluster_observation {
+  subgraph cluster_architecture_navigation {
+    label="Navigation des diagrammes d’architecture";
+    GraphvizViews [label="6 vues Graphviz\nstatiques / multi-échelles", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    ArchitectureGraphDrilldown [label="Zoom sémantique\ndomaine → sous-graphe détaillé", style="rounded,dashed,filled", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
+    GraphvizViews -> ArchitectureGraphDrilldown [style=dashed,label="à concevoir"];
+  }\n
+  subgraph cluster_observation {
     label="Observation passive";
     CellLensBridge [label="Cell Lens Bridge", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
     CellJournal [label="Journal append-only", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
