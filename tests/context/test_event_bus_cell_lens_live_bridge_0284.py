@@ -365,10 +365,10 @@ def test_selected_python_execution_cells_flow_from_telemetry_to_vispy_journal(
     from kernel.dispatcher import Dispatcher
     from kernel.lifecycle import LifecycleManager
     from kernel.queue import PriorityQueue
+    from kernel.registry import Registry
     from kernel.scheduler import Scheduler
     from observability.kernel_telemetry import KernelTelemetry
     from runtime.component import ComponentProxy
-    from kernel.registry import Registry
 
     journal_path = tmp_path / "cells.jsonl"
 
