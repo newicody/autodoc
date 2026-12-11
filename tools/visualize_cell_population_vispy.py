@@ -625,7 +625,7 @@ def _message_activity_ring_geometry(
     positions: dict[str, tuple[float, float]] = {}
     grouped: dict[str, list[tuple[float, float]]] = {}
     for point in points:
-        if point.component_id:
+        if point.component_id.startswith(("component:", "scheduler:", "handler:")):
             grouped.setdefault(point.component_id, []).append((point.x, point.y))
     for reference, values in grouped.items():
         center = (
