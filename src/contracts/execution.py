@@ -160,7 +160,7 @@ class ObservableObject:
     __observed_attributes__: frozenset[str] = frozenset()
 
     def __new__(cls, *args: Any, **kwargs: Any):
-        instance = super().__new__(cls)
+        instance = super(ObservableObject, cls).__new__(cls)
         _record(
             "object.create",
             object_ref=f"object:{id(instance):x}",
