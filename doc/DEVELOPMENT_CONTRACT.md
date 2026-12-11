@@ -4,8 +4,8 @@
 > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
-> **HEAD documentaire de référence précédent :** `da71bfeb63379f24da6b58a69b52a3649bc8a3ba`  
-> **Mise à jour :** 2026-12-10
+> **HEAD documentaire de référence précédent :** `f942ed596f42052ff5f76a2aba2da9a5f4390c80`  
+> **Mise à jour :** 2026-12-11
 
 Ce document est le **document directeur de reprise** : il rassemble les décisions
 actuelles, les invariants de développement, l'état des audits, les preuves, les
