@@ -50,13 +50,22 @@ réellement vérifié du dépôt.
 - le typage, le style, la testabilité et les tests de règles ;
 - les implémentations réelles et les diagrammes/documentations correspondants.
 
-L'objectif n'est pas d'ajouter systématiquement `__getattribute__`,
-`__getattr__` ou `__setattr__` à toutes les classes. Chaque mécanisme doit être
-utilisé uniquement au point de contrôle prévu et pour une responsabilité
-explicitement justifiée par les règles et l'architecture.
+Les Code Rules définissent une méthode de programmation commune et
+prescriptive pour l'ensemble de l'application. Elles ne sont pas un catalogue
+de recommandations facultatives à réévaluer selon les préférences locales du
+développeur. Toute règle applicable doit être traduite en pratique de codage
+uniforme et vérifiée dans les implémentations concernées.
 
-Aucune correction de code n'est autorisée tant que l'audit et le plan ordonné
-n'ont pas été établis et validés.
+Cette exigence ne signifie pas que chaque mécanisme Python cité doit être ajouté
+à toutes les classes : elle impose en revanche de respecter exactement le rôle,
+le point d'application et les conventions définis par chaque règle. Ainsi, le
+`ComponentProxy` est obligatoire pour exposer les composants au noyau ; les
+hooks d'introspection, lorsqu'ils sont employés, restent de l'infrastructure
+et ne portent jamais de logique métier. L'audit doit vérifier l'application
+effective de ces prescriptions, et corriger le code lorsqu'il s'en écarte.
+
+Aucune correction n'est engagée à l'aveugle : chaque écart doit être rattaché à
+une règle applicable, puis corrigé et validé par des preuves adaptées.
 
 ## 3. Invariants de travail
 
@@ -86,13 +95,18 @@ n'ont pas été établis et validés.
 - Les hooks Python (`__new__`, `__init__`, `__getattribute__`, `__getattr__`,
   `__setattr__`, `__call__`, `__iter__`, `__enter__`, `__exit__`) sont des
   mécanismes d'infrastructure, jamais des lieux de logique métier.
-- Leur présence, leur absence et leur emplacement doivent être justifiés par
-  l'analyse des responsabilités et des flux réels.
-- Les propriétés et descripteurs doivent être examinés comme des mécanismes
-  distincts des hooks génériques.
+- Leur rôle et leur emplacement sont ceux prescrits par la méthode de
+  programmation : ils servent l'infrastructure, l'instrumentation, le contrôle
+  et l'observabilité, jamais la logique métier.
+- L'audit ne transforme pas une règle explicite en simple préférence et ne
+  remplace pas la convention commune par une justification locale ad hoc.
+- Les propriétés et descripteurs doivent être appliqués selon les conventions
+  définies, en les distinguant des hooks génériques.
 - Un descripteur métier de spécialiste n'est pas, par son seul nom, un
   descripteur Python implémentant `__get__`, `__set__` ou `__delete__`.
-- Ne pas ajouter de hooks génériques à toutes les classes par réflexe.
+- Les mécanismes qui ne sont pas prescrits universellement ne sont pas ajoutés
+  indistinctement à toutes les classes ; en revanche, tout mécanisme obligatoire
+  par contrat doit être présent sur chaque surface concernée.
 - L'instanciation, la découverte, l'enregistrement et le démarrage des
   composants doivent être traités comme des responsabilités distinctes et
   comparés aux règles de propriété du Scheduler.
@@ -18308,12 +18322,16 @@ les passages « Contrat d'un composant » / « Instrumentation native » de
   Il ne définit pas `__getattribute__`, `__getattr__`, `__setattr__`,
   de descripteur ou de mécanisme général de forwarding d'attributs dans la
   classe examinée.
-- Cette absence ne constitue **pas à elle seule une non-conformité** :
-  la décision du contrat §5.4 rend ces mécanismes conditionnels à un besoin
-  réel et interdit de les imposer mécaniquement. Le proxy expose déjà une
-  façade explicite pour les opérations requises par le noyau. Il reste à
-  vérifier, dans les usages et tests du dépôt, si un consommateur attend
-  réellement une délégation d'attributs non couverte.
+- L'absence de hooks génériques n'est pas, isolément, une non-conformité :
+  `code_rule.md` les définit comme des mécanismes d'infrastructure, sans
+  prescrire leur présence sur chaque classe. En revanche, la règle impose
+  explicitement que chaque composant soit exposé au noyau à travers un
+  `ComponentProxy`. La conformité doit donc être évaluée sur cette obligation
+  de proxy et sur l'application uniforme de son contrat (initialisation,
+  coroutine `tick()`, événements soumis au Scheduler, inbox cellulaire et
+  exposition du contexte), pas sur la seule présence d'un forwarding
+  générique d'attributs. L'audit précédent avait réduit à tort la question à
+  l'utilité éventuelle d'une délégation d'attributs ; ce verdict est retiré.
 - `Scheduler` expose `running` par une propriété en lecture seule et garde
   ses opérations d'orchestration dans des méthodes explicites. Aucun hook
   général d'interception d'attribut n'apparaît dans la classe examinée.
