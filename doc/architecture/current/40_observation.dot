@@ -1,6 +1,6 @@
 digraph Observation {
   graph [label="Observation cellulaire — un flux, plusieurs lectures passives", labelloc=t, rankdir=LR, fontname="sans-serif"];
-  node [shape=box, style="rounded,filled", fillcolor="#FCE8CC", color="#C27A22", fontname="sans-serif"];
+  node [shape=box, style="rounded,filled", fillcolor="#F3F4F6", color="#64748B", fontcolor="#1F2937", fontname="sans-serif"];
   edge [fontname="sans-serif", fontsize=9];
 
   Components [label="Composants / Scheduler / ressources", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
@@ -27,6 +27,15 @@ digraph Observation {
   EventBus -> ExternalInteractions [label="faits publiés"];
 
 
+  subgraph cluster_cell_visual_language {
+    label="Représentation cellulaire — palette distincte de l’architecture";
+    CellVisualActive [label="Cellule active / état", fillcolor="#082F49", color="#22D3EE", fontcolor="#CFFAFE"];
+    CellVisualMessage [label="Message / transport", fillcolor="#4A044E", color="#E879F9", fontcolor="#FAE8FF"];
+    CellVisualResource [label="Ressource / capacité", fillcolor="#365314", color="#A3E635", fontcolor="#ECFCCB"];
+    CellVisualAlert [label="Anomalie / alerte", fillcolor="#7F1D1D", color="#FB923C", fontcolor="#FFEDD5"];
+    CellVisualIdle [label="Cellule inactive / dormante", fillcolor="#1E293B", color="#94A3B8", fontcolor="#E2E8F0"];
+  }
+
   subgraph cluster_status_legend {
     label="Maturité du code et du raccordement"; color="#AAB4C0"; fontsize=10;
     LegendActive [label="Raccordé / opérationnel", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
@@ -37,5 +46,5 @@ digraph Observation {
     LegendPlanned [label="Cible / non implémenté", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
     LegendContract [label="Contrat seul / interface", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];
   }
-  note [shape=note,label="Le renderer VisPy est présent : zoom, orbit, déplacement, sélection cellule/composant et recentrage animé avec retour à la vue globale. Cell Lens reste passif vis-à-vis du Scheduler.\nLes diagrammes Graphviz sont statiques : le drill-down cliquable vers des sous-graphes dédiés reste à concevoir. Les messages, DataHandle et interactions externes sont des lectures du même flux cellulaire, pas des bus séparés.\nDataHandle n'est pas le FD : le transfert interprocessus de descripteurs reste non implémenté."];
+  note [shape=note,label="La palette cellulaire ci-dessus est un vocabulaire visuel distinct ; elle décrit les états et flux cellulaires, pas la maturité des modules. Son application uniforme au renderer doit être vérifiée séparément.\\nLe renderer VisPy est présent : zoom, orbit, déplacement, sélection cellule/composant et recentrage animé avec retour à la vue globale. Cell Lens reste passif vis-à-vis du Scheduler.\nLe zoom caméra Cell Lens ne réalise pas le drill-down architectural. Les diagrammes Graphviz restent statiques ; la navigation cliquable entre vue globale, domaines et détails reste à concevoir. Les messages, DataHandle et interactions externes sont des lectures du même flux cellulaire, pas des bus séparés.\nDataHandle n'est pas le FD : le transfert interprocessus de descripteurs reste non implémenté."];
 }
