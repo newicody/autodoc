@@ -59,6 +59,8 @@ def _identity(point: CellRenderPoint) -> tuple[str, str, str, str, str]:
         process_ref = str(point.process_ref or point.provenance.get("process_ref") or "")
         if process_ref.startswith("process:"):
             component_id = process_ref
+        elif component_id.startswith("process:"):
+            component_id = f"component:linux-process-collector:{host_slug}"
         explicit_name = explicit_name or str(activity.get("name") or "Processus Linux")
     elif point.activity_type.startswith("hardware.") or family == "hardware":
         resource_ref = str(point.resource_ref or point.provenance.get("resource_ref") or "")
@@ -83,7 +85,8 @@ def unit_hash(value: str) -> tuple[float, float]:
 
 _SCHEDULER_COMPONENT_NAMES = {
     "dispatcher", "eventbus", "priority-queue", "registry",
-    "context-engine", "policy-engine", "telemetry", "hardware-collector",
+    "context-engine", "policy-engine", "telemetry", "scheduler-telemetry",
+    "hardware-collector", "kernel-telemetry", "linux-hardware-collector",
     "controlproxy-scheduler-handler", "controlproxy-scheduler-adapter",
     "scheduler-route-adapter", "controlproxy-route-runtime-handler",
     "route-runtime-manager", "controlproxy-pump", "routeproxy-reconciler",
