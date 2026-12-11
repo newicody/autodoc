@@ -199,7 +199,7 @@ class LinuxHardwareCollector(Component):
         cells: list[HardwareCell] = []
         for resource_ref, kind in groups:
             resource_metrics = tuple(item for item in metrics if item.resource_ref == resource_ref)
-            if not resource_metrics and kind is not HardwareResourceKind.HOST:
+            if not resource_metrics:
                 continue
             cells.append(HardwareCell(
                 cell_id=f"hardware-cell:{host_slug}:{kind.value}",
