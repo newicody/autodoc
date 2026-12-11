@@ -280,6 +280,7 @@ class EventBusCellLensLiveBridge:
                         self._dropped_count += 1
                         self._errors.append(f"transport journal {type(exc).__name__}: {exc}")
 
+                records: list[CellState] = []
                 if event.type is EventType.CELL_MESSAGE:
                     payload = event.payload
                     if isinstance(payload, CellState) or (
@@ -291,8 +292,32 @@ class EventBusCellLensLiveBridge:
                             raise ValueError(
                                 "cell state component_id must match the Event source"
                             )
-                        record = state
-                if record is not None:
+                        records.append(state)
+                    elif (
+                        isinstance(payload, Mapping)
+                        and isinstance(payload.get("selected_python_event_count"), int)
+                        and isinstance(payload.get("python_events"), (tuple, list))
+                    ):
+                        # KernelTelemetry keeps raw observations private. Only
+                        # cells explicitly selected in a correlated request
+                        # response are materialized in the Cell Lens journal.
+                        for collection_name in ("events", "python_events"):
+                            selected_cells = payload.get(collection_name, ())
+                            if not isinstance(selected_cells, (tuple, list)):
+                                continue
+                            for selected_cell in selected_cells:
+                                if not isinstance(selected_cell, Mapping):
+                                    raise ValueError(
+                                        "selected telemetry cells must be mappings"
+                                    )
+                                state = CellState.from_payload(selected_cell)
+                                if state.provenance.get("publisher_ref") != event.source:
+                                    raise ValueError(
+                                        "selected telemetry cell publisher must match "
+                                        "the response Event source"
+                                    )
+                                records.append(state)
+                for record in records:
                     result = await asyncio.to_thread(self._writer.append, record)
                     self._written_count += result.written_count
                     self._dropped_count += result.dropped_count
