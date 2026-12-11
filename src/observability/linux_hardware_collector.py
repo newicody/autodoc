@@ -14,18 +14,18 @@ from contracts.component import Component
 from contracts.event import Event, EventType
 from contracts.hardware import (
     HardwareAvailability,
-    HardwareMetricsRequest,
-    HardwareSnapshotRequest,
     HardwareCell,
     HardwareCollectionError,
     HardwareCollectionStatus,
     HardwareFreshness,
     HardwareMetric,
     HardwareMetricUnit,
+    HardwareMetricsRequest,
     HardwarePhysicalSnapshot,
     HardwareResourceKind,
     HardwareSample,
     HardwareSchedulerSnapshot,
+    HardwareSnapshotRequest,
 )
 
 
