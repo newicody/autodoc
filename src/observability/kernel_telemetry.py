@@ -9,6 +9,7 @@ from typing import Any, Final
 from contracts.cell import CellState
 from contracts.component import Component
 from contracts.event import Event, EventType
+from contracts.telemetry import KernelProcessSnapshotRequest, KernelTelemetryStatusRequest
 
 
 @dataclass(frozen=True, slots=True)
@@ -142,11 +143,9 @@ tracepoint:sched:sched_process_exit
 
     async def on_cell_message(self, event: Event) -> dict[str, Any]:
         payload = event.payload
-        if not isinstance(payload, dict):
-            return {"ok": False, "error": "invalid_request"}
-        if payload.get("kind") == "kernel.telemetry.status.request":
+        if isinstance(payload, KernelTelemetryStatusRequest):
             return {"ok": True, "status": self._status, "errors": list(self._errors[-8:])}
-        if payload.get("kind") == "kernel.telemetry.processes.request":
+        if isinstance(payload, KernelProcessSnapshotRequest):
             return {"ok": True, "processes": list(self._processes.values())}
         return {"ok": False, "error": "unsupported_request"}
 
