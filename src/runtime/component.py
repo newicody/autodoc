@@ -134,14 +134,29 @@ class ComponentProxy:
             await self._emit_stop_once()
 
     async def _dispatch_event(self, event: Event) -> Any:
+        outbound_source = event.source or self.name
+        correlation_id = event.correlation_id or event.id
+        if (
+            event.type is EventType.CELL_MESSAGE
+            and event.dest not in self.scheduler.registry.all()
+        ):
+            outbound = replace(
+                event,
+                source=outbound_source,
+                correlation_id=correlation_id,
+                request=None,
+            )
+            await self.scheduler.emit(outbound)
+            return None
+
         loop = asyncio.get_running_loop()
         future: asyncio.Future[Any] = loop.create_future()
         timeout = event.request.timeout if event.request else 5.0
         request = Request(reply=future, timeout=timeout)
         outbound = replace(
             event,
-            source=event.source or self.name,
-            correlation_id=event.correlation_id or event.id,
+            source=outbound_source,
+            correlation_id=correlation_id,
             request=request,
         )
         started_ns = time.monotonic_ns()
