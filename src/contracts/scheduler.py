@@ -14,8 +14,9 @@ SCHEDULER_RUNTIME_COMPONENT_SPECS: tuple[tuple[str, str, str, str, str], ...] = 
     ("component:registry", "Registry", "registry", "scheduler_component", "scheduler-component"),
     ("component:context-engine", "ContextEngine", "context_engine", "scheduler_component", "scheduler-component"),
     ("component:policy-engine", "PolicyEngine", "policy_engine", "scheduler_component", "scheduler-component"),
-    ("component:telemetry", "Telemetry", "telemetry", "scheduler_component", "scheduler-component"),
-    ("component:hardware-collector", "HardwareCollector", "hardware_collector", "scheduler_component", "scheduler-component"),
+    ("component:scheduler-telemetry", "SchedulerTelemetry", "telemetry", "scheduler_component", "scheduler-component"),
+    ("component:kernel-telemetry", "KernelTelemetry", "kernel_telemetry", "component", "component"),
+    ("component:linux-hardware-collector", "LinuxHardwareCollector", "linux_hardware_collector", "component", "component"),
 )
 
 
