@@ -11,7 +11,6 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any, TypeVar
 
-T = TypeVar("T")
 F = TypeVar("F", bound=Callable[..., Any])
 
 @dataclass(frozen=True, slots=True)
