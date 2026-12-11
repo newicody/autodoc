@@ -139,3 +139,60 @@ async def test_component_request_and_reply_use_only_the_cellular_event_bus(
     finally:
         await scheduler.shutdown()
         await running
+
+
+@pytest.mark.asyncio
+async def test_component_hardware_cells_reach_the_canonical_cell_lens_journal(
+    tmp_path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import json
+
+    from context.event_bus_cell_lens_live_bridge_0284 import EventBusCellLensLiveBridge
+
+    monkeypatch.setattr(os, "sysconf", lambda name: {
+        "SC_PAGE_SIZE": 4096,
+        "SC_PHYS_PAGES": 1000,
+        "SC_AVPHYS_PAGES": 500,
+    }[name])
+    monkeypatch.setattr(os, "cpu_count", lambda: 4)
+    monkeypatch.setattr(os, "getloadavg", lambda: (0.2, 0.1, 0.05))
+    journal = tmp_path / "cells.jsonl"
+    bus = EventBus()
+    events = bus.subscribe(EventType.CELL_MESSAGE)
+    bridge = EventBusCellLensLiveBridge(bus, journal)
+    await bridge.start()
+    registry = Registry()
+    scheduler = Scheduler(PriorityQueue(), Dispatcher(bus), bus, registry, context_interval=60.0)
+    proxy = ComponentProxy(LinuxHardwareCollector(interval_seconds=60.0), scheduler)
+    registry.register(proxy.name, proxy)
+    running = asyncio.create_task(scheduler.run())
+
+    try:
+        while True:
+            event = await asyncio.wait_for(events.get(), timeout=2.0)
+            if (
+                isinstance(event.payload, CellState)
+                and event.payload.activity_type.startswith("hardware.")
+            ):
+                break
+        await scheduler.shutdown()
+        await running
+        await bridge.flush()
+    finally:
+        if scheduler.running:
+            await scheduler.shutdown()
+            await running
+        await bridge.stop()
+
+    records = [json.loads(line) for line in journal.read_text(encoding="utf-8").splitlines()]
+    hardware_records = [
+        item for item in records
+        if item["activity_type"].startswith("hardware.")
+    ]
+    assert hardware_records
+    assert {item["component_id"] for item in hardware_records} == {
+        LinuxHardwareCollector.COMPONENT_ID
+    }
+    assert all(item["source_class"] == "hardware" for item in hardware_records)
+    assert all(item["provenance"]["resource_ref"].startswith("resource:") for item in hardware_records)
