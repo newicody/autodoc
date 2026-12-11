@@ -3957,33 +3957,9 @@ def run_vispy_viewer(
                         )
                     else:
                         tooltip = f"{message.event_type} · {message.source} → {message.destination} · {message.observed_at} · corrélation {message.correlation_id or 'non renseignée'}"
-        if not tooltip:
-            architecture_edges = (
-                ("scheduler:main", "component:dispatcher", "Dépendance Kernel → Dispatcher"),
-                ("scheduler:main", "component:eventbus", "Dépendance Kernel → EventBus"),
-                ("scheduler:main", "component:priority-queue", "Dépendance Kernel → PriorityQueue"),
-                ("scheduler:main", "component:registry", "Dépendance Kernel → Registry"),
-                ("scheduler:main", "component:context-engine", "Dépendance Kernel → ContextEngine"),
-                ("scheduler:main", "component:policy-engine", "Dépendance Kernel → PolicyEngine"),
-                ("scheduler:main", "component:telemetry", "Dépendance Kernel → Telemetry"),
-                ("scheduler:main", "component:hardware-collector", "Dépendance Kernel → HardwareCollector"),
-                ("component:dispatcher", "handler:dispatcher:context_request", "Route Dispatcher → ContextRequestHandler"),
-                ("component:dispatcher", "handler:dispatcher:scheduler_route_request", "Route Dispatcher → SchedulerRouteRequestHandler"),
-            )
-            architecture_positions = dict(declaration_positions)
-            best_distance = 0.20
-            for source_ref, target_ref, label in architecture_edges:
-                source = architecture_positions.get(source_ref)
-                destination = architecture_positions.get(target_ref)
-                if source is None or destination is None:
-                    continue
-                dx, dy = destination[0]-source[0], destination[1]-source[1]
-                length_sq = dx*dx + dy*dy
-                t = 0.0 if length_sq <= 1e-12 else max(0.0, min(1.0, ((hover_x-source[0])*dx + (hover_y-source[1])*dy)/length_sq))
-                distance = math.hypot(hover_x-(source[0]+t*dx), hover_y-(source[1]+t*dy))
-                if distance < best_distance:
-                    best_distance = distance
-                    tooltip = label
+        # No architecture-only or inactive ControlProxy edges are used as
+        # hover targets; only observed EventBus paths and explicit cell
+        # interactions are eligible for visual relationships.
         if selection.get("cell_id") is not None or selection.get("declaration_ref") is not None:
             tooltip = ""
         hover_tooltip.text = tooltip
