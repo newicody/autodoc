@@ -60,6 +60,7 @@ class Scheduler(SchedulerContract):
             )
         self.context_engine = ContextEngine(registry, self, event_bus)
         self._running = False
+        self._shutdown_pending = False
         self._clock_task: asyncio.Task[None] | None = None
         self._dispatch_count = 0
         self._dispatch_error_count = 0
@@ -110,6 +111,9 @@ class Scheduler(SchedulerContract):
                 name="missipy-context-clock",
             )
             while self._running:
+                if self._shutdown_pending and self.queue.qsize() == 0:
+                    self._running = False
+                    break
                 _priority, event = await self.queue.get()
                 queue_latency_ns = time.monotonic_ns() - event.timestamp_ns
                 self.telemetry.record_dequeue(event, self.queue.qsize())
@@ -117,14 +121,14 @@ class Scheduler(SchedulerContract):
                 await self._publish_cell_state("dispatching", event)
                 try:
                     if event.type is EventType.SHUTDOWN:
-                        self._running = False
                         await self.event_bus.publish(event)
                         self._resolve_request(event, {"ok": True, "shutdown": True})
+                        await self._stop_registered_components()
+                        self._shutdown_pending = True
                         dispatch_latency_ns = time.monotonic_ns() - dispatch_started_ns
                         self.telemetry.record_dispatch_success(
                             event, queue_latency_ns, dispatch_latency_ns, self.queue.qsize(),
                         )
-                        break
                     handler_ref = (
                         self._handler_component_ref(event.type)
                         if event.type in self.dispatcher.handlers else None
@@ -343,13 +347,7 @@ class Scheduler(SchedulerContract):
             self._clock_task.cancel()
             with suppress(asyncio.CancelledError):
                 await self._clock_task
-        for proxy in reversed(tuple(self.registry.all().values())):
-            try:
-                await proxy.stop()
-            except Exception as exc:  # noqa: BLE001 - continue stopping sibling components
-                self._observation_errors.append(
-                    f"component stop {proxy.name}: {type(exc).__name__}: {exc}"
-                )
+        await self._stop_registered_components()
         try:
             await self.telemetry.stop()
         except Exception as exc:  # noqa: BLE001 - telemetry cleanup is isolated
@@ -357,13 +355,23 @@ class Scheduler(SchedulerContract):
                 f"SchedulerTelemetry stop: {type(exc).__name__}: {exc}"
             )
 
-    async def _start_cellular_producers(self) -> None:
+    async def _start_scheduler_telemetry(self) -> None:
         """Start Scheduler's own recorder; ordinary components use ComponentProxy."""
         if self.cellular_producers_enabled:
             await self.telemetry.start(
                 self.event_bus,
                 interval_seconds=self.cellular_interval,
             )
+
+    async def _stop_registered_components(self) -> None:
+        """Stop Registry components through their canonical ComponentProxy."""
+        for proxy in reversed(tuple(self.registry.all().values())):
+            try:
+                await proxy.stop()
+            except Exception as exc:  # noqa: BLE001 - continue stopping sibling components
+                self._observation_errors.append(
+                    f"component stop {proxy.name}: {type(exc).__name__}: {exc}"
+                )
 
     async def _deny_event(self, event: Event, decision: Decision) -> None:
         self.telemetry.record_policy_denied(event, decision, self.queue.qsize())
