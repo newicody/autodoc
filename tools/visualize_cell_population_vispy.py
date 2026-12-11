@@ -2386,7 +2386,7 @@ def run_vispy_viewer(
         declaration_clock = (
             timeline_state["cursor"]
             if not timeline_state["live"] and timeline_state["cursor"] is not None
-            else ((_time_bounds() or (None, datetime.now(UTC)))[1])
+            else datetime.now(UTC)
         )
         active_refs = {
             item["ref"] for item in declaration_records
@@ -2821,7 +2821,7 @@ def run_vispy_viewer(
         endpoint_cursor_time = (
             timeline_state["cursor"]
             if not timeline_state["live"] and timeline_state["cursor"] is not None
-            else (endpoint_bounds[1] if endpoint_bounds is not None else datetime.now(UTC))
+            else datetime.now(UTC)
         )
         active_endpoint_events = _active_transport_events(
             tuple(visible_transport_events), endpoint_cursor_time,
@@ -3325,8 +3325,9 @@ def run_vispy_viewer(
         if profile_enabled:
             _profile_add("time_bounds", time.perf_counter() - phase_started)
         cursor_time = (
-            timeline_state["cursor"] if not timeline_state["live"] and timeline_state["cursor"] is not None
-            else (bounds[1] if bounds is not None else datetime.now(UTC))
+            timeline_state["cursor"]
+            if not timeline_state["live"] and timeline_state["cursor"] is not None
+            else datetime.now(UTC)
         )
         if timeline_state["playing"] and not timeline_state["live"] and bounds is not None:
             cursor = timeline_state["cursor"] or bounds[0]
@@ -3551,8 +3552,9 @@ def run_vispy_viewer(
         phase_started = time.perf_counter() if profile_enabled else 0.0
         bounds = _time_bounds()
         cursor_time = (
-            timeline_state["cursor"] if not timeline_state["live"] and timeline_state["cursor"] is not None
-            else (bounds[1] if bounds is not None else datetime.now(UTC))
+            timeline_state["cursor"]
+            if not timeline_state["live"] and timeline_state["cursor"] is not None
+            else datetime.now(UTC)
         )
         event_times = {item.timestamp_ns: _journal_datetime(item.observed_at) for item in recent_events}
         particle_positions: list[tuple[float, float]] = []
