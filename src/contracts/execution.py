@@ -196,6 +196,47 @@ class ObservableObject:
         if name in observed:
             _record("attribute.delete", object_ref=f"object:{id(self):x}", attribute=name)
 
+class ObservedDescriptor:
+    """Transparent descriptor wrapper that observes get, set and delete hooks."""
+
+    def __init__(self, descriptor: Any) -> None:
+        if not hasattr(descriptor, "__get__"):
+            raise TypeError("descriptor must implement __get__")
+        self._descriptor = descriptor
+        self._name = getattr(descriptor, "__name__", type(descriptor).__name__)
+
+    def __set_name__(self, owner: type[Any], name: str) -> None:
+        self._name = name
+        set_name = getattr(self._descriptor, "__set_name__", None)
+        if callable(set_name):
+            set_name(owner, name)
+
+    def __get__(self, instance: Any, owner: type[Any] | None = None) -> Any:
+        value = self._descriptor.__get__(instance, owner)
+        if instance is not None:
+            _record("descriptor.read", object_ref=f"object:{id(instance):x}", attribute=self._name)
+        return value
+
+    def __set__(self, instance: Any, value: Any) -> None:
+        setter = getattr(self._descriptor, "__set__", None)
+        if not callable(setter):
+            raise AttributeError(f"{self._name} is read-only")
+        setter(instance, value)
+        _record("descriptor.write", object_ref=f"object:{id(instance):x}", attribute=self._name)
+
+    def __delete__(self, instance: Any) -> None:
+        deleter = getattr(self._descriptor, "__delete__", None)
+        if not callable(deleter):
+            raise AttributeError(f"{self._name} cannot be deleted")
+        deleter(instance)
+        _record("descriptor.delete", object_ref=f"object:{id(instance):x}", attribute=self._name)
+
+
+def observed_descriptor(descriptor: Any) -> ObservedDescriptor:
+    """Wrap a Python descriptor without changing its get/set/delete contract."""
+    return ObservedDescriptor(descriptor)
+
+
 class _ObservedGenerator:
     def __init__(self, generator: Any, recorder: ExecutionRecorder, component_ref: str, function_ref: str, parent_execution_ref: str) -> None:
         self._generator = generator
