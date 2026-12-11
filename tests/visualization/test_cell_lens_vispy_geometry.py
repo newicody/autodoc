@@ -258,3 +258,35 @@ def test_collector_declarations_belong_to_scheduler_group() -> None:
         "role": "ressource physique",
         "kind": "ressource matérielle",
     }) == "Ressources matérielles"
+
+def test_inspection_overlay_is_clamped_and_text_wrap_tracks_panel_width() -> None:
+    from tools.visualize_cell_population_vispy import _inspection_overlay_geometry
+
+    left, top, width, height, wrap_width, visible_lines = (
+        _inspection_overlay_geometry(260.0, 180.0)
+    )
+
+    assert left >= 0.0
+    assert top >= 0.0
+    assert left + width <= 260.0
+    assert top + height <= 180.0
+    assert 18 <= wrap_width <= 52
+    assert visible_lines >= 2
+
+
+def test_transport_message_label_uses_observed_event_type_and_correlation() -> None:
+    from context.cell_transport_event import CellTransportEvent
+    from tools.visualize_cell_population_vispy import _transport_message_label
+
+    event = CellTransportEvent(
+        event_id="message-1",
+        source="component:dispatcher",
+        destination="component:kernel-telemetry",
+        observed_at="2026-12-11T10:00:00Z",
+        timestamp_ns=42,
+        correlation_id="correlation-123456789",
+        event_type="CELL_MESSAGE",
+    )
+
+    assert _transport_message_label(event) == "CELL MESSAGE · correlation"
+
