@@ -1,6 +1,6 @@
 digraph MissiPy {
   graph [label="Autodoc / MissiPy — architecture fonctionnelle et cible de raccordement", labelloc=t, rankdir=LR, compound=true, fontname="sans-serif"];
-  node [shape=box, style="rounded,filled", fillcolor="#FCE8CC", color="#C27A22", fontname="sans-serif"];
+  node [shape=box, style="rounded,filled", fillcolor="#F3F4F6", color="#64748B", fontcolor="#1F2937", fontname="sans-serif"];
   edge [fontname="sans-serif", fontsize=9];
 
   subgraph cluster_exchange {
@@ -90,6 +90,13 @@ digraph MissiPy {
   }
 
   subgraph cluster_architecture_navigation {
+    label="Navigation hiérarchique de l’architecture (cible)";
+    ArchitectureOverview [label="Vue globale\narchitecture logicielle", fillcolor="#E2E8F0", color="#475569", fontcolor="#0F172A"];
+    ArchitectureDomain [label="Sous-graphes par domaine\nKernel / échanges / recherche / données / runtime", fillcolor="#E2E8F0", color="#475569", fontcolor="#0F172A"];
+    ArchitectureDetail [label="Détails locaux\ncontrats / classes / flux / états", fillcolor="#E2E8F0", color="#475569", fontcolor="#0F172A"];
+    ArchitectureOverview -> ArchitectureDomain [style=dashed,label="sélection / zoom sémantique"];
+    ArchitectureDomain -> ArchitectureDetail [style=dashed,label="ouvrir le détail"];
+
     label="Navigation des diagrammes d’architecture";
     GraphvizViews [label="6 vues Graphviz\nstatiques / multi-échelles", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
     ArchitectureGraphDrilldown [label="Zoom sémantique\ndomaine → sous-graphe détaillé", style="rounded,dashed,filled", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
@@ -118,5 +125,5 @@ digraph MissiPy {
     LegendPlanned [label="Cible / non implémenté", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
     LegendContract [label="Contrat seul / interface", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];
   }
-  note [shape=note,label="Le flux Git raffiné est conservé en mémoire par le handler natif : pas de persistance métier via ce chemin.\nLe parcours ready_run / commande SQL / runtime externe est distinct et dépend de sa composition/configuration.\nSignature/XKMS et préparation anticipée ne sont pas raccordés. Aucun élément n'est déclaré abandonné sans preuve explicite. Scheduler reste l'autorité unique."];
+  note [shape=note,label="Le zoom architectural concerne la navigation entre graphes logiciels globaux, domaines et détails ; ce drill-down interactif reste à réaliser. Il est distinct du zoom caméra de Cell Lens.\\nLe flux Git raffiné est conservé en mémoire par le handler natif : pas de persistance métier via ce chemin.\nLe parcours ready_run / commande SQL / runtime externe est distinct et dépend de sa composition/configuration.\nSignature/XKMS et préparation anticipée ne sont pas raccordés. Aucun élément n'est déclaré abandonné sans preuve explicite. Scheduler reste l'autorité unique."];
 }
