@@ -18,3 +18,18 @@ Les tunnels animés sont désormais limités aux échanges réellement journalis
 Le pont Cell Lens écrit certains événements dans un journal append-only ; snapshots/replay et read-models passifs permettent de reconstruire une représentation. `passive_supervisor_visual_read_model.py` reste un read model JSON-compatible indépendant du moteur graphique. Le renderer est bien présent dans `tools/visualize_cell_population_vispy.py` et exploite les projections/journaux : caméra Turntable 3D, zoom, orbit, déplacement, sélection des cellules et déclarations, recentrage animé, menu hiérarchique des composants et retour à la pose globale précédente. Son démarrage reste une action de lancement du Cell Lens ; il ne faut pas le confondre avec un renderer automatiquement embarqué dans chaque service Scheduler.
 
 Les écritures métier durables passent par les surfaces SQL autorisées ; EventBus et supervision sont passifs ; les mesures physiques ne définissent pas la capacité logique ; inconnu/périmé ne devient jamais zéro.
+
+
+## Distinction des représentations
+
+Les diagrammes d'architecture utilisent une palette de maturité logicielle
+(raccordé, non raccordé, dormant, à réexaminer, abandonné explicitement,
+cible et contrat seul). Cette palette ne doit pas être réutilisée pour dessiner
+les cellules dans Cell Lens.
+
+Cell Lens constitue une représentation dynamique séparée, avec une palette
+propre aux états cellulaires, aux messages, aux ressources et aux alertes.
+Son zoom caméra est une navigation spatiale dans le graphe cellulaire. Il ne
+remplace pas le zoom sémantique attendu dans les graphes d'architecture :
+vue globale, sélection d'un domaine, ouverture de son sous-graphe détaillé.
+Les graphes Graphviz actuels ne fournissent pas encore ce drill-down interactif.
