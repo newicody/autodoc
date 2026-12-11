@@ -12,6 +12,7 @@ from contracts.cell import CellState
 from contracts.component import Component
 from contracts.event import Event, EventType, Request
 from contracts.hardware import HardwareSnapshotRequest
+from contracts.telemetry import KernelProcessSnapshotRequest
 from kernel.dispatcher import Dispatcher
 from kernel.event_bus import EventBus
 from kernel.queue import PriorityQueue
@@ -90,6 +91,54 @@ async def test_scheduler_manages_hardware_and_ebpf_components_independently(
 
     assert all(proxy.state.name == "STOPPED" for proxy in proxies)
     assert all(proxy._cell_message_queue is None for proxy in proxies)
+
+
+class KernelProcessSnapshotRequester(Component):
+    name = "component:kernel-process-snapshot-requester"
+
+    def __init__(self) -> None:
+        self.response: Event | None = None
+
+    async def tick(self) -> AsyncGenerator[Event, Any]:
+        self.response = yield Event(
+            EventType.CELL_MESSAGE,
+            source=self.name,
+            dest=KernelTelemetry.COMPONENT_ID,
+            payload=KernelProcessSnapshotRequest(),
+            request=Request(timeout=2.0),
+        )
+
+    async def context(self) -> dict[str, Any]:
+        return {"received_snapshot": self.response is not None}
+
+
+@pytest.mark.asyncio
+async def test_kernel_process_snapshot_request_uses_the_cellular_event_bus() -> None:
+    bus = EventBus()
+    registry = Registry()
+    scheduler = Scheduler(
+        PriorityQueue(), Dispatcher(bus), bus, registry, context_interval=60.0
+    )
+    kernel = ComponentProxy(
+        KernelTelemetry(executable="missipy-bpftrace-not-installed"),
+        scheduler,
+    )
+    requester_component = KernelProcessSnapshotRequester()
+    requester = ComponentProxy(requester_component, scheduler)
+    registry.register(kernel.name, kernel)
+    registry.register(requester.name, requester)
+
+    running = asyncio.create_task(scheduler.run())
+    try:
+        await asyncio.wait_for(requester.wait(), timeout=2.0)
+        response = requester_component.response
+        assert response is not None
+        assert response.correlation_id
+        assert response.payload == {"ok": True, "processes": []}
+        assert kernel.state.name in {"RUNNING", "STARTED"}
+    finally:
+        await scheduler.shutdown()
+        await running
 
 
 class HardwareSnapshotRequester(Component):
