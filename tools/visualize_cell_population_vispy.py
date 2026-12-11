@@ -485,6 +485,14 @@ def _component_sphere_label(point: CellRenderPoint) -> str:
     if isinstance(explicit, str) and explicit.strip():
         return explicit.strip()[:30]
     component_id = point.component_id or ""
+    canonical_names = {
+        "component:eventbus": "EventBus",
+        "component:kernel-telemetry": "KernelTelemetry",
+        "component:linux-hardware-collector": "LinuxHardwareCollector",
+        "component:scheduler": "Scheduler",
+    }
+    if component_id in canonical_names:
+        return canonical_names[component_id]
     if component_id.startswith("component:"):
         name = component_id.removeprefix("component:").replace("-", " ").replace("_", " ")
         return name.title()[:30]
