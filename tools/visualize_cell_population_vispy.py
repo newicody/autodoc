@@ -617,6 +617,34 @@ def _transport_message_label(event: CellTransportEvent) -> str:
     return label[:42]
 
 
+def _transport_label_paths(
+    event: CellTransportEvent,
+    positions: dict[str, tuple[float, float]],
+    points: tuple[CellRenderPoint, ...],
+) -> tuple[tuple[tuple[float, float], tuple[float, float]], ...]:
+    """Return observed pipe paths for a message label, including real broadcast fan-out."""
+    source = positions.get(event.source)
+    if source is None or _is_passive_observer_endpoint(event.destination):
+        return ()
+    if event.destination in {"*", "all", "broadcast"}:
+        observed_components = {
+            point.component_id for point in points
+            if point.component_id and point.component_id != event.source
+        }
+        destinations = tuple(
+            positions[reference] for reference in sorted(observed_components)
+            if reference in positions and positions[reference] != source
+        )
+    else:
+        destination = positions.get(event.destination)
+        destinations = (
+            (destination,)
+            if destination is not None and destination != source
+            else ()
+        )
+    return tuple((source, destination) for destination in destinations)
+
+
 def run_vispy_viewer(
     journal: Path,
     *,
@@ -3444,9 +3472,10 @@ def run_vispy_viewer(
         for message in reversed(recent_events):
             if message.observation_kind == "git_exchange":
                 continue
-            source = message_positions.get(message.source)
-            destination = message_positions.get(message.destination)
-            if source is None or destination is None or source == destination:
+            message_paths = _transport_label_paths(
+                message, message_positions, points,
+            )
+            if not message_paths:
                 continue
             message_time = _journal_datetime(message.observed_at)
             if message_time is None:
@@ -3455,13 +3484,16 @@ def run_vispy_viewer(
             if not 0.0 <= message_age <= duration_seconds:
                 continue
             progress = min(1.0, message_age / duration_seconds)
-            height = _beam_height(*source, *destination)
-            x = source[0] + (destination[0] - source[0]) * progress
-            y = source[1] + (destination[1] - source[1]) * progress
-            z = height * math.sin(math.pi * progress) + 0.18
-            active_message_labels.append(
-                (_transport_message_label(message), (x, y, z))
-            )
+            for source, destination in message_paths:
+                height = _beam_height(*source, *destination)
+                x = source[0] + (destination[0] - source[0]) * progress
+                y = source[1] + (destination[1] - source[1]) * progress
+                z = height * math.sin(math.pi * progress) + 0.18
+                active_message_labels.append(
+                    (_transport_message_label(message), (x, y, z))
+                )
+                if len(active_message_labels) >= len(transport_message_labels):
+                    break
             if len(active_message_labels) >= len(transport_message_labels):
                 break
         for index, visual in enumerate(transport_message_labels):
