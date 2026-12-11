@@ -73,7 +73,6 @@ tracepoint:sched:sched_process_exit
         self._status = "created"
         self._errors: list[str] = []
         self._processes: dict[int, dict[str, Any]] = {}
-        self._status_published = False
 
     @property
     def status(self) -> str:
