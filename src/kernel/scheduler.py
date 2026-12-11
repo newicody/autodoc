@@ -264,6 +264,11 @@ class Scheduler(SchedulerContract):
             await self._publish_runtime_unit_state(
                 component_ref, component_name, activity_type, source_class, "ready",
             )
+        for component_ref, proxy in self.registry.all().items():
+            component_name = type(getattr(proxy, "_real", proxy)).__name__
+            await self._publish_runtime_unit_state(
+                component_ref, component_name, "component", "component", "ready",
+            )
         for event_type in sorted(self.dispatcher.handlers, key=lambda item: item.name):
             handler = self.dispatcher.handlers[event_type]
             await self._publish_runtime_unit_state(
