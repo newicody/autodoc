@@ -1,6 +1,6 @@
 digraph Kernel {
-  graph [label="Kernel — autorité, admission et transport cellulaire", labelloc=t, rankdir=LR, fontname="sans-serif"];
-  node [shape=box, style="rounded", fontname="sans-serif"];
+  graph [label="Kernel — autorité, admission et transport cellulaire", labelloc=t, rankdir=LR, fontname="sans-serif", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];
+  node [shape=box, style="rounded,filled", fillcolor="#FCE8CC", color="#C27A22", fontname="sans-serif"];
   edge [fontname="sans-serif", fontsize=9];
 
   Scheduler -> PolicyEngine [label="admission / permissions"];
@@ -14,15 +14,26 @@ digraph Kernel {
   EventBus -> Observers [label="même flux observable"];
   Scheduler -> TelemetryRecorder [label="mesures"];
 
-  RefinedArtifact [label="Artefact raffiné validé\nidentité + permissions + chaîne"];
-  RefinedArtifact -> Scheduler [label="intake / demande"];
-  LocalAccessPolicy [label="Politique locale\nprincipal → groupes → droits"];
-  SignatureVerifier [label="Vérification de signature", style="rounded,dashed"];
-  XKMS [label="Résolution XKMS optionnelle", style="rounded,dashed"];
+  RefinedArtifact [label="Artefact raffiné validé\nidentité + permissions + chaîne", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  RefinedArtifact -> Scheduler [label="Scheduler.emit(Event)"];\n  RouteRequestHandler [label="Handler SCHEDULER_ROUTE_REQUEST"];\n  ReceivedRouteRequests [label="received_route_requests\\nmémoire du processus"];\n  Scheduler -> RouteRequestHandler [label="dispatch Event"];\n  RouteRequestHandler -> ReceivedRouteRequests [label="conservation en mémoire"];
+  LocalAccessPolicy [label="Politique locale\nprincipal → groupes → droits", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+  SignatureVerifier [label="Vérification de signature", style="rounded,dashed,filled", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];
+  XKMS [label="Résolution XKMS optionnelle", style="rounded,dashed,filled", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
   RefinedArtifact -> SignatureVerifier [style=dashed,label="preuve signée"];
   XKMS -> SignatureVerifier [style=dashed,label="clé publique"];
   SignatureVerifier -> LocalAccessPolicy [style=dashed];
   LocalAccessPolicy -> Scheduler [style=dashed,label="droits vérifiés"];
 
+
+  subgraph cluster_status_legend {
+    label="Maturité du code et du raccordement"; color="#AAB4C0"; fontsize=10;
+    LegendActive [label="Raccordé / opérationnel", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    LegendWired [label="Implémenté, non raccordé", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+    LegendDormant [label="Présent, dormant / non composé", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];
+    LegendReview [label="À réexaminer", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];
+    LegendAbandoned [label="Abandonné explicitement", fillcolor="#F8DDDD", color="#B54747", fontcolor="#681F1F"];
+    LegendPlanned [label="Cible / non implémenté", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
+    LegendContract [label="Contrat seul / interface", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];
+  }
   note [shape=note,label="EventBus transporte les messages et expose les mêmes faits aux observateurs ; il n'admet pas et n'ordonnance pas.\nLes composants restent propriétaires de leurs données. Le Scheduler est l'autorité unique.\nLe vérificateur cryptographique et XKMS ne sont pas encore raccordés au watcher."];
 }
