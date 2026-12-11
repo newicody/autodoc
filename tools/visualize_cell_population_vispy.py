@@ -408,6 +408,31 @@ def _correlated_state_updates(
             matched.append(point)
     return tuple(matched)
 
+def _sphere_mesh_entries(
+    points: tuple[CellRenderPoint, ...],
+    *,
+    selected_cell_id: str | None = None,
+    selected_component_ids: set[str] | None = None,
+) -> list[tuple[float, float, float, float, tuple[float, float, float, float]]]:
+    """Build one metallic sphere style; selection changes brightness and scale only."""
+    selected_components = selected_component_ids or set()
+    entries = []
+    for point in points:
+        selected = (
+            point.cell_id == selected_cell_id
+            if selected_cell_id is not None
+            else point.component_id in selected_components
+        )
+        entries.append((
+            point.x,
+            point.y,
+            0.0,
+            0.268 if selected else 0.235,
+            (0.98, 0.99, 1.0, 1.0) if selected else (0.82, 0.86, 0.90, 1.0),
+        ))
+    return entries
+
+
 def _component_sphere_label(point: CellRenderPoint) -> str:
     """Prefer the owning component name over an individual cell activity name."""
     activity = dict(point.activity)
@@ -2405,22 +2430,14 @@ def run_vispy_viewer(
         if selection.get("cluster_key"):
             selected_component_ids.add(selection["cluster_key"])
         selected_cell_id = selection.get("cell_id")
-        _set_sphere_mesh(sphere_mesh, [
-            (
-                point.x, point.y, 0.0,
-                0.268 if (
-                    point.cell_id == selected_cell_id
-                    if selected_cell_id is not None
-                    else point.component_id in selected_component_ids
-                ) else 0.235,
-                (0.98, 0.99, 1.0, 1.0) if (
-                    point.cell_id == selected_cell_id
-                    if selected_cell_id is not None
-                    else point.component_id in selected_component_ids
-                ) else (0.82, 0.86, 0.90, 1.0),
-            )
-            for point in points
-        ])
+        _set_sphere_mesh(
+            sphere_mesh,
+            _sphere_mesh_entries(
+                points,
+                selected_cell_id=selected_cell_id,
+                selected_component_ids=selected_component_ids,
+            ),
+        )
         kernel_source_segments, kernel_sources = _kernel_source_geometry(points)
         _set_line_geometry(kernel_source_links, kernel_source_segments)
         kernel_source_links.visible = filters["groups"] and bool(kernel_sources)
