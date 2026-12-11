@@ -304,8 +304,6 @@ tracepoint:sched:sched_process_exit
                     self._errors.append(message[:1000])
                     if len(self._errors) > 32:
                         del self._errors[:-32]
-        except asyncio.CancelledError:
-            raise
 
 
 def _utc_now() -> str:
