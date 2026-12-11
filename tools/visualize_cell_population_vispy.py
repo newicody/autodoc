@@ -848,6 +848,24 @@ def _journal_datetime(value: str) -> datetime | None:
     return parsed if parsed.tzinfo is not None else parsed.replace(tzinfo=UTC)
 
 
+def _legend_overlay_geometry(
+    canvas_width: float,
+    canvas_height: float,
+) -> tuple[float, float, float, float, int]:
+    """Fit the persistent legend inside the canvas and above playback controls."""
+    canvas_width = max(1.0, float(canvas_width))
+    canvas_height = max(1.0, float(canvas_height))
+    left = min(14.0, max(0.0, canvas_width - 1.0))
+    width = max(1.0, min(310.0, canvas_width - left - 14.0))
+    height = max(1.0, min(176.0, canvas_height - 28.0))
+    top = min(
+        max(14.0, canvas_height - height - 112.0),
+        max(0.0, canvas_height - height - 14.0),
+    )
+    visible_lines = max(0, min(8, int((height - 40.0) // 17.0)))
+    return left, top, width, height, visible_lines
+
+
 def _inspection_overlay_geometry(
     canvas_width: float,
     canvas_height: float,
@@ -2460,12 +2478,10 @@ def run_vispy_viewer(
         # This is the one global HUD legend, parented to canvas.scene rather
         # than view.scene: camera zoom, orbit and focus transitions cannot
         # scale, rotate or move it with the cellular topology.
-        legend_width, legend_height = 310.0, 176.0
-        legend_left = 14.0
-        # Keep the complete legend card above the fixed playback/filter bar.
-        # All three visuals share the same top-left pixel coordinate system.
-        legend_top = max(14.0, canvas_height - legend_height - 112.0)
-        legend_actual_width = min(legend_width, max(250.0, canvas_width - 330.0))
+        (
+            legend_left, legend_top, legend_actual_width,
+            legend_height, legend_visible_lines,
+        ) = _legend_overlay_geometry(canvas_width, canvas_height)
         legend_panel.width = legend_actual_width
         legend_panel.height = legend_height
         legend_panel.center = (
@@ -2482,6 +2498,7 @@ def run_vispy_viewer(
                 legend_left + 14.0,
                 legend_top + 38.0 + index * 17.0,
             )
+            visual.visible = index < legend_visible_lines
         projected = project_cell_snapshots(
             (*latest.values(), *process_latest.values()), latest_only=False
         )
