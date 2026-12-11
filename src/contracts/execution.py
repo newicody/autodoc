@@ -6,7 +6,7 @@ import inspect
 import time
 import uuid
 from collections import deque
-from collections.abc import Callable, Generator
+from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any, TypeVar
@@ -75,7 +75,7 @@ class ExecutionRecorder:
         )
 
     def drain(self, *, limit: int | None = None) -> tuple[ExecutionObservation, ...]:
-        if limit is not None and (isinstance(limit, bool) or limit < 0):
+        if limit is not None and (isinstance(limit, bool) or not isinstance(limit, int) or limit < 0):
             raise ValueError("limit must be a non-negative integer")
         count = len(self._observations) if limit is None else min(limit, len(self._observations))
         return tuple(self._observations.popleft() for _ in range(count))
@@ -192,7 +192,7 @@ def observed_function(function: F) -> F:
                     async for item in function(*args, **kwargs):
                         yield item
                 except BaseException:
-                    outcome = "cancelled" if isinstance(__import__("asyncio").current_task(), type(None)) else "raised"
+                    outcome = "raised"
                     raise
                 finally:
                     recorder.record(kind="function.finish", frame=child, outcome=outcome, duration_ns=time.monotonic_ns()-started)
