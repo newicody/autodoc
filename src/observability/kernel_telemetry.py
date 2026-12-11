@@ -230,6 +230,7 @@ tracepoint:sched:sched_process_exit
             freshness={"status": "fresh", "observed_at": observed_at},
             provenance={
                 "source_ref": self.SOURCE_REF,
+                "publisher_ref": self.COMPONENT_ID,
                 "process_ref": process_ref,
                 "transport": "bpftrace",
                 "tracepoint": f"sched:sched_process_{process_event.kind}",
