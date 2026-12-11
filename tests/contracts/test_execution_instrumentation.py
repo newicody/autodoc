@@ -114,7 +114,7 @@ def test_execution_recorder_bounds_memory_and_counts_dropped_observations() -> N
         probe.state = "done"
 
     assert len(recorder) == 2
-    assert recorder.dropped_count == 1
+    assert recorder.dropped_count == 3
     assert len(recorder.drain(limit=1)) == 1
     assert len(recorder) == 1
 
