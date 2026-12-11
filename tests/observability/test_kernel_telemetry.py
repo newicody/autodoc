@@ -188,7 +188,7 @@ def test_event_selection_applies_score_threshold_limit_and_retention_bound() -> 
         KernelTelemetrySelectionRequest(limit=1, minimum_interest_score=0.8)
     )
     assert selected["selected_event_count"] == 1
-    assert selected["events"][0]["activity"]["event"] == "exit"
+    assert selected["events"][0]["activity"]["event"] == "exec"
 
 
 @pytest.mark.asyncio
