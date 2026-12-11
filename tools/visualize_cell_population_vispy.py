@@ -616,13 +616,15 @@ def _inspection_overlay_geometry(
     canvas_width: float,
     canvas_height: float,
 ) -> tuple[float, float, float, float, int, int]:
-    """Clamp the upper-right inspection card and its text to the canvas."""
-    width = max(1.0, min(420.0, float(canvas_width) - 24.0))
-    height = max(1.0, min(290.0, float(canvas_height) - 36.0))
-    left = max(12.0, float(canvas_width) - width - 12.0)
-    top = 18.0
-    wrap_width = max(18, min(52, int((width - 48.0) / 7.2)))
-    visible_lines = max(2, min(12, int((height - 92.0) / 16.0)))
+    """Return a fully clamped top-right overlay rectangle and text capacity."""
+    canvas_width = max(1.0, float(canvas_width))
+    canvas_height = max(1.0, float(canvas_height))
+    width = min(420.0, max(1.0, canvas_width - 24.0))
+    height = min(290.0, max(1.0, canvas_height - 36.0))
+    left = min(max(0.0, canvas_width - width), canvas_width - width - 12.0)
+    top = min(18.0, max(0.0, canvas_height - height))
+    wrap_width = max(12, min(52, int((width - 48.0) / 7.2)))
+    visible_lines = max(1, min(12, int((height - 92.0) / 16.0)))
     return left, top, width, height, wrap_width, visible_lines
 
 
@@ -3311,6 +3313,27 @@ def run_vispy_viewer(
             inspection_scroll_thumb.visible = visible_after_zoom and has_overflow
             inspection_hit_geometry["active"] = visible_after_zoom
         elif selection.get("declaration_ref"):
+            width, height = canvas.size
+            (
+                popup_left, popup_top, popup_actual_width, popup_height,
+                _popup_wrap_width, popup_visible_lines,
+            ) = _inspection_overlay_geometry(float(width), float(height))
+            inspection_scroll_state["visible_lines"] = popup_visible_lines
+            inspection_panel.width = popup_actual_width
+            inspection_panel.height = popup_height
+            inspection_panel.center = (
+                popup_left + popup_actual_width / 2.0,
+                popup_top + popup_height / 2.0,
+            )
+            inspection_hit_geometry.update(
+                left=popup_left, right=popup_left + popup_actual_width,
+                top=popup_top, bottom=popup_top + popup_height,
+            )
+            inspection_title.pos = (popup_left + 18.0, popup_top + 34.0)
+            inspection_details.pos = (popup_left + 18.0, popup_top + 68.0)
+            _layout_inspection_scrollbar(
+                popup_left, popup_top, popup_actual_width, popup_height,
+            )
             visible_after_zoom = bool(
                 filters["groups"] and camera_focus["phase"] >= 1.0
             )
