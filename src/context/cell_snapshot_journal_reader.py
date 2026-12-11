@@ -35,13 +35,14 @@ class CellSnapshotJournalReadResult:
     dropped_count: int
     errors: tuple[str, ...] = ()
     schema: str = CELL_SNAPSHOT_JOURNAL_READER_SCHEMA
+    next_offset: int | None = None
 
     @property
     def ok(self) -> bool:
         return not self.errors and self.dropped_count == 0
 
     def to_json_dict(self) -> dict[str, object]:
-        return {
+        result: dict[str, object] = {
             "attempted_lines": self.attempted_lines,
             "dropped_count": self.dropped_count,
             "errors": list(self.errors),
@@ -49,6 +50,9 @@ class CellSnapshotJournalReadResult:
             "schema": self.schema,
             "snapshot_count": len(self.snapshots),
         }
+        if self.next_offset is not None:
+            result["next_offset"] = self.next_offset
+        return result
 
 
 @dataclass(frozen=True, slots=True)
@@ -184,16 +188,19 @@ def read_cell_snapshot_jsonl_recent(
 
     recent: deque[tuple[int, str]] = deque(maxlen=limit)
     errors: list[str] = []
-    attempted = 0
+    next_offset = 0
     try:
         if not path.exists():
             raise FileNotFoundError(path)
         with path.open("r", encoding="utf-8") as handle:
             for line_number, line in enumerate(handle, start=1):
+                line_offset = handle.tell()
                 stripped = line.strip()
-                if not line.endswith("\n") or not stripped:
+                if not line.endswith("\n"):
+                    break
+                next_offset = handle.tell()
+                if not stripped:
                     continue
-                attempted += 1
                 recent.append((line_number, stripped))
     except Exception as exc:
         if strict:
@@ -214,10 +221,11 @@ def read_cell_snapshot_jsonl_recent(
 
     return CellSnapshotJournalReadResult(
         path=str(path),
-        attempted_lines=attempted,
+        attempted_lines=len(recent),
         snapshots=tuple(snapshots),
         dropped_count=dropped,
         errors=tuple(errors),
+        next_offset=next_offset,
     )
 
 
