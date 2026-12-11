@@ -11,6 +11,8 @@ digraph Observation {
   CellProjection [label="Projection / replay", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   PassiveVisualReadModel [label="Read model visuel passif", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   VisPyRenderer [label="Renderer VisPy\nraccord runtime à confirmer",style="rounded,dashed,filled", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  CameraNavigation [label="Navigation 3D\\nzoom / orbit / sélection / retour", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  VisPyRenderer -> CameraNavigation [label="interaction locale"];
   DataHandles [label="Références DataHandle\nblocs / tailles / producteur / destinataire", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   ExternalInteractions [label="Processus, logiciels, services\net ressources matérielles", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   Components -> EventBus [label="publication cellulaire"];
@@ -20,7 +22,7 @@ digraph Observation {
   CellObservationEvent -> AppendOnlyJournal [label="append"];
   AppendOnlyJournal -> CellProjection [label="read / replay"];
   CellProjection -> PassiveVisualReadModel;
-  PassiveVisualReadModel -> VisPyRenderer [style=dashed];
+  PassiveVisualReadModel -> VisPyRenderer [label="projection / lecture passive"];
   EventBus -> DataHandles [label="métadonnées dans événements"];
   EventBus -> ExternalInteractions [label="faits publiés"];
 
@@ -35,5 +37,5 @@ digraph Observation {
     LegendPlanned [label="Cible / non implémenté", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
     LegendContract [label="Contrat seul / interface", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];
   }
-  note [shape=note,label="Cell Lens, PassiveSupervisor et VisPy observent ; ils ne décident pas et ne commandent pas le Scheduler.\nLes messages, DataHandle et interactions externes sont des lectures du même flux cellulaire, pas des bus séparés.\nDataHandle n'est pas le FD : le transfert interprocessus de descripteurs reste non implémenté."];
+  note [shape=note,label="Le renderer VisPy est présent : zoom, orbit, déplacement, sélection cellule/composant et recentrage animé avec retour à la vue globale. Cell Lens reste passif vis-à-vis du Scheduler.\nLes diagrammes Graphviz sont statiques : le drill-down cliquable vers des sous-graphes dédiés reste à concevoir. Les messages, DataHandle et interactions externes sont des lectures du même flux cellulaire, pas des bus séparés.\nDataHandle n'est pas le FD : le transfert interprocessus de descripteurs reste non implémenté."];
 }
