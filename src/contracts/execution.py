@@ -212,7 +212,7 @@ class _ObservedGenerator:
     def __iter__(self):
         return self
 
-    def _finish(self, outcome: str, started_ns: int) -> None:
+    def _finish(self, outcome: str) -> None:
         if not self._finished:
             self._finished = True
             frame = ExecutionFrame(self._component_ref, self._execution_ref, function_ref=self._function_ref)
@@ -229,10 +229,10 @@ class _ObservedGenerator:
             try:
                 result = method(*args)
             except StopIteration:
-                self._finish("completed", started_ns)
+                self._finish("completed")
                 raise
             except BaseException:
-                self._finish("raised", started_ns)
+                self._finish("raised")
                 raise
         if self._generator.gi_frame is None:
             self._finish("completed", started_ns)
