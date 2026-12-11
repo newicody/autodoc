@@ -88,6 +88,20 @@ class LinuxHardwareCollector(Component):
             "errors": self._last_errors,
         }
 
+    async def on_cell_message(self, event: Event) -> dict[str, Any]:
+        if not isinstance(event.payload, dict):
+            return {"ok": False, "error": "invalid_request"}
+        if event.payload.get("kind") == "hardware.snapshot.request":
+            return {"ok": True, "snapshot": self.snapshot()}
+        if event.payload.get("kind") == "hardware.metrics.request":
+            sample = self._last_sample
+            return {
+                "ok": sample is not None,
+                "metrics": [metric.to_dict() for metric in sample.metrics] if sample else [],
+                "observed_at": sample.observed_at if sample else None,
+            }
+        return {"ok": False, "error": "unsupported_request"}
+
     def collect(self) -> dict[str, object]:
         observed_at = _utc_now()
         host_slug = self.host_ref.removeprefix("host:")
