@@ -597,3 +597,25 @@ def test_event_laser_satellites_exist_only_during_the_transient_pulse() -> None:
 
     assert tuple(item.event_id for item in active) == ("recent",)
 
+def test_eventbus_pipes_terminate_at_the_single_declared_component_sphere() -> None:
+    from context.cell_transport_event import CellTransportEvent
+    from tools.visualize_cell_population_vispy import (
+        _transport_component_positions,
+        _transport_geometry,
+    )
+
+    event = CellTransportEvent(
+        event_id="declared-bus-message",
+        source="component:eventbus",
+        destination="external:worker",
+        observed_at="2026-12-11T12:00:00Z",
+        timestamp_ns=12,
+    )
+    declared = {"component:eventbus": (-20.0, 12.0)}
+
+    positions = _transport_component_positions((event,), (), declared)
+    segments, _particles = _transport_geometry((event,), (), declared)
+
+    assert positions["component:eventbus"] == (-20.0, 12.0)
+    assert segments[0] == (-20.0, 12.0)
+
