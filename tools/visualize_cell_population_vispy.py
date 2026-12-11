@@ -607,6 +607,84 @@ def _load_ring_geometry(
     return entries
 
 
+def _message_activity_ring_geometry(
+    points: tuple[CellRenderPoint, ...],
+    events: tuple[CellTransportEvent, ...],
+    cursor_time: datetime,
+    *,
+    phase_seconds: float,
+    declared_positions: dict[str, tuple[float, float]] | None = None,
+    lifetime_seconds: float = 2.4,
+) -> list[
+    tuple[
+        float, float, float, float, float,
+        tuple[float, float, float, float], float,
+    ]
+]:
+    """Pulse component rings from recent, journaled CELL_MESSAGE traffic only."""
+    positions: dict[str, tuple[float, float]] = {}
+    grouped: dict[str, list[tuple[float, float]]] = {}
+    for point in points:
+        if point.component_id:
+            grouped.setdefault(point.component_id, []).append((point.x, point.y))
+    for reference, values in grouped.items():
+        center = (
+            sum(value[0] for value in values) / len(values),
+            sum(value[1] for value in values) / len(values),
+        )
+        positions[reference] = center
+        positions.setdefault(reference.removeprefix("component:"), center)
+        if not reference.startswith("component:"):
+            positions.setdefault("component:" + reference, center)
+    for reference, position in (declared_positions or {}).items():
+        positions.setdefault(reference, position)
+        if reference.startswith("component:"):
+            positions.setdefault(reference.removeprefix("component:"), position)
+
+    activity: dict[str, float] = {}
+    weighted_age: dict[str, float] = {}
+    for event in events:
+        if event.event_type != "CELL_MESSAGE" or event.observation_kind == "git_exchange":
+            continue
+        if _is_passive_observer_endpoint(event.source) or _is_passive_observer_endpoint(event.destination):
+            continue
+        observed_at = _journal_datetime(event.observed_at)
+        if observed_at is None:
+            continue
+        age = (cursor_time - observed_at).total_seconds()
+        if age < 0.0 or age > lifetime_seconds:
+            continue
+        weight = math.exp(-age / max(0.1, lifetime_seconds * 0.5))
+        participants = {
+            reference for reference in (
+                event.source, event.destination, *event.component_refs,
+            )
+            if reference and reference not in {"*", "all", "broadcast"}
+        }
+        for reference in participants:
+            aliases = (reference, reference.removeprefix("component:"))
+            resolved = next((alias for alias in aliases if alias in positions), None)
+            if resolved is None:
+                continue
+            activity[resolved] = activity.get(resolved, 0.0) + weight
+            weighted_age[resolved] = weighted_age.get(resolved, 0.0) + age * weight
+
+    entries = []
+    for reference, weight in sorted(activity.items()):
+        position = positions[reference]
+        intensity = min(1.0, weight / 3.0)
+        mean_age = weighted_age[reference] / weight
+        pulse = math.sin(phase_seconds * 4.0 - mean_age * 2.0)
+        radius = 0.64 + 0.075 * pulse
+        tube_radius = 0.012 + 0.022 * intensity
+        alpha = 0.28 + 0.66 * intensity
+        entries.append((
+            position[0], position[1], 0.015, radius, tube_radius,
+            (0.20, 0.82, 1.0, alpha), 0.20,
+        ))
+    return entries
+
+
 def _kernel_source_geometry(
     points: tuple[CellRenderPoint, ...],
 ) -> tuple[list[tuple[float, float]], list[tuple[str, str, float, float]]]:
@@ -1076,7 +1154,8 @@ def run_vispy_viewer(
             "Sphère métallique : composant / cellule / source",
             "Reflet renforcé : sphère sélectionnée",
             "Anneau cyan : composant instancié",
-            "Anneau ambre : activité et charge observées",
+            "Anneau ambre : charge matérielle mesurée",
+            "Anneau cyan pulsé : messages récents par composant",
             "Tube lumineux : message réellement transmis (EventBus)",
             "Texte mobile : type et corrélation du message",
         )
@@ -1593,6 +1672,12 @@ def run_vispy_viewer(
         shading="smooth", parent=view.scene,
     )
     load_rings = scene.visuals.Mesh(
+        vertices=np.zeros((3, 3), dtype=np.float32),
+        faces=np.asarray(((0, 1, 2),), dtype=np.uint32),
+        vertex_colors=np.zeros((3, 4), dtype=np.float32),
+        shading="smooth", parent=view.scene,
+    )
+    message_activity_rings = scene.visuals.Mesh(
         vertices=np.zeros((3, 3), dtype=np.float32),
         faces=np.asarray(((0, 1, 2),), dtype=np.uint32),
         vertex_colors=np.zeros((3, 4), dtype=np.float32),
@@ -2581,6 +2666,18 @@ def run_vispy_viewer(
         load_ring_entries = _load_ring_geometry(points)
         _set_torus_mesh(load_rings, load_ring_entries)
         load_rings.visible = filters["metrics"] and bool(load_ring_entries)
+        message_activity_entries = _message_activity_ring_geometry(
+            points,
+            tuple(_events_at_cursor()[-300:]),
+            declaration_clock,
+            phase_seconds=time.monotonic(),
+            declared_positions=declaration_positions,
+        )
+        _set_torus_mesh(message_activity_rings, message_activity_entries)
+        message_activity_rings.visible = (
+            filters["groups"] and filters["cell_messages"]
+            and bool(message_activity_entries)
+        )
         selected_points = tuple(
             point for point in points
             if (
