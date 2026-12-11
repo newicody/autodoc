@@ -453,7 +453,8 @@ def _load_summary(point: CellRenderPoint) -> tuple[str, ...]:
         if key.startswith("temperature.") and isinstance(raw, dict):
             value = raw.get("value")
             if isinstance(value, (int, float)) and not isinstance(value, bool):
-                parts.append(f"{key.removeprefix('temperature.')} {float(value):.1f} °C")
+                temperature_name = key.removeprefix("temperature.")
+                parts.append(f"{temperature_name} {float(value):.1f} °C")
     return tuple(parts[:4])
 
 
@@ -482,7 +483,12 @@ def _load_ratio(point: CellRenderPoint) -> float | None:
 
 def _load_ring_geometry(
     points: tuple[CellRenderPoint, ...],
-) -> list[tuple[float, float, float, float, float, tuple[float, float, float, float], float]]:
+) -> list[
+    tuple[
+        float, float, float, float, float,
+        tuple[float, float, float, float], float,
+    ]
+]:
     """Encode measured load as a chrome-sphere halo ring's thickness and heat."""
     entries = []
     for point in points:
