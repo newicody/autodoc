@@ -18190,3 +18190,154 @@ l'interface GitHub ; le nombre de diagnostics ne sera actualisé qu'après une
 exécution locale groupée. Les familles prioritaires suivantes restent I001,
 RUF100, UP035, TRY004 et EXE001, avec revue particulière des imports différés,
 des directives noqa et des bits de mode des scripts.
+
+
+## 9. Amendement directeur — pilotage par le contrat et conformité effective des Code Rules
+
+### Décision de méthode — 2026-12-11
+
+Le présent `DEVELOPMENT_CONTRACT.md` est l'unique document directeur du plan,
+de son ordre d'exécution, de son état d'avancement et de ses critères de
+clôture. Les étapes A–H, les lots E-xx et les audits spécialisés sont des
+repères internes rattachés à ce document ; ils ne constituent pas des plans
+concurrents. Toute évolution de priorité, de périmètre ou de méthode est
+consignée ici, avec sa justification et ses conséquences sur les travaux déjà
+engagés.
+
+La référence historique `doc/history/code-rules/code_rule.md` reste la source
+normative de provenance. Le contrat en exprime la doctrine applicable après
+arbitrage. Une règle n'est pas considérée comme respectée parce qu'elle est
+reprise dans le contrat, ni parce qu'un outil statique ne signale rien.
+
+### États de conformité obligatoires
+
+Pour chaque règle ou invariant effectivement mobilisé, distinguer :
+
+1. **Intégrée / arbitrée** : directive comprise, statut et portée établis dans
+   le contrat ; les contradictions historiques sont résolues ou signalées.
+2. **Inspectée** : surfaces de code concernées identifiées et examinées sur un
+   HEAD précis.
+3. **Conformité démontrée** : comportement et structure observés satisfont la
+   règle ; les preuves et limites sont citées.
+4. **Écart identifié** : violation ou insuffisance de preuve décrite avec sa
+   surface, sa gravité et son critère de correction.
+5. **Corrigée** : modification du code ou du test réalisée, sans élargissement
+   arbitraire du périmètre.
+6. **Validée** : contrôles adaptés réellement exécutés après correction ;
+   résultat, commande/périmètre, HEAD et éventuelles réserves consignés.
+
+Les états ne sont pas interchangeables. En particulier, « test existant » ne
+signifie pas « règle testée », « test vert » ne signifie pas « code conforme à
+toutes les règles », et « diagnostic Ruff/Pyright supprimé » ne signifie pas
+« invariant architectural démontré ». Une absence de mécanisme Python n'est
+pas un écart si la règle ne l'exige pas pour la responsabilité considérée.
+
+### Recalage du plan A–H et des lots E-xx
+
+Le plan A–H reste la structure du travail, mais son état doit désormais être
+lu avec l'historique réel des corrections déjà réalisées :
+
+- **A–F** : travaux d'analyse et consolidations préparatoires déjà largement
+  réalisés, mais leurs conclusions doivent être considérées comme des audits
+  ciblés et non comme une preuve exhaustive de conformité du dépôt.
+- **E / E-46** : chantier de qualité statique et de correction progressive
+  encore ouvert tant que les mesures fraîches Ruff/Pyright et la validation
+  globale post-corrections ne sont pas établies. Les corrections E11–E46 déjà
+  commitées sont des unités de correction réalisées ; elles ne sont validées
+  que dans la limite des tests et mesures réellement exécutés après elles.
+- **G** : le plan global de correction et d'outillage doit agréger les écarts
+  confirmés issus des audits Code Rules et des mesures statiques. Il ne doit
+  pas être réduit à la dette Ruff/Pyright.
+- **H** : la remise en conformité effective est déjà commencée par les lots
+  E-xx ; elle se poursuit par unités cohérentes, chacune reliée aux règles
+  applicables, aux changements et à leurs preuves de validation.
+
+Les formulations antérieures du document indiquant que H « n'a pas commencé »
+ou que les corrections n'ont pas commencé sont historiques et ne décrivent
+plus l'état courant. Les lots E-xx sont intégrés à H, avec E-46 comme lot de
+qualité/typage en cours. Les états précis et les réserves de validation restent
+ceux des journaux datés et des mesures fraîches, jamais une déduction depuis
+un ancien rapport.
+
+### Séquence opérationnelle à suivre
+
+1. Terminer E-46 par un état reproductible : synchronisation de la branche,
+   mesures Ruff et Pyright fraîches, suite pytest complète, relevé du HEAD et
+   conservation des artefacts temporaires existants. Ne pas supprimer ni
+   incorporer les fichiers `tmp/e46-*` sans décision explicite.
+2. Reprendre les familles de règles du contrat, en commençant par les
+   invariants structurants du modèle objet et du cycle de vie : contrat
+   Component, ComponentProxy, Scheduler, délégation, propriétés, descripteurs
+   et hooks. Pour chaque lot, inspecter code et tests, classer les règles,
+   identifier les écarts, puis corriger seulement les violations démontrées.
+3. Poursuivre les autres familles normatives du contrat : frontières
+   architecturales et imports, communication cellulaire, contrats et
+   immuabilité, générateurs/coroutines/annulation, validation/IO/persistance,
+   CLI/outils, observation et chemins vivants.
+4. Après chaque unité de correction, exécuter les tests ciblés et contrôles
+   statiques adaptés ; réserver la suite complète aux jalons de consolidation.
+5. Maintenir dans ce document une matrice de conformité progressive, avec
+   source, règle synthétique, applicabilité, surfaces, preuve, état, contrôle,
+   lacune, correction et validation. Ne pas lancer un dépouillement aveugle
+   des corpus historiques : consulter les sources précises nécessaires à
+   chaque règle.
+6. À la clôture, publier un état résiduel explicite : règles conformes,
+   corrigées et validées, non applicables, remplacées, non vérifiées et écarts
+   acceptés avec justification. Ne jamais annoncer une conformité globale si
+   des familles structurantes restent non vérifiées.
+
+### Première tranche d'audit — modèle objet Component / ComponentProxy / Scheduler
+
+**Référence :** branche `docs/unification-027x`, HEAD observé lors de
+l'inspection distante du 2026-12-11 : le SHA du commit de cette mise à jour
+documentaire sera la nouvelle référence de suivi. Les fichiers inspectés sont
+`src/contracts/component.py`, `src/runtime/component.py`,
+`src/kernel/scheduler.py`, `tests/rules/test_code_rule_compliance.py` et
+les passages « Contrat d'un composant » / « Instrumentation native » de
+`doc/history/code-rules/code_rule.md`.
+
+**Constats observés :**
+
+- Le contrat `Component` expose explicitement `initialize()`,
+  `tick()` et `context()`. `tick()` est un générateur asynchrone
+  abstrait ; `initialize()` est un hook optionnel concret ; les messages
+  entrants utilisent le point d'entrée optionnel `on_cell_message`.
+- `ComponentProxy` possède explicitement le composant réel et le Scheduler.
+  Il encadre l'initialisation, la coroutine, la soumission des événements,
+  l'inbox EventBus, les réponses corrélées, l'arrêt et l'exposition du contexte.
+  Il ne définit pas `__getattribute__`, `__getattr__`, `__setattr__`,
+  de descripteur ou de mécanisme général de forwarding d'attributs dans la
+  classe examinée.
+- Cette absence ne constitue **pas à elle seule une non-conformité** :
+  la décision du contrat §5.4 rend ces mécanismes conditionnels à un besoin
+  réel et interdit de les imposer mécaniquement. Le proxy expose déjà une
+  façade explicite pour les opérations requises par le noyau. Il reste à
+  vérifier, dans les usages et tests du dépôt, si un consommateur attend
+  réellement une délégation d'attributs non couverte.
+- `Scheduler` expose `running` par une propriété en lecture seule et garde
+  ses opérations d'orchestration dans des méthodes explicites. Aucun hook
+  général d'interception d'attribut n'apparaît dans la classe examinée.
+  Ce constat est cohérent avec la décision de ne pas ajouter d'interception
+  générale sans exigence d'infrastructure démontrée.
+- Le test transversal `test_code_rule_compliance.py` vérifie plusieurs
+  invariants d'import, d'immuabilité des dataclasses de contrats, de frontière
+  Scheduler/OpenVINO et d'alignement EventBus/Component. Il ne démontre pas
+  encore de manière générale l'absence de logique métier dans les hooks,
+  la sûreté des délégations ou la cohérence des propriétés/descripteurs.
+
+**Qualification provisoire :** aucune violation directe des règles
+d'instrumentation native n'est démontrée par cette première lecture. Le
+modèle observé privilégie les méthodes explicites et une façade de proxy,
+ce qui est compatible avec les décisions actuelles du contrat. La couverture
+de conformité est toutefois **partielle / non démontrée globalement** :
+l'inventaire des autres classes et des usages d'attributs délégués n'est pas
+encore réalisé. Aucun changement de code n'est engagé sur cette seule base.
+
+**Suite immédiate :** étendre l'inspection aux classes de composants,
+factories/loaders, registres et tests qui consomment `ComponentProxy` ;
+rechercher les usages de hooks Python, propriétés, descripteurs et délégation ;
+vérifier les contrats et les cas positifs/négatifs avant de décider d'une
+correction ou d'un test supplémentaire.
+
+**Limite de vérification :** cette inspection est statique via les fichiers
+GitHub. Aucun pytest, Ruff ou Pyright n'a été exécuté pendant cette tranche.
