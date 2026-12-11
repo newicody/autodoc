@@ -42,9 +42,9 @@ digraph Research {
     Prewarm -> Ready [style=dashed];
     }
 
-  GitReceiver [label="GitExchangeRefinedArtifactReceiver\nvalidation enveloppe"];
-  RouteRequestHandler [label="SCHEDULER_ROUTE_REQUEST\nhandler natif"];
-  ReceivedRouteRequests [label="received_route_requests\nmémoire volatile"];
+  GitReceiver [label="GitExchangeRefinedArtifactReceiver\nvalidation enveloppe", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  RouteRequestHandler [label="SCHEDULER_ROUTE_REQUEST\nhandler natif", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  ReceivedRouteRequests [label="received_route_requests\nmémoire volatile", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];
   RefinedArtifact -> GitReceiver [label="chaîne complète"];
   GitReceiver -> Scheduler [label="Scheduler.emit(Event)"];
   Scheduler -> RouteRequestHandler [label="dispatch"];
