@@ -161,12 +161,20 @@ def read_cell_transport_jsonl_recent(
         return CellTransportJournalRead((), 0)
 
     recent: deque[str] = deque(maxlen=limit)
+    next_offset = 0
     with path.open("r", encoding="utf-8") as handle:
-        for line in handle:
-            if line.endswith("\n") and line.strip():
+        while True:
+            line_start = handle.tell()
+            line = handle.readline()
+            if not line:
+                next_offset = handle.tell()
+                break
+            if not line.endswith("\n"):
+                next_offset = line_start
+                break
+            next_offset = handle.tell()
+            if line.strip():
                 recent.append(line)
-        handle.seek(0, 2)
-        next_offset = handle.tell()
     events = tuple(CellTransportEvent.from_json_line(line) for line in recent)
     return CellTransportJournalRead(events, next_offset)
 
