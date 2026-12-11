@@ -462,7 +462,7 @@ def _load_ratio(point: CellRenderPoint) -> float | None:
     """Return a normalized, explicitly measured load indicator when available."""
     cpu_percent = _load_metric(point, "cpu.utilization")
     if cpu_percent is not None:
-        return min(1.0, cpu_percent / 100.0 if cpu_percent > 1.0 else cpu_percent)
+        return min(1.0, cpu_percent / 100.0)
 
     memory_percent = _load_metric(point, "memory.utilization_estimate")
     if memory_percent is not None:
@@ -2159,8 +2159,8 @@ def run_vispy_viewer(
         points, clusters = cluster_cell_points(projected)
         render_cache["points"] = points
         render_cache["clusters"] = clusters
-        # Static declarations come from the canonical Scheduler registry and
-        # the same handler-type tuple used by the real grouped bootstrap.
+        # Static declarations come from the canonical Scheduler runtime specs
+        # and the handler-type tuple used by the real grouped bootstrap.
         # They are not inserted into CellState, the live Registry or EventBus.
         declared_positions = [declaration_positions[item["ref"]] for item in declaration_records]
         # Upload the immutable declaration geometry once, not on every redraw.
