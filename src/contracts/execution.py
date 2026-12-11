@@ -6,7 +6,7 @@ import inspect
 import time
 import uuid
 from collections import deque
-from collections.abc import Callable
+from collections.abc import Callable, Coroutine
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any, TypeVar
@@ -419,6 +419,96 @@ class _ObservedAsyncGenerator:
                 self._finish("closed")
 
 
+class _ObservedCoroutine(Coroutine[Any, Any, Any]):
+    """Drive a coroutine one task step at a time and observe suspend/resume."""
+
+    def __init__(
+        self,
+        coroutine: Any,
+        recorder: ExecutionRecorder,
+        component_ref: str,
+        function_ref: str,
+        parent_execution_ref: str,
+    ) -> None:
+        self._coroutine = coroutine
+        self._iterator = coroutine.__await__()
+        self._recorder = recorder
+        self._component_ref = component_ref
+        self._function_ref = function_ref
+        self._parent_execution_ref = parent_execution_ref
+        self._execution_ref = f"execution:{uuid.uuid4().hex}"
+        self._started = False
+        self._finished = False
+        self._started_ns = 0
+
+    def __await__(self):
+        return self
+
+    def __iter__(self):
+        return self
+
+    def _frame(self) -> ExecutionFrame:
+        return ExecutionFrame(
+            self._component_ref,
+            self._execution_ref,
+            self._parent_execution_ref,
+            self._function_ref,
+        )
+
+    def _finish(self, outcome: str) -> None:
+        if self._finished:
+            return
+        self._finished = True
+        self._recorder.record(
+            kind="function.finish",
+            frame=self._frame(),
+            outcome=outcome,
+            duration_ns=time.monotonic_ns() - self._started_ns,
+        )
+
+    def _step(self, method: Callable[..., Any], *args: Any) -> Any:
+        with execution_scope(
+            self._recorder,
+            component_ref=self._component_ref,
+            execution_ref=self._execution_ref,
+            function_ref=self._function_ref,
+        ) as frame:
+            if not self._started:
+                self._started = True
+                self._started_ns = time.monotonic_ns()
+                self._recorder.record(kind="function.start", frame=frame)
+                self._recorder.record(kind="coroutine.enter", frame=frame)
+            else:
+                self._recorder.record(kind="coroutine.resume", frame=frame)
+            try:
+                yielded = method(*args)
+            except StopIteration:
+                self._finish("completed")
+                raise
+            except BaseException:
+                self._finish("raised")
+                raise
+            self._recorder.record(kind="coroutine.suspend", frame=frame)
+            return yielded
+
+    def send(self, value: Any) -> Any:
+        return self._step(self._iterator.send, value)
+
+    def throw(self, typ: Any, val: Any = None, tb: Any = None) -> Any:
+        if val is None and tb is None:
+            return self._step(self._iterator.throw, typ)
+        if tb is None:
+            return self._step(self._iterator.throw, typ, val)
+        return self._step(self._iterator.throw, typ, val, tb)
+
+    def close(self) -> None:
+        try:
+            self._coroutine.close()
+        finally:
+            if self._started:
+                self._finish("closed")
+
+
 def observed_function(function: F) -> F:
     """Observe selected calls without changing execution protocols."""
     function_ref = f"{function.__module__}:{function.__qualname__}"
@@ -452,31 +542,19 @@ def observed_function(function: F) -> F:
         return generator_wrapper  # type: ignore[return-value]
     if inspect.iscoroutinefunction(function):
         @functools.wraps(function)
-        async def coroutine_wrapper(*args: Any, **kwargs: Any):
-            started = time.monotonic_ns()
+        def coroutine_wrapper(*args: Any, **kwargs: Any):
             recorder = _active_recorder.get()
             frame = _active_frame.get()
+            coroutine = function(*args, **kwargs)
             if frame is None or recorder is None:
-                return await function(*args, **kwargs)
-            with execution_scope(
+                return coroutine
+            return _ObservedCoroutine(
+                coroutine,
                 recorder,
-                component_ref=frame.component_ref,
-                function_ref=function_ref,
-            ) as child:
-                recorder.record(kind="function.start", frame=child)
-                outcome = "completed"
-                try:
-                    return await function(*args, **kwargs)
-                except BaseException:
-                    outcome = "raised"
-                    raise
-                finally:
-                    recorder.record(
-                        kind="function.finish",
-                        frame=child,
-                        outcome=outcome,
-                        duration_ns=time.monotonic_ns() - started,
-                    )
+                frame.component_ref,
+                function_ref,
+                frame.execution_ref,
+            )
         return coroutine_wrapper  # type: ignore[return-value]
     @functools.wraps(function)
     def wrapper(*args: Any, **kwargs: Any):
