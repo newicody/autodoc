@@ -140,6 +140,8 @@ class ComponentProxy:
             event.type is EventType.CELL_MESSAGE
             and event.dest not in self.scheduler.registry.all()
         ):
+            # Broadcasts and observer sinks are notifications, not RPC calls:
+            # no single recipient can own a correlated reply.
             outbound = replace(
                 event,
                 source=outbound_source,
