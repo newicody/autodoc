@@ -142,7 +142,7 @@ class AutonomousSchedulerOpenRcService:
                 "postgresql_authority_replaced": False,
                 "qdrant_or_openvino_required_for_core_start": False,
                 "background_operational_polling": False,
-                "background_cell_polling": False,
+                "background_cell_polling": True,
                 "git_exchange_artifact_watcher_owned": False,
             }),
         )
