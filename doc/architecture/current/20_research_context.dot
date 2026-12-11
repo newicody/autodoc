@@ -44,12 +44,24 @@ digraph Research {
 
   GitReceiver [label="GitExchangeRefinedArtifactReceiver\\nvalidation enveloppe"];\n  RouteRequestHandler [label="SCHEDULER_ROUTE_REQUEST\\nhandler natif"];\n  ReceivedRouteRequests [label="received_route_requests\\nmémoire volatile"];\n  RefinedArtifact -> GitReceiver [label="chaîne complète"];\n  GitReceiver -> Scheduler [label="Scheduler.emit(Event)"];\n  Scheduler -> RouteRequestHandler [label="dispatch"];\n  RouteRequestHandler -> ReceivedRouteRequests [label="stockage mémoire"];
   Scheduler [label="Scheduler\nréévalue droits + décide admission", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
-  Scheduler -> HandlerCatalog [label="sélection de tâche"];
-  HandlerCatalog -> HandlerFactory;
-  HandlerFactory -> ResearchHandlers;
-  ResearchHandlers -> ContextServices [label="résultats / évidences"];
-  ContextServices -> PostgreSQL [label="durable"];
+  Scheduler -> HandlerCatalog [style=dashed,label="parcours ready_run distinct / runtime composé"];
+  HandlerCatalog -> HandlerFactory [style=dashed];
+  HandlerFactory -> ResearchHandlers [style=dashed];
+  ResearchHandlers -> ContextServices [style=dashed,label="résultats / évidences"];
+  ContextServices -> PostgreSQL [style=dashed,label="durable"];
   Ready -> Scheduler [style=dashed,label="candidats réutilisables"];
+  ReadyRunArtifacts [label="GitHub Actions ready_run\\ntriplet artefacts", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+  ReadyRunScanFetch [label="Scan / fetch / assemblage 0287", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+  ResearchAdmissibility [label="Admissibilité + politique", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+  TypedSchedulerIntake [label="Intake Scheduler typé", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+  PostgreSQLCommandStore [label="Commandes + états SQL", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+  OpenRCResearchRuntime [label="Runtime externe OpenRC", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+  ReadyRunArtifacts -> ReadyRunScanFetch [style=dashed];
+  ReadyRunScanFetch -> ResearchAdmissibility [style=dashed];
+  ResearchAdmissibility -> TypedSchedulerIntake [style=dashed];
+  TypedSchedulerIntake -> PostgreSQLCommandStore [style=dashed];
+  PostgreSQLCommandStore -> OpenRCResearchRuntime [style=dashed];
+  OpenRCResearchRuntime -> Scheduler [style=dashed,label="cycle borné du Scheduler canonique"];
 
 
   subgraph cluster_status_legend {
