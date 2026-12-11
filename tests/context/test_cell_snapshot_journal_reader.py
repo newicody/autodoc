@@ -142,9 +142,10 @@ def test_journal_reader_recent_rejects_non_positive_limit(tmp_path: Path) -> Non
     with pytest.raises(ValueError, match="limit must be >= 1"):
         read_cell_snapshot_jsonl_recent(tmp_path / "cells.jsonl", limit=0)
 
+
 def test_journal_reader_recent_preserves_incomplete_line_for_live_tail(tmp_path: Path) -> None:
     path = tmp_path / "cells.jsonl"
-    first_line = _snapshot(1).to_json_line() + "\\n"
+    first_line = _snapshot(1).to_json_line() + "\n"
     incomplete_line = _snapshot(2).to_json_line()
     path.write_text(first_line + incomplete_line, encoding="utf-8")
 
@@ -155,7 +156,7 @@ def test_journal_reader_recent_preserves_incomplete_line_for_live_tail(tmp_path:
     assert result.next_offset == len(first_line.encode("utf-8"))
 
     with path.open("a", encoding="utf-8") as handle:
-        handle.write("\\n")
+        handle.write("\n")
     tail = tail_cell_snapshot_jsonl(path, offset=result.next_offset or 0)
 
     assert [item.cell_id for item in tail.snapshots] == ["cell-2"]
