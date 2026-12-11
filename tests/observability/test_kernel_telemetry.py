@@ -127,7 +127,7 @@ def test_kernel_telemetry_decodes_supported_tracepoint_records() -> None:
     assert component._processes[42]["pid"] == 42
     assert component._processes[42]["parent_pid"] == 7
     assert component._processes[42]["process_ref"] == process_ref
-    exec_event = KernelTelemetry.decode_line("exec\\t123999\\t42\\t0\\t/usr/bin/worker\\n")
+    exec_event = KernelTelemetry.decode_line("exec\t123999\t42\t0\t/usr/bin/worker\n")
     assert exec_event is not None
     component._track_process(exec_event)
     assert component._processes[42]["parent_pid"] == 7
