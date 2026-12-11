@@ -111,9 +111,21 @@ def execution_scope(
     )
     recorder_token = _active_recorder.set(recorder)
     frame_token = _active_frame.set(frame)
+    started_ns = time.monotonic_ns()
+    recorder.record(kind="execution.enter", frame=frame)
+    outcome = "completed"
     try:
         yield frame
+    except BaseException:
+        outcome = "raised"
+        raise
     finally:
+        recorder.record(
+            kind="execution.exit",
+            frame=frame,
+            outcome=outcome,
+            duration_ns=time.monotonic_ns() - started_ns,
+        )
         _active_frame.reset(frame_token)
         _active_recorder.reset(recorder_token)
 
