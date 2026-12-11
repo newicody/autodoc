@@ -3477,6 +3477,10 @@ def run_vispy_viewer(
                 history.append(snapshot)
                 if timeline_state["live"]:
                     latest[snapshot.cell_id] = snapshot
+        if len(history) > history_limit:
+            del history[:-history_limit]
+        if len(process_history) > history_limit:
+            del process_history[:-history_limit]
 
         transport_result = read_cell_transport_jsonl(
             transport_path, offset=transport_offset, max_lines=4096
