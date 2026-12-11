@@ -22,8 +22,8 @@ digraph MissiPy {
     XKMS -> SignatureVerifier [style=dashed,label="résolution de clé"];
     SignatureVerifier -> LocalPolicy [style=dashed,label="identité vérifiée"];
   }
-  GitInitial -> SignatureContracts [label="vérification avant collecte"];
-  GitRefined -> SignatureContracts [label="nouvelle signature + filiation"];
+  GitInitial -> SignatureContracts [style=dashed,label="vérification requise, non raccordée"];
+  GitRefined -> SignatureContracts [style=dashed,label="signature renouvelée requise, non raccordée"];
 
   subgraph cluster_kernel {
     RouteRequestHandler [label="Handler SCHEDULER_ROUTE_REQUEST", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
