@@ -191,7 +191,7 @@ def read_cell_snapshot_jsonl_recent(
         with path.open("r", encoding="utf-8") as handle:
             for line_number, line in enumerate(handle, start=1):
                 stripped = line.strip()
-                if not stripped:
+                if not line.endswith("\n") or not stripped:
                     continue
                 attempted += 1
                 recent.append((line_number, stripped))
