@@ -52,7 +52,7 @@ class KernelTelemetry(Component):
 tracepoint:sched:sched_process_fork
 {
     printf("fork\\t%llu\\t%d\\t%d\\t%s\\n",
-           nsecs, args->parent_pid, args->child_pid, args->child_comm);
+           nsecs, args->child_pid, args->parent_pid, args->child_comm);
 }
 tracepoint:sched:sched_process_exec
 {
