@@ -213,7 +213,6 @@ class EventBusCellLensLiveBridge:
             event = await self._queue.get()
             self._observed_count += 1
             try:
-                record = None
                 observed_at = self._clock()
                 handles = tuple(event.data_handles)
                 known_sizes = [handle.size_bytes for handle in handles]
