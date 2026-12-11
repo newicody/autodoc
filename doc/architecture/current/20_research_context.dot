@@ -40,8 +40,7 @@ digraph Research {
     ServerProcessor -> Candidate [style=dashed,label="après droit prepare"];
     Candidate -> Prewarm [style=dashed];
     Prewarm -> Ready [style=dashed];
-    ServerResponse -> CopilotRefinement [label="préparation en parallèle",style=dotted];
-  }
+    }
 
   RefinedArtifact -> Scheduler [label="intake après validation"];
   Scheduler [label="Scheduler\nréévalue droits + décide admission"];
