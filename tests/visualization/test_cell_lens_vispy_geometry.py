@@ -290,3 +290,61 @@ def test_transport_message_label_uses_observed_event_type_and_correlation() -> N
 
     assert _transport_message_label(event) == "CELL MESSAGE · correlatio"
 
+def test_kernel_telemetry_exposes_only_its_declared_tracepoint_sources() -> None:
+    from tools.visualize_cell_population_vispy import _kernel_source_geometry
+    from visualization.cell_lens_projection import CellRenderPoint
+
+    kernel = CellRenderPoint(
+        cell_id="cell:kernel-telemetry",
+        component_id="component:kernel-telemetry",
+        x=4.0,
+        y=2.0,
+        z=0.0,
+        size=6.0,
+        source_class="kernel",
+        lifecycle_state="observed",
+        health_score=None,
+        status="fresh",
+        age=None,
+        cost=None,
+        activity_type="kernel.ebpf_gateway",
+        activity={"events": ("fork", "exec", "exit")},
+    )
+
+    links, satellites = _kernel_source_geometry((kernel,))
+
+    assert len(links) == 6
+    assert {item[0] for item in satellites} == {
+        "tracepoint:sched:sched_process_fork",
+        "tracepoint:sched:sched_process_exec",
+        "tracepoint:sched:sched_process_exit",
+    }
+    assert {item[1] for item in satellites} == {
+        "sched_process_fork",
+        "sched_process_exec",
+        "sched_process_exit",
+    }
+    assert all((item[2], item[3]) != (kernel.x, kernel.y) for item in satellites)
+
+
+def test_kernel_source_constellation_is_absent_without_kernel_status_cell() -> None:
+    from tools.visualize_cell_population_vispy import _kernel_source_geometry
+    from visualization.cell_lens_projection import CellRenderPoint
+
+    unrelated = CellRenderPoint(
+        cell_id="worker-cell",
+        component_id="component:worker",
+        x=0.0,
+        y=0.0,
+        z=0.0,
+        size=6.0,
+        source_class="component",
+        lifecycle_state="observed",
+        health_score=None,
+        status="fresh",
+        age=None,
+        cost=None,
+        activity_type="component",
+    )
+
+    assert _kernel_source_geometry((unrelated,)) == ([], [])
