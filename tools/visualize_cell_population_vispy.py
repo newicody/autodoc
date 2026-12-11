@@ -1509,10 +1509,6 @@ def run_vispy_viewer(
     markers = scene.visuals.Markers(parent=view.scene, symbol="disc")
     # Two translucent point-sprite layers create a restrained halo behind each
     # OpenGL sphere; the metallic mesh remains the crisp foreground object.
-    sphere_outer_halos = scene.visuals.Markers(parent=view.scene, symbol="disc")
-    sphere_inner_halos = scene.visuals.Markers(parent=view.scene, symbol="disc")
-    declaration_outer_halos = scene.visuals.Markers(parent=view.scene, symbol="disc")
-    declaration_inner_halos = scene.visuals.Markers(parent=view.scene, symbol="disc")
     # Genuine 3-D UV sphere meshes with per-vertex normals and smooth lighting.
     sphere_mesh = scene.visuals.Mesh(
         vertices=np.zeros((3, 3), dtype=np.float32),
@@ -1800,7 +1796,6 @@ def run_vispy_viewer(
             _sphere_faces_base.extend(((_a, _b, _a + 1), (_a + 1, _b, _b + 1)))
     _sphere_faces_base = np.asarray(_sphere_faces_base, dtype=np.uint32)
     _sphere_vertex_count = len(_sphere_unit)
-    _declaration_mesh_uploaded = False
     # Keep GPU buffers intact until observed geometry actually changes.
     _mesh_upload_cache: dict[int, object] = {}
 
@@ -2332,8 +2327,6 @@ def run_vispy_viewer(
              for ref in sorted(declaration_only_active)],
         )
         declaration_sphere_mesh.visible = filters["groups"] and bool(declared_positions)
-        declaration_outer_halos.visible = False
-        declaration_inner_halos.visible = False
         declaration_instantiated_rings.visible = filters["groups"]
         declaration_working_rings.visible = filters["groups"]
         _set_torus_mesh(
@@ -2408,11 +2401,6 @@ def run_vispy_viewer(
         sphere_mesh.visible = filters["groups"]
         kernel_source_mesh.visible = False
         kernel_source_links.visible = False
-        # One visual vocabulary: metallic spheres only. Family/status
-        # identity is carried by rings and labels, never blue point-sprite
-        # discs that can be mistaken for a second sphere type.
-        sphere_outer_halos.visible = False
-        sphere_inner_halos.visible = False
         instantiated_rings.visible = filters["groups"]
         working_rings.visible = filters["groups"]
         load_rings.visible = False
@@ -2439,28 +2427,6 @@ def run_vispy_viewer(
             edge_color=(0.035, 0.055, 0.075, 0.95) if positions else None,
             edge_width=0.8 if positions else 0.0,
             size=sizes_array if positions else 1.0,
-        )
-        if points:
-            _sphere_xy = np.asarray(positions, dtype=np.float32)
-            _sphere_glow_colors = np.asarray([
-                (*_family_color(point)[:3], 0.11) for point in points
-            ], dtype=np.float32)
-            _sphere_inner_colors = np.asarray([
-                (*_family_color(point)[:3], 0.17) for point in points
-            ], dtype=np.float32)
-        else:
-            _sphere_xy = np.empty((0, 2), dtype=np.float32)
-            _sphere_glow_colors = np.empty((0, 4), dtype=np.float32)
-            _sphere_inner_colors = np.empty((0, 4), dtype=np.float32)
-        _set_marker_geometry(
-            sphere_outer_halos, _sphere_xy,
-            face_color=_sphere_glow_colors if points else (0, 0, 0, 0),
-            edge_color=(0, 0, 0, 0), size=34.0 if points else 1.0,
-        )
-        _set_marker_geometry(
-            sphere_inner_halos, _sphere_xy,
-            face_color=_sphere_inner_colors if points else (0, 0, 0, 0),
-            edge_color=(0, 0, 0, 0), size=23.0 if points else 1.0,
         )
         selected_component_ids = set(selection.get("cluster_keys", ()))
         if selection.get("cluster_key"):
