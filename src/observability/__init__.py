@@ -10,11 +10,11 @@ from observability.replay_sandbox import (
 )
 from observability.replay_scenario import ReplayScenarioRunner
 from observability.replay_writer import ReplayReportFileWriter
-from observability.telemetry import KernelTelemetry
+from observability.kernel_telemetry import KernelTelemetry\nfrom observability.telemetry import SchedulerTelemetry
 
 __all__ = [
     "EventRecorder",
-    "KernelTelemetry",
+    "KernelTelemetry",\n    "SchedulerTelemetry",
     "ReplayReader",
     "ReplayReportBundleWriter",
     "ReplayReportExporter",
