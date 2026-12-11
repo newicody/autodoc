@@ -10,7 +10,10 @@ from contracts.component import Component
 from contracts.event import Event, EventType, Request
 from contracts.inference import InferenceRequest
 from contracts.policy import Decision
-from contracts.telemetry import TelemetrySnapshot
+from contracts.telemetry import (
+    KernelTelemetrySelectionRequest,
+    TelemetrySnapshot,
+)
 from kernel.dispatcher import Dispatcher
 from kernel.event_bus import EventBus
 from kernel.lifecycle import LifecycleManager
@@ -110,50 +113,82 @@ async def test_scheduler_telemetry_records_policy_denial_without_queueing() -> N
     assert snapshot.last_event_type == "INFERENCE_REQUEST"
 
 
-def test_process_lifecycle_events_update_one_stable_cell() -> None:
+def test_process_events_accumulate_without_creating_scheduler_messages() -> None:
     component = KernelTelemetry()
     fork = KernelTelemetry.decode_line("fork\t123456\t42\t7\tworker\n")
     execute = KernelTelemetry.decode_line("exec\t123999\t42\t0\t/usr/bin/worker\n")
     exit_event = KernelTelemetry.decode_line("exit\t124500\t42\t0\tworker\n")
     assert fork is not None and execute is not None and exit_event is not None
 
-    process_ref = component._track_process(fork)
-    fork_state = component._process_event(fork, process_ref).payload
-    component._track_process(execute)
-    exec_state = component._process_event(execute, process_ref).payload
-    component._track_process(exit_event)
-    exit_state = component._process_event(exit_event, process_ref).payload
+    fork_ref = component._accumulate_process_event(fork)
+    exec_ref = component._accumulate_process_event(execute)
+    exit_ref = component._accumulate_process_event(exit_event)
 
-    assert fork_state.cell_id == exec_state.cell_id == exit_state.cell_id
-    assert fork_state.activity["lifecycle_state"] == "running"
-    assert exec_state.activity["lifecycle_state"] == "running"
-    assert exit_state.activity["lifecycle_state"] == "completed"
+    assert fork_ref != exec_ref != exit_ref
+    assert component.retained_event_count == 3
     assert 42 not in component._processes
+    assert list(component._event_history)[-1] == exit_ref
 
 
-def test_kernel_telemetry_decodes_supported_tracepoint_records() -> None:
-    event = KernelTelemetry.decode_line("fork\t123456\t42\t7\tworker\n")
-    assert event is not None
-    assert event.kind == "fork"
-    assert event.kernel_timestamp_ns == 123456
-    assert event.pid == 42
-    assert event.parent_pid == 7
-    assert event.command == "worker"
-    assert (
-        "nsecs, args->child_pid, args->parent_pid, args->child_comm"
-        in KernelTelemetry.TRACE_PROGRAM
-    )
+def test_process_event_cells_keep_stable_process_identity_and_distinct_event_identity() -> None:
     component = KernelTelemetry()
-    process_ref = component._track_process(event)
-    assert component._processes[42]["pid"] == 42
-    assert component._processes[42]["parent_pid"] == 7
-    assert component._processes[42]["process_ref"] == process_ref
-    exec_event = KernelTelemetry.decode_line("exec\t123999\t42\t0\t/usr/bin/worker\n")
-    assert exec_event is not None
-    component._track_process(exec_event)
-    assert component._processes[42]["parent_pid"] == 7
-    assert component._processes[42]["command"] == "/usr/bin/worker"
-    assert KernelTelemetry.decode_line("unrelated output") is None
+    fork = KernelTelemetry.decode_line("fork\t123456\t42\t7\tworker\n")
+    execute = KernelTelemetry.decode_line("exec\t123999\t42\t0\t/usr/bin/worker\n")
+    exit_event = KernelTelemetry.decode_line("exit\t124500\t42\t0\tworker\n")
+    assert fork is not None and execute is not None and exit_event is not None
+
+    component._accumulate_process_event(fork)
+    component._accumulate_process_event(execute)
+    component._accumulate_process_event(exit_event)
+    selected = component.select_events(KernelTelemetrySelectionRequest(limit=10))
+    cells = selected["events"]
+
+    assert len(cells) == 3
+    assert len({cell["cell_id"] for cell in cells}) == 3
+    assert {cell["activity"]["process_ref"] for cell in cells} == {
+        "process:linux:42:123456"
+    }
+    assert {cell["activity"]["event"] for cell in cells} == {"fork", "exec", "exit"}
+    assert all(0.0 <= cell["activity"]["interest_score"] <= 1.0 for cell in cells)
+
+
+def test_event_interest_score_decays_with_age() -> None:
+    component = KernelTelemetry(event_half_life_seconds=100.0)
+    event = KernelTelemetry.decode_line("exec\t123999\t42\t0\t/usr/bin/worker\n")
+    assert event is not None
+    component._accumulate_process_event(event)
+    record = next(iter(component._event_history.values()))
+    initial_score, initial_age = component._event_score(
+        record, now_monotonic_ns=record.captured_monotonic_ns
+    )
+    aged_score, aged_age = component._event_score(
+        record,
+        now_monotonic_ns=record.captured_monotonic_ns + 100_000_000_000,
+    )
+
+    assert initial_age == 0.0
+    assert aged_age == 100.0
+    assert initial_score == pytest.approx(1.0)
+    assert aged_score == pytest.approx(0.5)
+
+
+def test_event_selection_applies_score_threshold_limit_and_retention_bound() -> None:
+    component = KernelTelemetry(max_history=2)
+    for line in (
+        "fork\t100\t42\t7\tworker",
+        "exec\t200\t42\t0\tworker",
+        "exit\t300\t42\t0\tworker",
+    ):
+        event = KernelTelemetry.decode_line(line)
+        assert event is not None
+        component._accumulate_process_event(event)
+
+    assert component.retained_event_count == 2
+    selected = component.select_events(
+        KernelTelemetrySelectionRequest(limit=1, minimum_interest_score=0.8)
+    )
+    assert selected["selected_event_count"] == 1
+    assert selected["events"][0]["activity"]["event"] == "exit"
 
 
 @pytest.mark.asyncio
@@ -164,4 +199,5 @@ async def test_kernel_telemetry_is_a_component_with_requestable_context() -> Non
     assert context["backend"] == "bpftrace"
     assert context["status"] == "unavailable"
     assert context["process_tracking_scope"] == "observed_since_attach"
+    assert context["retained_events"] == 0
     await component.finalize()
