@@ -467,6 +467,8 @@ class _ObservedCoroutine(Coroutine[Any, Any, Any]):
         )
 
     def _step(self, method: Callable[..., Any], *args: Any) -> Any:
+        completed: StopIteration | None = None
+        yielded: Any = None
         with execution_scope(
             self._recorder,
             component_ref=self._component_ref,
@@ -482,14 +484,17 @@ class _ObservedCoroutine(Coroutine[Any, Any, Any]):
                 self._recorder.record(kind="coroutine.resume", frame=frame)
             try:
                 yielded = method(*args)
-            except StopIteration:
+            except StopIteration as stop:
                 self._finish("completed")
-                raise
+                completed = stop
             except BaseException:
                 self._finish("raised")
                 raise
-            self._recorder.record(kind="coroutine.suspend", frame=frame)
-            return yielded
+            else:
+                self._recorder.record(kind="coroutine.suspend", frame=frame)
+        if completed is not None:
+            raise completed
+        return yielded
 
     def send(self, value: Any) -> Any:
         return self._step(self._iterator.send, value)
