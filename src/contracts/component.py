@@ -21,6 +21,9 @@ class Component(ABC):
         rend ce composant indisponible sans empêcher le Scheduler de démarrer.
         """
 
+    async def finalize(self) -> None:
+        """Libère les ressources acquises pendant initialize()."""
+
     @abstractmethod
     def tick(self) -> AsyncGenerator[Event, Any]:
         """Boucle coopérative principale.
