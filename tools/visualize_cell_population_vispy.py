@@ -98,7 +98,7 @@ def _declaration_group(item: dict[str, str]) -> str:
         or ref.startswith("handler:")
         or component_name in {
             "dispatcher", "eventbus", "priority-queue", "registry",
-            "context-engine", "policy-engine", "telemetry", "hardware-collector",
+            "context-engine", "policy-engine", "scheduler-telemetry",
             "kernel-telemetry", "linux-hardware-collector",
             "controlproxy-scheduler-handler", "controlproxy-scheduler-adapter",
             "scheduler-route-adapter", "controlproxy-route-runtime-handler",
@@ -1398,6 +1398,9 @@ def run_vispy_viewer(
     # live publisher. They remain declaration-only until an observed CellState
     # proves that the corresponding object exists in this Scheduler instance.
     for component_ref, label, _attribute, _activity_type, _source_class in SCHEDULER_RUNTIME_COMPONENT_SPECS:
+        # SchedulerTelemetry is an internal recorder, not a ComponentProxy.
+        if component_ref == "component:scheduler-telemetry":
+            continue
         declaration_records.append({
             "ref": component_ref,
             "name": label,
@@ -1420,26 +1423,8 @@ def run_vispy_viewer(
             "kind": "handler déclaré",
         },
     ))
-    # ControlProxy/RouteProxy units are declared but are not injected by the
-    # canonical OpenRC Scheduler builder. Keep them visually distinct by label.
-    declaration_records.extend(
-        {
-            "ref": component_ref,
-            "name": name,
-            "role": role + " · extension déclarée, non injectée par OpenRC",
-            "kind": "composant déclaré",
-        }
-        for component_ref, name, role in (
-            ("component:controlproxy-scheduler-handler", "ControlProxySchedulerRouteRequestHandler", "handler ControlProxy"),
-            ("component:controlproxy-scheduler-adapter", "ControlProxySchedulerAdapter", "adaptateur ControlProxy"),
-            ("component:scheduler-route-adapter", "SchedulerRouteAdapter", "adaptateur de route Scheduler"),
-            ("component:controlproxy-route-runtime-handler", "ControlProxyRouteRuntimeHandler", "handler runtime de route"),
-            ("component:route-runtime-manager", "RouteRuntimeManager", "matérialisation des routes"),
-            ("component:controlproxy-pump", "ControlProxyPump", "tick explicite ControlProxy"),
-            ("component:routeproxy-reconciler", "RouteProxyReconciler", "réconciliation dry-run"),
-            ("component:controlproxy-active-routes", "ControlProxyActiveRoutes", "matérialisation route active"),
-        )
-    )
+    # Future ControlProxy/RouteProxy experiments are not registered by the
+    # current OpenRC Scheduler and therefore do not appear in its live inventory.
     # The same immutable handler-type tuple consumed by the grouped bootstrap
     # supplies the ten declaration-only handler nodes. It does not instantiate.
     for handler_type in GITHUB_RESEARCH_LOVE_FULL_GROUPED_HANDLER_TYPES:
