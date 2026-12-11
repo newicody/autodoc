@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any
 from contracts.component import Component
 from contracts.event import Event, EventType, Request
 from contracts.lifecycle import ComponentState
+from contracts.execution import ExecutionRecorder, execution_scope
 
 if TYPE_CHECKING:
     from kernel.scheduler import Scheduler
@@ -42,6 +43,8 @@ class ComponentProxy:
         self._total_dispatch_duration_ns = 0
         self._last_dispatch_duration_ns = 0
         self._max_dispatch_duration_ns = 0
+        self._execution_recorder = ExecutionRecorder(capacity=4096)
+        self._execution_observation_count = 0
 
     async def start(self) -> None:
         if self._started:
@@ -59,7 +62,9 @@ class ComponentProxy:
         await self.scheduler.emit(Event(EventType.LOAD, source=self.name))
 
         try:
-            await self._real.initialize()
+            with execution_scope(self._execution_recorder, component_ref=self.name, function_ref=f"{type(self._real).__qualname__}.initialize"):
+                await self._real.initialize()
+            await self._flush_execution_observations()
         except Exception as exc:  # noqa: BLE001 - isolate component lifecycle and inbox failures
             # Dependency checks belong to the component. A failed component
             # stays queryable through its cellular inbox, but cannot execute;
@@ -109,12 +114,17 @@ class ComponentProxy:
     async def _tick_loop(self) -> None:
         try:
             self.state = ComponentState.RUNNING
-            generator = self._real.tick()
-            event = await generator.__anext__()
+            with execution_scope(self._execution_recorder, component_ref=self.name, function_ref=f"{type(self._real).__qualname__}.tick"):
+                generator = self._real.tick()
+            with execution_scope(self._execution_recorder, component_ref=self.name, function_ref=f"{type(self._real).__qualname__}.tick.__anext__"):
+                event = await generator.__anext__()
+            await self._flush_execution_observations()
 
             while True:
                 result = await self._dispatch_event(event)
-                event = await generator.asend(result)
+                with execution_scope(self._execution_recorder, component_ref=self.name, function_ref=f"{type(self._real).__qualname__}.tick.asend"):
+                    event = await generator.asend(result)
+                await self._flush_execution_observations()
         except StopAsyncIteration:
             await self._emit_stop_once()
         except asyncio.CancelledError:
@@ -242,9 +252,11 @@ class ComponentProxy:
                         payload = {"ok": True, "handled": False}
                     else:
                         try:
-                            payload = handler(event)
-                            if inspect.isawaitable(payload):
-                                payload = await payload
+                            with execution_scope(self._execution_recorder, component_ref=self.name, function_ref=f"{type(self._real).__qualname__}.on_cell_message"):
+                                payload = handler(event)
+                                if inspect.isawaitable(payload):
+                                    payload = await payload
+                            await self._flush_execution_observations()
                         except Exception as exc:
                             payload = {
                                 "ok": False,
@@ -283,7 +295,9 @@ class ComponentProxy:
                 self.state = ComponentState.STOPPED
             await self._stop_cell_inbox()
             try:
-                await self._real.finalize()
+                with execution_scope(self._execution_recorder, component_ref=self.name, function_ref=f"{type(self._real).__qualname__}.finalize"):
+                    await self._real.finalize()
+                await self._flush_execution_observations()
             except Exception as exc:  # noqa: BLE001 - isolate component cleanup
                 self.last_error = exc
                 self.state = ComponentState.ERROR
@@ -295,6 +309,7 @@ class ComponentProxy:
             "proxy_state": self.state.name,
             "component": context,
             "usage_statistics": {
+                "execution_observations": self._execution_observation_count,
                 "dispatches_started": self._dispatches_started,
                 "dispatches_succeeded": self._dispatches_succeeded,
                 "dispatches_failed": self._dispatches_failed,
@@ -310,3 +325,39 @@ class ComponentProxy:
                 else None
             ),
         }
+
+    async def _flush_execution_observations(self) -> None:
+        observations = self._execution_recorder.drain()
+        if not observations:
+            return
+        self._execution_observation_count += len(observations)
+        telemetry = self.scheduler.registry.all().get("component:kernel-telemetry")
+        if telemetry is None:
+            return
+        payload = {
+            "kind": "python.execution.observations",
+            "observations": [
+                {
+                    "observation_ref": item.observation_ref,
+                    "kind": item.kind,
+                    "component_ref": item.component_ref,
+                    "execution_ref": item.execution_ref,
+                    "parent_execution_ref": item.parent_execution_ref,
+                    "function_ref": item.function_ref,
+                    "object_ref": item.object_ref,
+                    "attribute": item.attribute,
+                    "outcome": item.outcome,
+                    "duration_ns": item.duration_ns,
+                    "observed_at_ns": item.observed_at_ns,
+                }
+                for item in observations
+            ],
+        }
+        await self.scheduler.emit(
+            Event(
+                EventType.CELL_MESSAGE,
+                source=self.name,
+                dest=telemetry.name,
+                payload=payload,
+            )
+        )
