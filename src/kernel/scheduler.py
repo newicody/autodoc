@@ -24,9 +24,8 @@ class Scheduler(SchedulerContract):
     """Interpréteur central du micro-kernel coopératif.
 
     Le Scheduler orchestre la queue, les autorisations, le contexte, le
-    dispatch et le cycle de vie des producteurs cellulaires qui lui sont
-    confiés. Les producteurs restent des composants passifs hors de cette
-    autorité d'orchestration.
+    dispatch et le cycle de vie des ComponentProxy inscrits dans son Registry.
+    SchedulerTelemetry reste un recorder interne des opérations du noyau.
     """
 
     SHUTDOWN_PRIORITY = 1_000_000
@@ -103,7 +102,7 @@ class Scheduler(SchedulerContract):
         await self._publish_cell_state("running")
         await self._publish_runtime_inventory()
         try:
-            await self._start_cellular_producers()
+            await self._start_scheduler_telemetry()
             for proxy in self.registry.all().values():
                 await proxy.start()
             self._clock_task = asyncio.create_task(
