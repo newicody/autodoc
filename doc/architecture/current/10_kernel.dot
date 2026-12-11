@@ -23,12 +23,16 @@ digraph Kernel {
   Scheduler -> TelemetryRecorder [label="mesures"];
 
   RefinedArtifact [label="Artefact raffiné validé\nidentité + permissions + chaîne", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
-  RefinedArtifact -> Scheduler [label="Scheduler.emit(Event)"];\n  RouteRequestHandler [label="Handler SCHEDULER_ROUTE_REQUEST"];\n  ReceivedRouteRequests [label="received_route_requests\\nmémoire du processus"];\n  Scheduler -> RouteRequestHandler [label="dispatch Event"];\n  RouteRequestHandler -> ReceivedRouteRequests [label="conservation en mémoire"];
+  RefinedArtifact -> Scheduler [label="Scheduler.emit(Event)"];
+  RouteRequestHandler [label="Handler SCHEDULER_ROUTE_REQUEST"];
+  ReceivedRouteRequests [label="received_route_requests\nmémoire du processus"];
+  Scheduler -> RouteRequestHandler [label="dispatch Event"];
+  RouteRequestHandler -> ReceivedRouteRequests [label="conservation en mémoire"];
   LocalAccessPolicy [label="Politique locale\nprincipal → groupes → droits", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
   SignatureVerifier [label="Vérification de signature", style="rounded,dashed,filled", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];
   XKMS [label="Résolution XKMS optionnelle", style="rounded,dashed,filled", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
   RouteRequestHandler [label="Handler SCHEDULER_ROUTE_REQUEST", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
-  ReceivedRouteRequests [label="received_route_requests\\nmémoire volatile", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];
+  ReceivedRouteRequests [label="received_route_requests\nmémoire volatile", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];
   Scheduler -> RouteRequestHandler [label="dispatch Event"];
   RouteRequestHandler -> ReceivedRouteRequests [label="conservation en mémoire"];
   RefinedArtifact -> SignatureVerifier [style=dashed,label="preuve signée"];
