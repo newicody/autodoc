@@ -2330,16 +2330,19 @@ def run_vispy_viewer(
         # Git-exchange context_collection_completed carries refs collected from
         # Scheduler.registry.all(); this is explicit runtime membership evidence,
         # unlike an arbitrary transport endpoint or a static handler declaration.
+        registry_refs: set[str] = set()
         for event in _events_at_cursor():
             if (
                 event.observation_kind == "git_exchange"
                 and event.stage == "context_collection_completed"
             ):
-                observed_refs.update(event.component_refs)
+                registry_refs.update(event.component_refs)
         instantiated_refs = {
             item["ref"] for item in declaration_records
             if item["ref"] in observed_refs
             or item["ref"].removeprefix("component:") in observed_refs
+            or item["ref"] in registry_refs
+            or item["ref"].removeprefix("component:") in registry_refs
         }
         declaration_clock = (
             timeline_state["cursor"]
