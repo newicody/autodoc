@@ -50,9 +50,9 @@ digraph Runtime {
 
   subgraph cluster_data {
     label="Ressources de traitement";
-    ControlProxy [label="ControlProxy / routes", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
-    ControlFS [label="ControlFS", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
-    SharedMemory [label="SharedMemory / memfd / DataHandle", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+    ControlProxy [label="ControlProxy / routes\\nmodule présent / rôle à réexaminer", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];
+    ControlFS [label="ControlFS\\nparcours optionnel / à réexaminer", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];
+    SharedMemory [label="SharedMemory / memfd / DataHandle\\nparcours optionnel / à réexaminer", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];
     OpenVINO [label="OpenVINO / E5", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
     Qdrant [label="Qdrant", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
     PostgreSQL [label="PostgreSQL", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
