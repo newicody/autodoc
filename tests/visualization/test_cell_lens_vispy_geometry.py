@@ -259,6 +259,25 @@ def test_collector_declarations_belong_to_scheduler_group() -> None:
         "kind": "ressource matérielle",
     }) == "Ressources matérielles"
 
+def test_inspection_scrollbar_maps_pointer_to_bounded_offset() -> None:
+    from tools.visualize_cell_population_vispy import (
+        _inspection_scroll_offset_for_position,
+    )
+
+    kwargs = {
+        "track_top": 100.0,
+        "track_bottom": 300.0,
+        "thumb_height": 40.0,
+        "maximum": 80,
+    }
+
+    assert _inspection_scroll_offset_for_position(120.0, **kwargs) == 0
+    assert _inspection_scroll_offset_for_position(280.0, **kwargs) == 80
+    assert _inspection_scroll_offset_for_position(200.0, **kwargs) == 40
+    assert _inspection_scroll_offset_for_position(500.0, **kwargs) == 80
+    assert _inspection_scroll_offset_for_position(100.0, **{**kwargs, "maximum": 0}) == 0
+
+
 def test_legend_overlay_stays_inside_resized_canvas() -> None:
     from tools.visualize_cell_population_vispy import _legend_overlay_geometry
 
