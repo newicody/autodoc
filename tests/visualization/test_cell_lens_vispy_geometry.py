@@ -234,3 +234,27 @@ def test_kernel_and_hardware_collectors_share_scheduler_component_group() -> Non
 
     assert "component:kernel-telemetry" in _SCHEDULER_TRANSPORT_ENDPOINTS
     assert "component:linux-hardware-collector" in _SCHEDULER_TRANSPORT_ENDPOINTS
+
+
+
+def test_collector_declarations_belong_to_scheduler_group() -> None:
+    from tools.visualize_cell_population_vispy import _declaration_group
+
+    assert _declaration_group({
+        "ref": "component:kernel-telemetry",
+        "name": "KernelTelemetry",
+        "role": "composant MissiPy",
+        "kind": "composant déclaré",
+    }) == "Composants du Scheduler"
+    assert _declaration_group({
+        "ref": "component:linux-hardware-collector",
+        "name": "LinuxHardwareCollector",
+        "role": "composant MissiPy",
+        "kind": "composant déclaré",
+    }) == "Composants du Scheduler"
+    assert _declaration_group({
+        "ref": "resource:bareaux:cpu",
+        "name": "CPU",
+        "role": "ressource physique",
+        "kind": "ressource matérielle",
+    }) == "Ressources matérielles"
