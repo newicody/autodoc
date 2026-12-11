@@ -328,7 +328,7 @@ class ComponentProxy:
 
     async def _flush_execution_observations(self) -> None:
         telemetry = self.scheduler.registry.all().get("component:kernel-telemetry")
-        if telemetry is None:
+        if telemetry is None or telemetry._cell_message_queue is None:
             return
         observations = self._execution_recorder.drain()
         if not observations:
