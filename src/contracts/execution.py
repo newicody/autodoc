@@ -382,7 +382,8 @@ class _ObservedAsyncGenerator:
             )
 
     async def _invoke(self, method: Callable[..., Any], *args: Any) -> Any:
-        if not self._started:
+        first_invocation = not self._started
+        if first_invocation:
             self._started = True
             self._started_ns = time.monotonic_ns()
             frame = ExecutionFrame(self._component_ref, self._execution_ref, self._parent_execution_ref, self._function_ref)
@@ -393,13 +394,10 @@ class _ObservedAsyncGenerator:
             execution_ref=self._execution_ref,
             function_ref=self._function_ref,
         ) as frame:
-            if not self._started:
-                self._started = True
-                self._started_ns = time.monotonic_ns()
-                self._recorder.record(kind="function.start", frame=frame)
-                self._recorder.record(kind="coroutine.enter", frame=frame)
-            else:
-                self._recorder.record(kind="coroutine.resume", frame=frame)
+            self._recorder.record(
+                kind="coroutine.enter" if first_invocation else "coroutine.resume",
+                frame=frame,
+            )
             try:
                 result = await method(*args)
             except StopAsyncIteration:
