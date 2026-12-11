@@ -202,11 +202,9 @@ class _ObservedGenerator:
         self._recorder = recorder
         self._component_ref = component_ref
         self._function_ref = function_ref
+        self._execution_ref = f"execution:{uuid.uuid4().hex}"
         self._started = False
         self._finished = False
-        self._execution_ref = f"execution:{uuid.uuid4().hex}"
-        self._started_ns = 0
-        self._execution_ref = f"execution:{uuid.uuid4().hex}"
         self._started_ns = 0
 
     def __iter__(self):
@@ -216,16 +214,25 @@ class _ObservedGenerator:
         if not self._finished:
             self._finished = True
             frame = ExecutionFrame(self._component_ref, self._execution_ref, function_ref=self._function_ref)
-            self._recorder.record(kind="function.finish", frame=frame, outcome=outcome, duration_ns=time.monotonic_ns()-self._started_ns)
+            self._recorder.record(
+                kind="function.finish",
+                frame=frame,
+                outcome=outcome,
+                duration_ns=time.monotonic_ns() - self._started_ns,
+            )
 
     def _invoke(self, method: Callable[..., Any], *args: Any) -> Any:
-        started_ns = time.monotonic_ns()
         if not self._started:
             self._started = True
-            self._started_ns = started_ns
+            self._started_ns = time.monotonic_ns()
             frame = ExecutionFrame(self._component_ref, self._execution_ref, function_ref=self._function_ref)
             self._recorder.record(kind="function.start", frame=frame)
-        with execution_scope(self._recorder, component_ref=self._component_ref, execution_ref=self._execution_ref, function_ref=self._function_ref):
+        with execution_scope(
+            self._recorder,
+            component_ref=self._component_ref,
+            execution_ref=self._execution_ref,
+            function_ref=self._function_ref,
+        ):
             try:
                 result = method(*args)
             except StopIteration:
@@ -235,7 +242,7 @@ class _ObservedGenerator:
                 self._finish("raised")
                 raise
         if self._generator.gi_frame is None:
-            self._finish("completed", started_ns)
+            self._finish("completed")
         return result
 
     def __next__(self) -> Any:
@@ -252,7 +259,7 @@ class _ObservedGenerator:
             self._invoke(self._generator.close)
         finally:
             if self._started:
-                self._finished = True
+                self._finish("closed")
 
 
 class _ObservedAsyncGenerator:
@@ -261,34 +268,45 @@ class _ObservedAsyncGenerator:
         self._recorder = recorder
         self._component_ref = component_ref
         self._function_ref = function_ref
+        self._execution_ref = f"execution:{uuid.uuid4().hex}"
         self._started = False
         self._finished = False
+        self._started_ns = 0
 
     def __aiter__(self):
         return self
 
-    def _finish(self, outcome: str, started_ns: int) -> None:
+    def _finish(self, outcome: str) -> None:
         if not self._finished:
             self._finished = True
-            frame = ExecutionFrame(self._component_ref, f"execution:{uuid.uuid4().hex}", function_ref=self._function_ref)
-            self._recorder.record(kind="function.finish", frame=frame, outcome=outcome, duration_ns=time.monotonic_ns()-self._started_ns)
+            frame = ExecutionFrame(self._component_ref, self._execution_ref, function_ref=self._function_ref)
+            self._recorder.record(
+                kind="function.finish",
+                frame=frame,
+                outcome=outcome,
+                duration_ns=time.monotonic_ns() - self._started_ns,
+            )
 
     async def _invoke(self, method: Callable[..., Any], *args: Any) -> Any:
-        started_ns = time.monotonic_ns()
         if not self._started:
             self._started = True
-            frame = ExecutionFrame(self._component_ref, f"execution:{uuid.uuid4().hex}", function_ref=self._function_ref)
+            self._started_ns = time.monotonic_ns()
+            frame = ExecutionFrame(self._component_ref, self._execution_ref, function_ref=self._function_ref)
             self._recorder.record(kind="function.start", frame=frame)
-        with execution_scope(self._recorder, component_ref=self._component_ref, execution_ref=self._execution_ref, function_ref=self._function_ref):
+        with execution_scope(
+            self._recorder,
+            component_ref=self._component_ref,
+            execution_ref=self._execution_ref,
+            function_ref=self._function_ref,
+        ):
             try:
-                result = await method(*args)
+                return await method(*args)
             except StopAsyncIteration:
-                self._finish("completed", started_ns)
+                self._finish("completed")
                 raise
             except BaseException:
-                self._finish("raised", started_ns)
+                self._finish("raised")
                 raise
-        return result
 
     async def __anext__(self) -> Any:
         return await self._invoke(self._generator.__anext__)
@@ -304,7 +322,7 @@ class _ObservedAsyncGenerator:
             await self._invoke(self._generator.aclose)
         finally:
             if self._started:
-                self._finished = True
+                self._finish("closed")
 
 
 def observed_function(function: F) -> F:
