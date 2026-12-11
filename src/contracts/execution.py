@@ -147,6 +147,15 @@ class ObservableObject:
 
     __observed_attributes__: frozenset[str] = frozenset()
 
+    def __new__(cls, *args: Any, **kwargs: Any):
+        instance = super().__new__(cls)
+        _record(
+            "object.create",
+            object_ref=f"object:{id(instance):x}",
+            outcome=f"{cls.__module__}:{cls.__qualname__}",
+        )
+        return instance
+
     def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
         names = cls.__dict__.get("__observed_attributes__", frozenset())
