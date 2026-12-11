@@ -547,13 +547,13 @@ def observed_function(function: F) -> F:
         return generator_wrapper  # type: ignore[return-value]
     if inspect.iscoroutinefunction(function):
         @functools.wraps(function)
-        def coroutine_wrapper(*args: Any, **kwargs: Any):
+        async def coroutine_wrapper(*args: Any, **kwargs: Any):
             recorder = _active_recorder.get()
             frame = _active_frame.get()
             coroutine = function(*args, **kwargs)
             if frame is None or recorder is None:
-                return coroutine
-            return _ObservedCoroutine(
+                return await coroutine
+            return await _ObservedCoroutine(
                 coroutine,
                 recorder,
                 frame.component_ref,
