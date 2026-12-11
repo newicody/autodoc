@@ -6,6 +6,7 @@ from contracts.execution import (
     ExecutionRecorder,
     ObservableObject,
     execution_scope,
+    observed_descriptor,
     observed_function,
 )
 
@@ -154,3 +155,26 @@ def test_observed_generator_preserves_send_and_completion_identity() -> None:
     assert function_events[0].execution_ref == function_events[1].execution_ref
     assert function_events[0].parent_execution_ref == "execution:parent"
     assert function_events[1].outcome == "completed"
+
+
+def test_observed_descriptor_preserves_property_get_set_protocol() -> None:
+    class Probe(ObservableObject):
+        value = observed_descriptor(
+            property(
+                lambda instance: instance._value,
+                lambda instance, value: setattr(instance, "_value", value),
+            )
+        )
+
+        def __init__(self) -> None:
+            self._value = 1
+
+    recorder = ExecutionRecorder()
+    probe = Probe()
+    with execution_scope(recorder, component_ref="component:descriptor"):
+        probe.value = 5
+        assert probe.value == 5
+
+    kinds = [item.kind for item in recorder.drain()]
+    assert "descriptor.write" in kinds
+    assert "descriptor.read" in kinds
