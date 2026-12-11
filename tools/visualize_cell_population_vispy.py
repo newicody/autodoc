@@ -1369,6 +1369,12 @@ def run_vispy_viewer(
     zone_labels: dict[str, Any] = {}
     transport_endpoint_labels: dict[str, Any] = {}
     transport_endpoint_markers = scene.visuals.Markers(parent=view.scene, symbol="diamond")
+    transport_endpoint_sphere_mesh = scene.visuals.Mesh(
+        vertices=np.zeros((3, 3), dtype=np.float32),
+        faces=np.asarray(((0, 1, 2),), dtype=np.uint32),
+        vertex_colors=np.zeros((3, 4), dtype=np.float32),
+        shading=None, parent=view.scene,
+    )
     declaration_labels: dict[str, Any] = {}
     declaration_records: list[dict[str, str]] = []
     for spec in CANONICAL_COMPONENT_SPECS:
@@ -2517,13 +2523,20 @@ def run_vispy_viewer(
             for component_id in endpoint_ids
         ]
         _set_marker_geometry(
-            transport_endpoint_markers,
-            np.asarray(endpoint_coords, dtype=np.float32) if endpoint_coords else (),
-            face_color=np.asarray(endpoint_colors, dtype=np.float32) if endpoint_colors else (0, 0, 0, 0),
-            edge_color=(0.06, 0.09, 0.13, 1.0),
-            size=10.0, edge_width=1.0,
+            transport_endpoint_markers, (),
+            face_color=(0.0, 0.0, 0.0, 0.0),
         )
-        transport_endpoint_markers.visible = filters["cell_messages"] or filters["other_events"] or filters["git"]
+        _set_sphere_mesh(
+            transport_endpoint_sphere_mesh,
+            [
+                (position[0], position[1], 0.0, 0.235, (0.82, 0.86, 0.90, 0.98))
+                for position in endpoint_coords
+            ],
+        )
+        transport_endpoint_sphere_mesh.visible = (
+            filters["cell_messages"] or filters["other_events"] or filters["git"]
+        )
+        transport_endpoint_markers.visible = False
         for component_id, position in endpoint_positions.items():
             if component_id in known_components:
                 continue
@@ -2545,8 +2558,9 @@ def run_vispy_viewer(
             else:
                 visual.text = label
                 visual.pos = (position[0], position[1] + 0.35)
-            # Endpoint identifiers are transport diagnostics, not scene labels.
-            visual.visible = False
+            visual.visible = (
+                filters["cell_messages"] or filters["other_events"] or filters["git"]
+            )
         active_endpoint_ids = set(endpoint_positions) - known_components
         for component_id in tuple(transport_endpoint_labels):
             if component_id not in active_endpoint_ids:
