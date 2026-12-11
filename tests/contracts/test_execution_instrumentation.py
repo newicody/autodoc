@@ -103,6 +103,9 @@ async def test_observed_async_generator_preserves_yield_resume_protocol() -> Non
     observations = recorder.drain()
     assert [item.kind for item in observations if item.kind.startswith("function.")] == ["function.start", "function.finish"]
     assert observations[-1].outcome == "completed"
+    function_events = [item for item in observations if item.kind.startswith("function.")]
+    assert function_events[0].execution_ref == function_events[-1].execution_ref
+    assert function_events[0].parent_execution_ref is not None
 
 
 def test_execution_recorder_bounds_memory_and_counts_dropped_observations() -> None:
@@ -129,3 +132,25 @@ def test_observable_object_creation_is_linked_to_active_execution() -> None:
     assert observation.execution_ref == "execution:factory"
     assert observation.outcome.endswith(":ObservedProbe")
     assert probe.untracked == "private"
+
+
+def test_observed_generator_preserves_send_and_completion_identity() -> None:
+    @observed_function
+    def values():
+        received = yield 1
+        yield received
+
+    recorder = ExecutionRecorder()
+    with execution_scope(recorder, component_ref="component:generator", execution_ref="execution:parent"):
+        generator = values()
+        assert next(generator) == 1
+        assert generator.send(9) == 9
+        with pytest.raises(StopIteration):
+            next(generator)
+
+    observations = recorder.drain()
+    function_events = [item for item in observations if item.kind.startswith("function.")]
+    assert [item.kind for item in function_events] == ["function.start", "function.finish"]
+    assert function_events[0].execution_ref == function_events[1].execution_ref
+    assert function_events[0].parent_execution_ref == "execution:parent"
+    assert function_events[1].outcome == "completed"
