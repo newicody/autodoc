@@ -80,7 +80,7 @@ class PolicyEngine:
 
         if event.type is EventType.INFERENCE_REQUEST:
             return self._decide_inference(event)
-        return Decision.allow()
+        return destination_decision
 
     def _decide_destination(
         self,
