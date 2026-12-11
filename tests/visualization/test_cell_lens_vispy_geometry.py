@@ -442,3 +442,20 @@ def test_broadcast_message_labels_follow_only_observed_component_pipes() -> None
         (positions["component:scheduler"], positions["component:worker"]),
     )
 
+def test_sphere_label_prefers_owning_component_over_cell_activity() -> None:
+    from tools.visualize_cell_population_vispy import _component_sphere_label
+    from visualization.cell_lens_projection import CellRenderPoint
+
+    point = CellRenderPoint(
+        cell_id="kernel-status", component_id="component:kernel-telemetry",
+        x=0.0, y=0.0, z=0.0, size=6.0,
+        source_class="component", lifecycle_state="observed",
+        health_score=None, status="fresh", age=None, cost=None,
+        activity={
+            "name": "tracepoint sched_process_exec",
+            "cell_lens": {"component_name": "KernelTelemetry"},
+        },
+    )
+
+    assert _component_sphere_label(point) == "KernelTelemetry"
+
