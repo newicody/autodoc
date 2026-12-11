@@ -51,7 +51,7 @@ class AutonomousSchedulerReceipt:
 
 
 def build_autonomous_scheduler() -> Scheduler:
-    """Build the canonical core without background polling or Git publication."""
+    """Build the canonical core with hardware observation, but no Git intake."""
     event_bus = EventBus()
     dispatcher = Dispatcher(event_bus)
     return Scheduler(
@@ -60,7 +60,7 @@ def build_autonomous_scheduler() -> Scheduler:
         event_bus=event_bus,
         registry=Registry(),
         hardware_collector=LinuxHardwareCollector(),
-        cellular_producers_enabled=False,
+        cellular_producers_enabled=True,
     )
 
 
@@ -137,7 +137,7 @@ class AutonomousSchedulerOpenRcService:
                 "postgresql_authority_replaced": False,
                 "qdrant_or_openvino_required_for_core_start": False,
                 "background_operational_polling": False,
-                "background_cell_polling": False,
+                "background_cell_polling": True,
                 "git_exchange_artifact_watcher_owned": False,
             }),
         )
