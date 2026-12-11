@@ -685,6 +685,77 @@ def _message_activity_ring_geometry(
     return entries
 
 
+def _python_execution_ring_geometry(
+    points: tuple[CellRenderPoint, ...],
+    clusters: tuple[CellCluster, ...],
+    cursor_time: datetime,
+    *,
+    phase_seconds: float,
+    declared_positions: dict[str, tuple[float, float]] | None = None,
+    lifetime_seconds: float = 4.0,
+) -> list[
+    tuple[
+        float, float, float, float, float,
+        tuple[float, float, float, float], float,
+    ]
+]:
+    """Show observed coroutine entry, suspension and resumption around owners."""
+    positions: dict[str, tuple[float, float]] = {}
+    for cluster in clusters:
+        positions[cluster.key] = (cluster.center_x, cluster.center_y)
+        positions.setdefault(
+            cluster.key.removeprefix("component:"),
+            (cluster.center_x, cluster.center_y),
+        )
+    for reference, position in (declared_positions or {}).items():
+        positions.setdefault(reference, position)
+        if reference.startswith("component:"):
+            positions.setdefault(reference.removeprefix("component:"), position)
+
+    event_styles = {
+        "coroutine.enter": (0.68, (0.20, 0.78, 1.0, 0.94)),
+        "coroutine.suspend": (0.82, (0.70, 0.48, 1.0, 0.94)),
+        "coroutine.resume": (0.96, (0.88, 0.96, 1.0, 0.98)),
+    }
+    activity: dict[tuple[str, str], float] = {}
+    for point in points:
+        if point.activity_type != "python.execution" or not point.component_id:
+            continue
+        event_kind = point.activity.get("event")
+        if not isinstance(event_kind, str) or event_kind not in event_styles:
+            continue
+        position_ref = point.component_id
+        if position_ref not in positions:
+            position_ref = position_ref.removeprefix("component:")
+        if position_ref not in positions:
+            continue
+        observed_at = _journal_datetime(point.observed_at)
+        if observed_at is None:
+            continue
+        age = (cursor_time - observed_at).total_seconds()
+        if age < 0.0 or age > lifetime_seconds:
+            continue
+        weight = math.exp(-age / max(0.1, lifetime_seconds * 0.5))
+        key = (position_ref, event_kind)
+        activity[key] = activity.get(key, 0.0) + weight
+
+    entries = []
+    for (reference, event_kind), weight in sorted(activity.items()):
+        radius, base_color = event_styles[event_kind]
+        intensity = min(1.0, weight)
+        pulse = math.sin(phase_seconds * 4.0 - weight)
+        entries.append((
+            positions[reference][0],
+            positions[reference][1],
+            0.025,
+            radius + 0.018 * pulse,
+            0.010 + 0.018 * intensity,
+            (*base_color[:3], min(1.0, base_color[3] * (0.35 + 0.65 * intensity))),
+            0.18,
+        ))
+    return entries
+
+
 def _kernel_source_geometry(
     points: tuple[CellRenderPoint, ...],
 ) -> tuple[list[tuple[float, float]], list[tuple[str, str, float, float]]]:
@@ -1156,6 +1227,7 @@ def run_vispy_viewer(
             "Anneau cyan : composant instancié",
             "Anneau ambre : charge matérielle mesurée",
             "Anneau cyan pulsé : messages récents par composant",
+            "Anneaux cyan / violet / blanc : entrée / suspension / reprise coroutine",
             "Tube lumineux : message réellement transmis (EventBus)",
             "Texte mobile : type et corrélation du message",
         )
@@ -1678,6 +1750,12 @@ def run_vispy_viewer(
         shading="smooth", parent=view.scene,
     )
     message_activity_rings = scene.visuals.Mesh(
+        vertices=np.zeros((3, 3), dtype=np.float32),
+        faces=np.asarray(((0, 1, 2),), dtype=np.uint32),
+        vertex_colors=np.zeros((3, 4), dtype=np.float32),
+        shading="smooth", parent=view.scene,
+    )
+    python_execution_rings = scene.visuals.Mesh(
         vertices=np.zeros((3, 3), dtype=np.float32),
         faces=np.asarray(((0, 1, 2),), dtype=np.uint32),
         vertex_colors=np.zeros((3, 4), dtype=np.float32),
@@ -2383,7 +2461,7 @@ def run_vispy_viewer(
         # This is the one global HUD legend, parented to canvas.scene rather
         # than view.scene: camera zoom, orbit and focus transitions cannot
         # scale, rotate or move it with the cellular topology.
-        legend_width, legend_height = 310.0, 158.0
+        legend_width, legend_height = 310.0, 176.0
         legend_left = 14.0
         # Keep the complete legend card above the fixed playback/filter bar.
         # All three visuals share the same top-left pixel coordinate system.
@@ -3637,6 +3715,18 @@ def run_vispy_viewer(
             [(point.x, point.y, 0.0, 0.44, 0.022,
               (1.0, 0.54, 0.14, 0.94), -0.48)
              for point in working_points],
+        )
+        python_execution_entries = _python_execution_ring_geometry(
+            points,
+            tuple(render_cache.get("clusters", ())),
+            cursor_time,
+            phase_seconds=time.monotonic(),
+            declared_positions=declaration_positions,
+        )
+        _set_torus_mesh(python_execution_rings, python_execution_entries)
+        python_execution_rings.visible = (
+            filters["groups"] and filters["other_events"]
+            and bool(python_execution_entries)
         )
         non_git_events = tuple(
             item for item in recent_events if item.observation_kind != "git_exchange"
