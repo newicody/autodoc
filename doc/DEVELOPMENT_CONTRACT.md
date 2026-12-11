@@ -18500,3 +18500,36 @@ programmation.
 **État de clôture :** remise en conformité globale suspendue ; développement
 fonctionnel à reprendre ; règles à respecter dès maintenant ; audit exhaustif
 et bilan final de conformité reportés après achèvement du développement.
+
+## 9. Architecture verrouillée — identité des artefacts et préparation des ressources
+
+Décision du mainteneur du 2026-12-11 :
+
+- Aucun OpenID Connect et aucun fournisseur d'identité central obligatoire.
+- L'identité entrante est prouvée par une signature cryptographique de l'artefact.
+- L'empreinte de la clé publique est associée localement à un principal Autodoc (utilisateur ou compte technique), puis à des groupes et permissions.
+- Les permissions sont locales, explicites, limitées au dépôt/projet et refusées par défaut. Les droits de consultation, de préparation et d'exécution sont distincts.
+- XKMS est accepté comme mécanisme ouvert possible de publication, découverte ou résolution des clés publiques. XKMS ne prouve pas la possession de la clé privée et ne porte pas les permissions Autodoc. La vérification cryptographique reste obligatoire ; une clé simplement déclarée dans un JSON n'est jamais une authentification.
+- Le premier artefact signé peut autoriser la collecte du contexte et une préparation anticipée bornée. Il ne peut pas autoriser l'exécution de la recherche.
+- La réponse serveur décrit les capacités, ressources, composants et données accessibles, et peut indiquer les ressources préparées.
+- L'artefact raffiné est signé à nouveau, conserve la même identité ou une rotation de clé explicitement autorisée, et reste lié à la chaîne initiale. Ses permissions sont réévaluées sur la demande précise.
+- Le Scheduler demeure l'unique autorité d'admission, de planification et d'exécution. Aucun orchestrateur, gestionnaire d'identité ou registre de ressources parallèle n'est ajouté.
+
+### Répartition des responsabilités
+
+1. Vérificateur cryptographique : résout la clé (éventuellement via XKMS), vérifie la signature et fournit une identité vérifiée.
+2. Politique locale : associe l'empreinte à un principal, ses groupes, ses permissions et ses périmètres de dépôt/projet.
+3. Serveur d'échange : contrôle les droits de soumission, de consultation et de préparation avant de collecter ou précharger.
+4. Scheduler : réévalue la demande raffinée et reste seul autorisé à décider du traitement effectif.
+5. Données : PostgreSQL demeure l'autorité durable, Qdrant la projection de rappel reconstructible, OpenVINO le moteur d'inférence/embeddings, RAM et memfd le chemin de travail/partage, NVMe le stockage et le préchargement.
+
+### Première tranche d'implémentation
+
+La première tranche introduit src/contracts/artifact_security.py : contrat de preuve de signature détachée, canonicalisation du contenu signé, empreinte SHA-256 de clé, identité vérifiée et politique locale principal → groupes → permissions. Le vérificateur cryptographique concret et la résolution XKMS restent des adaptateurs à raccorder ; aucune signature ne doit être considérée valide tant que ce raccordement n'est pas effectif.
+
+Fichiers de référence :
+- doc/architecture/GIT_ARTIFACT_EXCHANGE.md
+- src/contracts/artifact_security.py
+- tests/contracts/test_artifact_security.py
+
+Cette tranche ne modifie pas encore le format v1 des artefacts existants et n'active pas l'exécution. L'intégration au watcher, au processeur initial et au récepteur raffiné constitue l'étape suivante, après validation locale des contrats et du mécanisme cryptographique.
