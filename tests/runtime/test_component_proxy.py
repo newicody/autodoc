@@ -240,6 +240,7 @@ class CellMessageTargetComponent(Component):
         yield Event(EventType.TICK, source=self.name)
 
     async def on_cell_message(self, event: Event) -> dict[str, Any]:
+        await asyncio.sleep(0)
         await self.received.put(event)
         return {"accepted": True, "source": self.name}
 
@@ -267,6 +268,16 @@ async def test_component_proxy_delivers_broadcast_cell_messages_to_component() -
 
     assert received.id == message.id
     assert received.payload == {"kind": "dependency.state", "status": "available"}
+    handler_observations = [
+        item for item in proxy._execution_recorder.snapshot()
+        if item.function_ref
+        and item.function_ref.endswith(".on_cell_message")
+    ]
+    assert [item.kind for item in handler_observations if item.kind.startswith("coroutine.")] == [
+        "coroutine.enter",
+        "coroutine.suspend",
+        "coroutine.resume",
+    ]
 
     await proxy.stop()
     await scheduler.shutdown()
