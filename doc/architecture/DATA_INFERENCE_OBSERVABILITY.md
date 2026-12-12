@@ -51,8 +51,9 @@ les plus anciens, ceux qui restent en attente, une page après une référence,
 ou ceux compris dans une période. Les sélections sont bornées par un nombre
 d'éléments et un budget en octets. La lecture est non destructive ; seul un
 acquittement explicite après acceptation par le destinataire marque les
-références comme transmises. Un timeout, un refus ou une erreur laisse les
-éléments en attente.
+références comme transmises sans libérer la mémoire du producteur. Une demande
+de libération distincte ne peut viser que des références déjà acquittées. Un
+timeout, un refus ou une erreur laisse les éléments en attente.
 
 Les capacités mémoire sont bornées et la saturation est explicite : aucune
 éviction silencieuse des anciens résultats. Un envoi en fin de traitement est
