@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 import time
 from collections import deque
 from datetime import UTC, datetime
@@ -60,6 +61,23 @@ class InferenceRequestHandler:
         """Select retained inference states without consuming or publishing them."""
         if isinstance(limit, bool) or not isinstance(limit, int) or not 0 <= limit <= self.max_observations:
             raise ValueError("limit must be between 0 and max_observations")
+        if not isinstance(pending_only, bool) or not isinstance(newest_first, bool):
+            raise TypeError("pending_only and newest_first must be booleans")
+        if after_ref is not None and not isinstance(after_ref, str):
+            raise TypeError("after_ref must be a string or None")
+        if since_monotonic_ns is not None and (
+            isinstance(since_monotonic_ns, bool)
+            or not isinstance(since_monotonic_ns, int)
+            or since_monotonic_ns < 0
+        ):
+            raise ValueError("since_monotonic_ns must be a non-negative integer or None")
+        if period_seconds is not None and (
+            isinstance(period_seconds, bool)
+            or not isinstance(period_seconds, (int, float))
+            or not math.isfinite(float(period_seconds))
+            or period_seconds <= 0
+        ):
+            raise ValueError("period_seconds must be finite and positive or None")
         if limit == 0:
             return ()
         records = tuple(self._cell_history)
