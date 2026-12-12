@@ -53,7 +53,14 @@ d'éléments et un budget en octets. La lecture est non destructive ; seul un
 acquittement explicite après acceptation par le destinataire marque les
 références comme transmises sans libérer la mémoire du producteur. Une demande
 de libération distincte ne peut viser que des références déjà acquittées. Un
-timeout, un refus ou une erreur laisse les éléments en attente.
+timeout, un refus ou une erreur laisse les éléments en attente. Cette règle
+s'applique aussi à EventRecorder : sa reprise après saturation exige une
+libération explicite d'enregistrements acquittés, puis un redémarrage explicite
+de l'observation. ComponentCorrelation conserve séparément les observations
+Python, les événements kernel et les résultats de corrélation ; la libération
+d'une source est refusée tant qu'une corrélation qui en dépend n'a pas été
+acquittée. Les résultats de corrélation peuvent ensuite être libérés
+indépendamment.
 
 Les capacités mémoire sont bornées et la saturation est explicite : aucune
 éviction silencieuse des anciens résultats. Un envoi en fin de traitement est
