@@ -433,3 +433,8 @@ Les statistiques d'échantillonnage, résultats, paramètres et checkpoints sont
 - Ensuite seulement, appliquer les budgets adaptatifs via cgroups v2 et projeter les états agrégés dans VisPy/EventBus.
 
 **État :** contrats de liaison projet/tâche et d'observation probabiliste ajoutés ; raccordement au store de production, aux identifiants canoniques des laboratoires et à la politique d'admission reste à réaliser.
+
+
+### Complément de l'étape 13 — Premier raccordement à l'admission
+
+Les contrats ResearchTaskBinding/ResearchProbabilityAssessment sont désormais accompagnés d'une ResearchPortfolioPolicy pure. Les recommandations peuvent être appliquées aux SchedulerTaskAdmissionCandidate existants ; SchedulerTaskAdmissionPlanner consomme les ajustements bornés après la priorité d'équité/échéance. La réservation d'un plancher réel de ressources exploratoires, la persistance dédiée des assessments et leur production/calibration par les laboratoires restent à faire.
