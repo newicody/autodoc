@@ -292,7 +292,25 @@ class ComponentProxy:
                     and isinstance(event.payload, dict)
                     and event.payload.get("kind") == "python.execution.observations.request"
                 ):
-                    await self._answer_broadcast_execution_observation_request(event)
+                    try:
+                        await self._answer_broadcast_execution_observation_request(event)
+                    except (TypeError, ValueError) as exc:
+                        response = Event(
+                            type=EventType.CELL_MESSAGE,
+                            source=self.name,
+                            dest=event.source,
+                            payload={
+                                "kind": "python.execution.observations.selection",
+                                "collection_id": event.correlation_id,
+                                "component_ref": self.name,
+                                "ok": False,
+                                "error": "invalid_observation_selection",
+                                "detail": str(exc),
+                            },
+                            correlation_id=event.correlation_id,
+                            metadata={"in_reply_to": event.id},
+                        )
+                        await self.scheduler.emit(response)
                     continue
                 elif (
                     event.dest == self.name
@@ -510,8 +528,6 @@ class ComponentProxy:
             }
             candidate = {
                 "kind": "python.execution.observations.selection",
-                "collection_id": event.correlation_id,
-                "component_ref": self.name,
                 "observation_refs": [*selected_refs, item.observation_ref],
                 "observations": [*records, record],
             }
@@ -522,8 +538,6 @@ class ComponentProxy:
                 if not records:
                     candidate = {
                         "kind": "python.execution.observations.selection",
-                        "collection_id": event.correlation_id,
-                        "component_ref": self.name,
                         "ok": False,
                         "error": "observation_exceeds_transmission_budget",
                         "max_bytes": max_bytes,
@@ -550,9 +564,9 @@ class ComponentProxy:
         response_payload["selected_bytes"] = len(
             json.dumps(
                 {
-                    key: value
-                    for key, value in response_payload.items()
-                    if key not in {"selected_bytes"}
+                    "kind": "python.execution.observations.selection",
+                    "observation_refs": response_payload["observation_refs"],
+                    "observations": response_payload["observations"],
                 },
                 ensure_ascii=False,
                 separators=(",", ":"),
