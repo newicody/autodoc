@@ -4,13 +4,13 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Any, Protocol
 
+from contracts.git_artifact_exchange import validate_git_exchange_artifact
 from context.git_exchange_artifact_watcher import GitExchangeServerPlanArtifactContext
 from context.github_issue_project_lineage_0288 import (
     GitHubIssueProjectLineage,
     issue_ref,
     project_ref,
 )
-from contracts.git_artifact_exchange import validate_git_exchange_artifact
 
 
 ISSUE_PARENT_QUERY = """
