@@ -111,6 +111,27 @@ class ResearchTaskBinding:
         _digest("context_digest", self.context_digest)
         _utc("created_at", self.created_at)
 
+    @property
+    def scheduler_context_refs(self) -> tuple[str, ...]:
+        """References to place in SchedulerTask.context_refs at task creation."""
+
+        return (
+            self.work_package_ref,
+            self.laboratory_ref,
+            self.visit_ref,
+            self.specialist_ref,
+            self.hypothesis_ref,
+            self.experiment_ref,
+            self.solver_ref,
+            self.resource_profile_ref,
+        )
+
+    @property
+    def scheduler_evidence_refs(self) -> tuple[str, ...]:
+        """Binding evidence to persist with the Scheduler task."""
+
+        return (self.binding_ref,)
+
     def to_mapping(self) -> dict[str, object]:
         return {
             "schema": "missipy.research.task_binding.v1",
@@ -229,6 +250,12 @@ class ResearchProbabilityAssessment:
             raise ResearchPlanningContractError("source_result_refs must be unique")
         object.__setattr__(self, "source_result_refs", refs)
         _utc("assessed_at", self.assessed_at)
+
+    @property
+    def scheduler_evidence_refs(self) -> tuple[str, ...]:
+        """Assessment and source results suitable for task evidence_refs."""
+
+        return (self.assessment_ref, *self.source_result_refs)
 
     def to_mapping(self) -> dict[str, object]:
         return {
