@@ -13,23 +13,6 @@ class Component(ObservableObject, ABC):
 
     name: str
 
-    def _bind_data_blocks_access(self, access: Any) -> None:
-        """Bind the component's private proxy-backed persistent block facade."""
-        current = getattr(self, "_data_blocks_access", None)
-        if current is not None and current is not access:
-            raise RuntimeError("component data block access is already bound")
-        self._data_blocks_access = access
-
-    @property
-    def data_blocks(self) -> Any:
-        """Access this component's persistent memfd resources through its proxy."""
-        access = getattr(self, "_data_blocks_access", None)
-        if access is None:
-            raise RuntimeError(
-                "component data block access is unavailable before proxy binding"
-            )
-        return access
-
     async def initialize(self) -> None:
         """Vérifie les dépendances propres au composant avant son activation.
 
