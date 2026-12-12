@@ -266,3 +266,34 @@ end-of-treatment batch may be enabled for a specific destination, but is
 disabled by default and remains bounded. EventBus transports the request/reply
 and selected structured batch; large payloads continue to use DataHandle and
 the existing memfd path. Scheduler admission and PolicyEngine remain in force.
+
+
+## Common per-component proxy contract
+
+Each component has its own proxy instance. The instances share the
+`ComponentProxy` base contract; this is one common proxy architecture, not a
+separate gateway or message bus per component.
+
+The shared proxy boundary owns the component inbox and common transport
+concerns: receiving cellular messages, preserving correlation and
+`in_reply_to` metadata, routing replies through the Scheduler where
+admission is required, execution instrumentation, and lifecycle integration.
+The Scheduler remains the admission/orchestration authority and the EventBus
+remains the canonical transport.
+
+The real component owns its domain behavior. It interprets its own request
+kind, selects its own locally retained records, enforces its domain selection
+contract, and constructs the domain response. The shared proxy must not grow
+branches for individual business payload kinds such as correlation,
+hardware, or Python-observation selections. It may add only generic transport
+envelopes and shared infrastructure validation.
+
+Specialized proxy subclasses are optional adapters, not the default for
+business behavior. If introduced, they must inherit the common contract and
+must not create a second inbox, bus, scheduler, or access-control policy.
+
+**Migration note:** the current `ComponentProxy` already has one instance
+and inbox per component, but still contains specialized broadcast-selection
+branches. Those branches are transitional and must be moved behind the
+respective component message handlers before this separation is considered
+complete.
