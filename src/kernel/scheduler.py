@@ -101,9 +101,13 @@ class Scheduler(SchedulerContract):
         if decision.allowed:
             supplied = tuple(data_blocks)
             if supplied and event.type is not EventType.CELL_MESSAGE:
-                raise ValueError("memfd data blocks can only accompany CELL_MESSAGE events")
+                raise ValueError(
+                    "memfd data blocks can only accompany CELL_MESSAGE events"
+                )
             if supplied and not event.data_handles:
-                raise ValueError("memfd data blocks require Event.data_handles references")
+                raise ValueError(
+                    "memfd data blocks require Event.data_handles references"
+                )
             if supplied:
                 if any(not isinstance(block, MemfdDataBlock) for block in supplied):
                     raise TypeError("data_blocks must contain MemfdDataBlock instances")
@@ -114,7 +118,9 @@ class Scheduler(SchedulerContract):
                     or len(actual) != len(supplied)
                     or expected != actual
                 ):
-                    raise ValueError("data_blocks must match every Event.data_handles reference")
+                    raise ValueError(
+                        "data_blocks must match every Event.data_handles reference"
+                    )
             owned: list[MemfdDataBlock] = []
             try:
                 for block in supplied:
@@ -128,9 +134,11 @@ class Scheduler(SchedulerContract):
                 for block in owned:
                     try:
                         block.close()
-                    except Exception as cleanup_error:  # noqa: BLE001 - preserve admission failure
+                    except Exception as cleanup_error:  # noqa: BLE001
+                        # Preserve the admission failure while closing all owned FDs.
                         primary_error.add_note(
-                            f"queued memfd rollback cleanup also failed: {cleanup_error!r}"
+                            "queued memfd rollback cleanup also failed: "
+                            f"{cleanup_error!r}"
                         )
                 raise
             self.telemetry.record_enqueue(event, self.queue.qsize())
@@ -219,7 +227,8 @@ class Scheduler(SchedulerContract):
                             block.close()
                         except OSError as cleanup_error:
                             self._observation_errors.append(
-                                f"memfd dispatch cleanup failed for {event.id}: {cleanup_error}"
+                                "memfd dispatch cleanup failed for "
+                                f"{event.id}: {cleanup_error}"
                             )
                     await self._publish_cell_state(
                         "stopping" if event.type is EventType.SHUTDOWN else "running",

@@ -46,7 +46,9 @@ class PriorityQueue:
                 "get_with_data() is required when a queued event owns memfd attachments"
             )
             if errors:
-                error.add_note(f"{len(errors)} queued memfd descriptor(s) also failed to close")
+                error.add_note(
+                    f"{len(errors)} queued memfd descriptor(s) also failed to close"
+                )
             raise error
         return priority, event
 
