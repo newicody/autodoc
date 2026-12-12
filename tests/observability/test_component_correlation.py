@@ -313,3 +313,110 @@ def test_component_correlation_results_are_retrievable_and_acknowledged() -> Non
     ) == 1
     assert component.select_correlations(limit=10, pending_only=True) == ()
     assert len(component.select_correlations(limit=10, pending_only=False)) == 1
+
+
+def test_component_correlation_python_batch_capacity_rejection_is_atomic() -> None:
+    component = ComponentCorrelation(max_history=2)
+    component._accept_python_observations([{
+        "observation_ref": "python:retained",
+        "component_ref": "component:worker",
+        "execution_ref": "execution:retained",
+        "observed_at_ns": 10,
+    }])
+
+    with pytest.raises(ComponentCorrelationCapacityError):
+        component._accept_python_observations([
+            {
+                "observation_ref": "python:new-1",
+                "component_ref": "component:worker",
+                "execution_ref": "execution:new-1",
+                "observed_at_ns": 20,
+            },
+            {
+                "observation_ref": "python:new-2",
+                "component_ref": "component:worker",
+                "execution_ref": "execution:new-2",
+                "observed_at_ns": 30,
+            },
+        ])
+
+    assert [item["observation_ref"] for item in component._python_observations] == [
+        "python:retained"
+    ]
+    assert component._seen_observations == {"python:retained"}
+
+
+def test_component_correlation_kernel_batch_result_capacity_rejection_is_atomic() -> None:
+    component = ComponentCorrelation(max_history=2)
+    component._accept_python_observations([
+        {
+            "observation_ref": "python:one",
+            "component_ref": "component:worker",
+            "execution_ref": "execution:one",
+            "observed_at_ns": 100,
+        },
+        {
+            "observation_ref": "python:two",
+            "component_ref": "component:worker",
+            "execution_ref": "execution:two",
+            "observed_at_ns": 200,
+        },
+    ])
+
+    with pytest.raises(ComponentCorrelationCapacityError):
+        component._accept_kernel_events([
+            {
+                "event_ref": "kernel:one",
+                "process_ref": "process:one",
+                "pid": 1,
+                "kernel_timestamp_ns": 110,
+            },
+            {
+                "event_ref": "kernel:two",
+                "process_ref": "process:two",
+                "pid": 2,
+                "kernel_timestamp_ns": 210,
+            },
+        ])
+
+    assert component._kernel_events == ()
+    assert not component._seen_kernel_events
+    assert not component._correlations
+
+
+def test_component_correlation_python_batch_result_capacity_rejection_is_atomic() -> None:
+    component = ComponentCorrelation(max_history=2)
+    component._accept_kernel_events([
+        {
+            "event_ref": "kernel:one",
+            "process_ref": "process:one",
+            "pid": 1,
+            "kernel_timestamp_ns": 100,
+        },
+        {
+            "event_ref": "kernel:two",
+            "process_ref": "process:two",
+            "pid": 2,
+            "kernel_timestamp_ns": 200,
+        },
+    ])
+
+    with pytest.raises(ComponentCorrelationCapacityError):
+        component._accept_python_observations([
+            {
+                "observation_ref": "python:one",
+                "component_ref": "component:worker",
+                "execution_ref": "execution:one",
+                "observed_at_ns": 110,
+            },
+            {
+                "observation_ref": "python:two",
+                "component_ref": "component:worker",
+                "execution_ref": "execution:two",
+                "observed_at_ns": 210,
+            },
+        ])
+
+    assert component._python_observations == ()
+    assert not component._seen_observations
+    assert not component._correlations
