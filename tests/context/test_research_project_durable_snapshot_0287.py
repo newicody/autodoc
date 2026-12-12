@@ -260,6 +260,14 @@ def test_snapshot_tracks_root_source_and_result_issues_separately() -> None:
         root_issue_ref="github-frame:newicody/projects/issues/41",
         source_issue_ref="github-frame:newicody/projects/issues/42",
         result_issue_ref="github-frame:newicody/projects/issues/108",
+        initial_artifact_ref=(
+            "git-artifact:newicody/projects:"
+            "autodoc/exchanges/issues/42/cycles/1/copilot-initial.json"
+        ),
+        copilot_artifact_ref=(
+            "git-artifact:newicody/projects:"
+            "autodoc/exchanges/issues/42/cycles/1/copilot-server-plan.json"
+        ),
     )
     project_object, _ = build_research_project_snapshot(snapshot)
     payload = json.loads(project_object.body)
