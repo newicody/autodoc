@@ -524,13 +524,19 @@ class GitExchangeServerProcessor:
             capabilities = _string_tuple(raw.get("capabilities"))
             interfaces = _string_tuple(raw.get("interfaces"))
             if is_hardware:
-                capabilities = capabilities or (
-                    "hardware.cpu_observation",
-                    "hardware.memory_observation",
-                )
+                observed_capabilities = ["hardware.observe"] if metric_values else []
+                for prefix, capability in (
+                    ("cpu.", "hardware.cpu_observation"),
+                    ("memory.", "hardware.memory_observation"),
+                    ("temperature.", "hardware.thermal_observation"),
+                ):
+                    if any(name.startswith(prefix) for name in metric_values):
+                        observed_capabilities.append(capability)
+                capabilities = capabilities or tuple(observed_capabilities)
                 interfaces = interfaces or (
-                    "linux.procfs.cpu",
-                    "linux.procfs.meminfo",
+                    "linux.sysconf",
+                    "linux.sysfs",
+                    "linux.loadavg",
                 )
             available_data = _string_tuple(raw.get("available_data"))
             if is_hardware and not available_data:
@@ -538,8 +544,15 @@ class GitExchangeServerProcessor:
             missing_data = _string_tuple(raw.get("missing_data"))
             if is_hardware and not missing_data:
                 missing_data = tuple(
-                    item for item in ("cpu.utilization", "memory.utilization")
-                    if item not in metric_values
+                    name
+                    for name, alternatives in (
+                        ("cpu.utilization", ("cpu.utilization",)),
+                        (
+                            "memory.utilization",
+                            ("memory.utilization", "memory.utilization_estimate"),
+                        ),
+                    )
+                    if not any(metric in metric_values for metric in alternatives)
                 )
             snapshots.append(ServerComponentStateSnapshot(
                 component_ref=component_ref,
