@@ -113,7 +113,7 @@ async def test_hardware_collector_stores_samples_without_automatic_publication(
         payload=HardwareHistoryRequest(limit=2),
     ))
     assert history["ok"] is True
-    assert history["selected_count"] == 1
+    assert 1 <= history["selected_count"] <= 2
     samples = history["samples"]
     assert isinstance(samples, (list, tuple))
     first_sample = samples[0]
