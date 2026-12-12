@@ -186,12 +186,13 @@ evidence, the viewer shows transport without an incidence claim.
 
 ## Hardware, process and inference cells
 
-The existing Linux hardware collector now publishes stable component identities
-for the host CPU and memory resources. Its cell IDs remain stable across
-samples; each state carries the host/resource references, physical metrics,
-source provenance and an explicitly unknown Scheduler snapshot unless the
-Scheduler itself supplied one. Physical utilization is never converted into
-logical Scheduler capacity.
+The Linux hardware collector retains stable component identities for the
+host CPU and memory resources in its bounded Python history. Its cell IDs
+remain stable across samples; each state carries the host/resource references,
+physical metrics, source provenance and an explicitly unknown Scheduler
+snapshot unless the Scheduler itself supplied one. Samples and cells are
+retrieved by targeted bounded requests, not published automatically.
+Physical utilization is never converted into logical Scheduler capacity.
 
 A read-only Linux process collector emits one `CellState` per observed
 process. Its identity combines host, Linux boot ID, PID and process start ticks, so PID
@@ -226,3 +227,21 @@ handler.
 These observations use the existing EventBus and `CELL_MESSAGE` contract.
 They add no manager, process supervisor, queue, parallel bus or orchestration
 authority. VisPy remains a read-only projection.
+
+
+## Result storage and explicit publication
+
+ComponentProxy execution observations, kernel process events, hardware
+samples, correlation candidates and inference state cells are retained in
+component/handler-owned Python memory. A producer does not publish each result
+as it appears and does not periodically flush its history. Consumers request
+bounded selections by recency, pending status, cursor or time window. Selection
+is non-destructive; only an explicit acknowledgement after recipient acceptance
+marks selected references as transmitted.
+
+Storage capacity, selection count and transmission bytes are separate limits.
+A full store reports saturation rather than evicting old results. An explicit
+end-of-treatment batch may be enabled for a specific destination, but is
+disabled by default and remains bounded. EventBus transports the request/reply
+and selected structured batch; large payloads continue to use DataHandle and
+the existing memfd path. Scheduler admission and PolicyEngine remain in force.
