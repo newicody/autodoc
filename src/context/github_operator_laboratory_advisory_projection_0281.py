@@ -686,7 +686,7 @@ def _strict_string_tuple(
         value,
         Sequence,
     ):
-        raise TypeError(f"{name} must be an array")
+        raise ValueError(f"{name} must be an array")
     normalized = []
     for item in value:
         if not isinstance(item, str) or not item.strip():
