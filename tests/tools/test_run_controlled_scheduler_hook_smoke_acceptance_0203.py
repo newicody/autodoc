@@ -85,7 +85,7 @@ def test_0203_runs_controlled_scheduler_hook_smoke_from_clean_plan(tmp_path: Pat
 
     captured = {}
 
-    def fake_run(command, cwd, text, stdout, stderr, check):
+    def fake_run(command, **kwargs):
         captured["command"] = command
         pipeline_output = Path(command[command.index("--output") + 1])
         pipeline_output.parent.mkdir(parents=True, exist_ok=True)
