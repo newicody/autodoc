@@ -13,8 +13,10 @@ n'est effectuée pendant le développement du bundle.
 d'évolution de capacité spécialiste, sans approbation ni autorisation d'exécution ;
 - `.github/workflows/autodoc-controlled-research.yml` : cadrage initial à
   l'ouverture d'une Issue de recherche ;
-- `.github/workflows/autodoc-copilot-refinement.yml` : reformulation unique
-  après push d'une réponse serveur ;
+- `.github/workflows/autodoc-copilot-server-plan.yml` : réponse Copilot à
+  l'Issue résultat serveur, publiée comme nouvel artefact Git ;
+- `.github/workflows/autodoc-copilot-refinement.yml` : workflow historique
+  des cycles utilisant encore `server-response.json` ;
 - `scripts/` : construction des demandes, diagnostic, audit du bundle,
   publication consultative et réconciliation ProjectV2 ;
 - `projectv2_views.json` : déclaration des champs et vues ;
@@ -33,13 +35,15 @@ Le premier avis Copilot v2 décrit notamment les représentations scientifiques,
 les données, analyses, visualisations, preuves et le plan de rapport attendus.
 Il ne prouve pas que le serveur possède déjà ces données ou capacités.
 
-Le publisher serveur `tools/publish_git_exchange_server_response.py` peut
-publier une réponse structurée à partir d'une évaluation ou d'instantanés
-fournis. Le fournisseur réel d'instantanés et l'appel vivant du publisher
-restent à raccorder. Le workflow `autodoc-copilot-refinement.yml` décrit la
-reformulation unique après réponse serveur ; son fonctionnement de bout en
-bout n'est pas encore validé. La chaîne A1 → A2 → A3 ne doit donc pas être
-présentée comme déjà opérationnelle.
+Le serveur publie désormais l'évaluation opérationnelle dans une Issue enfant
+du ProjectV2, puis le workflow `autodoc-copilot-server-plan.yml` répond à
+l'ouverture de cette Issue. Il lit l'artefact initial, prend connaissance du
+résultat serveur, demande à Copilot une proposition de recherche structurée
+et publie `copilot-server-plan.json` dans le même cycle Git. Le serveur
+récupère ce retour avec le watcher et le remet au Scheduler ; un handler métier
+doit encore être lié à `SCHEDULER_ROUTE_REQUEST` pour transformer cette
+proposition en travail de recherche durable. Le workflow historique de
+raffinement après `server-response.json` reste uniquement pour compatibilité.
 
 Aucun artefact n'autorise l'exécution : l'intention opérateur, les politiques
 et l'admission du Scheduler restent les portes d'entrée du travail.
