@@ -56,7 +56,9 @@ def _assessment(
         novelty=novelty,
         diversity_contribution=diversity,
         expected_utility=utility,
+        utility_contract_ref="contract:research.utility.normalized.v1",
         estimated_resource_cost=cost,
+        resource_cost_unit="cpu-seconds",
         evidence_count=20,
         inference_method="beta-binomial-v1",
         calibration_ref="research-calibration:beta-binomial-v1",
@@ -245,3 +247,38 @@ def test_scheduler_admission_consumes_research_priority_adjustment() -> None:
         "research-probability:assessment-1"
     )
     assert plan.decisions[1].status is SchedulerAdmissionStatus.DEFERRED
+
+
+
+def test_portfolio_rejects_incomparable_calibration_or_cost_scales() -> None:
+    first = _assessment(
+        suffix="first",
+        task_suffix="first",
+        posterior=0.2,
+        uncertainty=0.5,
+        novelty=0.5,
+        diversity=0.5,
+        utility=1.0,
+        cost=1.0,
+    )
+    second = _assessment(
+        suffix="second",
+        task_suffix="second",
+        posterior=0.3,
+        uncertainty=0.5,
+        novelty=0.5,
+        diversity=0.5,
+        utility=1.0,
+        cost=1.0,
+    )
+    second = replace(second, resource_cost_unit="memory-gib-hours")
+
+    with pytest.raises(
+        ResearchPortfolioPolicyError,
+        match="calibration, utility contract and cost unit",
+    ):
+        ResearchPortfolioPolicy(policy_ref="research-policy:units").evaluate(
+            assessments=(first, second),
+            evaluated_at=UTC,
+            available_resource_fraction=0.5,
+        )
