@@ -230,13 +230,15 @@ class InferenceRequestHandler:
             task_id=request_event.id,
             source_class=source_class,
         )
-        if len(self._cell_history) >= self.max_observations:
-            self._observation_errors.append(
-                f"InferenceObservationCapacityError: retained inference state store is full ({self.max_observations})"
-            )
-            return
-        observation_ref = f"inference-observation:{request_event.id}:{status}"
-        self._cell_history.append((time.monotonic_ns(), observation_ref, state))
+        try:
+            if len(self._cell_history) >= self.max_observations:
+                raise InferenceObservationCapacityError(
+                    f"retained inference state store is full ({self.max_observations})"
+                )
+            observation_ref = f"inference-observation:{request_event.id}:{status}"
+            self._cell_history.append((time.monotonic_ns(), observation_ref, state))
+        except InferenceObservationCapacityError as exc:
+            self._observation_errors.append(f"{type(exc).__name__}: {exc}")
 
 
 def _safe_text(metadata, key: str) -> str:
