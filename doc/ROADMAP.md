@@ -977,3 +977,8 @@ Après récupération de `02170898`, la suite `tests/context` + `tests/kernel` p
 ### Alignement des exceptions de type — 13 décembre 2026
 
 La validation locale après `e7447b53` a confirmé que les deux tests avaient été corrigés pour attendre `TypeError`, mais que les implémentations correspondantes levaient encore `ValueError`. Les deux fonctions de validation (`_strict_string_tuple` et `read_operator_report`) lèvent désormais `TypeError` pour une entrée du mauvais type, conformément à Ruff TRY004 et aux tests. Les résultats précédents restent : 1 607 tests passés avant cet alignement, avec ces deux tests alors en échec ; Ruff signalait les deux écarts. Une nouvelle exécution locale est nécessaire pour confirmer la correction.
+
+
+### Mise à jour du contrat EventBus et de sa règle historique — 13 décembre 2026
+
+Le rapport de validation initial conservait une règle `test_eventbus_dataplane_boundary_0106_rule` qui exigeait les anciens exemples directs `EventBus.request(source=A, dest=B)` et `EventBus.reply(request, source=B)`. Le contrat courant précise désormais que ces méthodes sont des API de compatibilité bas niveau, tandis que les échanges inter-composants passent par `Scheduler.emit()` et le proxy commun. La règle teste maintenant ce contrat courant sans réintroduire l'ancien chemin direct. Correction limitée au test de conformité ; aucun changement du runtime.
