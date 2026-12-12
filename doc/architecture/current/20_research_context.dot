@@ -7,9 +7,9 @@ digraph Research {
   InitialArtifact [label="copilot-initial.json\nGit append-only", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   ServerProcessor [label="GitExchangeServerProcessor\ncollecte ponctuelle", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   Snapshots [label="État plateforme\ncomposants + laboratoires + ressources\nprovenance + fraîcheur + limites", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
-  ServerResponse [label="server-response.json\nréponse structurée", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
-  CopilotRefinement [label="Copilot reformule\nstructuration générale attendue", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
-  RefinedArtifact [label="copilot-refined.json\nGit append-only", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  ServerResponse [label="Issue enfant résultat\nProjectV2 #3", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  CopilotRefinement [label="Copilot cadre le projet\nsolveurs parallèles + méthodes + critères", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  RefinedArtifact [label="copilot-server-plan.json\nGit append-only", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   CopilotInitial -> InitialArtifact;
   InitialArtifact -> ServerProcessor [label="watcher Git"];
   ServerProcessor -> Snapshots [label="requêtes cellulaires + matériel"];
@@ -42,9 +42,9 @@ digraph Research {
     Prewarm -> Ready [style=dashed];
     }
 
-  GitReceiver [label="GitExchangeRefinedArtifactReceiver\nvalidation enveloppe", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  GitReceiver [label="GitExchangeServerPlanArtifactReceiver\nvalidation proposition", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   RouteRequestHandler [label="SCHEDULER_ROUTE_REQUEST\nhandler natif", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
-  ReceivedRouteRequests [label="received_route_requests\nmémoire volatile", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];
+  ReceivedRouteRequests [label="Proposition reçue\nconsultative / non autoritative", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];
   RefinedArtifact -> GitReceiver [label="watcher + filiation + digest"];
   GitReceiver -> Scheduler [label="Scheduler.emit(Event)"];
   Scheduler -> RouteRequestHandler [label="dispatch"];
@@ -114,5 +114,5 @@ digraph Research {
   }
   GitReceiver -> WorkPackage [style=dashed,label="commande durable à composer / admission requise"];
 
-  note [shape=note,label="Le flux Git initial/réponse/raffiné se termine par une demande de routage conservée en mémoire ; il ne déclenche pas automatiquement ready_run.\nLe pipeline ready_run / SQL / runtime OpenRC est un parcours distinct, présent dans le code mais dépendant de sa composition/configuration.\nSignature/XKMS et préchauffage restent à raccorder ; admission/exécution relèvent du Scheduler."];
+  note [shape=note,label="Le flux courant est initial → rapport serveur en Issue enfant → copilot-server-plan.json ; le receiver actuel soumet une proposition consultative et sa composition durable work package → plans laboratoires → SchedulerTaskGraph doit être vérifiée/raccordée.\\nLa projection multi-plans et la politique probabiliste existent comme code, mais la production/calibration des assessments et leur persistance dédiée restent à intégrer.\\nLe Scheduler décide l’admission ; cgroups v2 appliquera ensuite ses budgets, sans devenir moteur de recherche.\\nSignature/XKMS et préchauffage restent à raccorder."];
 }
