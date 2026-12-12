@@ -42,6 +42,30 @@ async def test_event_recorder_captures_event_bus_without_request_channel() -> No
     assert snapshot.records[0].payload_repr == "{'value': 1}"
 
 
+@pytest.mark.asyncio
+async def test_event_recorder_stops_observing_cleanly_at_capacity() -> None:
+    bus = EventBus()
+    recorder = EventRecorder(bus, max_records=1)
+    await recorder.start()
+
+    first = Event(EventType.LOAD, source="first")
+    await bus.publish(first)
+    await recorder.wait_for_count(1)
+
+    await bus.publish(Event(EventType.START, source="overflow"))
+    assert recorder._task is not None
+    await recorder._task
+
+    assert recorder.saturated is True
+    assert recorder.running is False
+    assert [record.source for record in recorder.records()] == ["first"]
+
+    await bus.publish(Event(EventType.STOP, source="after-saturation"))
+    assert recorder._queue.empty()
+    with pytest.raises(EventRecorderCapacityError):
+        await recorder.start()
+
+
 def test_event_recorder_rejects_overflow_without_evicting_records() -> None:
     bus = EventBus()
     recorder = EventRecorder(bus, max_records=2)
