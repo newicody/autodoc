@@ -64,8 +64,6 @@ from kernel.scheduler_canonical_continuation import (
     SchedulerReadyTaskStepRunner,
 )
 from observability.cell_lens_linux_runtime_observer import CellLensLinuxRuntimeObserver
-from observability.git_operational_report_publisher import GitOperationalReportPublisher
-from observability.linux_hardware_collector import LinuxHardwareCollector
 
 EXTERNALLY_MANAGED_INSTALLED_COMPOSITION_SCHEMA = (
     "missipy.github.research_love_externally_managed_installed_composition.v1"
@@ -82,10 +80,6 @@ CAUSE_REF_ENV = "AUTODOC_GITHUB_RESEARCH_SERVICE_CAUSE_REF"
 POLL_INTERVAL_ENV = "AUTODOC_GITHUB_RESEARCH_POLL_INTERVAL_SECONDS"
 MAX_TASK_STEPS_ENV = "AUTODOC_GITHUB_RESEARCH_MAX_TASK_STEPS"
 STARTUP_YIELD_LIMIT_ENV = "AUTODOC_GITHUB_RESEARCH_STARTUP_YIELD_LIMIT"
-OPERATIONAL_GIT_WORKTREE_ENV = "AUTODOC_OPERATIONAL_GIT_WORKTREE"
-OPERATIONAL_GIT_BRANCH_ENV = "AUTODOC_OPERATIONAL_GIT_BRANCH"
-OPERATIONAL_GIT_REMOTE_ENV = "AUTODOC_OPERATIONAL_GIT_REMOTE"
-OPERATIONAL_GIT_PATH_ENV = "AUTODOC_OPERATIONAL_GIT_PATH"
 CELL_LENS_JOURNAL_PATH_ENV = "AUTODOC_CELL_LENS_JOURNAL_PATH"
 AUTODOC_ROOT_ENV = "AUTODOC_ROOT"
 
@@ -248,7 +242,6 @@ def compose_github_research_love_externally_managed_service(
         )
 
     env = os.environ if environment is None else environment
-    _configure_operational_reporting(components.scheduler, env)
     runtime_clock = clock or _utc_now
     bootstrap = build_github_research_love_full_grouped_scheduler_bootstrap(
         components.first_visit_input_provider,
@@ -313,15 +306,6 @@ def compose_github_research_love_externally_managed_service(
             raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
                 "le Scheduler doit exposer son EventBus existant pour Cell Lens"
             )
-        hardware_collector = getattr(
-            components.scheduler,
-            "hardware_collector",
-            None,
-        )
-        if not isinstance(hardware_collector, LinuxHardwareCollector):
-            raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
-                "le Scheduler doit exposer son collecteur matériel Linux"
-            )
         journal_path = (
             Path(journal_value)
             if journal_value
@@ -329,10 +313,7 @@ def compose_github_research_love_externally_managed_service(
         )
         observers = (
             EventBusCellLensLiveBridge(event_bus, journal_path),
-            CellLensLinuxRuntimeObserver(
-                event_bus,
-                hardware_collector=hardware_collector,
-            ),
+            CellLensLinuxRuntimeObserver(event_bus),
         )
 
     runtime.passive_observers = observers
@@ -350,29 +331,6 @@ def compose_github_research_love_externally_managed_service(
         close_callbacks=components.close_callbacks,
         evidence_refs=evidence_refs,
     )
-
-
-def _configure_operational_reporting(scheduler: CanonicalSchedulerProcess, environment: Mapping[str, str]) -> None:
-    """Attach reporting to the already-owned Scheduler through its explicit runtime surface."""
-    required = ("operational_interval", "hardware_collector", "operational_publisher", "telemetry")
-    missing = [name for name in required if not hasattr(scheduler, name)]
-    if missing:
-        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
-            "le Scheduler canonique ne fournit pas le port de rapport opérationnel requis: "
-            + ", ".join(missing)
-        )
-    scheduler.operational_interval = 30.0
-    scheduler.hardware_collector = LinuxHardwareCollector()
-    worktree = str(environment.get(OPERATIONAL_GIT_WORKTREE_ENV, "")).strip()
-    branch = str(environment.get(OPERATIONAL_GIT_BRANCH_ENV, "")).strip()
-    if bool(worktree) != bool(branch):
-        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
-            f"configurer ensemble {OPERATIONAL_GIT_WORKTREE_ENV} et {OPERATIONAL_GIT_BRANCH_ENV}"
-        )
-    if worktree and branch:
-        scheduler.operational_publisher = GitOperationalReportPublisher(Path(worktree), branch=branch, remote=str(environment.get(OPERATIONAL_GIT_REMOTE_ENV, "origin")).strip() or "origin", relative_path=str(environment.get(OPERATIONAL_GIT_PATH_ENV, "autodoc/operational/server-report.json")).strip())
-    else:
-        scheduler.operational_publisher = None
 
 
 def build_github_research_love_openrc_service_bundle(
