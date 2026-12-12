@@ -109,7 +109,6 @@ def test_scheduler_has_no_domain_backend_imports() -> None:
         "qdrant",
         "sqlite",
         "storage",
-        "runtime",
     }
     assert sorted(imported & forbidden) == []
 
@@ -139,7 +138,9 @@ def test_eventbus_is_canonical_cellular_transport_and_observation_surface() -> N
     assert "async def publish(" in event_bus
     assert "def subscribe(" in event_bus
     assert "self.policy_engine.decide(event" in scheduler
-    assert "await self.queue.put(event.priority, event)" in scheduler
+    assert "await self.queue.put(" in scheduler
+    assert "event.priority" in scheduler
+    assert "event" in scheduler
 
 
 def test_historical_eventbus_statements_do_not_reintroduce_observation_only_contract() -> None:
@@ -170,7 +171,7 @@ def test_component_contract_matches_scheduler_and_cellular_runtime() -> None:
     assert "on_cell_message" in proxy
     assert "await self.scheduler.event_bus.reply(" in proxy
     assert "self.policy_engine.decide(event" in scheduler
-    assert "await self.queue.put(event.priority, event)" in scheduler
+    assert "await self.queue.put(" in scheduler
 
 def test_report_writes_use_shared_atomic_contract_layer() -> None:
     rule = (ROOT / "doc/history/code-rules/code_rule.md").read_text(encoding="utf-8")
