@@ -42,8 +42,8 @@ class LinuxHardwareCollector(Component):
     """Composant de mesure physique Linux, indépendant de KernelTelemetry.
 
     Les mesures matérielles non fournies par les événements eBPF sont lues ici
-    via sysconf et sysfs. Aucune lecture de /proc ni publication directe sur le
-    bus : les CellState sont émises par le générateur vers ComponentProxy.
+    via sysconf et sysfs. Aucune lecture de /proc ni publication automatique :
+    les échantillons et cellules restent en mémoire et sont récupérés sur demande.
     """
 
     COMPONENT_ID = "component:linux-hardware-collector"
