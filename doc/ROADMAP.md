@@ -560,3 +560,13 @@ Cette tranche ne fabrique pas la filiation ProjectV2 : le project_id, le cycle_r
 
 
 Le premier retour de validation du contexte watcher a révélé un défaut du seul fixture de test : sa proposition ne contenait pas les huit champs exigés par le contrat Copilot. Le contrat strict est conservé ; le fixture est aligné sur le schéma déjà utilisé par le test du receiver.
+
+### Projet porté par l'Issue racine et visibilité d'activité — première tranche
+
+La direction est désormais clarifiée : l'identité durable d'un projet est le couple dépôt + Issue racine vérifiée. Le ProjectV2 n'est plus un composant de cette identité ; il devient un binding de pilotage facultatif, qui doit désigner explicitement le board, l'item et le champ Status contrôlant le projet. Un changement de statut d'un autre board ne doit pas déclencher le serveur. Les cycles ultérieurs exigent toujours une révision parente SQL ; la hiérarchie des Issues doit être vérifiée par lecture GitHub complète avant d'être acceptée.
+
+Le contrat pur `GitHubIssueProjectLineage` pose cette identité et permet d'attacher un board de contrôle optionnel. Il vérifie que l'Issue racine, l'Issue source et l'Issue résultat appartiennent à la hiérarchie vérifiée. Le renderer `github_issue_project_activity_view_0288` produit une section Markdown GitHub maintenable dans le corps de l'Issue racine, avec groupes natifs `details/summary`, titres cliquables, états et dates d'activité issues des sources. Le remplacement de cette section préserve le texte rédigé par l'opérateur.
+
+Cette tranche ne raccorde pas encore le nouveau contrat au watcher, à l'intake durable ni au runtime. Le snapshot historique `ResearchProjectSnapshot` exige toujours un `project_id` et un `cycle_ref` ProjectV2 ; les références déjà persistées ne doivent pas être rendues inaccessibles. La prochaine étape est une évolution versionnée du snapshot et de la clé `research-project:`, avec lecture de compatibilité des objets v1 et vérification de l'état réel de la base avant toute migration destructive. Il faudra ensuite fournir une résolution GraphQL paginée de la hiérarchie parent/enfant, raccorder l'intake au watcher/runtime existant et alimenter la vue d'activité à partir des révisions SQL et des sources GitHub observées.
+
+La vue d'activité ne doit pas publier un commentaire par événement brut. Le corps de l'Issue porte une projection synthétique actualisée et idempotente ; les commentaires sont réservés aux transitions ou résultats importants. Les dates affichées sont les dates d'activité de la source (Issue, commentaire, artefact, commit, révision ou tentative), jamais l'heure de rendu. Le Scheduler reste l'unique autorité d'admission et d'exécution.
