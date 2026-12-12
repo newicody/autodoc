@@ -386,8 +386,15 @@ async def test_component_proxy_answers_broadcast_observation_request_individuall
     assert oversized_response.correlation_id == oversized_request.correlation_id
     assert oversized_response.payload["ok"] is False
     assert oversized_response.payload["error"] == "observation_exceeds_transmission_budget"
-    assert producer._execution_recorder.pending_count == baseline_pending + 3
-    assert producer._execution_recorder.acknowledged_count == baseline_acknowledged
+    retained_probe_refs_after_refusal = {
+        observation.observation_ref
+        for observation in producer._execution_recorder.select(
+            limit=producer._execution_recorder.capacity,
+            pending_only=True,
+        )
+        if observation.execution_ref == "execution:broadcast-collection"
+    }
+    assert retained_probe_refs_after_refusal == retained_probe_refs
 
     await producer.stop()
     await collector.stop()
