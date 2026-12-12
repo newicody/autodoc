@@ -262,7 +262,7 @@ def inspect_qdrant_real_binding_readiness(
             try:
                 client.close()
                 client_closed = True
-            except Exception as exc:
+            except (RuntimeError, ValueError, TypeError, OSError) as exc:
                 issues.append(
                     "readiness client close failed: "
                     f"{type(exc).__name__}: {_safe_message(exc)}"
