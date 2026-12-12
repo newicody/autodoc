@@ -1,8 +1,7 @@
 from __future__ import annotations
 
-from dataclasses import replace
-
 import pytest
+from dataclasses import replace
 
 from context.research_specialist_scheduler_graph_0287 import (
     ResearchProjectTaskDependency,
