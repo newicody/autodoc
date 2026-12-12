@@ -219,6 +219,10 @@ class ResearchProbabilityAssessment:
             "diversity_contribution",
         ):
             _probability(name, getattr(self, name))
+        if not 0.0 < self.interval_coverage < 1.0:
+            raise ResearchPlanningContractError(
+                "interval_coverage must be strictly between 0 and 1"
+            )
         if self.credible_interval_lower > self.credible_interval_upper:
             raise ResearchPlanningContractError(
                 "credible interval lower bound exceeds upper bound"
