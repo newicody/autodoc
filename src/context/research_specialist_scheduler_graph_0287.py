@@ -237,6 +237,14 @@ def project_specialist_plans_to_scheduler_graph(
             raise ResearchSpecialistSchedulerGraphError(
                 "cross-plan dependency references a task outside the project"
             )
+        source_plan = tasks_by_source[dependency.task_ref][0].plan.plan_ref
+        prerequisite_plan = tasks_by_source[
+            dependency.depends_on_task_ref
+        ][0].plan.plan_ref
+        if source_plan == prerequisite_plan:
+            raise ResearchSpecialistSchedulerGraphError(
+                "cross-plan dependency must connect different specialist plans"
+            )
         incoming[dependency.task_ref].append(
             SchedulerTaskDependency(
                 task_ref=task_ref_map[dependency.depends_on_task_ref],
