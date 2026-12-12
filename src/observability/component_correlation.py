@@ -133,8 +133,9 @@ class ComponentCorrelation(Component):
     def _accept_python_observations(self, observations: Any) -> int:
         if not isinstance(observations, (list, tuple)):
             return 0
-        accepted = 0
         now_ns = time.monotonic_ns()
+        prepared: list[dict[str, Any]] = []
+        batch_refs: set[str] = set()
         for item in observations:
             if not isinstance(item, dict):
                 continue
@@ -142,6 +143,7 @@ class ComponentCorrelation(Component):
             if (
                 not isinstance(observation_ref, str)
                 or observation_ref in self._seen_observations
+                or observation_ref in batch_refs
             ):
                 continue
             if (
@@ -153,30 +155,39 @@ class ComponentCorrelation(Component):
             observed_at_ns = record.get("observed_at_ns")
             record["captured_monotonic_ns"] = (
                 observed_at_ns
-                if (
-                    isinstance(observed_at_ns, int)
-                    and not isinstance(observed_at_ns, bool)
-                )
+                if isinstance(observed_at_ns, int) and not isinstance(observed_at_ns, bool)
                 else now_ns
             )
-            if len(self._python_observations) >= self.max_history:
-                raise ComponentCorrelationCapacityError("Python observation store is full")
+            prepared.append(record)
+            batch_refs.add(observation_ref)
+
+        if len(self._python_observations) + len(prepared) > self.max_history:
+            raise ComponentCorrelationCapacityError("Python observation store is full")
+        new_correlation_refs = self._new_correlation_refs(
+            prepared,
+            self._kernel_events,
+        )
+        if len(self._correlations) + len(new_correlation_refs) > self.max_history:
+            raise ComponentCorrelationCapacityError("correlation result store is full")
+
+        for record in prepared:
             self._python_observations.append(record)
-            self._seen_observations.add(observation_ref)
-            accepted += 1
+            self._seen_observations.add(str(record["observation_ref"]))
+        for record in prepared:
             self._correlate_python(record)
         retained_refs = {
             str(item.get("observation_ref"))
             for item in self._python_observations
         }
         self._trim_seen(self._seen_observations, retained_refs)
-        return accepted
+        return len(prepared)
 
     def _accept_kernel_events(self, events: Any) -> int:
         if not isinstance(events, (list, tuple)):
             return 0
-        accepted = 0
         now_ns = time.monotonic_ns()
+        prepared: list[dict[str, Any]] = []
+        batch_refs: set[str] = set()
         for item in events:
             if not isinstance(item, dict):
                 continue
@@ -186,29 +197,41 @@ class ComponentCorrelation(Component):
                 record["cell_id"] = item.get("cell_id")
                 record["observed_at"] = item.get("observed_at")
             event_ref = record.get("event_ref")
-            if not isinstance(event_ref, str) or event_ref in self._seen_kernel_events:
+            if (
+                not isinstance(event_ref, str)
+                or event_ref in self._seen_kernel_events
+                or event_ref in batch_refs
+            ):
                 continue
             kernel_timestamp_ns = record.get("kernel_timestamp_ns")
             record["captured_monotonic_ns"] = (
                 kernel_timestamp_ns
-                if (
-                    isinstance(kernel_timestamp_ns, int)
-                    and not isinstance(kernel_timestamp_ns, bool)
-                )
+                if isinstance(kernel_timestamp_ns, int) and not isinstance(kernel_timestamp_ns, bool)
                 else now_ns
             )
-            if len(self._kernel_events) >= self.max_history:
-                raise ComponentCorrelationCapacityError("kernel event store is full")
+            prepared.append(record)
+            batch_refs.add(event_ref)
+
+        if len(self._kernel_events) + len(prepared) > self.max_history:
+            raise ComponentCorrelationCapacityError("kernel event store is full")
+        new_correlation_refs = self._new_correlation_refs(
+            self._python_observations,
+            prepared,
+        )
+        if len(self._correlations) + len(new_correlation_refs) > self.max_history:
+            raise ComponentCorrelationCapacityError("correlation result store is full")
+
+        for record in prepared:
             self._kernel_events.append(record)
-            self._seen_kernel_events.add(event_ref)
-            accepted += 1
+            self._seen_kernel_events.add(str(record["event_ref"]))
+        for record in prepared:
             self._correlate_kernel(record)
         retained_refs = {
             str(item.get("event_ref"))
             for item in self._kernel_events
         }
         self._trim_seen(self._seen_kernel_events, retained_refs)
-        return accepted
+        return len(prepared)
 
     def select_correlations(
         self,
@@ -293,16 +316,44 @@ class ComponentCorrelation(Component):
             if delta <= self.correlation_window_ns:
                 self._record_correlation(observation, kernel_event, delta)
 
+    def _new_correlation_refs(
+        self,
+        python_records: list[dict[str, Any]],
+        kernel_records: Any,
+    ) -> set[str]:
+        existing_refs = {
+            str(item["correlation_ref"]) for item in self._correlations
+        }
+        new_refs: set[str] = set()
+        for observation in python_records:
+            captured = int(observation["captured_monotonic_ns"])
+            for kernel_event in kernel_records:
+                delta = abs(
+                    captured - int(kernel_event["captured_monotonic_ns"])
+                )
+                if delta <= self.correlation_window_ns:
+                    ref = self._correlation_ref(observation, kernel_event)
+                    if ref not in existing_refs:
+                        new_refs.add(ref)
+        return new_refs
+
+    @staticmethod
+    def _correlation_ref(
+        observation: dict[str, Any],
+        kernel_event: dict[str, Any],
+    ) -> str:
+        return (
+            f"correlation:{observation['observation_ref']}:"
+            f"{kernel_event['event_ref']}"
+        )
+
     def _record_correlation(
         self,
         observation: dict[str, Any],
         kernel_event: dict[str, Any],
         delta_ns: int,
     ) -> None:
-        correlation_ref = (
-            f"correlation:{observation['observation_ref']}:"
-            f"{kernel_event['event_ref']}"
-        )
+        correlation_ref = self._correlation_ref(observation, kernel_event)
         if any(
             item["correlation_ref"] == correlation_ref
             for item in self._correlations
