@@ -488,7 +488,7 @@ class ComponentProxy:
             limit=limit,
             pending_only=pending_only,
             after_ref=after_ref,
-            newest_first=order == "newest",
+            order=order,
             since_monotonic_ns=since_monotonic_ns,
             period_seconds=period_seconds,
         )
