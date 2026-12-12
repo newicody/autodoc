@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import math
 import time
 from collections import deque
 from collections.abc import AsyncGenerator
@@ -35,10 +36,10 @@ class ComponentCorrelation(Component):
         correlation_window_seconds: float = 2.0,
         max_history: int = 4096,
     ) -> None:
-        if correlation_window_seconds <= 0:
-            raise ValueError("correlation_window_seconds must be positive")
-        if max_history <= 0:
-            raise ValueError("max_history must be positive")
+        if not math.isfinite(correlation_window_seconds) or correlation_window_seconds <= 0:
+            raise ValueError("correlation_window_seconds must be finite and positive")
+        if isinstance(max_history, bool) or not isinstance(max_history, int) or max_history <= 0:
+            raise ValueError("max_history must be a positive integer")
         self.correlation_window_ns = int(correlation_window_seconds * 1_000_000_000)
         self.max_history = max_history
         self._python_observations: deque[dict[str, Any]] = deque()
@@ -92,6 +93,7 @@ class ComponentCorrelation(Component):
             if period_seconds is not None and (
                 isinstance(period_seconds, bool)
                 or not isinstance(period_seconds, (int, float))
+                or not math.isfinite(float(period_seconds))
                 or period_seconds <= 0
             ):
                 return {"ok": False, "error": "invalid_period_seconds"}
