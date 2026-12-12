@@ -42,7 +42,7 @@ class GitHubGraphQLQuery(Protocol):
 
 
 ParentRevisionLookup = Callable[[str, int], str]
-ControlBoardLookup = Callable[[str, int], object | None]
+ControlBoardLookup = Callable[[str, int], ProjectV2ControlBinding | None]
 
 
 class GitHubIssueProjectGraphQLLineageResolver:
