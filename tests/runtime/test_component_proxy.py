@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 
 from contracts.component import Component
-from contracts.event import Event, EventType
+from contracts.event import Event, EventType, Request
 from contracts.execution import ExecutionFrame
 from contracts.lifecycle import ComponentState
 from kernel.dispatcher import Dispatcher
@@ -206,6 +206,51 @@ async def test_component_proxy_answers_correlated_cellular_context_request() -> 
     await scheduler.shutdown()
     await scheduler_task
     assert proxy.name not in scheduler.event_bus._cells
+
+
+@pytest.mark.asyncio
+async def test_component_request_reply_uses_scheduler_and_memfd_in_both_directions() -> None:
+    scheduler, registry, _lifecycle, bus = build_kernel()
+
+    class RequesterComponent(ContextTargetComponent):
+        name = "ContextRequester"
+
+    requester = ComponentProxy(RequesterComponent(), scheduler)
+    responder = ComponentProxy(ContextTargetComponent(), scheduler)
+    registry.register(requester.name, requester)
+    registry.register(responder.name, responder)
+    scheduler_task = asyncio.create_task(scheduler.run())
+
+    try:
+        loop = asyncio.get_running_loop()
+        reply: asyncio.Future[Event] = loop.create_future()
+        await requester.emit_event(
+            Event(
+                EventType.CELL_MESSAGE,
+                source=requester.name,
+                dest=responder.name,
+                payload={"kind": "component.context.request"},
+                correlation_id="component-request-reply-memfd",
+                request=Request(reply=reply, timeout=2.0),
+            )
+        )
+
+        response = await asyncio.wait_for(reply, timeout=2.0)
+        decoded = requester.decode_cell_message(response)
+
+        assert decoded.source == responder.name
+        assert decoded.dest == requester.name
+        assert decoded.correlation_id == "component-request-reply-memfd"
+        assert decoded.payload["ok"] is True
+        assert decoded.payload["context"]["component"] == {
+            "availability": "available",
+            "needs": ["service:postgresql"],
+        }
+        assert decoded.data_handles == ()
+        assert bus._memfd_deliveries == {}
+    finally:
+        await scheduler.shutdown()
+        await scheduler_task
 
 
 class UnavailableDependencyComponent(Component):
