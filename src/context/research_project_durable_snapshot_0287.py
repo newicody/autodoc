@@ -77,7 +77,13 @@ class ResearchProjectSnapshot:
     approval_actor_ref: str | None = None
 
     def __post_init__(self) -> None:
-        if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", self.repository):
+        if (
+            not isinstance(self.repository, str)
+            or not re.fullmatch(
+                r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",
+                self.repository,
+            )
+        ):
             raise ResearchProjectDurabilityError("repository must use owner/name form")
         for name in (
             "root_issue_ref", "cycle_ref", "initial_artifact_ref",
@@ -96,7 +102,7 @@ class ResearchProjectSnapshot:
             raise ResearchProjectDurabilityError(
                 "cycle_ref must identify a ProjectV2 cycle"
             )
-        if not self.project_id.startswith("PVT_"):
+        if not isinstance(self.project_id, str) or not self.project_id.startswith("PVT_"):
             raise ResearchProjectDurabilityError("project_id must be a ProjectV2 ID")
         if (
             isinstance(self.cycle_ordinal, bool)
@@ -124,16 +130,24 @@ class ResearchProjectSnapshot:
             raise ResearchProjectDurabilityError(
                 "copilot_artifact_ref does not match the project issue/cycle"
             )
-        if not _GIT_REVISION_RE.fullmatch(self.source_revision):
+        if not isinstance(self.source_revision, str) or not _GIT_REVISION_RE.fullmatch(
+            self.source_revision
+        ):
             raise ResearchProjectDurabilityError(
                 "source_revision must be a full Git commit reference"
             )
         for name in ("initial_artifact_digest", "copilot_response_digest"):
-            if not _SHA256_RE.fullmatch(getattr(self, name)):
+            digest_value = getattr(self, name)
+            if not isinstance(digest_value, str) or not _SHA256_RE.fullmatch(
+                digest_value
+            ):
                 raise ResearchProjectDurabilityError(
                     f"{name} must be a lowercase SHA-256 digest"
                 )
-        if self.approval_state not in _APPROVAL_STATES:
+        if (
+            not isinstance(self.approval_state, str)
+            or self.approval_state not in _APPROVAL_STATES
+        ):
             raise ResearchProjectDurabilityError("unsupported approval_state")
         if self.approval_state == "proposed":
             if self.approval_ref is not None or self.approval_actor_ref is not None:
@@ -141,9 +155,9 @@ class ResearchProjectSnapshot:
                     "proposed snapshots cannot carry approval provenance"
                 )
         elif (
-            not self.approval_ref
+            not isinstance(self.approval_ref, str)
             or not self.approval_ref.startswith("approval:")
-            or not self.approval_actor_ref
+            or not isinstance(self.approval_actor_ref, str)
             or not self.approval_actor_ref.startswith("actor:")
         ):
             raise ResearchProjectDurabilityError(
