@@ -5,7 +5,7 @@
 > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
 > **Branche :** `docs/unification-027x`  
 > **HEAD documentaire de référence précédent :** `f942ed596f42052ff5f76a2aba2da9a5f4390c80`  
-> **Mise à jour :** 2026-12-11
+> **Mise à jour :** 2026-12-12
 
 Ce document est le **document directeur de reprise** : il rassemble les décisions
 actuelles, les invariants de développement, l'état des audits, les preuves, les
@@ -143,6 +143,44 @@ une règle applicable, puis corrigé et validé par des preuves adaptées.
   versionné `patch/<patch-id>/{patch.diff, README.md, metadata.json}` et le
   mécanisme local prévu par le dépôt.
 - Une seule unité de patch cohérente à la fois ; pas de changement hors périmètre.
+
+## 3.5 Contrat d'adaptabilité du runtime Scheduler
+
+La décision d'architecture validée le 2026-12-12 conserve le Scheduler B,
+construit par `build_autonomous_scheduler()`, ainsi que sa pile et ses
+composants OpenRC comme base canonique. Le Scheduler créé par la fondation
+externally-managed A ne doit pas être conservé dans le runtime final.
+
+Les capacités durables de A (autorité PostgreSQL, ports SQL, Qdrant,
+OpenVINO/E5, handlers, continuation et runtime de recherche) sont adaptées aux
+contrats de B. La qualité de code et les garanties de A sont conservées lorsque
+compatibles ; elles ne justifient pas de remplacer ou d'affaiblir les contrats
+de B.
+
+Le contrat détaillé, les frontières d'injection, l'ordre de migration et les
+preuves d'acceptation sont définis dans
+`doc/SCHEDULER_ADAPTABILITY_CONTRACT.md`. Il complète le présent document
+sans créer de nouveau mécanisme runtime.
+
+Invariants spécifiques :
+- un seul Scheduler, EventBus, Dispatcher, Registry et PriorityQueue ;
+- la fondation A reçoit le Scheduler B et ne construit plus sa pile noyau ;
+- les composants KernelTelemetry et LinuxHardwareCollector de B sont conservés
+  et enregistrés/démarrés une seule fois ;
+- OpenRC conserve son rôle de démarrage/arrêt du processus principal ;
+- Cell Lens et le watcher restent raccordés à l'instance B ;
+- les handlers et le runtime A rejoignent le chemin d'exécution Scheduler B ;
+- PostgreSQL reste l'autorité durable, Qdrant une projection/rappel et
+  OpenVINO/E5 un adaptateur explicite ;
+- aucun manager, orchestrateur, bus, dispatcher ou registre parallèle n'est
+  ajouté ;
+- aucune suppression du constructeur A n'intervient avant migration et preuve
+  d'absence de ses appelants.
+
+La phase est fonctionnelle et progressive : elle ne rouvre pas le chantier
+global de conformité suspendu, mais chaque changement doit respecter les Code
+Rules applicables et être accompagné de tests ciblés. Le statut de migration
+reste « non commencée » tant que le chemin vivant unifié n'est pas démontré.
 
 ## 4. Procédure obligatoire à chaque nouvelle requête
 
