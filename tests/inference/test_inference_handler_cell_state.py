@@ -28,7 +28,7 @@ class _E5Adapter:
         )
 
 
-def test_inference_handler_publishes_e5_cell_state_without_vector_payload() -> None:
+def test_inference_handler_stores_e5_cell_states_without_auto_publication() -> None:
     async def scenario():
         bus = EventBus()
         queue = bus.subscribe()
@@ -43,36 +43,30 @@ def test_inference_handler_publishes_e5_cell_state_without_vector_payload() -> N
         )
 
         result = await handler.handle(request_event)
-        running_state_event = queue.get_nowait()
         result_event = queue.get_nowait()
-        state_event = queue.get_nowait()
-        queue.task_done()
-        queue.task_done()
-        queue.task_done()
-        return result, running_state_event, result_event, state_event, handler
+        assert queue.empty()
+        states = handler.select_cell_states(limit=10, pending_only=True, newest_first=False)
+        return result, result_event, states, handler
 
-    result, running_state_event, result_event, state_event, handler = asyncio.run(scenario())
+    result, result_event, states, handler = asyncio.run(scenario())
 
     assert result.backend == "openvino"
-    assert running_state_event.type is EventType.CELL_MESSAGE
-    assert running_state_event.payload.activity["status"] == "running"
     assert result_event.type is EventType.INFERENCE_RESULT
-    assert state_event.type is EventType.CELL_MESSAGE
-    assert state_event.source == "inference-adapter"
-    assert state_event.correlation_id == result_event.correlation_id
-    assert isinstance(state_event.payload, CellState)
-    state = state_event.payload
-    assert state.activity_type == "embedding"
-    assert state.source_class == "openvino"
-    assert state.activity["model"] == "multilingual-e5-small"
-    assert state.activity["cell_lens"]["zone_id"] == "inference"
-    assert state.activity["vector_dimension"] == 384
-    assert state.load["completed_count"] == 1
-    assert state.task_id == request_event_id(result_event)
-    assert "private query text" not in repr(state.to_json_dict())
-    assert "vector" not in state.activity
+    assert len(states) == 2
+    assert [state.activity["status"] for state in states] == ["running", "completed"]
+    completed = states[-1]
+    assert isinstance(completed, CellState)
+    assert completed.activity_type == "embedding"
+    assert completed.source_class == "openvino"
+    assert completed.activity["model"] == "multilingual-e5-small"
+    assert completed.activity["cell_lens"]["zone_id"] == "inference"
+    assert completed.activity["vector_dimension"] == 384
+    assert completed.load["completed_count"] == 1
+    assert "private query text" not in repr(completed.to_json_dict())
+    assert "vector" not in completed.activity
     assert handler.observation_errors == ()
+    refs = tuple(state.provenance["observation_ref"] for state in states)
+    assert handler.acknowledge_cell_states(refs) == 2
+    assert handler.select_cell_states(limit=10, pending_only=True) == ()
+    assert len(handler.select_cell_states(limit=10, pending_only=False)) == 2
 
-
-def request_event_id(result_event: Event) -> str:
-    return str(result_event.correlation_id)
