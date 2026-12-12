@@ -12,13 +12,15 @@ DIGEST = "a" * 64
 UTC = "2026-12-12T12:00:00Z"
 
 
-def test_research_task_binding_links_laboratory_project_to_scheduler_task() -> None:
+def test_research_task_binding_reuses_work_package_and_laboratory_visit() -> None:
     binding = ResearchTaskBinding(
         binding_ref="research-task-binding:one",
-        project_ref="research-project:project-1",
-        project_revision_ref="research-project-revision:revision-1",
+        work_package_ref="research-work-package:package-1",
+        ticket_revision_id="ticket-revision-42",
+        origin_frame_id="frame-42",
         laboratory_ref="laboratory:math",
-        laboratory_component_ref="component:math-project",
+        visit_ref="laboratory-visit:visit-1",
+        specialist_ref="specialist:math-specialist",
         hypothesis_ref="research-hypothesis:hypothesis-1",
         experiment_ref="research-experiment:experiment-1",
         task_ref="scheduler-task:task-1",
@@ -32,16 +34,19 @@ def test_research_task_binding_links_laboratory_project_to_scheduler_task() -> N
     mapping = binding.to_mapping()
     assert mapping["task_ref"] == "scheduler-task:task-1"
     assert mapping["attempt_ref"] is None
-    assert mapping["laboratory_component_ref"] == "component:math-project"
+    assert mapping["work_package_ref"] == "research-work-package:package-1"
+    assert mapping["visit_ref"] == "laboratory-visit:visit-1"
 
 
-def test_research_task_binding_can_be_immutable_attempt_specific() -> None:
+def test_research_task_binding_can_link_exact_scheduler_attempt() -> None:
     binding = ResearchTaskBinding(
         binding_ref="research-task-binding:attempt-1",
-        project_ref="research-project:project-1",
-        project_revision_ref="research-project-revision:revision-1",
+        work_package_ref="research-work-package:package-1",
+        ticket_revision_id="ticket-revision-42",
+        origin_frame_id="frame-42",
         laboratory_ref="laboratory:math",
-        laboratory_component_ref="component:math-project",
+        visit_ref="laboratory-visit:visit-1",
+        specialist_ref="specialist:math-specialist",
         hypothesis_ref="research-hypothesis:hypothesis-1",
         experiment_ref="research-experiment:experiment-1",
         task_ref="scheduler-task:task-1",
@@ -59,8 +64,11 @@ def test_research_task_binding_can_be_immutable_attempt_specific() -> None:
 def _assessment(**overrides: object) -> ResearchProbabilityAssessment:
     values: dict[str, object] = {
         "assessment_ref": "research-probability:assessment-1",
-        "project_ref": "research-project:project-1",
-        "project_revision_ref": "research-project-revision:revision-1",
+        "work_package_ref": "research-work-package:package-1",
+        "ticket_revision_id": "ticket-revision-42",
+        "visit_ref": "laboratory-visit:visit-1",
+        "laboratory_ref": "laboratory:math",
+        "specialist_ref": "specialist:math-specialist",
         "hypothesis_ref": "research-hypothesis:hypothesis-1",
         "task_ref": "scheduler-task:task-1",
         "experiment_ref": "research-experiment:experiment-1",
