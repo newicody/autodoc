@@ -188,7 +188,7 @@ async def test_dispatches_copilot_server_plan_and_does_not_replay_initial_issue(
         "responds_to_issue_number": 29,
         "cycle_ordinal": 4,
         "initial_artifact_digest": initial["payload_digest"],
-        "research_proposal": {"objective": "Continue research"},
+        "research_proposal": {"objective": "Continue research", "expected_result": "Research plan", "resource_requirements": [], "candidate_components": [], "data_sources": ["server Issue"], "methods": ["review"], "proposed_steps": ["inspect sources"], "success_criteria": ["traceable evidence"]},
         "proposal_only": True,
         "execution_authorized": False,
     }
