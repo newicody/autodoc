@@ -1262,3 +1262,10 @@ code_rule_reason: ajout d'une règle explicite pour les providers local_process,
 - La correspondance specialist-task-type → capability Scheduler est obligatoire et résolue contre le HandlerCatalog réel. Ne jamais fabriquer une capacité ou un handler pour faire passer l'admission.
 - requested_parallelism est une indication du spécialiste ; la concurrence réelle dépend de l'admission, des profils/réservations, des budgets et du Scheduler.
 - La projection est pure : aucun lancement, admission, persistance, publication EventBus ou mutation du graphe durable. Le Scheduler et ses transactions restent propriétaires de ces opérations.
+
+
+### Addendum — Comparabilité des évaluations probabilistes
+
+- Chaque évaluation conserve une référence de calibration, un contrat d'utilité et une unité de coût.
+- Un portefeuille ne compare que des évaluations partageant calibration, contrat d'utilité et unité de coût ; sinon le plan est refusé ou les évaluations doivent être normalisées par une étape explicite et traçable.
+- La direction, l'unité et l'échelle de l'utilité attendue sont définies par le contrat référencé. Le coût estimé ne mélange jamais CPU-secondes, Gio-heures, énergie ou coûts financiers dans une même division.
