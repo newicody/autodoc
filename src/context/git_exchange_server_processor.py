@@ -292,10 +292,10 @@ class GitExchangeServerProcessor:
             snapshot_path.write_text(json.dumps(
                 [item.to_mapping() for item in snapshots], ensure_ascii=False,
                 sort_keys=True, indent=2,
-            ) + "\\n", encoding="utf-8")
+            ) + "\n", encoding="utf-8")
             initial_path.write_text(json.dumps(
                 initial, ensure_ascii=False, sort_keys=True, indent=2,
-            ) + "\\n", encoding="utf-8")
+            ) + "\n", encoding="utf-8")
             command = [
                 sys.executable,
                 str(_REPO_ROOT / "tools" / "publish_git_exchange_server_issue.py"),
