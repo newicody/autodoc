@@ -16,6 +16,7 @@ from context.research_project_durable_snapshot_0287 import (
     ResearchProjectSnapshot,
     build_research_project_authority_store,
     build_research_project_snapshot,
+    load_research_project_snapshot,
     persist_research_project_snapshot,
 )
 
@@ -91,6 +92,11 @@ def test_project_snapshot_persists_and_replays_on_existing_sql_authority() -> No
         assert replay.idempotent_replay is True
         assert replay.project_ref == first.project_ref
         assert replay.revision_ref == first.revision_ref
+        loaded = load_research_project_snapshot(
+            first.snapshot_ref,
+            authority_store=store,
+        )
+        assert loaded == snapshot
     finally:
         store.close()
 
@@ -206,3 +212,19 @@ def test_project_identity_is_stable_across_cycle_snapshots() -> None:
 
     assert first_revision.context_ref == second_revision.context_ref
     assert first_object.object_ref != second_object.object_ref
+
+
+def test_snapshot_rehydration_rejects_execution_authority_claims() -> None:
+    project_object, _ = build_research_project_snapshot(_snapshot())
+    payload = __import__("json").loads(project_object.body)
+    payload["execution_authorized"] = True
+
+    from context.research_project_durable_snapshot_0287 import (
+        research_project_snapshot_from_mapping,
+    )
+
+    with pytest.raises(
+        ResearchProjectDurabilityError,
+        match="cannot claim execution",
+    ):
+        research_project_snapshot_from_mapping(payload)
