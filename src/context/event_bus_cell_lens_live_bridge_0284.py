@@ -317,6 +317,9 @@ class EventBusCellLensLiveBridge:
                                     "selected Python observations require component, "
                                     "observation and kind references"
                                 )
+                            assert isinstance(component_ref, str)
+                            assert isinstance(observation_ref, str)
+                            assert isinstance(kind, str)
                             records.append(
                                 CellState(
                                     cell_id=f"cell:python-execution:{observation_ref}",
