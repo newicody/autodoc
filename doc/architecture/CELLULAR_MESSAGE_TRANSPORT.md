@@ -473,9 +473,16 @@ Le Scheduler, PolicyEngine, EventBus, PriorityQueue, Dispatcher, ComponentProxyB
 The first issue-response deliverable is a focused system snapshot. It brings
 together the availability and status of configured services, the detected
 hardware and its availability, and the observed occupation/load of the
-relevant resources. The response is assembled from explicit requests to the
-components that own these observations; it must distinguish unavailable,
-unknown and zero values rather than treating missing measurements as zero.
+relevant resources. The response is assembled from Scheduler-owned context collection over
+the registered component proxies; it must distinguish unavailable, unknown
+and zero values rather than treating missing measurements as zero. The
+processor submits one `CONTEXT_REQUEST` through `Scheduler.emit()` to the
+existing `ContextRequestHandler`. It does not call `EventBus.request()`,
+invoke component methods directly, or trigger a second hardware collection.
+Each component contributes its own `context()` result; the hardware collector
+exposes its latest retained sample in that context, while KernelTelemetry
+reports its tracked-process and retained-event counts. The Scheduler's own
+queue and dispatch counters remain sourced from its telemetry recorder.
 
 For this deliverable, a component receives the optional
 `bind_data_blocks_access(access)` capability only when its concrete role in
