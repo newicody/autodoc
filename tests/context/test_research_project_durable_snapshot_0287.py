@@ -81,6 +81,8 @@ def test_approved_cycle_revision_links_to_previous_revision() -> None:
     del proposed_object
     approved = _snapshot(
         approval_state="approved",
+        approval_ref="approval:operator-2026-12-12-1",
+        approval_actor_ref="actor:operator",
         parent_revision_ref=proposed_revision.revision_ref,
         created_at="2026-12-12T12:05:00Z",
     )
@@ -88,6 +90,8 @@ def test_approved_cycle_revision_links_to_previous_revision() -> None:
         approved
     )
 
+    assert approved_revision.context_ref == proposed_revision.context_ref
+    assert approved_revision.memberships[0].object_ref == approved_object.object_ref
     assert approved_revision.parent_revision_refs == (
         proposed_revision.revision_ref,
     )
@@ -104,6 +108,7 @@ def test_approved_cycle_revision_links_to_previous_revision() -> None:
         ("created_at", "2026-12-12T12:00:00"),
         ("created_at", "2026-12-12T12:00:00+01:00"),
         ("approval_state", "executing"),
+        ("approval_state", "approved"),
         ("root_issue_ref", "issue:59"),
         ("cycle_ref", "cycle:1"),
     ],
