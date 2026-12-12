@@ -41,9 +41,13 @@ def test_hardware_collector_uses_sysconf_and_sysfs_without_procfs(
     collector = LinuxHardwareCollector(sys_root=sys_root)
     sample = collector.collect()
     payload = sample["sample"]
+    assert isinstance(payload, dict)
     assert payload["schema"] == "missipy.hardware_sample.v1"
     assert payload["status"] == "complete"
-    metrics = {item["metric"]: item["value"] for item in payload["metrics"]}
+    raw_metrics = payload["metrics"]
+    assert isinstance(raw_metrics, list)
+    assert all(isinstance(item, dict) for item in raw_metrics)
+    metrics = {item["metric"]: item["value"] for item in raw_metrics}
     assert metrics["cpu.logical_count"] == 12
     assert metrics["cpu.load_1m"] == 1.0
     assert metrics["memory.total"] == 1024 * 1024 * 4096
@@ -110,7 +114,11 @@ async def test_hardware_collector_stores_samples_without_automatic_publication(
     ))
     assert history["ok"] is True
     assert history["selected_count"] == 1
-    sample_id = history["samples"][0]["sample_id"]
+    samples = history["samples"]
+    assert isinstance(samples, (list, tuple))
+    first_sample = samples[0]
+    assert isinstance(first_sample, dict)
+    sample_id = first_sample["sample_id"]
 
     acknowledgement = await collector.on_cell_message(Event(
         EventType.CELL_MESSAGE,
