@@ -159,6 +159,7 @@ def test_idle_capacity_balances_exploitation_and_exploration() -> None:
     )
     assert idle.recommendation_for(exploration.task_ref).mode == "balanced"
     assert idle.recommendation_for(exploitation.task_ref).mode == "balanced"
+    assert idle.interval_coverage == 0.95
     assert idle.recommendation_for(exploration.task_ref).combined_score > (
         busy.recommendation_for(exploration.task_ref).combined_score
     )
