@@ -8,6 +8,7 @@ import pytest
 
 from contracts.component import Component
 from contracts.event import Event, EventType
+from contracts.execution import ExecutionFrame
 from contracts.lifecycle import ComponentState
 from kernel.dispatcher import Dispatcher
 from kernel.event_bus import EventBus
@@ -286,6 +287,49 @@ async def test_component_proxy_delivers_broadcast_cell_messages_to_component() -
         "coroutine.suspend",
         "coroutine.resume",
     ]
+
+    await proxy.stop()
+    await scheduler.shutdown()
+    await scheduler_task
+
+
+@pytest.mark.asyncio
+async def test_python_observation_selection_enforces_byte_budget_on_complete_payload() -> None:
+    scheduler, registry, _lifecycle, bus = build_kernel()
+    component = ContextTargetComponent()
+    proxy = ComponentProxy(component, scheduler)
+    registry.register(proxy.name, proxy)
+    scheduler_task = asyncio.create_task(scheduler.run())
+
+    await proxy.start()
+    frame = ExecutionFrame(
+        component_ref=proxy.name,
+        execution_ref="execution:selection-budget",
+        function_ref="selection-budget-probe",
+    )
+    for _ in range(4):
+        proxy._execution_recorder.record(
+            kind="execution.enter",
+            frame=frame,
+        )
+
+    max_bytes = 400
+    response = await bus.request(
+        source="component:selection-requester",
+        dest=proxy.name,
+        payload={
+            "kind": "python.execution.observations.request",
+            "limit": 4,
+            "pending_only": True,
+            "max_bytes": max_bytes,
+        },
+        timeout=1.0,
+    )
+
+    assert response.payload["ok"] is True
+    assert 0 < response.payload["selected_count"] < 4
+    assert response.payload["selected_bytes"] <= max_bytes
+    assert proxy._execution_recorder.pending_count == 4
 
     await proxy.stop()
     await scheduler.shutdown()
