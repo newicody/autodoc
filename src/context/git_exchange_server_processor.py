@@ -297,26 +297,9 @@ class GitExchangeServerProcessor:
                 initial, ensure_ascii=False, sort_keys=True, indent=2,
             ) + "\n", encoding="utf-8")
 
-            # The server-response artifact remains the one-shot input for the
-            # existing Copilot refinement workflow. It is not the final result.
-            response_command = [
-                sys.executable,
-                str(_REPO_ROOT / "tools" / "publish_git_exchange_server_response.py"),
-                "--repository", self.repository, "--branch", self.branch,
-                "--issue-number", str(issue), "--cycle-ordinal", str(cycle),
-                "--component-snapshots", str(snapshot_path),
-                "--work-dir", str(directory / "exchange"),
-            ]
-            response_result = self.run_process(
-                response_command, cwd=_REPO_ROOT, text=True,
-                capture_output=True, check=False,
-            )
-            if response_result.returncode:
-                raise RuntimeError(
-                    "server response artifact publication failed: "
-                    + (response_result.stderr.strip() or response_result.stdout.strip())
-                )
-
+            # Publish the actual result Issue first. The transport artifact is
+            # published last because its presence marks this phase complete to
+            # the watcher and triggers the existing Copilot refinement workflow.
             issue_command = [
                 sys.executable,
                 str(_REPO_ROOT / "tools" / "publish_git_exchange_server_issue.py"),
@@ -336,38 +319,24 @@ class GitExchangeServerProcessor:
                     + (issue_result.stderr.strip() or issue_result.stdout.strip())
                 )
 
-
-        await self._publish_observation(
-            stage="server_response_publication_started",
-            initial=initial,
-            source="git-exchange.server",
-            destination="github:newicody/projects",
-            detail="Publishing the correlated server-response transport artifact for the existing Copilot refinement workflow.",
-        )
-        try:
-            if self.work_dir is not None:
-                run_dir = self.work_dir / f"issue-{issue}-cycle-{cycle}"
-                run_dir.mkdir(parents=True, exist_ok=True)
-                await asyncio.to_thread(publish, run_dir)
-            else:
-                with tempfile.TemporaryDirectory(prefix="missipy-exchange-") as raw:
-                    await asyncio.to_thread(publish, Path(raw))
-        except Exception as exc:
-            await self._publish_observation(
-                stage="server_response_publication_failed",
-                initial=initial,
-                source="git-exchange.server",
-                destination="github:newicody/projects",
-                detail=f"{type(exc).__name__}: {exc}",
+            response_command = [
+                sys.executable,
+                str(_REPO_ROOT / "tools" / "publish_git_exchange_server_response.py"),
+                "--repository", self.repository, "--branch", self.branch,
+                "--issue-number", str(issue), "--cycle-ordinal", str(cycle),
+                "--component-snapshots", str(snapshot_path),
+                "--work-dir", str(directory / "exchange"),
+            ]
+            response_result = self.run_process(
+                response_command, cwd=_REPO_ROOT, text=True,
+                capture_output=True, check=False,
             )
-            raise
-        await self._publish_observation(
-            stage="server_response_published",
-            initial=initial,
-            source="git-exchange.server",
-            destination="github:newicody/projects",
-            detail="Server-response transport artifact published for Copilot refinement.",
-        )
+            if response_result.returncode:
+                raise RuntimeError(
+                    "server response artifact publication failed: "
+                    + (response_result.stderr.strip() or response_result.stdout.strip())
+                )
+
         await self._publish_observation(
             stage="server_issue_publication_started",
             initial=initial,
@@ -398,6 +367,20 @@ class GitExchangeServerProcessor:
             source="git-exchange.server",
             destination="github-project:newicody/projects/3",
             detail="Result Issue created or reused, linked under its source Issue, and added to ProjectV2.",
+        )
+        await self._publish_observation(
+            stage="server_response_publication_started",
+            initial=initial,
+            source="git-exchange.server",
+            destination="github:newicody/projects",
+            detail="Publishing the correlated transport artifact after successful ProjectV2 Issue publication.",
+        )
+        await self._publish_observation(
+            stage="server_response_publication_completed",
+            initial=initial,
+            source="git-exchange.server",
+            destination="github:newicody/projects",
+            detail="Server-response transport artifact published for the existing Copilot refinement workflow.",
         )
 
     async def _collect_component_snapshots(self) -> tuple[ServerComponentStateSnapshot, ...]:
