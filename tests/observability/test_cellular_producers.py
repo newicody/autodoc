@@ -244,6 +244,9 @@ async def test_component_hardware_history_is_returned_only_on_explicit_request(
 
     try:
         await _wait_for_tick_task(proxy)
+        async with asyncio.timeout(2.0):
+            while (await component.context())["retained_samples"] == 0:
+                await asyncio.sleep(0)
         response = await bus.request(
             source="component:cell-lens-requester",
             dest=LinuxHardwareCollector.COMPONENT_ID,
