@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import pytest
+from collections.abc import AsyncGenerator
+from typing import Any
 
+from contracts.component import Component
 from contracts.event import Event, EventType
 from kernel.dispatcher import Dispatcher
 from kernel.event_bus import EventBus
-from kernel.lifecycle import LifecycleManager
 from kernel.queue import PriorityQueue
 from kernel.registry import Registry
 from kernel.scheduler import Scheduler
@@ -102,8 +104,6 @@ async def test_event_bus_delivers_python_and_bpf_cells_to_correlation_proxy() ->
         registry,
         context_interval=60.0,
     )
-    lifecycle = LifecycleManager()
-    lifecycle.register_handlers(scheduler.dispatcher)
 
     correlation = ComponentCorrelation(correlation_window_seconds=5.0)
     correlation_proxy = ComponentProxy(correlation, scheduler)
@@ -158,3 +158,53 @@ async def test_event_bus_delivers_python_and_bpf_cells_to_correlation_proxy() ->
 
     await correlation_proxy.stop()
     event_bus.close()
+
+
+
+class PassiveCorrelationProbe(Component):
+    name = "component:correlation-probe"
+
+    async def tick(self) -> AsyncGenerator[Event, Any]:
+        await asyncio.Event().wait()
+        yield Event(EventType.TICK, source=self.name)
+
+    async def context(self) -> dict[str, Any]:
+        return {"ready": True}
+
+
+@pytest.mark.asyncio
+async def test_component_proxy_broadcasts_its_execution_observations() -> None:
+    registry = Registry()
+    event_bus = EventBus()
+    scheduler = Scheduler(
+        PriorityQueue(),
+        Dispatcher(event_bus),
+        event_bus,
+        registry,
+        context_interval=60.0,
+    )
+    correlation = ComponentCorrelation()
+    correlation_proxy = ComponentProxy(correlation, scheduler)
+    worker_proxy = ComponentProxy(PassiveCorrelationProbe(), scheduler)
+    registry.register(correlation_proxy.name, correlation_proxy)
+    registry.register(worker_proxy.name, worker_proxy)
+    scheduler_task = asyncio.create_task(scheduler.run())
+
+    await asyncio.sleep(0)
+    await worker_proxy.context()
+
+    async def wait_for_worker_observation() -> None:
+        while not any(
+            item["component_ref"] == worker_proxy.name
+            for item in correlation._python_observations
+        ):
+            await asyncio.sleep(0.01)
+
+    await asyncio.wait_for(wait_for_worker_observation(), timeout=2.0)
+    assert any(
+        item["component_ref"] == worker_proxy.name
+        for item in correlation._python_observations
+    )
+
+    await scheduler.shutdown()
+    await scheduler_task
