@@ -10,10 +10,10 @@ Les échanges internes au Scheduler et au noyau doivent réutiliser les interfac
 
 L'architecture conserve un seul flux cellulaire et une seule topologie de cellules. À partir des mêmes événements, états et relations observés, Cell Lens extrait trois lectures sémantiques : les messages cellulaires, les références et usages de données (DataHandle/memfd), et les interactions avec les processus, logiciels, services et matériels externes. Ces lectures se recoupent : un même échange peut contribuer à plusieurs d'entre elles. Elles ne créent ni tunnels, ni réseaux, ni transports indépendants. Le Scheduler reste l'autorité d'admission et d'orchestration.
 
-- **Messages cellulaires locaux :** EventBus transporte désormais les messages `CELL_MESSAGE` en adressage composant ou en diffusion. Chaque composant garde la propriété de ses informations cellulaires (activité, charge, besoins, capacités, interactions et fraîcheur) et choisit ses destinataires : un composant précis, KernelTelemetry ou les abonnés de diffusion. Les demandes/réponses peuvent être corrélées sans passage obligatoire par le Scheduler. EventBus ne décide ni de l'admission ni de l'exécution et n'applique pas lui-même les politiques d'autorisation.
+- **Messages cellulaires locaux :** EventBus transporte les messages `CELL_MESSAGE` en adressage composant ou en diffusion. Chaque composant garde la propriété de ses résultats dans sa mémoire Python. La production d'un résultat ne déclenche pas sa publication : un autre composant ou un consommateur récupère explicitement un lot borné par requête ciblée. Les demandes/réponses sont corrélées dans le même bus ; les demandes de transmission suivent le Scheduler et son PolicyEngine. EventBus ne décide ni de l'admission ni de l'exécution et n'applique pas lui-même les politiques d'autorisation.
 - **Références de blocs dans les messages cellulaires :** `Event.data_handles` transporte des références typées `DataHandle` avec le message, y compris dans les demandes/réponses. Le contrat `missipy.shm.data_handle.v1` identifie le bloc, son stockage, son producteur, sa zone, son schéma de contenu, sa taille, son empreinte et sa date de création. Le message fournit en plus l'émetteur, le destinataire et la corrélation : Cell Lens peut donc relier la référence au trajet de contrôle observé sans assimiler le contenu du bloc au message EventBus.
 - **Observation :** les abonnements `subscribe()` existants continuent de recevoir les événements publiés, y compris les messages cellulaires. Les observateurs, Cell Lens, PassiveSupervisor et VisPy ne prennent aucune décision. KernelTelemetry est un consommateur ordinaire, pas un collecteur exclusif ni un passage obligatoire.
-- **État à la demande :** le Scheduler conserve le chemin de requête/réponse corrélée existant. `ContextRequestHandler` peut interroger les `ComponentProxy` actifs ou un composant ciblé ; `ContextCollector` rassemble les réponses et publie des copies `CONTEXT_REPLY`. Cette interrogation reste un mécanisme à la demande et ne remplace pas les publications autonomes entre composants.
+- **État et résultats à la demande :** le Scheduler conserve le chemin de requête/réponse corrélée existant. `ContextRequestHandler` peut interroger les `ComponentProxy` actifs ou un composant ciblé ; `ContextCollector` rassemble les réponses et publie des copies `CONTEXT_REPLY`. Les résultats métier et d'observation suivent le même principe de sélection explicite, non destructive et bornée ; aucune publication autonome ou périodique de résultats n'est activée par défaut.
 - **Échanges de travail par routes :** réutiliser les contrats de commandes, références et trames de routes sous `/dev/shm`, ainsi que les mécanismes existants de notification et de drainage.
 - **Blocs volumineux memfd :** `runtime.memfd_data_block` crée des blocs Linux `memfd` scellés et expose une duplication de descripteur pour plusieurs consommateurs dans le même processus. `runtime.route_generation_memfd` relie cette duplication au bail logique d'une génération : il acquiert d'abord la référence de consommateur, fournit les `DataHandle` correspondants et les duplicatas locaux, puis ferme tous ses FD avant de libérer la référence de génération. Le `DataHandle` reste une métadonnée compacte ; il ne permet pas à lui seul de rouvrir un memfd. Le transfert du FD entre processus n'est pas implémenté. Le message peut donc prouver la circulation d'une référence et identifier son producteur/destinataire logique, mais pas à lui seul un transfert physique de descripteur entre processus.
 
@@ -197,3 +197,26 @@ La cible `memfd` est à raccorder ; `AF_UNIX / SOCK_SEQPACKET + SCM_RIGHTS` n'es
 - l'intégration avec les interfaces de réponse des composants et les points d'entrée/sortie du Scheduler.
 
 Aucune collecte omnisciente, aucun nouveau manager de communication, aucun bus parallèle et aucune autorité d'orchestration supplémentaire ne doivent être introduits pour réaliser ce mécanisme.
+
+
+## Règle de stockage local et de transmission
+
+Les composants conservent leurs résultats dans leurs propres structures Python
+bornées. Il n'y a ni stockage central, ni vidage automatique, ni publication
+automatique à chaque résultat, à intervalle régulier ou au seuil d'un tampon.
+Les données sont récupérées par requête ciblée avec filtres (plus récents,
+plus anciens, pending, curseur, depuis une date monotone ou période), limite
+d'éléments et budget maximal en octets.
+
+La sélection ne consomme pas les données. Un acquittement explicite marque
+uniquement les références acceptées par le destinataire ; les erreurs, refus
+et timeouts laissent les résultats en attente. Une capacité saturée refuse
+explicitement le nouvel ajout au lieu d'évincer silencieusement les éléments
+existants. Un envoi en fin de traitement reste possible sur configuration
+explicite, avec destinataire et budgets, et demeure désactivé par défaut.
+
+Le canal EventBus porte les demandes/réponses, les références et les résultats
+structurés sélectionnés. Les gros blocs continuent d'utiliser DataHandle et
+memfd. Les transmissions passent par le Scheduler et son PolicyEngine ; aucun
+nouveau bus, gestionnaire de stockage ou système de sécurité parallèle n'est
+introduit.
