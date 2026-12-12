@@ -11,6 +11,7 @@ from contracts.event import Event, EventType, Request
 from contracts.inference import InferenceRequest
 from contracts.policy import Decision
 from contracts.telemetry import (
+    KernelTelemetryAcknowledgement,
     KernelTelemetrySelectionRequest,
     TelemetrySnapshot,
 )
@@ -188,7 +189,43 @@ def test_event_selection_applies_score_threshold_limit_and_retention_bound() -> 
         KernelTelemetrySelectionRequest(limit=1, minimum_interest_score=0.8)
     )
     assert selected["selected_event_count"] == 1
-    assert selected["events"][0]["activity"]["event"] == "exec"
+    assert selected["events"][0]["activity"]["event"] == "exit"
+
+
+def test_kernel_telemetry_selection_is_non_destructive_and_acknowledged() -> None:
+    component = KernelTelemetry()
+    for line in (
+        "fork\\t100\\t42\\t7\\tworker",
+        "exec\\t200\\t42\\t0\\tworker",
+    ):
+        event = KernelTelemetry.decode_line(line)
+        assert event is not None
+        component._accumulate_process_event(event)
+
+    request = KernelTelemetrySelectionRequest(limit=10, pending_only=True)
+    first = component.select_events(request)
+    second = component.select_events(request)
+    assert first["events"] == second["events"]
+    refs = tuple(item["activity"]["event_ref"] for item in first["events"])
+    assert component.acknowledge_events(refs) == 2
+    assert component.select_events(request)["events"] == []
+    all_events = component.select_events(
+        KernelTelemetrySelectionRequest(limit=10, pending_only=False)
+    )
+    assert all_events["selected_event_count"] == 2
+
+
+@pytest.mark.asyncio
+async def test_kernel_telemetry_tick_does_not_publish_automatically() -> None:
+    component = KernelTelemetry(executable="missing-bpftrace")
+    generator = component.tick()
+    pending_next = asyncio.create_task(generator.__anext__())
+    await asyncio.sleep(0.01)
+    assert not pending_next.done()
+    pending_next.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await pending_next
+    await generator.aclose()
 
 
 @pytest.mark.asyncio
