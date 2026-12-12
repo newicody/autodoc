@@ -494,6 +494,29 @@ Les contrats ResearchTaskBinding/ResearchProbabilityAssessment sont désormais a
 
 Une projection pure multi-plans convertit les SpecialistTaskPlan des laboratoires en SchedulerTaskGraph canonique, avec correspondance déterministe des tâches, dépendances inter-plans explicites et mapping obligatoire des types de tâche vers les capacités réelles du HandlerCatalog. Un adaptateur register_research_specialist_scheduler_graph transmet désormais ce graphe au port put_initial_graph du store PostgreSQL de continuation déjà injecté et vérifie le readback durable (commande, Scheduler, digest et révision initiale). Il ne crée pas de store, n'admet ni ne lance les tâches. La concurrence reste décidée par admission Scheduler, pas par requested_parallelism. Le port `put_initial_graph` est maintenant déclaré directement sur `SchedulerDurableContinuationStore`, au même titre que `load_snapshot` et `commit_promotion` ; l'adaptateur réutilise donc le contrat canonique au lieu de maintenir un protocole local concurrent. Cette consolidation du contrat ne vaut toujours pas raccordement à la composition installée. L'audit confirme qu'aucune source durable de plans spécialistes n'est injectée dans le runtime et qu'aucune persistance de projet/plan n'est présente dans le store de continuation. La réhydratation typée des plans spécialistes est maintenant disponible. La prochaine étape est la définition et la persistance du projet de recherche versionné, puis la construction de plans spécialistes validés à partir de la proposition Copilot et des capacités réellement disponibles. L'adaptateur sera raccordé seulement après cette frontière, avec vérification des capacités contre le HandlerCatalog actif et validation d'un parcours multi-laboratoires jusqu'aux tentatives et résultats.
 
+### Projet de recherche durable — première tranche
+
+Le contrat `ResearchProjectSnapshot` conserve désormais l'identité du dépôt,
+de l'Issue parent, du ProjectV2 et du cycle, les références et digests des
+artefacts initial et Copilot, la révision Git source, l'horodatage UTC, l'état
+de validation et le contenu structuré de la proposition. La proposition reste
+explicitement non exécutable.
+
+La persistance réutilise `DbApiContextRevisionAuthorityStore` :
+chaque instantané devient un `ContextAuthorityObject` immuable et chaque
+transition une `ContextRevision` append-only, avec lecture de contrôle et
+rejeu idempotent. Aucun store parallèle ni nouvelle table de projet n'est
+introduit ; la connexion PostgreSQL reste celle de l'autorité partagée. Les
+états proposés, approuvés et rejetés sont représentés par les états de
+validation des révisions.
+
+Cette première tranche fournit le contrat et le chemin de persistance générique.
+Elle ne raccorde pas encore le récepteur Copilot à la création de l'instantané,
+ne convertit pas la proposition en `SpecialistTaskPlan` et ne valide pas les
+capacités contre le `HandlerCatalog` actif. Ces contrôles restent requis avant
+toute projection du graphe et toute soumission au Scheduler.
+
+
 ## Priorité — Allocation hiérarchique et adaptative des ressources
 
 **Objectif :** borner les ressources à chaque niveau de recherche et les redistribuer selon la charge réelle et la valeur scientifique, sous autorité unique du Scheduler.
