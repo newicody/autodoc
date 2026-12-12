@@ -168,9 +168,9 @@ def test_component_contract_matches_scheduler_and_cellular_runtime() -> None:
     assert "def tick(" in component
     assert "async def context(" in component
     assert "subscribe_component(" in proxy_base
-    assert "await self.scheduler.emit(outbound)" in proxy
+    assert "await self.scheduler.emit(event, data_blocks=supplied)" in proxy_base
     assert "on_cell_message" in proxy
-    assert "await self.scheduler.event_bus.reply(" in proxy
+    assert "await self.scheduler.event_bus.reply(" in proxy_base
     assert "self.policy_engine.decide(event" in scheduler
     assert "await self.queue.put(" in scheduler
 
