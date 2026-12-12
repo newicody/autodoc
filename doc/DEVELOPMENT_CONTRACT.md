@@ -18565,3 +18565,46 @@ observations internes. Les utilitaires existants sont privilégiés et aucune
 abstraction parallèle n'est ajoutée sans nécessité démontrée.
 
 Cette règle s'applique aux composants existants et à tout nouveau composant.
+
+
+## Addendum — Proxies cellulaires homogènes par composant
+
+La frontière d'exposition au noyau est assurée par un proxy propre à chaque
+composant. Tous les proxies partagent une même classe de base et un contrat
+commun ; ils ne constituent ni des passerelles indépendantes ni des autorités
+d'orchestration concurrentes.
+
+La classe de base porte les responsabilités transverses communes :
+
+- attachement de l'inbox du composant à l'EventBus canonique ;
+- réception et acheminement des messages cellulaires ;
+- corrélation des réponses et métadonnées de transport ;
+- instrumentation et contexte d'exécution ;
+- intégration au cycle de vie contrôlé par le Scheduler ;
+- application ou invocation des contrôles de sécurité communs prévus par
+  l'architecture, sans dupliquer leur politique.
+
+Chaque instance est associée à un seul composant réel. Des sous-classes
+spécialisées ne sont justifiées que par un besoin d'adaptation technique
+réel ; elles doivent conserver le contrat commun et ne pas réimplémenter le
+transport partagé.
+
+Le proxy ne doit pas interpréter les schémas métier propres aux composants.
+Le composant destinataire traite sa demande, sélectionne ses données et
+construit sa réponse métier. Le proxy assure uniquement l'enveloppe et
+l'acheminement communs. Les mécanismes de réponse broadcast suivent le modèle
+fan-out/fan-in documenté dans
+`doc/architecture/CELLULAR_MESSAGE_TRANSPORT.md`.
+
+Cette décision conserve un proxy par composant tout en maintenant une seule
+architecture de communication. Elle ne crée ni second bus, ni gestionnaire
+central, ni nouvelle autorité de sécurité. Le Scheduler reste l'autorité
+d'admission et d'orchestration ; l'EventBus reste le transport cellulaire
+canonique.
+
+**État de migration :** le `ComponentProxy` actuel fournit déjà l'instance
+commune et l'inbox par composant, mais contient encore des branches dédiées
+à certains types de requêtes métier. Leur généralisation est une étape de
+développement à poursuivre : ne pas considérer la séparation métier/transport
+comme achevée tant que ces branches n'ont pas été retirées ou justifiées par
+un contrat d'infrastructure commun.
