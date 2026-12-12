@@ -176,7 +176,10 @@ def build_research_project_snapshot(
             "execution_authorized": False,
         },
     )
-    revision_seed = f"{project_ref}\0{snapshot.parent_revision_ref or ''}\0{snapshot.created_at}"
+    revision_seed = (
+        f"{project_ref}\\0{snapshot.parent_revision_ref or ''}"
+        f"\\0{snapshot.created_at}"
+    )
     revision_digest = hashlib.sha256(revision_seed.encode("utf-8")).hexdigest()
     revision = ContextRevision(
         schema=CONTEXT_REVISION_SCHEMA,
