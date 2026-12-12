@@ -6,12 +6,12 @@ PostgreSQL est l'autorité durable. Qdrant est une projection vectorielle de rap
 OpenVINO et le profil multilingual-e5-small fournissent les embeddings E5 canoniques de 384 dimensions. Toute évolution de modèle/dimension requiert une évolution explicite des contrats/index.
 
 ## Contrats hardware
-`src/contracts/hardware.py` définit `missipy.hardware_sample.v1` et `missipy.hardware_cell.v1`, unités, références typées, fraîcheur et statut. `LinuxHardwareCollector` est un composant MissiPy ordinaire piloté par `ComponentProxy` et le Scheduler. Il collecte les mesures matérielles non fournies par eBPF via `os.sysconf` et `sysfs` (charge moyenne CPU (1/5/15 min, pas un pourcentage d'utilisation), nombre de processeurs logiques, fréquence lorsqu'exposée, mémoire physique et libre (la mémoire réellement disponible n'est annoncée que si une source la fournit), températures lorsqu'elles sont exposées), puis émet des `CellState` par son générateur `tick()`. Il ne lit pas `/proc` et ne publie pas directement sur EventBus. `KernelTelemetry` est un autre composant ordinaire ; il utilise le binaire système optionnel `bpftrace` pour attacher des tracepoints eBPF de cycle de vie des processus et publie les événements via le même contrat `Component` / `ComponentProxy`. Le suivi commence à l'attachement des tracepoints : les processus déjà actifs ne sont pas inventoriés rétroactivement par cette première version. Si `bpftrace` est absent ou non autorisé, le composant publie son état `unavailable` sans bloquer le Scheduler. Le Scheduler démarre et arrête les deux composants depuis son Registry. Les autres familles de ressources (stockage, réseau, GPU/accélérateurs) restent à raccorder et ne doivent pas être présentées comme collectées tant qu'un producteur effectif n'existe pas.
+`src/contracts/hardware.py` définit `missipy.hardware_sample.v1` et `missipy.hardware_cell.v1`, unités, références typées, fraîcheur et statut. `LinuxHardwareCollector` est un composant MissiPy ordinaire piloté par `ComponentProxy` et le Scheduler. Il collecte les mesures matérielles non fournies par eBPF via `os.sysconf` et `sysfs` (charge moyenne CPU (1/5/15 min, pas un pourcentage d'utilisation), nombre de processeurs logiques, fréquence lorsqu'exposée, mémoire physique et libre (la mémoire réellement disponible n'est annoncée que si une source la fournit), températures lorsqu'elles sont exposées), puis conserve les échantillons et cellules en mémoire Python ; aucune cellule de résultat n'est émise automatiquement. Il ne lit pas `/proc` et ne publie pas directement sur EventBus. `KernelTelemetry` est un autre composant ordinaire ; il utilise le binaire système optionnel `bpftrace` pour attacher des tracepoints eBPF de cycle de vie des processus et conserve les événements dans sa mémoire Python, accessibles par requête ciblée via le même contrat `Component` / `ComponentProxy`. Le suivi commence à l'attachement des tracepoints : les processus déjà actifs ne sont pas inventoriés rétroactivement par cette première version. Si `bpftrace` est absent ou non autorisé, son statut `unavailable` est consultable sur demande sans bloquer le Scheduler. Le Scheduler démarre et arrête les deux composants depuis son Registry. Les autres familles de ressources (stockage, réseau, GPU/accélérateurs) restent à raccorder et ne doivent pas être présentées comme collectées tant qu'un producteur effectif n'existe pas.
 
 Les échanges entre ces composants restent exclusivement cellulaires. Une demande de statut ou d'inventaire de processus est un `CELL_MESSAGE` adressé à `component:kernel-telemetry` (`KernelTelemetryStatusRequest`, `KernelProcessSnapshotRequest`). Une demande de mesures ou d'instantané matériel est adressée à `component:linux-hardware-collector` (`HardwareMetricsRequest`, `HardwareSnapshotRequest`). Le `ComponentProxy` remet la demande à l'inbox du composant ; la réponse est publiée par `EventBus.reply()` avec la corrélation de la demande. Aucun des deux composants n'appelle directement l'autre. Les diffusions cellulaires sont des notifications sans réponse unique ; une demande avec réponse doit viser un destinataire précis. Ces messages passent par le Scheduler pour admission avant leur publication sur EventBus.
 
 ## Observation
-EventBus diffuse les événements cellulaires et les observations aux abonnés. Les événements peuvent porter des références `DataHandle` ; le journal de transport Cell Lens conserve les identifiants de blocs, leur taille lorsqu'elle est fournie, ainsi que source, destination et corrélation. Cela permet d'extraire une lecture « données » du même flux cellulaire, sans créer de tunnel séparé et sans prétendre que le FD a été transféré entre processus : `MemfdDataBlock` et `RouteGenerationMemfdConsumer` dupliquent actuellement les FD dans le même processus. Les interactions avec les processus, logiciels et matériels constituent une troisième lecture des états et relations explicitement publiés par les composants, dans la même topologie cellulaire.
+EventBus transporte les requêtes/réponses et les lots de résultats explicitement sélectionnés ; les abonnés observent les seuls messages effectivement publiés. Les événements peuvent porter des références `DataHandle` ; le journal de transport Cell Lens conserve les identifiants de blocs, leur taille lorsqu'elle est fournie, ainsi que source, destination et corrélation. Cela permet d'extraire une lecture « données » du même flux cellulaire, sans créer de tunnel séparé et sans prétendre que le FD a été transféré entre processus : `MemfdDataBlock` et `RouteGenerationMemfdConsumer` dupliquent actuellement les FD dans le même processus. Les interactions avec les processus, logiciels et matériels constituent une troisième lecture des états et relations explicitement publiés par les composants, dans la même topologie cellulaire.
 
 La représentation VisPy conserve une topologie unique et range ses éléments en trois groupes spatiaux : **processus et applications**, **composants du Scheduler**, **ressources matérielles**. Les événements de processus produits par `KernelTelemetry` sont classés dans la vue processus ; les cellules matérielles sont produites par `LinuxHardwareCollector`. Les deux composants sont déclarés dans le même Registry, démarrés par le même Scheduler et utilisent le même contrat d'abonnement cellulaire. Les cellules de processus sont intégrées à la scène et sélectionnables ; les composants internes, handlers et extensions restent dans le groupe Scheduler ; les cellules CPU/mémoire et autres ressources physiques publiées occupent le groupe matériel. Le collecteur matériel reste un composant logiciel interne, distinct des ressources qu'il décrit. Les groupes ne sont ni des bus ni des graphes séparés : les mêmes messages, relations et références DataHandle traversent la topologie commune.
 
@@ -35,3 +35,32 @@ Son zoom caméra est une navigation spatiale dans le graphe cellulaire. Il ne
 remplace pas le zoom sémantique attendu dans les graphes d'architecture :
 vue globale, sélection d'un domaine, ouverture de son sous-graphe détaillé.
 Les graphes Graphviz actuels ne fournissent pas encore ce drill-down interactif.
+
+
+## Stockage local et publication à la demande
+
+Les résultats produits par les composants restent d'abord dans leurs structures
+Python locales. Cette règle s'applique aux observations d'exécution de
+ComponentProxy, aux événements BPF de KernelTelemetry, aux corrélations de
+ComponentCorrelation et aux échantillons de LinuxHardwareCollector. La
+collecte peut être continue, mais aucun résultat n'est diffusé à chaque
+production, au seuil d'un lot ou à intervalle régulier.
+
+Les requêtes ciblées permettent de sélectionner les éléments les plus récents,
+les plus anciens, ceux qui restent en attente, une page après une référence,
+ou ceux compris dans une période. Les sélections sont bornées par un nombre
+d'éléments et un budget en octets. La lecture est non destructive ; seul un
+acquittement explicite après acceptation par le destinataire marque les
+références comme transmises. Un timeout, un refus ou une erreur laisse les
+éléments en attente.
+
+Les capacités mémoire sont bornées et la saturation est explicite : aucune
+éviction silencieuse des anciens résultats. Un envoi en fin de traitement est
+possible uniquement s'il est configuré explicitement, avec destinataire et
+budgets définis ; il est désactivé par défaut.
+
+EventBus transporte les demandes/réponses et les résultats structurés
+sélectionnés. Les gros contenus restent hors des payloads EventBus et utilisent
+les DataHandle et le transport memfd existants. Toute transmission passe par
+le Scheduler et son PolicyEngine. Les contrats de sécurité spécifiques aux
+artefacts ne sont pas détournés pour les observations internes.
