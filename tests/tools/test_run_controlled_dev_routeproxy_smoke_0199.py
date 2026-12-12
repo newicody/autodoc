@@ -57,7 +57,7 @@ def test_0199_runs_existing_pipeline_tool_from_clean_plan(tmp_path: Path, monkey
 
     captured = {}
 
-    def fake_run(command, cwd, text, stdout, stderr, check):
+    def fake_run(command, **kwargs):
         captured["command"] = command
         pipeline_output = Path(command[command.index("--output") + 1])
         pipeline_output.parent.mkdir(parents=True, exist_ok=True)
