@@ -21,7 +21,6 @@ from kernel.scheduler_canonical_continuation import (
     SchedulerDurableContinuationStore,
     SchedulerDurableGraphSnapshot,
 )
-from kernel.scheduler_handler_catalog import SchedulerHandlerCatalog
 from kernel.scheduler_task_graph import SchedulerTaskGraph
 from kernel.scheduler_task_model import (
     SchedulerTask,
@@ -150,6 +149,87 @@ class ResearchSpecialistSchedulerGraphProjection:
             "solver_execution_started": False,
             "parallelism_hint_is_authority": False,
         }
+
+
+def validate_specialist_handler_bindings(
+    *,
+    plan_bindings: Sequence[ResearchSpecialistPlanBinding],
+    capability_ref_by_task_type: Mapping[str, str],
+    contract_version_by_task_type: Mapping[str, int],
+    catalog: SchedulerHandlerCatalog,
+) -> dict[str, str]:
+    """Resolve every task against the active catalog and exact I/O contracts.
+
+    The catalog is only queried; this function never instantiates handlers or
+    grants admission. Ambiguous capability/version pairs are rejected rather
+    than selecting a handler by iteration order.
+    """
+
+    if not isinstance(catalog, SchedulerHandlerCatalog):
+        raise TypeError("catalog must be SchedulerHandlerCatalog")
+    bindings = tuple(plan_bindings)
+    if not bindings or not all(
+        isinstance(item, ResearchSpecialistPlanBinding) for item in bindings
+    ):
+        raise ResearchSpecialistSchedulerGraphError(
+            "plan_bindings must contain ResearchSpecialistPlanBinding values"
+        )
+    capability_map = dict(capability_ref_by_task_type)
+    version_map = dict(contract_version_by_task_type)
+    resolved: dict[str, str] = {}
+    catalog_bindings = catalog.snapshot()
+
+    for plan_binding in bindings:
+        for task in plan_binding.plan.tasks:
+            task_type_ref = task.task_type_ref
+            capability_ref = capability_map.get(task_type_ref)
+            if not isinstance(capability_ref, str) or not capability_ref:
+                raise ResearchSpecialistSchedulerGraphError(
+                    f"missing Scheduler capability for {task_type_ref}"
+                )
+            contract_version = version_map.get(task_type_ref, 1)
+            if (
+                isinstance(contract_version, bool)
+                or not isinstance(contract_version, int)
+                or contract_version <= 0
+            ):
+                raise ResearchSpecialistSchedulerGraphError(
+                    f"invalid contract version for {task_type_ref}"
+                )
+            matches = tuple(
+                item
+                for item in catalog_bindings
+                if item.key.capability_ref == capability_ref
+                and item.key.contract_version == contract_version
+            )
+            if len(matches) != 1:
+                reason = "missing" if not matches else "ambiguous"
+                raise ResearchSpecialistSchedulerGraphError(
+                    f"{reason} active handler for {task_type_ref}: "
+                    f"{capability_ref} v{contract_version}"
+                )
+            descriptor = matches[0].descriptor
+            if descriptor.input_contract_ref is None or (
+                descriptor.input_contract_ref != task.input_contract_ref
+            ):
+                raise ResearchSpecialistSchedulerGraphError(
+                    f"input contract does not match for {task_type_ref}"
+                )
+            if descriptor.output_contract_ref is None or (
+                descriptor.output_contract_ref
+                != task.expected_output_contract_ref
+            ):
+                raise ResearchSpecialistSchedulerGraphError(
+                    f"output contract does not match for {task_type_ref}"
+                )
+            previous = resolved.get(task_type_ref)
+            if previous is not None and previous != capability_ref:
+                raise ResearchSpecialistSchedulerGraphError(
+                    f"task type maps to multiple capabilities: {task_type_ref}"
+                )
+            resolved[task_type_ref] = capability_ref
+
+    return resolved
 
 
 def project_specialist_plans_to_scheduler_graph(
