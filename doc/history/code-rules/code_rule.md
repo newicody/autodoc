@@ -1269,3 +1269,6 @@ code_rule_reason: ajout d'une règle explicite pour les providers local_process,
 - Chaque évaluation conserve une référence de calibration, un contrat d'utilité et une unité de coût.
 - Un portefeuille ne compare que des évaluations partageant calibration, couverture d'intervalle, contrat d'utilité et unité de coût ; sinon le plan est refusé ou les évaluations doivent être normalisées par une étape explicite et traçable.
 - La direction, l'unité et l'échelle de l'utilité attendue sont définies par le contrat référencé. Le coût estimé ne mélange jamais CPU-secondes, Gio-heures, énergie ou coûts financiers dans une même division.
+
+
+- Chaque ajustement de priorité est attaché à un research_assessment_ref et à un research_portfolio_plan_ref ; les deux références sont conservées dans le digest de SchedulerTaskAdmissionDecision. Une recommandation isolée sans son plan source ne peut pas modifier un candidat d'admission.
