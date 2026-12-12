@@ -116,8 +116,14 @@ def test_approved_cycle_revision_links_to_previous_revision() -> None:
         ("created_at", "2026-12-12T12:00:00+01:00"),
         ("approval_state", "executing"),
         ("approval_state", "approved"),
-        ("root_issue_ref", "issue:59"),
-        ("cycle_ref", "cycle:1"),
+        ("root_issue_ref", "github-frame:newicody/autodoc/issues/59"),
+        (
+            "initial_artifact_ref",
+            "git-artifact:newicody/projects:autodoc/exchanges/issues/59/"
+            "cycles/2/copilot-initial.json",
+        ),
+        ("source_revision", "commit:abc"),
+        ("cycle_ref", "github-project-v2-cycle:invalid"),
     ],
 )
 def test_project_snapshot_rejects_invalid_provenance(
