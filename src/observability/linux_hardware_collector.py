@@ -25,6 +25,7 @@ from contracts.hardware import (
     HardwareHistoryRequest,
     HardwareMetric,
     HardwareMetricsRequest,
+    HardwareReleaseRequest,
     HardwareMetricUnit,
     HardwarePhysicalSnapshot,
     HardwareResourceKind,
@@ -185,6 +186,29 @@ class LinuxHardwareCollector(Component):
                 "ok": True,
                 "acknowledged_count": len(self._acknowledged_sample_ids) - before,
                 "pending_count": len(self._history) - len(self._acknowledged_sample_ids),
+            }
+        if isinstance(event.payload, HardwareReleaseRequest):
+            retained = {sample.sample_id for _, sample, _ in self._history}
+            requested = set(event.payload.sample_ids)
+            if not requested.issubset(retained) or not requested.issubset(
+                self._acknowledged_sample_ids
+            ):
+                return {
+                    "ok": False,
+                    "error": "hardware_samples_not_acknowledged",
+                    "released_count": 0,
+                    "pending_count": len(self._history) - len(self._acknowledged_sample_ids),
+                    "retained_count": len(self._history),
+                }
+            self._history = deque(
+                item for item in self._history if item[1].sample_id not in requested
+            )
+            self._acknowledged_sample_ids.difference_update(requested)
+            return {
+                "ok": True,
+                "released_count": len(requested),
+                "pending_count": len(self._history) - len(self._acknowledged_sample_ids),
+                "retained_count": len(self._history),
             }
         return {"ok": False, "error": "unsupported_request"}
 
