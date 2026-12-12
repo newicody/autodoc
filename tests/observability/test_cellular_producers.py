@@ -3,7 +3,6 @@ from __future__ import annotations
 import asyncio
 import os
 from collections.abc import AsyncGenerator
-from pathlib import Path
 from typing import Any
 
 import pytest
@@ -82,6 +81,9 @@ async def test_scheduler_manages_hardware_and_ebpf_components_independently(
     try:
         for proxy in proxies:
             await _wait_for_tick_task(proxy)
+        async with asyncio.timeout(2.0):
+            while (await components[1].context())["retained_samples"] == 0:
+                await asyncio.sleep(0)
         history = await bus.request(
             source="component:hardware-history-probe",
             dest=LinuxHardwareCollector.COMPONENT_ID,
@@ -222,7 +224,6 @@ async def test_component_request_and_reply_use_only_the_cellular_event_bus(
 
 @pytest.mark.asyncio
 async def test_component_hardware_history_is_returned_only_on_explicit_request(
-    tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(os, "sysconf", lambda name: {
@@ -232,7 +233,6 @@ async def test_component_hardware_history_is_returned_only_on_explicit_request(
     }[name])
     monkeypatch.setattr(os, "cpu_count", lambda: 4)
     monkeypatch.setattr(os, "getloadavg", lambda: (0.2, 0.1, 0.05))
-    del tmp_path
     bus = EventBus()
     events = bus.subscribe(EventType.CELL_MESSAGE)
     registry = Registry()
