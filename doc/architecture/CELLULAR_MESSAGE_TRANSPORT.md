@@ -466,3 +466,29 @@ SCM_RIGHTS interprocessus n'est pas encore implémenté.
 ## Appartenance au groupe Core
 
 Le Scheduler, PolicyEngine, EventBus, PriorityQueue, Dispatcher, ComponentProxyBase, ComponentProxy, ControlProxy et RouteProxy relèvent du groupe architectural Core. Les primitives MemfdDataBlock, CellMessageMemfdConsumer et DataHandle en constituent l'infrastructure de transfert. La distinction entre disponibilité du canal de contrôle EventBus et disponibilité du transport des corps métier par memfd est contractuelle : voir [Groupe architectural Core](KERNEL_AND_SCHEDULER.md#groupe-architectural-core).
+
+
+## Initial issue response: system availability and load
+
+The first issue-response deliverable is a focused system snapshot. It brings
+together the availability and status of configured services, the detected
+hardware and its availability, and the observed occupation/load of the
+relevant resources. The response is assembled from explicit requests to the
+components that own these observations; it must distinguish unavailable,
+unknown and zero values rather than treating missing measurements as zero.
+
+For this deliverable, a component receives the optional
+`bind_data_blocks_access(access)` capability only when its concrete role in
+producing or assembling this response requires direct block manipulation.
+This is an implementation scope for the first issue response, not an
+architectural restriction on which component types may use memfd later.
+Components that do not need direct block access continue to exchange their
+typed request/response contracts through their proxies and the Scheduler.
+
+The common proxy already encodes every component-originated `CELL_MESSAGE`
+body as JSON in a memfd block. Additional binary or structured data blocks
+are attached by an opted-in component through its facade. The EventBus carries
+the compact envelope and DataHandle references; the Scheduler and PolicyEngine
+remain in the admission path. A component's opt-in controls direct block
+creation, reading, duplication and release; it does not bypass Scheduler
+admission or grant access to another component's owned resources.
