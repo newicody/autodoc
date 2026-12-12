@@ -76,7 +76,9 @@ class ComponentProxyBase(ABC):
     def __init__(self, real: Component, scheduler: Scheduler) -> None:
         self._real = real
         self.name = getattr(real, "name", real.__class__.__name__)
-        real._bind_data_blocks_access(ComponentDataBlockAccess(self))
+        bind_data_blocks = getattr(real, "bind_data_blocks_access", None)
+        if callable(bind_data_blocks):
+            bind_data_blocks(ComponentDataBlockAccess(self))
         self.scheduler = scheduler
         self._tick_task: asyncio.Task[None] | None = None
         self._cell_message_task: asyncio.Task[None] | None = None
