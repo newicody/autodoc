@@ -333,6 +333,7 @@ class ResearchPortfolioPlan:
             work_package_ref=work_package_ref,
             ticket_revision_id=ticket_revision_id,
             calibration_ref=calibration_ref,
+            interval_coverage=interval_coverage,
             utility_contract_ref=utility_contract_ref,
             resource_cost_unit=resource_cost_unit,
             evaluated_at=evaluated_at,
