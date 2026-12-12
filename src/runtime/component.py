@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import inspect
+import json
 import time
 from contextlib import suppress
 from dataclasses import replace
@@ -369,6 +370,99 @@ class ComponentProxy:
                 self.last_error = exc
                 self.state = ComponentState.ERROR
             await self.scheduler.emit(Event(EventType.STOP, source=self.name))
+
+    async def transmit_execution_observations(
+        self,
+        destination: str,
+        *,
+        limit: int = 100,
+        max_bytes: int = 1_048_576,
+        timeout: float = 5.0,
+    ) -> dict[str, Any]:
+        """Explicitly transmit a bounded pending batch and acknowledge on reply."""
+        if not isinstance(destination, str) or not destination:
+            raise ValueError("destination must be a non-empty component reference")
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 1000:
+            raise ValueError("limit must be between 1 and 1000")
+        if isinstance(max_bytes, bool) or not isinstance(max_bytes, int) or max_bytes < 1:
+            raise ValueError("max_bytes must be a positive integer")
+        if timeout <= 0:
+            raise ValueError("timeout must be positive")
+
+        selected = self._execution_recorder.select(limit=limit, pending_only=True)
+        if not selected:
+            return {"ok": True, "transmitted_count": 0, "pending_count": 0}
+
+        observations: list[dict[str, Any]] = []
+        selected_refs: list[str] = []
+        for item in selected:
+            record = {
+                "observation_ref": item.observation_ref,
+                "kind": item.kind,
+                "component_ref": item.component_ref,
+                "execution_ref": item.execution_ref,
+                "parent_execution_ref": item.parent_execution_ref,
+                "function_ref": item.function_ref,
+                "object_ref": item.object_ref,
+                "attribute": item.attribute,
+                "outcome": item.outcome,
+                "duration_ns": item.duration_ns,
+                "observed_at_ns": item.observed_at_ns,
+            }
+            candidate = {
+                "kind": "python.execution.observations",
+                "observations": [*observations, record],
+            }
+            candidate_size = len(
+                json.dumps(candidate, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+            )
+            if candidate_size > max_bytes:
+                if not observations:
+                    return {
+                        "ok": False,
+                        "error": "observation_exceeds_transmission_budget",
+                        "max_bytes": max_bytes,
+                    }
+                break
+            observations.append(record)
+            selected_refs.append(item.observation_ref)
+
+        loop = asyncio.get_running_loop()
+        reply: asyncio.Future[Any] = loop.create_future()
+        request = Request(reply=reply, timeout=timeout)
+        outbound = Event(
+            EventType.CELL_MESSAGE,
+            source=self.name,
+            dest=destination,
+            payload={
+                "kind": "python.execution.observations",
+                "observations": tuple(observations),
+            },
+            request=request,
+        )
+        await self.scheduler.emit(outbound)
+        response = await asyncio.wait_for(reply, timeout=timeout)
+        if isinstance(response, dict) and response.get("ok") is True:
+            acknowledged = self._execution_recorder.acknowledge(selected_refs)
+            return {
+                **response,
+                "transmitted_count": len(selected_refs),
+                "acknowledged_count": acknowledged,
+                "pending_count": self._execution_recorder.pending_count,
+                "transmitted_bytes": len(
+                    json.dumps(
+                        {"kind": "python.execution.observations", "observations": observations},
+                        ensure_ascii=False,
+                        separators=(",", ":"),
+                    ).encode("utf-8")
+                ),
+            }
+        return {
+            "ok": False,
+            "error": "recipient_rejected_observations",
+            "response": response,
+            "pending_count": self._execution_recorder.pending_count,
+        }
 
     async def context(self) -> dict[str, Any]:
         with execution_scope(
