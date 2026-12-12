@@ -102,10 +102,15 @@ Pour chacun d'eux, l'intégration doit :
   parallèle.
 
 Le composant PostgreSQL détient ses connexions et expose les ports d'autorité
-durable déjà attendus par les consommateurs. Les objets `authority_store`,
-`command_store` et les callbacks sont fournis aux handlers, à l'intake et au
-runtime par la composition MissiPy, sans exposer la connexion brute ni créer
-une seconde connexion concurrente.
+durable déjà attendus par les consommateurs qui en ont besoin. Les objets
+`authority_store`, `command_store` et les transactions sont fournis aux
+handlers et au runtime par la composition MissiPy, sans exposer la connexion
+brute ni créer une seconde connexion concurrente. Le watcher Git Exchange et
+ses receivers restent indépendants de PostgreSQL : aucune dépendance Git →
+PostgreSQL n'est implicite dans le Scheduler ou dans le composant Git. Un
+adaptateur applicatif de projet peut utiliser séparément une autorité durable
+si une fonctionnalité de persistance des propositions Git est explicitement
+retenue ; ce choix ne fait pas partie du raccordement des handlers.
 
 Le composant Qdrant encapsule le client et les opérations de projection/rappel.
 Les résultats nécessaires à l'autorité sont réhydratés depuis PostgreSQL.
@@ -136,10 +141,15 @@ d'observabilité.
 5. **Recherche sémantique :** raccorder les composants OpenVINO/E5 et Qdrant
    derrière les ports existants ; PostgreSQL reste l'autorité des identités,
    révisions et résultats durables.
-6. **Git Exchange :** conserver le watcher B. Brancher le callback
-   `copilot_server_plan` vers l'intake de projet validé ; injecter les
-   interfaces du Scheduler B et du composant PostgreSQL. La persistance SQL
-   précède la soumission d'une proposition au Scheduler.
+6. **Git Exchange :** conserver le watcher B et son intake consultatif
+   indépendant. Le watcher valide les artefacts et soumet les propositions au
+   Scheduler B ; il ne reçoit pas automatiquement de binding PostgreSQL.
+   L'adaptateur `GitExchangeServerPlanProjectIntake`, qui sait persister un
+   snapshot de projet avant de soumettre une proposition, est une intégration
+   applicative distincte et facultative. Ne l'activer que si la persistance
+   durable des propositions Git est explicitement requise et après validation
+   de l'identité Issue-first ; elle ne doit pas être confondue avec
+   l'intégration PostgreSQL des handlers.
 7. **Observations :** raccorder les publications cellulaires au même EventBus
    B ; Cell Lens reste un observateur passif.
 8. **Arrêt :** arrêter le watcher et les observateurs, arrêter le Scheduler B,
@@ -187,7 +197,9 @@ Les tests doivent démontrer au minimum :
   exécutés par le chemin Scheduler ;
 - une seule possession des ressources de chaque backend et fermeture correcte
   par le composant propriétaire ;
-- persistance PostgreSQL avant soumission de la proposition Git Exchange ;
+- si l'adaptateur applicatif de persistance Git est explicitement activé :
+  persistance PostgreSQL avant soumission de la proposition, avec identité
+  Issue-first et idempotence vérifiées ;
 - absence de lancement direct depuis watcher, Copilot, laboratoires ou
   adaptateurs ;
 - arrêt coopératif et nettoyage après arrêt normal comme après échec partiel ;
