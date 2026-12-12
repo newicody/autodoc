@@ -1,8 +1,8 @@
-"""Event-triggered watcher for pending Copilot initial Git artifacts.
+"""Watch Git for initial Copilot requests and their server-plan responses.
 
-Only the Git artifact index is polled. Component state is never polled here:
-the injected callback runs once for each initial artifact and owns the
-event-triggered component request and ProjectV2 result-Issue publication.
+Only the Git artifact index is polled. Component state is never polled here.
+Separate injected callbacks own initial result-Issue publication and the
+Scheduler intake of Copilot server-plan proposals.
 """
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ class GitExchangeArtifactWatcherError(RuntimeError):
 
 
 class GitExchangeArtifactWatcher:
-    """Poll the append-only Git artifact tree and dispatch pending initial items."""
+    """Poll the append-only Git tree and dispatch pending exchange artifacts."""
 
     def __init__(
         self,
