@@ -24,7 +24,14 @@ class GitExchangeServerPlanArtifactReceiver:
         self.repository = repository.strip()
         self.scheduler = scheduler
 
-    async def __call__(self, artifact: Mapping[str, Any]) -> None:
+    async def __call__(
+        self,
+        artifact: Mapping[str, Any],
+        *,
+        durable_project_ref: str | None = None,
+        durable_snapshot_ref: str | None = None,
+        durable_revision_ref: str | None = None,
+    ) -> None:
         validated = validate_git_exchange_artifact(artifact)
         if validated.get("repository") != self.repository:
             raise ValueError("server plan repository mismatch")
@@ -41,6 +48,19 @@ class GitExchangeServerPlanArtifactReceiver:
             raise ValueError("server plan created_at must be ISO-8601 UTC") from exc
         if parsed.tzinfo is None or parsed.utcoffset() != timedelta(0):
             raise ValueError("server plan created_at must be UTC")
+        for name, value, prefix in (
+            ("durable_project_ref", durable_project_ref, "research-project:"),
+            (
+                "durable_snapshot_ref",
+                durable_snapshot_ref,
+                "research-project-snapshot:",
+            ),
+            ("durable_revision_ref", durable_revision_ref, "context-revision:"),
+        ):
+            if value is not None and (
+                not isinstance(value, str) or not value.startswith(prefix)
+            ):
+                raise ValueError(f"{name} must use {prefix}")
         payload = validated.get("payload")
         if not isinstance(payload, Mapping):
             raise TypeError("server plan payload must be an object")
@@ -64,5 +84,14 @@ class GitExchangeServerPlanArtifactReceiver:
                 "role": "copilot_server_plan",
                 "proposal_only": True,
                 "execution_authorized": False,
+                **(
+                    {
+                        "durable_project_ref": durable_project_ref,
+                        "durable_snapshot_ref": durable_snapshot_ref,
+                        "durable_revision_ref": durable_revision_ref,
+                    }
+                    if durable_project_ref is not None
+                    else {}
+                ),
             },
         ))
