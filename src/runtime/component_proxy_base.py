@@ -159,6 +159,13 @@ class ComponentProxyBase(ABC):
         try:
             for block in detached:
                 handle_id = block.handle.handle_id
+                if handle_id in self._owned_data_blocks:
+                    if self._owned_data_blocks[handle_id].handle != block.handle:
+                        raise ValueError(
+                            f"received block id conflicts with an owned resource: {handle_id}"
+                        )
+                    block.close()
+                    continue
                 existing = self._received_data_blocks.get(handle_id)
                 if existing is not None:
                     if existing.handle != block.handle:
