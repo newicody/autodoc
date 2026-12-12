@@ -433,15 +433,15 @@ la décision de politique. L'acquittement explicite n'intervient qu'après
 acceptation par le destinataire ; lire, mapper, sélectionner ou attacher ne
 l'acquitte jamais.
 
-## État de migration
+## État d'implémentation
 
-Les blocs memfd scellés et leur duplication par destinataire existent pour
-les remises locales. Le runtime ne force pas encore tous les CELL_MESSAGE
-métier à utiliser memfd ; Scheduler/Dispatcher ne conservent pas encore une
-attache de bloc à travers la file d'admission. La prochaine étape doit porter
-la propriété des blocs dans le chemin Scheduler → PolicyEngine →
-PriorityQueue → Dispatcher → EventBus, sans seconde file ni contournement
-de PolicyEngine. SCM_RIGHTS interprocessus reste non implémenté.
+Les proxies créent et conservent des blocs memfd scellés. Les corps JSON de
+CELL_MESSAGE sont placés dans un bloc dédié ; des blocs binaires préexistants
+peuvent être joints au même message. Scheduler/PolicyEngine/PriorityQueue/
+Dispatcher/EventBus conservent les références pendant l'admission et la
+livraison. Le proxy destinataire conserve ensuite ses propres références
+jusqu'à leur libération explicite. Ce chemin reste intra-processus :
+SCM_RIGHTS interprocessus n'est pas encore implémenté.
 
 
 ## Appartenance au groupe Core
