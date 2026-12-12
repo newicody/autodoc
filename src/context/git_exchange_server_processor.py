@@ -46,6 +46,33 @@ def _string_tuple(value: object) -> tuple[str, ...]:
     return tuple(item.strip() for item in value if isinstance(item, str) and item.strip())
 
 
+def _hardware_sample_freshness(
+    sample: Mapping[str, Any],
+    component_context: Mapping[str, Any],
+) -> str:
+    """Classify a retained sample using the collector's declared sampling interval."""
+    observed_at = sample.get("observed_at")
+    interval = component_context.get("interval_seconds")
+    if (
+        not isinstance(observed_at, str)
+        or isinstance(interval, bool)
+        or not isinstance(interval, (int, float))
+        or interval <= 0
+    ):
+        return "unknown"
+    try:
+        timestamp = datetime.fromisoformat(observed_at.replace("Z", "+00:00"))
+    except ValueError:
+        return "unknown"
+    if timestamp.tzinfo is None:
+        return "unknown"
+    age_seconds = (datetime.now(UTC) - timestamp.astimezone(UTC)).total_seconds()
+    if age_seconds < 0:
+        return "unknown"
+    # Allow one missed sampling interval before classifying the sample stale.
+    return "fresh" if age_seconds <= 2 * interval else "stale"
+
+
 ProcessRunner = Callable[..., subprocess.CompletedProcess[str]]
 
 
@@ -440,12 +467,15 @@ class GitExchangeServerProcessor:
                     if sample_status in {"complete", "partial", "unavailable", "error"}
                     else "unavailable"
                 )
-                availability = "available" if metric_values else (
-                    "unavailable"
-                    if sample_status in {"unavailable", "error"}
-                    else "unknown"
-                )
-                freshness = "fresh" if metric_values else "unknown"
+                if sample_status == "partial" and metric_values:
+                    availability = "constrained"
+                elif sample_status == "complete" and metric_values:
+                    availability = "available"
+                elif sample_status in {"unavailable", "error"}:
+                    availability = "unavailable"
+                else:
+                    availability = "unknown"
+                freshness = _hardware_sample_freshness(sample, raw)
             else:
                 status = raw.get("status")
                 if status not in {"complete", "partial", "unavailable", "error"}:
