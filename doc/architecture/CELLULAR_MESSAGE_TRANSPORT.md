@@ -33,6 +33,23 @@ A request/reply has one destination and one response channel. Broadcast is a
 one-to-many publication, not a request/reply operation; use `publish()` for
 broadcast messages.
 
+A broadcast query that expects multiple component results uses a fan-out/fan-in
+message pattern rather than a shared Request future:
+
+- the requester publishes one `CELL_MESSAGE` to `broadcast` with a
+  `correlation_id` identifying the collection cycle;
+- each responding component sends its own directed `CELL_MESSAGE` to the
+  requester, preserving that `correlation_id` and identifying the broadcast
+  event in `metadata["in_reply_to"]`;
+- the requester correlates responses by cycle and component identity;
+- a response is not an acknowledgement of the selected records. The producer
+  retains them until a separate, explicit acknowledgement follows recipient
+  acceptance.
+
+These individual replies are admitted through `Scheduler.emit()` and its
+PolicyEngine. The broadcast itself remains a publication, not a collective
+request/reply operation.
+
 Direct cellular communication does not imply that a component is being
 scheduled to execute a task. When work requires admission, priority, selection,
 or orchestration, it enters through the Scheduler:
