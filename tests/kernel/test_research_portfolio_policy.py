@@ -186,11 +186,13 @@ def test_recommendation_is_applied_to_existing_scheduler_admission_candidate() -
     candidate = _candidate(assessment.task_ref)
     updated = apply_research_recommendation(
         candidate,
+        plan,
         plan.recommendation_for(assessment.task_ref),
     )
 
     assert updated.task == candidate.task
     assert updated.research_assessment_ref == assessment.assessment_ref
+    assert updated.research_portfolio_plan_ref == plan.plan_ref
     assert updated.effective_priority(now=UTC) == candidate.effective_priority(now=UTC)
 
 
@@ -232,6 +234,7 @@ def test_scheduler_admission_consumes_research_priority_adjustment() -> None:
         _candidate("scheduler-task:research"),
         research_priority_adjustment=10,
         research_assessment_ref="research-probability:assessment-1",
+        research_portfolio_plan_ref="research-portfolio-plan:plan-1",
     )
 
     plan = SchedulerTaskAdmissionPlanner().plan(
@@ -246,6 +249,9 @@ def test_scheduler_admission_consumes_research_priority_adjustment() -> None:
     assert plan.decisions[0].status is SchedulerAdmissionStatus.ADMITTED
     assert plan.decisions[0].research_assessment_ref == (
         "research-probability:assessment-1"
+    )
+    assert plan.decisions[0].research_portfolio_plan_ref == (
+        "research-portfolio-plan:plan-1"
     )
     assert plan.decisions[1].status is SchedulerAdmissionStatus.DEFERRED
 
