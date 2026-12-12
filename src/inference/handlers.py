@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import time
+from collections import deque
 from datetime import UTC, datetime
 
 from contracts.cell import CellState
@@ -11,6 +12,10 @@ from kernel.event_bus import EventBus
 from .adapter import InferenceAdapter
 
 
+class InferenceObservationCapacityError(RuntimeError):
+    """Raised rather than evicting retained inference observations silently."""
+
+
 class InferenceRequestHandler:
     """Handler d'inférence indépendant du Scheduler et des backends concrets.
 
@@ -18,9 +23,20 @@ class InferenceRequestHandler:
     délègue à l'adapter et publie un ``INFERENCE_RESULT`` observable.
     """
 
-    def __init__(self, adapter: InferenceAdapter, event_bus: EventBus) -> None:
+    def __init__(
+        self,
+        adapter: InferenceAdapter,
+        event_bus: EventBus,
+        *,
+        max_observations: int = 4096,
+    ) -> None:
+        if isinstance(max_observations, bool) or not isinstance(max_observations, int) or max_observations <= 0:
+            raise ValueError("max_observations must be a positive integer")
         self.adapter = adapter
         self.event_bus = event_bus
+        self.max_observations = max_observations
+        self._cell_history: deque[tuple[int, str, CellState]] = deque()
+        self._acknowledged_cell_refs: set[str] = set()
         self._in_flight = 0
         self._completed_count = 0
         self._failed_count = 0
@@ -31,6 +47,57 @@ class InferenceRequestHandler:
     def observation_errors(self) -> tuple[str, ...]:
         return tuple(self._observation_errors)
 
+    def select_cell_states(
+        self,
+        *,
+        limit: int = 100,
+        pending_only: bool = True,
+        after_ref: str | None = None,
+        since_monotonic_ns: int | None = None,
+        period_seconds: float | None = None,
+        newest_first: bool = True,
+    ) -> tuple[CellState, ...]:
+        """Select retained inference states without consuming or publishing them."""
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 0 <= limit <= self.max_observations:
+            raise ValueError("limit must be between 0 and max_observations")
+        if limit == 0:
+            return ()
+        records = tuple(self._cell_history)
+        if newest_first:
+            records = tuple(reversed(records))
+        if after_ref is not None and not any(ref == after_ref for _, ref, _ in records):
+            return ()
+        now_ns = time.monotonic_ns()
+        cutoff_ns = (
+            now_ns - int(period_seconds * 1_000_000_000)
+            if period_seconds is not None else None
+        )
+        selected: list[CellState] = []
+        after_reached = after_ref is None
+        for captured_ns, ref, state in records:
+            if not after_reached:
+                if ref == after_ref:
+                    after_reached = True
+                continue
+            if pending_only and ref in self._acknowledged_cell_refs:
+                continue
+            if since_monotonic_ns is not None and captured_ns < since_monotonic_ns:
+                continue
+            if cutoff_ns is not None and captured_ns < cutoff_ns:
+                continue
+            selected.append(state)
+            if len(selected) >= limit:
+                break
+        return tuple(selected)
+
+    def acknowledge_cell_states(self, refs: tuple[str, ...] | list[str]) -> int:
+        """Acknowledge inference states explicitly accepted by a consumer."""
+        retained = {ref for _, ref, _ in self._cell_history}
+        accepted = {ref for ref in refs if ref in retained}
+        before = len(self._acknowledged_cell_refs)
+        self._acknowledged_cell_refs.update(accepted)
+        return len(self._acknowledged_cell_refs) - before
+
     async def handle(self, event: Event) -> InferenceResult:
         if not isinstance(event.payload, InferenceRequest):
             raise TypeError(
@@ -40,7 +107,7 @@ class InferenceRequestHandler:
 
         started_ns = time.monotonic_ns()
         self._in_flight += 1
-        await self._publish_cell_state(
+        await self._store_cell_state(
             event,
             status="running",
             backend="",
@@ -83,7 +150,7 @@ class InferenceRequestHandler:
         finally:
             self._in_flight = max(0, self._in_flight - 1)
 
-    async def _publish_cell_state(
+    async def _store_cell_state(
         self,
         request_event: Event,
         *,
@@ -144,19 +211,12 @@ class InferenceRequestHandler:
             task_id=request_event.id,
             source_class=source_class,
         )
-        try:
-            await self.event_bus.publish(
-                Event(
-                    EventType.CELL_MESSAGE,
-                    source=self.adapter.name,
-                    dest="*",
-                    payload=state,
-                    correlation_id=request_event.id,
-                    priority=request_event.priority,
-                )
+        if len(self._cell_history) >= self.max_observations:
+            self._observation_errors.append(
+                f"InferenceObservationCapacityError: retained inference state store is full ({self.max_observations})"
             )
-        except Exception as exc:  # noqa: BLE001 - telemetry publication must not break inference
-            self._observation_errors.append(f"{type(exc).__name__}: {exc}")
+            return
+        self._cell_history.append((time.monotonic_ns(), request_event.id, state))
 
 
 def _safe_text(metadata, key: str) -> str:
