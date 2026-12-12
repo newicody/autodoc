@@ -210,7 +210,7 @@ def _extract_with_existing_qdrant_helper(payload: Mapping[str, Any]) -> list[str
         return []
     try:
         refs = unique_sql_context_refs_from_recall(payload)  # type: ignore[arg-type]
-    except Exception:
+    except (TypeError, ValueError, AttributeError):
         return []
     return [str(ref) for ref in (refs or []) if str(ref).startswith("sql:")]
 
