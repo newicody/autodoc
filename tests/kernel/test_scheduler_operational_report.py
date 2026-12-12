@@ -69,7 +69,7 @@ async def test_scheduler_publishes_actual_kernel_inventory_without_broadcasting(
         "component:registry",
         "component:context-engine",
         "component:policy-engine",
-        "component:telemetry",
+        "component:scheduler-telemetry",
         "handler:dispatcher:context_request",
         "handler:dispatcher:scheduler_route_request",
     } <= refs
@@ -78,7 +78,7 @@ async def test_scheduler_publishes_actual_kernel_inventory_without_broadcasting(
     assert {spec[0] for spec in SCHEDULER_RUNTIME_COMPONENT_SPECS} >= {
         "component:dispatcher", "component:eventbus", "component:priority-queue",
         "component:registry", "component:context-engine", "component:policy-engine",
-        "component:telemetry", "component:hardware-collector",
+        "component:scheduler-telemetry", "component:hardware-collector",
     }
     assert component_inbox.empty()
 
