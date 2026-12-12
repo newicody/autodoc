@@ -1130,3 +1130,67 @@ acquittement et ne modifie pas l'état de transmission.
 Aucune lecture, sélection ou transmission ne déclenche un vidage général du
 stockage. Seules les références explicitement acquittées changent d'état de
 transmission ; les données retenues ne sont pas supprimées implicitement.
+
+
+## Addendum — Laboratoires spécialisés, processus externes et actualisation des recherches
+
+Cet addendum précise l'application des règles existantes aux laboratoires scientifiques et aux logiciels qu'ils mobilisent. Il ne crée aucune autorité supplémentaire.
+
+### 1. Autorité et unités de travail
+
+- Le Scheduler canonique reste l'unique autorité d'admission, de priorité, de lancement, d'annulation et de continuation.
+- Une recherche/commande durable, un graphe de tâches, une tâche, une tentative, une visite de laboratoire, un spécialiste et un logiciel externe sont des objets distincts.
+- Un laboratoire est une composition de capacités et de providers spécialisés. Il ne crée ni Scheduler, ni queue, ni Dispatcher, ni EventBus, ni registre, ni ProcessManager.
+- Les handlers ne choisissent ni la tâche suivante ni la politique de reprise. Ils rendent une issue typée au Scheduler.
+- PostgreSQL reste l'autorité durable des commandes, révisions, tâches, transitions, tentatives et résultats. Qdrant reste une projection/rappel reconstructible.
+
+### 2. Frontière des logiciels
+
+- `LaboratoryDescriptor.execution_boundary` distingue `in_process`, `local_process` et `remote_service`. Cette déclaration ne prouve pas qu'un provider est installé ou raccordé.
+- Les bibliothèques Python sont importées paresseusement dans l'adaptateur du laboratoire concerné ; elles ne remontent jamais dans le noyau ou les contrats génériques.
+- Les applications natives et solveurs sont exécutés derrière un provider local explicitement injecté. Le processus créé est lié à une tentative Scheduler précise.
+- Un service distant exige une configuration, une identité, une permission réseau, des quotas et des deadlines explicites. Aucun accès réseau implicite.
+- L'initialisation vérifie les dépendances propres au laboratoire sans rendre le démarrage du Scheduler dépendant de tous les logiciels optionnels.
+
+### 3. Propriété et fermeture des processus
+
+- Le provider qui lance un processus possède son identifiant et son handle pendant toute la tentative ; aucun arrêt par nom de programme ou par recherche globale de PID n'est autorisé.
+- Lancement sans shell implicite, arguments séparés, environnement filtré, répertoire de travail borné, sorties plafonnées et deadline explicite.
+- Le closer du handler doit fermer et récolter le processus exact, y compris les descendants qu'il a créés selon le mécanisme d'isolation retenu. Une annulation de coroutine ne prouve pas la terminaison du processus externe.
+- L'arrêt gracieux, le délai de grâce, l'arrêt forcé et le nettoyage doivent être déterministes, bornés, observables et testés. Un échec de nettoyage reste une erreur explicite et ne peut pas être présenté comme une annulation réussie.
+- Aucun service OpenRC par logiciel scientifique : OpenRC supervise le processus principal ; le Scheduler contrôle les tentatives et les providers.
+
+### 4. Actualisation et annulation
+
+- Une actualisation significative crée une nouvelle révision immuable de la commande et un graphe corrélé. Elle ne modifie pas en place une commande ou une tentative en cours.
+- Le Scheduler compare les révisions, digests, sources et hypothèses avant de promouvoir un résultat ou de poursuivre une branche.
+- Les tâches invalidées reçoivent une demande d'annulation explicite et idempotente. Les tâches indépendantes qui restent valides peuvent continuer.
+- L'annulation coopérative utilise le signal fourni au service d'exécution. Le handler ou son provider doit atteindre un point sûr, fermer les ressources et rendre une issue `cancelled` distincte d'un échec ou d'un timeout.
+- Les résultats déjà terminés ne sont conservés comme réutilisables que si leurs références, digests, versions de source et paramètres restent compatibles avec la nouvelle révision.
+- Toute recherche exploratoire reste bornée par les budgets de ressources, d'évaluations et de durée déjà exigés par l'Addendum Phase 6-r2.
+
+### 5. Checkpoints et procédures interactives
+
+- Les calculs longs sont découpés en unités/checkpoints bornés lorsque le domaine le permet ; paramètres, graines aléatoires, versions d'outils, entrées et sorties sont corrélés à la tentative.
+- Une actualisation ne détruit pas les checkpoints valides ; elle invalide explicitement ceux dont les entrées ou hypothèses ont changé.
+- Une attente humaine ne doit pas immobiliser indéfiniment un handler ou un processus. La demande de décision est typée et corrélée ; la suite reprend après une nouvelle entrée validée par le Scheduler.
+- La présence de l'état `PAUSED` dans le modèle de tâche ne suffit pas à prouver qu'un parcours générique de pause/checkpoint/reprise est raccordé.
+
+### 6. Transport et résultats
+
+- EventBus transporte les commandes de contrôle, transitions, notifications, corrélations et références.
+- Les données métier transférées utilisent les blocs memfd, indépendamment de leur taille ; le corps JSON métier est lui aussi porté par memfd. Les événements de cycle de vie sans données métier restent légers.
+- Chaque producteur conserve ses résultats sous sa responsabilité jusqu'à acquittement explicite. Aucun flush automatique ou publication périodique n'est introduit.
+- Les sorties de solveurs et artefacts sont référencés par contrat, digest, provenance et taille ; les contenus volumineux ne sont pas recopiés dans Event.payload.
+
+### 7. Preuves obligatoires pour une capacité locale
+
+Un test d'intégration d'un provider `local_process` doit vérifier au minimum : lancement de l'exécutable attendu, identité de tentative, limites de temps/sortie, annulation pendant l'exécution, arrêt et récolte du processus, nettoyage des fichiers temporaires, absence de processus orphelin et reprise idempotente après interruption du serveur.
+
+Revue de règle obligatoire :
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: cet addendum explicite les frontières de lancement, fermeture, actualisation et annulation déjà implicites dans les contrats Scheduler et laboratoire ; il n'ajoute aucun mécanisme au noyau.
+```
