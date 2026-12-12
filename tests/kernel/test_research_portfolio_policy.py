@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+import pytest
+
 from contracts.research_planning import ResearchProbabilityAssessment
 from kernel.research_portfolio_policy import (
     ResearchPortfolioPolicy,
+    ResearchPortfolioPolicyError,
     apply_research_recommendation,
 )
 from dataclasses import replace
@@ -115,7 +118,8 @@ def _candidate(task_ref: str) -> SchedulerTaskAdmissionCandidate:
     )
 
 
-def test_idle_capacity_balances_promising_and_low_probability_novel_hypotheses() -> None:
+def test_idle_capacity_balances_promising_and_low_probability_novel_hypotheses(
+) -> None:
     exploitation = _assessment(
         suffix="exploit",
         task_suffix="exploit",
@@ -209,12 +213,7 @@ def test_portfolio_rejects_mixed_work_package_revisions() -> None:
         utility=1.0,
         cost=1.0,
     )
-    from dataclasses import replace
-
     second = replace(second, ticket_revision_id="ticket-revision-43")
-    import pytest
-
-    from kernel.research_portfolio_policy import ResearchPortfolioPolicyError
 
     with pytest.raises(ResearchPortfolioPolicyError, match="one work package revision"):
         ResearchPortfolioPolicy(policy_ref="research-policy:revision").evaluate(
