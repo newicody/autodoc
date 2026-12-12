@@ -94,6 +94,15 @@ def test_component_proxy_inherits_shared_proxy_base() -> None:
     bus.close()
 
 
+def test_component_without_memfd_capability_gets_no_direct_block_access() -> None:
+    scheduler, _registry, _lifecycle, _bus = build_kernel()
+    component = OneShotComponent()
+    ComponentProxy(component, scheduler)
+
+    assert not hasattr(component, "data_blocks")
+    assert not hasattr(component, "_data_blocks_access")
+
+
 @pytest.mark.asyncio
 async def test_component_proxy_tick_roundtrip() -> None:
     scheduler, registry, lifecycle, _bus = build_kernel()
