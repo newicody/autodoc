@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import sqlite3
 
 import pytest
@@ -18,6 +19,7 @@ from context.research_project_durable_snapshot_0287 import (
     build_research_project_snapshot,
     load_research_project_snapshot,
     persist_research_project_snapshot,
+    research_project_snapshot_from_mapping,
 )
 
 
@@ -216,12 +218,8 @@ def test_project_identity_is_stable_across_cycle_snapshots() -> None:
 
 def test_snapshot_rehydration_rejects_execution_authority_claims() -> None:
     project_object, _ = build_research_project_snapshot(_snapshot())
-    payload = __import__("json").loads(project_object.body)
+    payload = json.loads(project_object.body)
     payload["execution_authorized"] = True
-
-    from context.research_project_durable_snapshot_0287 import (
-        research_project_snapshot_from_mapping,
-    )
 
     with pytest.raises(
         ResearchProjectDurabilityError,
