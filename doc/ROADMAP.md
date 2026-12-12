@@ -702,3 +702,32 @@ non plus la configuration PostgreSQL dans le lanceur OpenRC. La prochaine
 binding après l'initialisation du composant, puis d'injecter ce composant dans
 la composition runtime B sans ouvrir une seconde connexion. Ruff et pytest
 doivent encore être exécutés localement après récupération de ces commits.
+
+
+### Audit du raccordement des handlers A vers le Scheduler B
+
+L'audit du chemin d'exécution confirme une différence plus profonde qu'une
+simple injection de dépendances :
+
+- Le Scheduler B construit un `Dispatcher` dont les handlers sont des
+  `EventType → Handler.handle(Event)`. Son `run()` démarre les
+  `ComponentProxy` du Registry, puis dépile et distribue les événements.
+- Le catalogue A (`SchedulerHandlerCatalog`) est une vue typée immuable ; il
+  ne crée ni n'enregistre de handlers dans le Dispatcher B.
+- La fabrique A (`ExplicitSchedulerHandlerFactory`) construit une instance
+  depuis un `SchedulerHandlerBinding` et un ticket de lancement déjà commité.
+  Le cycle de vie A crée et arme l'instance, puis l'exécuteur appelle
+  `execute()`. La préparation du lancement et la clôture utilisent des
+  transactions SQL distinctes et typées.
+- Le bootstrap A actuellement présent ne constitue donc pas, à lui seul, un
+  raccordement au Dispatcher B. Injecter uniquement les stores PostgreSQL
+  dans ses builders ne rendrait pas ces handlers exécutables par B.
+
+La prochaine tranche doit d'abord définir et tester le point d'entrée qui
+relie une demande admise par le Scheduler B au pipeline A
+(admission → ticket durable → création/armement → exécution contrôlée →
+transaction de clôture), sans introduire un second Scheduler, un Dispatcher
+parallèle ou une boucle de ticks. Le raccordement des ports PostgreSQL aux
+builders vient ensuite, après démarrage du composant propriétaire.
+
+Cet audit n'a pas modifié le chemin runtime et n'a pas exécuté Ruff ou pytest.
