@@ -23,6 +23,10 @@ class KernelTelemetrySelectionRequest:
 
     limit: int = 100
     minimum_interest_score: float = 0.0
+    pending_only: bool = True
+    after_ref: str | None = None
+    since_monotonic_ns: int | None = None
+    period_seconds: float | None = None
 
     def __post_init__(self) -> None:
         if isinstance(self.limit, bool) or not isinstance(self.limit, int):
@@ -35,6 +39,35 @@ class KernelTelemetrySelectionRequest:
             or not 0.0 <= self.minimum_interest_score <= 1.0
         ):
             raise ValueError("minimum_interest_score must be between 0 and 1")
+        if not isinstance(self.pending_only, bool):
+            raise TypeError("pending_only must be a boolean")
+        if self.after_ref is not None and not isinstance(self.after_ref, str):
+            raise TypeError("after_ref must be a string or None")
+        if self.since_monotonic_ns is not None and (
+            isinstance(self.since_monotonic_ns, bool)
+            or not isinstance(self.since_monotonic_ns, int)
+            or self.since_monotonic_ns < 0
+        ):
+            raise ValueError("since_monotonic_ns must be a non-negative integer or None")
+        if self.period_seconds is not None and (
+            isinstance(self.period_seconds, bool)
+            or not isinstance(self.period_seconds, (int, float))
+            or self.period_seconds <= 0
+        ):
+            raise ValueError("period_seconds must be positive or None")
+
+
+@dataclass(frozen=True, slots=True)
+class KernelTelemetryAcknowledgement:
+    """Explicit acknowledgement of kernel event references transmitted successfully."""
+
+    event_refs: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.event_refs, tuple) or any(
+            not isinstance(ref, str) or not ref for ref in self.event_refs
+        ):
+            raise TypeError("event_refs must be a tuple of non-empty strings")
 
 
 @dataclass(frozen=True, slots=True)
