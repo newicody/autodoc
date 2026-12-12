@@ -307,6 +307,49 @@ async def test_publishes_project_issue_only_after_processor_is_invoked(tmp_path:
 
 
 @pytest.mark.asyncio
+async def test_issue_publication_failure_does_not_publish_completion_artifact(
+    tmp_path: Path,
+):
+    bus = _Bus({"ok": True, "context": {}})
+    calls = []
+
+    def run_process(
+        command: list[str], **kwargs: object
+    ) -> subprocess.CompletedProcess[str]:
+        calls.append(command)
+        return subprocess.CompletedProcess(
+            args=command, returncode=1, stdout="", stderr="ProjectV2 write denied"
+        )
+
+    processor = GitExchangeServerProcessor(
+        scheduler=_scheduler(bus=bus),
+        repository="newicody/projects",
+        branch="main",
+        work_dir=tmp_path,
+        run_process=run_process,
+    )
+
+    with pytest.raises(RuntimeError, match="ProjectV2 Issue publication failed"):
+        await processor(_initial())
+
+    assert len(calls) == 1
+    assert "publish_git_exchange_server_issue.py" in calls[0][1]
+    stages = [
+        event.metadata["stage"]
+        for event in bus.events
+        if event.type.name == "OPERATIONAL_REPORT"
+    ]
+    assert "server_issue_publication_failed" in stages
+    assert "server_response_publication_started" not in stages
+    failed_event = next(
+        event for event in bus.events
+        if event.type.name == "OPERATIONAL_REPORT"
+        and event.metadata["stage"] == "server_issue_publication_failed"
+    )
+    assert failed_event.metadata["lifecycle_state"] == "failed"
+
+
+@pytest.mark.asyncio
 async def test_emits_correlated_exchange_lifecycle_on_canonical_event_bus(tmp_path: Path):
     bus = _Bus({"ok": True, "context": {}})
     calls = []
