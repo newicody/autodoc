@@ -1194,3 +1194,15 @@ code_rule_review: done
 code_rule_update_required: true
 code_rule_reason: ajout d'une règle explicite pour les providers local_process, la fermeture des processus externes et l'actualisation/annulation des tâches de recherche.
 ```
+
+## Addendum — Portefeuilles de solveurs parallèles et conservation des résultats
+
+- Une recherche peut comparer en parallèle plusieurs solveurs ou méthodes sur le même problème. Chaque exécution est une tâche/tentative Scheduler distincte, corrélée à un backend, une version, des paramètres, une graine, un jeu d'entrées et un budget.
+- La redondance est justifiée pour comparer qualité, convergence, robustesse et coût ; elle reste soumise à l'admission et aux budgets. Ne pas lancer tous les logiciels sans filtrage de compatibilité et de ressources.
+- Conserver les résultats optimaux et non optimaux, candidats dominés, infaisables, échecs et interruptions, avec statut et provenance. Ne jamais écraser l'historique par la seule meilleure solution.
+- Les statistiques d'échantillonnage et d'exécution sont des données métier durables et versionnées. Elles distinguent valeurs nulles, inconnues et non applicables ; elles indiquent population, fenêtre, unité et méthode d'agrégation.
+- PostgreSQL porte l'autorité durable des expériences, tentatives, mesures, résultats, checkpoints et transitions. Qdrant est une projection de rappel sémantique reconstructible, pas le stockage primaire des tableaux numériques. OpenVINO/E5 indexe les descriptions textuelles et ne décide pas de la validité scientifique.
+- VisPy consomme des instantanés et séries agrégées bornés, plus des références vers les blocs complets. Il ne reçoit pas un événement par échantillon.
+- EventBus signale uniquement les événements significatifs (candidat intéressant, amélioration, convergence, contradiction, checkpoint, invalidation) et transporte corrélations/métadonnées/références. Les blocs de données passent par memfd ; le producteur conserve jusqu'à acquittement explicite.
+- Le Scheduler seul choisit continuation, branche, pause, augmentation/réduction de budget ou annulation. Une actualisation crée une nouvelle révision et invalide sélectivement les tâches ; elle ne modifie pas silencieusement le contexte d'une tentative.
+- Toute capacité de parallélisme précise concurrence maximale, isolation, consommation, annulation et récolte des processus. Les tâches redondantes ne doivent pas saturer la machine ni affamer les autres laboratoires.
