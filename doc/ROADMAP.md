@@ -676,3 +676,29 @@ Le contrat `doc/SCHEDULER_ADAPTABILITY_CONTRACT.md` fixe la migration : PostgreS
 L'analyse du code confirme que le constructeur A appelle actuellement `_build_scheduler_stack()`, tandis que le lanceur B appelle `build_autonomous_scheduler()`. Le binding A construit sa fondation avant ses ports durables ; le runtime A consomme le Scheduler de cette fondation. Le service `GitHubResearchLoveOpenRcSchedulerService` constitue un autre chemin de cycle de vie avec boucle de ticks ; il ne doit pas être superposé au service OpenRC B ni introduire un second propriétaire du Scheduler. Ses contrats utiles seront réutilisés seulement après vérification de leur compatibilité avec le chemin d'exécution B.
 
 La migration n'est pas encore réalisée. Elle doit être progressive, sans deuxième connexion PostgreSQL, sans double enregistrement des composants et sans nouveau manager/orchestrateur. Le transport `query_issue_parent` déjà ajouté sera injecté dans l'intake ; la recherche de révision précédente réutilisera `get_revision`/`get_object` de l'autorité existante. Le constructeur A ne sera supprimé qu'après raccordement des capacités et tests prouvant qu'aucun appelant ne dépend encore de sa construction du Scheduler.
+
+
+### Migration Scheduler B — composant PostgreSQL, première tranche
+
+Le binding PostgreSQL existant est maintenant encapsulé par
+`LovePostgreSqlAuthorityComponent`, un composant MissiPy ordinaire. Il ouvre
+le binding pendant `initialize()`, conserve l'unique connexion et les stores
+déjà construits, puis ferme cette ressource pendant `finalize()`. Son
+`context()` expose uniquement l'état et les capacités liées, sans secret ni
+connexion DB-API brute. Le composant ne crée ni Scheduler, ni EventBus, ni
+registre, ni boucle de polling métier.
+
+`build_autonomous_scheduler()` accepte désormais ce composant en option et
+l'enregistre dans le Registry canonique à travers le `ComponentProxy`
+existant. En son absence, le Scheduler B conserve son démarrage indépendant
+de PostgreSQL, Qdrant et OpenVINO. Des tests ciblés couvrent la propriété du
+binding, sa fermeture unique par le cycle de vie du proxy, son enregistrement
+dans le constructeur B et l'absence d'obligation PostgreSQL au démarrage.
+
+Cette tranche ne câble pas encore la fabrique des handlers, l'intake Git
+Exchange ni la continuation vers les stores du composant ; elle ne charge pas
+non plus la configuration PostgreSQL dans le lanceur OpenRC. La prochaine
+étape est de raccorder les builders de handlers existants aux ports typés du
+binding après l'initialisation du composant, puis d'injecter ce composant dans
+la composition runtime B sans ouvrir une seconde connexion. Ruff et pytest
+doivent encore être exécutés localement après récupération de ces commits.
