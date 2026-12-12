@@ -19,6 +19,45 @@ class HardwareMetricsRequest:
     """Typed cellular request for the latest normalized hardware metrics."""
 
 
+@dataclass(frozen=True, slots=True)
+class HardwareHistoryRequest:
+    """Bounded, non-destructive request for retained hardware samples."""
+
+    limit: int = 100
+    pending_only: bool = True
+    after_sample_id: str | None = None
+    period_seconds: float | None = None
+    order: str = "newest"
+
+    def __post_init__(self) -> None:
+        if isinstance(self.limit, bool) or not isinstance(self.limit, int) or not 1 <= self.limit <= 1000:
+            raise ValueError("limit must be between 1 and 1000")
+        if not isinstance(self.pending_only, bool):
+            raise TypeError("pending_only must be a boolean")
+        if self.after_sample_id is not None and not isinstance(self.after_sample_id, str):
+            raise TypeError("after_sample_id must be a string or None")
+        if self.period_seconds is not None and (
+            isinstance(self.period_seconds, bool)
+            or not isinstance(self.period_seconds, (int, float))
+            or self.period_seconds <= 0
+        ):
+            raise ValueError("period_seconds must be positive or None")
+        if self.order not in {"oldest", "newest"}:
+            raise ValueError("order must be 'oldest' or 'newest'")
+
+
+@dataclass(frozen=True, slots=True)
+class HardwareAcknowledgement:
+    """Explicit acknowledgement of hardware sample references."""
+
+    sample_ids: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.sample_ids, tuple) or any(
+            not isinstance(item, str) or not item for item in self.sample_ids
+        ):
+            raise TypeError("sample_ids must be a tuple of non-empty strings")
+
 HARDWARE_SAMPLE_SCHEMA = "missipy.hardware_sample.v1"
 HARDWARE_CELL_SCHEMA = "missipy.hardware_cell.v1"
 
