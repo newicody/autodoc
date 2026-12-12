@@ -289,8 +289,8 @@ def _validate_server_plan_payload(
         raise GitArtifactExchangeError("server plan does not bind initial artifact digest")
     if payload.get("cycle_ordinal") != cycle_ordinal:
         raise GitArtifactExchangeError("server plan cycle identity mismatch")
-    expected_marker = f"missipy-server-result parent={issue_number} cycle={cycle_ordinal}"
-    if payload.get("server_issue_marker") != expected_marker:
+    marker = payload.get("server_issue_marker")
+    if not isinstance(marker, str) or not re.fullmatch(r"autodoc:server-result:[0-9a-f]{24}", marker):
         raise GitArtifactExchangeError("server plan result Issue marker mismatch")
     issue_url = payload.get("server_issue_url")
     expected_issue_url = f"https://github.com/{repository}/issues/{server_issue_number}"
