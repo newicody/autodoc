@@ -89,9 +89,24 @@ Un changement de contexte crée une nouvelle révision immuable. Chaque tâche/t
 
 Le plan d'impact existant détermine quelles tâches sont affectées. Le raccordement de production doit persister les mutations au store SQL des tâches et au Dispatcher actif. Les branches indépendantes continuent ; les tâches invalidées sont annulées sélectivement ; les checkpoints ne sont repris que si le solveur et le nouveau contexte le permettent. Les résultats historiques demeurent liés à leur ancienne révision.
 
-## 10. Séquence d'implémentation
+## 10. État de réalisation et séquence d'implémentation
 
-1. Contrats immuables Campaign/Experiment/SolverRun/SampleBatch/Metric/Result et tests de cohérence.
+La première tranche de contrats est maintenant présente dans
+`src/contracts/research_experiment.py` : `ResearchSolverRun`,
+`ResearchSampleBatch`, `ResearchMetric` et les énumérations d'issue et de
+direction. Les objets sont immuables, valident les références Scheduler,
+digests, compteurs, valeurs finies et provenance des lots. Les contenus binaires
+restent référencés, non intégrés aux mappings JSON. Les tests ciblés sont dans
+`tests/contracts/test_research_experiment.py`.
+
+Cette tranche ne fournit pas encore les agrégats statistiques incrémentaux,
+les contrats Campaign/Experiment/Result complets, le store SQL des mesures,
+l'exécution de solveurs ni la projection VisPy. Elle ne doit donc pas être
+présentée comme une campagne scientifique opérationnelle.
+
+Séquence restante :
+
+1. Compléter les identités Campaign/Experiment et le résultat scientifique agrégé, puis les statistiques cumulatives reproductibles.
 2. Persistance SQL transactionnelle idempotente, reliée aux identifiants task/attempt existants.
 3. Adaptateur de run local borné, avec capture de statut, métriques, checkpoints et arrêt/reap des descendants.
 4. Publication des seuls événements significatifs via Scheduler/EventBus et transport explicite des lots memfd.

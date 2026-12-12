@@ -47,13 +47,21 @@ NumericValue: TypeAlias = int | float
 
 
 def _typed_ref(name: str, value: str, prefix: str) -> None:
-    if not isinstance(value, str) or not value.startswith(prefix) or not _TYPED_REF_RE.fullmatch(value):
-        raise ResearchExperimentContractError(f"{name} must be a typed {prefix} reference")
+    if (
+        not isinstance(value, str)
+        or not value.startswith(prefix)
+        or not _TYPED_REF_RE.fullmatch(value)
+    ):
+        raise ResearchExperimentContractError(
+            f"{name} must be a typed {prefix} reference"
+        )
 
 
 def _digest(name: str, value: str) -> None:
+    if not isinstance(value, str):
+        raise ResearchExperimentContractError(f"{name} must be a SHA-256 digest")
     normalized = value.removeprefix("sha256:")
-    if not isinstance(value, str) or not _SHA256_RE.fullmatch(normalized):
+    if not _SHA256_RE.fullmatch(normalized):
         raise ResearchExperimentContractError(f"{name} must be a SHA-256 digest")
 
 
@@ -170,7 +178,9 @@ class ResearchSampleBatch:
         if self.evaluated_count > self.generated_count:
             raise ResearchExperimentContractError("evaluated_count exceeds generated_count")
         if self.valid_count + self.rejected_count > self.evaluated_count:
-            raise ResearchExperimentContractError("valid_count + rejected_count exceeds evaluated_count")
+            raise ResearchExperimentContractError(
+                "valid_count + rejected_count exceeds evaluated_count"
+            )
         if self.interesting_count > self.valid_count:
             raise ResearchExperimentContractError("interesting_count exceeds valid_count")
         if not isinstance(self.dtype, str) or not self.dtype.strip():

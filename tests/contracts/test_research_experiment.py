@@ -126,3 +126,21 @@ def test_metric_rejects_non_finite_values() -> None:
             sample_batch_refs=(),
             measured_at=UTC,
         )
+
+
+
+def test_invalid_digest_type_is_rejected_as_contract_error() -> None:
+    with pytest.raises(ResearchExperimentContractError, match="SHA-256"):
+        ResearchSolverRun(
+            solver_run_ref="solver-run:run-1",
+            experiment_ref="research-experiment:exp-1",
+            task_ref="scheduler-task:task-1",
+            attempt_ref="scheduler-attempt:attempt-1",
+            solver_ref="solver:highs",
+            solver_version="1.9.0",
+            input_digest=None,  # type: ignore[arg-type]
+            parameter_digest=DIGEST,
+            context_digest=DIGEST,
+            outcome=ResearchOutcome.UNKNOWN,
+            started_at=UTC,
+        )
