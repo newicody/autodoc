@@ -10,6 +10,9 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
 
+from context.love_postgresql_authority_component_0287 import (
+    LovePostgreSqlAuthorityComponent,
+)
 from kernel.dispatcher import Dispatcher
 from kernel.event_bus import EventBus
 from kernel.queue import PriorityQueue
@@ -53,8 +56,11 @@ class AutonomousSchedulerReceipt:
         })
 
 
-def build_autonomous_scheduler() -> Scheduler:
-    """Build the canonical core with eBPF and hardware components, but no Git intake."""
+def build_autonomous_scheduler(
+    *,
+    postgresql_component: LovePostgreSqlAuthorityComponent | None = None,
+) -> Scheduler:
+    """Build the canonical core and register explicitly enabled backend components."""
     event_bus = EventBus()
     dispatcher = Dispatcher(event_bus)
     registry = Registry()
@@ -65,7 +71,12 @@ def build_autonomous_scheduler() -> Scheduler:
         registry=registry,
         telemetry=SchedulerTelemetry(),
     )
-    for component in (KernelTelemetry(), LinuxHardwareCollector()):
+    components = [KernelTelemetry(), LinuxHardwareCollector()]
+    if postgresql_component is not None:
+        if not isinstance(postgresql_component, LovePostgreSqlAuthorityComponent):
+            raise TypeError("postgresql_component doit être LovePostgreSqlAuthorityComponent")
+        components.append(postgresql_component)
+    for component in components:
         proxy = ComponentProxy(component, scheduler)
         registry.register(proxy.name, proxy)
     return scheduler
