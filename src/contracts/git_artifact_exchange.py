@@ -22,6 +22,7 @@ _ROLE_DETAILS = {
     "copilot_initial": ("copilot-initial.json", "copilot"),
     "server_response": ("server-response.json", "server"),
     "copilot_refined": ("copilot-refined.json", "copilot"),
+    "copilot_server_plan": ("copilot-server-plan.json", "copilot"),
 }
 _ROLE_ORDER = ("copilot_initial", "server_response", "copilot_refined")
 
@@ -175,6 +176,8 @@ def validate_git_exchange_artifact(value: Mapping[str, Any]) -> dict[str, Any]:
         raise GitArtifactExchangeError("payload_digest must be sha256")
     if canonical_payload_digest(payload) != digest:
         raise GitArtifactExchangeError("payload_digest does not match payload")
+    if role == "copilot_server_plan":
+        _validate_server_plan_payload(payload, issue_number, predecessor_digest)
     predecessor_ref = str(value.get("predecessor_ref", "")).strip()
     predecessor_digest = str(value.get("predecessor_digest", "")).strip()
     expected_predecessor = _expected_predecessor(
@@ -261,10 +264,46 @@ def _expected_predecessor(
     if role == "copilot_initial":
         return None
     predecessor_role = (
-        "copilot_initial" if role == "server_response" else "server_response"
+        "copilot_initial"
+        if role in {"server_response", "copilot_server_plan"}
+        else "server_response"
     )
     path = artifact_path(issue_number, cycle, predecessor_role)
     return f"git-artifact:{repository}:{path}", predecessor_role
+
+
+def _validate_server_plan_payload(
+    payload: Mapping[str, Any], issue_number: int, predecessor_digest: str
+) -> None:
+    """Bind Copilot's research proposal to the exact Project result Issue."""
+    server_issue_number = payload.get("server_issue_number")
+    if (
+        isinstance(server_issue_number, bool)
+        or not isinstance(server_issue_number, int)
+        or server_issue_number <= 0
+    ):
+        raise GitArtifactExchangeError("server_issue_number must be a positive integer")
+    if payload.get("responds_to_issue_number") != issue_number:
+        raise GitArtifactExchangeError("server plan parent issue mismatch")
+    if payload.get("initial_artifact_digest") != predecessor_digest:
+        raise GitArtifactExchangeError("server plan does not bind initial artifact digest")
+    cycle = payload.get("cycle_ordinal")
+    if cycle is None:
+        raise GitArtifactExchangeError("server plan cycle_ordinal is required")
+    expected_marker = f"missipy-server-result parent={issue_number} cycle={cycle}"
+    if payload.get("server_issue_marker") != expected_marker:
+        raise GitArtifactExchangeError("server plan result Issue marker mismatch")
+    issue_url = payload.get("server_issue_url")
+    if (
+        not isinstance(issue_url, str)
+        or not issue_url.startswith("https://github.com/newicody/projects/issues/")
+        or not issue_url.endswith(f"/{server_issue_number}")
+    ):
+        raise GitArtifactExchangeError("server_issue_url does not match result Issue")
+    if payload.get("proposal_only") is not True:
+        raise GitArtifactExchangeError("server plan must remain a proposal")
+    if payload.get("execution_authorized") is not False:
+        raise GitArtifactExchangeError("server plan cannot authorize execution")
 
 
 def _required_repository(value: object) -> str:
