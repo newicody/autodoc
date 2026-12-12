@@ -773,3 +773,41 @@ ouverture PostgreSQL implicite n'est inclus dans cette étape.
 
 Cet audit est documentaire : aucun chemin runtime n'a été modifié et Ruff
 ainsi que pytest n'ont pas été exécutés.
+
+
+### Demande Git Exchange et commande durable — raccordement réel à B
+
+Le flux actuellement installé confirme que le watcher Git Exchange ne soumet
+pas directement une commande exécutable. `GitExchangeServerPlanArtifactReceiver`
+valide l'artefact Copilot puis émet un `SCHEDULER_ROUTE_REQUEST` portant
+explicitement `proposal_only=True` et `execution_authorized=False`. En
+l'absence de délégué spécialisé, le handler par défaut de B ne fait qu'accuser
+réception. Il n'existe donc pas encore de conversion runtime de cette
+proposition en commande autorisée, ni d'admission durable qui en découle.
+
+Un chemin A distinct existe déjà pour les commandes typées : le contrat
+`GitHubResearchSchedulerCommand` porte une autorisation explicite, un budget,
+la corrélation GitHub et la requête de route ; le store SQL sait persister la
+commande. Le composant de claim
+`claim_next_for_running_canonical_scheduler()` exige que le Scheduler injecté
+soit déjà actif avant de réclamer une commande SQL. Mais cette fonction est
+un adaptateur synchrone de claim, pas un handler B, et le runtime
+externally-managed qui l'utilise possède sa propre orchestration par ticks.
+Le transposer tel quel dans le lanceur OpenRC B réintroduirait précisément
+une boucle concurrente interdite.
+
+La séparation à conserver est donc nette :
+1. l'intake Git Exchange vérifie et persiste éventuellement le snapshot de
+   proposition (facultatif), puis publie une demande consultative à B ;
+2. une étape d'autorisation produit une commande typée autorisée ; une
+   proposition Copilot seule ne peut jamais franchir cette frontière ;
+3. le Scheduler B doit sélectionner et admettre cette commande dans son
+   propre chemin d'exécution ;
+4. seulement après admission, le pipeline A peut produire le ticket durable,
+   construire le handler et exécuter/clôturer la tentative.
+
+Le travail suivant porte sur l'étape 2 et son contrat existant (commande,
+intake et politique d'autorisation), puis sur son raccordement au dispatch B.
+Il ne faut ni promouvoir automatiquement l'artefact Copilot en commande, ni
+faire du callback de route un scheduler SQL caché, ni importer la boucle
+`run_tick` A dans le service OpenRC B.
