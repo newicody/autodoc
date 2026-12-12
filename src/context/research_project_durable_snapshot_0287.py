@@ -205,11 +205,8 @@ class ResearchProjectSnapshot:
             raise ResearchProjectDurabilityError(
                 "created_at must be ISO-8601 UTC"
             ) from exc
-        if (
-            created.tzinfo is None
-            or created.utcoffset() is None
-            or created.utcoffset().total_seconds() != 0
-        ):
+        offset = created.utcoffset()
+        if created.tzinfo is None or offset is None or offset.total_seconds() != 0:
             raise ResearchProjectDurabilityError(
                 "created_at must be timezone-aware UTC"
             )
@@ -413,24 +410,24 @@ def research_project_snapshot_from_mapping(
         raise ResearchProjectDurabilityError("proposal must be a mapping")
     try:
         return ResearchProjectSnapshot(
-            repository=value["repository"],
-            root_issue_ref=value["root_issue_ref"],
-            source_issue_ref=value.get("source_issue_ref"),
-            result_issue_ref=value.get("result_issue_ref"),
-            project_id=value.get("project_id"),
-            cycle_ref=value["cycle_ref"],
-            cycle_ordinal=value["cycle_ordinal"],
-            initial_artifact_ref=value["initial_artifact_ref"],
-            initial_artifact_digest=value["initial_artifact_digest"],
-            copilot_artifact_ref=value["copilot_artifact_ref"],
-            copilot_response_digest=value["copilot_response_digest"],
-            source_revision=value["source_revision"],
-            created_at=value["created_at"],
-            approval_state=value["approval_state"],
+            repository=_required_text_field(value, "repository"),
+            root_issue_ref=_required_text_field(value, "root_issue_ref"),
+            source_issue_ref=_optional_text_field(value, "source_issue_ref"),
+            result_issue_ref=_optional_text_field(value, "result_issue_ref"),
+            project_id=_optional_text_field(value, "project_id"),
+            cycle_ref=_required_text_field(value, "cycle_ref"),
+            cycle_ordinal=_required_int_field(value, "cycle_ordinal"),
+            initial_artifact_ref=_required_text_field(value, "initial_artifact_ref"),
+            initial_artifact_digest=_required_text_field(value, "initial_artifact_digest"),
+            copilot_artifact_ref=_required_text_field(value, "copilot_artifact_ref"),
+            copilot_response_digest=_required_text_field(value, "copilot_response_digest"),
+            source_revision=_required_text_field(value, "source_revision"),
+            created_at=_required_text_field(value, "created_at"),
+            approval_state=_required_text_field(value, "approval_state"),
             proposal=proposal,
-            parent_revision_ref=value.get("parent_revision_ref"),
-            approval_ref=value.get("approval_ref"),
-            approval_actor_ref=value.get("approval_actor_ref"),
+            parent_revision_ref=_optional_text_field(value, "parent_revision_ref"),
+            approval_ref=_optional_text_field(value, "approval_ref"),
+            approval_actor_ref=_optional_text_field(value, "approval_actor_ref"),
         )
     except (KeyError, TypeError) as exc:
         raise ResearchProjectDurabilityError(
@@ -531,6 +528,27 @@ def persist_research_project_snapshot(
             object_result.idempotent_replay or revision_result.idempotent_replay
         ),
     )
+
+
+def _required_text_field(value: Mapping[str, object], name: str) -> str:
+    field_value = value[name]
+    if not isinstance(field_value, str):
+        raise TypeError(f"{name} must be text")
+    return field_value
+
+
+def _optional_text_field(value: Mapping[str, object], name: str) -> str | None:
+    field_value = value.get(name)
+    if field_value is not None and not isinstance(field_value, str):
+        raise TypeError(f"{name} must be text or None")
+    return field_value
+
+
+def _required_int_field(value: Mapping[str, object], name: str) -> int:
+    field_value = value[name]
+    if isinstance(field_value, bool) or not isinstance(field_value, int):
+        raise TypeError(f"{name} must be an integer")
+    return field_value
 
 
 def _canonical_json(value: Mapping[str, object]) -> str:
