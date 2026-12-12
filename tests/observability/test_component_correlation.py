@@ -13,7 +13,10 @@ from kernel.event_bus import EventBus
 from kernel.queue import PriorityQueue
 from kernel.registry import Registry
 from kernel.scheduler import Scheduler
-from observability.component_correlation import ComponentCorrelation
+from observability.component_correlation import (
+    ComponentCorrelation,
+    ComponentCorrelationCapacityError,
+)
 from observability.kernel_telemetry import KernelProcessEvent, KernelTelemetry
 from runtime.component import ComponentProxy
 
@@ -379,7 +382,7 @@ def test_component_correlation_kernel_batch_result_capacity_rejection_is_atomic(
             },
         ])
 
-    assert component._kernel_events == ()
+    assert len(component._kernel_events) == 0
     assert not component._seen_kernel_events
     assert not component._correlations
 
@@ -417,6 +420,6 @@ def test_component_correlation_python_batch_result_capacity_rejection_is_atomic(
             },
         ])
 
-    assert component._python_observations == ()
+    assert len(component._python_observations) == 0
     assert not component._seen_observations
     assert not component._correlations
