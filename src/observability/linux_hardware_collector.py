@@ -16,14 +16,14 @@ from contracts.cell import CellState
 from contracts.component import Component
 from contracts.event import Event, EventType
 from contracts.hardware import (
+    HardwareAcknowledgement,
     HardwareAvailability,
     HardwareCell,
     HardwareCollectionError,
     HardwareCollectionStatus,
     HardwareFreshness,
-    HardwareMetric,
-    HardwareAcknowledgement,
     HardwareHistoryRequest,
+    HardwareMetric,
     HardwareMetricsRequest,
     HardwareMetricUnit,
     HardwarePhysicalSnapshot,
