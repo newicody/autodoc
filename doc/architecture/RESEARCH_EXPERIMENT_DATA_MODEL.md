@@ -6,6 +6,27 @@ Ce document définit le modèle cible à implémenter pour relier le projet de r
 
 Le modèle doit s'appuyer sur les contrats existants : `SchedulerTaskGraph`, `SchedulerTask`, `SchedulerTaskAttempt`, l'admission et le lancement SQL, les contrats de laboratoire/visite, l'agrégation multi-laboratoires et la révision SQL du contexte. Il ne crée ni scheduler secondaire, ni gestionnaire de campagnes.
 
+## 1 bis. Identité GitHub et filiation des réponses
+
+L'identité durable du projet est portée par une Issue parent unique du dépôt
+de projet, membre du ProjectV2/Kanban de référence. Le `research-work-package:`
+et ses révisions sont reliés à cette Issue parent ; ils ne créent pas une
+nouvelle Issue racine à chaque nouvelle proposition.
+
+Les réponses serveur, plans Copilot, rapports et résultats nécessitant un
+suivi sont des sous-Issues de cette parent. Elles restent dans le même
+ProjectV2 et portent leurs propres références de cycle, révision, artefact et
+provenance. Une réponse ne doit pas être publiée comme Issue autonome. Les
+marqueurs d'idempotence et la vérification en lecture après écriture empêchent
+les doublons et garantissent la relation parent-enfant.
+
+La carte Kanban parent représente l'avancement global du projet. Elle évolue
+sur la base des transitions durables validées par le Scheduler et persistées
+par le parcours métier ; ni la création d'une sous-Issue, ni un artefact
+proposé par Copilot ne constituent à eux seuls une transition d'état. Les
+sous-Issues conservent le détail et l'historique sans fragmenter l'identité
+du projet.
+
 ## 2. Hiérarchie des identités
 
 | Entité | Identité | Sens |
