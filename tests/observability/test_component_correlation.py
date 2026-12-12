@@ -163,6 +163,59 @@ async def test_event_bus_delivers_python_and_bpf_cells_to_correlation_proxy() ->
 
 
 
+class CompletionObservationProbe(Component):
+    name = "component:completion-probe"
+
+    def __init__(self, destination: str) -> None:
+        self.destination = destination
+
+    async def tick(self) -> AsyncGenerator[Event, Any]:
+        yield Event(
+            EventType.CELL_MESSAGE,
+            source=self.name,
+            dest=self.destination,
+            payload={"kind": "probe.completion"},
+        )
+
+    async def context(self) -> dict[str, Any]:
+        return {"ready": True}
+
+
+@pytest.mark.asyncio
+async def test_component_proxy_can_transmit_one_bounded_batch_at_completion() -> None:
+    registry = Registry()
+    event_bus = EventBus()
+    scheduler = Scheduler(
+        PriorityQueue(),
+        Dispatcher(event_bus),
+        event_bus,
+        registry,
+        context_interval=60.0,
+    )
+    correlation = ComponentCorrelation()
+    correlation_proxy = ComponentProxy(correlation, scheduler)
+    worker_proxy = ComponentProxy(
+        CompletionObservationProbe(correlation.COMPONENT_ID),
+        scheduler,
+        execution_observation_destination=correlation.COMPONENT_ID,
+        publish_observations_on_completion=True,
+        completion_batch_limit=32,
+        completion_batch_max_bytes=32_768,
+    )
+    registry.register(correlation_proxy.name, correlation_proxy)
+    registry.register(worker_proxy.name, worker_proxy)
+    scheduler_task = asyncio.create_task(scheduler.run())
+
+    await worker_proxy.wait()
+
+    assert correlation._python_observations
+    assert worker_proxy._execution_recorder.pending_count == 0
+    assert worker_proxy._last_observation_transmission_error is None
+
+    await scheduler.shutdown()
+    await scheduler_task
+
+
 class PassiveCorrelationProbe(Component):
     name = "component:correlation-probe"
 
