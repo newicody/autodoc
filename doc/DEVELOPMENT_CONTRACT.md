@@ -18636,3 +18636,72 @@ revendiqué tant que le module existant et son contrat n'ont pas été identifi�
   détournés pour remplir ce rôle.
 - Les tests ciblés sont ajoutés, mais leur exécution locale reste à effectuer
   par le mainteneur après récupération de la branche.
+
+## 2026-12-12 — Relecture Code Rules et organisation des laboratoires
+
+### Revue des règles sources
+
+La relecture ciblée de `doc/history/code-rules/code_rule.md` confirme les invariants suivants :
+
+- bibliothèque standard prioritaire ; dépendances spécialisées confinées derrière des adaptateurs explicites ;
+- CLI comme adaptateur, pas comme API runtime ni chemin métier durable ;
+- chemin vivant par le Scheduler : commande typée → admission → lancement → handler → backend déclaré → résultat observable ;
+- budgets obligatoires pour les recherches exploratoires ;
+- séparation commande durable / tâche / tentative ; graphe immuable, dépendances vérifiées et admission pure ;
+- lancement transactionnel avant création du handler ; factory injectée ; exécution bornée, issue typée et fermeture systématique ;
+- OpenRC possède le processus principal, le Scheduler possède l'orchestration ; aucune autorité parallèle ;
+- PostgreSQL autorité durable, Qdrant projection/rappel ;
+- EventBus et memfd complémentaires ; résultats conservés par leur producteur et transmission explicitement acquittée.
+
+Les règles numérotées relues en priorité sont 0254–0258, 0273–0275,
+0284-r2 à r9, 0287 r16-r28 à r33, r39-r49 et r58-r65. Elles confirment
+qu'un framework de laboratoire, des contrats de visite/transfert, un graphe de
+tâches et un pipeline spécialisé existent déjà. Il faut les composer et les
+compléter, pas ajouter un nouveau manager ou un Scheduler par laboratoire.
+
+### État des mécanismes de lancement et d'annulation
+
+Le modèle `SchedulerTaskState` possède déjà `PAUSED`, `CANCELLED` et
+`TIMED_OUT`. `SchedulerHandlerExecutionService` accepte un
+`SchedulerCancellationSignal`, borne l'exécution par deadline, produit une
+issue typée et tente systématiquement de fermer le handler. Le contrat
+`LaboratoryDescriptor` déclare les frontières `in_process`,
+`local_process` et `remote_service`.
+
+La revue ne démontre pas encore un provider générique de processus scientifiques
+locaux garantissant l'arrêt des descendants, leur récolte et le nettoyage
+après annulation/timeout. Elle ne démontre pas non plus un parcours générique
+d'actualisation sélective et de checkpoints pour toutes les recherches. Ces
+lacunes sont désormais explicitées dans l'addendum Code Rules et le document
+[Laboratoires spécialisés et exécution des recherches](architecture/LABORATORIES_AND_RESEARCH_EXECUTION.md).
+
+### Décisions documentaires
+
+- Un seul Scheduler canonique pour tous les laboratoires.
+- Un laboratoire est une composition de spécialistes, handlers, contrats,
+  providers et logiciels optionnels.
+- Les bibliothèques Python sont chargées dans les adaptateurs ; les applications
+  natives et solveurs sont lancés comme processus liés à une tentative précise.
+- Une actualisation crée une nouvelle révision immuable ; les tâches obsolètes
+  sont annulées sélectivement ; les résultats et checkpoints valides sont
+  conservés avec leur provenance.
+- Les procédures interactives rendent une demande structurée et attendent une
+  nouvelle entrée, plutôt que de bloquer indéfiniment un handler.
+- Le catalogue logiciel est un inventaire de candidats, pas un manifeste
+  d'installation. Chaque dépendance sera validée par domaine et par preuve.
+
+### État de la documentation
+
+Les documents de référence ont été alignés sur le flux Git courant :
+`copilot-initial` → Issue résultat enfant → `copilot-server-plan` →
+récepteur Scheduler. Le flux `server-response` → `copilot-refined` est
+désormais explicitement historique. Le raccordement du handler métier de
+recherche reste ouvert.
+
+```text
+code_rule_review: done
+code_rule_update_required: true
+code_rule_reason: ajout d'un addendum normatif précisant le cycle de vie des processus scientifiques, l'actualisation et l'annulation coopérative.
+live_path_status: n/a
+search_commands_bounded: true
+```
