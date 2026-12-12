@@ -62,6 +62,21 @@ class HardwareAcknowledgement:
         ):
             raise TypeError("sample_ids must be a tuple of non-empty strings")
 
+
+@dataclass(frozen=True, slots=True)
+class HardwareReleaseRequest:
+    """Explicitly release retained samples after their acknowledgement."""
+
+    sample_ids: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.sample_ids, tuple) or not self.sample_ids or any(
+            not isinstance(item, str) or not item for item in self.sample_ids
+        ):
+            raise TypeError("sample_ids must be a non-empty tuple of non-empty strings")
+        if len(set(self.sample_ids)) != len(self.sample_ids):
+            raise ValueError("sample_ids must be unique")
+
 HARDWARE_SAMPLE_SCHEMA = "missipy.hardware_sample.v1"
 HARDWARE_CELL_SCHEMA = "missipy.hardware_cell.v1"
 
