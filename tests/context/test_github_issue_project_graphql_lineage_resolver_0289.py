@@ -122,6 +122,20 @@ def test_rejects_source_and_result_with_different_roots():
         resolver(_context())
 
 
+def test_rejects_result_issue_that_is_only_a_sibling_of_source():
+    parents = {42: 41, 108: 41, 41: None}
+
+    def graphql(_query, variables):
+        return _response(variables["number"], parents[variables["number"]])
+
+    resolver = GitHubIssueProjectGraphQLLineageResolver(
+        repository="newicody/projects",
+        graphql_query=graphql,
+    )
+    with pytest.raises(GitHubIssueGraphQLLineageError, match="descendant"):
+        resolver(_context())
+
+
 def test_rejects_parent_cycle_and_depth_exhaustion():
     parents = {42: 42, 108: None}
 
