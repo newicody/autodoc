@@ -41,6 +41,40 @@ def _load(path: Path) -> dict[str, Any]:
     return dict(value)
 
 
+def _build_server_response(
+    handshake: Any,
+    assessment: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Preserve the complete assessment inside the distinct response envelope."""
+    payload = dict(assessment)
+    required = {
+        "coherence_status", "assessment", "supported_representations",
+        "unsupported_representations", "available_data", "missing_data",
+        "verified_capabilities", "constraints", "report_outline", "provenance",
+    }
+    if not required.issubset(payload):
+        missing = sorted(required.difference(payload))
+        raise ValueError(
+            "assessment is missing required fields: " + ", ".join(missing)
+        )
+    assessment_schema = payload.pop("schema", ASSESSMENT_SCHEMA)
+    if assessment_schema != ASSESSMENT_SCHEMA:
+        raise ValueError("unexpected scientific framing assessment schema")
+    response = {
+        "handshake_ref": handshake.handshake_ref,
+        "request_artifact_ref": handshake.request_artifact_ref,
+        "initial_advisory_ref": handshake.initial_advisory_ref,
+        "initial_advisory_digest": handshake.initial_advisory_digest,
+        "assessment_schema": assessment_schema,
+        **payload,
+        "schema": SERVER_RESPONSE_SCHEMA,
+        "execution_authorized": False,
+        "recursive_clarification_allowed": False,
+    }
+    validate_server_response(handshake, response)
+    return response
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--repository", required=True)
@@ -98,34 +132,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.assessment is None:
             raise ValueError("assessment path is required when component snapshots are absent")
         assessment = _load(args.assessment)
-    required = {
-        "coherence_status", "assessment", "supported_representations",
-        "unsupported_representations", "available_data", "missing_data",
-        "verified_capabilities", "constraints", "report_outline", "provenance",
-    }
-    if not required.issubset(assessment):
-        missing = sorted(required.difference(assessment))
-        raise ValueError(
-            "assessment is missing required fields: " + ", ".join(missing)
-        )
-    # The assessment and the exchange response have distinct schema identities.
-    # The assessment builder's "schema" must never overwrite the response schema
-    # when its fields are merged into the publication envelope.
-    assessment_schema = assessment.pop("schema", ASSESSMENT_SCHEMA)
-    if assessment_schema != ASSESSMENT_SCHEMA:
-        raise ValueError("unexpected scientific framing assessment schema")
-    response = {
-        "handshake_ref": handshake.handshake_ref,
-        "request_artifact_ref": handshake.request_artifact_ref,
-        "initial_advisory_ref": handshake.initial_advisory_ref,
-        "initial_advisory_digest": handshake.initial_advisory_digest,
-        "assessment_schema": assessment_schema,
-        **assessment,
-        "schema": SERVER_RESPONSE_SCHEMA,
-        "execution_authorized": False,
-        "recursive_clarification_allowed": False,
-    }
-    validate_server_response(handshake, response)
+    response = _build_server_response(handshake, assessment)
     response_path = args.work_dir / f"issue-{args.issue_number}-cycle-{args.cycle_ordinal}-server-response.json"
     response_path.write_text(
         json.dumps(response, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
