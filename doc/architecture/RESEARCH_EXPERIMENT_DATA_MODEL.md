@@ -10,8 +10,8 @@ Le modèle doit s'appuyer sur les contrats existants : `SchedulerTaskGraph`, `Sc
 
 | Entité | Identité | Sens |
 |---|---|---|
-| Projet | `research-project:` | Objectif durable et périmètre de recherche |
-| Révision | `research-revision:` | Hypothèses, données, contraintes et critères figés |
+| Projet | `research-work-package:` | Work package corrélé issu de la demande, des artefacts, de la révision de ticket et du contexte |
+| Révision | `ticket_revision_id` + `origin_frame_id` | Révision du ticket et trame d'origine conservées par le work package |
 | Campagne | `research-campaign:` | Ensemble d'expériences comparables, budget et protocole |
 | Expérience | `research-experiment:` | Une question/instance expérimentale précise |
 | Tâche | `scheduler-task:` | Travail admissible du graphe Scheduler |
@@ -23,7 +23,7 @@ Le modèle doit s'appuyer sur les contrats existants : `SchedulerTaskGraph`, `Sc
 | Checkpoint | `research-checkpoint:` | État reprenable lié à une tentative et une version de contexte |
 | Artefact | `data-handle:` / référence durable | Bloc binaire, document, modèle ou fichier adressé par digest |
 
-Un projet possède des révisions immuables. Une campagne référence exactement une révision et un protocole. Une expérience peut générer plusieurs tâches. Une tâche peut avoir plusieurs tentatives. Chaque solveur parallèle ou redondant est une tentative distincte, jamais une boucle interne cachée qui échappe au Scheduler.
+Le CorrelatedResearchWorkPackage conserve work_package_ref, ticket_revision_id, origin_frame_id, source_candidate_ref, conversation, contexte et évidences. Une campagne référence exactement ce work package/révision et un protocole. Une expérience peut générer plusieurs tâches. Une tâche peut avoir plusieurs tentatives. Chaque solveur parallèle ou redondant est lié à une tâche et des tentatives Scheduler identifiées, jamais à une boucle interne cachée qui échappe au Scheduler.
 
 ## 3. Comparabilité et exécutions parallèles
 
@@ -48,6 +48,18 @@ Les compteurs sont des entiers non négatifs et doivent satisfaire les invariant
 Une métrique est typée : nom, valeur numérique ou référence de distribution, unité, dimension, direction (minimiser/maximiser/indicateur), agrégateur, population, intervalle/confiance éventuel, provenance et horodatage. Une absence n'est pas zéro ; une valeur non applicable n'est pas une valeur manquante.
 
 Les statistiques cumulées comprennent selon le domaine : moyenne, variance, écart-type, quantiles, minimum/maximum, intervalles de confiance, taux de rejet, taux d'intérêt, débit, progression, convergence, résidu, gap, faisabilité, front de Pareto, sensibilité et incertitude. Chaque agrégat référence sa population, ses lots sources, sa méthode et sa version.
+
+
+
+## 4 bis. Probabilités, incertitude et portefeuille de recherche
+
+ResearchProbabilityAssessment est une observation versionnée attachée à un work package/révision, une hypothèse, une expérience, une tâche Scheduler et éventuellement une tentative. Elle conserve probabilité a priori/a posteriori, intervalle crédible et couverture annoncée, méthode d'inférence, calibration, nombre et références des évidences, incertitude, nouveauté, contribution à la diversité, utilité attendue et coût estimé. La probabilité n'est jamais stockée seule sans sa méthode et ses sources.
+
+ResearchPortfolioPolicy normalise séparément le signal d'exploitation (utilité attendue rapportée au coût) et celui d'exploration (incertitude, nouveauté, diversité et nouveauté des hypothèses à faible probabilité). La marge logique de ressources fournie par le Scheduler augmente l'influence de l'exploration. La politique émet une recommandation de priorité bornée ; elle ne crée pas de tâche, n'admet pas et ne réserve pas de ressource. SchedulerTaskAdmissionPlanner applique l'ajustement avant le tri tout en conservant équité, échéances, budgets, compatibilité et réservations.
+
+ResearchTaskBinding relie les identités canoniques CorrelatedResearchWorkPackage et LaboratoryVisitRequest aux références scheduler-task/scheduler-attempt. Ses références projet/laboratoire/visite/spécialiste/hypothèse/expérience/solveur/profil alimentent context_refs et evidence_refs des tâches existantes, persistés par la SQL authority de lancement. Les évaluations probabilistes et leurs références sources sont conservées comme preuves de tâche et doivent ensuite être persistées de façon durable et idempotente.
+
+Le plancher exploratoire actuel est un poids minimal dans le classement, pas encore une réservation garantie d'une fraction de CPU/RAM/I/O. Une telle réservation exige une extension du plan d'admission fondée sur les exigences concrètes des SchedulerResourceProfile et leurs unités. Une probabilité faible seule ne suffit pas à justifier un bonus ; l'incertitude, la nouveauté, la diversité, l'utilité potentielle et le coût doivent être pris en compte.
 
 ## 5. Issues et conservation
 
