@@ -157,7 +157,7 @@ class InferenceRequestHandler:
                     priority=event.priority,
                 )
             )
-            await self._publish_cell_state(
+            await self._store_cell_state(
                 event,
                 status="completed",
                 backend=result.backend,
