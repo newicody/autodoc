@@ -240,8 +240,8 @@ async def _call_context_helper(target: object | None, method_name: str, *argumen
 def _inference_context_from_collected(value: object) -> InferenceContext:
     if isinstance(value, Mapping):
         features = dict(value)
-    elif isinstance(getattr(value, "components", None), Mapping):
-        features = dict(value.components)
+    elif isinstance(components := getattr(value, "components", None), Mapping):
+        features = dict(components)
     elif hasattr(value, "components"):
         features = {"snapshot": value}
     elif value is None:
