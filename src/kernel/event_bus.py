@@ -102,22 +102,13 @@ class EventBus:
         are duplicated per registered recipient and remain owned by this bus
         until that recipient attaches or cancels its delivery.
         """
-        scheduler_reply = (
-            event.request is not None
-            and event.request.reply is not None
-            and "in_reply_to" in event.metadata
-        )
+        request = event.request
+        reply = request.reply if request is not None else None
+        scheduler_reply = reply is not None and "in_reply_to" in event.metadata
         # A timed-out/cancelled request no longer owns a response channel.
         # Drop a late request or reply before duplicating any memfd descriptors.
-        scheduler_request = (
-            event.request is not None
-            and event.request.reply is not None
-            and "in_reply_to" not in event.metadata
-        )
-        if (
-            (scheduler_reply or scheduler_request)
-            and event.request.reply.done()
-        ):
+        scheduler_request = reply is not None and "in_reply_to" not in event.metadata
+        if (scheduler_reply or scheduler_request) and reply is not None and reply.done():
             return
 
         if event.id in self._memfd_deliveries:
@@ -151,8 +142,8 @@ class EventBus:
         # A Scheduler-admitted reply is completed only after the EventBus has
         # accepted its publication. The waiting component receives the Event
         # through its request Future, not a second time through its inbox.
-        if scheduler_reply and not event.request.reply.done():
-            event.request.reply.set_result(event)
+        if scheduler_reply and reply is not None and not reply.done():
+            reply.set_result(event)
 
     def acquire_data_blocks(
         self,
