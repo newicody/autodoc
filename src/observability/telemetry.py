@@ -143,15 +143,6 @@ class SchedulerTelemetry:
             pass
         self._publisher_task = None
 
-    async def publish_cell_state(self, event_bus: EventBus, *, interval_seconds: float = 30.0) -> None:
-        state = self.to_cell_state(interval_seconds=interval_seconds)
-        await event_bus.publish(Event(
-            type=EventType.CELL_MESSAGE,
-            source=self.COMPONENT_ID,
-            dest="*",
-            payload=state,
-        ))
-
     @property
     def publication_errors(self) -> tuple[str, ...]:
         return tuple(self._publication_errors or ())
