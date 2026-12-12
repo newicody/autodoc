@@ -110,7 +110,6 @@ tracepoint:sched:sched_process_exit
         self._errors: list[str] = []
         self._processes: dict[int, dict[str, Any]] = {}
         self._event_history: dict[str, KernelTelemetryRecord] = {}
-        self._python_observations: list[dict[str, Any]] = []
 
     @property
     def status(self) -> str:
@@ -166,6 +165,7 @@ tracepoint:sched:sched_process_exit
         # Publish component availability once. Tracepoint events are accumulated
         # locally and do not enter Scheduler's queue one by one.
         yield self._status_event()
+        pending_cells: list[dict[str, Any]] = []
         while True:
             process = self._process
             if process is None or process.stdout is None:
@@ -177,27 +177,28 @@ tracepoint:sched:sched_process_exit
                 self._status = "error" if return_code else "stopped"
                 if return_code:
                     self._errors.append(f"bpftrace exited with status {return_code}")
+                if pending_cells:
+                    yield self._process_event_batch(pending_cells)
                 yield self._status_event()
                 return
             decoded = self.decode_line(raw_line.decode("utf-8", errors="replace"))
             if decoded is not None:
                 self._accumulate_process_event(decoded)
+                record = self._event_history[next(reversed(self._event_history))]
+                score, age = self._event_score(record)
+                pending_cells.append(self._event_cell(record, score, age).to_json_dict())
+                if len(pending_cells) >= 32:
+                    yield self._process_event_batch(pending_cells)
+                    pending_cells = []
 
     async def on_cell_message(self, event: Event) -> dict[str, Any]:
         payload = event.payload
-        if isinstance(payload, dict) and payload.get("kind") == "python.execution.observations":
-            observations = payload.get("observations", ())
-            accepted = 0
-            if isinstance(observations, (tuple, list)):
-                accepted = self._accumulate_python_observations(observations)
-            return {"ok": True, "accepted": accepted}
         if isinstance(payload, KernelTelemetryStatusRequest):
             return {
                 "ok": True,
                 "status": self._status,
                 "errors": list(self._errors[-8:]),
                 "retained_event_count": self.retained_event_count,
-                "python_observation_count": len(self._python_observations),
                 "active_process_count": len(self._processes),
             }
         if isinstance(payload, KernelProcessSnapshotRequest):
@@ -213,7 +214,6 @@ tracepoint:sched:sched_process_exit
             "observed_events": ("fork", "exec", "exit"),
             "tracked_processes": len(self._processes),
             "retained_events": self.retained_event_count,
-            "python_observations": len(self._python_observations),
             "event_history_capacity": self.max_history,
             "event_half_life_seconds": self.event_half_life_seconds,
             "process_tracking_scope": "observed_since_attach",
@@ -320,98 +320,21 @@ tracepoint:sched:sched_process_exit
             self._event_cell(record, score, age_seconds).to_json_dict()
             for score, age_seconds, record in selected[:request.limit]
         ]
-        python_events = self._select_python_events(request)
         return {
             "events": cells,
             "selected_event_count": len(cells),
-            "selected_python_event_count": len(python_events),
             "retained_event_count": self.retained_event_count,
             "active_processes": list(self._processes.values()),
-            "python_events": python_events,
         }
 
-    def _accumulate_python_observations(self, observations: Any) -> int:
-        accepted = 0
-        for observation in observations:
-            if not isinstance(observation, dict):
-                continue
-            required = ("observation_ref", "kind", "component_ref", "execution_ref")
-            if any(not isinstance(observation.get(key), str) for key in required):
-                continue
-            observed_at_ns = observation.get("observed_at_ns")
-            if isinstance(observed_at_ns, bool) or not isinstance(observed_at_ns, int):
-                continue
-            record = dict(observation)
-            record["captured_monotonic_ns"] = time.monotonic_ns()
-            record["captured_at"] = _utc_now()
-            self._python_observations.append(record)
-            accepted += 1
-        if len(self._python_observations) > self.max_history:
-            del self._python_observations[:-self.max_history]
-        return accepted
-
-    def _select_python_events(
-        self,
-        request: KernelTelemetrySelectionRequest,
-    ) -> list[dict[str, Any]]:
-        now_ns = time.monotonic_ns()
-        selected: list[tuple[float, dict[str, Any]]] = []
-        for record in self._python_observations:
-            age = max(0.0, (now_ns - record["captured_monotonic_ns"]) / 1_000_000_000)
-            score = 0.9 * (0.5 ** (age / self.event_half_life_seconds))
-            if score >= request.minimum_interest_score:
-                selected.append((score, record))
-        selected.sort(key=lambda item: (item[0], item[1]["observed_at_ns"]), reverse=True)
-        cells: list[dict[str, Any]] = []
-        for score, record in selected[:request.limit]:
-            age = max(0.0, (now_ns - record["captured_monotonic_ns"]) / 1_000_000_000)
-            interactions = [
-                {
-                    "kind": "creates" if record["kind"] == "object.create" else "python-execution",
-                    "target": record.get("object_ref") or record["execution_ref"],
-                }
-            ]
-            if record.get("parent_execution_ref"):
-                interactions.append(
-                    {"kind": "nested-in-execution", "target": record["parent_execution_ref"]}
-                )
-            cells.append(
-                CellState(
-                    cell_id=f"cell:python-execution:{record['observation_ref']}",
-                    component_id=record["component_ref"],
-                    activity_type="python.execution",
-                    observed_at=record["captured_at"],
-                    activity={
-                        "observation_ref": record["observation_ref"],
-                        "event": record["kind"],
-                        "execution_ref": record["execution_ref"],
-                        "parent_execution_ref": record.get("parent_execution_ref"),
-                        "function_ref": record.get("function_ref"),
-                        "object_ref": record.get("object_ref"),
-                        "attribute": record.get("attribute"),
-                        "outcome": record.get("outcome"),
-                        "duration_ns": record.get("duration_ns", 0),
-                        "interest_score": round(score, 6),
-                        "age_seconds": round(age, 3),
-                    },
-                    load={},
-                    capabilities=("python.execution.observe",),
-                    interactions=tuple(interactions),
-                    freshness={
-                        "status": "fresh" if age < self.event_half_life_seconds else "stale",
-                        "age_seconds": round(age, 3),
-                        "interest_score": round(score, 6),
-                    },
-                    provenance={
-                        "source_ref": "python:component-proxy-native-hooks",
-                        "publisher_ref": self.COMPONENT_ID,
-                        "observation_ref": record["observation_ref"],
-                        "component_ref": record["component_ref"],
-                    },
-                    source_class="python",
-                ).to_json_dict()
-            )
-        return cells
+    @staticmethod
+    def _process_event_batch(events: list[dict[str, Any]]) -> Event:
+        return Event(
+            type=EventType.CELL_MESSAGE,
+            source=KernelTelemetry.COMPONENT_ID,
+            dest="*",
+            payload={"kind": "kernel.process.events", "events": tuple(events)},
+        )
 
     def _event_cell(
         self,
