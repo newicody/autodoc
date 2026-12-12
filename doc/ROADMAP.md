@@ -950,3 +950,8 @@ Ces changements corrigent les causes de typage à leurs frontières, sans désac
 ### Ajustements après le premier contrôle local Pyright — 13 décembre 2026
 
 Le contrôle local de la première passe a révélé deux défauts introduits par les annotations : l'import de `ProjectV2ControlBinding` manquait dans le résolveur GraphQL (Ruff F821, Pyright et collecte pytest), et le protocole commun des analyses Love exposait des attributs mutables incompatibles avec les dataclasses gelées. Correction publiée : import explicite du contrat ProjectV2 et propriétés en lecture seule dans `_LoveAnalysisCommon`. La première exécution de `tests/context` s'était arrêtée à la collecte sur le premier défaut; aucune suite complète n'est donc déclarée validée. Les contrôles Ruff, Pyright global et tests context/kernel doivent être relancés après cette correction.
+
+
+### Correction de l’import du binding ProjectV2 — 13 décembre 2026
+
+La validation locale après le commit `04f40e7c` a confirmé que `ProjectV2ControlBinding` était utilisé dans l’alias `ControlBoardLookup` du résolveur GraphQL sans être importé. Cette référence non définie provoquait à la fois F821 (Ruff), reportUndefinedVariable (Pyright) et une erreur de collecte pytest. L’import explicite depuis `github_issue_project_lineage_0288` est ajouté. Le code métier du résolveur n’est pas modifié ; la validation locale après récupération de ce correctif reste à effectuer.
