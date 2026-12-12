@@ -10,8 +10,6 @@ import json
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime
-from types import MappingProxyType
 from typing import Protocol
 
 ARTIFACT_SIGNATURE_SCHEMA = "missipy.github.artifact_signature.v1"
