@@ -203,10 +203,12 @@ class ComponentCorrelation(Component):
                 or event_ref in batch_refs
             ):
                 continue
-            kernel_timestamp_ns = record.get("kernel_timestamp_ns")
+            captured_monotonic_ns = record.get("captured_monotonic_ns")
             record["captured_monotonic_ns"] = (
-                kernel_timestamp_ns
-                if isinstance(kernel_timestamp_ns, int) and not isinstance(kernel_timestamp_ns, bool)
+                captured_monotonic_ns
+                if isinstance(captured_monotonic_ns, int)
+                and not isinstance(captured_monotonic_ns, bool)
+                and captured_monotonic_ns >= 0
                 else now_ns
             )
             prepared.append(record)
