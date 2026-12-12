@@ -12,9 +12,9 @@ from kernel.event_bus import EventBus
 from kernel.queue import PriorityQueue
 from kernel.registry import Registry
 from kernel.scheduler import Scheduler
-from observability.kernel_telemetry import KernelTelemetry, KernelProcessEvent
-from runtime.component import ComponentProxy
 from observability.component_correlation import ComponentCorrelation
+from observability.kernel_telemetry import KernelProcessEvent, KernelTelemetry
+from runtime.component import ComponentProxy
 
 
 @pytest.mark.asyncio
