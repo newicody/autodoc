@@ -144,6 +144,32 @@ class EventRecorder:
         self._acknowledged_ids.update(accepted)
         return len(self._acknowledged_ids) - before
 
+    def release(self, event_refs: Sequence[str]) -> int:
+        """Release retained records only after explicit acknowledgement.
+
+        The operation is atomic: unknown, duplicate, or unacknowledged
+        references reject the whole request without changing retained data.
+        """
+        if not isinstance(event_refs, Sequence) or isinstance(event_refs, (str, bytes)):
+            raise TypeError("event_refs must be a sequence of event IDs")
+        if not event_refs or any(not isinstance(ref, str) or not ref for ref in event_refs):
+            raise ValueError("event_refs must contain non-empty event IDs")
+        if len(set(event_refs)) != len(event_refs):
+            raise ValueError("event_refs must be unique")
+
+        retained = {record.id for record in self._records}
+        requested = set(event_refs)
+        if not requested.issubset(retained) or not requested.issubset(
+            self._acknowledged_ids
+        ):
+            raise ValueError("only retained, acknowledged event records can be released")
+
+        self._records = [
+            record for record in self._records if record.id not in requested
+        ]
+        self._acknowledged_ids.difference_update(requested)
+        return len(requested)
+
     async def _run(self) -> None:
         while True:
             event = await self._queue.get()
