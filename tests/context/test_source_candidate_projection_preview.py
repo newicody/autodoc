@@ -89,7 +89,7 @@ def test_read_operator_report_requires_object(tmp_path: Path) -> None:
     path = tmp_path / "report.json"
     path.write_text("[]\n", encoding="utf-8")
 
-    with pytest.raises(ValueError, match="JSON object"):
+    with pytest.raises(TypeError, match="JSON object"):
         read_operator_report(path)
 
 def test_projection_preview_cleans_temporary_file_on_replace_failure(
