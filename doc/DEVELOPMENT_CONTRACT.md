@@ -148,39 +148,47 @@ une règle applicable, puis corrigé et validé par des preuves adaptées.
 
 La décision d'architecture validée le 2026-12-12 conserve le Scheduler B,
 construit par `build_autonomous_scheduler()`, ainsi que sa pile et ses
-composants OpenRC comme base canonique. Le Scheduler créé par la fondation
+composants OpenRC comme base canonique. Le Scheduler créé par la construction
 externally-managed A ne doit pas être conservé dans le runtime final.
 
-Les capacités durables de A (autorité PostgreSQL, ports SQL, Qdrant,
-OpenVINO/E5, handlers, continuation et runtime de recherche) sont adaptées aux
-contrats de B. La qualité de code et les garanties de A sont conservées lorsque
-compatibles ; elles ne justifient pas de remplacer ou d'affaiblir les contrats
-de B.
+PostgreSQL, Qdrant et OpenVINO/E5 sont des composants MissiPy ordinaires, et
+non une fondation de services externe au Scheduler. A apporte leurs
+implémentations, adaptateurs, handlers, garanties de persistance, continuation
+et recherche ; ces capacités sont adaptées aux contrats de composants et au
+chemin d'exécution B. Chaque composant respecte les interfaces, ComponentProxy,
+le cycle de vie coopératif et les mécanismes de déclaration/enregistrement/
+autorisation applicables. Les backends réels suivent notamment BackendRegistry
+et PolicyEngine lorsque les règles l'exigent.
 
-Le contrat détaillé, les frontières d'injection, l'ordre de migration et les
-preuves d'acceptation sont définis dans
-`doc/SCHEDULER_ADAPTABILITY_CONTRACT.md`. Il complète le présent document
-sans créer de nouveau mécanisme runtime.
+Le composant PostgreSQL encapsule l'autorité durable et ses connexions ; le
+composant Qdrant porte la projection/rappel reconstructible ; le composant
+OpenVINO/E5 porte l'encodage vectoriel explicite. La composition B fournit aux
+consommateurs les ports existants sans exposer de connexion brute, sans
+dupliquer les ressources et sans introduire de propriétaire global externe.
+EventBus transporte les messages cellulaires et événements pertinents ; le
+Scheduler B reste l'unique autorité d'admission et d'orchestration.
+
+Le contrat détaillé, l'ordre de migration et les preuves d'acceptation sont
+définis dans `doc/SCHEDULER_ADAPTABILITY_CONTRACT.md`. Il complète le présent
+document sans créer de nouveau mécanisme runtime.
 
 Invariants spécifiques :
 - un seul Scheduler, EventBus, Dispatcher, Registry et PriorityQueue ;
-- la fondation A reçoit le Scheduler B et ne construit plus sa pile noyau ;
-- les composants KernelTelemetry et LinuxHardwareCollector de B sont conservés
-  et enregistrés/démarrés une seule fois ;
-- OpenRC conserve son rôle de démarrage/arrêt du processus principal ;
+- aucune construction de Scheduler A dans les composants ou compositions
+  adaptés ;
+- composants A exposés et gérés selon leurs contrats MissiPy respectifs ;
+- KernelTelemetry et LinuxHardwareCollector de B conservés sans double
+  construction ni enregistrement ;
+- OpenRC démarre et arrête le processus principal ; les composants suivent
+  leur cycle de vie MissiPy ;
 - Cell Lens et le watcher restent raccordés à l'instance B ;
-- les handlers et le runtime A rejoignent le chemin d'exécution Scheduler B ;
-- PostgreSQL reste l'autorité durable, Qdrant une projection/rappel et
-  OpenVINO/E5 un adaptateur explicite ;
-- aucun manager, orchestrateur, bus, dispatcher ou registre parallèle n'est
-  ajouté ;
-- aucune suppression du constructeur A n'intervient avant migration et preuve
-  d'absence de ses appelants.
+- handlers et continuation A rejoignent le chemin d'exécution Scheduler B ;
+- aucun manager, orchestrateur, bus, dispatcher ou registre parallèle ;
+- aucune suppression du constructeur A avant migration et preuve d'absence de
+  ses appelants.
 
 La phase est fonctionnelle et progressive : elle ne rouvre pas le chantier
-global de conformité suspendu, mais chaque changement doit respecter les Code
-Rules applicables et être accompagné de tests ciblés. Le statut de migration
-reste « non commencée » tant que le chemin vivant unifié n'est pas démontré.
+des règles générales, mais applique les contrats normatifs déjà définis.
 
 ## 4. Procédure obligatoire à chaque nouvelle requête
 
