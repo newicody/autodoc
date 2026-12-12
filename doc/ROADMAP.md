@@ -48,6 +48,37 @@ conservé pour les anciens cycles seulement. Il n'est pas le protocole courant.
 Copilot structurée, reliée à l'Issue initiale et soumise au Scheduler sans
 transfert d'autorité.
 
+### Identité durable du projet et hiérarchie des Issues GitHub
+
+Une recherche est représentée par **une Issue parent unique** dans le dépôt
+de projet `newicody/projects`, membre du ProjectV2 qui sert de Kanban. Cette
+Issue parent est l'identité GitHub visible du projet de recherche : elle porte
+son objectif, ses contraintes, sa révision courante et son état global. Elle
+n'est pas remplacée à chaque échange.
+
+Les réponses structurées du serveur, les cadrages successifs de Copilot, les
+plans de recherche, les rapports d'étape et les résultats qui nécessitent un
+suivi propre sont publiés comme **sous-Issues de cette Issue parent**. Elles
+restent rattachées à la parenté GitHub et au même ProjectV2 ; elles ne créent
+pas un nouveau projet racine et ne redéfinissent pas indépendamment le projet.
+Chaque sous-Issue référence le cycle, la révision et l'artefact concernés.
+Les publications doivent être idempotentes afin qu'une reprise du watcher ne
+crée pas de doublon.
+
+L'Issue parent reste la carte Kanban de référence. Son statut et ses champs
+ProjectV2 évoluent automatiquement à partir des transitions durables réellement
+validées par le Scheduler (cadrage, prêt, en cours, attente, terminé, bloqué,
+etc.). La création d'une sous-Issue ou la réception d'une proposition Copilot
+ne suffit pas à faire avancer le projet : seule une transition métier confirmée
+met à jour la carte parent. Les sous-Issues apportent la traçabilité détaillée
+et peuvent elles-mêmes être suivies sur le même board, sans se substituer à la
+carte parent.
+
+Le flux de publication doit donc vérifier à chaque fois : identité de l'Issue
+parent, relation parent-enfant, appartenance au ProjectV2 attendu, cycle/révision
+et marqueur d'idempotence. Une réponse ne doit jamais être publiée comme une
+Issue autonome sans relation parent.
+
 ## 02. Communication à la demande et état propre des composants
 
 Des contrats d'instantané et un agrégateur d'évaluation scientifique sont présents. Le contrat `missipy.cell_state.v1` et le pont EventBus → Cell Lens acceptent maintenant les publications cellulaires riches en plus des observations historiques `missipy.cell.v1`. Les messages ordinaires `CELL_MESSAGE` ne sont pas interprétés comme des états cellulaires. Cette première intégration ne prouve pas encore que les composants métiers publient effectivement leur état. Le modèle cible combine les réponses à la demande et les publications autonomes des composants. Chaque composant reste propriétaire de ses informations et peut les transmettre à un destinataire précis, à KernelTelemetry ou en diffusion générale. La collecte réelle et son intégration au traitement serveur restent à démontrer.
