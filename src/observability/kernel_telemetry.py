@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import time
 from collections.abc import AsyncGenerator
 from dataclasses import dataclass
@@ -205,7 +206,8 @@ tracepoint:sched:sched_process_exit
         if isinstance(payload, KernelProcessSnapshotRequest):
             return {"ok": True, "processes": list(self._processes.values())}
         if isinstance(payload, KernelTelemetrySelectionRequest):
-            return {"ok": True, **self.select_events(payload)}
+            selection = self.select_events(payload)
+            return {"ok": "error" not in selection, **selection}
         if isinstance(payload, KernelTelemetryAcknowledgement):
             return {"ok": True, "acknowledged_count": self.acknowledge_events(payload.event_refs)}
         return {"ok": False, "error": "unsupported_request"}
@@ -347,13 +349,23 @@ tracepoint:sched:sched_process_exit
             key=lambda item: (item[2].captured_monotonic_ns, item[2].event.kernel_timestamp_ns),
             reverse=True,
         )
-        cells = [
-            self._event_cell(record, score, age_seconds).to_json_dict()
-            for score, age_seconds, record in selected[:request.limit]
-        ]
+        cells: list[dict[str, Any]] = []
+        for score, age_seconds, record in selected[:request.limit]:
+            cell = self._event_cell(record, score, age_seconds).to_json_dict()
+            candidate = [*cells, cell]
+            size = len(json.dumps(candidate, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+            if size > request.max_bytes:
+                if not cells:
+                    return {
+                        "error": "event_exceeds_selection_byte_budget",
+                        "max_bytes": request.max_bytes,
+                    }
+                break
+            cells.append(cell)
         return {
             "events": cells,
             "selected_event_count": len(cells),
+            "selected_bytes": len(json.dumps(cells, ensure_ascii=False, separators=(",", ":")).encode("utf-8")),
             "pending_event_count": sum(
                 ref not in self._acknowledged_event_refs for ref in self._event_history
             ),
