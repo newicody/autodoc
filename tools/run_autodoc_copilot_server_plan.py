@@ -120,7 +120,7 @@ def build_server_plan_payload(
     if not isinstance(body, str):
         raise ValueError("server result Issue body is missing")
     markers = re.findall(r"autodoc:server-result:[0-9a-f]{24}", body)
-    if len(set(markers)) != 1:
+    if len(markers) != 1:
         raise ValueError("server result Issue must contain exactly one stable marker")
     if f"[#{issue_number}]" not in body or f"Cycle initial : `{cycle}`" not in body:
         raise ValueError("server result Issue does not identify the initial issue and cycle")
