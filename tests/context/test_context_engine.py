@@ -47,7 +47,7 @@ async def test_context_engine_uses_event_path_for_snapshot() -> None:
         reply_event = await asyncio.wait_for(replies.get(), timeout=1.0)
 
         assert "Ctx" in snapshot.components
-        assert snapshot.components["Ctx"]["proxy_state"] == "CREATED"
+        assert snapshot.components["Ctx"]["proxy_state"] == "RUNNING"
         assert snapshot.components["Ctx"]["component"]["status"] == "ok"
         assert reply_event.type == EventType.CONTEXT_REPLY
         assert reply_event.source == "Ctx"
