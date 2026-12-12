@@ -49,13 +49,13 @@ def test_master_graph_contains_the_current_architecture() -> None:
     text = GLOBAL.read_text(encoding="utf-8")
 
     for token in (
-        "Scheduler;",
+        "Scheduler [label=",
         "PostgreSQL;",
-        "OpenVINO_E5;",
+        "OpenVINO_E5 [label=",
         "Qdrant;",
         "EventBus;",
         "CellLensBridge;",
-        "Dispatcher->EventBus",
+        "Dispatcher -> EventBus",
     ):
         assert token in text
 
