@@ -174,3 +174,47 @@ async def test_refined_artifact_is_not_dispatched_without_server_response():
     )
     assert await watcher.scan_once() == 0
     assert received == []
+
+
+
+@pytest.mark.asyncio
+async def test_dispatches_copilot_server_plan_and_does_not_replay_initial_issue():
+    initial = _artifact(issue=29, cycle=4)
+    payload = {
+        "schema": "missipy.github.copilot_server_plan.v1",
+        "server_issue_number": 309,
+        "server_issue_url": "https://github.com/newicody/projects/issues/309",
+        "server_issue_marker": "missipy-server-result parent=29 cycle=4",
+        "responds_to_issue_number": 29,
+        "cycle_ordinal": 4,
+        "initial_artifact_digest": initial["payload_digest"],
+        "research_proposal": {"objective": "Continue research"},
+        "proposal_only": True,
+        "execution_authorized": False,
+    }
+    plan = build_git_exchange_artifact(
+        repository="newicody/projects",
+        issue_number=29,
+        cycle_ordinal=4,
+        role="copilot_server_plan",
+        payload=payload,
+        created_at="2026-11-30T12:05:00Z",
+        predecessor_ref=initial["artifact_ref"],
+        predecessor_digest=initial["payload_digest"],
+    ).to_mapping()
+    received = []
+    paths = [initial["artifact_path"], plan["artifact_path"]]
+    artifacts = {
+        initial["artifact_path"]: initial,
+        plan["artifact_path"]: plan,
+    }
+    watcher = GitExchangeArtifactWatcher(
+        repository="newicody/projects",
+        branch="master",
+        on_initial_artifact=lambda item: _append(received, ("initial", item)),
+        on_server_plan_artifact=lambda item: _append(received, ("plan", item)),
+        run_process=_runner(paths, artifacts),
+    )
+    assert await watcher.scan_once() == 1
+    assert received == [("plan", plan)]
+    assert await watcher.scan_once() == 0
