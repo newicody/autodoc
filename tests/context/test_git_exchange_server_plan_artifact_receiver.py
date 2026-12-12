@@ -23,7 +23,7 @@ def _plan():
         "schema": "missipy.github.copilot_server_plan.v1",
         "server_issue_number": 108,
         "server_issue_url": "https://github.com/newicody/projects/issues/108",
-        "server_issue_marker": "missipy-server-result parent=42 cycle=3",
+        "server_issue_marker": "autodoc:server-result:0123456789abcdef01234567",
         "responds_to_issue_number": 42,
         "cycle_ordinal": 3,
         "initial_artifact_digest": initial.payload_digest,
