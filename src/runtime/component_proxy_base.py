@@ -10,7 +10,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
 from contracts.component import Component
-from contracts.event import Event
+from contracts.event import Event, EventType
 from contracts.execution import ExecutionRecorder
 from contracts.lifecycle import ComponentState
 from runtime.cell_message_memfd import CellMessageMemfdConsumer
