@@ -955,3 +955,15 @@ Le contrôle local de la première passe a révélé deux défauts introduits pa
 ### Correction de l’import du binding ProjectV2 — 13 décembre 2026
 
 La validation locale après le commit `04f40e7c` a confirmé que `ProjectV2ControlBinding` était utilisé dans l’alias `ControlBoardLookup` du résolveur GraphQL sans être importé. Cette référence non définie provoquait à la fois F821 (Ruff), reportUndefinedVariable (Pyright) et une erreur de collecte pytest. L’import explicite depuis `github_issue_project_lineage_0288` est ajouté. Le code métier du résolveur n’est pas modifié ; la validation locale après récupération de ce correctif reste à effectuer.
+
+
+### Validation Gentoo — Pyright global et corrections des contrats de validation — 13 décembre 2026
+
+Après récupération de `eea55c82`, Ruff sur les six fichiers de la première passe passe et Pyright global retourne `0 errors, 0 warnings, 0 informations`. La suite `tests/context` + `tests/kernel` donne `1604 passed, 3 failed`.
+
+Les trois échecs identifiés ne remettent pas en cause le typage global, mais révèlent des contrats de validation/réhydratation :
+- `_strict_string_tuple` avait changé de `ValueError` à `TypeError`, alors que le contrat testé de projection d'advisory attend `ValueError` pour une valeur qui n'est pas un tableau ; le type d'exception est rétabli.
+- `cycle_ref` est un champ optionnel du snapshot Issue-first, comme `project_id` ; sa réhydratation utilise désormais le lecteur optionnel au lieu du lecteur requis.
+- `read_operator_report` rétablit `ValueError` lorsque le JSON racine n'est pas un objet, conformément au contrat public testé.
+
+Correctifs publiés : `0dd2ca9e`, `7897703a`, `5d60ea80`. Ces trois changements doivent être revérifiés localement ; le succès Pyright global reste le résultat local confirmé de la passe précédente.
