@@ -23,7 +23,7 @@ from context.research_project_durable_snapshot_0287 import (
 def _snapshot(**overrides: object) -> ResearchProjectSnapshot:
     values: dict[str, object] = {
         "repository": "newicody/autodoc",
-        "root_issue_ref": "origin-frame:newicody/autodoc:59",
+        "root_issue_ref": "github-frame:newicody/autodoc/issues/59",
         "project_id": "PVT_kwHOA3ouXM4Ba3Ar",
         "cycle_ref": "github-project-v2-cycle:0123456789abcdef",
         "cycle_ordinal": 1,
