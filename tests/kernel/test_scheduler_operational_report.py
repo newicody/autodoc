@@ -78,7 +78,7 @@ async def test_scheduler_publishes_actual_kernel_inventory_without_broadcasting(
     assert {spec[0] for spec in SCHEDULER_RUNTIME_COMPONENT_SPECS} >= {
         "component:dispatcher", "component:eventbus", "component:priority-queue",
         "component:registry", "component:context-engine", "component:policy-engine",
-        "component:scheduler-telemetry", "component:hardware-collector",
+        "component:scheduler-telemetry", "component:linux-hardware-collector",
     }
     assert component_inbox.empty()
 
@@ -98,7 +98,6 @@ async def test_scheduler_stays_silent_without_an_explicit_operational_request():
         Registry(),
         context_interval=60.0,
         telemetry=NullTelemetry(),
-        hardware_collector=hardware,
         cellular_producers_enabled=False,
     )
     reports = bus.subscribe(EventType.OPERATIONAL_REPORT)
