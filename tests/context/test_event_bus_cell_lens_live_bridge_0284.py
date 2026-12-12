@@ -333,10 +333,8 @@ def test_live_bridge_journals_only_cells_selected_by_kernel_telemetry(
                 dest="component:requester",
                 payload={
                     "ok": True,
-                    "selected_event_count": 1,
-                    "selected_python_event_count": 1,
+                    "kind": "kernel.telemetry.selection",
                     "events": [process_cell.to_json_dict()],
-                    "python_events": [python_cell.to_json_dict()],
                 },
             )
         )
@@ -351,9 +349,8 @@ def test_live_bridge_journals_only_cells_selected_by_kernel_telemetry(
 
     assert {cell["cell_id"] for cell in cells} == {
         "cell:kernel-event:exec",
-        "cell:python-execution:coroutine-suspend",
     }
-    assert bridge.stats.written_count == 2
+    assert bridge.stats.written_count == 1
     assert bridge.stats.transport_written_count == 1
     assert bridge.stats.dropped_count == 0
 
