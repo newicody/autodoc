@@ -77,7 +77,9 @@ class ResearchPortfolioPolicy:
         if not all(isinstance(item, ResearchProbabilityAssessment) for item in values):
             raise TypeError("assessments must contain ResearchProbabilityAssessment")
         if len({item.task_ref for item in values}) != len(values):
-            raise ResearchPortfolioPolicyError("one assessment per task_ref is required")
+            raise ResearchPortfolioPolicyError(
+                "one assessment per task_ref is required"
+            )
         package_refs = {item.work_package_ref for item in values}
         revisions = {item.ticket_revision_id for item in values}
         if len(package_refs) != 1 or len(revisions) != 1:
@@ -106,9 +108,13 @@ class ResearchPortfolioPolicy:
 
         exploitation_values = tuple(item[1] for item in raw_scores)
         exploration_values = tuple(item[2] for item in raw_scores)
-        exploitation_min, exploitation_max = min(exploitation_values), max(exploitation_values)
-        exploration_min, exploration_max = min(exploration_values), max(exploration_values)
-        contributions: list[tuple[ResearchProbabilityAssessment, float, float, float]] = []
+        exploitation_min = min(exploitation_values)
+        exploitation_max = max(exploitation_values)
+        exploration_min = min(exploration_values)
+        exploration_max = max(exploration_values)
+        contributions: list[
+            tuple[ResearchProbabilityAssessment, float, float, float]
+        ] = []
         for assessment, exploitation_raw, exploration_raw in raw_scores:
             exploitation = _normalize(
                 exploitation_raw, exploitation_min, exploitation_max
@@ -361,7 +367,12 @@ def _plan_digest(
         "exploration_weight_floor": exploration_weight_floor,
         "recommendations": [item.to_mapping() for item in recommendations],
     }
-    encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    encoded = json.dumps(
+        payload,
+        sort_keys=True,
+        separators=(",", ":"),
+        allow_nan=False,
+    )
     return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 
 
