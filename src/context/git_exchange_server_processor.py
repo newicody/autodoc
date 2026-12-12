@@ -373,6 +373,8 @@ class GitExchangeServerProcessor:
             component_contexts = returned_contexts
         except Exception as exc:  # noqa: BLE001 - report unavailable context instead of inventing it
             context_failure = f"Scheduler context request {type(exc).__name__}: {exc}"
+            if not reply.done():
+                reply.cancel()
 
         for name, proxy in sorted(self.scheduler.registry.all().items()):
             component_name = str(getattr(proxy, "name", name))
