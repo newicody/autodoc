@@ -11,3 +11,6 @@
    Scheduler ne doivent être construits dans cette composition.
 9. Le mode `externally-managed` est obligatoire et toute divergence échoue fermée.
 10. Les fermetures de backends sont possédées par le bundle OpenRC en ordre inverse.
+11. L'observateur Cell Lens est un abonné passif au seul EventBus canonique ; il ne collecte pas de matériel et ne republie aucune cellule.
+12. La composition n'instancie pas de collecteur matériel parallèle et ne greffe aucun attribut opérationnel dynamique au Scheduler.
+13. Les producteurs conservent leurs observations localement ; les lots matériels et eBPF ne sont sélectionnés et transmis que sur requête explicite, avec acquittement explicite.
