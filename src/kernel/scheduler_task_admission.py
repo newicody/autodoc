@@ -359,8 +359,28 @@ class SchedulerTaskAdmissionCandidate:
     fairness_policy: SchedulerFairnessPolicy
     retry_policy: SchedulerRetryPolicy
     retry_not_before: str = ""
+    research_priority_adjustment: int = 0
+    research_assessment_ref: str = ""
 
     def __post_init__(self) -> None:
+        if (
+            isinstance(self.research_priority_adjustment, bool)
+            or not isinstance(self.research_priority_adjustment, int)
+            or not -50 <= self.research_priority_adjustment <= 50
+        ):
+            raise SchedulerTaskAdmissionError(
+                "research_priority_adjustment must be between -50 and 50"
+            )
+        if self.research_assessment_ref:
+            _require_typed_ref(
+                "research_assessment_ref",
+                self.research_assessment_ref,
+                "research-probability:",
+            )
+        elif self.research_priority_adjustment:
+            raise SchedulerTaskAdmissionError(
+                "research priority adjustment requires its assessment reference"
+            )
         if self.task.command_ref != self.command_budget.command_ref:
             raise SchedulerTaskAdmissionError(
                 "la tâche et le budget de commande ne sont pas corrélés"
@@ -370,11 +390,12 @@ class SchedulerTaskAdmissionCandidate:
             _parse_utc("retry_not_before", self.retry_not_before)
 
     def effective_priority(self, *, now: str) -> int:
-        return self.fairness_policy.effective_priority(
+        base = self.fairness_policy.effective_priority(
             task=self.task,
             now=now,
             command_deadline_at=self.command_budget.deadline_at,
         )
+        return min(100, max(0, base + self.research_priority_adjustment))
 
 
 @dataclass(frozen=True, slots=True)
