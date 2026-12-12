@@ -258,16 +258,20 @@ class ComponentProxy:
                         limit = event.payload.get("limit", 100)
                         pending_only = event.payload.get("pending_only", True)
                         after_ref = event.payload.get("after_ref")
+                        order = event.payload.get("order", "oldest")
                         if not isinstance(limit, int) or isinstance(limit, bool) or not 0 <= limit <= 4096:
                             raise ValueError("limit must be between 0 and 4096")
                         if not isinstance(pending_only, bool):
                             raise ValueError("pending_only must be a boolean")
                         if after_ref is not None and not isinstance(after_ref, str):
                             raise ValueError("after_ref must be a string or None")
+                        if order not in {"oldest", "newest"}:
+                            raise ValueError("order must be 'oldest' or 'newest'")
                         observations = self._execution_recorder.select(
                             limit=limit,
                             pending_only=pending_only,
                             after_ref=after_ref,
+                            order=order,
                         )
                         payload = {
                             "ok": True,
