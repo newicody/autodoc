@@ -23,6 +23,48 @@ if TYPE_CHECKING:
     from kernel.scheduler import Scheduler
 
 
+class ComponentDataBlockAccess:
+    """Component-facing facade for its proxy-owned persistent memfd blocks."""
+
+    def __init__(self, proxy: ComponentProxyBase) -> None:
+        self._proxy = proxy
+
+    @property
+    def active(self) -> tuple[DataHandle, ...]:
+        return self._proxy.active_data_handles
+
+    def create(
+        self,
+        data: bytes | bytearray | memoryview,
+        *,
+        content_schema: str,
+        zone: str = "component",
+        handle_id: str | None = None,
+    ) -> DataHandle:
+        return self._proxy.create_data_block(
+            data,
+            content_schema=content_schema,
+            zone=zone,
+            handle_id=handle_id,
+        )
+
+    def get(self, handle_id: str) -> DataHandle:
+        return self._proxy.get_data_handle(handle_id)
+
+    def reference(self, handle_id: str) -> DataHandle:
+        """Return the DataHandle to attach to an Event.data_handles tuple."""
+        return self.get(handle_id)
+
+    def read(self, handle_id: str) -> bytes:
+        return self._proxy.read_data_block(handle_id)
+
+    def duplicate(self, handle_id: str) -> MemfdDataBlock:
+        return self._proxy.duplicate_data_block(handle_id)
+
+    def release(self, handle_id: str) -> None:
+        self._proxy.release_data_block(handle_id)
+
+
 class ComponentProxyBase(ABC):
     """Mécanismes communs aux proxies cellulaires propres à chaque composant.
 
@@ -34,6 +76,7 @@ class ComponentProxyBase(ABC):
     def __init__(self, real: Component, scheduler: Scheduler) -> None:
         self._real = real
         self.name = getattr(real, "name", real.__class__.__name__)
+        real._bind_data_blocks_access(ComponentDataBlockAccess(self))
         self.scheduler = scheduler
         self._tick_task: asyncio.Task[None] | None = None
         self._cell_message_task: asyncio.Task[None] | None = None
