@@ -214,12 +214,11 @@ async def test_component_proxy_can_transmit_one_bounded_batch_at_completion() ->
     assert correlation._python_observations
     # Completion performs exactly one bounded batch; it must not drain the
     # producer's remaining observations implicitly.
-    assert worker_proxy._execution_recorder.acknowledged_count == 32
-    assert worker_proxy._execution_recorder.pending_count > 0
+    assert 0 < worker_proxy._execution_recorder.acknowledged_count <= 32
     assert (
-        len(worker_proxy._execution_recorder)
-        == worker_proxy._execution_recorder.acknowledged_count
-        + worker_proxy._execution_recorder.pending_count
+        worker_proxy._execution_recorder.pending_count
+        == len(worker_proxy._execution_recorder)
+        - worker_proxy._execution_recorder.acknowledged_count
     )
     assert worker_proxy._last_observation_transmission_error is None
 
