@@ -404,12 +404,14 @@ def test_component_correlation_python_batch_result_capacity_rejection_is_atomic(
             "process_ref": "process:one",
             "pid": 1,
             "kernel_timestamp_ns": 100,
+            "captured_monotonic_ns": 100,
         },
         {
             "event_ref": "kernel:two",
             "process_ref": "process:two",
             "pid": 2,
             "kernel_timestamp_ns": 200,
+            "captured_monotonic_ns": 200,
         },
     ])
 
