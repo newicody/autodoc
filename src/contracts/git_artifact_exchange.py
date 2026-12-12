@@ -176,10 +176,12 @@ def validate_git_exchange_artifact(value: Mapping[str, Any]) -> dict[str, Any]:
         raise GitArtifactExchangeError("payload_digest must be sha256")
     if canonical_payload_digest(payload) != digest:
         raise GitArtifactExchangeError("payload_digest does not match payload")
-    if role == "copilot_server_plan":
-        _validate_server_plan_payload(payload, repository, issue_number, cycle, predecessor_digest)
     predecessor_ref = str(value.get("predecessor_ref", "")).strip()
     predecessor_digest = str(value.get("predecessor_digest", "")).strip()
+    if role == "copilot_server_plan":
+        _validate_server_plan_payload(
+            payload, repository, issue_number, cycle, predecessor_digest
+        )
     expected_predecessor = _expected_predecessor(
         repository, issue_number, cycle, role
     )
