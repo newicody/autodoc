@@ -81,7 +81,7 @@ class ResearchProjectSnapshot:
             value = getattr(self, name)
             if not isinstance(value, str) or not value.strip():
                 raise ResearchProjectDurabilityError(f"{name} is required")
-        if not self.root_issue_ref.startswith("origin-frame:"):
+        if not self.root_issue_ref.startswith("github-frame:"):
             raise ResearchProjectDurabilityError(
                 "root_issue_ref must identify the parent GitHub Issue"
             )
