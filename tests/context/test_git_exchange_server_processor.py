@@ -25,22 +25,42 @@ class _Telemetry:
         )
 
 
-class _Hardware:
-    def __init__(self):
-        self.published = 0
+class _ComponentProxy:
+    def __init__(self, name, context):
+        self.name = name
+        self._context = context
+        self.state = "RUNNING"
 
-    async def publish_cell_states(self, _event_bus):
-        self.published += 1
-
-    def collect(self):
+    async def context(self):
         return {
-            "sample": {
-                "status": "complete",
-                "observed_at": "2026-11-30T12:00:00Z",
-                "metrics": [{"metric": "memory.used", "value": 1024}],
-                "errors": [],
-            }
+            "proxy_state": self.state,
+            "component": self._context,
+            "usage_statistics": {},
         }
+
+
+class _Scheduler:
+    def __init__(self, registry=None, bus=None):
+        self.running = True
+        self.telemetry = _Telemetry()
+        self.queue = _Queue()
+        self.registry = _Registry(registry)
+        self.event_bus = bus or _Bus({"ok": True, "context": {}})
+        self.events = []
+
+    async def emit(self, event):
+        self.events.append(event)
+        components = {}
+        for name, proxy in self.registry.all().items():
+            try:
+                components[name] = {"ok": True, "context": await proxy.context()}
+            except Exception as exc:
+                components[name] = {"ok": False, "error": str(exc)}
+        event.request.reply.set_result({
+            "ok": True,
+            "correlation_id": event.correlation_id,
+            "components": components,
+        })
 
 
 class _Registry:
@@ -69,14 +89,7 @@ class _Bus:
 
 
 def _scheduler(registry=None, bus=None):
-    return SimpleNamespace(
-        running=True,
-        telemetry=_Telemetry(),
-        queue=_Queue(),
-        hardware_collector=_Hardware(),
-        registry=_Registry(registry),
-        event_bus=bus or _Bus({"ok": True, "context": {}}),
-    )
+    return _Scheduler(registry=registry, bus=bus)
 
 
 def _initial():
@@ -91,8 +104,23 @@ def _initial():
 
 @pytest.mark.asyncio
 async def test_collects_scheduler_and_hardware_only_when_processor_is_called():
+    hardware_proxy = _ComponentProxy(
+        "linux-hardware",
+        {
+            "host_ref": "host:test",
+            "source_ref": "hardware-source:linux-procfs-v1",
+            "sample_status": "complete",
+            "latest_sample": {
+                "status": "complete",
+                "observed_at": "2026-11-30T12:00:00Z",
+                "metrics": [{"metric": "memory.used", "value": 1024}],
+                "errors": [],
+            },
+        },
+    )
+    scheduler = _scheduler({"linux-hardware": hardware_proxy})
     processor = GitExchangeServerProcessor(
-        scheduler=_scheduler(), repository="newicody/projects", branch="main"
+        scheduler=scheduler, repository="newicody/projects", branch="main"
     )
     snapshots = await processor._collect_component_snapshots()
     assert [item.component_ref for item in snapshots] == [
@@ -100,31 +128,29 @@ async def test_collects_scheduler_and_hardware_only_when_processor_is_called():
     ]
     assert snapshots[0].usage_statistics["events_dispatched"] == 2
     assert snapshots[1].usage_statistics["memory.used"] == 1024
+    assert scheduler.events[0].type.name == "CONTEXT_REQUEST"
+    assert scheduler.events[0].dest == "context"
 
 
 @pytest.mark.asyncio
 async def test_queries_registered_component_through_existing_cell_request():
-    proxy = SimpleNamespace(name="openvino-runtime")
-    bus = _Bus({
-        "ok": True,
-        "context": {
-            "proxy_state": "RUNNING",
-            "component": {"capabilities": ["embedding.e5.384"]},
-            "usage_statistics": {"requests": 4},
-        },
-    })
+    proxy = _ComponentProxy(
+        "openvino-runtime",
+        {"capabilities": ["embedding.e5.384"]},
+    )
+    scheduler = _scheduler({"openvino-runtime": proxy})
     processor = GitExchangeServerProcessor(
-        scheduler=_scheduler({"openvino-runtime": proxy}, bus),
+        scheduler=scheduler,
         repository="newicody/projects", branch="main",
     )
     snapshots = await processor._collect_component_snapshots()
     component = snapshots[-1]
     assert component.component_ref == "component:openvino-runtime"
     assert component.capabilities == ("embedding.e5.384",)
-    assert component.usage_statistics["requests"] == 4
     assert component.freshness == "unknown"
-    assert bus.requests[0]["payload"] == {"kind": "component.context.request"}
-    assert bus.requests[0]["dest"] == "openvino-runtime"
+    assert scheduler.events[0].type.name == "CONTEXT_REQUEST"
+    assert scheduler.events[0].request.timeout == processor.request_timeout
+    assert scheduler.event_bus.requests == []
 
 
 @pytest.mark.asyncio
