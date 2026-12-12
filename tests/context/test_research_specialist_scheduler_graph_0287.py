@@ -439,7 +439,7 @@ class _LegacyCatalogResearchHandler(SchedulerHandler[_CatalogCommand, _CatalogRe
         return _CatalogResult()
 
 
-def test_specialist_plan_binding_fails_closed_when_handler_contracts_are_absent() -> None:
+def test_specialist_plan_binding_fails_closed_without_handler_contracts() -> None:
     plan = _plan(
         plan_suffix="catalog-legacy",
         mission_suffix="catalog-legacy",
