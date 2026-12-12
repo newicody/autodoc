@@ -165,6 +165,16 @@ class ComponentProxyBase(ABC):
         """Reply through Scheduler admission and the shared memfd message path."""
         if event.request is None or event.request.reply is None:
             raise ValueError("event has no reply channel")
+        # External callers that are not registered cellular components retain
+        # the EventBus compatibility RPC path. Component-to-component replies
+        # must pass through Scheduler admission and the shared memfd encoder.
+        if event.source not in self.scheduler.registry.all():
+            await self.scheduler.event_bus.reply(
+                event,
+                source=self.name,
+                payload=payload,
+            )
+            return
         response = Event(
             type=EventType.CELL_MESSAGE,
             source=self.name,
