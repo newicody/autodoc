@@ -11,7 +11,7 @@ from contracts.cell import CellState
 from contracts.component import Component
 from contracts.hardware import HardwareAcknowledgement, HardwareHistoryRequest
 from contracts.event import Event, EventType
-from observability.linux_hardware_collector import LinuxHardwareCollector
+from observability.linux_hardware_collector import HardwareStoreCapacityError, LinuxHardwareCollector
 
 
 def _sysconf(name: str) -> int:
@@ -90,6 +90,15 @@ async def test_hardware_collector_stores_samples_without_automatic_publication(
     assert not pending_next.done()
     assert collector._last_sample is not None
 
+    too_small = await collector.on_cell_message(Event(
+        EventType.CELL_MESSAGE,
+        source="component:requester",
+        dest=collector.COMPONENT_ID,
+        payload=HardwareHistoryRequest(limit=2, max_bytes=1),
+    ))
+    assert too_small["ok"] is False
+    assert too_small["error"] == "hardware_sample_exceeds_selection_byte_budget"
+
     history = await collector.on_cell_message(Event(
         EventType.CELL_MESSAGE,
         source="component:requester",
@@ -112,6 +121,20 @@ async def test_hardware_collector_stores_samples_without_automatic_publication(
     with pytest.raises(asyncio.CancelledError):
         await pending_next
     await generator.aclose()
+
+
+def test_hardware_history_saturation_does_not_evict_samples(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(os, "sysconf", _sysconf)
+    monkeypatch.setattr(os, "cpu_count", lambda: 4)
+    monkeypatch.setattr(os, "getloadavg", lambda: (0.1, 0.2, 0.3))
+    collector = LinuxHardwareCollector(sys_root=tmp_path, max_history=1)
+    collector.collect()
+    with pytest.raises(HardwareStoreCapacityError):
+        collector.collect()
+    assert len(collector._history) == 1
 
 
 @pytest.mark.asyncio
