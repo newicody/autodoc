@@ -288,6 +288,13 @@ class ComponentProxy:
                             "error_type": type(exc).__name__,
                         }
                 elif (
+                    event.dest in {"*", "all", "broadcast"}
+                    and isinstance(event.payload, dict)
+                    and event.payload.get("kind") == "python.execution.observations.request"
+                ):
+                    await self._answer_broadcast_execution_observation_request(event)
+                    continue
+                elif (
                     event.dest == self.name
                     and event.request is not None
                     and event.request.reply is not None
@@ -435,6 +442,131 @@ class ComponentProxy:
                         pass
             finally:
                 queue.task_done()
+
+    async def _answer_broadcast_execution_observation_request(
+        self,
+        event: Event,
+    ) -> None:
+        """Return this component's selected observations as an individual cell message."""
+        if not isinstance(event.correlation_id, str) or not event.correlation_id:
+            raise ValueError("broadcast observation requests require a correlation_id")
+        if not isinstance(event.payload, dict):
+            raise TypeError("broadcast observation request payload must be a mapping")
+
+        request_payload = event.payload
+        limit = request_payload.get("limit", 100)
+        pending_only = request_payload.get("pending_only", True)
+        after_ref = request_payload.get("after_ref")
+        order = request_payload.get("order", "oldest")
+        max_bytes = request_payload.get("max_bytes", 1_048_576)
+        since_monotonic_ns = request_payload.get("since_monotonic_ns")
+        period_seconds = request_payload.get("period_seconds")
+        if not isinstance(limit, int) or isinstance(limit, bool) or not 0 <= limit <= 4096:
+            raise ValueError("limit must be between 0 and 4096")
+        if not isinstance(pending_only, bool):
+            raise TypeError("pending_only must be a boolean")
+        if after_ref is not None and not isinstance(after_ref, str):
+            raise ValueError("after_ref must be a string or None")
+        if order not in {"oldest", "newest"}:
+            raise ValueError("order must be 'oldest' or 'newest'")
+        if isinstance(max_bytes, bool) or not isinstance(max_bytes, int) or max_bytes < 1:
+            raise ValueError("max_bytes must be a positive integer")
+        if since_monotonic_ns is not None and (
+            isinstance(since_monotonic_ns, bool)
+            or not isinstance(since_monotonic_ns, int)
+            or since_monotonic_ns < 0
+        ):
+            raise ValueError("since_monotonic_ns must be a non-negative integer or None")
+        if period_seconds is not None and (
+            isinstance(period_seconds, bool)
+            or not isinstance(period_seconds, (int, float))
+            or period_seconds <= 0
+        ):
+            raise ValueError("period_seconds must be positive or None")
+
+        selected = self._execution_recorder.select(
+            limit=limit,
+            pending_only=pending_only,
+            after_ref=after_ref,
+            newest_first=order == "newest",
+            since_monotonic_ns=since_monotonic_ns,
+            period_seconds=period_seconds,
+        )
+        records: list[dict[str, Any]] = []
+        selected_refs: list[str] = []
+        for item in selected:
+            record = {
+                "observation_ref": item.observation_ref,
+                "kind": item.kind,
+                "component_ref": item.component_ref,
+                "execution_ref": item.execution_ref,
+                "parent_execution_ref": item.parent_execution_ref,
+                "function_ref": item.function_ref,
+                "object_ref": item.object_ref,
+                "attribute": item.attribute,
+                "outcome": item.outcome,
+                "duration_ns": item.duration_ns,
+                "observed_at_ns": item.observed_at_ns,
+            }
+            candidate = {
+                "kind": "python.execution.observations.selection",
+                "collection_id": event.correlation_id,
+                "component_ref": self.name,
+                "observation_refs": [*selected_refs, item.observation_ref],
+                "observations": [*records, record],
+            }
+            candidate_size = len(
+                json.dumps(candidate, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+            )
+            if candidate_size > max_bytes:
+                if not records:
+                    candidate = {
+                        "kind": "python.execution.observations.selection",
+                        "collection_id": event.correlation_id,
+                        "component_ref": self.name,
+                        "ok": False,
+                        "error": "observation_exceeds_transmission_budget",
+                        "max_bytes": max_bytes,
+                    }
+                    records.clear()
+                    selected_refs.clear()
+                    break
+                break
+            records.append(record)
+            selected_refs.append(item.observation_ref)
+
+        response_payload: dict[str, Any] = {
+            "kind": "python.execution.observations.selection",
+            "collection_id": event.correlation_id,
+            "component_ref": self.name,
+            "ok": True,
+            "observation_refs": tuple(selected_refs),
+            "observations": tuple(records),
+            "selected_count": len(records),
+            "pending_count": self._execution_recorder.pending_count,
+        }
+        if not records and selected:
+            response_payload.update(candidate)
+        response_payload["selected_bytes"] = len(
+            json.dumps(
+                {
+                    key: value
+                    for key, value in response_payload.items()
+                    if key not in {"selected_bytes"}
+                },
+                ensure_ascii=False,
+                separators=(",", ":"),
+            ).encode("utf-8")
+        )
+        response = Event(
+            type=EventType.CELL_MESSAGE,
+            source=self.name,
+            dest=event.source,
+            payload=response_payload,
+            correlation_id=event.correlation_id,
+            metadata={"in_reply_to": event.id},
+        )
+        await self.scheduler.emit(response)
 
     async def _stop_cell_inbox(self) -> None:
         task = self._cell_message_task
