@@ -550,3 +550,10 @@ toute projection du graphe et toute soumission au Scheduler.
 
 
 - Validation locale du 12 décembre 2026 : Ruff passe et les suites ciblées totalisent 135 tests réussis sur 137. Les deux écarts identifiés sont corrigés : le test SQLite initialise explicitement le schéma de l'autorité partagée (comme le fait le builder PostgreSQL de production) et le validateur spécialiste distingue désormais l'absence de contrats I/O d'une divergence de contrat. La validation complète doit être rejouée après récupération.
+
+
+### Provenance du callback Copilot — première tranche
+
+Le watcher Git peut désormais fournir au callback serveur-plan un contexte typé contenant l'artefact Copilot, l'artefact initial auquel son digest le lie et le SHA complet du commit de l'arbre Git observé (référence git-commit). Le callback historique reste disponible pour les consommateurs qui ne demandent que l'artefact ; les deux modes sont mutuellement exclusifs. Le test vérifie que le contexte conserve les deux artefacts et la révision Git observée.
+
+Cette tranche ne fabrique pas la filiation ProjectV2 : le project_id, le cycle_ref, l'Issue racine et la révision précédente doivent encore provenir d'une lignée ProjectV2 réellement vérifiée. Le receiver n'est pas encore relié à l'autorité SQL dans la composition installée. La prochaine étape est de consommer ce contexte avec la lignée vérifiée, de persister l'instantané proposé dans l'autorité SQL partagée, puis de transmettre au Scheduler la référence durable et la proposition non exécutable.
