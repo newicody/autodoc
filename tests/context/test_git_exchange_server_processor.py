@@ -305,7 +305,7 @@ async def test_publishes_project_issue_only_after_processor_is_invoked(tmp_path:
 
 
 @pytest.mark.asyncio
-async def test_issue_publication_failure_does_not_publish_completion_artifact(
+async def test_issue_publication_failure_is_reported_as_failed(
     tmp_path: Path,
 ):
     bus = _Bus({"ok": True, "context": {}})
