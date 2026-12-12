@@ -133,6 +133,28 @@ async def test_collects_scheduler_and_hardware_only_when_processor_is_called():
 
 
 @pytest.mark.asyncio
+async def test_uncollected_hardware_sample_remains_unknown():
+    hardware_proxy = _ComponentProxy(
+        "linux-hardware",
+        {
+            "sample_status": "not_collected",
+            "latest_sample": None,
+        },
+    )
+    processor = GitExchangeServerProcessor(
+        scheduler=_scheduler({"linux-hardware": hardware_proxy}),
+        repository="newicody/projects",
+        branch="main",
+    )
+
+    snapshots = await processor._collect_component_snapshots()
+    hardware = snapshots[-1]
+    assert hardware.status == "unavailable"
+    assert hardware.availability == "unknown"
+    assert hardware.freshness == "unknown"
+
+
+@pytest.mark.asyncio
 async def test_queries_registered_components_through_scheduler_context_request():
     proxy = _ComponentProxy(
         "openvino-runtime",
