@@ -1,0 +1,116 @@
+from __future__ import annotations
+
+import pytest
+
+from context.context_revision_sql_authority_0287 import (
+    SQLiteContextRevisionAuthorityStore,
+)
+from context.research_project_durable_snapshot_0287 import (
+    ResearchProjectDurabilityError,
+    ResearchProjectSnapshot,
+    build_research_project_snapshot,
+    persist_research_project_snapshot,
+)
+
+
+def _snapshot(**overrides: object) -> ResearchProjectSnapshot:
+    values: dict[str, object] = {
+        "repository": "newicody/autodoc",
+        "root_issue_ref": "origin-frame:newicody/autodoc:59",
+        "project_id": "PVT_kwHOA3ouXM4Ba3Ar",
+        "cycle_ref": "github-project-v2-cycle:0123456789abcdef",
+        "cycle_ordinal": 1,
+        "initial_artifact_ref": "artifact:copilot-initial-59",
+        "initial_artifact_digest": "a" * 64,
+        "copilot_artifact_ref": "artifact:copilot-server-plan-59",
+        "copilot_response_digest": "b" * 64,
+        "source_revision": "git-commit:" + "c" * 40,
+        "created_at": "2026-12-12T12:00:00Z",
+        "approval_state": "proposed",
+        "proposal": {
+            "objective": "Compare parallel open-source solvers",
+            "solver_portfolio": ["solver:a", "solver:b"],
+        },
+    }
+    values.update(overrides)
+    return ResearchProjectSnapshot(**values)  # type: ignore[arg-type]
+
+
+def test_project_snapshot_builds_advisory_context_revision() -> None:
+    project_object, revision = build_research_project_snapshot(_snapshot())
+
+    assert project_object.object_kind == "research_project"
+    assert project_object.object_ref.startswith("research-project:")
+    assert revision.context_ref == project_object.object_ref
+    assert revision.validation_status == "proposed"
+    assert revision.metadata["execution_authorized"] is False
+    assert revision.evidence_refs == (
+        "artifact:copilot-initial-59",
+        "artifact:copilot-server-plan-59",
+    )
+
+
+def test_project_snapshot_persists_and_replays_on_existing_sql_authority() -> None:
+    store = SQLiteContextRevisionAuthorityStore()
+    try:
+        snapshot = _snapshot()
+        first = persist_research_project_snapshot(
+            snapshot,
+            authority_store=store,
+        )
+        replay = persist_research_project_snapshot(
+            snapshot,
+            authority_store=store,
+        )
+
+        assert first.object_inserted is True
+        assert first.revision_inserted is True
+        assert replay.object_inserted is False
+        assert replay.revision_inserted is False
+        assert replay.idempotent_replay is True
+        assert replay.project_ref == first.project_ref
+        assert replay.revision_ref == first.revision_ref
+    finally:
+        store.close()
+
+
+def test_approved_cycle_revision_links_to_previous_revision() -> None:
+    proposed_object, proposed_revision = build_research_project_snapshot(
+        _snapshot()
+    )
+    del proposed_object
+    approved = _snapshot(
+        approval_state="approved",
+        parent_revision_ref=proposed_revision.revision_ref,
+        created_at="2026-12-12T12:05:00Z",
+    )
+    approved_object, approved_revision = build_research_project_snapshot(
+        approved
+    )
+
+    assert approved_revision.parent_revision_refs == (
+        proposed_revision.revision_ref,
+    )
+    assert approved_revision.validation_status == "accepted"
+    assert approved_object.object_ref != proposed_revision.context_ref
+    assert approved_revision.metadata["execution_authorized"] is False
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("initial_artifact_digest", "not-a-digest"),
+        ("copilot_response_digest", "A" * 64),
+        ("created_at", "2026-12-12T12:00:00"),
+        ("created_at", "2026-12-12T12:00:00+01:00"),
+        ("approval_state", "executing"),
+        ("root_issue_ref", "issue:59"),
+        ("cycle_ref", "cycle:1"),
+    ],
+)
+def test_project_snapshot_rejects_invalid_provenance(
+    field: str,
+    value: str,
+) -> None:
+    with pytest.raises(ResearchProjectDurabilityError):
+        _snapshot(**{field: value})
