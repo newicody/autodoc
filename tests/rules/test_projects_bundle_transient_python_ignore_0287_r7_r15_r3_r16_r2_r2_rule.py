@@ -39,7 +39,7 @@ def test_manifest_and_runbook_expose_transient_policy() -> None:
         "review_required": False,
     }
     assert payload["bundle_version"] == (
-        "0295-git-artifact-exchange"
+        "0296-copilot-server-plan"
     )
 
     text = RUNBOOK.read_text(encoding="utf-8")
