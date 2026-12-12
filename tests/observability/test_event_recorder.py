@@ -15,7 +15,7 @@ from kernel.lifecycle import LifecycleManager
 from kernel.queue import PriorityQueue
 from kernel.registry import Registry
 from kernel.scheduler import Scheduler
-from observability.recorder import EventRecorder
+from observability.recorder import EventRecorder, EventRecorderCapacityError
 from runtime.component import ComponentProxy
 
 
@@ -42,23 +42,24 @@ async def test_event_recorder_captures_event_bus_without_request_channel() -> No
     assert snapshot.records[0].payload_repr == "{'value': 1}"
 
 
-@pytest.mark.asyncio
-async def test_event_recorder_caps_records() -> None:
+def test_event_recorder_rejects_overflow_without_evicting_records() -> None:
     bus = EventBus()
     recorder = EventRecorder(bus, max_records=2)
-    await recorder.start()
+    first = Event(EventType.LOAD, source="a")
+    second = Event(EventType.START, source="b")
+    third = Event(EventType.STOP, source="c")
+    recorder._append(first)
+    recorder._append(second)
 
-    await bus.publish(Event(EventType.LOAD, source="a"))
-    await bus.publish(Event(EventType.START, source="b"))
-    await bus.publish(Event(EventType.STOP, source="c"))
-    await recorder.wait_for_count(2)
-    await asyncio.sleep(0)
-    await recorder.stop()
+    with pytest.raises(EventRecorderCapacityError):
+        recorder._append(third)
 
     records = recorder.snapshot().records
-
     assert len(records) == 2
-    assert [record.source for record in records] == ["b", "c"]
+    assert [record.source for record in records] == ["a", "b"]
+    assert recorder.select(limit=1, newest_first=True)[0].source == "b"
+    assert recorder.acknowledge([first.id]) == 1
+    assert [record.source for record in recorder.select(pending_only=True)] == ["b"]
 
 
 class RecorderProbe(Component):
