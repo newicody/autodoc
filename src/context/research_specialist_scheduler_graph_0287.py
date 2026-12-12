@@ -210,16 +210,18 @@ def validate_specialist_handler_bindings(
                     f"{capability_ref} v{contract_version}"
                 )
             descriptor = matches[0].descriptor
-            if descriptor.input_contract_ref is None or (
-                descriptor.input_contract_ref != task.input_contract_ref
+            if (
+                descriptor.input_contract_ref is None
+                or descriptor.output_contract_ref is None
             ):
+                raise ResearchSpecialistSchedulerGraphError(
+                    f"handler does not declare input/output contracts for {task_type_ref}"
+                )
+            if descriptor.input_contract_ref != task.input_contract_ref:
                 raise ResearchSpecialistSchedulerGraphError(
                     f"input contract does not match for {task_type_ref}"
                 )
-            if descriptor.output_contract_ref is None or (
-                descriptor.output_contract_ref
-                != task.expected_output_contract_ref
-            ):
+            if descriptor.output_contract_ref != task.expected_output_contract_ref:
                 raise ResearchSpecialistSchedulerGraphError(
                     f"output contract does not match for {task_type_ref}"
                 )
