@@ -31,7 +31,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from context.authorized_route_request_queue import iter_authorized_route_request_queue
+from context.authorized_route_request_queue import (
+    AuthorizedRouteRequestQueueError,
+    iter_authorized_route_request_queue,
+)
 from runtime.scheduler_route_adapter import SchedulerRouteRequest
 
 ROUTE_REQUEST_QUEUE_DRY_RUN_AUDIT_SCHEMA = "missipy.scheduler.route_request_queue_dry_run_audit.v1"
@@ -117,10 +120,18 @@ def audit_authorized_route_request_queue_dry_run(
     root = Path(repo_root) if repo_root is not None else _infer_repo_root()
     handler_surfaces = _handler_surface_presence(root)
 
-    items = tuple(
-        _audit_request(index, request)
-        for index, request in enumerate(iter_authorized_route_request_queue(queue), start=1)
-    )
+    try:
+        items = tuple(
+            _audit_request(index, request)
+            for index, request in enumerate(
+                iter_authorized_route_request_queue(queue),
+                start=1,
+            )
+        )
+    except AuthorizedRouteRequestQueueError as exc:
+        raise RouteRequestQueueDryRunAuditError(
+            f"cannot audit route request queue {queue}: {exc}"
+        ) from exc
     ready_count = sum(1 for item in items if item.ready_for_later_handler_handoff)
     blocked_count = len(items) - ready_count
     return RouteRequestQueueDryRunAuditReport(
