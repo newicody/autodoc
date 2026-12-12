@@ -441,7 +441,9 @@ class GitExchangeServerProcessor:
                     else "unavailable"
                 )
                 availability = "available" if metric_values else (
-                    "unavailable" if status in {"unavailable", "error"} else "unknown"
+                    "unavailable"
+                    if sample_status in {"unavailable", "error"}
+                    else "unknown"
                 )
                 freshness = "fresh" if metric_values else "unknown"
             else:
