@@ -195,7 +195,8 @@ tracepoint:sched:sched_process_exit
                 self._accumulate_process_event(decoded)
                 record = self._event_history[next(reversed(self._event_history))]
                 score, age = self._event_score(record)
-                pending_cells.append(self._event_cell(record, score, age).to_json_dict())
+                cell = self._event_cell(record, score, age)
+                pending_cells.append(cell.to_json_dict())
                 if len(pending_cells) >= 32:
                     yield self._process_event_batch(pending_cells)
                     pending_cells = []
