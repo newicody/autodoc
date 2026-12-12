@@ -52,10 +52,7 @@ class _Scheduler:
         self.events.append(event)
         components = {}
         for name, proxy in self.registry.all().items():
-            try:
-                components[name] = {"ok": True, "context": await proxy.context()}
-            except Exception as exc:
-                components[name] = {"ok": False, "error": str(exc)}
+            components[name] = {"ok": True, "context": await proxy.context()}
         event.request.reply.set_result({
             "ok": True,
             "correlation_id": event.correlation_id,
