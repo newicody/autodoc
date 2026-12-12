@@ -371,22 +371,30 @@ class ResearchPortfolioPlan:
 
 def apply_research_recommendation(
     candidate: SchedulerTaskAdmissionCandidate,
+    plan: ResearchPortfolioPlan,
     recommendation: ResearchPortfolioRecommendation,
 ) -> SchedulerTaskAdmissionCandidate:
-    """Attach one policy hint to an existing admission candidate."""
+    """Attach one plan-bound policy hint to an existing admission candidate."""
 
     if not isinstance(candidate, SchedulerTaskAdmissionCandidate):
         raise TypeError("candidate must be SchedulerTaskAdmissionCandidate")
+    if not isinstance(plan, ResearchPortfolioPlan):
+        raise TypeError("plan must be ResearchPortfolioPlan")
     if not isinstance(recommendation, ResearchPortfolioRecommendation):
         raise TypeError("recommendation must be ResearchPortfolioRecommendation")
     if candidate.task.task_ref != recommendation.task_ref:
         raise ResearchPortfolioPolicyError(
             "recommendation task_ref does not match admission candidate"
         )
+    if plan.recommendation_for(candidate.task.task_ref) != recommendation:
+        raise ResearchPortfolioPolicyError(
+            "recommendation does not belong to the supplied portfolio plan"
+        )
     return replace(
         candidate,
         research_priority_adjustment=recommendation.priority_adjustment,
         research_assessment_ref=recommendation.assessment_ref,
+        research_portfolio_plan_ref=plan.plan_ref,
     )
 
 
