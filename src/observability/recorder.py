@@ -24,8 +24,8 @@ class EventRecorder:
     """
 
     def __init__(self, event_bus: EventBus, max_records: int = 10_000) -> None:
-        if max_records <= 0:
-            raise ValueError("max_records must be positive")
+        if isinstance(max_records, bool) or not isinstance(max_records, int) or max_records <= 0:
+            raise ValueError("max_records must be a positive integer")
 
         self._queue = event_bus.subscribe(None)
         self._max_records = max_records
