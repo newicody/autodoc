@@ -160,12 +160,15 @@ on message completion. A future resource-retirement policy must remain
 explicit and must not conflate cancelling a delivery with deleting a block.
 
 A receiving proxy also retains its own descriptor references after claiming a
-delivery. The receiver can inspect the associated handles with
-`get_data_handle()`, read bytes with `read_data_block()`, or obtain an
-independent descriptor with `duplicate_data_block()` for read-only mapping or
-specialized processing. It releases its local reference explicitly through
-`release_data_block()`. Releasing the receiver's reference does not affect
-the producer's reference or any other recipient.
+delivery. The receiver can enumerate its active references with
+`active_data_handles`, inspect metadata with `get_data_handle()`, read bytes
+with `read_data_block()`, or obtain an independent descriptor with
+`duplicate_data_block()` for read-only mapping or specialized processing.
+It releases its local reference explicitly through `release_data_block()`.
+Releasing the receiver's reference does not affect the producer's reference
+or any other recipient. The sender's `emit_event()` and `reply_to()` return
+the DataHandles created for that message so the owner can track and release
+them later.
 
 A CELL_MESSAGE carries its JSON envelope/body in one JSON-schema memfd and may
 carry additional binary memfd blocks alongside it. The envelope is decoded for
