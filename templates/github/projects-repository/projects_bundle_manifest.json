@@ -1,6 +1,6 @@
 {
   "bundle_ref": "projects-bundle:newicody-projects",
-  "bundle_version": "0295-git-artifact-exchange",
+  "bundle_version": "0296-copilot-server-plan",
   "destination_repository": "newicody/projects",
   "digest_policy": {
     "algorithm": "sha256",
@@ -51,6 +51,27 @@
       "state": "active"
     },
     {
+      "destination_path": ".github/workflows/autodoc-copilot-refinement.yml",
+      "managed_by": "newicody/autodoc",
+      "role": "copilot-refinement-on-server-push",
+      "source_path": ".github/workflows/autodoc-copilot-refinement.yml",
+      "state": "active"
+    },
+    {
+      "destination_path": ".github/workflows/autodoc-copilot-server-plan.yml",
+      "managed_by": "newicody/autodoc",
+      "role": "copilot-server-plan-response",
+      "source_path": ".github/workflows/autodoc-copilot-server-plan.yml",
+      "state": "active"
+    },
+    {
+      "destination_path": "AUTODOC_PROJECTS_BUNDLE.md",
+      "managed_by": "newicody/autodoc",
+      "role": "operator-documentation",
+      "source_path": "README.md",
+      "state": "active"
+    },
+    {
       "destination_path": "COPILOT_ADVISORY_PUBLICATION.md",
       "managed_by": "newicody/autodoc",
       "role": "operator-documentation",
@@ -72,13 +93,6 @@
       "state": "active"
     },
     {
-      "destination_path": "PROJECTS_BUNDLE_DRIFT_AUDIT.md",
-      "managed_by": "newicody/autodoc",
-      "role": "operator-documentation",
-      "source_path": "PROJECTS_BUNDLE_DRIFT_AUDIT.md",
-      "state": "active"
-    },
-    {
       "destination_path": "PROJECT_BOARD_TEMPLATE.md",
       "managed_by": "newicody/autodoc",
       "role": "operator-documentation",
@@ -86,10 +100,24 @@
       "state": "active"
     },
     {
-      "destination_path": "AUTODOC_PROJECTS_BUNDLE.md",
+      "destination_path": "PROJECTS_BUNDLE_DRIFT_AUDIT.md",
       "managed_by": "newicody/autodoc",
       "role": "operator-documentation",
-      "source_path": "README.md",
+      "source_path": "PROJECTS_BUNDLE_DRIFT_AUDIT.md",
+      "state": "active"
+    },
+    {
+      "destination_path": "projects_bundle_manifest.json",
+      "managed_by": "newicody/autodoc",
+      "role": "bundle-ownership-manifest",
+      "source_path": "projects_bundle_manifest.json",
+      "state": "active"
+    },
+    {
+      "destination_path": "projectv2_views.json",
+      "managed_by": "newicody/autodoc",
+      "role": "projectv2-configuration",
+      "source_path": "projectv2_views.json",
       "state": "active"
     },
     {
@@ -100,10 +128,10 @@
       "state": "active"
     },
     {
-      "destination_path": "projectv2_views.json",
+      "destination_path": "scripts/audit_projects_bundle_drift.py",
       "managed_by": "newicody/autodoc",
-      "role": "projectv2-configuration",
-      "source_path": "projectv2_views.json",
+      "role": "bundle-drift-cli",
+      "source_path": "scripts/audit_projects_bundle_drift.py",
       "state": "active"
     },
     {
@@ -163,6 +191,13 @@
       "state": "active"
     },
     {
+      "destination_path": "scripts/projects_bundle_manifest_contract.py",
+      "managed_by": "newicody/autodoc",
+      "role": "bundle-drift-contract",
+      "source_path": "scripts/projects_bundle_manifest_contract.py",
+      "state": "active"
+    },
+    {
       "destination_path": "scripts/projects_bundle_readiness_contract.py",
       "managed_by": "newicody/autodoc",
       "role": "operator-script",
@@ -181,34 +216,6 @@
       "managed_by": "newicody/autodoc",
       "role": "operator-script",
       "source_path": "scripts/run_workflow_dispatch_authoritative_request.py",
-      "state": "active"
-    },
-    {
-      "destination_path": "projects_bundle_manifest.json",
-      "managed_by": "newicody/autodoc",
-      "role": "bundle-ownership-manifest",
-      "source_path": "projects_bundle_manifest.json",
-      "state": "active"
-    },
-    {
-      "destination_path": "scripts/projects_bundle_manifest_contract.py",
-      "managed_by": "newicody/autodoc",
-      "role": "bundle-drift-contract",
-      "source_path": "scripts/projects_bundle_manifest_contract.py",
-      "state": "active"
-    },
-    {
-      "destination_path": "scripts/audit_projects_bundle_drift.py",
-      "managed_by": "newicody/autodoc",
-      "role": "bundle-drift-cli",
-      "source_path": "scripts/audit_projects_bundle_drift.py",
-      "state": "active"
-    },
-    {
-      "destination_path": ".github/workflows/autodoc-copilot-refinement.yml",
-      "managed_by": "newicody/autodoc",
-      "role": "copilot-refinement-on-server-push",
-      "source_path": ".github/workflows/autodoc-copilot-refinement.yml",
       "state": "active"
     }
   ],
