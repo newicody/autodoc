@@ -273,7 +273,7 @@ ResearchProbabilityAssessment ajoute une observation probabiliste corrélée au 
 - incertitude, nouveauté et contribution à la diversité ;
 - utilité attendue et coût de ressources estimé.
 
-Une probabilité n'est interprétable qu'avec sa calibration, sa population, son contexte et ses sources. Un portefeuille exige une référence de calibration commune, un contrat d'utilité commun et une unité de coût commune ; des estimations produites par des méthodes différentes ne sont pas comparées comme si elles partageaient automatiquement la même échelle. Les observations ne fixent pas directement effective_priority et ne décident pas de l'admission : le Scheduler combine les éléments avec faisabilité, contraintes, qualité des données, coût, disponibilité et équité.
+Une probabilité n'est interprétable qu'avec sa calibration, sa population, son contexte et ses sources. Un portefeuille exige une référence de calibration commune, une couverture d'intervalle commune, un contrat d'utilité commun et une unité de coût commune ; des estimations produites par des méthodes différentes ne sont pas comparées comme si elles partageaient automatiquement la même échelle. Les observations ne fixent pas directement effective_priority et ne décident pas de l'admission : le Scheduler combine les éléments avec faisabilité, contraintes, qualité des données, coût, disponibilité et équité.
 
 La politique doit équilibrer :
 - exploitation : renforcer les branches dont les résultats et la valeur attendue sont prometteurs ;
