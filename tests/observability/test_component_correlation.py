@@ -6,7 +6,6 @@ from typing import Any
 
 import pytest
 
-from contracts.cell import CellState
 from contracts.component import Component
 from contracts.event import Event, EventType
 from kernel.dispatcher import Dispatcher
@@ -176,7 +175,7 @@ class PassiveCorrelationProbe(Component):
 
 
 @pytest.mark.asyncio
-async def test_component_proxy_broadcasts_its_execution_observations() -> None:
+async def test_component_proxy_transmits_execution_observations_only_on_request() -> None:
     registry = Registry()
     event_bus = EventBus()
     scheduler = Scheduler(
@@ -203,47 +202,49 @@ async def test_component_proxy_broadcasts_its_execution_observations() -> None:
     await asyncio.wait_for(wait_for_inboxes(), timeout=2.0)
     await worker_proxy.context()
 
-    async def wait_for_worker_observation() -> None:
-        while not any(
-            item["component_ref"] == worker_proxy.name
-            for item in correlation._python_observations
-        ):
-            await asyncio.sleep(0.01)
-
-    await asyncio.wait_for(wait_for_worker_observation(), timeout=2.0)
-    assert any(
+    assert not correlation._python_observations
+    result = await worker_proxy.transmit_execution_observations(
+        correlation_proxy.name,
+        limit=100,
+        max_bytes=65_536,
+    )
+    assert result["ok"] is True
+    assert result["transmitted_count"] > 0
+    assert result["acknowledged_count"] == result["transmitted_count"]
+    assert correlation._python_observations
+    assert all(
         item["component_ref"] == worker_proxy.name
         for item in correlation._python_observations
     )
+    assert worker_proxy._execution_recorder.pending_count == 0
 
     await scheduler.shutdown()
     await scheduler_task
 
 
-
-@pytest.mark.asyncio
-async def test_component_correlation_publishes_a_cell_when_a_match_is_created() -> None:
+def test_component_correlation_results_are_retrievable_and_acknowledged() -> None:
     component = ComponentCorrelation()
     component._accept_python_observations([{
-        "observation_ref": "python-execution:published",
+        "observation_ref": "python-execution:stored",
         "kind": "coroutine.enter",
         "component_ref": "component:worker",
-        "execution_ref": "execution:published",
+        "execution_ref": "execution:stored",
         "observed_at_ns": 20_000,
     }])
     component._accept_kernel_events([{
-        "event_ref": "kernel-event:published",
+        "event_ref": "kernel-event:stored",
         "process_ref": "process:linux:17:20000",
         "pid": 17,
         "kernel_timestamp_ns": 20_001,
     }])
 
-    generator = component.tick()
-    event = await asyncio.wait_for(generator.__anext__(), timeout=1.5)
-    await generator.aclose()
-
-    assert event.type is EventType.CELL_MESSAGE
-    assert event.source == ComponentCorrelation.COMPONENT_ID
-    assert event.dest == "*"
-    assert isinstance(event.payload, CellState)
-    assert event.payload.activity["correlation_count"] == 1
+    selected = component.select_correlations(limit=10, pending_only=True)
+    repeated = component.select_correlations(limit=10, pending_only=True)
+    assert len(selected) == 1
+    assert selected == repeated
+    assert selected[0]["relation"] == "temporal_candidate"
+    assert component.acknowledge_correlations(
+        [selected[0]["correlation_ref"]]
+    ) == 1
+    assert component.select_correlations(limit=10, pending_only=True) == ()
+    assert len(component.select_correlations(limit=10, pending_only=False)) == 1
