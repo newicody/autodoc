@@ -5,7 +5,9 @@ import inspect
 import pytest
 
 from contracts.execution import (
+    ExecutionFrame,
     ExecutionRecorder,
+    ExecutionRecorderCapacityError,
     ObservableObject,
     execution_scope,
     observed_descriptor,
@@ -115,18 +117,26 @@ async def test_observed_async_generator_preserves_yield_resume_protocol() -> Non
     assert function_events[0].parent_execution_ref is not None
 
 
-def test_execution_recorder_bounds_memory_and_counts_dropped_observations() -> None:
+def test_execution_recorder_rejects_overflow_and_keeps_selection_non_destructive() -> None:
     recorder = ExecutionRecorder(capacity=2)
-    probe = ObservedProbe()
-    with execution_scope(recorder, component_ref="component:bounded"):
-        _ = probe.state
-        probe.state = "ready"
-        probe.state = "done"
+    frame = ExecutionFrame(
+        component_ref="component:bounded",
+        execution_ref="execution:bounded",
+    )
+    recorder.record(kind="first", frame=frame)
+    recorder.record(kind="second", frame=frame)
 
+    with pytest.raises(ExecutionRecorderCapacityError):
+        recorder.record(kind="third", frame=frame)
+
+    selected = recorder.select(limit=1, pending_only=True, order="newest")
+    assert len(selected) == 1
     assert len(recorder) == 2
-    assert recorder.dropped_count == 3
-    assert len(recorder.drain(limit=1)) == 1
-    assert len(recorder) == 1
+    assert recorder.pending_count == 2
+    assert recorder.acknowledge([selected[0].observation_ref]) == 1
+    assert recorder.pending_count == 1
+    assert len(recorder.select(limit=2, pending_only=True)) == 1
+    assert len(recorder.select(limit=2, pending_only=False)) == 2
 
 
 def test_observable_object_creation_is_linked_to_active_execution() -> None:
