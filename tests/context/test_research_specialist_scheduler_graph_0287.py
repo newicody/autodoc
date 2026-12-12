@@ -17,6 +17,7 @@ from context.specialist_multitask_model_0287 import (
     build_stable_task_idempotency_key,
 )
 from kernel.scheduler_canonical_continuation import SchedulerDurableGraphSnapshot
+from kernel.scheduler_task_graph import SchedulerTaskGraph
 from kernel.scheduler_task_model import SchedulerTaskDependencyKind
 
 UTC = "2026-12-12T12:00:00Z"
@@ -216,8 +217,6 @@ class _ContinuationStore:
         scheduler_ref: str,
         source_transaction_ref: str,
     ) -> SchedulerDurableGraphSnapshot:
-        from kernel.scheduler_task_graph import SchedulerTaskGraph
-
         assert isinstance(graph, SchedulerTaskGraph)
         self.calls.append(
             {
