@@ -9,8 +9,8 @@ from context.git_exchange_server_plan_project_intake_0287 import (
     GitExchangeServerPlanProjectIntake,
     GitExchangeServerPlanProjectIntakeError,
 )
-from context.github_project_v2_cycle_lineage_0282 import (
-    GitHubProjectV2CycleLineageResult,
+from context.github_issue_project_lineage_0288 import (
+    GitHubIssueProjectLineage,
 )
 from contracts.git_artifact_exchange import build_git_exchange_artifact
 
@@ -66,24 +66,16 @@ def _context():
 
 
 def _lineage():
-    return GitHubProjectV2CycleLineageResult(
-        valid=True,
-        issues=(),
-        cycle_ref="github-project-v2-cycle:" + "b" * 16,
-        lineage_digest="b" * 64,
+    return GitHubIssueProjectLineage(
         repository="newicody/projects",
-        project_id="PVT_project",
-        project_item_ref="github-project-v2-item:item-42",
-        cycle_ordinal=1,
         root_issue_ref="github-frame:newicody/projects/issues/42",
-        parent_issue_ref="",
-        previous_cycle_ref="",
-        status_revision_ref="github-ticket-revision:" + "c" * 64,
-        sub_issue_refs=(),
-        theme_refs=(),
+        cycle_ordinal=1,
+        source_issue_ref="github-frame:newicody/projects/issues/42",
         result_issue_ref="github-frame:newicody/projects/issues/108",
-        metadata=(),
-        boundaries=(),
+        verified_issue_refs=(
+            "github-frame:newicody/projects/issues/42",
+            "github-frame:newicody/projects/issues/108",
+        ),
     )
 
 
@@ -126,7 +118,9 @@ async def test_persists_proposal_before_scheduler_route(monkeypatch):
     snapshot, used_authority = persisted[0]
     assert used_authority is authority
     assert snapshot.root_issue_ref == "github-frame:newicody/projects/issues/42"
-    assert snapshot.project_id == "PVT_project"
+    assert snapshot.project_id is None
+    assert snapshot.source_issue_ref == "github-frame:newicody/projects/issues/42"
+    assert snapshot.result_issue_ref == "github-frame:newicody/projects/issues/108"
     assert snapshot.cycle_ordinal == 1
     assert snapshot.initial_artifact_digest == context.initial_artifact["payload_digest"]
     assert snapshot.source_revision == context.source_revision
@@ -147,14 +141,17 @@ async def test_persists_proposal_before_scheduler_route(monkeypatch):
 async def test_rejects_lineage_for_another_result_issue_before_persistence(monkeypatch):
     context = _context()
     lineage = _lineage()
-    wrong_lineage = GitHubProjectV2CycleLineageResult(
-        **{
-            **{
-                name: getattr(lineage, name)
-                for name in lineage.__dataclass_fields__
-            },
-            "result_issue_ref": "github-frame:newicody/projects/issues/999",
-        }
+    wrong_lineage = GitHubIssueProjectLineage(
+        repository=lineage.repository,
+        root_issue_ref=lineage.root_issue_ref,
+        cycle_ordinal=lineage.cycle_ordinal,
+        source_issue_ref=lineage.source_issue_ref,
+        result_issue_ref="github-frame:newicody/projects/issues/999",
+        verified_issue_refs=(
+            lineage.root_issue_ref,
+            lineage.source_issue_ref,
+            "github-frame:newicody/projects/issues/999",
+        ),
     )
     persisted = []
 
@@ -221,17 +218,14 @@ async def test_later_cycle_requires_verified_parent_revision():
         source_revision=context.source_revision,
     )
     lineage = _lineage()
-    later_lineage = GitHubProjectV2CycleLineageResult(
-        **{
-            **{
-                name: getattr(lineage, name)
-                for name in lineage.__dataclass_fields__
-            },
-            "cycle_ordinal": 2,
-            "cycle_ref": "github-project-v2-cycle:" + "e" * 16,
-            "parent_issue_ref": "github-frame:newicody/projects/issues/42",
-            "previous_cycle_ref": "github-project-v2-cycle:" + "f" * 16,
-        }
+    later_lineage = GitHubIssueProjectLineage(
+        repository=lineage.repository,
+        root_issue_ref=lineage.root_issue_ref,
+        cycle_ordinal=2,
+        source_issue_ref=lineage.source_issue_ref,
+        result_issue_ref=lineage.result_issue_ref,
+        verified_issue_refs=lineage.verified_issue_refs,
+        parent_revision_ref="context-revision:" + "f" * 64,
     )
     intake = GitExchangeServerPlanProjectIntake(
         repository="newicody/projects",
@@ -246,6 +240,6 @@ async def test_later_cycle_requires_verified_parent_revision():
     )
     with pytest.raises(
         GitExchangeServerPlanProjectIntakeError,
-        match="verified parent project revision",
+        match="not present in the SQL authority",
     ):
         await intake(cycle_context)
