@@ -79,7 +79,7 @@ def test_0206_runs_coherence_acceptance_from_clean_plan(tmp_path: Path, monkeypa
 
     captured = {}
 
-    def fake_run(command, cwd, text, stdout, stderr, check):
+    def fake_run(command, **kwargs):
         captured["command"] = command
         pipeline_output = Path(command[command.index("--output") + 1])
         pipeline_output.write_text(
