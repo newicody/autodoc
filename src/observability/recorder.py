@@ -130,8 +130,10 @@ class EventRecorder:
     async def _run(self) -> None:
         while True:
             event = await self._queue.get()
-            self._append(event)
-            self._queue.task_done()
+            try:
+                self._append(event)
+            finally:
+                self._queue.task_done()
             self._changed.set()
 
     def _append(self, event: Event) -> None:
