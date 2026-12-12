@@ -323,6 +323,8 @@ tracepoint:sched:sched_process_exit
             refs = [record.event_ref for record in records]
             if request.after_ref in refs:
                 records = records[refs.index(request.after_ref) + 1:]
+            else:
+                records = []
         if request.since_monotonic_ns is not None:
             records = [
                 record for record in records
