@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Any, Protocol
 
+from runtime.memfd_data_block import MemfdDataBlock
+
 from contracts.event import Event, EventType
 
 from .event_bus import EventBus
@@ -34,10 +36,15 @@ class Dispatcher:
 
         self.handlers[event_type] = handler
 
-    async def dispatch(self, event: Event) -> Any:
-        """Publie puis route un événement."""
+    async def dispatch(
+        self,
+        event: Event,
+        *,
+        data_blocks: tuple[MemfdDataBlock, ...] = (),
+    ) -> Any:
+        """Publie puis route un événement avec ses blocs memfd admis."""
 
-        await self.event_bus.publish(event)
+        await self.event_bus.publish(event, data_blocks=data_blocks)
         handler = self.handlers.get(event.type)
 
         try:

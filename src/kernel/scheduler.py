@@ -13,6 +13,7 @@ from contracts.policy import Decision
 from contracts.scheduler import SCHEDULER_RUNTIME_COMPONENT_SPECS, SchedulerContract
 from contracts.telemetry import NullTelemetry, TelemetryRecorder
 from policy.engine import PolicyEngine
+from runtime.memfd_data_block import MemfdDataBlock
 
 from .dispatcher import Dispatcher, Handler
 from .event_bus import EventBus
@@ -89,10 +90,49 @@ class Scheduler(SchedulerContract):
     def running(self) -> bool:
         return self._running
 
-    async def emit(self, event: Event) -> None:
+    async def emit(
+        self,
+        event: Event,
+        *,
+        data_blocks: tuple[MemfdDataBlock, ...] = (),
+    ) -> None:
+        """Admit an event and retain its memfd blocks through dispatch."""
         decision = self.policy_engine.decide(event, self.registry.all().keys())
         if decision.allowed:
-            await self.queue.put(event.priority, event)
+            supplied = tuple(data_blocks)
+            if supplied and event.type is not EventType.CELL_MESSAGE:
+                raise ValueError("memfd data blocks can only accompany CELL_MESSAGE events")
+            if supplied and not event.data_handles:
+                raise ValueError("memfd data blocks require Event.data_handles references")
+            if supplied:
+                if any(not isinstance(block, MemfdDataBlock) for block in supplied):
+                    raise TypeError("data_blocks must contain MemfdDataBlock instances")
+                expected = {handle.handle_id: handle for handle in event.data_handles}
+                actual = {block.handle.handle_id: block.handle for block in supplied}
+                if (
+                    len(expected) != len(event.data_handles)
+                    or len(actual) != len(supplied)
+                    or expected != actual
+                ):
+                    raise ValueError("data_blocks must match every Event.data_handles reference")
+            owned: list[MemfdDataBlock] = []
+            try:
+                for block in supplied:
+                    owned.append(block.duplicate())
+                await self.queue.put(
+                    event.priority,
+                    event,
+                    data_blocks=tuple(owned),
+                )
+            except Exception as primary_error:
+                for block in owned:
+                    try:
+                        block.close()
+                    except Exception as cleanup_error:  # noqa: BLE001 - preserve admission failure
+                        primary_error.add_note(
+                            f"queued memfd rollback cleanup also failed: {cleanup_error!r}"
+                        )
+                raise
             self.telemetry.record_enqueue(event, self.queue.qsize())
             return
 
@@ -114,7 +154,7 @@ class Scheduler(SchedulerContract):
                 if self._shutdown_pending and self.queue.qsize() == 0:
                     self._running = False
                     break
-                _priority, event = await self.queue.get()
+                _priority, event, data_blocks = await self.queue.get_with_data()
                 queue_latency_ns = time.monotonic_ns() - event.timestamp_ns
                 self.telemetry.record_dequeue(event, self.queue.qsize())
                 dispatch_started_ns = time.monotonic_ns()
@@ -149,7 +189,7 @@ class Scheduler(SchedulerContract):
                             "scheduler-handler", "running",
                         )
                     try:
-                        await self.dispatcher.dispatch(event)
+                        await self.dispatcher.dispatch(event, data_blocks=data_blocks)
                     finally:
                         if handler_ref is not None:
                             await self._publish_runtime_unit_state(
@@ -174,6 +214,13 @@ class Scheduler(SchedulerContract):
                     raise
                 finally:
                     self.queue.task_done()
+                    for block in data_blocks:
+                        try:
+                            block.close()
+                        except OSError as cleanup_error:
+                            self._observation_errors.append(
+                                f"memfd dispatch cleanup failed for {event.id}: {cleanup_error}"
+                            )
                     await self._publish_cell_state(
                         "stopping" if event.type is EventType.SHUTDOWN else "running",
                         event,
