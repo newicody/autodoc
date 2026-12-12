@@ -293,6 +293,78 @@ async def test_component_proxy_delivers_broadcast_cell_messages_to_component() -
     await scheduler_task
 
 
+class BroadcastObservationCollectorComponent(Component):
+    name = "BroadcastObservationCollector"
+
+    def __init__(self) -> None:
+        self.received: asyncio.Queue[Event] = asyncio.Queue()
+
+    async def tick(self) -> AsyncGenerator[Event, Any]:
+        await asyncio.Event().wait()
+        yield Event(EventType.TICK, source=self.name)
+
+    async def on_cell_message(self, event: Event) -> dict[str, Any]:
+        await self.received.put(event)
+        return {"ok": True, "accepted": True}
+
+    async def context(self) -> dict[str, Any]:
+        return {"status": "ready"}
+
+
+@pytest.mark.asyncio
+async def test_component_proxy_answers_broadcast_observation_request_individually() -> None:
+    scheduler, registry, _lifecycle, _bus = build_kernel()
+    producer = ComponentProxy(ContextTargetComponent(), scheduler)
+    collector_component = BroadcastObservationCollectorComponent()
+    collector = ComponentProxy(collector_component, scheduler)
+    registry.register(producer.name, producer)
+    registry.register(collector.name, collector)
+    scheduler_task = asyncio.create_task(scheduler.run())
+
+    await producer.start()
+    await collector.start()
+    frame = ExecutionFrame(
+        component_ref=producer.name,
+        execution_ref="execution:broadcast-collection",
+        function_ref="broadcast-collection-probe",
+    )
+    for _ in range(3):
+        producer._execution_recorder.record(kind="execution.enter", frame=frame)
+
+    request = Event(
+        EventType.CELL_MESSAGE,
+        source=collector.name,
+        dest="broadcast",
+        payload={
+            "kind": "python.execution.observations.request",
+            "limit": 2,
+            "pending_only": True,
+            "max_bytes": 4096,
+        },
+        correlation_id="collection:hourly:001",
+    )
+    await scheduler.emit(request)
+    response = await asyncio.wait_for(collector_component.received.get(), timeout=1.0)
+
+    assert response.source == producer.name
+    assert response.dest == collector.name
+    assert response.correlation_id == request.correlation_id
+    assert response.metadata["in_reply_to"] == request.id
+    assert response.payload["kind"] == "python.execution.observations.selection"
+    assert response.payload["collection_id"] == request.correlation_id
+    assert response.payload["component_ref"] == producer.name
+    assert response.payload["selected_count"] == 2
+    assert len(response.payload["observation_refs"]) == 2
+    assert response.payload["selected_bytes"] <= 4096
+    assert producer._execution_recorder.pending_count == 3
+    assert producer._execution_recorder.acknowledged_count == 0
+
+    await producer.stop()
+    await collector.stop()
+    await scheduler.shutdown()
+    await scheduler_task
+
+
 @pytest.mark.asyncio
 async def test_python_observation_selection_enforces_byte_budget_on_complete_payload() -> None:
     scheduler, registry, _lifecycle, bus = build_kernel()
