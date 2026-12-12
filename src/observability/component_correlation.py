@@ -1,15 +1,17 @@
 from __future__ import annotations
 
-import asyncio
 import time
 from collections import deque
 from collections.abc import AsyncGenerator
-from datetime import UTC, datetime
 from typing import Any, Final
 
 from contracts.cell import CellState
 from contracts.component import Component
 from contracts.event import Event, EventType
+
+
+class ComponentCorrelationCapacityError(RuntimeError):
+    """Raised instead of silently evicting retained correlation data."""
 
 
 class ComponentCorrelation(Component):
@@ -37,30 +39,17 @@ class ComponentCorrelation(Component):
             raise ValueError("max_history must be positive")
         self.correlation_window_ns = int(correlation_window_seconds * 1_000_000_000)
         self.max_history = max_history
-        self._python_observations: deque[dict[str, Any]] = deque(maxlen=max_history)
-        self._kernel_events: deque[dict[str, Any]] = deque(maxlen=max_history)
-        self._correlations: deque[dict[str, Any]] = deque(maxlen=max_history)
+        self._python_observations: deque[dict[str, Any]] = deque()
+        self._kernel_events: deque[dict[str, Any]] = deque()
+        self._correlations: deque[dict[str, Any]] = deque()
+        self._acknowledged_correlations: set[str] = set()
         self._seen_observations: set[str] = set()
         self._seen_kernel_events: set[str] = set()
 
     async def tick(self) -> AsyncGenerator[Event, Any]:
-        last_published_ref: str | None = None
-        while True:
-            await asyncio.sleep(1.0)
-            latest_ref = (
-                str(self._correlations[-1]["correlation_ref"])
-                if self._correlations
-                else None
-            )
-            if latest_ref is None or latest_ref == last_published_ref:
-                continue
-            yield Event(
-                EventType.CELL_MESSAGE,
-                source=self.name,
-                dest="*",
-                payload=self._correlation_cell(),
-            )
-            last_published_ref = latest_ref
+        # Results remain local until a targeted selection request.
+        if False:
+            yield Event(EventType.TICK, source=self.name)
 
     async def on_cell_message(self, event: Event) -> dict[str, Any]:
         payload = event.payload
@@ -73,6 +62,23 @@ class ComponentCorrelation(Component):
         if kind == "kernel.process.events":
             accepted = self._accept_kernel_events(payload.get("events", ()))
             return {"ok": True, "accepted": accepted}
+        if kind == "component.correlation.selection.request":
+            limit = payload.get("limit", 100)
+            pending_only = payload.get("pending_only", True)
+            after_ref = payload.get("after_ref")
+            if isinstance(limit, bool) or not isinstance(limit, int) or not 0 <= limit <= self.max_history:
+                return {"ok": False, "error": "invalid_limit"}
+            if not isinstance(pending_only, bool):
+                return {"ok": False, "error": "invalid_pending_only"}
+            if after_ref is not None and not isinstance(after_ref, str):
+                return {"ok": False, "error": "invalid_after_ref"}
+            records = self.select_correlations(limit=limit, pending_only=pending_only, after_ref=after_ref)
+            return {"ok": True, "correlations": records, "selected_count": len(records), "pending_count": len(self._correlations) - len(self._acknowledged_correlations)}
+        if kind == "component.correlation.acknowledge":
+            refs = payload.get("correlation_refs", ())
+            if not isinstance(refs, (list, tuple)) or any(not isinstance(ref, str) for ref in refs):
+                return {"ok": False, "error": "invalid_correlation_refs"}
+            return {"ok": True, "acknowledged_count": self.acknowledge_correlations(refs), "pending_count": len(self._correlations) - len(self._acknowledged_correlations)}
         return {"ok": True, "handled": False}
 
     async def context(self) -> dict[str, Any]:
@@ -113,6 +119,8 @@ class ComponentCorrelation(Component):
                 )
                 else now_ns
             )
+            if len(self._python_observations) >= self.max_history:
+                raise ComponentCorrelationCapacityError("Python observation store is full")
             self._python_observations.append(record)
             self._seen_observations.add(observation_ref)
             accepted += 1
@@ -149,6 +157,8 @@ class ComponentCorrelation(Component):
                 )
                 else now_ns
             )
+            if len(self._kernel_events) >= self.max_history:
+                raise ComponentCorrelationCapacityError("kernel event store is full")
             self._kernel_events.append(record)
             self._seen_kernel_events.add(event_ref)
             accepted += 1
@@ -159,6 +169,33 @@ class ComponentCorrelation(Component):
         }
         self._trim_seen(self._seen_kernel_events, retained_refs)
         return accepted
+
+    def select_correlations(self, *, limit: int = 100, pending_only: bool = True, after_ref: str | None = None) -> tuple[dict[str, Any], ...]:
+        """Select retained correlation records without consuming them."""
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 0 <= limit <= self.max_history:
+            raise ValueError("limit must be between 0 and max_history")
+        selected: list[dict[str, Any]] = []
+        after_reached = after_ref is None
+        for item in self._correlations:
+            ref = str(item["correlation_ref"])
+            if not after_reached:
+                if ref == after_ref:
+                    after_reached = True
+                continue
+            if pending_only and ref in self._acknowledged_correlations:
+                continue
+            selected.append(dict(item))
+            if len(selected) >= limit:
+                break
+        return tuple(selected)
+
+    def acknowledge_correlations(self, correlation_refs: tuple[str, ...] | list[str]) -> int:
+        """Acknowledge transmitted results without deleting retained data."""
+        retained = {str(item["correlation_ref"]) for item in self._correlations}
+        accepted = {ref for ref in correlation_refs if ref in retained}
+        before = len(self._acknowledged_correlations)
+        self._acknowledged_correlations.update(accepted)
+        return len(self._acknowledged_correlations) - before
 
     def _correlate_python(self, observation: dict[str, Any]) -> None:
         captured = int(observation["captured_monotonic_ns"])
@@ -189,6 +226,8 @@ class ComponentCorrelation(Component):
             for item in self._correlations
         ):
             return
+        if len(self._correlations) >= self.max_history:
+            raise ComponentCorrelationCapacityError("correlation result store is full")
         self._correlations.append({
             "correlation_ref": correlation_ref,
             "observation_ref": observation["observation_ref"],
