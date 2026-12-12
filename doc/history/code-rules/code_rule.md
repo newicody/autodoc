@@ -1272,3 +1272,5 @@ code_rule_reason: ajout d'une règle explicite pour les providers local_process,
 
 
 - Chaque ajustement de priorité est attaché à un research_assessment_ref et à un research_portfolio_plan_ref ; les deux références sont conservées dans le digest de SchedulerTaskAdmissionDecision. Une recommandation isolée sans son plan source ne peut pas modifier un candidat d'admission.
+
+- Une évaluation avec evidence_count > 0 doit référencer au moins un résultat source typé ; une probabilité postérieure sans provenance est invalide.
