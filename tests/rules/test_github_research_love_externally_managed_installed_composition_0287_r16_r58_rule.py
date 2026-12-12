@@ -46,7 +46,10 @@ def test_r16_r58_uses_typed_existing_runtime_ports() -> None:
     assert "component_state_provider: ComponentStateSnapshotProvider | None" in source
     assert "observers: tuple[RuntimePassiveObserver, ...]" in source
     assert "isinstance(event_bus_value, EventBus)" in source
-    assert "isinstance(hardware_collector, LinuxHardwareCollector)" in source
-    assert "setattr(scheduler, \"operational_publisher\"" in source
+    assert "CellLensLinuxRuntimeObserver(event_bus)" in source
+    assert "LinuxHardwareCollector" not in source
+    assert "hardware_collector" not in source
+    assert "_configure_operational_reporting" not in source
+    assert "setattr(scheduler" not in source
     assert "def handler_refs(self) -> tuple[str, ...]" in runtime
     assert "def capability_refs(self) -> tuple[str, ...]" in runtime
