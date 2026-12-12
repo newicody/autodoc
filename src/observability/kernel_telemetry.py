@@ -429,6 +429,7 @@ tracepoint:sched:sched_process_exit
                 "parent_pid": event.parent_pid,
                 "command": event.command,
                 "kernel_timestamp_ns": event.kernel_timestamp_ns,
+                "captured_monotonic_ns": record.captured_monotonic_ns,
                 "interest_score": round(score, 6),
                 "initial_interest_score": record.initial_interest_score,
                 "age_seconds": round(age_seconds, 3),
