@@ -578,7 +578,7 @@ async def test_component_proxy_transfers_json_cell_body_through_memfd() -> None:
         "status": "available",
         "details": {"services": ["postgresql", "qdrant"]},
     }
-    await proxy.emit_event(
+    handles = await proxy.emit_event(
         Event(
             EventType.CELL_MESSAGE,
             source=proxy.name,
@@ -592,6 +592,11 @@ async def test_component_proxy_transfers_json_cell_body_through_memfd() -> None:
     assert received.data_handles == ()
     assert received.id != ""
     assert bus._memfd_deliveries == {}
+    assert len(handles) == 1
+    assert proxy.get_data_handle(handles[0].handle_id) == handles[0]
+    assert proxy._owned_data_blocks[handles[0].handle_id].read_bytes()
+    proxy.release_data_block(handles[0].handle_id)
+    assert handles[0].handle_id not in proxy._owned_data_blocks
 
     await proxy.stop()
     await scheduler.shutdown()
