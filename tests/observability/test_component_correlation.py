@@ -293,6 +293,8 @@ def test_component_correlation_results_are_retrievable_and_acknowledged() -> Non
 
     selected = component.select_correlations(limit=10, pending_only=True)
     repeated = component.select_correlations(limit=10, pending_only=True)
+    assert isinstance(selected, tuple)
+    assert isinstance(repeated, tuple)
     assert len(selected) == 1
     assert selected == repeated
     assert selected[0]["relation"] == "temporal_candidate"
