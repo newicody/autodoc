@@ -7,6 +7,7 @@ from typing import Any, Protocol
 from context.git_exchange_artifact_watcher import GitExchangeServerPlanArtifactContext
 from context.github_issue_project_lineage_0288 import (
     GitHubIssueProjectLineage,
+    ProjectV2ControlBinding,
     issue_ref,
     project_ref,
 )
