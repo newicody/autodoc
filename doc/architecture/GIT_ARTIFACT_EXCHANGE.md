@@ -29,7 +29,7 @@ il construit la demande autoritative, demande le premier avis Copilot v2,
 publie l'artefact initial dans Git avec `AUTODOC_EXCHANGE_GIT_TOKEN`, puis
 publie un commentaire consultatif.
 
-## Détection et réponse serveur
+## Détection, collecte et publication de l’issue résultat
 
 Le watcher Git examine l'arbre de la branche cible toutes les 30 secondes.
 Cette scrutation porte uniquement sur l'index Git : aucune collecte matérielle
@@ -39,17 +39,41 @@ ou interrogation des composants n'est périodique.
 `GitExchangeServerProcessor` :
 
 1. lit les compteurs du Scheduler ;
-2. collecte une fois les mesures Linux disponibles et publie les
-   `CellState` matérielles sur l'EventBus pour les observateurs ;
-3. interroge les proxies enregistrés par `EventBus.request()` avec le message
-   cellulaire existant `component.context.request` ;
-4. agrège les états, en conservant les valeurs inconnues, partielles et leur
+2. demande les contextes des composants par
+   `Scheduler.emit(EventType.CONTEXT_REQUEST)` et le
+   `ContextRequestHandler` déjà enregistré ;
+3. agrège les états, en conservant les valeurs inconnues, partielles et leur
    provenance ;
-5. publie `server-response.json` dans Git après validation de sa corrélation.
+4. construit en mémoire le contenu métier d'une nouvelle Issue à partir de
+   l'évaluation et des observations collectées ;
+5. publie cette Issue dans le dépôt `newicody/projects`, la rattache comme
+   sous-issue de l'Issue initiale et l'ajoute au ProjectV2
+   `newicody/projects` n° 3 ;
+6. publie ensuite `server-response.json`, artefact de transport qui déclenche
+   le workflow existant de reformulation Copilot.
 
-Les composants restent propriétaires de leurs réponses. Les mesures physiques
-n'infèrent jamais la capacité logique du Scheduler. Aucun protocole
-supplémentaire n'est introduit.
+L'Issue résultat est le livrable métier : elle contient la disponibilité des
+composants, les statistiques de charge observées, les données disponibles et
+manquantes, les capacités vérifiées, les contraintes et leur provenance.
+Elle est créée dans le dépôt du Project, jamais dans le dépôt de développement
+`newicody/autodoc`.
+
+La publication utilise un marqueur déterministe dérivé de l'artefact initial.
+Une reprise retrouve l'Issue résultat existante, vérifie le rattachement au
+parent et réutilise l'élément ProjectV2 au lieu de créer un doublon. Le
+marqueur ne remplace pas la vérification de l'Issue parente ni la confirmation
+de l'ajout au Project.
+
+L'ordre est volontaire : l'Issue résultat et son rattachement sont confirmés
+avant la publication de `server-response.json`. Le watcher considère cet
+artefact comme le marqueur d'achèvement de cette phase ; une erreur de
+publication de l'Issue ne doit donc jamais laisser cet artefact derrière elle.
+
+Le `server-response.json` reste un artefact de transport corrélé pour le
+workflow Copilot. Ce n'est pas le résultat métier final et il ne remplace pas
+l'Issue dans l'arborescence du Project. Les mesures physiques n'infèrent jamais
+la capacité logique d'admission du Scheduler. Aucun protocole supplémentaire
+n'est introduit.
 
 ## Reformulation Copilot et réception
 
