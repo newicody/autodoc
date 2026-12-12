@@ -1,13 +1,20 @@
 from __future__ import annotations
 
+import sqlite3
+
 import pytest
 
 from context.context_revision_sql_authority_0287 import (
     SQLiteContextRevisionAuthorityStore,
 )
+from context.love_postgresql_shared_adapter_port_0287 import (
+    LOVE_POSTGRESQL_SHARED_ADAPTER_PORT_SCHEMA,
+    LovePostgreSqlSharedAdapterPort,
+)
 from context.research_project_durable_snapshot_0287 import (
     ResearchProjectDurabilityError,
     ResearchProjectSnapshot,
+    build_research_project_authority_store,
     build_research_project_snapshot,
     persist_research_project_snapshot,
 )
@@ -119,3 +126,40 @@ def test_project_snapshot_rejects_invalid_provenance(
 ) -> None:
     with pytest.raises(ResearchProjectDurabilityError):
         _snapshot(**{field: value})
+
+def test_shared_sql_adapter_uses_the_owned_connection_and_paramstyle() -> None:
+    connection = sqlite3.connect(":memory:")
+    port = LovePostgreSqlSharedAdapterPort(
+        schema=LOVE_POSTGRESQL_SHARED_ADAPTER_PORT_SCHEMA,
+        sql_authority_ref="sql-authority:test",
+        paramstyle="qmark",
+        _connection=connection,
+    )
+    try:
+        store = build_research_project_authority_store(port)
+        receipt = persist_research_project_snapshot(
+            _snapshot(),
+            authority_store=store,
+        )
+
+        assert receipt.object_inserted is True
+        assert receipt.revision_inserted is True
+        assert store.get_object(receipt.snapshot_ref) is not None
+        assert store.get_revision(receipt.revision_ref) is not None
+    finally:
+        connection.close()
+
+
+def test_snapshot_freezes_nested_proposal_values() -> None:
+    steps = ["compare solver A", "compare solver B"]
+    proposal = {"steps": steps, "details": {"parallel": True}}
+    snapshot = _snapshot(proposal=proposal)
+
+    steps.append("mutated after validation")
+    proposal["details"]["parallel"] = False
+
+    project_object, _ = build_research_project_snapshot(snapshot)
+    assert '"compare solver A"' in project_object.body
+    assert '"compare solver B"' in project_object.body
+    assert "mutated after validation" not in project_object.body
+    assert '"parallel":true' in project_object.body
