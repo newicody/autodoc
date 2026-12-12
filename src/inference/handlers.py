@@ -203,6 +203,7 @@ class InferenceRequestHandler:
             freshness={"status": "fresh"},
             provenance={
                 "request_event_id": request_event.id,
+                "observation_ref": f"inference-observation:{request_event.id}:{status}",
                 "task_id": request_event.id,
                 "model": model_name,
                 "backend": backend_name,
@@ -216,7 +217,8 @@ class InferenceRequestHandler:
                 f"InferenceObservationCapacityError: retained inference state store is full ({self.max_observations})"
             )
             return
-        self._cell_history.append((time.monotonic_ns(), request_event.id, state))
+        observation_ref = f"inference-observation:{request_event.id}:{status}"
+        self._cell_history.append((time.monotonic_ns(), observation_ref, state))
 
 
 def _safe_text(metadata, key: str) -> str:
