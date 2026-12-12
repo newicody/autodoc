@@ -811,3 +811,37 @@ intake et politique d'autorisation), puis sur son raccordement au dispatch B.
 Il ne faut ni promouvoir automatiquement l'artefact Copilot en commande, ni
 faire du callback de route un scheduler SQL caché, ni importer la boucle
 `run_tick` A dans le service OpenRC B.
+
+
+## Validation du 12 décembre 2026 — première passe de correction
+
+Le rapport complet est conservé dans `tmp/validation-20261212-235008.txt`.
+Il décrit l'état testé avant les corrections ci-dessous : Ruff signalait six
+diagnostics, Pyright signalait des erreurs de typage réparties dans le dépôt,
+et Pytest terminait avec 9 échecs, 4 999 réussites et 1 test ignoré.
+`git diff --check` était valide.
+
+La première correction Ruff a été appliquée sur la branche canonique :
+- réordonnancement des imports des composants Scheduler et PostgreSQL ;
+- suppression de l'import `asyncio` inutilisé dans le test PostgreSQL ;
+- assertion explicite du type de réponse dans le test matériel ;
+- emploi de `TypeError` pour les payloads qui ont un type invalide dans
+  l'advisory projection et la lecture du rapport opérateur.
+
+Cette correction n'est pas déclarée validée tant que Ruff n'a pas été relancé
+sur le checkout. Les échecs Pytest restants sont regroupés en quatre sujets :
+- deux requêtes/réponses cellulaires sans réponse dans
+  `test_cellular_producers.py` ;
+- deux tests de transmission/acquittement des observations dans
+  `test_component_correlation.py` ;
+- deux règles de conformité qui attendent encore l'ancien schéma de
+  `Scheduler.emit` et interdisent un import `runtime` ;
+- une règle de bundle qui attend le manifeste `0295-git-artifact-exchange`
+  alors que le manifeste publié est `0296-copilot-server-plan`.
+
+Les deux règles architecturales doivent être réconciliées avec les contrats
+réels avant toute modification : elles ne justifient pas de retirer le
+transport memfd ni de déplacer l'autorité du Scheduler. Le décalage 0295/0296
+doit être corrigé dans la règle ou le manifeste selon la version effectivement
+déclarée, sans rétablir un identifiant obsolète. Les deux groupes de tests
+cellulaires seront diagnostiqués sur leurs chemins EventBus/proxy réels.
