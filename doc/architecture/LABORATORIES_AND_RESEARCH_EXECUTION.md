@@ -196,3 +196,53 @@ Ce catalogue est une carte de capacités à étudier, pas une liste de dépendan
 | Raccordement du nouvel artefact Copilot au handler métier de recherche | En attente |
 
 L'ordre recommandé est : consolider le contrat de composition des laboratoires ; inventorier les capacités réellement disponibles sur l'hôte ; définir et tester l'adaptateur de processus local avec arrêt propre ; raccorder actualisation/annulation/checkpoints ; puis intégrer un premier laboratoire réel à la chaîne Scheduler. Le premier laboratoire doit être choisi à partir d'un logiciel déjà disponible et d'un cas de recherche représentatif, pas d'un catalogue théorique.
+
+## 8. Recherche exploratoire, portefeuille de solveurs et parallélisme
+
+Une recherche est un projet scientifique piloté par le Scheduler, pas une succession de commandes isolées. La proposition Copilot issue du second artefact/commit de cadrage devient une proposition de projet : objectif, hypothèses, variables, critères, familles de méthodes, budget, données et plan d'expériences. Elle n'est ni un ordre d'exécution ni une autorisation.
+
+### 8.1 Portefeuille parallèle de méthodes
+
+Le Scheduler doit pouvoir faire exécuter en parallèle plusieurs méthodes compatibles, y compris plusieurs solveurs qui traitent le même problème. Cette redondance est intentionnelle lorsqu'elle permet de comparer qualité et validité des solutions, temps jusqu'à la première solution et convergence, robustesse aux conditions initiales et aux graines, stabilité numérique, sensibilité, incertitude et consommation de ressources.
+
+La comparaison exige un même jeu d'instances, des critères d'arrêt comparables et une provenance exacte. Le Scheduler crée des tâches/tentatives distinctes par backend, version, paramètres et graine. Il peut lancer des familles algorithmiques différentes (exactes, heuristiques, stochastiques, bayésiennes, évolutionnaires, contraintes, simulation). Il ne faut pas faire tourner aveuglément tous les logiciels : l'admission applique compatibilité, coût, licences, disponibilité, budgets et intérêt scientifique. La stratégie par défaut est un portefeuille diversifié, avec un sous-ensemble de solveurs redondants pour mesurer les écarts.
+
+Les sorties non optimales, infaisables, interrompues, dominées ou moins performantes sont conservées comme résultats de recherche, avec leur statut exact. Une solution non optimale renseigne sur la frontière de Pareto, la convergence, les limites, les régions explorées et les échecs de méthode. Aucune promotion en meilleure solution ne supprime les autres résultats.
+
+### 8.2 Mesures d'exécution et statistiques scientifiques
+
+Chaque tentative doit produire des mesures corrélées et typées, au minimum : experiment_ref, run_ref, attempt_ref, solver_ref, nom/version du backend et version du modèle ; jeu de données, digest d'entrée, paramètres, hypothèses, graine et intervalle d'échantillonnage ; nombre d'échantillons demandés, exécutés, valides, rejetés, intéressants, dominés et restant à traiter ; volume (octets, lignes/points, dimensions), taux d'échantillonnage et fréquence de mise à jour ; métrique objectif, unités, contraintes, statut de faisabilité, gap, résidu, erreur, tolérance et critère de convergence ; durée murale/CPU, mémoire max, utilisation accélérateur, débit, progression et motif d'arrêt ; références de checkpoints, résultats et artefacts, digests et provenance.
+
+Les valeurs inconnues restent inconnues, jamais remplacées par zéro. Les métriques non applicables sont distinguées des mesures absentes. Une statistique agrégée indique sa population, sa fenêtre temporelle, sa méthode d'agrégation et ses données sources.
+
+### 8.3 Conservation SQL, rappel Qdrant et inférence OpenVINO
+
+- PostgreSQL est la source durable des projets, révisions, expériences, tâches, tentatives, transitions, mesures agrégées, résultats candidats, checkpoints, événements de décision et références d'artefacts. Les écritures sont transactionnelles, versionnées et idempotentes.
+- Qdrant sert à retrouver résultats, hypothèses, documents, méthodes et expériences similaires par représentation vectorielle. Il ne remplace pas PostgreSQL et ne stocke pas seul les mesures numériques ni les tableaux Monte-Carlo. Ses projections sont reconstructibles.
+- OpenVINO / E5 encode les textes utiles (objectifs, hypothèses, descriptions de résultats, erreurs, observations, publications) pour le rappel sémantique. Les embeddings ne sont ni les résultats bruts ni une autorité de classement scientifique.
+- Les gros tableaux, tenseurs, nuages de points et séries restent des artefacts binaires typés, adressés par digest et référence. Les transferts inter-composants utilisent les blocs memfd.
+- Les résultats et statistiques restent consultables après la fin d'une tentative. Une nouvelle révision ne détruit pas les anciennes observations.
+
+### 8.4 VisPy et représentation de l'état de recherche
+
+VisPy doit représenter l'évolution d'une recherche sans recevoir chaque échantillon comme un événement individuel. Le producteur conserve les données brutes et les statistiques ; il expose des vues/agrégats bornés et des références vers les blocs complets.
+
+Représentations attendues : population totale, échantillons évalués/valides/rejetés/intéressants/retenus/dominés ; nuage de points des candidats avec axes/unités, couches par solver/run et couleurs par statut ; courbes objectif/convergence, histogrammes, distributions, intervalles de confiance et frontières de Pareto ; densité spatiale, zones explorées/non explorées et progression temporelle ; comparaison simultanée des solveurs et historique des changements de contexte.
+
+Les vues temps réel sont des projections dérivées, échantillonnées/décimées avec un budget explicite. Elles ne remplacent jamais les données brutes persistées. Un composant ne publie pas chaque échantillon : il conserve localement, met à jour ses statistiques, puis transmet explicitement des lots ou instantanés bornés. EventBus transporte notification, métadonnées et références ; memfd transporte les données. Le destinataire acquitte explicitement les blocs acceptés.
+
+### 8.5 Événements de recherche et changement de contexte
+
+EventBus peut signaler une découverte, une nouvelle meilleure valeur, une convergence, une contradiction, une perte de faisabilité, un seuil statistique, une disponibilité modifiée ou un checkpoint prêt. Ces événements ne sont pas publiés à chaque itération.
+
+Le Scheduler consomme ces signaux comme des faits corrélés et décide : continuer, ajuster un budget, lancer une méthode concurrente, créer une branche, demander une revue, mettre en pause ou annuler une tentative devenue obsolète. Le laboratoire ne décide pas de son propre remplacement et ne modifie pas le graphe.
+
+Le changement de contexte crée une révision immuable. Chaque tentative déclare sa politique : snapshot, notify_only, checkpoint_rebase, restart_on_material_change, fork_on_material_change ou ignore_noncritical. Le Scheduler invalide sélectivement les tâches affectées ; les branches indépendantes continuent. Les résultats précédents restent attachés à leur contexte d'origine.
+
+## 9. Premier projet de recherche : rôle de Copilot
+
+Le flux courant est : artefact initial, rapport serveur dans l'Issue enfant, puis artefact copilot-server-plan.json. La proposition Copilot cadre le projet ; le serveur doit ensuite la convertir en commande/révision durable et graphe de tâches, après validation/admission Scheduler.
+
+Le prompt Copilot demande explicitement un projet visant une solution, un portefeuille de solveurs et méthodes open source, des exécutions parallèles redondantes lorsque la comparaison est utile, leur justification et leurs budgets, la conservation de tous les résultats optimaux et non optimaux, les statistiques d'échantillonnage, une stratégie PostgreSQL/Qdrant/OpenVINO-E5, des vues VisPy, les événements significatifs EventBus, les règles de réorientation Scheduler, ainsi que les inconnues et risques.
+
+Copilot ne doit pas imposer une liste exhaustive de logiciels à chaque projet, inventer leur installation ni autoriser l'exécution. Il propose des candidats ; le catalogue et les vérifications de disponibilité déterminent ensuite les backends utilisables.
