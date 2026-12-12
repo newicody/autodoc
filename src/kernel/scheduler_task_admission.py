@@ -361,6 +361,7 @@ class SchedulerTaskAdmissionCandidate:
     retry_not_before: str = ""
     research_priority_adjustment: int = 0
     research_assessment_ref: str = ""
+    research_portfolio_plan_ref: str = ""
 
     def __post_init__(self) -> None:
         if (
@@ -383,6 +384,20 @@ class SchedulerTaskAdmissionCandidate:
         elif self.research_priority_adjustment:
             raise SchedulerTaskAdmissionError(
                 "research priority adjustment requires its assessment reference"
+            )
+        if self.research_portfolio_plan_ref:
+            _require_typed_ref(
+                "research_portfolio_plan_ref", self.research_portfolio_plan_ref
+            )
+            if not self.research_portfolio_plan_ref.startswith(
+                "research-portfolio-plan:"
+            ):
+                raise SchedulerTaskAdmissionError(
+                    "research_portfolio_plan_ref must reference a portfolio plan"
+                )
+        elif self.research_assessment_ref:
+            raise SchedulerTaskAdmissionError(
+                "research assessment reference requires its portfolio plan reference"
             )
         if self.task.command_ref != self.command_budget.command_ref:
             raise SchedulerTaskAdmissionError(
@@ -413,6 +428,7 @@ class SchedulerTaskAdmissionDecision:
     retry_not_before: str
     reservation: SchedulerResourceReservation | None
     research_assessment_ref: str = ""
+    research_portfolio_plan_ref: str = ""
 
     def __post_init__(self) -> None:
         _require_typed_ref("task_ref", self.task_ref, "scheduler-task:")
@@ -424,6 +440,20 @@ class SchedulerTaskAdmissionDecision:
                 raise SchedulerTaskAdmissionError(
                     "research_assessment_ref must reference a probability assessment"
                 )
+        if self.research_portfolio_plan_ref:
+            _require_typed_ref(
+                "research_portfolio_plan_ref", self.research_portfolio_plan_ref
+            )
+            if not self.research_portfolio_plan_ref.startswith(
+                "research-portfolio-plan:"
+            ):
+                raise SchedulerTaskAdmissionError(
+                    "research_portfolio_plan_ref must reference a portfolio plan"
+                )
+        elif self.research_assessment_ref:
+            raise SchedulerTaskAdmissionError(
+                "research assessment reference requires its portfolio plan reference"
+            )
         _require_int_range("effective_priority", self.effective_priority, 0, 100)
         if self.status is SchedulerAdmissionStatus.ADMITTED:
             if self.reason is not SchedulerAdmissionReason.ADMITTED:
@@ -597,6 +627,8 @@ class SchedulerTaskAdmissionPlanner:
                     retry_not_before=candidate.retry_not_before,
                     reservation=reservation,
                     research_assessment_ref=candidate.research_assessment_ref,
+        research_portfolio_plan_ref=candidate.research_portfolio_plan_ref,
+                    research_portfolio_plan_ref=candidate.research_portfolio_plan_ref,
                 )
             )
         return SchedulerTaskAdmissionPlan.create(
@@ -827,6 +859,7 @@ def _admission_plan_digest(
                 ("reason", decision.reason.value),
                 ("effective_priority", decision.effective_priority),
                 ("research_assessment_ref", decision.research_assessment_ref),
+                ("research_portfolio_plan_ref", decision.research_portfolio_plan_ref),
                 ("attempt_deadline_at", decision.attempt_deadline_at),
                 ("retry_not_before", decision.retry_not_before),
                 (
