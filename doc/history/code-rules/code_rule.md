@@ -1252,3 +1252,13 @@ code_rule_reason: ajout d'une règle explicite pour les providers local_process,
 - La politique produit des ajustements de priorité bornés et référencés par assessment ; elle ne crée pas de tâche, n'admet rien et ne réserve aucune ressource.
 - Les recommandations sont appliquées aux candidats existants avant SchedulerTaskAdmissionPlanner ; aging, deadlines, compatibilité, budgets, réservations, capacité et décision finale restent sous contrôle Scheduler.
 - Ne pas présenter un poids exploratoire comme une réservation garantie. Toute future garantie de fraction de ressources doit être calculée à partir des profils de ressources et validée dans le plan d'admission.
+
+
+### Addendum — Projection des plans spécialistes vers le graphe Scheduler
+
+- Un ou plusieurs SpecialistTaskPlan proposés par les spécialistes des laboratoires peuvent être projetés dans le SchedulerTaskGraph existant d'un work package.
+- La projection conserve l'identité source specialist-task et la relie de manière déterministe à scheduler-task ; elle conserve work package, laboratoire, plan, spécialiste, conversation, contexte, preuves et artefacts dans les références déjà persistées par la SQL authority Scheduler.
+- Les dépendances locales des plans sont traduites en dépendances Scheduler ; les liens entre laboratoires sont explicites et ne sont ajoutés qu'après corrélation des échanges/messages existants.
+- La correspondance specialist-task-type → capability Scheduler est obligatoire et résolue contre le HandlerCatalog réel. Ne jamais fabriquer une capacité ou un handler pour faire passer l'admission.
+- requested_parallelism est une indication du spécialiste ; la concurrence réelle dépend de l'admission, des profils/réservations, des budgets et du Scheduler.
+- La projection est pure : aucun lancement, admission, persistance, publication EventBus ou mutation du graphe durable. Le Scheduler et ses transactions restent propriétaires de ces opérations.
