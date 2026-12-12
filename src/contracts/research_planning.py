@@ -9,7 +9,7 @@ import math
 import re
 from dataclasses import dataclass
 
-_TYPED_REF_RE = re.compile(r"^[a-z][a-z0-9-]*:[^\\s].*$")
+_TYPED_REF_RE = re.compile(r"^[a-z][a-z0-9-]*:[^\s].*$")
 _SHA256_RE = re.compile(r"^(?:sha256:)?[0-9a-f]{64}$")
 
 
@@ -85,7 +85,11 @@ class ResearchTaskBinding:
         for name, value, prefix in (
             ("binding_ref", self.binding_ref, "research-task-binding:"),
             ("project_ref", self.project_ref, "research-project:"),
-            ("project_revision_ref", self.project_revision_ref, "research-project-revision:"),
+            (
+                "project_revision_ref",
+                self.project_revision_ref,
+                "research-project-revision:",
+            ),
             ("laboratory_ref", self.laboratory_ref, "laboratory:"),
             ("laboratory_component_ref", self.laboratory_component_ref, "component:"),
             ("hypothesis_ref", self.hypothesis_ref, "research-hypothesis:"),
@@ -203,7 +207,10 @@ class ResearchProbabilityAssessment:
             raise ResearchPlanningContractError(
                 "evidence_count must be a non-negative integer"
             )
-        if not isinstance(self.inference_method, str) or not self.inference_method.strip():
+        if (
+            not isinstance(self.inference_method, str)
+            or not self.inference_method.strip()
+        ):
             raise ResearchPlanningContractError("inference_method must not be empty")
         refs = tuple(self.source_result_refs)
         for ref in refs:
