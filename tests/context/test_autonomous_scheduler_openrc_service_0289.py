@@ -80,8 +80,9 @@ async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
             except TimeoutError:
                 await asyncio.sleep(0.01)
                 continue
-            if not isinstance(response, Event):
-                raise AssertionError("hardware history reply must be a cellular Event")
+            assert isinstance(response, Event), (
+                "hardware history reply must be a cellular Event"
+            )
             if response.correlation_id != event.correlation_id:
                 raise AssertionError("hardware history reply correlation does not match request")
             payload = response.payload
