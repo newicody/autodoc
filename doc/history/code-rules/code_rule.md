@@ -1037,3 +1037,77 @@ supersédées par cet addendum. La distinction normative est désormais :
 
 Aucun nouveau bus, manager, orchestrateur ou registre n'est requis pour
 appliquer cette distinction.
+
+## Addendum — Stockage local des résultats et transmission explicite
+
+Cet addendum complète les règles de communication cellulaire. Il s'applique
+aux composants producteurs, collecteurs, observateurs et corrélateurs, sans
+modifier l'autorité du Scheduler ni créer de gestionnaire central.
+
+### 1. Propriété et stockage
+
+- Chaque composant conserve ses résultats dans ses propres structures Python,
+  en mémoire, sous sa responsabilité.
+- Aucun stockage central des résultats n'est introduit.
+- La persistance PostgreSQL, les projections Qdrant et les blocs memfd restent
+  des mécanismes distincts ; ils ne remplacent pas le stockage de travail local.
+- Les limites de capacité sont explicites. Une saturation doit être signalée
+  et refuser le nouvel ajout ; elle ne doit ni évincer silencieusement les
+  éléments anciens, ni écraser les données non acquittées.
+
+### 2. Pas de publication automatique des résultats
+
+- Un résultat nouvellement produit est d'abord stocké sur son composant.
+- Aucun événement de résultat n'est publié à chaque observation, à chaque
+  résultat, à intervalle périodique ou au seul franchissement d'un seuil de lot.
+- La collecte et l'accumulation peuvent être continues ; la publication ne
+  l'est pas.
+- Les événements de cycle de vie du Scheduler et les messages d'intention
+  nécessaires à l'exécution restent distincts des résultats accumulés.
+
+### 3. Récupération non destructive
+
+Les composants exposent une récupération ciblée, bornée et non destructive.
+Les critères peuvent inclure :
+
+- les résultats les plus récents ou les plus anciens ;
+- les résultats encore en attente de transmission ;
+- une référence/cursor de reprise ;
+- une date monotone de départ ou une période ;
+- une limite d'éléments et un budget maximal en octets.
+
+Une sélection, une lecture ou une sérialisation ne constitue jamais un
+acquittement et ne modifie pas l'état de transmission.
+
+### 4. Acquittement et transmission
+
+- L'acquittement est explicite et porte sur les références effectivement
+  acceptées par le destinataire.
+- Un timeout, un refus de politique, une erreur de transport ou une réponse
+  négative ne doit pas acquitter les résultats.
+- Les budgets d'éléments et d'octets sont contrôlés avant l'envoi ; aucun lot
+  ne peut dépasser les limites demandées.
+- Le reliquat reste dans le composant pour une récupération ou une transmission
+  ultérieure.
+- Un envoi en fin de traitement est possible uniquement lorsqu'il est
+  explicitement configuré, ciblé et borné. Il est désactivé par défaut.
+
+### 5. Transport et sécurité
+
+- EventBus transporte les requêtes/réponses, les métadonnées et les résultats
+  structurés explicitement sélectionnés.
+- Les gros blocs binaires ou tableaux sont référencés par DataHandle et
+  transportés par le mécanisme memfd existant ; leur contenu n'est pas copié
+  dans les payloads EventBus.
+- Toute demande de transmission passe par le Scheduler et son PolicyEngine
+  pour l'admission. EventBus ne devient pas une autorité de permission.
+- Réutiliser les contrats et mécanismes de sécurité existants lorsqu'ils sont
+  applicables. artifact_security.py reste spécifique à l'identité et aux
+  autorisations des artefacts ; il ne doit pas être détourné pour les données
+  internes d'observation.
+- Réutiliser les utilitaires existants lorsqu'ils existent. Ne pas créer un
+  package utilitaire parallèle pour contourner les contrats ou les Code Rules.
+
+Aucune lecture, sélection ou transmission ne déclenche un vidage général du
+stockage. Seules les références explicitement acquittées changent d'état de
+transmission ; les données retenues ne sont pas supprimées implicitement.
