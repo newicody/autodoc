@@ -26,8 +26,8 @@ from context.server_scientific_framing_assessment_0287 import (
     build_server_scientific_framing_assessment,
 )
 from contracts.copilot_scientific_framing import (
-    FramingHandshake,
     SERVER_RESPONSE_SCHEMA,
+    FramingHandshake,
     validate_initial_advisory,
     validate_server_response,
 )
