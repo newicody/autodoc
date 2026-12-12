@@ -1,65 +1,46 @@
-# Cadrage scientifique initial Copilot–serveur
+# Cadrage scientifique Copilot–serveur et reprise de recherche
 
-## But et séquence
+## Flux Git courant
 
-Le cadrage initial est un échange unique, asynchrone, distinct de l'admission
-et de l'exécution :
+Le cadrage initial et la demande de recherche sont deux étapes distinctes. Les échanges Copilot–serveur sont asynchrones et passent par des artefacts versionnés dans le dépôt de gestion `newicody/projects`, jamais par un RPC direct.
 
-1. Copilot propose l'objectif, le résultat attendu et les représentations
-   scientifiques nécessaires au rapport : données, mesures, analyses,
-   visualisations, preuves et plan du rapport.
-2. Le serveur examine une seule fois la cohérence au regard des données,
-   capacités et contraintes qu'il a réellement vérifiées, puis publie une
-   réponse structurée.
-3. Copilot reformule une seule fois la demande en tenant compte de cette
-   réponse et publie l'artefact précis.
+Pour une Issue initiale et un cycle :
 
-Il n'existe pas de boucle automatique de clarification ni de RPC Copilot–serveur.
-Les échanges passent par des artefacts Git versionnés. Une proposition
-ultérieure après consultation des résultats est une nouvelle itération de la
-recherche, liée à son historique et soumise à l'admission normale du Scheduler.
+1. Le workflow initial produit `copilot-initial.json`.
+2. `GitExchangeServerProcessor` collecte les contextes via le Scheduler et publie le résultat opérationnel sous forme d'Issue enfant, rattachée à l'Issue initiale et au ProjectV2 `newicody/projects` n° 3.
+3. Le serveur ne publie pas de `server-response.json` dans le flux courant.
+4. Le workflow `autodoc-copilot-server-plan.yml` se déclenche sur l'Issue résultat marquée par le serveur. Il relit l'artefact initial et l'Issue enfant, puis publie `copilot-server-plan.json` dans le même répertoire Git du cycle initial.
+5. Le watcher reconnaît ce rôle, vérifie le contrat et la filiation, puis appelle le callback `on_server_plan_artifact`.
+6. `GitExchangeServerPlanArtifactReceiver` soumet le plan au Scheduler comme entrée consultative.
 
-## Contrats
+L'Issue enfant est le rapport opérationnel du serveur. L'artefact Copilot est une proposition de plan de recherche qui répond précisément à cette Issue.
 
-Le module `contracts.copilot_scientific_framing` définit trois contenus
-corrélés :
+## Contenu et confiance
 
-- `missipy.github.copilot_advisory.v2` ;
-- `missipy.github.server_scientific_framing_response.v1` ;
-- `missipy.github.copilot_refined_research_request.v1`.
+Le plan lie :
+- l'Issue initiale et son cycle ;
+- le numéro, l'URL et le marqueur idempotent de l'Issue résultat ;
+- le digest exact de l'artefact initial ;
+- un objectif, un résultat attendu, les ressources et composants candidats ;
+- les sources, méthodes, étapes et critères de réussite.
 
-L'avis initial v2 contient notamment
-`concrete_objective`, `expected_result`, `provided_constraints`,
-`success_criteria`, `scientific_representations`, `data_requirements`,
-`analysis_requirements`, `visualization_requirements`,
-`evidence_requirements` et `report_outline`.
+Les enveloppes, chemins, rôles, digests et références sont validés par `contracts.git_artifact_exchange`. Le plan reste non fiable et non autoritatif : `proposal_only=true`, `execution_authorized=false`, `trusted=false` et `usable_as_authority=false`. L'intégrité de la filiation ne prouve pas l'identité cryptographique de Copilot ; la vérification de signature doit être considérée séparément.
 
-La réponse serveur distingue cohérence, représentations supportées/non
-supportées, données disponibles/manquantes, capacités vérifiées, contraintes,
-plan de rapport et provenance/fraîcheur. Elle n'autorise jamais l'exécution.
-Chaque artefact référence les précédents et leurs digests. Les contenus
-Copilot restent non fiables et non autoritatifs.
+## Séparation cadrage / admission / exécution
 
-## Raccordements réellement présents
+Le plan Copilot ne réserve aucune ressource, ne modifie pas les capacités observées et ne lance aucun logiciel. Il fournit une proposition à évaluer.
 
-- Le workflow initial du bundle produit et publie le premier avis Copilot v2
-  dans Git. Ce sous-parcours a été validé en exécution réelle, avec restauration
-  et rejeu idempotent ainsi que commentaire consultatif.
-- `tools/publish_git_exchange_server_response.py` valide une évaluation
-  fournie ou des instantanés fournis, puis publie la réponse serveur. Il ne
-  collecte pas lui-même l'état des composants.
-- `autodoc-copilot-refinement.yml` est présent dans le bundle source et
-  déclenche une reformulation unique sur le push de `server-response.json`.
+Le Scheduler demeure l'unique autorité pour :
+- transformer une intention retenue en commande durable ;
+- construire et vérifier le graphe de tâches ;
+- appliquer les politiques et budgets ;
+- admettre et lancer les tentatives ;
+- dispatcher les handlers et reprendre le graphe.
 
-## Limites
+Le handler de routage par défaut conserve actuellement les demandes dans `received_route_requests`. Le récepteur valide et soumet le plan, mais un handler métier doit être lié par `Scheduler.bind_route_request_handler()` pour créer ou alimenter le travail durable. Tant que ce raccordement n'est pas activé dans la composition installée, aucune recherche ne démarre du seul fait de la réception du plan.
 
-Le fournisseur concret d'instantanés des composants, son raccordement au
-traitement serveur vivant et l'appel automatique du publisher restent à
-démontrer. L'installation et la validation en exploitation de la reformulation
-après réponse serveur ne sont pas établies par la validation du premier avis.
-L'option de consommation de la chaîne complète par l'assembleur d'admissibilité
-n'est pas démontrée comme activée dans le parcours vivant `En cours`.
+## Actualisation ultérieure
 
-La présence d'un contrat ou d'un workflow ne vaut pas preuve de raccordement.
-La transition ProjectV2 vers `En cours`, les politiques et l'admission du
-Scheduler restent les portes d'entrée vers l'exécution.
+Après lecture d'un résultat, Copilot peut proposer une actualisation. Celle-ci constitue une nouvelle révision ou un nouveau cycle de la même recherche, avec filiation vers les sources et résultats précédents. Elle repasse par les contrôles d'admission du Scheduler. Elle ne modifie pas silencieusement une tâche en cours et ne déclenche pas directement l'annulation d'un processus.
+
+Le flux historique `server-response.json` → `copilot-refined.json` reste uniquement pour les anciens cycles. Il n'est pas le protocole courant. Voir [Échange des artefacts par Git](GIT_ARTIFACT_EXCHANGE.md) et [Laboratoires spécialisés et exécution des recherches](LABORATORIES_AND_RESEARCH_EXECUTION.md).
