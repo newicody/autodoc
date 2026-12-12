@@ -40,3 +40,16 @@ Les données d'autres laboratoires peuvent être moins fraîches que leur état 
 - Les corps de données métier sont transférés par les blocs memfd selon le contrat commun ; les événements de contrôle restent légers.
 - Les laboratoires et spécialistes ne possèdent aucune autorité de scheduler ou de sécurité.
 - Copilot conseille ; l'opérateur exprime son intention ; le Scheduler décide.
+
+
+## Projets de laboratoire et recherche probabiliste reliée au Scheduler
+
+Le projet entrant est matérialisé par CorrelatedResearchWorkPackage : work_package_ref, origin_frame_id, ticket_revision_id, source_candidate_ref, conversation, contexte, évidences et pièces jointes. Ce work package est l'identité de projet à réutiliser ; il ne faut pas inventer une seconde identité research-project indépendante. Les visites spécialisées réutilisent LaboratoryVisitRequest (laboratory_ref, visit_ref, specialist_ref, objective_ref, context_refs, evidence_refs). Les spécialistes formulent des SpecialistTaskPlan et communiquent avec SpecialistLaboratoryMessageV2 et les contrats de transfert/corrélation existants.
+
+Le Scheduler demeure propriétaire du graphe exécutable. La projection research_specialist_scheduler_graph_0287.py convertit plusieurs plans spécialistes de laboratoires en un seul SchedulerTaskGraph, avec correspondance déterministe specialist-task → scheduler-task et dépendances inter-plans explicites. Le mapping specialist-task-type → capability Scheduler est fourni et validé par le HandlerCatalog ; requested_parallelism n'est qu'une indication, l'admission réelle reste celle du Scheduler. Les tâches conservent les références du work package, des laboratoires, des plans, spécialistes, contextes, preuves et artefacts dans context_refs/evidence_refs, que l'autorité SQL de lancement persiste déjà.
+
+ResearchTaskBinding relie ensuite work package/révision/visite/laboratoire/spécialiste/hypothèse/expérience/solveur à task_ref et attempt_ref. ResearchProbabilityAssessment porte les probabilités et leur incertitude, calibration, nouveauté, diversité, utilité et coût, avec les preuves sources. ResearchPortfolioPolicy compare exploitation et exploration, tient compte de la marge logique disponible, puis transmet un ajustement de priorité borné à SchedulerTaskAdmissionCandidate ; SchedulerTaskAdmissionPlanner conserve l'autorité d'admission, de réservation et de lancement.
+
+Les contrats d'expérience ResearchSolverRun/SampleBatch/Metric restent liés aux task_ref/attempt_ref existants. PostgreSQL demeure l'autorité durable, Qdrant la projection sémantique, EventBus les échanges/événements significatifs et memfd le transfert de données. Les cgroups v2 ne sont que l'étape ultérieure d'application des budgets hiérarchiques décidés par Scheduler.
+
+La projection générale des plans et la politique probabiliste existent maintenant comme code, mais leur raccordement au point de composition durable qui reçoit les plans de spécialistes, la persistance dédiée des évaluations et la production/calibration de ces évaluations par les laboratoires restent à achever et à valider sur le runtime installé.
