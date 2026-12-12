@@ -137,7 +137,12 @@ class GitExchangeServerPlanProjectIntake:
         )
         # Persist first. A Scheduler publication failure is safe to retry:
         # the SQL object and revision are immutable and idempotent.
-        await self.receiver(artifact)
+        await self.receiver(
+            artifact,
+            durable_project_ref=self.last_persistence_receipt.project_ref,
+            durable_snapshot_ref=self.last_persistence_receipt.snapshot_ref,
+            durable_revision_ref=self.last_persistence_receipt.revision_ref,
+        )
 
     def _validate_parent_revision(
         self,
