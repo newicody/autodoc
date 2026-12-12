@@ -83,7 +83,14 @@ def render_project_activity(view: ProjectActivityView) -> str:
     ]
     if not categories:
         lines.extend(["_Aucun élément associé n'a encore été recensé._", ""])
-    for category, entries in sorted(\n        categories.items(),\n        key=lambda pair: (\n            datetime.fromisoformat(pair[1][0].activity_at),\n            pair[0],\n        ),\n        reverse=True,\n    ):
+    for category, entries in sorted(
+        categories.items(),
+        key=lambda pair: (
+            datetime.fromisoformat(pair[1][0].activity_at),
+            pair[0],
+        ),
+        reverse=True,
+    ):
         lines.extend(
             [
                 "<details>",
