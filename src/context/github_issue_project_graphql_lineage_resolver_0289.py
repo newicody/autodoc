@@ -123,6 +123,10 @@ class GitHubIssueProjectGraphQLLineageResolver:
             raise GitHubIssueGraphQLLineageError(
                 "source and result Issues do not share the same root Issue"
             )
+        if source_number not in result_chain:
+            raise GitHubIssueGraphQLLineageError(
+                "result Issue is not a descendant of its source Issue"
+            )
         verified_refs = tuple(dict.fromkeys((*source_chain, *result_chain)))
         ordinal = int(artifact["cycle_ordinal"])
         root_ref = issue_ref(self.repository, source_root)
