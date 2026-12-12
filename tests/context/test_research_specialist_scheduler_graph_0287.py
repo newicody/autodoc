@@ -110,6 +110,10 @@ def test_laboratory_plans_project_to_one_scheduler_graph_with_cross_lab_edge() -
             "specialist-task-type:math.solve": "capability:math.solve",
             "specialist-task-type:physics.validate": "capability:physics.validate",
         },
+        contract_version_by_task_type={
+            "specialist-task-type:math.solve": 2,
+            "specialist-task-type:physics.validate": 3,
+        },
         created_at=UTC,
         cross_plan_dependencies=(
             ResearchProjectTaskDependency(
@@ -133,6 +137,8 @@ def test_laboratory_plans_project_to_one_scheduler_graph_with_cross_lab_edge() -
     assert projection.graph.readiness_plan().ready_task_refs == (
         math_scheduler_ref,
     )
+    assert projection.graph.task(math_scheduler_ref).contract_version == 2
+    assert projection.graph.task(physics_scheduler_ref).contract_version == 3
     assert "research-work-package:project-1" in (
         projection.graph.task(math_scheduler_ref).context_refs
     )
