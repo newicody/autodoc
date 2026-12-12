@@ -100,6 +100,8 @@ Il est donc interdit de raccorder le déclencheur 0288 à cet intake en l'état 
 cela créerait une identité durable différente selon la présence du board et
 ne couvrirait pas correctement les artefacts produits depuis une sous-Issue.
 
+Le snapshot durable a commencé sa migration : les nouvelles écritures utilisent le schéma v2, calculent `research-project:` uniquement depuis `repository + root_issue_ref` et acceptent l'absence de `project_id`/`cycle_ref`. Le lecteur conserve la validation des payloads v1 historiques et vérifie leur ancienne identité sans les réécrire. Les tests ajoutent le cas sans board et l'indépendance vis-à-vis de deux IDs ProjectV2. L'intake 0287 et la validation de la révision parente restent à migrer avant tout raccordement runtime.
+
 La prochaine tranche doit faire évoluer le snapshot durable de façon
 rétrocompatible : conserver la lecture des objets/révisions 0287, introduire
 l'identité canonique Issue-first pour les nouvelles écritures, distinguer
