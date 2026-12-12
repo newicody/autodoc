@@ -31,7 +31,7 @@ class ProjectActivityItem:
             if not getattr(self, name).strip():
                 raise ValueError(f"{name} must be non-empty")
         try:
-            stamp = datetime.fromisoformat(self.activity_at.replace("Z", "+00:00"))
+            stamp = datetime.fromisoformat(self.activity_at)
         except ValueError as exc:
             raise ValueError("activity_at must be ISO-8601 with timezone") from exc
         if stamp.tzinfo is None or stamp.utcoffset() is None:
@@ -58,7 +58,7 @@ def render_project_activity(view: ProjectActivityView) -> str:
     ordered = sorted(
         view.items,
         key=lambda item: (
-            datetime.fromisoformat(item.activity_at.replace("Z", "+00:00")),
+            datetime.fromisoformat(item.activity_at),
             item.category,
             item.title,
             item.source_ref,
@@ -83,7 +83,7 @@ def render_project_activity(view: ProjectActivityView) -> str:
     ]
     if not categories:
         lines.extend(["_Aucun élément associé n'a encore été recensé._", ""])
-    for category, entries in sorted(categories.items()):
+    for category, entries in sorted(\n        categories.items(),\n        key=lambda pair: (\n            datetime.fromisoformat(pair[1][0].activity_at),\n            pair[0],\n        ),\n        reverse=True,\n    ):
         lines.extend(
             [
                 "<details>",
