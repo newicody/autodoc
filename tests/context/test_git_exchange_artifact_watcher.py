@@ -191,6 +191,8 @@ async def test_dispatches_copilot_server_plan_and_does_not_replay_initial_issue(
         "research_proposal": {"objective": "Continue research", "expected_result": "Research plan", "resource_requirements": [], "candidate_components": [], "data_sources": ["server Issue"], "methods": ["review"], "proposed_steps": ["inspect sources"], "success_criteria": ["traceable evidence"]},
         "proposal_only": True,
         "execution_authorized": False,
+        "trusted": False,
+        "usable_as_authority": False,
     }
     plan = build_git_exchange_artifact(
         repository="newicody/projects",
