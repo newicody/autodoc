@@ -34,11 +34,6 @@ class Scheduler:
     def __init__(self) -> None:
         self.running = False
         self.event_bus = EventBus()
-    operational_interval = 30.0
-    hardware_collector = None
-    operational_publisher = None
-    telemetry = object()
-
     async def run(self) -> None:
         self.running = True
 
@@ -183,6 +178,9 @@ def test_composition_builds_one_service_with_ten_handlers() -> None:
     assert bridge._event_bus is scheduler.event_bus
     assert isinstance(runtime_observer, CellLensLinuxRuntimeObserver)
     assert runtime_observer._event_bus is scheduler.event_bus
+    assert runtime_observer.published_cell_count == 0
+    assert not hasattr(scheduler, "hardware_collector")
+    assert not hasattr(scheduler, "operational_publisher")
     assert runtime.scheduler is components.scheduler
     assert len(runtime.bootstrap.handler_refs) == 10
     assert len(runtime.bootstrap.capability_refs) == 10
