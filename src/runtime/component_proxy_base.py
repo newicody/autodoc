@@ -225,6 +225,15 @@ class ComponentProxyBase(ABC):
                 raise ValueError(
                     f"component does not own referenced data block: {exc.args[0]}"
                 ) from exc
+        if supplied:
+            if len({block.handle.handle_id for block in supplied}) != len(supplied):
+                raise ValueError("CELL_MESSAGE data block references must be unique")
+            for block in supplied:
+                owned = self._owned_data_blocks.get(block.handle.handle_id)
+                if owned is None or owned.handle != block.handle:
+                    raise ValueError(
+                        f"component does not own referenced data block: {block.handle.handle_id}"
+                    )
         encoded = json.dumps(
             event.payload,
             ensure_ascii=False,
@@ -251,12 +260,12 @@ class ComponentProxyBase(ABC):
         """Acquire and decode a JSON memfd body into this component's inbox Event."""
         if not event.data_handles:
             return event
+        self._retain_received_blocks(event)
         if (
             not isinstance(event.payload, dict)
             or event.payload.get("kind") != JSON_MESSAGE_ENVELOPE
         ):
             raise ValueError("CELL_MESSAGE memfd envelope is invalid")
-        self._retain_received_blocks(event)
         json_blocks = tuple(
             self._received_data_blocks[handle.handle_id]
             for handle in event.data_handles
