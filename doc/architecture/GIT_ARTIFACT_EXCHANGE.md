@@ -4,8 +4,10 @@
 
 Les échanges de cadrage sont asynchrones et passent par des artefacts versionnés
 dans le dépôt de gestion `newicody/projects`. Aucun RPC ni canal direct de
-messages Copilot–serveur n'est utilisé. Chaque producteur publie un nouvel
-artefact par commit/push ; le consommateur le récupère depuis Git.
+messages Copilot–serveur n'est utilisé. Copilot publie ses artefacts par
+commit/push ; le serveur les récupère depuis Git. Le serveur publie son premier
+résultat comme une Issue enfant dans le ProjectV2, pas comme un artefact
+`server-response.json`.
 
 Git assure le transport et la traçabilité. À l'étape actuelle, la réception de
 `copilot_refined` ne crée aucun état métier durable : aucun stockage PostgreSQL,
@@ -17,7 +19,8 @@ d'exécution ne sont produits par ce flux.
 Pour une Issue et un cycle :
 
 - `autodoc/exchanges/issues/<issue>/cycles/<cycle>/copilot-initial.json`
-- `autodoc/exchanges/issues/<issue>/cycles/<cycle>/copilot-refined.json`
+- `autodoc/exchanges/issues/<issue>/cycles/<cycle>/copilot-server-plan.json` (nouveau retour Copilot lié à l’Issue résultat)
+- `autodoc/exchanges/issues/<issue>/cycles/<cycle>/copilot-refined.json` (cycles historiques)
 
 ## Premier avis — producteur existant
 
@@ -63,12 +66,43 @@ parent et réutilise l'élément ProjectV2 au lieu de créer un doublon. Le
 marqueur ne remplace pas la vérification de l'Issue parente ni la confirmation
 de l'ajout au Project.
 
-La publication de l'Issue résultat est le terme de ce flux. Aucun
-`server-response.json` n'est écrit et aucun workflow de reformulation déclenché
-par cet artefact n'est nécessaire à la publication métier. La vérification
-porte sur l'Issue, son parent et sa présence dans le ProjectV2. Les mesures
-physiques n'infèrent jamais la capacité logique d'admission du Scheduler.
-Aucun protocole supplémentaire n'est introduit.
+La publication de l'Issue résultat termine la collecte serveur, mais pas le
+cycle de cadrage Copilot. Aucun `server-response.json` n'est écrit.
+
+## Réponse Copilot et reprise de la recherche
+
+Après création de l'Issue résultat, Copilot doit produire un nouvel artefact
+`copilot-server-plan.json` dans le même répertoire Git du cycle initial. Cet
+artefact est une proposition structurée de recherche et doit contenir au
+minimum :
+
+- `server_issue_number` et `server_issue_url` : l'Issue résultat enfant ;
+- `server_issue_marker` : `missipy-server-result parent=<issue> cycle=<cycle>` ;
+- `responds_to_issue_number` et `cycle_ordinal` : identité du cycle initial ;
+- `initial_artifact_digest` : digest exact de `copilot-initial.json` ;
+- `research_proposal` : objectif, ressources/composants candidats, sources et
+  données, méthodes/étapes proposées et critères de réussite ;
+- `proposal_only: true` et `execution_authorized: false`.
+
+Le contrat vérifie le dépôt, le rôle, le chemin, le digest du payload, le lien
+vers l'artefact initial, l'identité parent/cycle et les références de l'Issue
+résultat. Le watcher ne redispatche pas l'artefact initial si ce retour est déjà
+présent ; il remet le nouvel artefact à son callback dédié
+`on_server_plan_artifact`. Le récepteur `GitExchangeServerPlanArtifactReceiver`
+le soumet ensuite au Scheduler avec `SCHEDULER_ROUTE_REQUEST`, en conservant
+l'artefact et ses références dans l'enveloppe.
+
+Cette remise en file est une entrée de recherche consultative, pas une commande
+d'exécution. Le Scheduler et ses handlers existants restent responsables de
+l'admission, de l'autorisation et du dispatch. Le plan Copilot ne peut pas
+modifier les capacités observées dans l'Issue résultat, ni déclarer une
+ressource disponible sans preuve, ni autoriser une exécution. Le digest et les
+liens d'Issue assurent l'intégrité de la chaîne, mais ne remplacent pas la
+vérification cryptographique de l'identité Copilot : cette dernière n'est pas
+encore raccordée au watcher et reste une limite explicite.
+
+Les mesures physiques n'infèrent jamais la capacité logique d'admission du
+Scheduler. Aucun transport ou orchestrateur supplémentaire n'est introduit.
 
 ## Artefacts raffinés historiques
 
