@@ -45,6 +45,7 @@ class GitExchangeArtifactWatcher:
         branch: str,
         on_initial_artifact: Callable[[Mapping[str, Any]], Awaitable[None]],
         on_refined_artifact: Callable[[Mapping[str, Any]], Awaitable[None]] | None = None,
+        on_server_plan_artifact: Callable[[Mapping[str, Any]], Awaitable[None]] | None = None,
         interval_seconds: float = 30.0,
         gh_command: str = "gh",
         run_process: Callable[..., Any] = subprocess.run,
@@ -61,6 +62,7 @@ class GitExchangeArtifactWatcher:
         self.branch = branch
         self.on_initial_artifact = on_initial_artifact
         self.on_refined_artifact = on_refined_artifact
+        self.on_server_plan_artifact = on_server_plan_artifact
         self.interval_seconds = interval_seconds
         self.gh_command = gh_command
         self._run_process = run_process
@@ -145,13 +147,15 @@ class GitExchangeArtifactWatcher:
         initial_match = _INITIAL_PATH.fullmatch(path)
         response_match = _RESPONSE_PATH.fullmatch(path)
         refined_match = _REFINED_PATH.fullmatch(path)
+        server_plan_match = _SERVER_PLAN_PATH.fullmatch(path)
         expected_role = (
             "copilot_initial" if initial_match is not None
             else "server_response" if response_match is not None
             else "copilot_refined" if refined_match is not None
+            else "copilot_server_plan" if server_plan_match is not None
             else ""
         )
-        identity_match = initial_match or response_match or refined_match
+        identity_match = initial_match or response_match or refined_match or server_plan_match
         expected_identity = tuple(map(int, identity_match.groups())) if identity_match else None
         if not expected_role or artifact.get("role") != expected_role:
             raise GitExchangeArtifactWatcherError(f"artifact {path} has an unexpected role")
@@ -181,6 +185,13 @@ class GitExchangeArtifactWatcher:
                 ):
                     candidates.append((issue_number, cycle_ordinal, "initial", path))
                 continue
+            server_plan_match = _SERVER_PLAN_PATH.fullmatch(path)
+            if server_plan_match is not None and self.on_server_plan_artifact is not None:
+                issue_number, cycle_ordinal = map(int, server_plan_match.groups())
+                initial_path = artifact_path(issue_number, cycle_ordinal, "copilot_initial")
+                if initial_path in paths and path not in self._processed:
+                    candidates.append((issue_number, cycle_ordinal, "server_plan", path))
+                continue
             refined_match = _REFINED_PATH.fullmatch(path)
             if refined_match is None or self.on_refined_artifact is None:
                 continue
@@ -199,6 +210,17 @@ class GitExchangeArtifactWatcher:
             artifact = self._read_artifact(path)
             if role == "initial":
                 await self.on_initial_artifact(artifact)
+            elif role == "server_plan":
+                if artifact.get("role") != "copilot_server_plan":
+                    raise GitExchangeArtifactWatcherError("server plan artifact role mismatch")
+                initial_path = artifact_path(_issue, _cycle, "copilot_initial")
+                initial = self._read_artifact(initial_path)
+                if artifact.get("predecessor_digest") != initial.get("payload_digest"):
+                    raise GitExchangeArtifactWatcherError("server plan does not bind initial artifact")
+                payload = artifact.get("payload")
+                if not isinstance(payload, Mapping) or payload.get("cycle_ordinal") != _cycle:
+                    raise GitExchangeArtifactWatcherError("server plan cycle identity mismatch")
+                await self.on_server_plan_artifact(artifact)  # type: ignore[misc]
             else:
                 if artifact.get("role") != "copilot_refined":
                     raise GitExchangeArtifactWatcherError("refined artifact role mismatch")
@@ -220,6 +242,7 @@ class GitExchangeArtifactWatcher:
                 "dispatched_count": dispatched,
                 "pending_initial": sum(1 for item in candidates if item[2] == "initial"),
                 "pending_refined": sum(1 for item in candidates if item[2] == "refined"),
+                "pending_server_plan": sum(1 for item in candidates if item[2] == "server_plan"),
             })
         return dispatched
 
