@@ -98,7 +98,7 @@ def _smoke_build_item(index: int, item: Mapping[str, Any]) -> dict[str, Any]:
     if not issues:
         try:
             command = build_single_frame_route_command(**dict(raw_kwargs))
-        except Exception as exc:  # smoke reports validation errors, it does not hide them
+        except (TypeError, ValueError, KeyError) as exc:  # expected builder validation failures
             issues.append(f"builder validation failed: {exc}")
         else:
             if not isinstance(command, SchedulerRouteHandlerCommand):
