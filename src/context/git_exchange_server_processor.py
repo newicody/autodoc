@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import math
 import re
 import shutil
 import subprocess
@@ -57,6 +58,7 @@ def _hardware_sample_freshness(
         not isinstance(observed_at, str)
         or isinstance(interval, bool)
         or not isinstance(interval, (int, float))
+        or not math.isfinite(interval)
         or interval <= 0
     ):
         return "unknown"
