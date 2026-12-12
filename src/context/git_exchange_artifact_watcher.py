@@ -169,10 +169,16 @@ class GitExchangeArtifactWatcher:
             initial_match = _INITIAL_PATH.fullmatch(path)
             if initial_match is not None:
                 issue_number, cycle_ordinal = map(int, initial_match.groups())
+                response_path = artifact_path(issue_number, cycle_ordinal, "server_response")
                 refined_path = artifact_path(issue_number, cycle_ordinal, "copilot_refined")
                 # New cycles publish their result directly as a ProjectV2 Issue.
-                # A legacy refined artifact still indicates an already advanced cycle.
-                if refined_path not in paths and path not in self._processed:
+                # Existing response/refined artifacts identify legacy cycles
+                # whose initial callback has already advanced.
+                if (
+                    response_path not in paths
+                    and refined_path not in paths
+                    and path not in self._processed
+                ):
                     candidates.append((issue_number, cycle_ordinal, "initial", path))
                 continue
             refined_match = _REFINED_PATH.fullmatch(path)
