@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import os
 from pathlib import Path
 from typing import Any
@@ -8,7 +9,8 @@ import pytest
 
 from contracts.cell import CellState
 from contracts.component import Component
-from contracts.event import EventType
+from contracts.hardware import HardwareAcknowledgement, HardwareHistoryRequest
+from contracts.event import Event, EventType
 from observability.linux_hardware_collector import LinuxHardwareCollector
 
 
@@ -72,7 +74,7 @@ def test_hardware_cells_keep_scheduler_capacity_unknown(
 
 
 @pytest.mark.asyncio
-async def test_hardware_collector_uses_component_generator_contract(
+async def test_hardware_collector_stores_samples_without_automatic_publication(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -83,11 +85,32 @@ async def test_hardware_collector_uses_component_generator_contract(
 
     assert isinstance(collector, Component)
     generator = collector.tick()
-    event = await generator.__anext__()
-    assert event.type is EventType.CELL_MESSAGE
-    assert event.source == collector.COMPONENT_ID
-    assert event.dest == "*"
-    assert isinstance(event.payload, CellState)
+    pending_next = asyncio.create_task(generator.__anext__())
+    await asyncio.sleep(0.02)
+    assert not pending_next.done()
+    assert collector._last_sample is not None
+
+    history = await collector.on_cell_message(Event(
+        EventType.CELL_MESSAGE,
+        source="component:requester",
+        dest=collector.COMPONENT_ID,
+        payload=HardwareHistoryRequest(limit=2),
+    ))
+    assert history["ok"] is True
+    assert history["selected_count"] == 1
+    sample_id = history["samples"][0]["sample_id"]
+
+    acknowledgement = await collector.on_cell_message(Event(
+        EventType.CELL_MESSAGE,
+        source="component:requester",
+        dest=collector.COMPONENT_ID,
+        payload=HardwareAcknowledgement((sample_id,)),
+    ))
+    assert acknowledgement["acknowledged_count"] == 1
+
+    pending_next.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await pending_next
     await generator.aclose()
 
 
