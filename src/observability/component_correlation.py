@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import time
+from datetime import UTC, datetime
 from collections import deque
 from collections.abc import AsyncGenerator
 from typing import Any, Final
@@ -43,14 +44,23 @@ class ComponentCorrelation(Component):
         self._seen_kernel_events: set[str] = set()
 
     async def tick(self) -> AsyncGenerator[Event, Any]:
+        last_published_ref: str | None = None
         while True:
             await asyncio.sleep(1.0)
+            latest_ref = (
+                str(self._correlations[-1]["correlation_ref"])
+                if self._correlations
+                else None
+            )
+            if latest_ref is None or latest_ref == last_published_ref:
+                continue
             yield Event(
                 EventType.CELL_MESSAGE,
                 source=self.name,
                 dest="*",
                 payload=self._correlation_cell(),
             )
+            last_published_ref = latest_ref
 
     async def on_cell_message(self, event: Event) -> dict[str, Any]:
         payload = event.payload
@@ -85,7 +95,10 @@ class ComponentCorrelation(Component):
             observation_ref = item.get("observation_ref")
             if not isinstance(observation_ref, str) or observation_ref in self._seen_observations:
                 continue
-            if not isinstance(item.get("component_ref"), str) or not isinstance(item.get("execution_ref"), str):
+            if (
+                not isinstance(item.get("component_ref"), str)
+                or not isinstance(item.get("execution_ref"), str)
+            ):
                 continue
             record = dict(item)
             observed_at_ns = record.get("observed_at_ns")
@@ -98,7 +111,11 @@ class ComponentCorrelation(Component):
             self._seen_observations.add(observation_ref)
             accepted += 1
             self._correlate_python(record)
-        self._trim_seen(self._seen_observations, {str(item.get("observation_ref")) for item in self._python_observations})
+        retained_refs = {
+            str(item.get("observation_ref"))
+            for item in self._python_observations
+        }
+        self._trim_seen(self._seen_observations, retained_refs)
         return accepted
 
     def _accept_kernel_events(self, events: Any) -> int:
@@ -127,7 +144,11 @@ class ComponentCorrelation(Component):
             self._seen_kernel_events.add(event_ref)
             accepted += 1
             self._correlate_kernel(record)
-        self._trim_seen(self._seen_kernel_events, {str(item.get("event_ref")) for item in self._kernel_events})
+        retained_refs = {
+            str(item.get("event_ref"))
+            for item in self._kernel_events
+        }
+        self._trim_seen(self._seen_kernel_events, retained_refs)
         return accepted
 
     def _correlate_python(self, observation: dict[str, Any]) -> None:
@@ -150,7 +171,10 @@ class ComponentCorrelation(Component):
         kernel_event: dict[str, Any],
         delta_ns: int,
     ) -> None:
-        correlation_ref = f"correlation:{observation['observation_ref']}:{kernel_event['event_ref']}"
+        correlation_ref = (
+            f"correlation:{observation['observation_ref']}:"
+            f"{kernel_event['event_ref']}"
+        )
         if any(item["correlation_ref"] == correlation_ref for item in self._correlations):
             return
         self._correlations.append({
