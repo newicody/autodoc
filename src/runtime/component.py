@@ -224,6 +224,18 @@ class ComponentProxy(ComponentProxyBase):
             self._dispatches_failed += 1
             raise
         finally:
+            if not future.done():
+                future.cancel()
+            try:
+                self.scheduler.event_bus.cancel_data_delivery(
+                    outbound,
+                    consumer_id=outbound.dest,
+                )
+            except Exception as cleanup_error:  # noqa: BLE001 - cleanup must not hide dispatch outcome
+                if future.cancelled():
+                    future.cancel()
+                else:
+                    raise cleanup_error
             duration_ns = max(0, time.monotonic_ns() - started_ns)
             self._dispatches_in_flight = max(0, self._dispatches_in_flight - 1)
             self._total_dispatch_duration_ns += duration_ns

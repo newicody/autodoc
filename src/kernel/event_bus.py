@@ -102,6 +102,16 @@ class EventBus:
         are duplicated per registered recipient and remain owned by this bus
         until that recipient attaches or cancels its delivery.
         """
+        scheduler_reply = (
+            event.request is not None
+            and event.request.reply is not None
+            and "in_reply_to" in event.metadata
+        )
+        # A timed-out/cancelled request no longer owns a response channel.
+        # Drop a late reply before duplicating any memfd descriptors.
+        if scheduler_reply and event.request.reply.done():
+            return
+
         if event.id in self._memfd_deliveries:
             raise ValueError(
                 f"event {event.id!r} already has pending memfd deliveries"
@@ -126,11 +136,6 @@ class EventBus:
         else:
             target = self._cells.get(event.dest)
             recipients = () if target is None else (target,)
-        scheduler_reply = (
-            event.request is not None
-            and event.request.reply is not None
-            and "in_reply_to" in event.metadata
-        )
         if not scheduler_reply:
             for queue in recipients:
                 await queue.put(event)
