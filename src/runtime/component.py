@@ -234,7 +234,7 @@ class ComponentProxy(ComponentProxyBase):
                     outbound,
                     consumer_id=outbound.dest,
                 )
-            except Exception as cleanup_error:  # noqa: BLE001 - cleanup must not hide dispatch outcome
+            except Exception as cleanup_error:
                 if dispatch_error is None:
                     raise
                 dispatch_error.add_note(
