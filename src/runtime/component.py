@@ -259,6 +259,8 @@ class ComponentProxy:
                         pending_only = event.payload.get("pending_only", True)
                         after_ref = event.payload.get("after_ref")
                         order = event.payload.get("order", "oldest")
+                        since_monotonic_ns = event.payload.get("since_monotonic_ns")
+                        period_seconds = event.payload.get("period_seconds")
                         if not isinstance(limit, int) or isinstance(limit, bool) or not 0 <= limit <= 4096:
                             raise ValueError("limit must be between 0 and 4096")
                         if not isinstance(pending_only, bool):
@@ -267,11 +269,25 @@ class ComponentProxy:
                             raise ValueError("after_ref must be a string or None")
                         if order not in {"oldest", "newest"}:
                             raise ValueError("order must be 'oldest' or 'newest'")
+                        if since_monotonic_ns is not None and (
+                            isinstance(since_monotonic_ns, bool)
+                            or not isinstance(since_monotonic_ns, int)
+                            or since_monotonic_ns < 0
+                        ):
+                            raise ValueError("since_monotonic_ns must be a non-negative integer or None")
+                        if period_seconds is not None and (
+                            isinstance(period_seconds, bool)
+                            or not isinstance(period_seconds, (int, float))
+                            or period_seconds <= 0
+                        ):
+                            raise ValueError("period_seconds must be positive or None")
                         observations = self._execution_recorder.select(
                             limit=limit,
                             pending_only=pending_only,
                             after_ref=after_ref,
                             order=order,
+                            since_monotonic_ns=since_monotonic_ns,
+                            period_seconds=period_seconds,
                         )
                         payload = {
                             "ok": True,
