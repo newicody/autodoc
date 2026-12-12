@@ -128,7 +128,7 @@ def write_source_candidate_projection_preview(
 def read_operator_report(path: Path) -> dict[str, Any]:
     payload = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(payload, dict):
-        raise TypeError("operator report must be a JSON object")
+        raise ValueError("operator report must be a JSON object")
     return payload
 
 
