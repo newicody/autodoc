@@ -170,17 +170,21 @@ or any other recipient. The sender's `emit_event()` and `reply_to()` return
 the DataHandles created for that message so the owner can track and release
 them later.
 
-The component itself uses the proxy-backed `component.data_blocks` facade;
-it does not access EventBus delivery tables or raw descriptors for ordinary
-resource operations. The facade exposes `create(data, content_schema=...)`,
+Direct block access is an explicit component capability, not part
+of the universal `Component` contract. Only a component that implements
+`bind_data_blocks_access(access)` opts in to receiving the proxy-backed
+`data_blocks` facade. Ordinary components have no such attribute and work
+only with EventBus messages and DataHandle references in their contracts.
+
+For opted-in components, the facade exposes `create(data, content_schema=...)`,
 `active`, `get(handle_id)`, `read(handle_id)`,
 `reference(handle_id)`, `duplicate(handle_id)`, and
 `release(handle_id)`. A component attaches a shared reference to an outgoing
 cellular event by placing `data_blocks.reference(handle_id)` in
 `Event.data_handles`; its own proxy resolves that reference to the owned
-memfd block and sends it through Scheduler admission. The receiver obtains the
-same facade for its own independently held reference. Both sides explicitly
-release only the reference they own.
+memfd block and sends it through Scheduler admission. The receiver obtains
+the facade only if it independently opts in and holds its own reference.
+Both sides explicitly release only the reference they own.
 
 A CELL_MESSAGE carries its JSON envelope/body in one JSON-schema memfd and may
 carry additional binary memfd blocks alongside it. The envelope is decoded for
