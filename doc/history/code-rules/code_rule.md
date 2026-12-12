@@ -1229,3 +1229,16 @@ code_rule_reason: ajout d'une règle explicite pour les providers local_process,
 - Une limite cgroup par tentative n'est possible que si le processus de cette tentative est isolé et placé dans le groupe correspondant. Des tâches exécutées dans un même processus ne sont pas isolables individuellement par cgroups.
 - En l'absence de délégation/contrôleur disponible, ne jamais prétendre appliquer un quota : rester en observation seule ou déclarer la capacité indisponible.
 - Le ralentissement, la suspension et l'annulation ne détruisent ni résultats, ni statistiques, ni provenance, ni checkpoints. Chaque ajustement est une décision Scheduler corrélée et auditable.
+
+
+## Addendum — Projets probabilistes, laboratoires et tâches Scheduler
+
+- Un projet de recherche appartient au périmètre d'un laboratoire et de ses composants spécialisés. Ces composants formulent hypothèses, méthodes, expériences et propositions, et communiquent via les contrats existants, EventBus et proxies ; ils ne deviennent pas des ordonnanceurs.
+- Une proposition de projet (y compris le second artefact Copilot) n'est pas une autorisation d'exécution. Le Scheduler transforme une proposition validée en graphe de tâches, applique admission, compatibilité, budgets et réservations, puis crée et suit les tentatives.
+- Chaque backend/solveur ou méthode d'un portefeuille comparable est représenté par une tâche et des tentatives Scheduler identifiées ; la redondance est intentionnelle lorsque la comparaison apporte une preuve scientifique.
+- Les liens projet/révision/laboratoire/composant/hypothèse/expérience/solveur/tâche/tentative doivent être typés, immuables et vérifiables. Ne pas modifier le schéma SchedulerTask pour y ajouter des champs métier sans nécessité démontrée ; préférer un contrat de liaison explicite raccordé au store/continuation existants.
+- Les estimations probabilistes conservent prior, posterior, intervalle crédible, couverture/calibration, méthode, volume et provenance des évidences, incertitude, nouveauté, diversité, utilité attendue et coût estimé. Une estimation n'est ni une priorité Scheduler ni une décision d'admission.
+- Une probabilité faible ne signifie pas automatiquement faible intérêt : l'exploration tient compte de l'incertitude, de l'utilité potentielle, de la nouveauté, de la diversité et du coût. Maintenir un plancher d'exploration ; renforcer l'exploitation d'une piste prometteuse sans supprimer les branches indépendantes.
+- Les contrats de runs, lots d'échantillons, métriques et issues restent attachés aux identités task_ref/attempt_ref existantes. Tous les résultats sont conservés avec leur provenance.
+- PostgreSQL reste l'autorité durable des projets/révisions/tâches/tentatives/résultats/décisions ; Qdrant est une projection de rappel ; EventBus transporte les événements significatifs et références ; memfd transporte les données.
+- Les budgets scientifiques et ressources logiques sont décidés par le Scheduler. cgroups v2 est un mécanisme d'application ultérieur, pas le moteur de recherche ni le modèle probabiliste.
