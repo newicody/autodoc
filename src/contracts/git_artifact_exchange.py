@@ -177,7 +177,7 @@ def validate_git_exchange_artifact(value: Mapping[str, Any]) -> dict[str, Any]:
     if canonical_payload_digest(payload) != digest:
         raise GitArtifactExchangeError("payload_digest does not match payload")
     if role == "copilot_server_plan":
-        _validate_server_plan_payload(payload, issue_number, cycle, predecessor_digest)
+        _validate_server_plan_payload(payload, repository, issue_number, cycle, predecessor_digest)
     predecessor_ref = str(value.get("predecessor_ref", "")).strip()
     predecessor_digest = str(value.get("predecessor_digest", "")).strip()
     expected_predecessor = _expected_predecessor(
@@ -273,7 +273,7 @@ def _expected_predecessor(
 
 
 def _validate_server_plan_payload(
-    payload: Mapping[str, Any], issue_number: int, cycle_ordinal: int, predecessor_digest: str
+    payload: Mapping[str, Any], repository: str, issue_number: int, cycle_ordinal: int, predecessor_digest: str
 ) -> None:
     """Bind Copilot's research proposal to the exact Project result Issue."""
     server_issue_number = payload.get("server_issue_number")
@@ -293,11 +293,8 @@ def _validate_server_plan_payload(
     if payload.get("server_issue_marker") != expected_marker:
         raise GitArtifactExchangeError("server plan result Issue marker mismatch")
     issue_url = payload.get("server_issue_url")
-    if (
-        not isinstance(issue_url, str)
-        or not issue_url.startswith("https://github.com/newicody/projects/issues/")
-        or not issue_url.endswith(f"/{server_issue_number}")
-    ):
+    expected_issue_url = f"https://github.com/{repository}/issues/{server_issue_number}"
+    if issue_url != expected_issue_url:
         raise GitArtifactExchangeError("server_issue_url does not match result Issue")
     if payload.get("proposal_only") is not True:
         raise GitArtifactExchangeError("server plan must remain a proposal")
