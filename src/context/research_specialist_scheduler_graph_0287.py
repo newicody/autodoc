@@ -11,14 +11,16 @@ import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import Protocol
 
 from context.specialist_multitask_model_0287 import (
     SpecialistTaskDependency,
     SpecialistTaskPlan,
     SpecialistTaskRequest,
 )
-from kernel.scheduler_canonical_continuation import SchedulerDurableGraphSnapshot
+from kernel.scheduler_canonical_continuation import (
+    SchedulerDurableContinuationStore,
+    SchedulerDurableGraphSnapshot,
+)
 from kernel.scheduler_task_graph import SchedulerTaskGraph
 from kernel.scheduler_task_model import (
     SchedulerTask,
@@ -337,22 +339,10 @@ def project_specialist_plans_to_scheduler_graph(
 
 
 
-class ResearchSchedulerGraphRegistrationStore(Protocol):
-    """Existing PostgreSQL continuation port used for initial graph registration."""
-
-    def put_initial_graph(
-        self,
-        *,
-        graph: SchedulerTaskGraph,
-        scheduler_ref: str,
-        source_transaction_ref: str,
-    ) -> SchedulerDurableGraphSnapshot: ...
-
-
 def register_research_specialist_scheduler_graph(
     *,
     projection: ResearchSpecialistSchedulerGraphProjection,
-    continuation_store: ResearchSchedulerGraphRegistrationStore,
+    continuation_store: SchedulerDurableContinuationStore,
     scheduler_ref: str,
     source_transaction_ref: str,
 ) -> SchedulerDurableGraphSnapshot:
@@ -472,7 +462,6 @@ def _utc(name: str, value: str) -> None:
 __all__ = (
     "PROJECTION_SCHEMA",
     "ResearchProjectTaskDependency",
-    "ResearchSchedulerGraphRegistrationStore",
     "ResearchSpecialistPlanBinding",
     "ResearchSpecialistSchedulerGraphError",
     "ResearchSpecialistSchedulerGraphProjection",
