@@ -126,9 +126,7 @@ def test_laboratory_plans_project_to_one_scheduler_graph_with_cross_lab_edge() -
     physics_scheduler_ref = projection.specialist_task_to_scheduler_task[
         "specialist-task:physics-validate"
     ]
-    assert projection.graph.task(physics_scheduler_ref).dependencies == (
-        projection.graph.task(physics_scheduler_ref).dependencies[0],
-    )
+    assert len(projection.graph.task(physics_scheduler_ref).dependencies) == 1
     assert projection.graph.task(physics_scheduler_ref).dependencies[0].task_ref == (
         math_scheduler_ref
     )
