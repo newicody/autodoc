@@ -206,6 +206,9 @@ async def test_component_proxy_can_transmit_one_bounded_batch_at_completion() ->
     registry.register(worker_proxy.name, worker_proxy)
     scheduler_task = asyncio.create_task(scheduler.run())
 
+    async with asyncio.timeout(2.0):
+        while worker_proxy._tick_task is None:
+            await asyncio.sleep(0)
     await worker_proxy.wait()
 
     assert correlation._python_observations
