@@ -54,7 +54,7 @@ async def test_component_correlation_joins_python_and_kernel_observations() -> N
                     "process_ref": "process:linux:42:100",
                     "pid": 42,
                     "event": "exec",
-                    "kernel_timestamp_ns": 100,
+                    "kernel_timestamp_ns": 99_000_000_100,
                     "captured_monotonic_ns": 101,
                 },
             }],
@@ -72,6 +72,7 @@ async def test_component_correlation_joins_python_and_kernel_observations() -> N
     assert correlation["component_ref"] == "component:worker"
     assert correlation["process_ref"] == "process:linux:42:100"
     assert correlation["relation"] == "temporal_candidate"
+    assert correlation["temporal_delta_ns"] == 1
 
 
 @pytest.mark.asyncio
