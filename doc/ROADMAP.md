@@ -613,3 +613,31 @@ La vue d'activité ne doit pas publier un commentaire par événement brut. Le c
 Le contrat pur `GitHubIssueProjectTrigger` unifie les deux origines de déclenchement : création vérifiée de l'Issue racine (initialisation automatique du projet) et changement de statut sur l'unique binding ProjectV2 explicitement configuré. Les Issues enfants ne créent pas de nouveaux projets. Les changements provenant d'un autre board, d'un autre item ou d'un autre champ sont rejetés. Chaque transition exige une stratégie serveur explicitement mappée ; un statut inconnu ne déclenche aucune démarche. Les références de déclenchement sont déterministes afin que webhook et réconciliation puissent converger vers la même clé d'idempotence. Le contrat ne donne aucune autorisation d'exécution et ne réalise aucune admission Scheduler.
 
 La vue repliable `github_issue_project_activity_view_0288` est déjà capable de présenter les activités par groupes avec titres cliquables et dates source, en préservant le texte opérateur de l'Issue racine. Il reste à raccorder les sources réelles (Issue et commentaires, artefacts Git, révisions PostgreSQL, transitions ProjectV2 et observations Scheduler), puis à publier cette projection dans le corps de l'Issue via un adaptateur GitHub idempotent. Il faut également implémenter la réception des webhooks et une réconciliation périodique query-only : le webhook réveille le traitement, la relecture GraphQL vérifie l'état courant, et la réconciliation récupère les événements manqués. Le contrat de déclenchement ajouté ici n'est pas encore un watcher actif et ne doit pas être présenté comme tel.
+
+
+### Projet Issue-first — snapshot v3 et intake Git Exchange
+
+Le snapshot durable v3 distingue désormais l'Issue racine (identité du projet),
+l'Issue source (emplacement des artefacts Copilot) et l'Issue résultat
+(réponse Copilot). Les références source/résultat sont validées dans le même
+dépôt et les chemins d'artefacts sont contrôlés par rapport à l'Issue source.
+Les snapshots v1 et v2 restent lisibles ; les anciennes identités v1 sont
+vérifiées selon leur schéma d'origine, tandis que les snapshots v2 conservent
+l'identité Issue-first introduite précédemment.
+
+Le premier intake a été migré vers `GitHubIssueProjectLineage`. Il vérifie
+l'Issue source, l'Issue résultat, le dépôt et le cycle contre la filiation
+vérifiée ; il persiste les trois références distinctes et ne renseigne
+ProjectV2 que si un binding de contrôle facultatif est présent. Les cycles
+ultérieurs utilisent la révision parente portée par la filiation et vérifient
+dans l'autorité SQL l'appartenance au même dépôt et à la même Issue racine,
+ainsi que l'ordinal précédent. Cette vérification accepte un snapshot parent
+historique v1 ou v2 après contrôle de ses propres références, afin de permettre
+la continuité de la chaîne sans rétablir ProjectV2 comme identité canonique.
+
+La persistance SQL précède toujours la publication vers le Scheduler. La
+proposition reste consultative (`proposal_only`, sans autorisation
+d'exécution ni admission effectuée). Cette tranche migre le contrat et ses
+tests ; elle ne raccorde toujours pas le résolveur GraphQL, le watcher ni la
+composition runtime. La validation locale Ruff et pytest est à effectuer après
+récupération des commits.
