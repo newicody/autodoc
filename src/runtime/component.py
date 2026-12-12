@@ -347,20 +347,39 @@ class ComponentProxy:
                                 "duration_ns": item.duration_ns,
                                 "observed_at_ns": item.observed_at_ns,
                             }
-                            candidate = [*records, record]
-                            size = len(json.dumps(candidate, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+                            candidate = {
+                                "kind": "python.execution.observations.selection",
+                                "observations": [*records, record],
+                            }
+                            size = len(
+                                json.dumps(
+                                    candidate,
+                                    ensure_ascii=False,
+                                    separators=(",", ":"),
+                                ).encode("utf-8")
+                            )
                             if size > max_bytes:
                                 if not records:
                                     raise ValueError("one observation exceeds max_bytes")
                                 break
                             records.append(record)
+                        selected_payload = {
+                            "kind": "python.execution.observations.selection",
+                            "observations": records,
+                        }
                         payload = {
                             "ok": True,
-                            "kind": "python.execution.observations.selection",
+                            **selected_payload,
                             "observations": tuple(records),
                             "selected_count": len(records),
                             "pending_count": self._execution_recorder.pending_count,
-                            "selected_bytes": len(json.dumps(records, ensure_ascii=False, separators=(",", ":")).encode("utf-8")),
+                            "selected_bytes": len(
+                                json.dumps(
+                                    selected_payload,
+                                    ensure_ascii=False,
+                                    separators=(",", ":"),
+                                ).encode("utf-8")
+                            ),
                         }
                     except (TypeError, ValueError) as exc:
                         payload = {"ok": False, "error": "invalid_observation_selection", "detail": str(exc)}
