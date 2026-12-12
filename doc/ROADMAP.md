@@ -882,3 +882,35 @@ les appelants externes. Les assertions ont été déplacées vers le fichier qui
 porte effectivement ces méthodes (commit `6ce7fbda`). Cette correction ne
 change pas le runtime ; elle aligne le test architectural sur la séparation
 Proxy / ProxyBase. Une nouvelle exécution locale reste nécessaire.
+
+## Correction des échanges cellulaires et des observations — 13 décembre 2026
+
+L'analyse des échecs d'observabilité a isolé deux défauts runtime distincts.
+
+1. Les requêtes émises par un composant via son `ComponentProxy` doivent respecter
+   l'enveloppe JSON/memfd de `CELL_MESSAGE`. Les deux tests de requête/réponse
+   utilisaient encore des objets Python typés directement comme payloads :
+   `KernelProcessSnapshotRequest` et `HardwareSnapshotRequest`. Ce format
+   n'est pas transportable par le proxy, qui exige un objet JSON. Les tests
+   utilisent maintenant les discriminants cellulaires
+   `kernel.process.snapshot.request` et `hardware.snapshot.request`, et les
+   handlers des composants reconstruisent leurs contrats typés à partir de
+   ces mappings. Les appels EventBus historiques avec contrats typés restent
+   pris en charge.
+2. `transmit_execution_observations()` attendait directement le Future de
+   réponse, sans décoder l'enveloppe JSON/memfd reçue. Le producteur comparait
+   donc le marqueur d'enveloppe à la réponse métier `ok/accepted`, rejetait
+   une transmission pourtant traitée par le destinataire et n'acquittait
+   aucune observation. La réponse est maintenant décodée par le proxy
+   destinataire avant validation et acquittement.
+
+Modifications publiées sur `docs/unification-027x` :
+- `c1512979` : lecture des requêtes JSON par KernelTelemetry ;
+- `74d29fdf` puis `b8322e56` : lecture des requêtes JSON par
+  LinuxHardwareCollector et correction du branchement correspondant ;
+- `494a989c` : tests de requête composant alignés sur le transport JSON ;
+- `acd815a5` : décodage des réponses memfd avant acquittement des
+  observations Python.
+
+Ces changements sont publiés mais ne sont pas encore validés localement.
+Relancer Ruff et les deux suites d'observabilité sur le checkout Gentoo.
