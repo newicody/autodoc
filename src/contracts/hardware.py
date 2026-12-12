@@ -40,6 +40,7 @@ class HardwareHistoryRequest:
         if self.period_seconds is not None and (
             isinstance(self.period_seconds, bool)
             or not isinstance(self.period_seconds, (int, float))
+            or not math.isfinite(float(self.period_seconds))
             or self.period_seconds <= 0
         ):
             raise ValueError("period_seconds must be positive or None")
