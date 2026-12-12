@@ -166,6 +166,15 @@ async def test_failing_component_emits_error_and_does_not_block_kernel() -> None
     assert lifecycle.errors["Failing"]["class"] == "RuntimeError"
 
 
+class MemfdAccessOptIn:
+    def bind_data_blocks_access(self, access: Any) -> None:
+        self._data_blocks_access = access
+
+    @property
+    def data_blocks(self) -> Any:
+        return self._data_blocks_access
+
+
 class ContextTargetComponent(Component):
     name = "ContextTarget"
 
@@ -637,8 +646,16 @@ async def test_component_proxy_does_not_acknowledge_unaccepted_observations() ->
 @pytest.mark.asyncio
 async def test_component_uses_proxy_facade_to_create_share_and_release_memfd() -> None:
     scheduler, registry, _lifecycle, bus = build_kernel()
-    source_component = ContextTargetComponent()
-    target_component = CellMessageTargetComponent()
+    source_component = type(
+        "MemfdSourceComponent",
+        (MemfdAccessOptIn, ContextTargetComponent),
+        {},
+    )()
+    target_component = type(
+        "MemfdTargetComponent",
+        (MemfdAccessOptIn, CellMessageTargetComponent),
+        {},
+    )()
     source = ComponentProxy(source_component, scheduler)
     target = ComponentProxy(target_component, scheduler)
     registry.register(source.name, source)
