@@ -188,7 +188,11 @@ class GitExchangeArtifactWatcher:
                     candidates.append((issue_number, cycle_ordinal, "initial", path))
                 continue
             server_plan_match = _SERVER_PLAN_PATH.fullmatch(path)
-            if server_plan_match is not None and self.on_server_plan_artifact is not None:
+            if server_plan_match is not None:
+                if self.on_server_plan_artifact is None:
+                    raise GitExchangeArtifactWatcherError(
+                        "Copilot server plan found but no Scheduler intake callback is configured"
+                    )
                 issue_number, cycle_ordinal = map(int, server_plan_match.groups())
                 initial_path = artifact_path(issue_number, cycle_ordinal, "copilot_initial")
                 if initial_path in paths and path not in self._processed:
