@@ -69,14 +69,49 @@ class ComponentCorrelation(Component):
             limit = payload.get("limit", 100)
             pending_only = payload.get("pending_only", True)
             after_ref = payload.get("after_ref")
+            order = payload.get("order", "newest")
+            max_bytes = payload.get("max_bytes", 1_048_576)
+            since_monotonic_ns = payload.get("since_monotonic_ns")
+            period_seconds = payload.get("period_seconds")
             if isinstance(limit, bool) or not isinstance(limit, int) or not 0 <= limit <= self.max_history:
                 return {"ok": False, "error": "invalid_limit"}
             if not isinstance(pending_only, bool):
                 return {"ok": False, "error": "invalid_pending_only"}
             if after_ref is not None and not isinstance(after_ref, str):
                 return {"ok": False, "error": "invalid_after_ref"}
-            records = self.select_correlations(limit=limit, pending_only=pending_only, after_ref=after_ref)
-            return {"ok": True, "correlations": records, "selected_count": len(records), "pending_count": len(self._correlations) - len(self._acknowledged_correlations)}
+            if order not in {"oldest", "newest"}:
+                return {"ok": False, "error": "invalid_order"}
+            if isinstance(max_bytes, bool) or not isinstance(max_bytes, int) or max_bytes < 1:
+                return {"ok": False, "error": "invalid_max_bytes"}
+            if since_monotonic_ns is not None and (
+                isinstance(since_monotonic_ns, bool)
+                or not isinstance(since_monotonic_ns, int)
+                or since_monotonic_ns < 0
+            ):
+                return {"ok": False, "error": "invalid_since_monotonic_ns"}
+            if period_seconds is not None and (
+                isinstance(period_seconds, bool)
+                or not isinstance(period_seconds, (int, float))
+                or period_seconds <= 0
+            ):
+                return {"ok": False, "error": "invalid_period_seconds"}
+            records = self.select_correlations(
+                limit=limit,
+                pending_only=pending_only,
+                after_ref=after_ref,
+                order=order,
+                since_monotonic_ns=since_monotonic_ns,
+                period_seconds=period_seconds,
+                max_bytes=max_bytes,
+            )
+            if isinstance(records, dict):
+                return {"ok": False, **records}
+            return {
+                "ok": True,
+                "correlations": records,
+                "selected_count": len(records),
+                "pending_count": len(self._correlations) - len(self._acknowledged_correlations),
+            }
         if kind == "component.correlation.acknowledge":
             refs = payload.get("correlation_refs", ())
             if not isinstance(refs, (list, tuple)) or any(not isinstance(ref, str) for ref in refs):
