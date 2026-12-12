@@ -137,7 +137,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--branch", required=True)
     parser.add_argument("--issue-number", type=int, required=True)
     parser.add_argument("--cycle-ordinal", type=int, required=True)
-    parser.add_argument("--role", choices=("copilot_initial", "server_response", "copilot_refined"), required=True)
+    parser.add_argument("--role", choices=("copilot_initial", "server_response", "copilot_refined", "copilot_server_plan"), required=True)
     parser.add_argument("--payload", type=Path, required=True)
     parser.add_argument("--envelope", type=Path)
     parser.add_argument("--initial-envelope", type=Path)
@@ -154,6 +154,21 @@ def main(argv: list[str] | None = None) -> int:
         handshake = _handshake(_load(args.initial_envelope))
         validate_server_response(handshake, payload)
         initial = _load(args.initial_envelope)
+        predecessor_ref = str(initial["artifact_ref"])
+        predecessor_digest = str(initial["payload_digest"])
+    elif args.role == "copilot_server_plan":
+        if args.initial_envelope is None:
+            parser.error("copilot_server_plan requires --initial-envelope")
+        initial = _load(args.initial_envelope)
+        validate_git_exchange_artifact(initial)
+        if initial.get("role") != "copilot_initial":
+            raise ValueError("server plan predecessor must be copilot_initial")
+        if (
+            initial.get("repository") != args.repository
+            or initial.get("issue_number") != args.issue_number
+            or initial.get("cycle_ordinal") != args.cycle_ordinal
+        ):
+            raise ValueError("server plan predecessor identity mismatch")
         predecessor_ref = str(initial["artifact_ref"])
         predecessor_digest = str(initial["payload_digest"])
     elif args.role == "copilot_refined":
