@@ -50,6 +50,7 @@ from context.specialist_multitask_model_0287 import (
     deep_analysis_task_type,
     project_deep_analysis_contribution_to_task_result,
     project_deep_analysis_request_to_task,
+    specialist_task_plan_from_mapping,
 )
 
 SPECIALIST_REF = "specialist:love-multitask-analyst"
@@ -310,6 +311,65 @@ def test_multitask_plan_exposes_dependency_ready_tasks_without_scheduling() -> N
     assert mapping["scheduler_owned"] is True
     assert mapping["scheduler_execution_started"] is False
     assert mapping["specialist_self_scheduling"] is False
+
+
+def test_specialist_task_plan_round_trips_through_validated_mapping() -> None:
+    analysis = _task(
+        suffix="analysis",
+        task_type_ref="specialist-task-type:analysis.deep",
+        capability="analysis.deep",
+        output_contract=ANALYSIS_OUTPUT,
+    )
+    critique = _task(
+        suffix="critique",
+        task_type_ref="specialist-task-type:analysis.critique",
+        capability="analysis.critique",
+        output_contract=CRITIQUE_OUTPUT,
+    )
+    dependency = SpecialistTaskDependency(
+        schema=SPECIALIST_TASK_DEPENDENCY_SCHEMA,
+        task_ref=critique.task_ref,
+        depends_on_task_ref=analysis.task_ref,
+        kind="reviews",
+    )
+    plan = SpecialistTaskPlan(
+        schema=SPECIALIST_TASK_PLAN_SCHEMA,
+        plan_ref=PLAN_REF,
+        mission_ref=MISSION_REF,
+        specialist_ref=SPECIALIST_REF,
+        tasks=(analysis, critique),
+        dependencies=(dependency,),
+        requested_parallelism=2,
+    )
+
+    restored = specialist_task_plan_from_mapping(plan.to_mapping())
+
+    assert restored == plan
+    assert restored.tasks[0].execution_binding == _binding()
+
+
+def test_specialist_task_plan_rehydration_rejects_forged_ready_state() -> None:
+    task = _task(
+        suffix="analysis",
+        task_type_ref="specialist-task-type:analysis.deep",
+        capability="analysis.deep",
+        output_contract=ANALYSIS_OUTPUT,
+    )
+    plan = SpecialistTaskPlan(
+        schema=SPECIALIST_TASK_PLAN_SCHEMA,
+        plan_ref=PLAN_REF,
+        mission_ref=MISSION_REF,
+        specialist_ref=SPECIALIST_REF,
+        tasks=(task,),
+    )
+    mapping = plan.to_mapping()
+    mapping["initial_ready_task_refs"] = ["specialist-task:not-in-plan"]
+
+    with pytest.raises(
+        SpecialistMultitaskContractError,
+        match="initial_ready_task_refs",
+    ):
+        specialist_task_plan_from_mapping(mapping)
 
 
 def test_task_plan_rejects_dependency_cycles() -> None:
