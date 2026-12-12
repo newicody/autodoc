@@ -525,7 +525,7 @@ puis l'égalité stricte des deux contrats. Elle échoue volontairement si un
 handler ne déclare pas ces contrats ; les handlers historiques ne sont pas
 réputés compatibles par défaut.
 
-Le récepteur Copilot n'est pas encore raccordé à la création de l'instantané.
+Le récepteur Copilot n'est pas encore raccordé à la création de l'instantané. Le contrat sait maintenant réhydrater un instantané depuis l'autorité SQL et revérifier son digest canonique. L'identité `research-project:` reste stable entre les cycles ; chaque cycle est un objet `research-project-snapshot:` distinct et une révision liée à la précédente. L'audit du flux réel précise le raccordement restant : le watcher vérifie l'artefact initial mais son callback serveur-plan ne transmet aujourd'hui que la réponse Copilot, sans l'artefact initial ni le SHA du commit observé ; le payload Copilot ne porte pas non plus le ProjectV2 ID ni l'item racine. Ces éléments doivent être fournis depuis la filiation ProjectV2 réellement vérifiée, pas reconstitués à partir d'une proposition non fiable.
 La proposition n'est pas encore convertie en `SpecialistTaskPlan`. Le validateur
 de capacités est disponible avant projection, mais son raccordement au flux et
 la déclaration des contrats par les handlers métier restent à réaliser avant
