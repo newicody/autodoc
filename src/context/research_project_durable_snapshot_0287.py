@@ -231,6 +231,7 @@ def build_research_project_snapshot(
         "approval_state": snapshot.approval_state,
         "approval_ref": snapshot.approval_ref,
         "approval_actor_ref": snapshot.approval_actor_ref,
+        "parent_revision_ref": snapshot.parent_revision_ref,
         "proposal": _thaw_json(snapshot.proposal),
         "execution_authorized": False,
         "scheduler_admission_performed": False,
@@ -382,6 +383,7 @@ def research_project_snapshot_from_mapping(
             created_at=value["created_at"],
             approval_state=value["approval_state"],
             proposal=proposal,
+            parent_revision_ref=value.get("parent_revision_ref"),
             approval_ref=value.get("approval_ref"),
             approval_actor_ref=value.get("approval_actor_ref"),
         )
