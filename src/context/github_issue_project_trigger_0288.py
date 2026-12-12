@@ -10,7 +10,7 @@ import hashlib
 import json
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Literal, Mapping
+from typing import Literal
 
 from context.github_issue_project_lineage_0288 import (
     GitHubIssueProjectLineage,
