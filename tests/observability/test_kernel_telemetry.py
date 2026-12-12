@@ -188,14 +188,14 @@ def test_event_interest_score_decays_with_age() -> None:
 def test_event_selection_applies_score_limit_and_explicit_capacity_rejection() -> None:
     component = KernelTelemetry(max_history=2)
     for line in (
-        "fork\\t100\\t42\\t7\\tworker",
-        "exec\\t200\\t42\\t0\\tworker",
+        "fork\t100\t42\t7\tworker",
+        "exec\t200\t42\t0\tworker",
     ):
         event = KernelTelemetry.decode_line(line)
         assert event is not None
         component._accumulate_process_event(event)
 
-    overflow = KernelTelemetry.decode_line("exit\\t300\\t42\\t0\\tworker")
+    overflow = KernelTelemetry.decode_line("exit\t300\t42\t0\tworker")
     assert overflow is not None
     with pytest.raises(KernelTelemetryCapacityError):
         component._accumulate_process_event(overflow)
@@ -211,8 +211,8 @@ def test_event_selection_applies_score_limit_and_explicit_capacity_rejection() -
 def test_kernel_telemetry_selection_is_non_destructive_and_acknowledged() -> None:
     component = KernelTelemetry()
     for line in (
-        "fork\\t100\\t42\\t7\\tworker",
-        "exec\\t200\\t42\\t0\\tworker",
+        "fork\t100\t42\t7\tworker",
+        "exec\t200\t42\t0\tworker",
     ):
         event = KernelTelemetry.decode_line(line)
         assert event is not None
