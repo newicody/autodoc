@@ -1,8 +1,8 @@
 """Event-triggered watcher for pending Copilot initial Git artifacts.
 
 Only the Git artifact index is polled. Component state is never polled here:
-the injected callback runs once for each initial artifact lacking its paired
-server response and owns the event-triggered component request/publication.
+the injected callback runs once for each initial artifact and owns the
+event-triggered component request and ProjectV2 result-Issue publication.
 """
 from __future__ import annotations
 
@@ -169,16 +169,10 @@ class GitExchangeArtifactWatcher:
             initial_match = _INITIAL_PATH.fullmatch(path)
             if initial_match is not None:
                 issue_number, cycle_ordinal = map(int, initial_match.groups())
-                response_path = artifact_path(issue_number, cycle_ordinal, "server_response")
                 refined_path = artifact_path(issue_number, cycle_ordinal, "copilot_refined")
-                # A refined artifact means the initial-response phase has already
-                # advanced. Wait for the complete chain instead of replaying the
-                # initial callback while its response artifact is temporarily absent.
-                if (
-                    response_path not in paths
-                    and refined_path not in paths
-                    and path not in self._processed
-                ):
+                # New cycles publish their result directly as a ProjectV2 Issue.
+                # A legacy refined artifact still indicates an already advanced cycle.
+                if refined_path not in paths and path not in self._processed:
                     candidates.append((issue_number, cycle_ordinal, "initial", path))
                 continue
             refined_match = _REFINED_PATH.fullmatch(path)
