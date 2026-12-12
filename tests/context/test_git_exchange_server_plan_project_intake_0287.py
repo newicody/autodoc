@@ -130,6 +130,13 @@ async def test_persists_proposal_before_scheduler_route(monkeypatch):
     assert len(calls) == 1
     assert calls[0].metadata["proposal_only"] is True
     assert calls[0].metadata["execution_authorized"] is False
+    assert calls[0].metadata["durable_project_ref"].startswith("research-project:")
+    assert calls[0].metadata["durable_snapshot_ref"].startswith(
+        "research-project-snapshot:"
+    )
+    assert calls[0].metadata["durable_revision_ref"].startswith(
+        "context-revision:"
+    )
 
 
 @pytest.mark.asyncio
