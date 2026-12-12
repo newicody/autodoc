@@ -256,6 +256,50 @@ def _create_issue(
     return created
 
 
+
+_PROJECT_ITEMS_QUERY = """
+query($projectId: ID!, $cursor: String) {
+  node(id: $projectId) {
+    ... on ProjectV2 {
+      items(first: 100, after: $cursor) {
+        nodes { id content { ... on Issue { id } } }
+        pageInfo { hasNextPage endCursor }
+      }
+    }
+  }
+}
+""".strip()
+
+
+def _find_project_item(
+    gh_command: str,
+    project_id: str,
+    issue_node_id: str,
+) -> str:
+    cursor: str | None = None
+    for _ in range(50):
+        result = _graphql(
+            gh_command,
+            _PROJECT_ITEMS_QUERY,
+            {"projectId": project_id, "cursor": cursor},
+        )
+        data = _mapping(result.get("data"))
+        node = _mapping(data.get("node"))
+        items = _mapping(node.get("items"))
+        for raw_item in _sequence(items.get("nodes")):
+            item = _mapping(raw_item)
+            content = _mapping(item.get("content"))
+            if content.get("id") == issue_node_id:
+                return str(item.get("id", ""))
+        page_info = _mapping(items.get("pageInfo"))
+        if page_info.get("hasNextPage") is not True:
+            return ""
+        cursor_value = page_info.get("endCursor")
+        if not isinstance(cursor_value, str) or not cursor_value:
+            raise RuntimeError("ProjectV2 pagination returned no end cursor")
+        cursor = cursor_value
+    raise RuntimeError("ProjectV2 item lookup exceeded its page limit")
+
 def _publish(
     *,
     gh_command: str,
@@ -294,17 +338,19 @@ def _publish(
     project_id, project_title = _resolve_project_id(
         gh_command, project_owner, project_number
     )
-    project_result = _graphql(
-        gh_command,
-        _ADD_PROJECT_ITEM,
-        {"input": {"projectId": project_id, "contentId": child_node_id}},
-    )
-    project_data = _mapping(project_result.get("data"))
-    added = _mapping(project_data.get("addProjectV2ItemById"))
-    item = _mapping(added.get("item"))
-    item_id = str(item.get("id", ""))
+    item_id = _find_project_item(gh_command, project_id, child_node_id)
     if not item_id:
-        raise RuntimeError("ProjectV2 did not confirm the Issue item")
+        project_result = _graphql(
+            gh_command,
+            _ADD_PROJECT_ITEM,
+            {"input": {"projectId": project_id, "contentId": child_node_id}},
+        )
+        project_data = _mapping(project_result.get("data"))
+        added = _mapping(project_data.get("addProjectV2ItemById"))
+        item = _mapping(added.get("item"))
+        item_id = str(item.get("id", ""))
+        if not item_id:
+            raise RuntimeError("ProjectV2 did not confirm the Issue item")
 
     verified_root = _root_issue(gh_command, repository, source_issue_number)
     verified_children = _sequence(_mapping(verified_root.get("subIssues")).get("nodes"))
