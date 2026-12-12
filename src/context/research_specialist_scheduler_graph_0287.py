@@ -17,11 +17,11 @@ from context.specialist_multitask_model_0287 import (
     SpecialistTaskPlan,
     SpecialistTaskRequest,
 )
-from kernel.scheduler_handler_catalog import SchedulerHandlerCatalog
 from kernel.scheduler_canonical_continuation import (
     SchedulerDurableContinuationStore,
     SchedulerDurableGraphSnapshot,
 )
+from kernel.scheduler_handler_catalog import SchedulerHandlerCatalog
 from kernel.scheduler_task_graph import SchedulerTaskGraph
 from kernel.scheduler_task_model import (
     SchedulerTask,
