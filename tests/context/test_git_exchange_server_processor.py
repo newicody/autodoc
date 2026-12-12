@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -107,6 +108,7 @@ async def test_collects_scheduler_and_hardware_only_when_processor_is_called():
             "host_ref": "host:test",
             "source_ref": "hardware-source:linux-procfs-v1",
             "sample_status": "complete",
+            "interval_seconds": 30.0,
             "latest_sample": {
                 "status": "complete",
                 "observed_at": "2026-11-30T12:00:00Z",
@@ -125,8 +127,67 @@ async def test_collects_scheduler_and_hardware_only_when_processor_is_called():
     ]
     assert snapshots[0].usage_statistics["events_dispatched"] == 2
     assert snapshots[1].usage_statistics["memory.used"] == 1024
+    assert snapshots[1].freshness == "stale"
     assert scheduler.events[0].type.name == "CONTEXT_REQUEST"
     assert scheduler.events[0].dest == "context"
+
+
+@pytest.mark.asyncio
+async def test_hardware_sample_freshness_uses_declared_sampling_interval():
+    observed_at = datetime.now(UTC).isoformat().replace("+00:00", "Z")
+    hardware_proxy = _ComponentProxy(
+        "linux-hardware",
+        {
+            "sample_status": "complete",
+            "interval_seconds": 30.0,
+            "latest_sample": {
+                "status": "complete",
+                "observed_at": observed_at,
+                "metrics": [{"metric": "memory.used", "value": 1024}],
+                "errors": [],
+            },
+        },
+    )
+    processor = GitExchangeServerProcessor(
+        scheduler=_scheduler({"linux-hardware": hardware_proxy}),
+        repository="newicody/projects",
+        branch="main",
+    )
+
+    snapshots = await processor._collect_component_snapshots()
+
+    assert snapshots[-1].freshness == "fresh"
+    assert snapshots[-1].availability == "available"
+
+
+@pytest.mark.asyncio
+async def test_partial_hardware_sample_reports_constrained_availability():
+    observed_at = datetime.now(UTC).isoformat().replace("+00:00", "Z")
+    hardware_proxy = _ComponentProxy(
+        "linux-hardware",
+        {
+            "sample_status": "partial",
+            "interval_seconds": 30.0,
+            "latest_sample": {
+                "status": "partial",
+                "observed_at": observed_at,
+                "metrics": [{"metric": "memory.used", "value": 1024}],
+                "errors": [{"message": "CPU measurement unavailable"}],
+            },
+        },
+    )
+    processor = GitExchangeServerProcessor(
+        scheduler=_scheduler({"linux-hardware": hardware_proxy}),
+        repository="newicody/projects",
+        branch="main",
+    )
+
+    snapshots = await processor._collect_component_snapshots()
+
+    assert snapshots[-1].availability == "constrained"
+    assert snapshots[-1].status == "partial"
+    assert snapshots[-1].freshness == "fresh"
+    assert snapshots[-1].errors == ("CPU measurement unavailable",)
 
 
 @pytest.mark.asyncio
