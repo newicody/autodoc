@@ -972,3 +972,8 @@ Correctifs publiés : `0dd2ca9e`, `7897703a`, `5d60ea80`. Ces trois changements 
 ### Validation Gentoo — suite context/kernel entièrement verte — 13 décembre 2026
 
 Après récupération de `02170898`, la suite `tests/context` + `tests/kernel` passe avec `1607 passed` en 5,51 s et Pyright global reste à `0 errors, 0 warnings, 0 informations`. Ruff ciblé signale toutefois deux violations TRY004 : les deux frontières rejettent une valeur du mauvais type et doivent lever `TypeError`, conformément à la règle. Les implémentations conservent donc `TypeError`; les deux tests concernés sont alignés sur ce contrat (champ advisory non-tableau et rapport opérateur dont la racine JSON n'est pas un objet). Les corrections de tests sont publiées dans `fc8fbcf4` et `a8b2ca2c`. Une nouvelle exécution Ruff + tests ciblés est requise pour confirmer la clôture ; Pyright global avait déjà été confirmé à zéro dans cette validation.
+
+
+### Alignement des exceptions de type — 13 décembre 2026
+
+La validation locale après `e7447b53` a confirmé que les deux tests avaient été corrigés pour attendre `TypeError`, mais que les implémentations correspondantes levaient encore `ValueError`. Les deux fonctions de validation (`_strict_string_tuple` et `read_operator_report`) lèvent désormais `TypeError` pour une entrée du mauvais type, conformément à Ruff TRY004 et aux tests. Les résultats précédents restent : 1 607 tests passés avant cet alignement, avec ces deux tests alors en échec ; Ruff signalait les deux écarts. Une nouvelle exécution locale est nécessaire pour confirmer la correction.
