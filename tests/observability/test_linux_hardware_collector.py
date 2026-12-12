@@ -9,9 +9,12 @@ import pytest
 
 from contracts.cell import CellState
 from contracts.component import Component
-from contracts.hardware import HardwareAcknowledgement, HardwareHistoryRequest
 from contracts.event import Event, EventType
-from observability.linux_hardware_collector import HardwareStoreCapacityError, LinuxHardwareCollector
+from contracts.hardware import HardwareAcknowledgement, HardwareHistoryRequest
+from observability.linux_hardware_collector import (
+    HardwareStoreCapacityError,
+    LinuxHardwareCollector,
+)
 
 
 def _sysconf(name: str) -> int:
