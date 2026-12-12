@@ -18706,3 +18706,26 @@ code_rule_reason: ajout d'un addendum normatif précisant le cycle de vie des pr
 live_path_status: n/a
 search_commands_bounded: true
 ```
+
+## 2026-12-12 — Audit ciblé révisions de contexte, recherche parallèle et Copilot
+
+La relecture du code a identifié des briques de changement de contexte déjà présentes, qui doivent être réutilisées :
+- `context_revision_sql_authority_0287.py` : objets, révisions, filiations et métadonnées de projection vectorielle sous autorité SQL ; les contenus lourds et vecteurs restent dans leurs stockages référencés.
+- `context_revision_task_impact_0287.py` : calcul pur d'un plan d'impact par tâche, avec politiques snapshot, checkpoint_rebase, restart_on_material_change, fork_on_material_change, notify_only et ignore_noncritical.
+- `context_revision_scheduler_execution_0287.py` : exécution d'un plan autorisé par ports injectés ; notifications `LABORATORY_CONTEXT_UPDATE` émises par le Scheduler vers les laboratoires et rapport `CONTEXT_IMPACT_EXECUTION_RESULT` publié sur EventBus.
+- Les modules de graphe Scheduler savent déjà représenter dépendances, barrières, portes conditionnelles, états et tentatives ; la chaîne de lancement/clôture SQL est également présente.
+
+Limites constatées : le port de mutation des tâches dans l'exécuteur de changement de contexte est un port mémoire de référence ; la revue n'a pas trouvé de preuve d'une composition de production reliant tous ces ports au store SQL des tâches et au Dispatcher actif. Les modules ne démontrent pas non plus la prise en charge universelle des checkpoints propres à chaque solveur, ni l'arrêt et le reap des processus externes. Il faut donc raccorder et tester l'existant, pas recréer une deuxième fonctionnalité.
+
+Concernant les résultats scientifiques, les contrats d'évidence multi-laboratoires couvrent agrégation, provenance, déduplication, contradictions, pondération et historique. La brique d'historique de pondération consultée utilise toutefois un adaptateur mémoire de test ; elle ne constitue pas un stockage SQL général de toutes les mesures d'expériences. Le pipeline spécialisé existant persiste des objets et révisions en SQL et projette des analyses distinctes dans Qdrant avec E5/OpenVINO. Aucun contrat complet d'expériences Monte-Carlo ne relie encore les échantillons bruts, statistiques agrégées, résultats non optimaux, checkpoints et vues VisPy.
+
+Décisions ajoutées aux documents de référence : exécutions parallèles comparatives de solveurs sous budget Scheduler ; conservation de toutes les issues ; PostgreSQL comme autorité des mesures/résultats ; Qdrant comme projection de rappel ; OpenVINO/E5 pour l'encodage textuel ; VisPy alimenté par des instantanés statistiques bornés ; EventBus réservé aux événements significatifs et memfd aux blocs de données.
+
+Le prompt du producteur `copilot-server-plan` demande maintenant explicitement un projet de recherche, un portefeuille de solveurs open source potentiellement redondants et parallèles, les métriques et la conservation des résultats, les rôles SQL/Qdrant/OpenVINO/VisPy/EventBus/memfd et les stratégies de changement de contexte. Le schéma JSON de sortie reste inchangé pour préserver la compatibilité du contrat actuel.
+
+```text
+code_rule_review: done
+code_rule_update_required: true
+code_rule_reason: formalisation des campagnes multi-solveurs, des statistiques durables, de la conservation des résultats et de l'alimentation VisPy.
+live_path_status: partially_present_needs_production_binding
+```
