@@ -184,7 +184,7 @@ async def test_dispatches_copilot_server_plan_and_does_not_replay_initial_issue(
         "schema": "missipy.github.copilot_server_plan.v1",
         "server_issue_number": 309,
         "server_issue_url": "https://github.com/newicody/projects/issues/309",
-        "server_issue_marker": "missipy-server-result parent=29 cycle=4",
+        "server_issue_marker": "autodoc:server-result:0123456789abcdef01234567",
         "responds_to_issue_number": 29,
         "cycle_ordinal": 4,
         "initial_artifact_digest": initial["payload_digest"],
