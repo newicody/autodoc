@@ -18729,3 +18729,22 @@ code_rule_update_required: true
 code_rule_reason: formalisation des campagnes multi-solveurs, des statistiques durables, de la conservation des résultats et de l'alimentation VisPy.
 live_path_status: partially_present_needs_production_binding
 ```
+
+## 2026-12-12 — Première tranche des contrats d'observations scientifiques
+
+Ajout de `src/contracts/research_experiment.py` et de ses tests ciblés. La tranche introduit `ResearchSolverRun`, `ResearchSampleBatch`, `ResearchMetric`, `ResearchOutcome` et `MetricDirection`. Elle relie chaque run aux identités Scheduler de tâche et tentative, garde les digests d'entrée/paramètres/contexte, décrit les lots binaires par référence, valide les compteurs et conserve les issues non optimales ou négatives.
+
+Le catalogue logiciel a été déplacé vers `doc/architecture/RESEARCH_SOFTWARE_CATALOGUE.md`, organisé par thème scientifique et capacité avec les différences entre outils proches. Le modèle de données et les rôles SQL/Qdrant/OpenVINO/VisPy/EventBus/memfd sont décrits dans `doc/architecture/RESEARCH_EXPERIMENT_DATA_MODEL.md`.
+
+Cette tranche n'implémente pas encore Campaign/Experiment/Result complets, les agrégats statistiques incrémentaux, le stockage SQL des mesures, le lancement réel des solveurs, les checkpoints génériques ni la projection VisPy. Aucun solveur n'est installé ou déclaré opérationnel par ce commit.
+
+```text
+code_rule_review: done
+code_rule_update_required: true
+code_rule_reason: formalisation des contrats immuables de lots d'échantillons, métriques typées et issues de solveurs liées aux tentatives Scheduler.
+live_path_status: transition
+live_path_uses_real_backend: false
+context_contract_version: n/a
+context_contract_changed: false
+search_commands_bounded: true
+```

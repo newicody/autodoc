@@ -1206,3 +1206,13 @@ code_rule_reason: ajout d'une règle explicite pour les providers local_process,
 - EventBus signale uniquement les événements significatifs (candidat intéressant, amélioration, convergence, contradiction, checkpoint, invalidation) et transporte corrélations/métadonnées/références. Les blocs de données passent par memfd ; le producteur conserve jusqu'à acquittement explicite.
 - Le Scheduler seul choisit continuation, branche, pause, augmentation/réduction de budget ou annulation. Une actualisation crée une nouvelle révision et invalide sélectivement les tâches ; elle ne modifie pas silencieusement le contexte d'une tentative.
 - Toute capacité de parallélisme précise concurrence maximale, isolation, consommation, annulation et récolte des processus. Les tâches redondantes ne doivent pas saturer la machine ni affamer les autres laboratoires.
+
+## Addendum — Contrats des observations d'expériences scientifiques
+
+- Toute observation d'expérience est liée à une identité de projet/révision/expérience et, pour une exécution concrète, aux références `scheduler-task:` et `scheduler-attempt:` existantes. Une tentative de solveur parallèle possède sa propre identité, son backend/version, ses paramètres, ses digests d'entrée et de contexte ainsi que sa graine.
+- Les lots d'échantillons sont bornés, indexés et adressés par référence de données et digest. Les mappings de contrat ne contiennent pas les tableaux bruts. Les compteurs distinguent demandé, généré, évalué, valide, rejeté et intéressant ; leurs invariants sont vérifiés à la construction.
+- Les métriques indiquent valeur finie, unité, direction, agrégateur, population et provenance. Une absence n'est jamais transformée en zéro.
+- Les issues non optimales, dominées, infaisables, échouées, interrompues, annulées et expirées sont conservées ; le meilleur résultat courant est une projection, pas une opération destructive.
+- Les contrats purs restent indépendants de PostgreSQL, Qdrant, OpenVINO, VisPy et des solveurs. Les adaptateurs spécialisés effectuent les E/S ; le Scheduler garde l'admission et l'orchestration.
+- Les tests vérifient les références, digests, valeurs finies, compteurs, immutabilité et conservation des issues.
+
