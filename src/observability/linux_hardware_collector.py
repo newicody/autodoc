@@ -100,6 +100,7 @@ class LinuxHardwareCollector(Component):
             "source_ref": self.SOURCE_REF,
             "interval_seconds": self.interval_seconds,
             "sample_status": sample.status.value if sample else "not_collected",
+            "latest_sample": sample.to_dict() if sample else None,
             "metric_count": len(sample.metrics) if sample else 0,
             "resource_cells": len(self._last_cells),
             "retained_samples": len(self._history),
