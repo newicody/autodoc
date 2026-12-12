@@ -256,6 +256,10 @@ class ResearchProbabilityAssessment:
             _typed_ref("source_result_refs item", ref, ("scheduler-task-result:",))
         if len(set(refs)) != len(refs):
             raise ResearchPlanningContractError("source_result_refs must be unique")
+        if self.evidence_count and not refs:
+            raise ResearchPlanningContractError(
+                "source_result_refs are required when evidence_count is positive"
+            )
         object.__setattr__(self, "source_result_refs", refs)
         _utc("assessed_at", self.assessed_at)
 
