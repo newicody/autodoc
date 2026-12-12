@@ -50,11 +50,11 @@ def test_master_graph_contains_the_current_architecture() -> None:
 
     for token in (
         "Scheduler [label=",
-        "PostgreSQL;",
+        "PostgreSQL [label=",
         "OpenVINO_E5 [label=",
-        "Qdrant;",
-        "EventBus;",
-        "CellLensBridge;",
+        "Qdrant [label=",
+        "EventBus [label=",
+        "CellLensBridge [label=",
         "Dispatcher -> EventBus",
     ):
         assert token in text
