@@ -22,14 +22,14 @@ from context.research_project_durable_snapshot_0287 import (
 
 def _snapshot(**overrides: object) -> ResearchProjectSnapshot:
     values: dict[str, object] = {
-        "repository": "newicody/autodoc",
-        "root_issue_ref": "github-frame:newicody/autodoc/issues/59",
+        "repository": "newicody/projects",
+        "root_issue_ref": "github-frame:newicody/projects/issues/59",
         "project_id": "PVT_kwHOA3ouXM4Ba3Ar",
         "cycle_ref": "github-project-v2-cycle:0123456789abcdef",
         "cycle_ordinal": 1,
-        "initial_artifact_ref": "git-artifact:newicody/autodoc:autodoc/exchanges/issues/59/cycles/1/copilot-initial.json",
+        "initial_artifact_ref": "git-artifact:newicody/projects:autodoc/exchanges/issues/59/cycles/1/copilot-initial.json",
         "initial_artifact_digest": "a" * 64,
-        "copilot_artifact_ref": "git-artifact:newicody/autodoc:autodoc/exchanges/issues/59/cycles/1/copilot-server-plan.json",
+        "copilot_artifact_ref": "git-artifact:newicody/projects:autodoc/exchanges/issues/59/cycles/1/copilot-server-plan.json",
         "copilot_response_digest": "b" * 64,
         "source_revision": "git-commit:" + "c" * 40,
         "created_at": "2026-12-12T12:00:00Z",
