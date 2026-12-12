@@ -44,7 +44,7 @@ class ComponentCorrelation(Component):
 
     async def tick(self) -> AsyncGenerator[Event, Any]:
         while True:
-            await asyncio.sleep(30.0)
+            await asyncio.sleep(1.0)
             yield Event(
                 EventType.CELL_MESSAGE,
                 source=self.name,
