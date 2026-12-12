@@ -36,11 +36,41 @@ Git. Le watcher valide l'identité, le digest et la filiation ; le
 `GitExchangeServerPlanArtifactReceiver` soumet ensuite le plan au Scheduler
 comme proposition non fiable et non autoritative.
 
-Ce dépôt contient les contrats, le watcher, le récepteur et les tests ciblés.
-Le callback du watcher et le handler métier qui transforme cette proposition
-en commande durable de recherche doivent encore être vérifiés dans la
-composition installée. La réception du plan ne vaut donc ni admission, ni
-lancement, ni recherche effective.
+L'audit du parcours confirme que le watcher appelle bien le callback
+configuré et que le récepteur publie une demande de route sur le Scheduler.
+En revanche, la composition OpenRC étudiée ne configure pas ce callback vers
+un handler métier qui transforme la proposition en état durable de projet.
+La réception du plan ne vaut donc ni admission, ni lancement, ni recherche
+effective.
+
+Les contrats existants couvrent des frontières différentes et doivent rester
+distincts :
+- `CorrelatedResearchWorkPackage` construit un paquet corrélé à une Issue
+  source, une révision de ticket, un run, des pièces jointes et des références
+  de contexte. Il est actuellement construit en mémoire et ne fournit pas de
+  store PostgreSQL de work packages.
+- `GitHubProjectV2CycleLineage` porte l'identité du projet, l'Issue racine,
+  les sous-Issues, le ProjectV2 et le cycle. Il fournit une filiation, pas le
+  contenu exécutable d'un plan spécialiste.
+- `copilot_server_plan` reste une proposition consultative liée par digest
+  à l'artefact initial et à l'Issue résultat. Son payload ne contient pas les
+  identités typées, contrats d'entrée/sortie et capacités nécessaires pour
+  construire directement des `SpecialistTaskPlan`.
+- `SpecialistTaskPlan` est déjà un contrat validé de tâches typées,
+  dépendances et parallélisme demandé. Il n'expose toutefois pas encore de
+  réhydratation complète depuis son mapping.
+- `SchedulerDurableContinuationStore` sait enregistrer et relire le graphe
+  Scheduler ; il ne stocke pas l'identité/révision du projet ni les plans
+  spécialistes sources.
+
+La prochaine tranche doit donc introduire le contrat de proposition de projet
+rattaché à l'Issue parent et au cycle, sa validation/réhydratation, puis sa
+persistance PostgreSQL avec provenance et révision. La transformation en plans
+spécialistes doit être une étape explicite de validation et de construction
+utilisant les capacités réellement disponibles. Ce n'est qu'après cette étape
+que la projection multi-laboratoires existante pourra alimenter le store de
+continuation. Aucun payload Copilot ne sera interprété directement comme une
+commande ou un plan exécutable.
 
 Le flux historique `server-response.json` → `copilot-refined.json` est
 conservé pour les anciens cycles seulement. Il n'est pas le protocole courant.
@@ -459,7 +489,7 @@ Les contrats ResearchTaskBinding/ResearchProbabilityAssessment sont désormais a
 
 ### Raccordement — Plans spécialistes vers SchedulerTaskGraph
 
-Une projection pure multi-plans convertit les SpecialistTaskPlan des laboratoires en SchedulerTaskGraph canonique, avec correspondance déterministe des tâches, dépendances inter-plans explicites et mapping obligatoire des types de tâche vers les capacités réelles du HandlerCatalog. Un adaptateur register_research_specialist_scheduler_graph transmet désormais ce graphe au port put_initial_graph du store PostgreSQL de continuation déjà injecté et vérifie le readback durable (commande, Scheduler, digest et révision initiale). Il ne crée pas de store, n'admet ni ne lance les tâches. La concurrence reste décidée par admission Scheduler, pas par requested_parallelism. Le port `put_initial_graph` est maintenant déclaré directement sur `SchedulerDurableContinuationStore`, au même titre que `load_snapshot` et `commit_promotion` ; l'adaptateur réutilise donc le contrat canonique au lieu de maintenir un protocole local concurrent. Cette consolidation du contrat ne vaut toujours pas raccordement à la composition installée : aucun fournisseur de plans spécialistes validés n'est encore injecté dans ce parcours. Reste à appeler cet adaptateur depuis la composition réelle qui réhydrate les plans spécialistes validés, à vérifier leurs capacités contre le HandlerCatalog actif et à valider un parcours complet de plusieurs laboratoires jusqu'aux tentatives et résultats.
+Une projection pure multi-plans convertit les SpecialistTaskPlan des laboratoires en SchedulerTaskGraph canonique, avec correspondance déterministe des tâches, dépendances inter-plans explicites et mapping obligatoire des types de tâche vers les capacités réelles du HandlerCatalog. Un adaptateur register_research_specialist_scheduler_graph transmet désormais ce graphe au port put_initial_graph du store PostgreSQL de continuation déjà injecté et vérifie le readback durable (commande, Scheduler, digest et révision initiale). Il ne crée pas de store, n'admet ni ne lance les tâches. La concurrence reste décidée par admission Scheduler, pas par requested_parallelism. Le port `put_initial_graph` est maintenant déclaré directement sur `SchedulerDurableContinuationStore`, au même titre que `load_snapshot` et `commit_promotion` ; l'adaptateur réutilise donc le contrat canonique au lieu de maintenir un protocole local concurrent. Cette consolidation du contrat ne vaut toujours pas raccordement à la composition installée. L'audit confirme qu'aucune source durable de plans spécialistes n'est injectée dans le runtime et qu'aucune persistance de projet/plan n'est présente dans le store de continuation. La prochaine étape est donc la définition et la persistance du projet de recherche versionné, puis la construction/réhydratation des plans spécialistes validés. L'adaptateur sera raccordé seulement après cette frontière, avec vérification des capacités contre le HandlerCatalog actif et validation d'un parcours multi-laboratoires jusqu'aux tentatives et résultats.
 
 ## Priorité — Allocation hiérarchique et adaptative des ressources
 
