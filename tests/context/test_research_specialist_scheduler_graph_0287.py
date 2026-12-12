@@ -20,8 +20,6 @@ from context.specialist_multitask_model_0287 import (
     build_stable_task_idempotency_key,
 )
 from kernel.scheduler_canonical_continuation import SchedulerDurableGraphSnapshot
-from kernel.scheduler_task_graph import SchedulerTaskGraph
-from kernel.scheduler_task_model import SchedulerTaskDependencyKind
 from kernel.scheduler_handler_catalog import SchedulerHandlerCatalog
 from kernel.scheduler_handler_contract import (
     HandlerExecutionPolicy,
@@ -29,6 +27,8 @@ from kernel.scheduler_handler_contract import (
     HandlerInformation,
     SchedulerHandler,
 )
+from kernel.scheduler_task_graph import SchedulerTaskGraph
+from kernel.scheduler_task_model import SchedulerTaskDependencyKind
 
 UTC = "2026-12-12T12:00:00Z"
 
