@@ -284,3 +284,49 @@ Le Scheduler est l'unique autorité d'allocation. Les composants déclarent beso
 Une limite par tentative nécessite que le processus du solveur soit réellement placé dans son cgroup enfant. Des bibliothèques concurrentes dans le même processus Python ne peuvent pas recevoir des quotas CPU indépendants. La capacité de déplacer et de récolter tous les descendants d'un solveur externe doit être démontrée avant de déclarer l'isolation complète.
 
 État audité au 2026-12-12 : Scheduler possède admission et dispatch mais n'expose pas encore de contrat de ressources ni d'adaptateur cgroups. LinuxHardwareCollector conserve des échantillons matériels ; KernelTelemetry observe des événements de processus bpftrace ; aucun ne contrôle les cgroups. La queue du noyau transporte des événements, pas les tentatives de solveur. Les mécanismes de cancellation et de révision de contexte ne prouvent pas encore le placement et le nettoyage d'un arbre de processus externe. L'intégration cgroups reste à développer et à tester.
+
+
+### 8.6 Liaison des projets de laboratoire aux tâches et tentatives Scheduler
+
+Les composants de laboratoire portent le projet, ses révisions, hypothèses, méthodes, jeux de données et propositions d'expériences. Ils échangent des propositions et résultats par les contrats de laboratoire existants, EventBus et les proxies communs. Le projet peut être préparé par Copilot, mais Copilot et le laboratoire ne lancent pas directement les solveurs et ne changent pas le graphe d'exécution.
+
+Le Scheduler demeure l'unique propriétaire du cycle exécutable :
+
+1. recevoir une proposition de projet/révision et ses hypothèses ;
+2. vérifier sa provenance, son contexte, les capacités et la disponibilité des composants/solveurs ;
+3. projeter chaque unité de travail en tâche Scheduler et construire les dépendances, barrières et branches du graphe ;
+4. créer des tâches distinctes pour les méthodes/solveurs concurrents lorsque la comparaison est utile ;
+5. appliquer SchedulerTaskAdmissionPlanner, profils/réservations de ressources, budgets, délais, équité et fenêtres d'admission ;
+6. créer les tentatives, les exécuter par HandlerCatalog/Dispatcher/HandlerExecutionService, puis persister leurs issues ;
+7. agréger les preuves et demander au Scheduler une nouvelle décision de continuation, branchement, priorité, pause ou annulation.
+
+Les briques existantes sont à réutiliser : SchedulerTask/SchedulerTaskAttempt, SchedulerTaskGraph, SchedulerTaskAdmissionPlanner, SchedulerResourceProfile/Reservation, SchedulerHandlerCatalog, SchedulerHandlerExecutionService et SchedulerCanonicalBoundedCycle. Le modèle de tâche contient déjà context_refs et evidence_refs, ainsi que les identités de commande, tâche et tentatives. Il ne contient pas encore de lien métier typé direct vers projet, révision, laboratoire, hypothèse et expérience. La nouvelle liaison explicite ResearchTaskBinding relie ces identités sans dupliquer ni remplacer le modèle de tâche ou le graphe.
+
+ResearchTaskBinding identifie le projet et sa révision, le laboratoire et le composant porteur, l'hypothèse, l'expérience, la tâche Scheduler, le solveur et le profil de ressources. Au stade planifié, attempt_ref peut être absent ; après création par le Scheduler, une nouvelle liaison immuable référence l'identifiant exact de la tentative. Chaque solveur d'un portefeuille est lié à une tâche distincte ; les répétitions d'une même méthode peuvent être des tentatives distinctes selon le modèle de comparaison, mais elles ne doivent pas partager artificiellement leur identité.
+
+### 8.7 Recherche probabiliste et arbitrage exploration/exploitation
+
+ResearchProbabilityAssessment ajoute une observation probabiliste corrélée au projet, à sa révision, à l'hypothèse, à l'expérience, à la tâche et éventuellement à une tentative. Elle conserve :
+- probabilité a priori et a posteriori ;
+- intervalle crédible et niveau de couverture annoncé ;
+- méthode d'inférence et référence de calibration ;
+- nombre et références des résultats/évidences sources ;
+- incertitude, nouveauté et contribution à la diversité ;
+- utilité attendue et coût de ressources estimé.
+
+Une probabilité n'est interprétable qu'avec sa calibration, sa population, son contexte et ses sources. Des estimations produites par des méthodes différentes ne sont pas comparées comme si elles partageaient automatiquement la même échelle. Les observations ne fixent pas directement effective_priority et ne décident pas de l'admission : le Scheduler combine les éléments avec faisabilité, contraintes, qualité des données, coût, disponibilité et équité.
+
+La politique doit équilibrer :
+- exploitation : renforcer les branches dont les résultats et la valeur attendue sont prometteurs ;
+- exploration : conserver des hypothèses incertaines, peu probables ou nouvelles lorsqu'elles ont une utilité potentielle ou une valeur de diversité ;
+- comparaison : maintenir des méthodes redondantes quand leur confrontation améliore la confiance ou révèle une faiblesse ;
+- équité : préserver un plancher de ressources/visites pour les pistes indépendantes et éviter la famine ;
+- arrêt/reprise : suspendre ou arrêter explicitement une branche, conserver ses résultats et checkpoints, et permettre une reprise si le contexte le justifie.
+
+La marge CPU/mémoire/I/O disponible peut augmenter le budget exploratoire, mais uniquement après protection de la réserve hôte/Scheduler et application des budgets logiques par admission. Les cgroups appliquent ensuite les enveloppes physiques ; ils ne calculent pas la probabilité, ne choisissent pas les hypothèses et ne remplacent pas le Task Graph.
+
+### 8.8 Première tranche de code et raccordement restant
+
+src/contracts/research_planning.py introduit les contrats immuables ResearchTaskBinding et ResearchProbabilityAssessment, avec validation des références typées, probabilités bornées, intervalles crédibles, coûts, dates UTC et provenance. src/contracts/research_experiment.py demeure le contrat d'exécution des runs, lots binaires, métriques et issues, déjà lié aux références scheduler-task: et scheduler-attempt:.
+
+Cette tranche ne modifie pas encore la création des tâches, l'admission, les tentatives, le stockage PostgreSQL ni la continuation active. Le raccordement doit utiliser les ports et transactions existants, sans second graphe ou moteur. Il reste à mapper les identifiants canoniques des contrats de projet/laboratoire existants, enregistrer les liaisons et évaluations dans l'autorité durable, injecter les preuves dans la planification/admission Scheduler, puis tester le parcours réel jusqu'au handler et au résultat. Les projections advisory/capability-growth des laboratoires restent des producteurs de propositions et d'observations.
