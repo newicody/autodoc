@@ -240,6 +240,22 @@ class ComponentProxy(ComponentProxyBase):
             try:
                 if event.type is not EventType.CELL_MESSAGE:
                     continue
+                try:
+                    event = self.decode_cell_message(event)
+                except (TypeError, ValueError, KeyError, RuntimeError) as exc:
+                    if event.request is not None and event.request.reply is not None:
+                        try:
+                            await self.reply_to(
+                                event,
+                                payload={
+                                    "ok": False,
+                                    "error": "invalid_cell_message_data",
+                                    "detail": str(exc),
+                                },
+                            )
+                        except (RuntimeError, ValueError):
+                            pass
+                    continue
 
                 # Context queries reuse the component's established context()
                 # surface. Other addressed or broadcast messages are offered to

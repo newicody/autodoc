@@ -516,3 +516,38 @@ async def test_component_proxy_does_not_acknowledge_unaccepted_observations() ->
     await recipient.stop()
     await scheduler.shutdown()
     await scheduler_task
+
+
+
+@pytest.mark.asyncio
+async def test_component_proxy_transfers_json_cell_body_through_memfd() -> None:
+    scheduler, registry, _lifecycle, bus = build_kernel()
+    component = CellMessageTargetComponent()
+    proxy = ComponentProxy(component, scheduler)
+    registry.register(proxy.name, proxy)
+    scheduler_task = asyncio.create_task(scheduler.run())
+    await proxy.start()
+
+    payload = {
+        "kind": "dependency.state",
+        "status": "available",
+        "details": {"services": ["postgresql", "qdrant"]},
+    }
+    await proxy.emit_event(
+        Event(
+            EventType.CELL_MESSAGE,
+            source=proxy.name,
+            dest=proxy.name,
+            payload=payload,
+        )
+    )
+    received = await asyncio.wait_for(component.received.get(), timeout=1.0)
+
+    assert received.payload == payload
+    assert received.data_handles == ()
+    assert received.id != ""
+    assert bus._memfd_deliveries == {}
+
+    await proxy.stop()
+    await scheduler.shutdown()
+    await scheduler_task

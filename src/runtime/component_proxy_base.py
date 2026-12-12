@@ -1,14 +1,23 @@
 from __future__ import annotations
 
 import asyncio
+import json
+import re
+import uuid
 from abc import ABC, abstractmethod
 from contextlib import suppress
+from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
 from contracts.component import Component
 from contracts.event import Event
 from contracts.execution import ExecutionRecorder
 from contracts.lifecycle import ComponentState
+from runtime.cell_message_memfd import CellMessageMemfdConsumer
+from runtime.memfd_data_block import MemfdDataBlock
+
+JSON_MESSAGE_SCHEMA = "missipy.message.json.v1"
+JSON_MESSAGE_ENVELOPE = "missipy.memfd.json.v1"
 
 if TYPE_CHECKING:
     from kernel.scheduler import Scheduler
@@ -76,9 +85,81 @@ class ComponentProxyBase(ABC):
         if self._tick_task is not None:
             await self._tick_task
 
-    async def emit_event(self, event: Event) -> None:
-        """Send an event through the Scheduler's canonical admission path."""
-        await self.scheduler.emit(event)
+    async def emit_event(
+        self,
+        event: Event,
+        *,
+        data_blocks: tuple[MemfdDataBlock, ...] = (),
+    ) -> None:
+        """Send events through Scheduler; encode CELL_MESSAGE bodies in memfd."""
+        supplied = tuple(data_blocks)
+        if event.type is not EventType.CELL_MESSAGE or event.payload is None:
+            if event.data_handles and not supplied:
+                raise ValueError(
+                    "events with DataHandle references require attached memfd blocks"
+                )
+            await self.scheduler.emit(event, data_blocks=supplied)
+            return
+        if not isinstance(event.payload, dict):
+            raise TypeError("CELL_MESSAGE payloads must be JSON objects")
+        if event.data_handles or supplied:
+            raise ValueError(
+                "ComponentProxyBase owns JSON body encoding; pass an unencoded CELL_MESSAGE"
+            )
+        encoded = json.dumps(
+            event.payload,
+            ensure_ascii=False,
+            allow_nan=False,
+            separators=(",", ":"),
+        ).encode("utf-8")
+        producer = re.sub(r"[^a-z0-9_.:-]", "-", self.name.lower())
+        producer = producer.strip("-") or "component"
+        block = MemfdDataBlock.create(
+            encoded,
+            handle_id=f"block:{uuid.uuid4().hex}",
+            content_schema=JSON_MESSAGE_SCHEMA,
+            producer=producer,
+            zone="component",
+        )
+        envelope = replace(
+            event,
+            payload={"kind": JSON_MESSAGE_ENVELOPE},
+            data_handles=(block.handle,),
+        )
+        try:
+            await self.scheduler.emit(envelope, data_blocks=(block,))
+        finally:
+            block.close()
+
+    def decode_cell_message(self, event: Event) -> Event:
+        """Acquire and decode a JSON memfd body into this component's inbox Event."""
+        if not event.data_handles:
+            return event
+        consumer: CellMessageMemfdConsumer | None = None
+        try:
+            consumer = self.scheduler.event_bus.acquire_data_blocks(
+                event,
+                consumer_id=self.name,
+            )
+            if len(consumer.blocks) != 1:
+                raise ValueError("JSON CELL_MESSAGE requires exactly one memfd block")
+            block = consumer.blocks[0]
+            if block.handle.content_schema != JSON_MESSAGE_SCHEMA:
+                raise ValueError(
+                    f"unsupported cellular message schema: {block.handle.content_schema}"
+                )
+            payload = json.loads(block.read_bytes().decode("utf-8"))
+            if not isinstance(payload, dict):
+                raise ValueError("JSON CELL_MESSAGE body must decode to an object")
+            if (
+                not isinstance(event.payload, dict)
+                or event.payload.get("kind") != JSON_MESSAGE_ENVELOPE
+            ):
+                raise ValueError("CELL_MESSAGE memfd envelope is invalid")
+            return replace(event, payload=payload, data_handles=())
+        finally:
+            if consumer is not None:
+                consumer.close()
 
     async def reply_to(self, event: Event, *, payload: Any) -> None:
         """Reply through the canonical EventBus request/reply transport."""
