@@ -372,6 +372,25 @@ class GitHubCliFinalDeliverablePublicationAdapter:
         if str(updated_item.get("id", "")) != projection.project_item_id:
             raise RuntimeError("ProjectV2 mutation returned an unexpected item")
 
+    def query_issue_parent(
+        self,
+        query: str,
+        variables: Mapping[str, Any],
+    ) -> Mapping[str, Any]:
+        """Run the read-only Issue-parent query with GitHub's sub-issues feature."""
+        payload = self._run_json(
+            [
+                "api",
+                "graphql",
+                "--header",
+                "GraphQL-Features: sub_issues",
+                "--input",
+                "-",
+            ],
+            input_payload={"query": query, "variables": dict(variables)},
+        )
+        return _mapping(payload, "GitHub GraphQL response")
+
     def _graphql(
         self,
         query: str,
