@@ -44,7 +44,7 @@ def run_github_dual_artifact_source_candidate_intake(request_bytes:bytes,manifes
    if advisory_bytes is None
    else parse_copilot_advisory_artifact(json.loads(advisory_bytes))
   )
- except Exception as e: return GitHubDualArtifactIntakeResult(False,(str(e),))
+ except (TypeError, ValueError, KeyError, json.JSONDecodeError) as e: return GitHubDualArtifactIntakeResult(False,(str(e),))
  if man.request_sha256!=sha256_bytes(request_bytes): issues.append("request digest mismatch")
  if advisory_bytes is None:
   if man.advisory_artifact_ref is not None: issues.append("manifest requires advisory bytes")
