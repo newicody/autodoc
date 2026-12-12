@@ -299,6 +299,7 @@ class ComponentProxy:
                         pending_only = event.payload.get("pending_only", True)
                         after_ref = event.payload.get("after_ref")
                         order = event.payload.get("order", "oldest")
+                        max_bytes = event.payload.get("max_bytes", 1_048_576)
                         since_monotonic_ns = event.payload.get("since_monotonic_ns")
                         period_seconds = event.payload.get("period_seconds")
                         if not isinstance(limit, int) or isinstance(limit, bool) or not 0 <= limit <= 4096:
@@ -309,6 +310,8 @@ class ComponentProxy:
                             raise ValueError("after_ref must be a string or None")
                         if order not in {"oldest", "newest"}:
                             raise ValueError("order must be 'oldest' or 'newest'")
+                        if isinstance(max_bytes, bool) or not isinstance(max_bytes, int) or max_bytes < 1:
+                            raise ValueError("max_bytes must be a positive integer")
                         if since_monotonic_ns is not None and (
                             isinstance(since_monotonic_ns, bool)
                             or not isinstance(since_monotonic_ns, int)
@@ -329,9 +332,9 @@ class ComponentProxy:
                             since_monotonic_ns=since_monotonic_ns,
                             period_seconds=period_seconds,
                         )
-                        payload = {
-                            "ok": True,
-                            "observations": tuple({
+                        records: list[dict[str, Any]] = []
+                        for item in observations:
+                            record = {
                                 "observation_ref": item.observation_ref,
                                 "kind": item.kind,
                                 "component_ref": item.component_ref,
@@ -343,9 +346,20 @@ class ComponentProxy:
                                 "outcome": item.outcome,
                                 "duration_ns": item.duration_ns,
                                 "observed_at_ns": item.observed_at_ns,
-                            } for item in observations),
-                            "selected_count": len(observations),
+                            }
+                            candidate = [*records, record]
+                            size = len(json.dumps(candidate, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+                            if size > max_bytes:
+                                if not records:
+                                    raise ValueError("one observation exceeds max_bytes")
+                                break
+                            records.append(record)
+                        payload = {
+                            "ok": True,
+                            "observations": tuple(records),
+                            "selected_count": len(records),
                             "pending_count": self._execution_recorder.pending_count,
+                            "selected_bytes": len(json.dumps(records, ensure_ascii=False, separators=(",", ":")).encode("utf-8")),
                         }
                     except (TypeError, ValueError) as exc:
                         payload = {"ok": False, "error": "invalid_observation_selection", "detail": str(exc)}
