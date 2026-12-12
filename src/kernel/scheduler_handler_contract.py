@@ -144,6 +144,8 @@ class HandlerDescriptor:
     contract_version: int
     execution_policy: HandlerExecutionPolicy
     information: HandlerInformation
+    input_contract_ref: str | None = None
+    output_contract_ref: str | None = None
 
     def __post_init__(self) -> None:
         _require_typed_ref("handler_ref", self.handler_ref, "handler:")
@@ -162,6 +164,10 @@ class HandlerDescriptor:
             or self.contract_version <= 0
         ):
             raise TypeError("contract_version doit être un entier strictement positif")
+        for name in ("input_contract_ref", "output_contract_ref"):
+            value = getattr(self, name)
+            if value is not None:
+                _require_typed_ref(name, value, "contract:")
 
     def notice(
         self,
@@ -289,6 +295,8 @@ class SchedulerHandlerMeta(ABCMeta):
             contract_version=namespace["CONTRACT_VERSION"],  # type: ignore[arg-type]
             execution_policy=policy,
             information=information,
+            input_contract_ref=namespace.get("INPUT_CONTRACT_REF"),
+            output_contract_ref=namespace.get("OUTPUT_CONTRACT_REF"),
         )
         # The descriptor is attached only after every declaration has been
         # validated.  Once present in the concrete class dictionary, the
@@ -305,6 +313,8 @@ class SchedulerHandlerMeta(ABCMeta):
             "CONTRACT_VERSION",
             "EXECUTION_POLICY",
             "INFORMATION",
+            "INPUT_CONTRACT_REF",
+            "OUTPUT_CONTRACT_REF",
             "__handler_descriptor__",
         }
     )
@@ -342,6 +352,8 @@ class SchedulerHandler(
     CONTRACT_VERSION: ClassVar[int]
     EXECUTION_POLICY: ClassVar[HandlerExecutionPolicy]
     INFORMATION: ClassVar[HandlerInformation]
+    INPUT_CONTRACT_REF: ClassVar[str | None]
+    OUTPUT_CONTRACT_REF: ClassVar[str | None]
     __handler_descriptor__: ClassVar[HandlerDescriptor]
 
     @classmethod
