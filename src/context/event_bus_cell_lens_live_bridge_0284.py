@@ -294,28 +294,57 @@ class EventBusCellLensLiveBridge:
                         records.append(state)
                     elif (
                         isinstance(payload, Mapping)
-                        and isinstance(payload.get("selected_python_event_count"), int)
-                        and isinstance(payload.get("python_events"), (tuple, list))
+                        and payload.get("kind") == "python.execution.observations.selection"
+                        and isinstance(payload.get("observations"), (tuple, list))
                     ):
-                        # KernelTelemetry keeps raw observations private. Only
-                        # cells explicitly selected in a correlated request
-                        # response are materialized in the Cell Lens journal.
-                        for collection_name in ("events", "python_events"):
-                            selected_cells = payload.get(collection_name, ())
-                            if not isinstance(selected_cells, (tuple, list)):
-                                continue
-                            for selected_cell in selected_cells:
-                                if not isinstance(selected_cell, Mapping):
-                                    raise TypeError(
-                                        "selected telemetry cells must be mappings"
-                                    )
-                                state = CellState.from_payload(selected_cell)
-                                if state.provenance.get("publisher_ref") != event.source:
-                                    raise ValueError(
-                                        "selected telemetry cell publisher must match "
-                                        "the response Event source"
-                                    )
-                                records.append(state)
+                        # Python observations remain in their producer's
+                        # recorder until an explicit selection request. Only
+                        # this correlated selection response becomes Cell Lens
+                        # cells; merely recording observations never publishes.
+                        for observation in payload["observations"]:
+                            if not isinstance(observation, Mapping):
+                                raise TypeError(
+                                    "selected Python observations must be mappings"
+                                )
+                            component_ref = observation.get("component_ref")
+                            observation_ref = observation.get("observation_ref")
+                            kind = observation.get("kind")
+                            if not all(
+                                isinstance(value, str) and value
+                                for value in (component_ref, observation_ref, kind)
+                            ):
+                                raise ValueError(
+                                    "selected Python observations require component, "
+                                    "observation and kind references"
+                                )
+                            records.append(
+                                CellState(
+                                    cell_id=f"cell:python-execution:{observation_ref}",
+                                    component_id=component_ref,
+                                    activity_type="python.execution",
+                                    observed_at=self._clock(),
+                                    activity={
+                                        "event": kind,
+                                        "execution_ref": observation.get("execution_ref"),
+                                        "parent_execution_ref": observation.get(
+                                            "parent_execution_ref"
+                                        ),
+                                        "function_ref": observation.get("function_ref"),
+                                        "outcome": observation.get("outcome"),
+                                        "duration_ns": observation.get("duration_ns", 0),
+                                    },
+                                    load={},
+                                    freshness={
+                                        "observed_at_ns": observation.get("observed_at_ns")
+                                    },
+                                    provenance={
+                                        "publisher_ref": event.source,
+                                        "selection": "explicit",
+                                        "observation_ref": observation_ref,
+                                    },
+                                    source_class="python.execution",
+                                )
+                            )
                 for record in records:
                     result = await asyncio.to_thread(self._writer.append, record)
                     self._written_count += result.written_count
