@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from contracts.cell import CellState
-from contracts.event import Event, EventType
+from contracts.event import Event, EventType, Request
 from contracts.server_component_state import ServerComponentStateSnapshot
 from kernel.event_bus import EventBus
 
@@ -309,153 +309,221 @@ class GitExchangeServerProcessor:
         )
 
     async def _collect_component_snapshots(self) -> tuple[ServerComponentStateSnapshot, ...]:
+        """Collect every registered component context through Scheduler admission."""
         observed_at = _now()
         snapshots: list[ServerComponentStateSnapshot] = []
         telemetry = self.scheduler.telemetry.snapshot(self.scheduler.queue.qsize())
         counters = {
             name: getattr(telemetry, name)
-            for name in ("events_enqueued", "events_dequeued", "events_dispatched",
-                         "events_failed", "events_denied", "context_ticks",
-                         "max_queue_size", "current_queue_size",
-                         "total_queue_latency_ns", "total_dispatch_latency_ns")
+            for name in (
+                "events_enqueued",
+                "events_dequeued",
+                "events_dispatched",
+                "events_failed",
+                "events_denied",
+                "context_ticks",
+                "max_queue_size",
+                "current_queue_size",
+                "total_queue_latency_ns",
+                "total_dispatch_latency_ns",
+            )
         }
         snapshots.append(ServerComponentStateSnapshot(
             component_ref="component:scheduler",
             source_ref="component-state-source:scheduler-runtime",
-            observed_at=observed_at, status="complete",
+            observed_at=observed_at,
+            status="complete",
             availability="available" if self.scheduler.running else "unavailable",
-            freshness="fresh", communication_status="connected",
+            freshness="fresh",
+            communication_status="connected",
             capabilities=("scheduler.event_processing.telemetry",),
             interfaces=("kernel.scheduler.telemetry.snapshot",),
             usage_statistics=counters,
             available_data=("scheduler.queue_dispatch_counters",),
-            assessment="État du noyau et compteurs observés à la réception de l'artefact ; ils ne déterminent pas la capacité logique d'admission.",
+            assessment=(
+                "État du noyau et compteurs observés à la réception de l'artefact ; "
+                "ils ne déterminent pas la capacité logique d'admission."
+            ),
             coherence_status="coherent",
         ))
 
-        collector = getattr(self.scheduler, "hardware_collector", None)
-        if collector is not None and callable(getattr(collector, "collect", None)):
-            try:
-                hardware = await asyncio.to_thread(collector.collect)
-                publish_cells = getattr(collector, "publish_cell_states", None)
-                if callable(publish_cells):
-                    await cast(
-                        Callable[[EventBus], Awaitable[None]], publish_cells
-                    )(cast(EventBus, self.scheduler.event_bus))
-                sample = hardware.get("sample", {}) if isinstance(hardware, Mapping) else {}
-                metrics = sample.get("metrics", []) if isinstance(sample, Mapping) else []
-                raw_errors = sample.get("errors", []) if isinstance(sample, Mapping) else []
-                values = {
-                    str(item["metric"]): item["value"] for item in metrics
-                    if isinstance(item, Mapping) and isinstance(item.get("metric"), str)
-                    and isinstance(item.get("value"), (int, float))
-                    and not isinstance(item.get("value"), bool)
-                }
-                sample_status = str(sample.get("status", "unavailable"))
-                status = "complete" if sample_status == "complete" else (
-                    "partial" if sample_status == "partial" else "error")
-                errors = tuple(str(item.get("message", item.get("error", "hardware error")))
-                               for item in raw_errors if isinstance(item, Mapping))
-                if status == "error" and not errors:
-                    errors = ("hardware collection failed",)
-                snapshots.append(ServerComponentStateSnapshot(
-                    component_ref="component:linux-hardware",
-                    source_ref="component-state-source:linux-procfs-v1",
-                    observed_at=str(sample.get("observed_at", observed_at)),
-                    status=status, availability="available" if values else "unknown",
-                    freshness="fresh" if values else "unknown",
-                    communication_status="connected",
-                    capabilities=("hardware.cpu_observation", "hardware.memory_observation"),
-                    interfaces=("linux.procfs.cpu", "linux.procfs.meminfo"),
-                    usage_statistics=values, available_data=tuple(values),
-                    missing_data=tuple(k for k in ("cpu.utilization", "memory.utilization") if k not in values),
-                    constraints=errors, assessment="Échantillon matériel Linux collecté à la demande.",
-                    coherence_status="coherent" if status == "complete" else "partially_coherent",
-                    errors=errors if status != "complete" else (),
-                ))
-            except Exception as exc:  # noqa: BLE001 - hardware collection failure becomes a component snapshot.
-                snapshots.append(ServerComponentStateSnapshot(
-                    component_ref="component:linux-hardware",
-                    source_ref="component-state-source:linux-procfs-v1",
-                    observed_at=observed_at, status="error", availability="unavailable",
-                    freshness="unknown", communication_status="degraded",
-                    assessment="La collecte matérielle à la demande a échoué.",
-                    coherence_status="partially_coherent",
-                    errors=(f"{type(exc).__name__}: {exc}",),
-                ))
+        # ContextRequestHandler is already owned by Scheduler. It queries the
+        # registered proxies and isolates failures per component; the processor
+        # must not interrogate EventBus or component implementations itself.
+        loop = asyncio.get_running_loop()
+        reply: asyncio.Future[Any] = loop.create_future()
+        request = Event(
+            type=EventType.CONTEXT_REQUEST,
+            source="git-exchange-server",
+            dest="context",
+            payload={"scope": "registered_components"},
+            correlation_id=f"git-exchange-context:{uuid.uuid4().hex}",
+            request=Request(reply=reply, timeout=self.request_timeout),
+        )
+        await self.scheduler.emit(request)
+        try:
+            response = await asyncio.wait_for(reply, timeout=self.request_timeout)
+        except TimeoutError as exc:
+            raise TimeoutError(
+                "Scheduler did not return the registered component context in time"
+            ) from exc
+        if not isinstance(response, Mapping) or response.get("ok") is not True:
+            raise RuntimeError("Scheduler returned an invalid component context response")
+        component_contexts = response.get("components")
+        if not isinstance(component_contexts, Mapping):
+            raise TypeError("Scheduler component context response must be an object")
 
-        for name in sorted(self.scheduler.registry.all()):
-            proxy = self.scheduler.registry.get(name)
+        for name, proxy in sorted(self.scheduler.registry.all().items()):
             component_name = str(getattr(proxy, "name", name))
             component_ref = "component:" + _slug(component_name)
             source_ref = "component-state-source:" + _slug(component_name) + "-context"
-            try:
-                response = await cast(EventBus, self.scheduler.event_bus).request(
-                    source="server-operational-assessment", dest=component_name,
-                    payload={"kind": "component.context.request"},
-                    timeout=self.request_timeout,
+            result = component_contexts.get(name)
+            if not isinstance(result, Mapping) or result.get("ok") is not True:
+                detail = (
+                    str(result.get("error", "component context unavailable"))
+                    if isinstance(result, Mapping)
+                    else "component context was not returned by Scheduler"
                 )
-                payload = response.payload
-                if not isinstance(payload, Mapping) or payload.get("ok") is not True:
-                    raise RuntimeError("component returned no valid context")
-                context = payload.get("context", {})
-                if not isinstance(context, Mapping):
-                    raise TypeError("component context is not an object")
-                raw = context.get("component", {})
-                if not isinstance(raw, Mapping):
-                    raw = {}
-                state = str(context.get("proxy_state", getattr(proxy, "state", "unknown")))
-                availability = raw.get("availability")
-                if availability not in {"available", "constrained", "unavailable", "unknown"}:
-                    availability = "available" if state in {"STARTED", "RUNNING"} else (
-                        "unavailable" if state in {"ERROR", "STOPPED"} else "unknown")
+                snapshots.append(ServerComponentStateSnapshot(
+                    component_ref=component_ref,
+                    source_ref=source_ref,
+                    observed_at=observed_at,
+                    status="error",
+                    availability="unavailable",
+                    freshness="unknown",
+                    communication_status="unavailable",
+                    assessment="Le composant n'a pas fourni son contexte au Scheduler.",
+                    coherence_status="partially_coherent",
+                    errors=(detail,),
+                ))
+                continue
+
+            context = result.get("context")
+            if not isinstance(context, Mapping):
+                context = {}
+            raw = context.get("component", {})
+            if not isinstance(raw, Mapping):
+                raw = {}
+            state = str(context.get("proxy_state", getattr(proxy, "state", "unknown")))
+            availability = raw.get("availability")
+            if availability not in {"available", "constrained", "unavailable", "unknown"}:
+                availability = (
+                    "available" if state in {"STARTED", "RUNNING"}
+                    else "unavailable" if state in {"ERROR", "STOPPED"}
+                    else "unknown"
+                )
+
+            # LinuxHardwareCollector keeps its latest sample in component-owned
+            # memory. Its context exposes that sample; this path never triggers
+            # a second collection from the Git exchange processor.
+            sample = raw.get("latest_sample")
+            sample = sample if isinstance(sample, Mapping) else {}
+            metrics = sample.get("metrics", ())
+            metric_values = {
+                str(item["metric"]): item["value"]
+                for item in metrics
+                if isinstance(item, Mapping)
+                and isinstance(item.get("metric"), str)
+                and isinstance(item.get("value"), (int, float))
+                and not isinstance(item.get("value"), bool)
+            } if isinstance(metrics, (list, tuple)) else {}
+            is_hardware = "latest_sample" in raw or "sample_status" in raw
+            if is_hardware:
+                sample_status = str(sample.get("status", raw.get("sample_status", "unavailable")))
+                status = (
+                    sample_status if sample_status in {"complete", "partial", "unavailable", "error"}
+                    else "unavailable"
+                )
+                availability = "available" if metric_values else (
+                    "unavailable" if status in {"unavailable", "error"} else "unknown"
+                )
+                freshness = "fresh" if metric_values else "unknown"
+            else:
                 status = raw.get("status")
                 if status not in {"complete", "partial", "unavailable", "error"}:
                     status = "partial"
-                freshness = raw.get("freshness")
+                freshness = raw.get("freshness", "unknown")
                 if isinstance(freshness, Mapping):
                     freshness = freshness.get("state", "unknown")
                 if freshness not in {"fresh", "stale", "unknown"}:
                     freshness = "unknown"
-                communication = raw.get("communication_status", "connected")
-                if communication not in {"connected", "degraded", "unavailable", "unknown"}:
-                    communication = "unknown"
-                errors = _string_tuple(raw.get("errors"))
-                if status == "complete":
-                    errors = ()
-                elif status == "error" and not errors:
-                    errors = ("component reported an error without detail",)
-                coherence = raw.get("coherence_status", "partially_coherent")
-                if coherence not in {"coherent", "partially_coherent", "incoherent"}:
-                    coherence = "partially_coherent"
-                snapshots.append(ServerComponentStateSnapshot(
-                    component_ref=component_ref, source_ref=source_ref,
-                    observed_at=str(raw.get("observed_at", observed_at)),
-                    status=status, availability=availability,
-                    freshness=freshness, communication_status=communication,
-                    capabilities=_string_tuple(raw.get("capabilities")),
-                    reservations=_string_tuple(raw.get("reservations")),
-                    interfaces=_string_tuple(raw.get("interfaces")),
-                    usage_statistics=_numeric_mapping(
-                        context.get("usage_statistics", raw.get("usage_statistics"))
-                    ),
-                    supported_representations=_string_tuple(raw.get("supported_representations")),
-                    unsupported_representations=_string_tuple(raw.get("unsupported_representations")),
-                    available_data=_string_tuple(raw.get("available_data")),
-                    missing_data=_string_tuple(raw.get("missing_data")),
-                    constraints=_string_tuple(raw.get("constraints")),
-                    report_outline=_string_tuple(raw.get("report_outline")),
-                    assessment=str(raw.get("assessment", "Contexte retourné par la boîte de réception cellulaire existante ; les champs non déclarés restent inconnus.")),
-                    coherence_status=coherence,
-                    errors=errors,
-                ))
-            except Exception as exc:  # noqa: BLE001 - component request failure is captured as state.
-                snapshots.append(ServerComponentStateSnapshot(
-                    component_ref=component_ref, source_ref=source_ref,
-                    observed_at=observed_at, status="error", availability="unavailable",
-                    freshness="unknown", communication_status="unavailable",
-                    assessment="Le composant n'a pas répondu à la demande d'état.",
-                    coherence_status="partially_coherent",
-                    errors=(f"{type(exc).__name__}: {exc}",),
-                ))
+
+            communication = raw.get("communication_status", "connected")
+            if communication not in {"connected", "degraded", "unavailable", "unknown"}:
+                communication = "unknown"
+            errors = _string_tuple(raw.get("errors"))
+            if is_hardware:
+                sample_errors = sample.get("errors", ())
+                if isinstance(sample_errors, (list, tuple)):
+                    errors = tuple(dict.fromkeys((
+                        *errors,
+                        *(
+                            str(item.get("message", item.get("error", "hardware error")))
+                            for item in sample_errors
+                            if isinstance(item, Mapping)
+                        ),
+                    )))
+            if status == "complete":
+                errors = ()
+            elif status == "error" and not errors:
+                errors = ("component reported an error without detail",)
+
+            statistics = _numeric_mapping(
+                context.get("usage_statistics", raw.get("usage_statistics"))
+            )
+            statistics.update(metric_values)
+            for key in ("tracked_processes", "retained_events", "retained_samples",
+                        "pending_samples", "metric_count"):
+                value = raw.get(key)
+                if isinstance(value, (int, float)) and not isinstance(value, bool):
+                    statistics[f"component.{key}"] = value
+
+            coherence = raw.get("coherence_status", "partially_coherent")
+            if coherence not in {"coherent", "partially_coherent", "incoherent"}:
+                coherence = "partially_coherent"
+            capabilities = _string_tuple(raw.get("capabilities"))
+            interfaces = _string_tuple(raw.get("interfaces"))
+            if is_hardware:
+                capabilities = capabilities or (
+                    "hardware.cpu_observation",
+                    "hardware.memory_observation",
+                )
+                interfaces = interfaces or (
+                    "linux.procfs.cpu",
+                    "linux.procfs.meminfo",
+                )
+            available_data = _string_tuple(raw.get("available_data"))
+            if is_hardware and not available_data:
+                available_data = tuple(metric_values)
+            missing_data = _string_tuple(raw.get("missing_data"))
+            if is_hardware and not missing_data:
+                missing_data = tuple(
+                    item for item in ("cpu.utilization", "memory.utilization")
+                    if item not in metric_values
+                )
+            snapshots.append(ServerComponentStateSnapshot(
+                component_ref=component_ref,
+                source_ref=source_ref,
+                observed_at=str(sample.get("observed_at", raw.get("observed_at", observed_at))),
+                status=status,
+                availability=availability,
+                freshness=freshness,
+                communication_status=communication,
+                capabilities=capabilities,
+                reservations=_string_tuple(raw.get("reservations")),
+                interfaces=interfaces,
+                usage_statistics=statistics,
+                supported_representations=_string_tuple(raw.get("supported_representations")),
+                unsupported_representations=_string_tuple(raw.get("unsupported_representations")),
+                available_data=available_data,
+                missing_data=missing_data,
+                constraints=_string_tuple(raw.get("constraints")),
+                report_outline=_string_tuple(raw.get("report_outline")),
+                assessment=str(raw.get(
+                    "assessment",
+                    "Contexte retourné par le Scheduler ; les champs non déclarés restent inconnus.",
+                )),
+                coherence_status=coherence,
+                errors=errors,
+            ))
         return tuple(snapshots)
