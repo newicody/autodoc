@@ -1267,5 +1267,5 @@ code_rule_reason: ajout d'une règle explicite pour les providers local_process,
 ### Addendum — Comparabilité des évaluations probabilistes
 
 - Chaque évaluation conserve une référence de calibration, un contrat d'utilité et une unité de coût.
-- Un portefeuille ne compare que des évaluations partageant calibration, contrat d'utilité et unité de coût ; sinon le plan est refusé ou les évaluations doivent être normalisées par une étape explicite et traçable.
+- Un portefeuille ne compare que des évaluations partageant calibration, couverture d'intervalle, contrat d'utilité et unité de coût ; sinon le plan est refusé ou les évaluations doivent être normalisées par une étape explicite et traçable.
 - La direction, l'unité et l'échelle de l'utilité attendue sont définies par le contrat référencé. Le coût estimé ne mélange jamais CPU-secondes, Gio-heures, énergie ou coûts financiers dans une même division.
