@@ -1,4 +1,4 @@
-"""Collect component-owned state on one Copilot artifact and publish its response."""
+"""Collect Scheduler-owned context and publish a ProjectV2 result Issue."""
 from __future__ import annotations
 
 import asyncio
@@ -79,7 +79,7 @@ ProcessRunner = Callable[..., subprocess.CompletedProcess[str]]
 
 
 class GitExchangeServerProcessor:
-    """Respond to one initial artifact using Scheduler-owned component context."""
+    """Publish one result Issue from an initial artifact and Scheduler context."""
 
     def __init__(
         self,
@@ -257,7 +257,7 @@ class GitExchangeServerProcessor:
             )
             raise
         await self._publish_component_state(
-            "ready", initial, detail="Réponse Git publiée avec succès",
+            "ready", initial, detail="Issue résultat publiée dans le ProjectV2 sous l’issue initiale.",
         )
 
     async def _process_initial_artifact(self, initial: Mapping[str, Any]) -> None:
