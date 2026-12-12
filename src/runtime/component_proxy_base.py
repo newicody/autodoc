@@ -284,10 +284,15 @@ class ComponentProxyBase(ABC):
         ):
             raise ValueError("CELL_MESSAGE memfd envelope is invalid")
         json_blocks = tuple(
-            self._received_data_blocks[handle.handle_id]
+            self._received_data_blocks.get(
+                handle.handle_id,
+                self._owned_data_blocks.get(handle.handle_id),
+            )
             for handle in event.data_handles
             if handle.content_schema == JSON_MESSAGE_SCHEMA
         )
+        if any(block is None for block in json_blocks):
+            raise KeyError("JSON CELL_MESSAGE block is not held by this component")
         if len(json_blocks) != 1:
             raise ValueError("JSON CELL_MESSAGE requires exactly one JSON memfd block")
         payload = json.loads(json_blocks[0].read_bytes().decode("utf-8"))
