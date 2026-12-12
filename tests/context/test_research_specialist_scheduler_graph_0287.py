@@ -7,6 +7,7 @@ from context.research_specialist_scheduler_graph_0287 import (
     ResearchSpecialistPlanBinding,
     ResearchSpecialistSchedulerGraphError,
     project_specialist_plans_to_scheduler_graph,
+    register_research_specialist_scheduler_graph,
 )
 from context.specialist_multitask_model_0287 import (
     SPECIALIST_TASK_PLAN_SCHEMA,
@@ -15,6 +16,7 @@ from context.specialist_multitask_model_0287 import (
     SpecialistTaskRequest,
     build_stable_task_idempotency_key,
 )
+from kernel.scheduler_canonical_continuation import SchedulerDurableGraphSnapshot
 from kernel.scheduler_task_model import SchedulerTaskDependencyKind
 
 UTC = "2026-12-12T12:00:00Z"
@@ -199,4 +201,114 @@ def test_projection_requires_explicit_scheduler_handler_capability_mapping() -> 
             plan_bindings=(ResearchSpecialistPlanBinding("laboratory:math", plan),),
             capability_ref_by_task_type={},
             created_at=UTC,
+        )
+
+
+class _ContinuationStore:
+    def __init__(self, *, mismatched: bool = False) -> None:
+        self.calls: list[dict[str, object]] = []
+        self.mismatched = mismatched
+
+    def put_initial_graph(
+        self,
+        *,
+        graph: object,
+        scheduler_ref: str,
+        source_transaction_ref: str,
+    ) -> SchedulerDurableGraphSnapshot:
+        from kernel.scheduler_task_graph import SchedulerTaskGraph
+
+        assert isinstance(graph, SchedulerTaskGraph)
+        self.calls.append(
+            {
+                "graph": graph,
+                "scheduler_ref": scheduler_ref,
+                "source_transaction_ref": source_transaction_ref,
+            }
+        )
+        stored_graph = graph
+        if self.mismatched:
+            other = _plan(
+                plan_suffix="other",
+                mission_suffix="other",
+                specialist_suffix="other",
+                task_suffix="other",
+                task_type_suffix="other",
+                capability="research.other",
+            )
+            stored_graph = project_specialist_plans_to_scheduler_graph(
+                work_package_ref="research-work-package:other",
+                command_ref="scheduler-command:other",
+                plan_bindings=(
+                    ResearchSpecialistPlanBinding("laboratory:other", other),
+                ),
+                capability_ref_by_task_type={
+                    "specialist-task-type:other": "capability:research.other",
+                },
+                created_at=UTC,
+            ).graph
+        return SchedulerDurableGraphSnapshot.create(
+            command_ref=stored_graph.command_ref,
+            scheduler_ref=scheduler_ref,
+            durable_revision=1,
+            loaded_at=UTC,
+            graph=stored_graph,
+            source_transaction_ref=source_transaction_ref,
+        )
+
+
+def _single_plan_projection():
+    plan = _plan(
+        plan_suffix="durable",
+        mission_suffix="durable",
+        specialist_suffix="durable",
+        task_suffix="durable",
+        task_type_suffix="durable",
+        capability="research.durable",
+    )
+    return project_specialist_plans_to_scheduler_graph(
+        work_package_ref="research-work-package:durable",
+        command_ref="scheduler-command:durable",
+        plan_bindings=(ResearchSpecialistPlanBinding("laboratory:durable", plan),),
+        capability_ref_by_task_type={
+            "specialist-task-type:durable": "capability:research.durable",
+        },
+        created_at=UTC,
+    )
+
+
+def test_projected_graph_registers_through_existing_continuation_store() -> None:
+    projection = _single_plan_projection()
+    store = _ContinuationStore()
+
+    snapshot = register_research_specialist_scheduler_graph(
+        projection=projection,
+        continuation_store=store,
+        scheduler_ref="scheduler:canonical",
+        source_transaction_ref="scheduler-graph-bootstrap:durable",
+    )
+
+    assert snapshot.graph.graph_digest == projection.graph.graph_digest
+    assert snapshot.durable_revision == 1
+    assert store.calls == [
+        {
+            "graph": projection.graph,
+            "scheduler_ref": "scheduler:canonical",
+            "source_transaction_ref": "scheduler-graph-bootstrap:durable",
+        }
+    ]
+
+
+def test_projected_graph_registration_rejects_mismatched_durable_readback() -> None:
+    projection = _single_plan_projection()
+
+    with pytest.raises(
+        ResearchSpecialistSchedulerGraphError,
+        match="durable readback does not match",
+    ):
+        register_research_specialist_scheduler_graph(
+            projection=projection,
+            continuation_store=_ContinuationStore(mismatched=True),
+            scheduler_ref="scheduler:canonical",
+            source_transaction_ref="scheduler-graph-bootstrap:durable",
         )
