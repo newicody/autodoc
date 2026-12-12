@@ -32,20 +32,25 @@ async def _wait_for_tick_task(proxy: ComponentProxy) -> None:
 
 
 @pytest.mark.asyncio
-async def test_scheduler_telemetry_remains_distinct_from_kernel_telemetry() -> None:
+async def test_scheduler_telemetry_stays_local_and_distinct_from_kernel_telemetry() -> None:
     bus = EventBus()
     events = bus.subscribe(EventType.CELL_MESSAGE)
     telemetry = SchedulerTelemetry()
     telemetry.events_dispatched = 12
     telemetry.current_queue_size = 3
 
-    await telemetry.publish_cell_state(bus)
+    await telemetry.start(bus, interval_seconds=0.01)
+    await asyncio.sleep(0.03)
+    state = telemetry.to_cell_state()
 
-    event = await asyncio.wait_for(events.get(), timeout=0.2)
-    assert event.source == SchedulerTelemetry.COMPONENT_ID
-    assert event.payload.activity["events_dispatched"] == 12
-    assert event.payload.load["queue_depth"] == 3
+    assert state.component_id == SchedulerTelemetry.COMPONENT_ID
+    assert state.activity["events_dispatched"] == 12
+    assert state.load["queue_depth"] == 3
+    assert events.empty()
     assert KernelTelemetry.COMPONENT_ID != SchedulerTelemetry.COMPONENT_ID
+    await telemetry.stop()
+    bus.unsubscribe(events, EventType.CELL_MESSAGE)
+    bus.close()
 
 
 @pytest.mark.asyncio
