@@ -68,11 +68,12 @@ def _context():
 def _lineage():
     return GitHubIssueProjectLineage(
         repository="newicody/projects",
-        root_issue_ref="github-frame:newicody/projects/issues/42",
+        root_issue_ref="github-frame:newicody/projects/issues/41",
         cycle_ordinal=1,
         source_issue_ref="github-frame:newicody/projects/issues/42",
         result_issue_ref="github-frame:newicody/projects/issues/108",
         verified_issue_refs=(
+            "github-frame:newicody/projects/issues/41",
             "github-frame:newicody/projects/issues/42",
             "github-frame:newicody/projects/issues/108",
         ),
@@ -117,7 +118,7 @@ async def test_persists_proposal_before_scheduler_route(monkeypatch):
     assert len(persisted) == 1
     snapshot, used_authority = persisted[0]
     assert used_authority is authority
-    assert snapshot.root_issue_ref == "github-frame:newicody/projects/issues/42"
+    assert snapshot.root_issue_ref == "github-frame:newicody/projects/issues/41"
     assert snapshot.project_id is None
     assert snapshot.source_issue_ref == "github-frame:newicody/projects/issues/42"
     assert snapshot.result_issue_ref == "github-frame:newicody/projects/issues/108"
