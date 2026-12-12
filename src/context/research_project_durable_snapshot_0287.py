@@ -106,12 +106,19 @@ class ResearchProjectSnapshot:
                 "root_issue_ref must identify an Issue in the project repository"
             )
         source_issue_ref = (
-            self.root_issue_ref if self.source_issue_ref is None else self.source_issue_ref
+            self.root_issue_ref
+            if self.source_issue_ref is None
+            else self.source_issue_ref
         )
         result_issue_ref = (
-            self.root_issue_ref if self.result_issue_ref is None else self.result_issue_ref
+            self.root_issue_ref
+            if self.result_issue_ref is None
+            else self.result_issue_ref
         )
-        for name, value in (("source_issue_ref", source_issue_ref), ("result_issue_ref", result_issue_ref)):
+        for name, value in (
+            ("source_issue_ref", source_issue_ref),
+            ("result_issue_ref", result_issue_ref),
+        ):
             match = _ROOT_ISSUE_REF_RE.fullmatch(value) if isinstance(value, str) else None
             if match is None or match.group(1) != self.repository:
                 raise ResearchProjectDurabilityError(
@@ -128,7 +135,9 @@ class ResearchProjectSnapshot:
             not isinstance(self.project_id, str)
             or not self.project_id.startswith("PVT_")
         ):
-            raise ResearchProjectDurabilityError("project_id must be a ProjectV2 ID when present")
+            raise ResearchProjectDurabilityError(
+                "project_id must be a ProjectV2 ID when present"
+            )
         if (
             isinstance(self.cycle_ordinal, bool)
             or not isinstance(self.cycle_ordinal, int)
