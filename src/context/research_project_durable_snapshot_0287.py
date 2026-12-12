@@ -121,6 +121,7 @@ class ResearchProjectSnapshot:
 @dataclass(frozen=True, slots=True)
 class ResearchProjectPersistenceReceipt:
     project_ref: str
+    snapshot_ref: str
     revision_ref: str
     project_digest: str
     object_inserted: bool
@@ -153,11 +154,16 @@ def build_research_project_snapshot(
     }
     encoded = _canonical_json(payload)
     digest = hashlib.sha256(encoded.encode("utf-8")).hexdigest()
-    project_ref = f"research-project:{digest}"
+    project_identity = "\\0".join(
+        (snapshot.repository, snapshot.root_issue_ref, snapshot.project_id)
+    )
+    project_digest = hashlib.sha256(project_identity.encode("utf-8")).hexdigest()
+    project_ref = f"research-project:{project_digest}"
+    snapshot_ref = f"research-project-snapshot:{digest}"
     object_item = ContextAuthorityObject(
         schema=CONTEXT_AUTHORITY_OBJECT_SCHEMA,
-        object_ref=project_ref,
-        object_kind="research_project",
+        object_ref=snapshot_ref,
+        object_kind="research_project_snapshot",
         content_schema_ref=RESEARCH_PROJECT_CONTENT_SCHEMA,
         content_digest=f"sha256:{digest}",
         title=(
@@ -167,6 +173,7 @@ def build_research_project_snapshot(
         ),
         body=encoded,
         metadata={
+            "project_ref": project_ref,
             "repository": snapshot.repository,
             "root_issue_ref": snapshot.root_issue_ref,
             "project_id": snapshot.project_id,
@@ -202,6 +209,7 @@ def build_research_project_snapshot(
         evidence_refs=(snapshot.initial_artifact_ref, snapshot.copilot_artifact_ref),
         created_at=snapshot.created_at,
         metadata={
+            "project_ref": project_ref,
             "project_digest": digest,
             "approval_state": snapshot.approval_state,
             "cycle_ref": snapshot.cycle_ref,
@@ -231,7 +239,8 @@ def persist_research_project_snapshot(
     if stored_revision is None or stored_revision.to_mapping() != revision.to_mapping():
         raise ResearchProjectDurabilityError("project revision SQL readback mismatch")
     return ResearchProjectPersistenceReceipt(
-        project_ref=object_item.object_ref,
+        project_ref=str(revision.context_ref),
+        snapshot_ref=object_item.object_ref,
         revision_ref=revision.revision_ref,
         project_digest=object_item.content_digest.removeprefix("sha256:"),
         object_inserted=object_result.inserted,
