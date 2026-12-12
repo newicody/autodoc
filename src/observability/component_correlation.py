@@ -119,6 +119,80 @@ class ComponentCorrelation(Component):
             if not isinstance(refs, (list, tuple)) or any(not isinstance(ref, str) for ref in refs):
                 return {"ok": False, "error": "invalid_correlation_refs"}
             return {"ok": True, "acknowledged_count": self.acknowledge_correlations(refs), "pending_count": len(self._correlations) - len(self._acknowledged_correlations)}
+        if kind == "component.correlation.release":
+            correlation_refs = payload.get("correlation_refs", ())
+            python_refs = payload.get("python_observation_refs", ())
+            kernel_refs = payload.get("kernel_event_refs", ())
+            if any(
+                not isinstance(refs, (list, tuple))
+                or any(not isinstance(ref, str) or not ref for ref in refs)
+                or len(set(refs)) != len(refs)
+                for refs in (correlation_refs, python_refs, kernel_refs)
+            ):
+                return {"ok": False, "error": "invalid_release_refs"}
+            if not (correlation_refs or python_refs or kernel_refs):
+                return {"ok": False, "error": "empty_release_request"}
+
+            retained_correlations = {
+                str(item["correlation_ref"]): item for item in self._correlations
+            }
+            retained_python = {
+                str(item["observation_ref"]) for item in self._python_observations
+            }
+            retained_kernel = {
+                str(item["event_ref"]) for item in self._kernel_events
+            }
+            requested_correlations = set(correlation_refs)
+            requested_python = set(python_refs)
+            requested_kernel = set(kernel_refs)
+
+            if not requested_correlations.issubset(retained_correlations):
+                return {"ok": False, "error": "unknown_correlation_ref"}
+            if not requested_correlations.issubset(self._acknowledged_correlations):
+                return {"ok": False, "error": "correlation_not_acknowledged"}
+            if not requested_python.issubset(retained_python):
+                return {"ok": False, "error": "unknown_python_observation_ref"}
+            if not requested_kernel.issubset(retained_kernel):
+                return {"ok": False, "error": "unknown_kernel_event_ref"}
+
+            dependent_correlations = {
+                str(item["correlation_ref"])
+                for item in self._correlations
+                if (
+                    item["observation_ref"] in requested_python
+                    or item["kernel_event_ref"] in requested_kernel
+                )
+            }
+            if not dependent_correlations.issubset(self._acknowledged_correlations):
+                return {"ok": False, "error": "source_has_unacknowledged_correlations"}
+
+            if requested_correlations:
+                self._correlations = deque(
+                    item for item in self._correlations
+                    if str(item["correlation_ref"]) not in requested_correlations
+                )
+                self._acknowledged_correlations.difference_update(
+                    requested_correlations
+                )
+            if requested_python:
+                self._python_observations = deque(
+                    item for item in self._python_observations
+                    if str(item["observation_ref"]) not in requested_python
+                )
+                self._seen_observations.difference_update(requested_python)
+            if requested_kernel:
+                self._kernel_events = deque(
+                    item for item in self._kernel_events
+                    if str(item["event_ref"]) not in requested_kernel
+                )
+                self._seen_kernel_events.difference_update(requested_kernel)
+            return {
+                "ok": True,
+                "released_correlations": len(requested_correlations),
+                "released_python_observations": len(requested_python),
+                "released_kernel_events": len(requested_kernel),
+                "pending_count": len(self._correlations) - len(self._acknowledged_correlations),
+            }
         return {"ok": True, "handled": False}
 
     async def context(self) -> dict[str, Any]:
