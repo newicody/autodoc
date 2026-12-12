@@ -647,7 +647,9 @@ récupération des commits.
 
 Le résolveur `GitHubIssueProjectGraphQLLineageResolver` lit les relations
 `Issue.parent` une par une, depuis l'Issue source et l'Issue résultat jusqu'à
-leur racine. Il vérifie le dépôt de chaque nœud, détecte les cycles de parentage,
+leur racine. Il exige que l'Issue résultat soit réellement descendante de
+l'Issue source (et pas simplement une Issue sœur du même projet). Il vérifie le
+dépôt de chaque nœud, détecte les cycles de parentage,
 borne la profondeur et refuse les Issues absentes ou les racines divergentes.
 Les références vérifiées sont la réunion des deux chaînes ascendantes. Le
 numéro de cycle reste issu de l'artefact validé ; pour les cycles suivants,
