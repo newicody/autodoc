@@ -88,18 +88,24 @@ Le contrat vérifie le dépôt, le rôle, le chemin, le digest du payload, le li
 vers l'artefact initial, l'identité parent/cycle et les références de l'Issue
 résultat. Le watcher ne redispatche pas l'artefact initial si ce retour est déjà
 présent ; il remet le nouvel artefact à son callback dédié
-`on_server_plan_artifact`. Le récepteur `GitExchangeServerPlanArtifactReceiver`
-le soumet ensuite au Scheduler avec `SCHEDULER_ROUTE_REQUEST`, en conservant
+`on_server_plan_artifact`. La composition du serveur doit injecter
+`GitExchangeServerPlanArtifactReceiver` dans ce callback. Le récepteur le
+soumet ensuite au Scheduler avec `SCHEDULER_ROUTE_REQUEST`, en conservant
 l'artefact et ses références dans l'enveloppe.
 
 Cette remise en file est une entrée de recherche consultative, pas une commande
-d'exécution. Le Scheduler et ses handlers existants restent responsables de
-l'admission, de l'autorisation et du dispatch. Le plan Copilot ne peut pas
-modifier les capacités observées dans l'Issue résultat, ni déclarer une
-ressource disponible sans preuve, ni autoriser une exécution. Le digest et les
-liens d'Issue assurent l'intégrité de la chaîne, mais ne remplacent pas la
-vérification cryptographique de l'identité Copilot : cette dernière n'est pas
-encore raccordée au watcher et reste une limite explicite.
+d'exécution. Le gestionnaire Scheduler par défaut conserve la demande dans
+`received_route_requests` ; un handler métier doit être lié via
+`Scheduler.bind_route_request_handler()` pour la transformer en travail de
+recherche durable. En l'absence de ce délégué, l'artefact est bien détecté,
+validé et remis au Scheduler, mais aucune recherche n'est lancée ni persistée.
+Le Scheduler et ses handlers restent responsables de l'admission, de
+l'autorisation et du dispatch. Le plan Copilot ne peut pas modifier les
+capacités observées dans l'Issue résultat, ni déclarer une ressource disponible
+sans preuve, ni autoriser une exécution. Le digest et les liens d'Issue
+assurent l'intégrité de la chaîne, mais ne remplacent pas la vérification
+cryptographique de l'identité Copilot : cette dernière n'est pas encore
+raccordée au watcher et reste une limite explicite.
 
 Les mesures physiques n'infèrent jamais la capacité logique d'admission du
 Scheduler. Aucun transport ou orchestrateur supplémentaire n'est introduit.
