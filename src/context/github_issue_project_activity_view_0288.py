@@ -109,8 +109,10 @@ def render_project_activity(view: ProjectActivityView) -> str:
         lines.extend(["", "</details>", ""])
     lines.extend(
         [
-            "_Cette section est une projection de l'état durable ; "
-            "les références et dates proviennent des sources observées._",
+            (
+                "_Cette section est une projection de l'état durable ; "
+                "les références et dates proviennent des sources observées._"
+            ),
             _END_MARKER,
         ]
     )
