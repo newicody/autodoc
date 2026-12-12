@@ -180,10 +180,7 @@ tracepoint:sched:sched_process_exit
             if process is None or process.stdout is None:
                 await asyncio.sleep(30.0)
                 continue
-            try:
-                raw_line = await process.stdout.readline()
-            except asyncio.CancelledError:
-                raise
+            raw_line = await process.stdout.readline()
             if not raw_line:
                 return_code = await process.wait()
                 self._status = "error" if return_code else "stopped"
