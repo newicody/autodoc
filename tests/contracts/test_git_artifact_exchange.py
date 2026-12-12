@@ -126,7 +126,7 @@ def test_copilot_server_plan_binds_project_result_issue_and_initial_digest():
         issue_number=42,
         cycle_ordinal=3,
         role="copilot_initial",
-        payload={"objective": "Prepare research"},
+        payload={"objective": "Prepare research", "expected_result": "Research plan", "resource_requirements": [], "candidate_components": [], "data_sources": ["server Issue"], "methods": ["review"], "proposed_steps": ["inspect sources"], "success_criteria": ["traceable evidence"]},
         created_at=CREATED_AT,
     ).to_mapping()
     payload = {
@@ -137,7 +137,7 @@ def test_copilot_server_plan_binds_project_result_issue_and_initial_digest():
         "responds_to_issue_number": 42,
         "cycle_ordinal": 3,
         "initial_artifact_digest": initial["payload_digest"],
-        "research_proposal": {"objective": "Prepare research", "steps": ["inspect sources"]},
+        "research_proposal": {"objective": "Prepare research", "expected_result": "Evidence report", "resource_requirements": [], "candidate_components": [], "data_sources": ["repository"], "methods": ["review"], "proposed_steps": ["inspect sources"], "success_criteria": ["traceable evidence"]},
         "proposal_only": True,
         "execution_authorized": False,
     }
@@ -161,7 +161,7 @@ def test_copilot_server_plan_rejects_mismatched_issue_or_digest():
         issue_number=42,
         cycle_ordinal=3,
         role="copilot_initial",
-        payload={"objective": "Prepare research"},
+        payload={"objective": "Prepare research", "expected_result": "Research plan", "resource_requirements": [], "candidate_components": [], "data_sources": ["server Issue"], "methods": ["review"], "proposed_steps": ["inspect sources"], "success_criteria": ["traceable evidence"]},
         created_at=CREATED_AT,
     ).to_mapping()
     payload = {
