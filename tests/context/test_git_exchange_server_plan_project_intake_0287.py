@@ -104,7 +104,12 @@ async def test_persists_proposal_before_scheduler_route(monkeypatch):
         "context.git_exchange_server_plan_project_intake_0287.persist_research_project_snapshot",
         persist,
     )
-    authority = object()
+    authority = SimpleNamespace(
+        put_object=lambda _: None,
+        get_object=lambda _: None,
+        put_revision=lambda _: None,
+        get_revision=lambda _: None,
+    )
     intake = GitExchangeServerPlanProjectIntake(
         repository="newicody/projects",
         authority_store=authority,
