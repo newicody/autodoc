@@ -196,7 +196,15 @@ class SchedulerContinuationDecision:
 
 
 class SchedulerDurableContinuationStore(Protocol):
-    """Port PostgreSQL de relecture et de commit de promotion."""
+    """Port PostgreSQL d'enregistrement initial et de continuation durable."""
+
+    def put_initial_graph(
+        self,
+        *,
+        graph: SchedulerTaskGraph,
+        scheduler_ref: str,
+        source_transaction_ref: str,
+    ) -> SchedulerDurableGraphSnapshot: ...
 
     def load_snapshot(
         self,
