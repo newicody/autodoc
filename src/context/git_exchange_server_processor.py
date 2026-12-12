@@ -371,7 +371,7 @@ class GitExchangeServerProcessor:
             if not isinstance(returned_contexts, Mapping):
                 raise TypeError("Scheduler component context response must be an object")
             component_contexts = returned_contexts
-        except Exception as exc:  # noqa: BLE001 - report unavailable context instead of inventing it
+        except Exception as exc:  # noqa: BLE001
             context_failure = f"Scheduler context request {type(exc).__name__}: {exc}"
             if not reply.done():
                 reply.cancel()
@@ -432,9 +432,12 @@ class GitExchangeServerProcessor:
             } if isinstance(metrics, (list, tuple)) else {}
             is_hardware = "latest_sample" in raw or "sample_status" in raw
             if is_hardware:
-                sample_status = str(sample.get("status", raw.get("sample_status", "unavailable")))
+                sample_status = str(
+                    sample.get("status", raw.get("sample_status", "unavailable"))
+                )
                 status = (
-                    sample_status if sample_status in {"complete", "partial", "unavailable", "error"}
+                    sample_status
+                    if sample_status in {"complete", "partial", "unavailable", "error"}
                     else "unavailable"
                 )
                 availability = "available" if metric_values else (
@@ -526,7 +529,8 @@ class GitExchangeServerProcessor:
                 report_outline=_string_tuple(raw.get("report_outline")),
                 assessment=str(raw.get(
                     "assessment",
-                    "Contexte retourné par le Scheduler ; les champs non déclarés restent inconnus.",
+                    "Contexte retourné par le Scheduler ; "
+                    "les champs non déclarés restent inconnus.",
                 )),
                 coherence_status=coherence,
                 errors=errors,
