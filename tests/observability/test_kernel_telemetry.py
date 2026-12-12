@@ -114,6 +114,19 @@ async def test_scheduler_telemetry_records_policy_denial_without_queueing() -> N
     assert snapshot.last_event_type == "INFERENCE_REQUEST"
 
 
+@pytest.mark.asyncio
+async def test_scheduler_telemetry_does_not_publish_periodically() -> None:
+    bus = EventBus()
+    queue = bus.subscribe(EventType.CELL_MESSAGE)
+    telemetry = SchedulerTelemetry()
+    await telemetry.start(bus, interval_seconds=0.01)
+    await asyncio.sleep(0.03)
+    assert queue.empty()
+    await telemetry.stop()
+    bus.unsubscribe(queue, EventType.CELL_MESSAGE)
+    bus.close()
+
+
 def test_process_events_accumulate_without_creating_scheduler_messages() -> None:
     component = KernelTelemetry()
     fork = KernelTelemetry.decode_line("fork\t123456\t42\t7\tworker\n")
