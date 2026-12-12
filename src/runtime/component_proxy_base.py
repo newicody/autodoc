@@ -10,6 +10,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
 from contracts.component import Component
+from contracts.data_handle import DataHandle
 from contracts.event import Event, EventType
 from contracts.execution import ExecutionRecorder
 from contracts.lifecycle import ComponentState
@@ -51,6 +52,8 @@ class ComponentProxyBase(ABC):
         self._last_dispatch_duration_ns = 0
         self._max_dispatch_duration_ns = 0
         self._execution_recorder = ExecutionRecorder(capacity=4096)
+        # The proxy owns these persistent blocks until explicit release.
+        self._owned_data_blocks: dict[str, MemfdDataBlock] = {}
 
     def _start_cell_inbox(self) -> None:
         """Attach this proxy's inbox to the canonical EventBus exactly once."""
@@ -85,21 +88,66 @@ class ComponentProxyBase(ABC):
         if self._tick_task is not None:
             await self._tick_task
 
+    def create_data_block(
+        self,
+        data: bytes | bytearray | memoryview,
+        *,
+        content_schema: str,
+        zone: str = "component",
+        handle_id: str | None = None,
+    ) -> DataHandle:
+        """Create a persistent component-owned memfd resource."""
+        identity = handle_id or f"block:{uuid.uuid4().hex}"
+        if identity in self._owned_data_blocks:
+            raise ValueError(f"data block already exists: {identity}")
+        producer = re.sub(r"[^a-z0-9_.:-]", "-", self.name.lower())
+        producer = producer.strip("-") or "component"
+        block = MemfdDataBlock.create(
+            data,
+            handle_id=identity,
+            content_schema=content_schema,
+            producer=producer,
+            zone=zone,
+        )
+        self._owned_data_blocks[identity] = block
+        return block.handle
+
+    def get_data_handle(self, handle_id: str) -> DataHandle:
+        """Return metadata for a block still owned by this component."""
+        try:
+            return self._owned_data_blocks[handle_id].handle
+        except KeyError:
+            raise KeyError(f"component does not own data block: {handle_id}") from None
+
+    def release_data_block(self, handle_id: str) -> None:
+        """Explicitly release one component-owned block resource."""
+        try:
+            block = self._owned_data_blocks.pop(handle_id)
+        except KeyError:
+            raise KeyError(f"component does not own data block: {handle_id}") from None
+        block.close()
+
     async def emit_event(
         self,
         event: Event,
         *,
         data_blocks: tuple[MemfdDataBlock, ...] = (),
-    ) -> None:
-        """Send events through Scheduler; encode CELL_MESSAGE bodies in memfd."""
+    ) -> tuple[DataHandle, ...]:
+        """Send through Scheduler; owned memfd resources survive message delivery."""
         supplied = tuple(data_blocks)
         if event.type is not EventType.CELL_MESSAGE or event.payload is None:
             if event.data_handles and not supplied:
-                raise ValueError(
-                    "events with DataHandle references require attached memfd blocks"
-                )
+                try:
+                    supplied = tuple(
+                        self._owned_data_blocks[handle.handle_id]
+                        for handle in event.data_handles
+                    )
+                except KeyError as exc:
+                    raise ValueError(
+                        f"component does not own referenced data block: {exc.args[0]}"
+                    ) from exc
             await self.scheduler.emit(event, data_blocks=supplied)
-            return
+            return event.data_handles
         if not isinstance(event.payload, dict):
             raise TypeError("CELL_MESSAGE payloads must be JSON objects")
         if event.data_handles or supplied:
@@ -112,24 +160,20 @@ class ComponentProxyBase(ABC):
             allow_nan=False,
             separators=(",", ":"),
         ).encode("utf-8")
-        producer = re.sub(r"[^a-z0-9_.:-]", "-", self.name.lower())
-        producer = producer.strip("-") or "component"
-        block = MemfdDataBlock.create(
+        handle = self.create_data_block(
             encoded,
-            handle_id=f"block:{uuid.uuid4().hex}",
             content_schema=JSON_MESSAGE_SCHEMA,
-            producer=producer,
-            zone="component",
         )
         envelope = replace(
             event,
             payload={"kind": JSON_MESSAGE_ENVELOPE},
-            data_handles=(block.handle,),
+            data_handles=(handle,),
         )
-        try:
-            await self.scheduler.emit(envelope, data_blocks=(block,))
-        finally:
-            block.close()
+        await self.scheduler.emit(
+            envelope,
+            data_blocks=(self._owned_data_blocks[handle.handle_id],),
+        )
+        return (handle,)
 
     def decode_cell_message(self, event: Event) -> Event:
         """Acquire and decode a JSON memfd body into this component's inbox Event."""
