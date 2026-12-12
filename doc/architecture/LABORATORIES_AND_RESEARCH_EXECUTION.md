@@ -245,47 +245,6 @@ Le Scheduler consomme ces signaux comme des faits corrélés et décide : contin
 
 Le changement de contexte crée une révision immuable. Chaque tentative déclare sa politique : snapshot, notify_only, checkpoint_rebase, restart_on_material_change, fork_on_material_change ou ignore_noncritical. Le Scheduler invalide sélectivement les tâches affectées ; les branches indépendantes continuent. Les résultats précédents restent attachés à leur contexte d'origine.
 
-## 9. Premier projet de recherche : rôle de Copilot
-
-Le flux courant est : artefact initial, rapport serveur dans l'Issue enfant, puis artefact copilot-server-plan.json. La proposition Copilot cadre le projet ; le serveur doit ensuite la convertir en commande/révision durable et graphe de tâches, après validation/admission Scheduler.
-
-Le prompt Copilot demande explicitement un projet visant une solution, un portefeuille de solveurs et méthodes open source, des exécutions parallèles redondantes lorsque la comparaison est utile, leur justification et leurs budgets, la conservation de tous les résultats optimaux et non optimaux, les statistiques d'échantillonnage, une stratégie PostgreSQL/Qdrant/OpenVINO-E5, des vues VisPy, les événements significatifs EventBus, les règles de réorientation Scheduler, ainsi que les inconnues et risques.
-
-Copilot ne doit pas imposer une liste exhaustive de logiciels à chaque projet, inventer leur installation ni autoriser l'exécution. Il propose des candidats ; le catalogue et les vérifications de disponibilité déterminent ensuite les backends utilisables.
-
-## 10. Allocation hiérarchique et adaptative des ressources
-
-### 10.1 Hiérarchie des budgets
-
-L'allocation matérielle suit la hiérarchie MissiPy → laboratoire → composant → tâche/tentative de solveur lorsqu'une frontière de processus existe. Le cgroup racine MissiPy ne reçoit que la capacité que l'hôte peut lui déléguer après réserve explicite pour le système et le service Scheduler. Chaque laboratoire dispose d'une enveloppe ; les composants se partagent cette enveloppe selon leurs allocations ; les tentatives isolées peuvent recevoir une enveloppe enfant.
-
-Les fractions sont relatives au parent. Ainsi, un laboratoire limité à 50 % de la capacité CPU globale et un composant prévu à 10 % du budget de ce laboratoire produisent un plafond effectif de 5 % de la capacité CPU globale. Le Scheduler calcule cette valeur et l'applique : les quotas cgroups imbriqués ne réalisent pas cette multiplication automatiquement.
-
-### 10.2 Sémantique des contrôleurs
-
-- cpu.max borne la bande passante CPU ; cpu.weight répartit la priorité relative lorsque les groupes se disputent le CPU. Un poids n'est pas une garantie de pourcentage.
-- memory.high signale une pression et pousse à la récupération ; memory.max est une limite dure avec risque OOM. Les budgets sont exprimés en octets et calculés à partir du parent, avec réserves et politique OOM explicites.
-- io.weight règle une priorité relative lorsque le contrôleur/périphérique le permet ; io.max impose des limites BPS/IOPS par périphérique.
-- pids.max limite le nombre de processus. cpuset reste optionnel et ne doit pas être activé sans besoin mesuré.
-- Détection, lecture, écriture et délégation des contrôleurs sont vérifiées séparément. En mode non délégué ou incomplet, l'adaptateur expose une capacité indisponible/observation seule, sans simuler l'application d'une limite.
-
-### 10.3 Allocation adaptative et équité scientifique
-
-Le Scheduler distingue allocation de référence, budget temporaire, plafond effectif hérité, consommation mesurée et marge disponible. Il peut prêter temporairement la capacité non utilisée à un autre laboratoire, sans changer les allocations de référence. La réserve hôte/Scheduler reste protégée.
-
-Les décisions combinent faisabilité, direction du score, confiance, incertitude, nouveauté, diversité des méthodes, coût et rendement scientifique par unité de ressource. Un résultat très prometteur peut renforcer sa branche ; les branches indépendantes conservent un budget minimal ou un statut reprenable. Lorsque la machine dispose d'une marge CPU, mémoire et I/O durable, le Scheduler peut augmenter l'exploration de pistes peu probables, sans confondre faible probabilité et faible valeur scientifique.
-
-Les ajustements sont bornés, progressifs et soumis à hystérésis et à un délai minimal entre changements. Lorsque la charge remonte, le Scheduler réduit d'abord les budgets temporaires et redistribués ; il ne détruit pas les résultats. Les événements EventBus restent significatifs (découverte, convergence, changement de pression, checkpoint, décision d'allocation), jamais un événement par échantillon.
-
-### 10.4 Frontières d'exécution et état réel
-
-Le Scheduler est l'unique autorité d'allocation. Les composants déclarent besoins/capacités et exposent leurs mesures ; un adaptateur cgroups v2 injecté dans le chemin d'exécution existant applique les décisions. Il ne constitue pas un nouveau manager.
-
-Une limite par tentative nécessite que le processus du solveur soit réellement placé dans son cgroup enfant. Des bibliothèques concurrentes dans le même processus Python ne peuvent pas recevoir des quotas CPU indépendants. La capacité de déplacer et de récolter tous les descendants d'un solveur externe doit être démontrée avant de déclarer l'isolation complète.
-
-État audité au 2026-12-12 : Scheduler possède admission et dispatch mais n'expose pas encore de contrat de ressources ni d'adaptateur cgroups. LinuxHardwareCollector conserve des échantillons matériels ; KernelTelemetry observe des événements de processus bpftrace ; aucun ne contrôle les cgroups. La queue du noyau transporte des événements, pas les tentatives de solveur. Les mécanismes de cancellation et de révision de contexte ne prouvent pas encore le placement et le nettoyage d'un arbre de processus externe. L'intégration cgroups reste à développer et à tester.
-
-
 ### 8.6 Liaison des projets de laboratoire aux tâches et tentatives Scheduler
 
 Les composants de laboratoire portent le projet, ses révisions, hypothèses, méthodes, jeux de données et propositions d'expériences. Ils échangent des propositions et résultats par les contrats de laboratoire existants, EventBus et les proxies communs. Le projet peut être préparé par Copilot, mais Copilot et le laboratoire ne lancent pas directement les solveurs et ne changent pas le graphe d'exécution.
@@ -354,3 +313,45 @@ La conversion d'un task_type vers une capacité exécutable exige une table expl
 requested_parallelism reste une préférence déclarée par le spécialiste, pas un ordre de lancer autant de tâches simultanément. Le graphe expose les tâches indépendantes comme candidates ; SchedulerTaskAdmissionPlanner décide lesquelles sont admises selon les budgets, la capacité et les réservations. Les tâches dépendantes restent bloquées jusqu'à satisfaction de leurs dépendances. L'exécution et la persistance empruntent la préparation de lancement, HandlerCatalog/Dispatcher, les transactions SQL et la continuation déjà existants.
 
 Le graphe projeté ne remplace pas les échanges inter-laboratoires et ne réalise aucune admission, écriture SQL ou exécution. Une fois les tâches reliées à leurs visites réelles, ResearchTaskBinding lie la tâche et la tentative au work package, à la visite, au laboratoire, au spécialiste, à l'hypothèse, à l'expérience, au solveur et au profil de ressources. Les preuves et références de contexte utilisent les colonnes normalisées déjà présentes dans l'autorité SQL des tâches.
+
+## 9. Premier projet de recherche : rôle de Copilot
+
+Le flux courant est : artefact initial, rapport serveur dans l'Issue enfant, puis artefact copilot-server-plan.json. La proposition Copilot cadre le projet ; le serveur doit ensuite la convertir en commande/révision durable et graphe de tâches, après validation/admission Scheduler.
+
+Le prompt Copilot demande explicitement un projet visant une solution, un portefeuille de solveurs et méthodes open source, des exécutions parallèles redondantes lorsque la comparaison est utile, leur justification et leurs budgets, la conservation de tous les résultats optimaux et non optimaux, les statistiques d'échantillonnage, une stratégie PostgreSQL/Qdrant/OpenVINO-E5, des vues VisPy, les événements significatifs EventBus, les règles de réorientation Scheduler, ainsi que les inconnues et risques.
+
+Copilot ne doit pas imposer une liste exhaustive de logiciels à chaque projet, inventer leur installation ni autoriser l'exécution. Il propose des candidats ; le catalogue et les vérifications de disponibilité déterminent ensuite les backends utilisables.
+
+## 10. Allocation hiérarchique et adaptative des ressources
+
+### 10.1 Hiérarchie des budgets
+
+L'allocation matérielle suit la hiérarchie MissiPy → laboratoire → composant → tâche/tentative de solveur lorsqu'une frontière de processus existe. Le cgroup racine MissiPy ne reçoit que la capacité que l'hôte peut lui déléguer après réserve explicite pour le système et le service Scheduler. Chaque laboratoire dispose d'une enveloppe ; les composants se partagent cette enveloppe selon leurs allocations ; les tentatives isolées peuvent recevoir une enveloppe enfant.
+
+Les fractions sont relatives au parent. Ainsi, un laboratoire limité à 50 % de la capacité CPU globale et un composant prévu à 10 % du budget de ce laboratoire produisent un plafond effectif de 5 % de la capacité CPU globale. Le Scheduler calcule cette valeur et l'applique : les quotas cgroups imbriqués ne réalisent pas cette multiplication automatiquement.
+
+### 10.2 Sémantique des contrôleurs
+
+- cpu.max borne la bande passante CPU ; cpu.weight répartit la priorité relative lorsque les groupes se disputent le CPU. Un poids n'est pas une garantie de pourcentage.
+- memory.high signale une pression et pousse à la récupération ; memory.max est une limite dure avec risque OOM. Les budgets sont exprimés en octets et calculés à partir du parent, avec réserves et politique OOM explicites.
+- io.weight règle une priorité relative lorsque le contrôleur/périphérique le permet ; io.max impose des limites BPS/IOPS par périphérique.
+- pids.max limite le nombre de processus. cpuset reste optionnel et ne doit pas être activé sans besoin mesuré.
+- Détection, lecture, écriture et délégation des contrôleurs sont vérifiées séparément. En mode non délégué ou incomplet, l'adaptateur expose une capacité indisponible/observation seule, sans simuler l'application d'une limite.
+
+### 10.3 Allocation adaptative et équité scientifique
+
+Le Scheduler distingue allocation de référence, budget temporaire, plafond effectif hérité, consommation mesurée et marge disponible. Il peut prêter temporairement la capacité non utilisée à un autre laboratoire, sans changer les allocations de référence. La réserve hôte/Scheduler reste protégée.
+
+Les décisions combinent faisabilité, direction du score, confiance, incertitude, nouveauté, diversité des méthodes, coût et rendement scientifique par unité de ressource. Un résultat très prometteur peut renforcer sa branche ; les branches indépendantes conservent un budget minimal ou un statut reprenable. Lorsque la machine dispose d'une marge CPU, mémoire et I/O durable, le Scheduler peut augmenter l'exploration de pistes peu probables, sans confondre faible probabilité et faible valeur scientifique.
+
+Les ajustements sont bornés, progressifs et soumis à hystérésis et à un délai minimal entre changements. Lorsque la charge remonte, le Scheduler réduit d'abord les budgets temporaires et redistribués ; il ne détruit pas les résultats. Les événements EventBus restent significatifs (découverte, convergence, changement de pression, checkpoint, décision d'allocation), jamais un événement par échantillon.
+
+### 10.4 Frontières d'exécution et état réel
+
+Le Scheduler est l'unique autorité d'allocation. Les composants déclarent besoins/capacités et exposent leurs mesures ; un adaptateur cgroups v2 injecté dans le chemin d'exécution existant applique les décisions. Il ne constitue pas un nouveau manager.
+
+Une limite par tentative nécessite que le processus du solveur soit réellement placé dans son cgroup enfant. Des bibliothèques concurrentes dans le même processus Python ne peuvent pas recevoir des quotas CPU indépendants. La capacité de déplacer et de récolter tous les descendants d'un solveur externe doit être démontrée avant de déclarer l'isolation complète.
+
+État audité au 2026-12-12 : Scheduler possède admission et dispatch mais n'expose pas encore de contrat de ressources ni d'adaptateur cgroups. LinuxHardwareCollector conserve des échantillons matériels ; KernelTelemetry observe des événements de processus bpftrace ; aucun ne contrôle les cgroups. La queue du noyau transporte des événements, pas les tentatives de solveur. Les mécanismes de cancellation et de révision de contexte ne prouvent pas encore le placement et le nettoyage d'un arbre de processus externe. L'intégration cgroups reste à développer et à tester.
+
+
