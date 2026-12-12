@@ -130,7 +130,6 @@ class SchedulerTelemetry:
         """Attach no publisher: scheduler metrics remain in memory by default."""
         if interval_seconds <= 0:
             raise ValueError("interval_seconds must be positive")
-        return
 
     async def stop(self) -> None:
         task = self._publisher_task
