@@ -928,3 +928,5 @@ Validation Gentoo après le pull de `8ea7144a` : Ruff ciblé passe sans diagnost
 - `decode_cell_message` vérifie explicitement que l'unique bloc JSON acquis n'est pas `None` avant lecture.
 
 Commits : `f8313f6f`, `ef5528ed`, `34bac6e9`, `d5ce7a84`. Ces changements sont publiés ; Ruff, Pyright et les tests ciblés restent à exécuter sur le checkout Gentoo avant de considérer cette tranche validée.
+
+Validation Gentoo de la première tranche Pyright : Ruff ciblé passe sans diagnostic ; Pyright ciblé retourne `0 errors, 0 warnings, 0 informations` ; les suites `tests/observability/test_component_correlation.py` et `tests/runtime/test_route_generation_memfd.py` passent avec 54 tests réussis en 0,49 s. Les corrections des quatre fichiers du noyau d'exécution sont donc validées localement.
