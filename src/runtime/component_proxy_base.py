@@ -14,7 +14,6 @@ from contracts.data_handle import DataHandle
 from contracts.event import Event, EventType
 from contracts.execution import ExecutionRecorder
 from contracts.lifecycle import ComponentState
-from runtime.cell_message_memfd import CellMessageMemfdConsumer
 from runtime.memfd_data_block import MemfdDataBlock
 
 JSON_MESSAGE_SCHEMA = "missipy.message.json.v1"
@@ -173,15 +172,14 @@ class ComponentProxyBase(ABC):
             return tuple(retained)
         except Exception as primary_error:
             for block in detached:
-                if block in retained:
+                if self._received_data_blocks.get(block.handle.handle_id) is block:
                     self._received_data_blocks.pop(block.handle.handle_id, None)
-                if block._fd >= 0:
-                    try:
-                        block.close()
-                    except Exception as cleanup_error:  # noqa: BLE001 - preserve acquisition failure
-                        primary_error.add_note(
-                            f"received block rollback also failed: {cleanup_error!r}"
-                        )
+                try:
+                    block.close()
+                except Exception as cleanup_error:  # noqa: BLE001 - preserve acquisition failure
+                    primary_error.add_note(
+                        f"received block rollback also failed: {cleanup_error!r}"
+                    )
             raise
 
     async def emit_event(
