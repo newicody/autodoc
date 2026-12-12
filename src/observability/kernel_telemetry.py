@@ -162,44 +162,29 @@ tracepoint:sched:sched_process_exit
         )
 
     async def tick(self) -> AsyncGenerator[Event, Any]:
-        # Publish component availability once. Tracepoint events are accumulated
-        # locally and do not enter Scheduler's queue one by one.
-        yield self._status_event()
-        pending_cells: list[dict[str, Any]] = []
+        # Keep the BPF reader alive, but never publish status or event batches
+        # automatically. Retained records are exposed only through explicit
+        # KernelTelemetrySelectionRequest messages.
+        if False:
+            yield self._status_event()
         while True:
             process = self._process
             if process is None or process.stdout is None:
                 await asyncio.sleep(30.0)
                 continue
             try:
-                raw_line = await asyncio.wait_for(
-                    process.stdout.readline(),
-                    timeout=0.25,
-                )
-            except TimeoutError:
-                if pending_cells:
-                    yield self._process_event_batch(pending_cells)
-                    pending_cells = []
-                continue
+                raw_line = await process.stdout.readline()
+            except asyncio.CancelledError:
+                raise
             if not raw_line:
                 return_code = await process.wait()
                 self._status = "error" if return_code else "stopped"
                 if return_code:
                     self._errors.append(f"bpftrace exited with status {return_code}")
-                if pending_cells:
-                    yield self._process_event_batch(pending_cells)
-                yield self._status_event()
                 return
             decoded = self.decode_line(raw_line.decode("utf-8", errors="replace"))
             if decoded is not None:
                 self._accumulate_process_event(decoded)
-                record = self._event_history[next(reversed(self._event_history))]
-                score, age = self._event_score(record)
-                cell = self._event_cell(record, score, age)
-                pending_cells.append(cell.to_json_dict())
-                if len(pending_cells) >= 32:
-                    yield self._process_event_batch(pending_cells)
-                    pending_cells = []
 
     async def on_cell_message(self, event: Event) -> dict[str, Any]:
         payload = event.payload
@@ -225,7 +210,7 @@ tracepoint:sched:sched_process_exit
             "tracked_processes": len(self._processes),
             "retained_events": self.retained_event_count,
             "event_history_capacity": self.max_history,
-            "event_publication": "bounded_event_bus_batches",
+            "event_publication": "explicit_request_only",
             "event_half_life_seconds": self.event_half_life_seconds,
             "process_tracking_scope": "observed_since_attach",
             "errors": tuple(self._errors[-8:]),
