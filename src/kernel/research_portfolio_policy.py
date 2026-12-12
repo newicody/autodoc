@@ -187,6 +187,7 @@ class ResearchPortfolioPolicy:
             work_package_ref=next(iter(package_refs)),
             ticket_revision_id=next(iter(revisions)),
             calibration_ref=next(iter(calibration_refs)),
+            interval_coverage=next(iter(interval_coverages)),
             utility_contract_ref=next(iter(utility_contract_refs)),
             resource_cost_unit=next(iter(cost_units)),
             evaluated_at=evaluated_at,
@@ -244,6 +245,7 @@ class ResearchPortfolioPlan:
     work_package_ref: str
     ticket_revision_id: str
     calibration_ref: str
+    interval_coverage: float
     utility_contract_ref: str
     resource_cost_unit: str
     evaluated_at: str
@@ -260,6 +262,11 @@ class ResearchPortfolioPlan:
         _typed_ref("work_package_ref", self.work_package_ref, "research-work-package:")
         _text("ticket_revision_id", self.ticket_revision_id)
         _typed_ref("calibration_ref", self.calibration_ref, "research-calibration:")
+        _probability("interval_coverage", self.interval_coverage)
+        if not 0.0 < self.interval_coverage < 1.0:
+            raise ResearchPortfolioPolicyError(
+                "interval_coverage must be strictly between 0 and 1"
+            )
         _typed_ref("utility_contract_ref", self.utility_contract_ref, "contract:")
         _text("resource_cost_unit", self.resource_cost_unit)
         _utc("evaluated_at", self.evaluated_at)
@@ -277,6 +284,7 @@ class ResearchPortfolioPlan:
             work_package_ref=self.work_package_ref,
             ticket_revision_id=self.ticket_revision_id,
             calibration_ref=self.calibration_ref,
+            interval_coverage=self.interval_coverage,
             utility_contract_ref=self.utility_contract_ref,
             resource_cost_unit=self.resource_cost_unit,
             evaluated_at=self.evaluated_at,
@@ -297,6 +305,7 @@ class ResearchPortfolioPlan:
         work_package_ref: str,
         ticket_revision_id: str,
         calibration_ref: str,
+        interval_coverage: float,
         utility_contract_ref: str,
         resource_cost_unit: str,
         evaluated_at: str,
@@ -309,6 +318,7 @@ class ResearchPortfolioPlan:
             work_package_ref=work_package_ref,
             ticket_revision_id=ticket_revision_id,
             calibration_ref=calibration_ref,
+            interval_coverage=interval_coverage,
             utility_contract_ref=utility_contract_ref,
             resource_cost_unit=resource_cost_unit,
             evaluated_at=evaluated_at,
@@ -346,6 +356,7 @@ class ResearchPortfolioPlan:
             "work_package_ref": self.work_package_ref,
             "ticket_revision_id": self.ticket_revision_id,
             "calibration_ref": self.calibration_ref,
+            "interval_coverage": self.interval_coverage,
             "utility_contract_ref": self.utility_contract_ref,
             "resource_cost_unit": self.resource_cost_unit,
             "evaluated_at": self.evaluated_at,
@@ -390,6 +401,7 @@ def _plan_digest(
     work_package_ref: str,
     ticket_revision_id: str,
     calibration_ref: str,
+    interval_coverage: float,
     utility_contract_ref: str,
     resource_cost_unit: str,
     evaluated_at: str,
@@ -403,6 +415,7 @@ def _plan_digest(
         "work_package_ref": work_package_ref,
         "ticket_revision_id": ticket_revision_id,
         "calibration_ref": calibration_ref,
+        "interval_coverage": interval_coverage,
         "utility_contract_ref": utility_contract_ref,
         "resource_cost_unit": resource_cost_unit,
         "evaluated_at": evaluated_at,
