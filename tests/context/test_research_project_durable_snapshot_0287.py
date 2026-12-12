@@ -52,14 +52,20 @@ def _snapshot(**overrides: object) -> ResearchProjectSnapshot:
 def test_project_snapshot_builds_advisory_context_revision() -> None:
     project_object, revision = build_research_project_snapshot(_snapshot())
 
-    assert project_object.object_kind == "research_project"
+    assert project_object.object_kind == "research_project_snapshot"
     assert project_object.object_ref.startswith("research-project:")
-    assert revision.context_ref == project_object.object_ref
+    assert revision.context_ref == project_object.metadata["project_ref"]
     assert revision.validation_status == "proposed"
     assert revision.metadata["execution_authorized"] is False
     assert revision.evidence_refs == (
-        "artifact:copilot-initial-59",
-        "artifact:copilot-server-plan-59",
+        (
+            "git-artifact:newicody/projects:"
+            "autodoc/exchanges/issues/59/cycles/1/copilot-initial.json"
+        ),
+        (
+            "git-artifact:newicody/projects:"
+            "autodoc/exchanges/issues/59/cycles/1/copilot-server-plan.json"
+        ),
     )
 
 
@@ -138,6 +144,7 @@ def test_project_snapshot_rejects_invalid_provenance(
 ) -> None:
     with pytest.raises(ResearchProjectDurabilityError):
         _snapshot(**{field: value})
+
 
 def test_shared_sql_adapter_uses_the_owned_connection_and_paramstyle() -> None:
     connection = sqlite3.connect(":memory:")
