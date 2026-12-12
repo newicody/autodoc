@@ -1,0 +1,235 @@
+from __future__ import annotations
+
+from types import SimpleNamespace
+
+import pytest
+
+from context.git_exchange_artifact_watcher import GitExchangeServerPlanArtifactContext
+from context.git_exchange_server_plan_project_intake_0287 import (
+    GitExchangeServerPlanProjectIntake,
+    GitExchangeServerPlanProjectIntakeError,
+)
+from context.github_project_v2_cycle_lineage_0282 import (
+    GitHubProjectV2CycleLineageResult,
+)
+from contracts.git_artifact_exchange import build_git_exchange_artifact
+
+
+def _context():
+    initial = build_git_exchange_artifact(
+        repository="newicody/projects",
+        issue_number=42,
+        cycle_ordinal=1,
+        role="copilot_initial",
+        payload={"objective": "Prepare research"},
+        created_at="2026-12-01T10:00:00Z",
+    ).to_mapping()
+    proposal = {
+        "objective": "Compare candidate solvers",
+        "expected_result": "Evidence-based comparison",
+        "resource_requirements": [],
+        "candidate_components": [],
+        "data_sources": ["ProjectV2 issue", "initial Copilot artifact"],
+        "methods": ["parallel solver evaluation"],
+        "proposed_steps": ["inventory solvers", "evaluate in parallel"],
+        "success_criteria": ["traceable evidence"],
+    }
+    payload = {
+        "schema": "missipy.github.copilot_server_plan.v1",
+        "server_issue_number": 108,
+        "server_issue_url": "https://github.com/newicody/projects/issues/108",
+        "server_issue_marker": "autodoc:server-result:0123456789abcdef01234567",
+        "responds_to_issue_number": 42,
+        "cycle_ordinal": 1,
+        "initial_artifact_digest": initial["payload_digest"],
+        "research_proposal": proposal,
+        "proposal_only": True,
+        "execution_authorized": False,
+        "trusted": False,
+        "usable_as_authority": False,
+    }
+    artifact = build_git_exchange_artifact(
+        repository="newicody/projects",
+        issue_number=42,
+        cycle_ordinal=1,
+        role="copilot_server_plan",
+        payload=payload,
+        created_at="2026-12-01T10:05:00Z",
+        predecessor_ref=initial["artifact_ref"],
+        predecessor_digest=initial["payload_digest"],
+    ).to_mapping()
+    return GitExchangeServerPlanArtifactContext(
+        artifact=artifact,
+        initial_artifact=initial,
+        source_revision="git-commit:" + "a" * 40,
+    )
+
+
+def _lineage():
+    return GitHubProjectV2CycleLineageResult(
+        valid=True,
+        issues=(),
+        cycle_ref="github-project-v2-cycle:" + "b" * 16,
+        lineage_digest="b" * 64,
+        repository="newicody/projects",
+        project_id="PVT_project",
+        project_item_ref="github-project-v2-item:item-42",
+        cycle_ordinal=1,
+        root_issue_ref="github-frame:newicody/projects/issues/42",
+        parent_issue_ref="",
+        previous_cycle_ref="",
+        status_revision_ref="github-ticket-revision:" + "c" * 64,
+        sub_issue_refs=(),
+        theme_refs=(),
+        result_issue_ref="github-frame:newicody/projects/issues/108",
+        metadata=(),
+        boundaries=(),
+    )
+
+
+@pytest.mark.asyncio
+async def test_persists_proposal_before_scheduler_route(monkeypatch):
+    context = _context()
+    calls = []
+    persisted = []
+
+    def persist(snapshot, *, authority_store):
+        persisted.append((snapshot, authority_store))
+        return SimpleNamespace(snapshot_ref="research-project-snapshot:" + "d" * 64)
+
+    async def emit(event):
+        calls.append(event)
+
+    monkeypatch.setattr(
+        "context.git_exchange_server_plan_project_intake_0287.persist_research_project_snapshot",
+        persist,
+    )
+    authority = object()
+    intake = GitExchangeServerPlanProjectIntake(
+        repository="newicody/projects",
+        authority_store=authority,
+        scheduler=SimpleNamespace(emit=emit),
+        lineage_resolver=lambda _: _lineage(),
+    )
+    await intake(context)
+
+    assert len(persisted) == 1
+    snapshot, used_authority = persisted[0]
+    assert used_authority is authority
+    assert snapshot.root_issue_ref == "github-frame:newicody/projects/issues/42"
+    assert snapshot.project_id == "PVT_project"
+    assert snapshot.cycle_ordinal == 1
+    assert snapshot.initial_artifact_digest == context.initial_artifact["payload_digest"]
+    assert snapshot.source_revision == context.source_revision
+    assert snapshot.approval_state == "proposed"
+    assert len(calls) == 1
+    assert calls[0].metadata["proposal_only"] is True
+    assert calls[0].metadata["execution_authorized"] is False
+
+
+@pytest.mark.asyncio
+async def test_rejects_lineage_for_another_result_issue_before_persistence(monkeypatch):
+    context = _context()
+    lineage = _lineage()
+    wrong_lineage = GitHubProjectV2CycleLineageResult(
+        **{
+            **{
+                name: getattr(lineage, name)
+                for name in lineage.__dataclass_fields__
+            },
+            "result_issue_ref": "github-frame:newicody/projects/issues/999",
+        }
+    )
+    persisted = []
+
+    def persist(snapshot, *, authority_store):
+        persisted.append(snapshot)
+        raise AssertionError("must not persist an unbound proposal")
+
+    monkeypatch.setattr(
+        "context.git_exchange_server_plan_project_intake_0287.persist_research_project_snapshot",
+        persist,
+    )
+    async def emit(_event):
+        raise AssertionError("must not route an unbound proposal")
+
+    intake = GitExchangeServerPlanProjectIntake(
+        repository="newicody/projects",
+        authority_store=SimpleNamespace(
+            put_object=lambda _: None,
+            get_object=lambda _: None,
+            put_revision=lambda _: None,
+            get_revision=lambda _: None,
+        ),
+        scheduler=SimpleNamespace(emit=emit),
+        lineage_resolver=lambda _: wrong_lineage,
+    )
+    with pytest.raises(
+        GitExchangeServerPlanProjectIntakeError,
+        match="does not match",
+    ):
+        await intake(context)
+    assert persisted == []
+
+
+@pytest.mark.asyncio
+async def test_later_cycle_requires_verified_parent_revision():
+    context = _context()
+    artifact = dict(context.artifact)
+    artifact["cycle_ordinal"] = 2
+    # Rebuild a valid cycle-2 exchange and its initial predecessor chain.
+    initial = build_git_exchange_artifact(
+        repository="newicody/projects",
+        issue_number=42,
+        cycle_ordinal=2,
+        role="copilot_initial",
+        payload={"objective": "Continue research"},
+        created_at="2026-12-02T10:00:00Z",
+    ).to_mapping()
+    plan_payload = dict(artifact["payload"])
+    plan_payload["cycle_ordinal"] = 2
+    plan_payload["initial_artifact_digest"] = initial["payload_digest"]
+    plan = build_git_exchange_artifact(
+        repository="newicody/projects",
+        issue_number=42,
+        cycle_ordinal=2,
+        role="copilot_server_plan",
+        payload=plan_payload,
+        created_at="2026-12-02T10:05:00Z",
+        predecessor_ref=initial["artifact_ref"],
+        predecessor_digest=initial["payload_digest"],
+    ).to_mapping()
+    cycle_context = GitExchangeServerPlanArtifactContext(
+        artifact=plan,
+        initial_artifact=initial,
+        source_revision=context.source_revision,
+    )
+    lineage = _lineage()
+    later_lineage = GitHubProjectV2CycleLineageResult(
+        **{
+            **{
+                name: getattr(lineage, name)
+                for name in lineage.__dataclass_fields__
+            },
+            "cycle_ordinal": 2,
+            "cycle_ref": "github-project-v2-cycle:" + "e" * 16,
+            "parent_issue_ref": "github-frame:newicody/projects/issues/42",
+            "previous_cycle_ref": "github-project-v2-cycle:" + "f" * 16,
+        }
+    )
+    intake = GitExchangeServerPlanProjectIntake(
+        repository="newicody/projects",
+        authority_store=SimpleNamespace(
+            put_object=lambda _: None,
+            get_object=lambda _: None,
+            put_revision=lambda _: None,
+            get_revision=lambda _: None,
+        ),
+        scheduler=SimpleNamespace(emit=lambda _: None),
+        lineage_resolver=lambda _: later_lineage,
+    )
+    with pytest.raises(
+        GitExchangeServerPlanProjectIntakeError,
+        match="verified parent project revision",
+    ):
+        await intake(cycle_context)
