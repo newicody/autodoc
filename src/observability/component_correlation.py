@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import asyncio
 import time
-from datetime import UTC, datetime
 from collections import deque
 from collections.abc import AsyncGenerator
+from datetime import UTC, datetime
 from typing import Any, Final
 
 from contracts.cell import CellState
