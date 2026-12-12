@@ -233,9 +233,11 @@ def test_project_identity_is_independent_of_optional_control_board() -> None:
     assert first_revision.context_ref == (
         "research-project:"
         + hashlib.sha256(
-            (
-                "newicody/projects\\0"
-                "github-frame:newicody/projects/issues/59"
+            chr(0).join(
+                (
+                    "newicody/projects",
+                    "github-frame:newicody/projects/issues/59",
+                )
             ).encode("utf-8")
         ).hexdigest()
     )
@@ -251,6 +253,7 @@ def test_issue_first_snapshot_round_trips_without_project_v2() -> None:
     assert payload["cycle_ref"] is None
     assert revision.context_ref.startswith("research-project:")
     assert research_project_snapshot_from_mapping(payload) == snapshot
+
 
 def test_snapshot_rehydration_rejects_execution_authority_claims() -> None:
     project_object, _ = build_research_project_snapshot(_snapshot())
