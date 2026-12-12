@@ -11,7 +11,6 @@ from contracts.event import Event, EventType, Request
 from contracts.inference import InferenceRequest
 from contracts.policy import Decision
 from contracts.telemetry import (
-    KernelTelemetryAcknowledgement,
     KernelTelemetrySelectionRequest,
     TelemetrySnapshot,
 )
