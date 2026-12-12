@@ -31,8 +31,10 @@ from context.love_postgresql_shared_adapter_port_0287 import (
 )
 from context.sql_context_store import SqlContextStorePolicy
 
-RESEARCH_PROJECT_SCHEMA = "missipy.research.project_snapshot.v2"
-RESEARCH_PROJECT_CONTENT_SCHEMA = "missipy.research.project_snapshot_content.v2"
+RESEARCH_PROJECT_SCHEMA = "missipy.research.project_snapshot.v3"
+RESEARCH_PROJECT_CONTENT_SCHEMA = "missipy.research.project_snapshot_content.v3"
+PREVIOUS_RESEARCH_PROJECT_SCHEMA = "missipy.research.project_snapshot.v2"
+PREVIOUS_RESEARCH_PROJECT_CONTENT_SCHEMA = "missipy.research.project_snapshot_content.v2"
 LEGACY_RESEARCH_PROJECT_SCHEMA = "missipy.research.project_snapshot.v1"
 LEGACY_RESEARCH_PROJECT_CONTENT_SCHEMA = "missipy.research.project_snapshot_content.v1"
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -79,6 +81,8 @@ class ResearchProjectSnapshot:
     parent_revision_ref: str | None = None
     approval_ref: str | None = None
     approval_actor_ref: str | None = None
+    source_issue_ref: str | None = None
+    result_issue_ref: str | None = None
 
     def __post_init__(self) -> None:
         if (
@@ -101,7 +105,17 @@ class ResearchProjectSnapshot:
             raise ResearchProjectDurabilityError(
                 "root_issue_ref must identify an Issue in the project repository"
             )
-        issue_number = int(issue_match.group(2))
+        root_issue_number = int(issue_match.group(2))
+        source_issue_ref = self.source_issue_ref or self.root_issue_ref
+        result_issue_ref = self.result_issue_ref or self.root_issue_ref
+        for name, value in (("source_issue_ref", source_issue_ref), ("result_issue_ref", result_issue_ref)):
+            match = _ROOT_ISSUE_REF_RE.fullmatch(value) if isinstance(value, str) else None
+            if match is None or match.group(1) != self.repository:
+                raise ResearchProjectDurabilityError(
+                    f"{name} must identify an Issue in the project repository"
+                )
+            object.__setattr__(self, name, value)
+        source_issue_number = int(source_issue_ref.rsplit("/", 1)[-1])
         if self.cycle_ref is not None and (
             not isinstance(self.cycle_ref, str)
             or not _CYCLE_REF_RE.fullmatch(self.cycle_ref)
@@ -119,11 +133,11 @@ class ResearchProjectSnapshot:
         ):
             raise ResearchProjectDurabilityError("cycle_ordinal must be positive")
         initial_path = (
-            f"autodoc/exchanges/issues/{issue_number}/cycles/"
+            f"autodoc/exchanges/issues/{source_issue_number}/cycles/"
             f"{self.cycle_ordinal}/copilot-initial.json"
         )
         copilot_path = (
-            f"autodoc/exchanges/issues/{issue_number}/cycles/"
+            f"autodoc/exchanges/issues/{source_issue_number}/cycles/"
             f"{self.cycle_ordinal}/copilot-server-plan.json"
         )
         if self.initial_artifact_ref != (
@@ -224,6 +238,8 @@ def build_research_project_snapshot(
         "project_schema": RESEARCH_PROJECT_SCHEMA,
         "repository": snapshot.repository,
         "root_issue_ref": snapshot.root_issue_ref,
+        "source_issue_ref": snapshot.source_issue_ref,
+        "result_issue_ref": snapshot.result_issue_ref,
         "project_id": snapshot.project_id,
         "cycle_ref": snapshot.cycle_ref,
         "cycle_ordinal": snapshot.cycle_ordinal,
@@ -361,6 +377,7 @@ def research_project_snapshot_from_mapping(
         raise ResearchProjectDurabilityError("snapshot payload must be a mapping")
     if value.get("schema") not in {
         RESEARCH_PROJECT_CONTENT_SCHEMA,
+        PREVIOUS_RESEARCH_PROJECT_CONTENT_SCHEMA,
         LEGACY_RESEARCH_PROJECT_CONTENT_SCHEMA,
     }:
         raise ResearchProjectDurabilityError(
@@ -368,6 +385,7 @@ def research_project_snapshot_from_mapping(
         )
     if value.get("project_schema") not in {
         RESEARCH_PROJECT_SCHEMA,
+        PREVIOUS_RESEARCH_PROJECT_SCHEMA,
         LEGACY_RESEARCH_PROJECT_SCHEMA,
     }:
         raise ResearchProjectDurabilityError("unsupported project snapshot schema")
@@ -385,6 +403,8 @@ def research_project_snapshot_from_mapping(
         return ResearchProjectSnapshot(
             repository=value["repository"],
             root_issue_ref=value["root_issue_ref"],
+            source_issue_ref=value.get("source_issue_ref"),
+            result_issue_ref=value.get("result_issue_ref"),
             project_id=value.get("project_id"),
             cycle_ref=value["cycle_ref"],
             cycle_ordinal=value["cycle_ordinal"],
@@ -425,6 +445,7 @@ def load_research_project_snapshot(
         stored.object_kind != "research_project_snapshot"
         or stored.content_schema_ref not in {
             RESEARCH_PROJECT_CONTENT_SCHEMA,
+            PREVIOUS_RESEARCH_PROJECT_CONTENT_SCHEMA,
             LEGACY_RESEARCH_PROJECT_CONTENT_SCHEMA,
         }
         or not stored.body
@@ -440,17 +461,20 @@ def load_research_project_snapshot(
             "stored project snapshot body is invalid JSON"
         ) from exc
     snapshot = research_project_snapshot_from_mapping(payload)
-    if payload.get("schema") == LEGACY_RESEARCH_PROJECT_CONTENT_SCHEMA:
-        legacy_identity = chr(0).join(
-            (
+    if payload.get("schema") in {
+        LEGACY_RESEARCH_PROJECT_CONTENT_SCHEMA,
+        PREVIOUS_RESEARCH_PROJECT_CONTENT_SCHEMA,
+    }:
+        if payload.get("schema") == LEGACY_RESEARCH_PROJECT_CONTENT_SCHEMA:
+            identity_parts = (
                 snapshot.repository,
                 snapshot.root_issue_ref,
                 str(snapshot.project_id),
             )
-        )
-        legacy_digest = hashlib.sha256(
-            legacy_identity.encode("utf-8")
-        ).hexdigest()
+        else:
+            identity_parts = (snapshot.repository, snapshot.root_issue_ref)
+        legacy_identity = chr(0).join(identity_parts)
+        legacy_digest = hashlib.sha256(legacy_identity.encode("utf-8")).hexdigest()
         if stored.metadata.get("project_ref") != f"research-project:{legacy_digest}":
             raise ResearchProjectDurabilityError(
                 "legacy project identity does not match its snapshot"
