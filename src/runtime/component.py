@@ -516,10 +516,13 @@ class ComponentProxy:
         )
         await self.scheduler.emit(outbound)
         response = await asyncio.wait_for(reply, timeout=timeout)
-        if isinstance(response, dict) and response.get("ok") is True:
+        response_payload = (
+            response.payload if isinstance(response, Event) else response
+        )
+        if isinstance(response_payload, dict) and response_payload.get("ok") is True:
             acknowledged = self._execution_recorder.acknowledge(selected_refs)
             return {
-                **response,
+                **response_payload,
                 "transmitted_count": len(selected_refs),
                 "acknowledged_count": acknowledged,
                 "pending_count": self._execution_recorder.pending_count,
