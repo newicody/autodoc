@@ -61,9 +61,9 @@ class KernelTelemetryRecord:
 class KernelTelemetry(Component):
     """Observe Linux tracepoints and accumulate events as cellular memory.
 
-    Raw tracepoint events stay inside this component. Bounded batches of
-    selected event cells are published through EventBus; individual tracepoint
-    events never enter Scheduler's queue one by one.
+    Raw tracepoint events and their cellular representations stay in this
+    component's bounded Python memory. A targeted selection request retrieves
+    a bounded result set; no tracepoint, batch or status is published automatically.
     """
 
     COMPONENT_ID: Final[str] = "component:kernel-telemetry"
