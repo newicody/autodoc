@@ -14,7 +14,7 @@ from dataclasses import dataclass, replace
 from contracts.research_planning import ResearchProbabilityAssessment
 from kernel.scheduler_task_admission import SchedulerTaskAdmissionCandidate
 
-_TYPED_REF_RE = re.compile(r"^[a-z][a-z0-9-]*:[^\\s].*$")
+_TYPED_REF_RE = re.compile(r"^[a-z][a-z0-9-]*:[^\s].*$")
 POLICY_SCHEMA = "missipy.research.portfolio_policy.v1"
 PLAN_SCHEMA = "missipy.research.portfolio_plan.v1"
 
