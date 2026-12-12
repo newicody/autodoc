@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import asyncio
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
@@ -127,15 +126,10 @@ class SchedulerTelemetry:
         )
 
     async def start(self, event_bus: EventBus, *, interval_seconds: float = 30.0) -> None:
+        """Attach no publisher: scheduler metrics remain in memory by default."""
         if interval_seconds <= 0:
             raise ValueError("interval_seconds must be positive")
-        if self._publisher_task is not None and not self._publisher_task.done():
-            return
-        self._publication_errors = []
-        self._publisher_task = asyncio.create_task(
-            self._publish_loop(event_bus, interval_seconds),
-            name="missipy-kernel-telemetry-cell-publisher",
-        )
+        return
 
     async def stop(self) -> None:
         task = self._publisher_task
@@ -156,17 +150,6 @@ class SchedulerTelemetry:
             dest="*",
             payload=state,
         ))
-
-    async def _publish_loop(self, event_bus: EventBus, interval_seconds: float) -> None:
-        while True:
-            try:
-                await self.publish_cell_state(event_bus, interval_seconds=interval_seconds)
-            except asyncio.CancelledError:
-                raise
-            except Exception as exc:  # noqa: BLE001 - isolate publication failures per cycle
-                if self._publication_errors is not None:
-                    self._publication_errors.append(f"{type(exc).__name__}: {exc}")
-            await asyncio.sleep(interval_seconds)
 
     @property
     def publication_errors(self) -> tuple[str, ...]:
