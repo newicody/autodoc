@@ -105,9 +105,12 @@ class ResearchProjectSnapshot:
             raise ResearchProjectDurabilityError(
                 "root_issue_ref must identify an Issue in the project repository"
             )
-        root_issue_number = int(issue_match.group(2))
-        source_issue_ref = self.source_issue_ref or self.root_issue_ref
-        result_issue_ref = self.result_issue_ref or self.root_issue_ref
+        source_issue_ref = (
+            self.root_issue_ref if self.source_issue_ref is None else self.source_issue_ref
+        )
+        result_issue_ref = (
+            self.root_issue_ref if self.result_issue_ref is None else self.result_issue_ref
+        )
         for name, value in (("source_issue_ref", source_issue_ref), ("result_issue_ref", result_issue_ref)):
             match = _ROOT_ISSUE_REF_RE.fullmatch(value) if isinstance(value, str) else None
             if match is None or match.group(1) != self.repository:
