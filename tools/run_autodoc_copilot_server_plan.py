@@ -106,18 +106,18 @@ def build_server_plan_payload(
     issue_number = initial.get("issue_number")
     cycle = initial.get("cycle_ordinal")
     if not isinstance(issue_number, int) or isinstance(issue_number, bool):
-        raise ValueError("initial issue number is invalid")
+        raise TypeError("initial issue number must be an integer")
     if not isinstance(cycle, int) or isinstance(cycle, bool):
-        raise ValueError("initial cycle ordinal is invalid")
+        raise TypeError("initial cycle ordinal must be an integer")
     server_issue_number = server_issue.get("number")
     if not isinstance(server_issue_number, int) or isinstance(server_issue_number, bool):
-        raise ValueError("server result Issue number is invalid")
+        raise TypeError("server result Issue number must be an integer")
     expected_url = f"https://github.com/{repository}/issues/{server_issue_number}"
     if server_issue.get("html_url") != expected_url:
         raise ValueError("server result Issue URL mismatch")
     body = server_issue.get("body")
     if not isinstance(body, str):
-        raise ValueError("server result Issue body is missing")
+        raise TypeError("server result Issue body must be text")
     markers = re.findall(r"autodoc:server-result:[0-9a-f]{24}", body)
     if len(markers) != 1:
         raise ValueError("server result Issue must contain exactly one stable marker")
