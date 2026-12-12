@@ -96,7 +96,7 @@ def build_github_issue_project_trigger(
     issues: list[str] = []
     try:
         occurred = datetime.fromisoformat(
-            observation.occurred_at.replace("Z", "+00:00")
+            observation.occurred_at
         )
     except ValueError:
         occurred = None
