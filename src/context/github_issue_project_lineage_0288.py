@@ -10,7 +10,6 @@ import hashlib
 import json
 import re
 from dataclasses import dataclass
-from typing import Any
 
 _REPOSITORY_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 _ISSUE_PREFIX = "github-frame:"
@@ -32,7 +31,7 @@ def issue_ref(repository: str, number: int) -> str:
 def project_ref(repository: str, root_issue_ref: str) -> str:
     _validate_issue_ref(repository, root_issue_ref)
     digest = hashlib.sha256(
-        f"{repository}\0{root_issue_ref}".encode("utf-8")
+        f"{repository}\0{root_issue_ref}".encode()
     ).hexdigest()
     return f"research-project:{digest}"
 
