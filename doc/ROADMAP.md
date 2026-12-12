@@ -514,7 +514,7 @@ Cette première tranche fournit le contrat et le chemin de persistance génériq
 Elle ne raccorde pas encore le récepteur Copilot à la création de l'instantané,
 ne convertit pas la proposition en `SpecialistTaskPlan` et ne valide pas les
 capacités contre le `HandlerCatalog` actif. Ces contrôles restent requis avant
-toute projection du graphe et toute soumission au Scheduler.
+toute projection du graphe et toute soumission au Scheduler. La proposition est également figée récursivement en mémoire afin qu'une mutation ultérieure du mapping d'entrée ne puisse pas modifier le contenu persisté. Un constructeur d'adaptateur réutilise le `LovePostgreSqlSharedAdapterPort` et son paramstyle réel pour créer `DbApiContextRevisionAuthorityStore` sur la connexion déjà détenue par la fondation ; aucune connexion supplémentaire n'est ouverte. Les tests couvrent ce chemin via SQLite et la lecture de contrôle.
 
 
 ## Priorité — Allocation hiérarchique et adaptative des ressources
