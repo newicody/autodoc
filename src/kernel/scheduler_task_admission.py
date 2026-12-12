@@ -399,6 +399,10 @@ class SchedulerTaskAdmissionCandidate:
             raise SchedulerTaskAdmissionError(
                 "research assessment reference requires its portfolio plan reference"
             )
+        if self.research_portfolio_plan_ref and not self.research_assessment_ref:
+            raise SchedulerTaskAdmissionError(
+                "research portfolio plan reference requires its assessment reference"
+            )
         if self.task.command_ref != self.command_budget.command_ref:
             raise SchedulerTaskAdmissionError(
                 "la tâche et le budget de commande ne sont pas corrélés"
@@ -453,6 +457,10 @@ class SchedulerTaskAdmissionDecision:
         elif self.research_assessment_ref:
             raise SchedulerTaskAdmissionError(
                 "research assessment reference requires its portfolio plan reference"
+            )
+        if self.research_portfolio_plan_ref and not self.research_assessment_ref:
+            raise SchedulerTaskAdmissionError(
+                "research portfolio plan reference requires its assessment reference"
             )
         _require_int_range("effective_priority", self.effective_priority, 0, 100)
         if self.status is SchedulerAdmissionStatus.ADMITTED:
