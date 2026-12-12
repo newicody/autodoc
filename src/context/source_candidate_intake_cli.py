@@ -122,6 +122,13 @@ def command_from_args(args: argparse.Namespace) -> SourceCandidateIntakeCommand:
     return intake
 
 
+def run_source_candidate_intake(
+    command: SourceCandidateIntakeCommand,
+) -> SourceCandidateIntakeResult:
+    """Exécute l’intake depuis une API synchrone ou un point d’entrée CLI."""
+    return asyncio.run(run_source_candidate_intake_via_scheduler(command))
+
+
 async def run_source_candidate_intake_via_scheduler(
     command: SourceCandidateIntakeCommand,
 ) -> SourceCandidateIntakeResult:
