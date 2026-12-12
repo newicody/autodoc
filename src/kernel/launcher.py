@@ -11,7 +11,8 @@ from inference.handlers import InferenceRequestHandler
 from inference.registry import BackendRegistry
 from observability.linux_hardware_collector import LinuxHardwareCollector
 from observability.recorder import EventRecorder
-from observability.telemetry import KernelTelemetry
+from observability.kernel_telemetry import KernelTelemetry
+from observability.telemetry import SchedulerTelemetry
 from policy.engine import PolicyEngine
 from runtime.component import ComponentProxy
 from runtime.loader import load_components
@@ -34,7 +35,8 @@ class Launcher:
         self.queue = PriorityQueue()
         self.lifecycle = LifecycleManager()
         self.policy_engine = PolicyEngine()
-        self.telemetry = KernelTelemetry()
+        self.telemetry = SchedulerTelemetry()
+        self.kernel_telemetry = KernelTelemetry()
         self.hardware_collector = LinuxHardwareCollector()
         self.event_recorder = EventRecorder(self.event_bus)
         self.inference_backend = DummyInferenceBackend()
@@ -49,13 +51,12 @@ class Launcher:
             context_interval=context_interval,
             policy_engine=self.policy_engine,
             telemetry=self.telemetry,
-            hardware_collector=self.hardware_collector,
         )
         self._proxies: list[ComponentProxy] = []
 
     async def boot(self, run_forever: bool = False) -> None:
         self._register_kernel_handlers()
-        components = load_components()
+        components = [*load_components(), self.kernel_telemetry, self.hardware_collector]
         for component in components:
             proxy = ComponentProxy(component, self.scheduler)
             self.registry.register(proxy.name, proxy)
