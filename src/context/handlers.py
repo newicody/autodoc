@@ -45,10 +45,25 @@ class ContextRequestHandler:
         )
 
         async def read_component(name: str, proxy: Any) -> tuple[str, dict[str, Any]]:
-            try:
-                context = await asyncio.wait_for(proxy.context(), timeout=timeout)
-            except TimeoutError:
+            if timeout <= 0:
                 return name, {"ok": False, "error": "context_request_timeout"}
+
+            context_task = asyncio.create_task(
+                proxy.context(),
+                name=f"context-request:{name}",
+            )
+            try:
+                context = await asyncio.wait_for(context_task, timeout=timeout)
+            except TimeoutError:
+                if not context_task.done():
+                    context_task.cancel()
+                await asyncio.gather(context_task, return_exceptions=True)
+                return name, {"ok": False, "error": "context_request_timeout"}
+            except asyncio.CancelledError:
+                if not context_task.done():
+                    context_task.cancel()
+                await asyncio.gather(context_task, return_exceptions=True)
+                raise
             except Exception as exc:  # noqa: BLE001 - isolate each component context failure
                 return name, {
                     "ok": False,
