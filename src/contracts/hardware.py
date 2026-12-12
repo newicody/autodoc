@@ -28,6 +28,7 @@ class HardwareHistoryRequest:
     after_sample_id: str | None = None
     period_seconds: float | None = None
     order: str = "newest"
+    max_bytes: int = 1_048_576
 
     def __post_init__(self) -> None:
         if isinstance(self.limit, bool) or not isinstance(self.limit, int) or not 1 <= self.limit <= 1000:
@@ -44,6 +45,8 @@ class HardwareHistoryRequest:
             raise ValueError("period_seconds must be positive or None")
         if self.order not in {"oldest", "newest"}:
             raise ValueError("order must be 'oldest' or 'newest'")
+        if isinstance(self.max_bytes, bool) or not isinstance(self.max_bytes, int) or self.max_bytes < 1:
+            raise ValueError("max_bytes must be a positive integer")
 
 
 @dataclass(frozen=True, slots=True)
