@@ -210,6 +210,7 @@ class ComponentProxy(ComponentProxyBase):
         started_ns = time.monotonic_ns()
         self._dispatches_started += 1
         self._dispatches_in_flight += 1
+        dispatch_error: BaseException | None = None
         try:
             await self.emit_event(outbound)
             result = await asyncio.wait_for(future, timeout=timeout)
@@ -217,10 +218,12 @@ class ComponentProxy(ComponentProxyBase):
                 result = self.decode_cell_message(result)
             self._dispatches_succeeded += 1
             return result
-        except asyncio.CancelledError:
+        except asyncio.CancelledError as exc:
+            dispatch_error = exc
             self._dispatches_cancelled += 1
             raise
-        except BaseException:
+        except BaseException as exc:
+            dispatch_error = exc
             self._dispatches_failed += 1
             raise
         finally:
@@ -232,10 +235,11 @@ class ComponentProxy(ComponentProxyBase):
                     consumer_id=outbound.dest,
                 )
             except Exception as cleanup_error:  # noqa: BLE001 - cleanup must not hide dispatch outcome
-                if future.cancelled():
-                    future.cancel()
-                else:
-                    raise cleanup_error
+                if dispatch_error is None:
+                    raise
+                dispatch_error.add_note(
+                    f"pending request memfd cleanup also failed: {cleanup_error!r}"
+                )
             duration_ns = max(0, time.monotonic_ns() - started_ns)
             self._dispatches_in_flight = max(0, self._dispatches_in_flight - 1)
             self._total_dispatch_duration_ns += duration_ns
