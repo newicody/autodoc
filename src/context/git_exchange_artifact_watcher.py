@@ -77,7 +77,10 @@ class GitExchangeArtifactWatcher:
         on_initial_artifact: Callable[[Mapping[str, Any]], Awaitable[None]],
         on_refined_artifact: Callable[[Mapping[str, Any]], Awaitable[None]] | None = None,
         on_server_plan_artifact: Callable[[Mapping[str, Any]], Awaitable[None]] | None = None,
-        on_server_plan_context: Callable[[GitExchangeServerPlanArtifactContext], Awaitable[None]] | None = None,
+        on_server_plan_context: (
+            Callable[[GitExchangeServerPlanArtifactContext], Awaitable[None]]
+            | None
+        ) = None,
         interval_seconds: float = 30.0,
         gh_command: str = "gh",
         run_process: Callable[..., Any] = subprocess.run,
