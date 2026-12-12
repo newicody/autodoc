@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-import pytest
 from collections.abc import AsyncGenerator
 from typing import Any
+
+import pytest
 
 from contracts.component import Component
 from contracts.event import Event, EventType
@@ -190,7 +191,14 @@ async def test_component_proxy_broadcasts_its_execution_observations() -> None:
     registry.register(worker_proxy.name, worker_proxy)
     scheduler_task = asyncio.create_task(scheduler.run())
 
-    await asyncio.sleep(0)
+    async def wait_for_inboxes() -> None:
+        while (
+            correlation_proxy._cell_message_queue is None
+            or worker_proxy._cell_message_queue is None
+        ):
+            await asyncio.sleep(0.01)
+
+    await asyncio.wait_for(wait_for_inboxes(), timeout=2.0)
     await worker_proxy.context()
 
     async def wait_for_worker_observation() -> None:
