@@ -359,6 +359,29 @@ async def test_component_proxy_answers_broadcast_observation_request_individuall
     assert producer._execution_recorder.pending_count == 3
     assert producer._execution_recorder.acknowledged_count == 0
 
+    oversized_request = Event(
+        EventType.CELL_MESSAGE,
+        source=collector.name,
+        dest="broadcast",
+        payload={
+            "kind": "python.execution.observations.request",
+            "limit": 1,
+            "pending_only": True,
+            "max_bytes": 1,
+        },
+        correlation_id="collection:hourly:002",
+    )
+    await scheduler.emit(oversized_request)
+    oversized_response = await asyncio.wait_for(
+        collector_component.received.get(),
+        timeout=1.0,
+    )
+    assert oversized_response.correlation_id == oversized_request.correlation_id
+    assert oversized_response.payload["ok"] is False
+    assert oversized_response.payload["error"] == "observation_exceeds_transmission_budget"
+    assert producer._execution_recorder.pending_count == 3
+    assert producer._execution_recorder.acknowledged_count == 0
+
     await producer.stop()
     await collector.stop()
     await scheduler.shutdown()
