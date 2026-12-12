@@ -131,7 +131,7 @@ class LinuxHardwareCollector(Component):
                 "ok": self._last_sample is not None,
                 "snapshot": self.snapshot(),
             }
-        if isinstance(payload, HardwareMetricsRequest)
+        if isinstance(payload, HardwareMetricsRequest):
             sample = self._last_sample
             return {
                 "ok": sample is not None,
