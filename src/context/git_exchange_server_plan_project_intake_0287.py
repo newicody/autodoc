@@ -167,9 +167,12 @@ class GitExchangeServerPlanProjectIntake:
             raise GitExchangeServerPlanProjectIntakeError(
                 "parent project revision is not present in the SQL authority"
             )
-        if revision.context_ref != lineage.project_ref:
+        if (
+            not isinstance(revision.context_ref, str)
+            or not revision.context_ref.startswith("research-project:")
+        ):
             raise GitExchangeServerPlanProjectIntakeError(
-                "parent revision belongs to another Issue-rooted project"
+                "parent revision is not a research-project revision"
             )
         if len(revision.memberships) != 1:
             raise GitExchangeServerPlanProjectIntakeError(
@@ -198,7 +201,8 @@ class GitExchangeServerPlanProjectIntake:
                 "parent project snapshot is invalid JSON"
             ) from exc
         if (
-            payload.get("repository") != lineage.repository
+            parent_object.metadata.get("project_ref") != revision.context_ref
+            or payload.get("repository") != lineage.repository
             or payload.get("root_issue_ref") != lineage.root_issue_ref
             or payload.get("cycle_ordinal") != lineage.cycle_ordinal - 1
         ):
