@@ -557,3 +557,6 @@ toute projection du graphe et toute soumission au Scheduler.
 Le watcher Git peut désormais fournir au callback serveur-plan un contexte typé contenant l'artefact Copilot, l'artefact initial auquel son digest le lie et le SHA complet du commit de l'arbre Git observé (référence git-commit). Le callback historique reste disponible pour les consommateurs qui ne demandent que l'artefact ; les deux modes sont mutuellement exclusifs. Le test vérifie que le contexte conserve les deux artefacts et la révision Git observée.
 
 Cette tranche ne fabrique pas la filiation ProjectV2 : le project_id, le cycle_ref, l'Issue racine et la révision précédente doivent encore provenir d'une lignée ProjectV2 réellement vérifiée. Le receiver n'est pas encore relié à l'autorité SQL dans la composition installée. La prochaine étape est de consommer ce contexte avec la lignée vérifiée, de persister l'instantané proposé dans l'autorité SQL partagée, puis de transmettre au Scheduler la référence durable et la proposition non exécutable.
+
+
+Le premier retour de validation du contexte watcher a révélé un défaut du seul fixture de test : sa proposition ne contenait pas les huit champs exigés par le contrat Copilot. Le contrat strict est conservé ; le fixture est aligné sur le schéma déjà utilisé par le test du receiver.
