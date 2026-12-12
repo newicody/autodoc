@@ -125,8 +125,8 @@ class GitExchangeServerProcessor:
                 "lifecycle_state": lifecycle,
                 "cell_lens": {
                     "component_name": "Git Exchange Server",
-                    "role": "collecte du contexte des composants et publication de la réponse Git",
-                    "description": "Traite un artefact initial, interroge le Scheduler et publie une réponse append-only",
+                    "role": "collecte du contexte des composants et publication d’une issue ProjectV2",
+                    "description": "Traite un artefact initial, interroge le Scheduler et publie une issue résultat sous l’issue source",
                     "zone_id": "git-exchange",
                     "zone_label": "Git / intégrations",
                 },
@@ -140,7 +140,7 @@ class GitExchangeServerProcessor:
             capabilities=(
                 "git.artifact.observe",
                 "git.component_context.collect",
-                "git.response.publish",
+                "git.issue.publish",
             ),
             freshness={"status": "fresh", "observed_at": observed_at},
             provenance={
@@ -288,29 +288,39 @@ class GitExchangeServerProcessor:
 
         def publish(directory: Path) -> None:
             snapshot_path = directory / "component-snapshots.json"
+            initial_path = directory / "initial-envelope.json"
             snapshot_path.write_text(json.dumps(
                 [item.to_mapping() for item in snapshots], ensure_ascii=False,
                 sort_keys=True, indent=2,
-            ) + "\n", encoding="utf-8")
+            ) + "\\n", encoding="utf-8")
+            initial_path.write_text(json.dumps(
+                initial, ensure_ascii=False, sort_keys=True, indent=2,
+            ) + "\\n", encoding="utf-8")
             command = [
-                sys.executable, str(_REPO_ROOT / "tools" / "publish_git_exchange_server_response.py"),
-                "--repository", self.repository, "--branch", self.branch,
-                "--issue-number", str(issue), "--cycle-ordinal", str(cycle),
+                sys.executable,
+                str(_REPO_ROOT / "tools" / "publish_git_exchange_server_issue.py"),
+                "--repository", self.repository,
+                "--issue-number", str(issue),
+                "--cycle-ordinal", str(cycle),
+                "--initial-envelope", str(initial_path),
                 "--component-snapshots", str(snapshot_path),
-                "--work-dir", str(directory / "exchange"),
             ]
-            result = self.run_process(command, cwd=_REPO_ROOT, text=True,
-                                      capture_output=True, check=False)
+            result = self.run_process(
+                command, cwd=_REPO_ROOT, text=True,
+                capture_output=True, check=False,
+            )
             if result.returncode:
-                raise RuntimeError("server response publication failed: " +
-                                   (result.stderr.strip() or result.stdout.strip()))
+                raise RuntimeError(
+                    "server Issue publication failed: "
+                    + (result.stderr.strip() or result.stdout.strip())
+                )
 
         await self._publish_observation(
-            stage="server_response_publication_started",
+            stage="server_issue_publication_started",
             initial=initial,
             source="git-exchange.server",
-            destination="github:newicody/projects",
-            detail="Publishing the observational server response as an append-only Git artifact.",
+            destination="github-project:newicody/projects/3",
+            detail="Building the result Issue in memory, linking it under the source Issue, and adding it to ProjectV2.",
         )
         try:
             if self.work_dir is not None:
@@ -322,19 +332,19 @@ class GitExchangeServerProcessor:
                     await asyncio.to_thread(publish, Path(raw))
         except Exception as exc:
             await self._publish_observation(
-                stage="server_response_publication_failed",
+                stage="server_issue_publication_failed",
                 initial=initial,
                 source="git-exchange.server",
-                destination="github:newicody/projects",
+                destination="github-project:newicody/projects/3",
                 detail=f"{type(exc).__name__}: {exc}",
             )
             raise
         await self._publish_observation(
-            stage="server_response_published",
+            stage="server_issue_published",
             initial=initial,
             source="git-exchange.server",
-            destination="github:newicody/projects",
-            detail="Server response publication completed successfully.",
+            destination="github-project:newicody/projects/3",
+            detail="Result Issue created or reused, linked under its source Issue, and added to ProjectV2.",
         )
 
     async def _collect_component_snapshots(self) -> tuple[ServerComponentStateSnapshot, ...]:
