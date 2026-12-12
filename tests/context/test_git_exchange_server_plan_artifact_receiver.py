@@ -30,6 +30,8 @@ def _plan():
         "research_proposal": {"objective": "Prepare research", "expected_result": "Research plan", "resource_requirements": [], "candidate_components": [], "data_sources": ["server Issue"], "methods": ["review"], "proposed_steps": ["inspect sources"], "success_criteria": ["traceable evidence"]},
         "proposal_only": True,
         "execution_authorized": False,
+        "trusted": False,
+        "usable_as_authority": False,
     }
     return build_git_exchange_artifact(
         repository="newicody/projects",
