@@ -50,7 +50,7 @@ ProcessRunner = Callable[..., subprocess.CompletedProcess[str]]
 
 
 class GitExchangeServerProcessor:
-    """Respond to one initial artifact using existing component inboxes."""
+    """Respond to one initial artifact using Scheduler-owned component context."""
 
     def __init__(
         self,
