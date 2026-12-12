@@ -135,10 +135,12 @@ def _build_issue(
     title_context = " ".join(title_context.split())
     title_context = title_context[:100].rstrip()
     title = f"État opérationnel — {title_context} — cycle {cycle}"
+    source_url = initial.get("html_url") or (
+        f"https://github.com/{initial.get('repository', '')}/issues/{issue_number}"
+    )
 
     lines = [
-        f"Résultat serveur pour l’issue initiale [#{issue_number}]("
-        f"{initial.get('html_url') or 'https://github.com/' + str(initial.get('repository', '')) + '/issues/' + str(issue_number)}).",
+        f"Résultat serveur pour l’issue initiale [#{issue_number}]({source_url}).",
         "",
         f"- Dépôt source : `{initial.get('repository', '')}`",
         f"- Cycle initial : `{cycle}`",
