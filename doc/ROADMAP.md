@@ -418,3 +418,18 @@ Les statistiques d'échantillonnage, résultats, paramètres et checkpoints sont
 - Valider les limites, l'indisponibilité des contrôleurs, les permissions, les processus descendants, les changements de budget et la conservation des résultats.
 
 **État :** décision d'architecture verrouillée le 2026-12-12 ; aucune intégration cgroups opérationnelle démontrée à cette date.
+
+
+## 13. Boucle de recherche probabiliste reliée aux tâches Scheduler
+
+**Objectif :** faire des projets portés par les laboratoires une boucle de recherche scientifique durable, probabiliste et adaptative, exécutée exclusivement au travers des tâches et tentatives existantes du Scheduler.
+
+- Auditer les contrats canoniques de projet, révision, laboratoire, composant, hypothèse et communication ; relier leurs identifiants sans dupliquer les mécanismes.
+- Transformer une proposition de projet/Copilot en graphe Scheduler : tâches par méthodes/solveurs, dépendances, barrières, branches et critères d'arrêt.
+- Relier chaque tâche et tentative à son projet, révision, laboratoire, composant, hypothèse, expérience, solveur et profil de ressources.
+- Persister les probabilités, intervalles crédibles, calibration, incertitude, nouveauté, diversité, utilité attendue et coût avec leurs évidences et résultats sources.
+- Construire la politique Scheduler d'exploration/exploitation, comparaison redondante, plancher d'exploration, équité et reprise.
+- Raccorder les contrats d'expérience/runs/lots/métriques aux résultats des tentatives et à la continuation PostgreSQL.
+- Ensuite seulement, appliquer les budgets adaptatifs via cgroups v2 et projeter les états agrégés dans VisPy/EventBus.
+
+**État :** contrats de liaison projet/tâche et d'observation probabiliste ajoutés ; raccordement au store de production, aux identifiants canoniques des laboratoires et à la politique d'admission reste à réaliser.
