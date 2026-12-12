@@ -44,7 +44,6 @@ class ComponentProxy:
         self._last_dispatch_duration_ns = 0
         self._max_dispatch_duration_ns = 0
         self._execution_recorder = ExecutionRecorder(capacity=4096)
-        self._execution_observation_count = 0
 
     async def start(self) -> None:
         if self._started:
@@ -68,7 +67,6 @@ class ComponentProxy:
                 function_ref=f"{type(self._real).__qualname__}.initialize",
             ):
                 await observed_function(self._real.initialize)()
-            await self._flush_execution_observations()
         except Exception as exc:  # noqa: BLE001 - isolate component lifecycle and inbox failures
             # Dependency checks belong to the component. A failed component
             # stays queryable through its cellular inbox, but cannot execute;
@@ -125,8 +123,7 @@ class ComponentProxy:
             ):
                 generator = observed_function(self._real.tick)()
             event = await generator.__anext__()
-            await self._flush_execution_observations()
-
+    
             while True:
                 result = await self._dispatch_event(event)
                 event = await generator.asend(result)
@@ -250,6 +247,65 @@ class ComponentProxy:
                             "error": "component_context_failed",
                             "error_type": type(exc).__name__,
                         }
+                elif (
+                    event.dest == self.name
+                    and event.request is not None
+                    and event.request.reply is not None
+                    and isinstance(event.payload, dict)
+                    and event.payload.get("kind") == "python.execution.observations.request"
+                ):
+                    try:
+                        limit = event.payload.get("limit", 100)
+                        pending_only = event.payload.get("pending_only", True)
+                        after_ref = event.payload.get("after_ref")
+                        if not isinstance(limit, int) or isinstance(limit, bool) or not 0 <= limit <= 4096:
+                            raise ValueError("limit must be between 0 and 4096")
+                        if not isinstance(pending_only, bool):
+                            raise ValueError("pending_only must be a boolean")
+                        if after_ref is not None and not isinstance(after_ref, str):
+                            raise ValueError("after_ref must be a string or None")
+                        observations = self._execution_recorder.select(
+                            limit=limit,
+                            pending_only=pending_only,
+                            after_ref=after_ref,
+                        )
+                        payload = {
+                            "ok": True,
+                            "observations": tuple({
+                                "observation_ref": item.observation_ref,
+                                "kind": item.kind,
+                                "component_ref": item.component_ref,
+                                "execution_ref": item.execution_ref,
+                                "parent_execution_ref": item.parent_execution_ref,
+                                "function_ref": item.function_ref,
+                                "object_ref": item.object_ref,
+                                "attribute": item.attribute,
+                                "outcome": item.outcome,
+                                "duration_ns": item.duration_ns,
+                                "observed_at_ns": item.observed_at_ns,
+                            } for item in observations),
+                            "selected_count": len(observations),
+                            "pending_count": self._execution_recorder.pending_count,
+                        }
+                    except (TypeError, ValueError) as exc:
+                        payload = {"ok": False, "error": "invalid_observation_selection", "detail": str(exc)}
+                elif (
+                    event.dest == self.name
+                    and event.request is not None
+                    and event.request.reply is not None
+                    and isinstance(event.payload, dict)
+                    and event.payload.get("kind") == "python.execution.observations.acknowledge"
+                ):
+                    refs = event.payload.get("observation_refs", ())
+                    if not isinstance(refs, (list, tuple)) or any(not isinstance(ref, str) for ref in refs):
+                        payload = {"ok": False, "error": "invalid_observation_refs"}
+                    else:
+                        acknowledged = self._execution_recorder.acknowledge(refs)
+                        payload = {
+                            "ok": True,
+                            "acknowledged_count": acknowledged,
+                            "pending_count": self._execution_recorder.pending_count,
+                        }
                 else:
                     handler = getattr(self._real, "on_cell_message", None)
                     if not callable(handler):
@@ -329,7 +385,9 @@ class ComponentProxy:
             "proxy_state": self.state.name,
             "component": context,
             "usage_statistics": {
-                "execution_observations": self._execution_observation_count,
+                "execution_observations": len(self._execution_recorder),
+                "pending_execution_observations": self._execution_recorder.pending_count,
+                "acknowledged_execution_observations": self._execution_recorder.acknowledged_count,
                 "dispatches_started": self._dispatches_started,
                 "dispatches_succeeded": self._dispatches_succeeded,
                 "dispatches_failed": self._dispatches_failed,
@@ -345,36 +403,3 @@ class ComponentProxy:
                 else None
             ),
         }
-
-    async def _flush_execution_observations(self) -> None:
-        observations = self._execution_recorder.drain()
-        if not observations:
-            return
-        self._execution_observation_count += len(observations)
-        payload = {
-            "kind": "python.execution.observations",
-            "observations": [
-                {
-                    "observation_ref": item.observation_ref,
-                    "kind": item.kind,
-                    "component_ref": item.component_ref,
-                    "execution_ref": item.execution_ref,
-                    "parent_execution_ref": item.parent_execution_ref,
-                    "function_ref": item.function_ref,
-                    "object_ref": item.object_ref,
-                    "attribute": item.attribute,
-                    "outcome": item.outcome,
-                    "duration_ns": item.duration_ns,
-                    "observed_at_ns": item.observed_at_ns,
-                }
-                for item in observations
-            ],
-        }
-        await self.scheduler.emit(
-            Event(
-                EventType.CELL_MESSAGE,
-                source=self.name,
-                dest="*",
-                payload=payload,
-            )
-        )
