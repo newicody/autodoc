@@ -147,6 +147,12 @@ def _build_issue(
         f"- Référence de l’artefact initial : `{initial.get('artifact_ref', '')}`",
         f"- Cohérence observée : **{assessment.get('coherence_status', 'unknown')}**",
         "",
+        "## Cadrage initial",
+        "",
+        str(payload.get("concrete_objective") or "Objectif non précisé."),
+        "",
+        str(payload.get("expected_result") or ""),
+        "",
         "## Évaluation",
         "",
         str(assessment.get("assessment", "Aucune synthèse disponible.")),
@@ -170,6 +176,8 @@ def _build_issue(
 
     for heading, key in (
         ("Charge et statistiques observées", "component_usage_statistics"),
+        ("Réservations des composants", "component_reservations"),
+        ("Interfaces observées", "component_interfaces"),
         ("Données disponibles", "available_data"),
         ("Données manquantes", "missing_data"),
         ("Capacités vérifiées", "verified_capabilities"),
