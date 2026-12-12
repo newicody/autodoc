@@ -220,3 +220,54 @@ async def test_dispatches_copilot_server_plan_and_does_not_replay_initial_issue(
     assert await watcher.scan_once() == 1
     assert received == [("plan", plan)]
     assert await watcher.scan_once() == 0
+
+
+
+@pytest.mark.asyncio
+async def test_reports_server_plan_when_scheduler_intake_callback_is_missing():
+    initial = _artifact(issue=31, cycle=5)
+    payload = {
+        "schema": "missipy.github.copilot_server_plan.v1",
+        "server_issue_number": 311,
+        "server_issue_url": "https://github.com/newicody/projects/issues/311",
+        "server_issue_marker": "autodoc:server-result:0123456789abcdef01234567",
+        "responds_to_issue_number": 31,
+        "cycle_ordinal": 5,
+        "initial_artifact_digest": initial["payload_digest"],
+        "research_proposal": {
+            "objective": "Continue research",
+            "expected_result": "Research plan",
+            "resource_requirements": [],
+            "candidate_components": [],
+            "data_sources": ["server Issue"],
+            "methods": ["review"],
+            "proposed_steps": ["inspect sources"],
+            "success_criteria": ["traceable evidence"],
+        },
+        "proposal_only": True,
+        "execution_authorized": False,
+        "trusted": False,
+        "usable_as_authority": False,
+    }
+    plan = build_git_exchange_artifact(
+        repository="newicody/projects",
+        issue_number=31,
+        cycle_ordinal=5,
+        role="copilot_server_plan",
+        payload=payload,
+        created_at="2026-11-30T12:05:00Z",
+        predecessor_ref=initial["artifact_ref"],
+        predecessor_digest=initial["payload_digest"],
+    ).to_mapping()
+    paths = [initial["artifact_path"], plan["artifact_path"]]
+    watcher = GitExchangeArtifactWatcher(
+        repository="newicody/projects",
+        branch="master",
+        on_initial_artifact=lambda item: _append([], item),
+        run_process=_runner(paths, {
+            initial["artifact_path"]: initial,
+            plan["artifact_path"]: plan,
+        }),
+    )
+    with pytest.raises(RuntimeError, match="no Scheduler intake callback"):
+        await watcher.scan_once()
