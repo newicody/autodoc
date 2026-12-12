@@ -110,20 +110,36 @@ class LinuxHardwareCollector(Component):
         }
 
     async def on_cell_message(self, event: Event) -> dict[str, Any]:
-        if isinstance(event.payload, HardwareSnapshotRequest):
+        payload = event.payload
+        if isinstance(payload, dict):
+            kind = payload.get("kind")
+            if kind == "hardware.snapshot.request":
+                payload = HardwareSnapshotRequest()
+            elif kind == "hardware.metrics.request":
+                payload = HardwareMetricsRequest()
+            elif kind == "hardware.history.request":
+                payload = HardwareHistoryRequest(
+                    limit=payload.get("limit", 100),
+                    pending_only=payload.get("pending_only", True),
+                    after_sample_id=payload.get("after_sample_id"),
+                    period_seconds=payload.get("period_seconds"),
+                    order=payload.get("order", "newest"),
+                    max_bytes=payload.get("max_bytes", 1_048_576),
+                )
+        if isinstance(payload, HardwareSnapshotRequest):
             return {
                 "ok": self._last_sample is not None,
                 "snapshot": self.snapshot(),
             }
-        if isinstance(event.payload, HardwareMetricsRequest):
+        if isinstance(payload, HardwareMetricsRequest)
             sample = self._last_sample
             return {
                 "ok": sample is not None,
                 "metrics": [metric.to_dict() for metric in sample.metrics] if sample else [],
                 "observed_at": sample.observed_at if sample else None,
             }
-        if isinstance(event.payload, HardwareHistoryRequest):
-            request = event.payload
+        if isinstance(payload, HardwareHistoryRequest):
+            request = payload
             records = list(self._history)
             if request.after_sample_id is not None:
                 sample_ids = [sample.sample_id for _, sample, _ in records]
