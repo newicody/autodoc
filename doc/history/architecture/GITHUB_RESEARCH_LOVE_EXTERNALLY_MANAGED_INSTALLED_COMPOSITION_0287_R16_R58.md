@@ -17,6 +17,17 @@ process-local typée provenant de l'installation puis relie :
 7. les observations temporelles passives ;
 8. le propriétaire de processus OpenRC introduit en r16-r57.
 
+## Observation Cell Lens
+
+La composition peut raccorder le pont JSONL et l'observateur passif au seul
+EventBus déjà exposé par le Scheduler. L'observateur ne reçoit aucun collecteur,
+ne lit aucun état interne du Scheduler et ne publie aucune cellule. Les faits
+matériels restent produits et stockés par le composant matériel propriétaire,
+puis transmis uniquement sur requête explicite via les contrats cellulaires.
+La composition ne crée pas de collecteur matériel parallèle et ne greffe pas
+d'attributs opérationnels dynamiques au Scheduler : ses ports restent ceux de
+son contrat d'exécution canonique.
+
 ## Autorités
 
 - OpenRC possède le processus et seulement son cycle de vie.
