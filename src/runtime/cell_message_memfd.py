@@ -91,6 +91,15 @@ class CellMessageMemfdConsumer:
             _blocks=tuple(duplicated),
         )
 
+    def detach_blocks(self) -> tuple[MemfdDataBlock, ...]:
+        """Transfer descriptor ownership to the caller without closing blocks."""
+        if self._closed:
+            raise CellMessageMemfdConsumerError("cellular memfd consumer is closed")
+        blocks = self._blocks
+        self._blocks = ()
+        self._closed = True
+        return blocks
+
     @property
     def blocks(self) -> tuple[MemfdDataBlock, ...]:
         """Return the receiver-owned descriptor references."""
