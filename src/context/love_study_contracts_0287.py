@@ -890,20 +890,47 @@ def _validate_analysis_common(
 
 
 class _LoveAnalysisCommon(Protocol):
-    schema: str
-    analysis_ref: str
-    study_ref: str
-    specialist_ref: str
-    context_revision_ref: str
-    findings: Sequence[LoveAnalysisFinding]
-    uncertainties: tuple[str, ...]
-    contradictions: tuple[str, ...]
-    limitations: tuple[str, ...]
-    recommendations: tuple[str, ...]
-    evidence_refs: tuple[str, ...]
-    artifact_refs: tuple[str, ...]
-    local_synthesis: str | None
-    contribution_kind: str
+    @property
+    def schema(self) -> str: ...
+
+    @property
+    def analysis_ref(self) -> str: ...
+
+    @property
+    def study_ref(self) -> str: ...
+
+    @property
+    def specialist_ref(self) -> str: ...
+
+    @property
+    def context_revision_ref(self) -> str: ...
+
+    @property
+    def findings(self) -> Sequence[LoveAnalysisFinding]: ...
+
+    @property
+    def uncertainties(self) -> tuple[str, ...]: ...
+
+    @property
+    def contradictions(self) -> tuple[str, ...]: ...
+
+    @property
+    def limitations(self) -> tuple[str, ...]: ...
+
+    @property
+    def recommendations(self) -> tuple[str, ...]: ...
+
+    @property
+    def evidence_refs(self) -> tuple[str, ...]: ...
+
+    @property
+    def artifact_refs(self) -> tuple[str, ...]: ...
+
+    @property
+    def local_synthesis(self) -> str | None: ...
+
+    @property
+    def contribution_kind(self) -> str: ...
 
 
 def _freeze_analysis_common(value: _LoveAnalysisCommon) -> None:
