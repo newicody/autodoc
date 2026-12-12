@@ -95,7 +95,11 @@ async def test_persists_proposal_before_scheduler_route(monkeypatch):
 
     def persist(snapshot, *, authority_store):
         persisted.append((snapshot, authority_store))
-        return SimpleNamespace(snapshot_ref="research-project-snapshot:" + "d" * 64)
+        return SimpleNamespace(
+            project_ref="research-project:" + "a" * 64,
+            snapshot_ref="research-project-snapshot:" + "d" * 64,
+            revision_ref="context-revision:" + "e" * 64,
+        )
 
     async def emit(event):
         calls.append(event)
