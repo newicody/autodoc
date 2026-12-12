@@ -248,11 +248,40 @@ def test_issue_first_snapshot_round_trips_without_project_v2() -> None:
     project_object, revision = build_research_project_snapshot(snapshot)
     payload = json.loads(project_object.body)
 
-    assert payload["schema"].endswith(".v2")
+    assert payload["schema"].endswith(".v3")
     assert payload["project_id"] is None
     assert payload["cycle_ref"] is None
     assert revision.context_ref.startswith("research-project:")
     assert research_project_snapshot_from_mapping(payload) == snapshot
+
+
+def test_snapshot_tracks_root_source_and_result_issues_separately() -> None:
+    snapshot = _snapshot(
+        root_issue_ref="github-frame:newicody/projects/issues/41",
+        source_issue_ref="github-frame:newicody/projects/issues/42",
+        result_issue_ref="github-frame:newicody/projects/issues/108",
+    )
+    project_object, _ = build_research_project_snapshot(snapshot)
+    payload = json.loads(project_object.body)
+
+    assert payload["root_issue_ref"].endswith("/41")
+    assert payload["source_issue_ref"].endswith("/42")
+    assert payload["result_issue_ref"].endswith("/108")
+    assert "/issues/42/cycles/1/copilot-initial.json" in snapshot.initial_artifact_ref
+
+
+def test_previous_v2_snapshot_rehydrates_with_root_issue_defaults() -> None:
+    project_object, _ = build_research_project_snapshot(_snapshot())
+    payload = json.loads(project_object.body)
+    payload["schema"] = "missipy.research.project_snapshot_content.v2"
+    payload["project_schema"] = "missipy.research.project_snapshot.v2"
+    payload.pop("source_issue_ref")
+    payload.pop("result_issue_ref")
+
+    restored = research_project_snapshot_from_mapping(payload)
+
+    assert restored.source_issue_ref == restored.root_issue_ref
+    assert restored.result_issue_ref == restored.root_issue_ref
 
 
 def test_snapshot_rehydration_rejects_execution_authority_claims() -> None:
