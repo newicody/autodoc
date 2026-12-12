@@ -210,7 +210,11 @@ class ComponentProxyBase(ABC):
                     ) from exc
             await self.scheduler.emit(event, data_blocks=supplied)
             return event.data_handles
-        if not isinstance(event.payload, dict):
+        if event.payload is None:
+            message_payload: dict[str, Any] = {}
+        elif isinstance(event.payload, dict):
+            message_payload = event.payload
+        else:
             raise TypeError("CELL_MESSAGE payloads must be JSON objects")
         if event.data_handles and supplied:
             if tuple(block.handle for block in supplied) != event.data_handles:
@@ -235,7 +239,7 @@ class ComponentProxyBase(ABC):
                         f"component does not own referenced data block: {block.handle.handle_id}"
                     )
         encoded = json.dumps(
-            event.payload,
+            message_payload,
             ensure_ascii=False,
             allow_nan=False,
             separators=(",", ":"),
@@ -278,8 +282,13 @@ class ComponentProxyBase(ABC):
             raise TypeError("JSON CELL_MESSAGE body must decode to an object")
         return replace(event, payload=payload, data_handles=())
 
-    async def reply_to(self, event: Event, *, payload: Any) -> None:
-        """Reply through Scheduler admission and the shared memfd message path."""
+    async def reply_to(
+        self,
+        event: Event,
+        *,
+        payload: Any,
+    ) -> tuple[DataHandle, ...]:
+        """Reply through Scheduler admission and return its persistent blocks."""
         if event.request is None or event.request.reply is None:
             raise ValueError("event has no reply channel")
         # External callers that are not registered cellular components retain
@@ -291,7 +300,7 @@ class ComponentProxyBase(ABC):
                 source=self.name,
                 payload=payload,
             )
-            return
+            return ()
         response = Event(
             type=EventType.CELL_MESSAGE,
             source=self.name,
@@ -301,4 +310,4 @@ class ComponentProxyBase(ABC):
             request=event.request,
             metadata={"in_reply_to": event.id},
         )
-        await self.emit_event(response)
+        return await self.emit_event(response)
