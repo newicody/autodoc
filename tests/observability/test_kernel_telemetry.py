@@ -276,3 +276,41 @@ async def test_kernel_telemetry_is_a_component_with_requestable_context() -> Non
     await component.finalize()
 
 
+
+
+def test_kernel_selection_byte_budget_includes_transport_batch_envelope() -> None:
+    import json
+
+    component = KernelTelemetry()
+    for line in (
+        "fork\\t100\\t42\\t7\\tworker",
+        "exec\\t200\\t42\\t0\\tworker",
+    ):
+        event = KernelTelemetry.decode_line(line)
+        assert event is not None
+        component._accumulate_process_event(event)
+
+    full = component.select_events(
+        KernelTelemetrySelectionRequest(limit=10, max_bytes=1_000_000)
+    )
+    newest_cell = full["events"][0]
+    one_cell_payload = {
+        "kind": "kernel.process.events",
+        "events": [newest_cell],
+    }
+    one_cell_budget = len(
+        json.dumps(
+            one_cell_payload,
+            ensure_ascii=False,
+            separators=(",", ":"),
+        ).encode("utf-8")
+    )
+
+    selected = component.select_events(
+        KernelTelemetrySelectionRequest(limit=10, max_bytes=one_cell_budget)
+    )
+
+    assert selected["selected_event_count"] == 1
+    assert selected["selected_bytes"] == one_cell_budget
+    assert selected["selected_bytes"] <= one_cell_budget
+    assert component.retained_event_count == 2
