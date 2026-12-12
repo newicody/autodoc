@@ -914,3 +914,5 @@ Modifications publiées sur `docs/unification-027x` :
 
 Ces changements sont publiés mais ne sont pas encore validés localement.
 Relancer Ruff et les deux suites d'observabilité sur le checkout Gentoo.
+
+Validation Gentoo après le commit `8ea7144a` : Ruff ciblé passe sans diagnostic et les deux suites d'observabilité passent intégralement : `test_cellular_producers.py` (6 tests) et `test_component_correlation.py` (12 tests), soit 18 réussites en 0,27 s. Les corrections de format des requêtes cellulaires et de décodage des réponses memfd sont donc validées sur le checkout local. Le prochain travail reprend les diagnostics du rapport global, sans considérer les résultats historiques comme l'état actuel du dépôt.
