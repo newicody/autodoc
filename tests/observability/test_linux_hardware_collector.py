@@ -10,7 +10,11 @@ import pytest
 from contracts.cell import CellState
 from contracts.component import Component
 from contracts.event import Event, EventType
-from contracts.hardware import HardwareAcknowledgement, HardwareHistoryRequest
+from contracts.hardware import (
+    HardwareAcknowledgement,
+    HardwareHistoryRequest,
+    HardwareReleaseRequest,
+)
 from observability.linux_hardware_collector import (
     HardwareStoreCapacityError,
     LinuxHardwareCollector,
@@ -132,6 +136,50 @@ async def test_hardware_collector_stores_samples_without_automatic_publication(
     with pytest.raises(asyncio.CancelledError):
         await pending_next
     await generator.aclose()
+
+
+@pytest.mark.asyncio
+async def test_hardware_release_requires_acknowledgement_and_frees_capacity(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(os, "sysconf", _sysconf)
+    monkeypatch.setattr(os, "cpu_count", lambda: 4)
+    monkeypatch.setattr(os, "getloadavg", lambda: (0.1, 0.2, 0.3))
+    collector = LinuxHardwareCollector(sys_root=tmp_path, max_history=1)
+    collector.collect()
+    sample_id = collector._history[0][1].sample_id
+
+    refused = await collector.on_cell_message(Event(
+        EventType.CELL_MESSAGE,
+        source="component:requester",
+        dest=collector.COMPONENT_ID,
+        payload=HardwareReleaseRequest((sample_id,)),
+    ))
+    assert refused["ok"] is False
+    assert refused["released_count"] == 0
+    assert len(collector._history) == 1
+
+    acknowledged = await collector.on_cell_message(Event(
+        EventType.CELL_MESSAGE,
+        source="component:requester",
+        dest=collector.COMPONENT_ID,
+        payload=HardwareAcknowledgement((sample_id,)),
+    ))
+    assert acknowledged["acknowledged_count"] == 1
+
+    released = await collector.on_cell_message(Event(
+        EventType.CELL_MESSAGE,
+        source="component:requester",
+        dest=collector.COMPONENT_ID,
+        payload=HardwareReleaseRequest((sample_id,)),
+    ))
+    assert released["ok"] is True
+    assert released["released_count"] == 1
+    assert released["retained_count"] == 0
+    assert collector._last_sample is not None
+    collector.collect()
+    assert len(collector._history) == 1
 
 
 def test_hardware_history_saturation_does_not_evict_samples(
