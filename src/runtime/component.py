@@ -290,6 +290,13 @@ class ComponentProxy:
                 elif (
                     event.dest in {"*", "all", "broadcast"}
                     and isinstance(event.payload, dict)
+                    and event.payload.get("kind") == "component.correlation.selection.request"
+                ):
+                    await self._answer_broadcast_component_correlation_request(event)
+                    continue
+                elif (
+                    event.dest in {"*", "all", "broadcast"}
+                    and isinstance(event.payload, dict)
                     and event.payload.get("kind") == "python.execution.observations.request"
                 ):
                     try:
@@ -460,6 +467,75 @@ class ComponentProxy:
                         pass
             finally:
                 queue.task_done()
+
+    async def _answer_broadcast_component_correlation_request(
+        self,
+        event: Event,
+    ) -> None:
+        """Return a bounded correlation selection to a broadcast requester."""
+        response_payload: dict[str, Any] = {
+            "kind": "component.correlation.selection",
+            "collection_id": event.correlation_id,
+            "component_ref": self.name,
+        }
+        try:
+            if not isinstance(event.correlation_id, str) or not event.correlation_id:
+                raise ValueError("broadcast correlation requests require a correlation_id")
+            handler = getattr(self._real, "on_cell_message", None)
+            if not callable(handler):
+                raise ValueError("component does not expose cellular message handling")
+            with execution_scope(
+                self._execution_recorder,
+                component_ref=self.name,
+                function_ref=f"{type(self._real).__qualname__}.on_cell_message",
+            ):
+                result = observed_function(handler)(event)
+                if inspect.isawaitable(result):
+                    result = await result
+            if not isinstance(result, dict):
+                raise TypeError("correlation selection handler must return a mapping")
+            response_payload.update(result)
+            response_payload["correlations"] = list(result.get("correlations", ()))
+            max_bytes = event.payload.get("max_bytes", 1_048_576)
+            if (
+                isinstance(max_bytes, bool)
+                or not isinstance(max_bytes, int)
+                or max_bytes < 1
+            ):
+                raise ValueError("max_bytes must be a positive integer")
+            selected_bytes = len(
+                json.dumps(
+                    response_payload,
+                    ensure_ascii=False,
+                    separators=(",", ":"),
+                ).encode("utf-8")
+            )
+            if selected_bytes > max_bytes:
+                response_payload.update({
+                    "ok": False,
+                    "error": "correlation_selection_exceeds_transmission_byte_budget",
+                    "correlations": [],
+                    "selected_count": 0,
+                    "selected_bytes": 0,
+                })
+            else:
+                response_payload["selected_bytes"] = selected_bytes
+        except Exception as exc:  # noqa: BLE001 - return a correlated component-level failure
+            response_payload.update({
+                "ok": False,
+                "error": "correlation_selection_failed",
+                "error_type": type(exc).__name__,
+                "detail": str(exc),
+            })
+        response = Event(
+            type=EventType.CELL_MESSAGE,
+            source=self.name,
+            dest=event.source,
+            payload=response_payload,
+            correlation_id=event.correlation_id,
+            metadata={"in_reply_to": event.id},
+        )
+        await self.scheduler.emit(response)
 
     async def _answer_broadcast_execution_observation_request(
         self,
