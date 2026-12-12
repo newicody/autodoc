@@ -918,3 +918,13 @@ Relancer Ruff et les deux suites d'observabilité sur le checkout Gentoo.
 Validation Gentoo après le commit `8ea7144a` : Ruff ciblé passe sans diagnostic et les deux suites d'observabilité passent intégralement : `test_cellular_producers.py` (6 tests) et `test_component_correlation.py` (12 tests), soit 18 réussites en 0,27 s. Les corrections de format des requêtes cellulaires et de décodage des réponses memfd sont donc validées sur le checkout local. Le prochain travail reprend les diagnostics du rapport global, sans considérer les résultats historiques comme l'état actuel du dépôt.
 
 Validation Gentoo après le pull de `8ea7144a` : Ruff ciblé passe sans diagnostic ; `tests/observability/test_cellular_producers.py` et `tests/observability/test_component_correlation.py` passent ensemble avec 18 tests réussis en 0,27 s. Les échanges cellulaires, les réponses, la transmission et l'acquittement des observations sont validés sur le checkout local. Le commit de suivi est `cb8c37cc`.
+
+### Première tranche de correction Pyright — noyau d'exécution
+
+À partir des diagnostics du rapport global (12 décembre, à revalider localement), quatre corrections de typage ont été appliquées sans suppression de règle :
+- `EventBus.publish` conserve une référence locale au canal de réponse et la narrows avant `done()`/`set_result()` ;
+- `ComponentCorrelation._new_correlation_refs` accepte explicitement les itérables de records, dont les `deque` conservées par le composant ;
+- le payload candidat de `ComponentProxy` est initialisé avant la boucle de sélection, ce qui supprime le chemin potentiellement non lié ;
+- `decode_cell_message` vérifie explicitement que l'unique bloc JSON acquis n'est pas `None` avant lecture.
+
+Commits : `f8313f6f`, `ef5528ed`, `34bac6e9`, `d5ce7a84`. Ces changements sont publiés ; Ruff, Pyright et les tests ciblés restent à exécuter sur le checkout Gentoo avant de considérer cette tranche validée.
