@@ -412,9 +412,18 @@ class SchedulerTaskAdmissionDecision:
     attempt_deadline_at: str
     retry_not_before: str
     reservation: SchedulerResourceReservation | None
+    research_assessment_ref: str = ""
 
     def __post_init__(self) -> None:
         _require_typed_ref("task_ref", self.task_ref, "scheduler-task:")
+        if self.research_assessment_ref:
+            _require_typed_ref(
+                "research_assessment_ref", self.research_assessment_ref
+            )
+            if not self.research_assessment_ref.startswith("research-probability:"):
+                raise SchedulerTaskAdmissionError(
+                    "research_assessment_ref must reference a probability assessment"
+                )
         _require_int_range("effective_priority", self.effective_priority, 0, 100)
         if self.status is SchedulerAdmissionStatus.ADMITTED:
             if self.reason is not SchedulerAdmissionReason.ADMITTED:
@@ -587,6 +596,7 @@ class SchedulerTaskAdmissionPlanner:
                     attempt_deadline_at=deadline,
                     retry_not_before=candidate.retry_not_before,
                     reservation=reservation,
+                    research_assessment_ref=candidate.research_assessment_ref,
                 )
             )
         return SchedulerTaskAdmissionPlan.create(
@@ -666,6 +676,7 @@ def _decision(
         attempt_deadline_at="",
         retry_not_before=candidate.retry_not_before,
         reservation=None,
+        research_assessment_ref=candidate.research_assessment_ref,
     )
 
 
@@ -815,6 +826,7 @@ def _admission_plan_digest(
                 ("status", decision.status.value),
                 ("reason", decision.reason.value),
                 ("effective_priority", decision.effective_priority),
+                ("research_assessment_ref", decision.research_assessment_ref),
                 ("attempt_deadline_at", decision.attempt_deadline_at),
                 ("retry_not_before", decision.retry_not_before),
                 (
