@@ -1359,6 +1359,150 @@ def _freeze_json(value: Any) -> Any:
     )
 
 
+def specialist_task_plan_from_mapping(
+    value: Mapping[str, Any],
+) -> SpecialistTaskPlan:
+    """Rehydrate and fully revalidate one durable specialist task-plan mapping.
+
+    Derived status flags are checked when present, but never treated as
+    execution authority. Every nested contract is reconstructed through its
+    normal constructor before the containing plan is accepted.
+    """
+    if not isinstance(value, Mapping):
+        raise TypeError("specialist task plan mapping must be a mapping")
+    if value.get("schema") != SPECIALIST_TASK_PLAN_SCHEMA:
+        raise SpecialistMultitaskContractError(
+            "unsupported specialist task plan schema"
+        )
+    if value.get("scheduler_execution_started", False) is not False:
+        raise SpecialistMultitaskContractError(
+            "a persisted plan mapping cannot claim scheduler execution"
+        )
+    if value.get("specialist_self_scheduling", False) is not False:
+        raise SpecialistMultitaskContractError(
+            "specialists cannot claim self-scheduling authority"
+        )
+    raw_tasks = value.get("tasks")
+    raw_dependencies = value.get("dependencies", ())
+    if not isinstance(raw_tasks, Sequence) or isinstance(raw_tasks, (str, bytes)):
+        raise SpecialistMultitaskContractError("tasks must be a sequence")
+    if not isinstance(raw_dependencies, Sequence) or isinstance(
+        raw_dependencies, (str, bytes)
+    ):
+        raise SpecialistMultitaskContractError("dependencies must be a sequence")
+
+    tasks: list[SpecialistTaskRequest] = []
+    for raw_task in raw_tasks:
+        if not isinstance(raw_task, Mapping):
+            raise SpecialistMultitaskContractError(
+                "each task mapping must be an object"
+            )
+        raw_binding = raw_task.get("execution_binding")
+        binding = None
+        if raw_binding is not None:
+            if not isinstance(raw_binding, Mapping):
+                raise SpecialistMultitaskContractError(
+                    "execution_binding must be an object or null"
+                )
+            binding = SpecialistTaskExecutionBinding(
+                schema=raw_binding["schema"],
+                backend_ref=raw_binding["backend_ref"],
+                operation=raw_binding["operation"],
+                runtime_contract_ref=raw_binding["runtime_contract_ref"],
+                model_ref=raw_binding.get("model_ref"),
+                tokenizer_ref=raw_binding.get("tokenizer_ref"),
+                model_sha256=raw_binding.get("model_sha256"),
+                device_refs=tuple(raw_binding.get("device_refs", ())),
+                parameters=raw_binding.get("parameters", {}),
+            )
+        raw_artifacts = raw_task.get("input_artifact_refs", ())
+        if not isinstance(raw_artifacts, Sequence) or isinstance(
+            raw_artifacts, (str, bytes)
+        ):
+            raise SpecialistMultitaskContractError(
+                "input_artifact_refs must be a sequence"
+            )
+        artifacts: list[SpecialistArtifactReference] = []
+        for raw_artifact in raw_artifacts:
+            if not isinstance(raw_artifact, Mapping):
+                raise SpecialistMultitaskContractError(
+                    "each input artifact reference must be an object"
+                )
+            artifacts.append(
+                SpecialistArtifactReference(
+                    schema=raw_artifact["schema"],
+                    artifact_ref=raw_artifact["artifact_ref"],
+                    artifact_schema=raw_artifact["artifact_schema"],
+                    producer_ref=raw_artifact["producer_ref"],
+                    storage_ref=raw_artifact["storage_ref"],
+                    content_sha256=raw_artifact["content_sha256"],
+                    media_type=raw_artifact["media_type"],
+                    byte_count=raw_artifact["byte_count"],
+                    producer_visit_ref=raw_artifact.get("producer_visit_ref"),
+                    evidence_refs=tuple(raw_artifact.get("evidence_refs", ())),
+                    provenance_refs=tuple(raw_artifact.get("provenance_refs", ())),
+                )
+            )
+        tasks.append(
+            SpecialistTaskRequest(
+                schema=raw_task["schema"],
+                task_ref=raw_task["task_ref"],
+                plan_ref=raw_task["plan_ref"],
+                mission_ref=raw_task["mission_ref"],
+                specialist_ref=raw_task["specialist_ref"],
+                task_type_ref=raw_task["task_type_ref"],
+                capability=raw_task["capability"],
+                objective=raw_task["objective"],
+                input_contract_ref=raw_task["input_contract_ref"],
+                expected_output_contract_ref=raw_task[
+                    "expected_output_contract_ref"
+                ],
+                conversation_ref=raw_task["conversation_ref"],
+                return_route_ref=raw_task["return_route_ref"],
+                constraints=tuple(raw_task["constraints"]),
+                success_criteria=tuple(raw_task["success_criteria"]),
+                context_refs=tuple(raw_task.get("context_refs", ())),
+                evidence_refs=tuple(raw_task.get("evidence_refs", ())),
+                input_artifact_refs=tuple(artifacts),
+                priority=raw_task.get("priority", 100),
+                idempotency_key=raw_task["idempotency_key"],
+                execution_binding=binding,
+                metadata=raw_task.get("metadata", {}),
+            )
+        )
+
+    dependencies: list[SpecialistTaskDependency] = []
+    for raw_dependency in raw_dependencies:
+        if not isinstance(raw_dependency, Mapping):
+            raise SpecialistMultitaskContractError(
+                "each dependency mapping must be an object"
+            )
+        dependencies.append(
+            SpecialistTaskDependency(
+                schema=raw_dependency["schema"],
+                task_ref=raw_dependency["task_ref"],
+                depends_on_task_ref=raw_dependency["depends_on_task_ref"],
+                kind=raw_dependency["kind"],
+            )
+        )
+
+    plan = SpecialistTaskPlan(
+        schema=value["schema"],
+        plan_ref=value["plan_ref"],
+        mission_ref=value["mission_ref"],
+        specialist_ref=value["specialist_ref"],
+        tasks=tuple(tasks),
+        dependencies=tuple(dependencies),
+        requested_parallelism=value.get("requested_parallelism", 1),
+    )
+    declared_ready = value.get("initial_ready_task_refs")
+    if declared_ready is not None and tuple(declared_ready) != plan.ready_task_refs():
+        raise SpecialistMultitaskContractError(
+            "initial_ready_task_refs does not match the validated dependency graph"
+        )
+    return plan
+
+
 def _thaw_json(value: Any) -> Any:
     if isinstance(value, Mapping):
         return {key: _thaw_json(item) for key, item in value.items()}
@@ -1395,4 +1539,5 @@ __all__ = (
     "deep_analysis_task_type",
     "project_deep_analysis_contribution_to_task_result",
     "project_deep_analysis_request_to_task",
+    "specialist_task_plan_from_mapping",
 )
