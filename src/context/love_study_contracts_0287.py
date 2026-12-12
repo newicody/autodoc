@@ -15,7 +15,7 @@ import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from types import MappingProxyType
-from typing import Any, Literal
+from typing import Any, Literal, Protocol
 
 from context.laboratory_framework_contract_0273 import (
     LABORATORY_DESCRIPTOR_SCHEMA,
@@ -889,7 +889,24 @@ def _validate_analysis_common(
     _normalize_refs("artifact_refs", artifact_refs, _ARTIFACT_PREFIXES)
 
 
-def _freeze_analysis_common(value: object) -> None:
+class _LoveAnalysisCommon(Protocol):
+    schema: str
+    analysis_ref: str
+    study_ref: str
+    specialist_ref: str
+    context_revision_ref: str
+    findings: Sequence[LoveAnalysisFinding]
+    uncertainties: tuple[str, ...]
+    contradictions: tuple[str, ...]
+    limitations: tuple[str, ...]
+    recommendations: tuple[str, ...]
+    evidence_refs: tuple[str, ...]
+    artifact_refs: tuple[str, ...]
+    local_synthesis: str | None
+    contribution_kind: str
+
+
+def _freeze_analysis_common(value: _LoveAnalysisCommon) -> None:
     for name in (
         "uncertainties",
         "contradictions",
@@ -913,7 +930,7 @@ def _freeze_analysis_common(value: object) -> None:
     )
 
 
-def _analysis_mapping(value: object, *, domain_fields: Mapping[str, object]) -> dict[str, object]:
+def _analysis_mapping(value: _LoveAnalysisCommon, *, domain_fields: Mapping[str, object]) -> dict[str, object]:
     mapping = {
         "schema": value.schema,
         "analysis_ref": value.analysis_ref,
