@@ -297,6 +297,7 @@ async def test_component_proxy_retains_received_binary_memfd_until_explicit_rele
             "dtype": "uint8",
             "shape": [18],
         }
+        assert received.data_handles == (handle,)
         assert target.get_data_handle(handle.handle_id) == handle
         assert target.read_data_block(handle.handle_id) == b"\x00\x01\x02\x03binary-payload"
         assert source.read_data_block(handle.handle_id) == b"\x00\x01\x02\x03binary-payload"
