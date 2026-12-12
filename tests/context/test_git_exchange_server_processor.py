@@ -272,7 +272,7 @@ async def test_queries_registered_components_through_scheduler_context_request()
 
 
 @pytest.mark.asyncio
-async def test_publishes_response_only_after_processor_is_invoked(tmp_path: Path):
+async def test_publishes_project_issue_only_after_processor_is_invoked(tmp_path: Path):
     calls = []
 
     def run_process(
@@ -291,10 +291,15 @@ async def test_publishes_response_only_after_processor_is_invoked(tmp_path: Path
     await processor(_initial())
     assert len(calls) == 1
     command = calls[0][0]
+    assert "publish_git_exchange_server_issue.py" in command[1]
     assert "--component-snapshots" in command
     snapshot_path = Path(command[command.index("--component-snapshots") + 1])
     payload = json.loads(snapshot_path.read_text(encoding="utf-8"))
     assert payload[0]["component_ref"] == "component:scheduler"
+    assert "--initial-envelope" in command
+    initial_path = Path(command[command.index("--initial-envelope") + 1])
+    published_initial = json.loads(initial_path.read_text(encoding="utf-8"))
+    assert published_initial["issue_number"] == 12
     assert command[command.index("--issue-number") + 1] == "12"
     assert command[command.index("--cycle-ordinal") + 1] == "2"
 
@@ -343,8 +348,8 @@ async def test_emits_correlated_exchange_lifecycle_on_canonical_event_bus(tmp_pa
     stages = [event.metadata["stage"] for event in report_events]
     assert stages == [
         "copilot_initial_received", "context_collection_started",
-        "context_collection_completed", "server_response_publication_started",
-        "server_response_published",
+        "context_collection_completed", "server_issue_publication_started",
+        "server_issue_published",
     ]
     assert len({event.correlation_id for event in report_events}) == 1
     assert all(event.correlation_id for event in report_events)
@@ -360,7 +365,7 @@ async def test_emits_correlated_exchange_lifecycle_on_canonical_event_bus(tmp_pa
 
 
 @pytest.mark.asyncio
-async def test_observation_failure_does_not_block_server_response_publication(tmp_path: Path):
+async def test_observation_failure_does_not_block_project_issue_publication(tmp_path: Path):
     class _BrokenObserverBus(_Bus):
         async def publish(self, event):
             raise RuntimeError("observer unavailable")
