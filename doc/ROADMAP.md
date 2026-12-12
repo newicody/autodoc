@@ -438,3 +438,8 @@ Les statistiques d'échantillonnage, résultats, paramètres et checkpoints sont
 ### Complément de l'étape 13 — Premier raccordement à l'admission
 
 Les contrats ResearchTaskBinding/ResearchProbabilityAssessment sont désormais accompagnés d'une ResearchPortfolioPolicy pure. Les recommandations peuvent être appliquées aux SchedulerTaskAdmissionCandidate existants ; SchedulerTaskAdmissionPlanner consomme les ajustements bornés après la priorité d'équité/échéance. La réservation d'un plancher réel de ressources exploratoires, la persistance dédiée des assessments et leur production/calibration par les laboratoires restent à faire.
+
+
+### Complément de l'étape 13 — Plans spécialistes vers SchedulerTaskGraph
+
+Une projection pure multi-plans est ajoutée pour convertir les SpecialistTaskPlan des laboratoires en SchedulerTaskGraph canonique, avec correspondance déterministe des tâches, dépendances inter-plans explicites et mapping obligatoire des types de tâche vers les capacités réelles du HandlerCatalog. La concurrence reste décidée par admission Scheduler, pas par requested_parallelism. Reste à raccorder cette projection au point de composition/commande durable qui reçoit les plans de spécialistes et à valider un parcours complet de plusieurs laboratoires jusqu'aux tentatives et résultats.
