@@ -21,83 +21,32 @@ Les étapes peuvent nécessiter plusieurs patches intermédiaires. Une étape n'
 - `AF_UNIX / SOCK_SEQPACKET` et `SCM_RIGHTS` ne sont pas imposés aux échanges internes du Scheduler. Ils ne seront envisagés que si la composition interprocessus réelle nécessite un transfert explicite de descripteur. Aucun nouveau bus ni canal gRPC général n'est introduit.
 - Le cycle de vie des espaces mémoire (création, attachement, détachement, fermeture/libération et contrôle des accès ou « vannes ») relève des modules dédiés, distincts du Scheduler et du transport.
 
-## 01. Entrée Projects, cadrage Copilot et premier artefact
+## 01. Entrée Projects, cadrage Copilot et Issue résultat
 
-**Déclencheur initial actuellement décrit par le bundle :** ouverture d'une Issue `[Recherche]` dans `newicody/projects` (`issues.opened`). La carte ProjectV2 est la surface de classement et de suivi ; sa création ne vaut pas admission d'une tâche par le Scheduler.
+Le workflow initial produit `copilot-initial.json` dans le dépôt
+`newicody/projects`. Le serveur collecte les contextes via le Scheduler,
+construit en mémoire le rapport opérationnel et publie une Issue enfant de
+l'Issue initiale dans le ProjectV2 n° 3. Le flux courant ne publie pas
+`server-response.json`.
 
-Composants :
-- GitHub Issues et ProjectV2
-- Formulaires et workflow du bundle Projects
-- Copilot
-- Artefact initial de cadrage
-- Réponse de cohérence du serveur
-- Artefact reformulé par Copilot
-- Réconciliateur de configuration ProjectV2
-- Installateur des fichiers du bundle
-- Installateur de la configuration ProjectV2
+Le workflow Copilot `autodoc-copilot-server-plan.yml` lit l'Issue résultat et
+l'artefact initial, puis publie `copilot-server-plan.json` dans le même cycle
+Git. Le watcher valide l'identité, le digest et la filiation ; le
+`GitExchangeServerPlanArtifactReceiver` soumet ensuite le plan au Scheduler
+comme proposition non fiable et non autoritative.
 
-Le cadrage initial suit exactement cette séquence, sans boucle :
+Ce dépôt contient les contrats, le watcher, le récepteur et les tests ciblés.
+Le callback du watcher et le handler métier qui transforme cette proposition
+en commande durable de recherche doivent encore être vérifiés dans la
+composition installée. La réception du plan ne vaut donc ni admission, ni
+lancement, ni recherche effective.
 
-```text
-Nouvelle Issue de recherche
-    → Copilot dégrossit la demande
-    → Artefact initial : forme du rapport scientifique attendu
-    → Serveur examine la cohérence, les données, capacités et contraintes
-    → Une réponse structurée du serveur
-    → Copilot reformule une demande précise
-    → Publication de l'artefact reformulé
-```
+Le flux historique `server-response.json` → `copilot-refined.json` est
+conservé pour les anciens cycles seulement. Il n'est pas le protocole courant.
 
-Copilot identifie en particulier les représentations scientifiques nécessaires à un rapport complet : données attendues, mesures, analyses, visualisations, preuves, comparaisons et structure du livrable. Le serveur retravaille cette proposition au regard de ses capacités et contraintes réelles, puis répond une seule fois. Copilot tient compte de cette réponse et publie la demande précise. Aucun ping-pong de clarification récursif n'est prévu.
-
-Cette séquence de cadrage n'est pas le lancement de l'exécution. Le lancement d'un cycle reste la transition ProjectV2 vers `En cours`, issue d'une intention opérateur (`Recherche`, `Développement` ou `Production`) et traitée par le dispatch idempotent existant. L'ouverture de l'Issue et la transition `En cours` ont donc des rôles différents : cadrer, puis demander l'exécution.
-
-Le mode Projects doit conserver les cartes durables, les vues, les champs, les thèmes et l'historique append-only des cycles déjà définis. L'installation est répartie en deux scripts indépendants : l'un copie les seuls fichiers gérés du bundle depuis le manifeste, l'autre réconcilie les champs et vues ProjectV2. Ils ne configurent ni secrets ni permissions Actions. Les conflits de fichiers exigent une confirmation explicite ; les fichiers non gérés sont préservés.
-
-En parallèle, le serveur prépare et publie périodiquement dans le dépôt Git un rapport de fonctionnement et d'utilisation. Ce flux est indépendant du cadrage Copilot et du livrable scientifique.
-
-**Résultat attendu :** une recherche durable configurée dans Projects, un cadrage initial effectué en un seul échange serveur/Copilot et un artefact précis publié, sans admission implicite d'une tâche.
-
-**État vérifié :** le déclenchement `issues.opened` du workflow initial,
-la production du premier avis Copilot v2, sa publication append-only dans Git,
-la restauration d'un artefact déjà publié sans réécriture et le commentaire
-consultatif ont été validés sur le dépôt Projects. Cette validation porte
-uniquement sur ce premier sous-parcours ; aucun identifiant d'Issue ou de run
-ponctuel n'est conservé ici comme procédure.
-
-Le contrat du premier avis exige les éléments de cadrage scientifique :
-`concrete_objective`, `expected_result`, `provided_constraints`,
-`success_criteria`, `scientific_representations`, `data_requirements`,
-`analysis_requirements`, `visualization_requirements`,
-`evidence_requirements` et `report_outline`. Ces champs expriment les
-besoins proposés par Copilot, pas des données ou capacités réputées présentes.
-
-**Limites actuelles :** le publisher serveur
-`tools/publish_git_exchange_server_response.py` et le workflow source de
-reformulation `autodoc-copilot-refinement.yml` existent. Le fournisseur
-d'instantanés des composants, l'appel vivant du publisher serveur et
-l'activation de la chaîne complète dans le parcours réel ne sont pas encore
-démontrés. La reformulation Copilot après réponse serveur n'est donc pas
-déclarée validée.
-
-Deux installateurs indépendants sont présents :
-`tools/install_github_projects_bundle.py` installe les fichiers gérés depuis le
-manifeste avec contrôle des conflits ; `tools/install_github_projectv2.py`
-applique séparément les champs et vues déclarés. Leur présence ne signifie pas
-que le déploiement distant a été exécuté. Les secrets Actions restent une
-configuration distincte. Un script
-d'acceptation fonctionnelle devra également être ajouté pour déclencher un
-test contrôlé et vérifier automatiquement le workflow, l'artefact Git, sa
-reprise et le commentaire. Ces scripts sont des travaux à réaliser, pas des
-commandes déjà disponibles.
-
-**Périmètre accepté :** entrée GitHub, premier artefact Copilot, publication
-Git, restauration/rejeu idempotent et commentaire consultatif. Ce sous-parcours
-est validé ; le cadrage complet A1 → A2 → A3 et son raccordement au parcours
-serveur restent ouverts.
-
-**Manuel UNIX :** une seule page, [`man/man7/missipy.7`](../man/man7/missipy.7),
-décrit les composants actuellement présents et leurs limites.
+**Résultat attendu :** une Issue résultat consultable, puis une proposition
+Copilot structurée, reliée à l'Issue initiale et soumise au Scheduler sans
+transfert d'autorité.
 
 ## 02. Communication à la demande et état propre des composants
 
@@ -426,9 +375,9 @@ Le Git Writer et le parcours complet de livraison doivent être démontrés de b
 3. Raccordement des politiques, contrôles de sécurité et autorisations.
 4. Admission, sélection et distribution des tâches par le Scheduler.
 5. Exécution, communication, retours d'état et reprise durable.
-6. Recherche, contexte et collaboration des laboratoires avec fraîcheur explicite des données.
+6. Composition des laboratoires spécialisés, providers logiciels et collaboration avec fraîcheur explicite des données.
 7. Consolidation des résultats et des preuves, après confirmation du périmètre réellement nécessaire.
-8. Recherche adaptative et statistiques de recherche/composants sous autorité du Scheduler.
+8. Actualisation par révision, annulation coopérative, checkpoints et recherche adaptative sous autorité du Scheduler.
 9. Observation, collecte, statistiques et Git Push du rapport toutes les 30 secondes.
 10. Contexte serveur consultatif de Copilot.
 11. Construction du livrable final.
