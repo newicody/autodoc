@@ -40,7 +40,7 @@ _ROOT_ISSUE_REF_RE = re.compile(
     r"^github-frame:([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/issues/([1-9][0-9]*)$"
 )
 _CYCLE_REF_RE = re.compile(
-    r"^(?:github-project-v2-cycle|github-issue-project-cycle):[0-9a-f]{16}$"
+    r"^(?:github-project-v2-cycle|github-issue-project-cycle):[0-9a-f]{16,64}$"
 )
 _GIT_REVISION_RE = re.compile(r"^git-commit:[0-9a-f]{40}$")
 _APPROVAL_STATES = frozenset({"proposed", "approved", "rejected"})
