@@ -77,7 +77,11 @@ def _gh_json(
     completed = subprocess.run(
         [gh_command, *arguments],
         text=True,
-        input=json.dumps(input_payload, ensure_ascii=False) if input_payload is not None else None,
+        input=(
+            json.dumps(input_payload, ensure_ascii=False)
+            if input_payload is not None
+            else None
+        ),
         capture_output=True,
         check=False,
     )
@@ -108,7 +112,9 @@ def _graphql(
 
 
 def _issue_marker(initial: Mapping[str, Any]) -> str:
-    canonical = json.dumps(initial, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    canonical = json.dumps(
+        initial, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+    )
     digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:24]
     return f"autodoc:server-result:{digest}"
 
@@ -121,7 +127,9 @@ def _build_issue(
     issue_number = int(initial["issue_number"])
     cycle = int(initial["cycle_ordinal"])
     payload = _mapping(initial.get("payload"))
-    objective = str(payload.get("concrete_objective") or payload.get("objective") or "").strip()
+    objective = str(
+        payload.get("concrete_objective") or payload.get("objective") or ""
+    ).strip()
     source_title = str(initial.get("issue_title") or initial.get("title") or "").strip()
     title_context = objective or source_title or f"issue #{issue_number}"
     title_context = " ".join(title_context.split())
@@ -129,7 +137,8 @@ def _build_issue(
     title = f"État opérationnel — {title_context} — cycle {cycle}"
 
     lines = [
-        f"Résultat serveur pour l’issue initiale [#{issue_number}]({initial.get('html_url', '')}).",
+        f"Résultat serveur pour l’issue initiale [#{issue_number}]("
+        f"{initial.get('html_url') or 'https://github.com/' + str(initial.get('repository', '')) + '/issues/' + str(issue_number)}).",
         "",
         f"- Dépôt source : `{initial.get('repository', '')}`",
         f"- Cycle initial : `{cycle}`",
@@ -171,10 +180,15 @@ def _build_issue(
         lines.extend(("", f"## {heading}", ""))
         if isinstance(value, Mapping):
             lines.append("```json")
-            lines.append(json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True))
+            lines.append(
+                json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True)
+            )
             lines.append("```")
         elif isinstance(value, (list, tuple)):
-            lines.extend(f"- {item}" for item in value) if value else lines.append("- Aucun élément déclaré.")
+            if value:
+                lines.extend(f"- {item}" for item in value)
+            else:
+                lines.append("- Aucun élément déclaré.")
         else:
             lines.append(str(value))
 
@@ -201,7 +215,9 @@ def _find_existing_issue(
         if isinstance(item, Mapping) and marker in str(item.get("body", ""))
     ]
     if len(matches) > 1:
-        raise RuntimeError("multiple server-result Issues carry the same idempotency marker")
+        raise RuntimeError(
+            "multiple server-result Issues carry the same idempotency marker"
+        )
     return matches[0] if matches else None
 
 
@@ -236,7 +252,9 @@ def _root_issue(
     repo = _mapping(data.get("repository"))
     issue = _mapping(repo.get("issue"))
     if not issue.get("id"):
-        raise RuntimeError(f"source Issue #{issue_number} was not found in {repository}")
+        raise RuntimeError(
+            f"source Issue #{issue_number} was not found in {repository}"
+        )
     return issue
 
 
@@ -254,7 +272,6 @@ def _create_issue(
     if not created.get("node_id") or not created.get("number"):
         raise RuntimeError("GitHub did not return the created Issue identity")
     return created
-
 
 
 _PROJECT_ITEMS_QUERY = """
@@ -300,6 +317,7 @@ def _find_project_item(
         cursor = cursor_value
     raise RuntimeError("ProjectV2 item lookup exceeded its page limit")
 
+
 def _publish(
     *,
     gh_command: str,
@@ -320,7 +338,11 @@ def _publish(
     if len(matches) > 1:
         raise RuntimeError("source Issue contains duplicate server-result sub-issues")
 
-    created = matches[0] if matches else _find_existing_issue(gh_command, repository, marker)
+    created = (
+        matches[0]
+        if matches
+        else _find_existing_issue(gh_command, repository, marker)
+    )
     reused = created is not None
     if created is None:
         created = _create_issue(gh_command, repository, issue)
@@ -358,7 +380,9 @@ def _publish(
         isinstance(child, Mapping) and str(child.get("id", "")) == child_node_id
         for child in verified_children
     ):
-        raise RuntimeError("server-result Issue was not verified under its source Issue")
+        raise RuntimeError(
+            "server-result Issue was not verified under its source Issue"
+        )
 
     return {
         "issue_number": int(created["number"]),
@@ -380,8 +404,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--cycle-ordinal", type=int, required=True)
     parser.add_argument("--initial-envelope", type=Path, required=True)
     parser.add_argument("--component-snapshots", type=Path, required=True)
-    parser.add_argument("--project-owner", default=os.environ.get("AUTODOC_PROJECT_OWNER", "newicody"))
-    parser.add_argument("--project-number", type=int, default=int(os.environ.get("AUTODOC_PROJECT_NUMBER", "3")))
+    parser.add_argument(
+        "--project-owner",
+        default=os.environ.get("AUTODOC_PROJECT_OWNER", "newicody"),
+    )
+    parser.add_argument(
+        "--project-number",
+        type=int,
+        default=int(os.environ.get("AUTODOC_PROJECT_NUMBER", "3")),
+    )
     parser.add_argument("--gh-command", default="gh")
     args = parser.parse_args(argv)
 
@@ -400,7 +431,10 @@ def main(argv: list[str] | None = None) -> int:
     snapshot_payload = json.loads(args.component_snapshots.read_text(encoding="utf-8"))
     if not isinstance(snapshot_payload, list):
         raise ValueError("component snapshots must contain an array")
-    snapshots = tuple(ServerComponentStateSnapshot.from_mapping(item) for item in snapshot_payload)
+    snapshots = tuple(
+        ServerComponentStateSnapshot.from_mapping(item)
+        for item in snapshot_payload
+    )
     assessment = build_server_scientific_framing_assessment(snapshots)
     marker = _issue_marker(initial)
     issue = _build_issue(initial, assessment, marker)
