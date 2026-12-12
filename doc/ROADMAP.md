@@ -397,7 +397,7 @@ Une étape finale peut regrouper plusieurs patches. Les patches intermédiaires 
 
 Les noms de composants de cette roadmap désignent des responsabilités logiques. Ils ne certifient pas que chaque responsabilité est déjà implémentée ou raccordée. L'état réel est établi par audit du code courant et par les preuves d'exécution, pas par la seule présence des noms dans ce document.
 
-## 06. Recherche scientifique parallèle et instrumentation
+## Priorité — Recherche scientifique parallèle et instrumentation
 
 Le second artefact de cadrage Copilot définit la proposition de projet : objectif, hypothèses, variables, méthodes, portefeuille de solveurs, plan d'expériences, critères et budget. Le Scheduler transforme ensuite cette proposition en commande durable et graphe versionné après validation et admission.
 
@@ -405,22 +405,7 @@ La stratégie recherchée est le parallélisme comparatif : plusieurs solveurs, 
 
 Les statistiques d'échantillonnage, résultats, paramètres et checkpoints sont durables dans PostgreSQL. Qdrant fournit le rappel sémantique reconstructible ; OpenVINO/E5 encode les descriptions, pas les mesures brutes. VisPy consomme des instantanés et séries bornés exploitables. EventBus signale les découvertes et changements significatifs, sans publication par échantillon ; memfd transporte les blocs de données. Le Scheduler reste l'autorité de continuation, de réorientation et d'annulation sélective.
 
-## 12. Allocation hiérarchique et adaptative des ressources
-
-**Objectif :** borner les ressources à chaque niveau de recherche et les redistribuer selon la charge réelle et la valeur scientifique, sous autorité unique du Scheduler.
-
-- Auditer le chemin d'exécution réel, les frontières de processus, l'annulation et le nettoyage des descendants.
-- Définir les contrats de budget de référence, budget temporaire, plafond effectif hérité, consommation et marge disponible.
-- Détecter cgroups v2, contrôleurs et délégation ; démarrer en observation seule, sans prétendre appliquer des limites non autorisées.
-- Construire la hiérarchie MissiPy → laboratoire → composant → tentative isolée et calculer explicitement les fractions héritées.
-- Appliquer CPU, mémoire, I/O et limites de processus avec les sémantiques propres à chaque contrôleur.
-- Ajouter l'adaptation exploitation/exploration, les réserves hôte/Scheduler, l'hystérésis et les protections anti-famine.
-- Valider les limites, l'indisponibilité des contrôleurs, les permissions, les processus descendants, les changements de budget et la conservation des résultats.
-
-**État :** décision d'architecture verrouillée le 2026-12-12 ; aucune intégration cgroups opérationnelle démontrée à cette date.
-
-
-## 13. Boucle de recherche probabiliste reliée aux tâches Scheduler
+## Priorité — Boucle de recherche probabiliste reliée aux tâches Scheduler
 
 **Objectif :** faire des projets portés par les laboratoires une boucle de recherche scientifique durable, probabiliste et adaptative, exécutée exclusivement au travers des tâches et tentatives existantes du Scheduler.
 
@@ -435,11 +420,27 @@ Les statistiques d'échantillonnage, résultats, paramètres et checkpoints sont
 **État :** contrats de liaison projet/tâche et d'observation probabiliste ajoutés ; raccordement au store de production, aux identifiants canoniques des laboratoires et à la politique d'admission reste à réaliser.
 
 
-### Complément de l'étape 13 — Premier raccordement à l'admission
+### Raccordement — Premier branchement probabiliste sur l'admission
 
 Les contrats ResearchTaskBinding/ResearchProbabilityAssessment sont désormais accompagnés d'une ResearchPortfolioPolicy pure. Les recommandations peuvent être appliquées aux SchedulerTaskAdmissionCandidate existants ; SchedulerTaskAdmissionPlanner consomme les ajustements bornés après la priorité d'équité/échéance. La réservation d'un plancher réel de ressources exploratoires, la persistance dédiée des assessments et leur production/calibration par les laboratoires restent à faire.
 
 
-### Complément de l'étape 13 — Plans spécialistes vers SchedulerTaskGraph
+### Raccordement — Plans spécialistes vers SchedulerTaskGraph
 
 Une projection pure multi-plans est ajoutée pour convertir les SpecialistTaskPlan des laboratoires en SchedulerTaskGraph canonique, avec correspondance déterministe des tâches, dépendances inter-plans explicites et mapping obligatoire des types de tâche vers les capacités réelles du HandlerCatalog. La concurrence reste décidée par admission Scheduler, pas par requested_parallelism. Reste à raccorder cette projection au point de composition/commande durable qui reçoit les plans de spécialistes et à valider un parcours complet de plusieurs laboratoires jusqu'aux tentatives et résultats.
+
+## Priorité — Allocation hiérarchique et adaptative des ressources
+
+**Objectif :** borner les ressources à chaque niveau de recherche et les redistribuer selon la charge réelle et la valeur scientifique, sous autorité unique du Scheduler.
+
+- Auditer le chemin d'exécution réel, les frontières de processus, l'annulation et le nettoyage des descendants.
+- Définir les contrats de budget de référence, budget temporaire, plafond effectif hérité, consommation et marge disponible.
+- Détecter cgroups v2, contrôleurs et délégation ; démarrer en observation seule, sans prétendre appliquer des limites non autorisées.
+- Construire la hiérarchie MissiPy → laboratoire → composant → tentative isolée et calculer explicitement les fractions héritées.
+- Appliquer CPU, mémoire, I/O et limites de processus avec les sémantiques propres à chaque contrôleur.
+- Ajouter l'adaptation exploitation/exploration, les réserves hôte/Scheduler, l'hystérésis et les protections anti-famine.
+- Valider les limites, l'indisponibilité des contrôleurs, les permissions, les processus descendants, les changements de budget et la conservation des résultats.
+
+**État :** décision d'architecture verrouillée le 2026-12-12 ; aucune intégration cgroups opérationnelle démontrée à cette date.
+
+
