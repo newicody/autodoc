@@ -82,3 +82,35 @@ Le dépôt contient une chaîne historique de préparation des routes : `Control
 Cette chaîne reste partielle. `RouteProxyReconciler` produit un plan dry-run et ne surveille pas ControlFS ; le pump courant matérialise les routes manquantes mais reporte `update` et `delete` ; les leases sont des états persistés et ne démontrent pas à eux seuls une révocation effective des accès concurrents. Le transport mmap actuel est un prototype file-backed à slots fixes, single-process. Le chemin historique n'est pas démontré comme intégré à la composition OpenRC installée. Enfin, aucun `memfd_create`, `SCM_RIGHTS` ou socket `AF_UNIX / SOCK_SEQPACKET` n'a été retrouvé dans les chemins examinés.
 
 Le développement futur doit raccorder les responsabilités existantes, sans créer un autre manager, watcher, bus ou ordonnanceur, puis remplacer/compléter le transport de données par les buffers `memfd` et leur transfert de descripteurs. Les modules système dédiés conservent le contrôle du cycle d'attachement/détachement et des « vannes » d'accès ; ce cycle ne doit pas être confondu avec les appels système `mount(2)` / `umount(2)` tant qu'un véritable montage de namespace ou de système de fichiers n'est pas spécifié. Voir [Communication locale et espaces mémoire partagés](LOCAL_COMMUNICATION_AND_SHARED_MEMORY.md).
+
+## Exécution des laboratoires et cycle de vie des recherches
+
+Le Scheduler canonique possède les commandes, graphes de tâches, admissions,
+tentatives, lancements, deadlines et continuations durables. Un laboratoire
+est une composition de capacités et de providers spécialisés derrière les
+handlers existants ; il ne possède ni boucle d'orchestration ni queue.
+
+Le modèle de tâche distingue notamment `planned`, `ready`, `running`,
+`paused`, `retry-wait`, `completed`, `failed`, `cancelled` et
+`timed-out`. `SchedulerHandlerExecutionService` accepte un
+`SchedulerCancellationSignal`, borne l'exécution par la deadline, produit
+une issue typée et tente systématiquement de fermer le handler. Ce mécanisme
+annule la coroutine du handler ; il ne garantit pas, à lui seul, l'arrêt d'un
+processus scientifique enfant. Le provider local doit posséder le processus
+lancé pour la tentative et le fermer/récolter dans le closer.
+
+Une actualisation significative d'une recherche produit une nouvelle révision
+de commande et un graphe corrélé. Le Scheduler invalide sélectivement les
+tâches obsolètes, demande leur annulation et conserve les résultats terminés
+dont les références, digests et hypothèses restent valides. Une procédure
+interactive suspend la tâche avec un checkpoint ; la réponse humaine revient
+comme une entrée corrélée et le Scheduler décide de la reprise.
+
+Le contrat `LaboratoryDescriptor` expose déjà les frontières
+`in_process`, `local_process` et `remote_service`. Le contrat ne prouve
+pas que le provider de processus locaux, le nettoyage des descendants, les
+quotas OS ou le réseau distant sont raccordés. Aucun ProcessManager,
+Scheduler secondaire ou service OpenRC par logiciel n'est ajouté. Les
+capacités, le cycle d'exécution, l'actualisation et l'inventaire des logiciels
+sont décrits dans
+[Laboratoires spécialisés et exécution des recherches](LABORATORIES_AND_RESEARCH_EXECUTION.md).
