@@ -213,6 +213,8 @@ class ComponentProxy(ComponentProxyBase):
         try:
             await self.emit_event(outbound)
             result = await asyncio.wait_for(future, timeout=timeout)
+            if isinstance(result, Event) and result.type is EventType.CELL_MESSAGE:
+                result = self.decode_cell_message(result)
             self._dispatches_succeeded += 1
             return result
         except asyncio.CancelledError:

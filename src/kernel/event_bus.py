@@ -126,8 +126,20 @@ class EventBus:
         else:
             target = self._cells.get(event.dest)
             recipients = () if target is None else (target,)
-        for queue in recipients:
-            await queue.put(event)
+        scheduler_reply = (
+            event.request is not None
+            and event.request.reply is not None
+            and "in_reply_to" in event.metadata
+        )
+        if not scheduler_reply:
+            for queue in recipients:
+                await queue.put(event)
+
+        # A Scheduler-admitted reply is completed only after the EventBus has
+        # accepted its publication. The waiting component receives the Event
+        # through its request Future, not a second time through its inbox.
+        if scheduler_reply and not event.request.reply.done():
+            event.request.reply.set_result(event)
 
     def acquire_data_blocks(
         self,

@@ -162,9 +162,16 @@ class ComponentProxyBase(ABC):
                 consumer.close()
 
     async def reply_to(self, event: Event, *, payload: Any) -> None:
-        """Reply through the canonical EventBus request/reply transport."""
-        await self.scheduler.event_bus.reply(
-            event,
+        """Reply through Scheduler admission and the shared memfd message path."""
+        if event.request is None or event.request.reply is None:
+            raise ValueError("event has no reply channel")
+        response = Event(
+            type=EventType.CELL_MESSAGE,
             source=self.name,
+            dest=event.source,
             payload=payload,
+            correlation_id=event.correlation_id,
+            request=event.request,
+            metadata={"in_reply_to": event.id},
         )
+        await self.emit_event(response)
