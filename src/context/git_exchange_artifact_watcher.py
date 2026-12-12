@@ -12,6 +12,8 @@ import json
 import re
 import subprocess
 from collections.abc import Awaitable, Callable, Mapping
+from dataclasses import dataclass
+from types import MappingProxyType
 from typing import Any
 
 from contracts.git_artifact_exchange import (
@@ -34,6 +36,32 @@ _SERVER_PLAN_PATH = re.compile(
 )
 
 
+@dataclass(frozen=True, slots=True)
+class GitExchangeServerPlanArtifactContext:
+    """Verified exchange provenance for one Copilot server-plan callback."""
+
+    artifact: Mapping[str, Any]
+    initial_artifact: Mapping[str, Any]
+    source_revision: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.artifact, Mapping):
+            raise TypeError("artifact must be a mapping")
+        if not isinstance(self.initial_artifact, Mapping):
+            raise TypeError("initial_artifact must be a mapping")
+        if (
+            not isinstance(self.source_revision, str)
+            or not re.fullmatch(r"git-commit:[0-9a-f]{40}", self.source_revision)
+        ):
+            raise ValueError("source_revision must be a full Git commit reference")
+        object.__setattr__(self, "artifact", MappingProxyType(dict(self.artifact)))
+        object.__setattr__(
+            self,
+            "initial_artifact",
+            MappingProxyType(dict(self.initial_artifact)),
+        )
+
+
 class GitExchangeArtifactWatcherError(RuntimeError):
     """The Git exchange artifact index or content could not be read."""
 
@@ -49,6 +77,7 @@ class GitExchangeArtifactWatcher:
         on_initial_artifact: Callable[[Mapping[str, Any]], Awaitable[None]],
         on_refined_artifact: Callable[[Mapping[str, Any]], Awaitable[None]] | None = None,
         on_server_plan_artifact: Callable[[Mapping[str, Any]], Awaitable[None]] | None = None,
+        on_server_plan_context: Callable[[GitExchangeServerPlanArtifactContext], Awaitable[None]] | None = None,
         interval_seconds: float = 30.0,
         gh_command: str = "gh",
         run_process: Callable[..., Any] = subprocess.run,
@@ -65,7 +94,12 @@ class GitExchangeArtifactWatcher:
         self.branch = branch
         self.on_initial_artifact = on_initial_artifact
         self.on_refined_artifact = on_refined_artifact
+        if on_server_plan_artifact is not None and on_server_plan_context is not None:
+            raise ValueError(
+                "configure either on_server_plan_artifact or on_server_plan_context"
+            )
         self.on_server_plan_artifact = on_server_plan_artifact
+        self.on_server_plan_context = on_server_plan_context
         self.interval_seconds = interval_seconds
         self.gh_command = gh_command
         self._run_process = run_process
@@ -192,7 +226,10 @@ class GitExchangeArtifactWatcher:
                 continue
             server_plan_match = _SERVER_PLAN_PATH.fullmatch(path)
             if server_plan_match is not None:
-                if self.on_server_plan_artifact is None:
+                if (
+                    self.on_server_plan_artifact is None
+                    and self.on_server_plan_context is None
+                ):
                     raise GitExchangeArtifactWatcherError(
                         "Copilot server plan found but no Scheduler intake callback is configured"
                     )
@@ -229,7 +266,16 @@ class GitExchangeArtifactWatcher:
                 payload = artifact.get("payload")
                 if not isinstance(payload, Mapping) or payload.get("cycle_ordinal") != _cycle:
                     raise GitExchangeArtifactWatcherError("server plan cycle identity mismatch")
-                await self.on_server_plan_artifact(artifact)  # type: ignore[misc]
+                if self.on_server_plan_context is not None:
+                    await self.on_server_plan_context(
+                        GitExchangeServerPlanArtifactContext(
+                            artifact=artifact,
+                            initial_artifact=initial,
+                            source_revision=f"git-commit:{commit_sha}",
+                        )
+                    )
+                else:
+                    await self.on_server_plan_artifact(artifact)  # type: ignore[misc]
             else:
                 if artifact.get("role") != "copilot_refined":
                     raise GitExchangeArtifactWatcherError("refined artifact role mismatch")
