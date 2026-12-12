@@ -17,7 +17,6 @@ d'exécution ne sont produits par ce flux.
 Pour une Issue et un cycle :
 
 - `autodoc/exchanges/issues/<issue>/cycles/<cycle>/copilot-initial.json`
-- `autodoc/exchanges/issues/<issue>/cycles/<cycle>/server-response.json`
 - `autodoc/exchanges/issues/<issue>/cycles/<cycle>/copilot-refined.json`
 
 ## Premier avis — producteur existant
@@ -49,8 +48,8 @@ ou interrogation des composants n'est périodique.
 5. publie cette Issue dans le dépôt `newicody/projects`, la rattache comme
    sous-issue de l'Issue initiale et l'ajoute au ProjectV2
    `newicody/projects` n° 3 ;
-6. publie ensuite `server-response.json`, artefact de transport qui déclenche
-   le workflow existant de reformulation Copilot.
+6. termine le cycle après confirmation de l'issue et de son rattachement au
+   ProjectV2. Aucun artefact serveur intermédiaire n'est publié.
 
 L'Issue résultat est le livrable métier : elle contient la disponibilité des
 composants, les statistiques de charge observées, les données disponibles et
@@ -64,43 +63,22 @@ parent et réutilise l'élément ProjectV2 au lieu de créer un doublon. Le
 marqueur ne remplace pas la vérification de l'Issue parente ni la confirmation
 de l'ajout au Project.
 
-L'ordre est volontaire : l'Issue résultat et son rattachement sont confirmés
-avant la publication de `server-response.json`. Le watcher considère cet
-artefact comme le marqueur d'achèvement de cette phase ; une erreur de
-publication de l'Issue ne doit donc jamais laisser cet artefact derrière elle.
+La publication de l'Issue résultat est le terme de ce flux. Aucun
+`server-response.json` n'est écrit et aucun workflow de reformulation déclenché
+par cet artefact n'est nécessaire à la publication métier. La vérification
+porte sur l'Issue, son parent et sa présence dans le ProjectV2. Les mesures
+physiques n'infèrent jamais la capacité logique d'admission du Scheduler.
+Aucun protocole supplémentaire n'est introduit.
 
-Le `server-response.json` reste un artefact de transport corrélé pour le
-workflow Copilot. Ce n'est pas le résultat métier final et il ne remplace pas
-l'Issue dans l'arborescence du Project. Les mesures physiques n'infèrent jamais
-la capacité logique d'admission du Scheduler. Aucun protocole supplémentaire
-n'est introduit.
+## Artefacts raffinés historiques
 
-## Reformulation Copilot et réception
-
-Le workflow
+Le workflow historique
 `templates/github/projects-repository/.github/workflows/autodoc-copilot-refinement.yml`
-réagit au push de `server-response.json`, récupère l'avis initial et la
-réponse serveur, demande une reformulation puis publie
-`copilot-refined.json`. Il ne se relance pas sur son propre artefact.
-
-Le watcher ne transmet l'artefact raffiné au récepteur que lorsque les
-artefacts initial et réponse serveur du même cycle sont présents. Le
-`GitExchangeRefinedArtifactReceiver` valide l'enveloppe, le dépôt, le rôle,
-l'horodatage UTC et le payload, puis émet un `EventType.SCHEDULER_ROUTE_REQUEST`
-avec `Scheduler.emit()`. L'enveloppe complète est conservée comme payload,
-avec l'identifiant d'artefact comme corrélation et l'Issue/le cycle en
-métadonnées.
-
-Le Scheduler applique sa politique normale, place l'événement dans sa file,
-puis son handler de routage le conserve en mémoire dans
-`Scheduler.received_route_requests`. Le rejeu d'un artefact déjà traité est
-ignoré par le watcher pendant la durée de vie du processus.
-
-Cette étape s'arrête volontairement à la réception. Elle ne relance pas le
-fetch GitHub Actions, n'assemble pas de `ready_run`, n'évalue pas
-l'admissibilité d'une recherche, ne construit pas de commande Scheduler, ne
-fait aucune écriture PostgreSQL, n'appelle pas OpenVINO et ne dispatche aucun
-laboratoire.
+et le récepteur `GitExchangeRefinedArtifactReceiver` restent présents pour
+les anciens cycles qui possèdent déjà leur chaîne complète d'artefacts.
+Ils ne sont plus déclenchés par le flux serveur courant : celui-ci ne publie
+pas de `server-response.json` et termine son travail sur l'Issue ProjectV2.
+Aucun nouvel artefact `copilot-refined.json` n'est attendu dans ce flux.
 
 ## Responsabilités de processus
 
