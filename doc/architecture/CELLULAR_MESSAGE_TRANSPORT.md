@@ -42,6 +42,10 @@ message pattern rather than a shared Request future:
   requester, preserving that `correlation_id` and identifying the broadcast
   event in `metadata["in_reply_to"]`;
 - the requester correlates responses by cycle and component identity;
+- `component.correlation.selection.request` is answered by the
+  `ComponentCorrelation` component as
+  `component.correlation.selection`; the selection uses the existing
+  cursor, recency, pending-state, ordering and byte-budget contract;
 - a response is not an acknowledgement of the selected records. The producer
   retains them until a separate, explicit acknowledgement follows recipient
   acceptance.
