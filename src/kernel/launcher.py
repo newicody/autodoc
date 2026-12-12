@@ -9,9 +9,9 @@ from inference.adapter import InferenceAdapter
 from inference.backend import DummyInferenceBackend
 from inference.handlers import InferenceRequestHandler
 from inference.registry import BackendRegistry
+from observability.kernel_telemetry import KernelTelemetry
 from observability.linux_hardware_collector import LinuxHardwareCollector
 from observability.recorder import EventRecorder
-from observability.kernel_telemetry import KernelTelemetry
 from observability.telemetry import SchedulerTelemetry
 from policy.engine import PolicyEngine
 from runtime.component import ComponentProxy
