@@ -172,19 +172,47 @@ class ComponentCorrelation(Component):
         self._trim_seen(self._seen_kernel_events, retained_refs)
         return accepted
 
-    def select_correlations(self, *, limit: int = 100, pending_only: bool = True, after_ref: str | None = None) -> tuple[dict[str, Any], ...]:
+    def select_correlations(
+        self,
+        *,
+        limit: int = 100,
+        pending_only: bool = True,
+        after_ref: str | None = None,
+        order: str = "newest",
+        since_monotonic_ns: int | None = None,
+        period_seconds: float | None = None,
+    ) -> tuple[dict[str, Any], ...]:
         """Select retained correlation records without consuming them."""
         if isinstance(limit, bool) or not isinstance(limit, int) or not 0 <= limit <= self.max_history:
             raise ValueError("limit must be between 0 and max_history")
+        if order not in {"oldest", "newest"}:
+            raise ValueError("order must be 'oldest' or 'newest'")
         if limit == 0:
             return ()
+        items = tuple(self._correlations)
+        if order == "newest":
+            items = tuple(reversed(items))
+        if after_ref is not None and not any(
+            str(item["correlation_ref"]) == after_ref for item in items
+        ):
+            return ()
+        now_ns = time.monotonic_ns()
+        cutoff_ns = (
+            now_ns - int(period_seconds * 1_000_000_000)
+            if period_seconds is not None else None
+        )
         selected: list[dict[str, Any]] = []
         after_reached = after_ref is None
-        for item in self._correlations:
+        for item in items:
             ref = str(item["correlation_ref"])
             if not after_reached:
                 if ref == after_ref:
                     after_reached = True
+                continue
+            captured_ns = int(item["created_monotonic_ns"])
+            if since_monotonic_ns is not None and captured_ns < since_monotonic_ns:
+                continue
+            if cutoff_ns is not None and captured_ns < cutoff_ns:
                 continue
             if pending_only and ref in self._acknowledged_correlations:
                 continue
@@ -241,6 +269,7 @@ class ComponentCorrelation(Component):
             "process_ref": kernel_event.get("process_ref"),
             "pid": kernel_event.get("pid"),
             "temporal_delta_ns": delta_ns,
+            "created_monotonic_ns": time.monotonic_ns(),
             "relation": "temporal_candidate",
         })
 
