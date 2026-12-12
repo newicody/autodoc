@@ -61,3 +61,63 @@ def test_publish_replay_does_not_create_another_commit(monkeypatch):
         "replay-noop",
         "",
     )
+
+
+
+def test_publish_builds_server_plan_envelope_linked_to_initial(tmp_path, monkeypatch, capsys):
+    initial = build_git_exchange_artifact(
+        repository="newicody/projects",
+        issue_number=17,
+        cycle_ordinal=2,
+        role="copilot_initial",
+        payload={"objective": "Research"},
+        created_at="2026-11-29T00:00:00Z",
+    ).to_mapping()
+    initial_path = tmp_path / "initial.json"
+    initial_path.write_text(json.dumps(initial), encoding="utf-8")
+    payload = {
+        "schema": "missipy.github.copilot_server_plan.v1",
+        "server_issue_number": 108,
+        "server_issue_url": "https://github.com/newicody/projects/issues/108",
+        "server_issue_marker": "autodoc:server-result:0123456789abcdef01234567",
+        "responds_to_issue_number": 17,
+        "cycle_ordinal": 2,
+        "initial_artifact_digest": initial["payload_digest"],
+        "research_proposal": {
+            "objective": "Research",
+            "expected_result": "Evidence report",
+            "resource_requirements": [],
+            "candidate_components": [],
+            "data_sources": ["server Issue"],
+            "methods": ["review"],
+            "proposed_steps": ["inspect"],
+            "success_criteria": ["traceable"],
+        },
+        "proposal_only": True,
+        "execution_authorized": False,
+        "trusted": False,
+        "usable_as_authority": False,
+    }
+    payload_path = tmp_path / "plan.json"
+    payload_path.write_text(json.dumps(payload), encoding="utf-8")
+    captured = {}
+
+    def fake_publish(repository, branch, envelope):
+        captured.update(envelope)
+        return "created", "commit-sha"
+
+    monkeypatch.setattr(publisher, "_publish", fake_publish)
+    assert publisher.main([
+        "--repository", "newicody/projects",
+        "--branch", "master",
+        "--issue-number", "17",
+        "--cycle-ordinal", "2",
+        "--role", "copilot_server_plan",
+        "--payload", str(payload_path),
+        "--initial-envelope", str(initial_path),
+    ]) == 0
+    assert captured["role"] == "copilot_server_plan"
+    assert captured["predecessor_ref"] == initial["artifact_ref"]
+    assert captured["predecessor_digest"] == initial["payload_digest"]
+    assert captured["payload"] == payload
+    assert json.loads(capsys.readouterr().out)["status"] == "created"
