@@ -12,6 +12,7 @@ import json
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
+from types import MappingProxyType
 from datetime import datetime
 from typing import Protocol
 
@@ -85,7 +86,11 @@ class ResearchProjectSnapshot:
             )
         if not self.project_id.startswith("PVT_"):
             raise ResearchProjectDurabilityError("project_id must be a ProjectV2 ID")
-        if isinstance(self.cycle_ordinal, bool) or self.cycle_ordinal <= 0:
+        if (
+            isinstance(self.cycle_ordinal, bool)
+            or not isinstance(self.cycle_ordinal, int)
+            or self.cycle_ordinal <= 0
+        ):
             raise ResearchProjectDurabilityError("cycle_ordinal must be positive")
         for name in ("initial_artifact_digest", "copilot_response_digest"):
             if not _SHA256_RE.fullmatch(getattr(self, name)):
@@ -108,6 +113,8 @@ class ResearchProjectSnapshot:
             raise ResearchProjectDurabilityError(
                 "approved/rejected snapshots require approval and actor references"
             )
+        if not isinstance(self.created_at, str):
+            raise ResearchProjectDurabilityError("created_at must be text")
         try:
             created = datetime.fromisoformat(self.created_at.replace("Z", "+00:00"))
         except ValueError as exc:
@@ -132,6 +139,7 @@ class ResearchProjectSnapshot:
         if not isinstance(self.proposal, Mapping):
             raise ResearchProjectDurabilityError("proposal must be a mapping")
         _validate_json(self.proposal)
+        object.__setattr__(self, "proposal", _freeze_json(self.proposal))
 
 
 @dataclass(frozen=True, slots=True)
@@ -166,7 +174,7 @@ def build_research_project_snapshot(
         "approval_state": snapshot.approval_state,
         "approval_ref": snapshot.approval_ref,
         "approval_actor_ref": snapshot.approval_actor_ref,
-        "proposal": dict(snapshot.proposal),
+        "proposal": _thaw_json(snapshot.proposal),
         "execution_authorized": False,
         "scheduler_admission_performed": False,
     }
@@ -292,6 +300,24 @@ def _validate_json(value: object) -> None:
         raise ResearchProjectDurabilityError(
             "proposal must contain JSON-compatible values"
         ) from exc
+
+
+def _freeze_json(value: object) -> object:
+    if isinstance(value, Mapping):
+        return MappingProxyType(
+            {str(key): _freeze_json(item) for key, item in value.items()}
+        )
+    if isinstance(value, (list, tuple)):
+        return tuple(_freeze_json(item) for item in value)
+    return value
+
+
+def _thaw_json(value: object) -> object:
+    if isinstance(value, Mapping):
+        return {str(key): _thaw_json(item) for key, item in value.items()}
+    if isinstance(value, tuple):
+        return [_thaw_json(item) for item in value]
+    return value
 
 
 __all__ = (
