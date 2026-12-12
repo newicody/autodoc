@@ -88,7 +88,7 @@ class ResearchPortfolioPolicy:
         resource_multiplier = self.exploration_weight_floor + (
             1.0 - self.exploration_weight_floor
         ) * available_resource_fraction
-        raw_scores: list[tuple[ResearchProbabilityAssessment, float, float, float]] = []
+        raw_scores: list[tuple[ResearchProbabilityAssessment, float, float]] = []
         for item in values:
             cost = max(item.estimated_resource_cost, 1e-9)
             exploitation = item.expected_utility / cost
@@ -102,24 +102,46 @@ class ResearchPortfolioPolicy:
                 + self.diversity_weight * item.diversity_contribution
                 + self.low_probability_weight * low_probability_novelty
             )
-            combined = (
-                self.exploitation_weight * exploitation
-                + self.exploration_weight * resource_multiplier * exploration
-            )
-            raw_scores.append((item, exploitation, exploration, combined))
+            raw_scores.append((item, exploitation, exploration))
 
-        minimum = min(item[3] for item in raw_scores)
-        maximum = max(item[3] for item in raw_scores)
+        exploitation_values = tuple(item[1] for item in raw_scores)
+        exploration_values = tuple(item[2] for item in raw_scores)
+        exploitation_min, exploitation_max = min(exploitation_values), max(exploitation_values)
+        exploration_min, exploration_max = min(exploration_values), max(exploration_values)
+        contributions: list[tuple[ResearchProbabilityAssessment, float, float, float]] = []
+        for assessment, exploitation_raw, exploration_raw in raw_scores:
+            exploitation = _normalize(
+                exploitation_raw, exploitation_min, exploitation_max
+            )
+            exploration = _normalize(
+                exploration_raw, exploration_min, exploration_max
+            )
+            exploitation_contribution = self.exploitation_weight * exploitation
+            exploration_contribution = (
+                self.exploration_weight * resource_multiplier * exploration
+            )
+            combined = exploitation_contribution + exploration_contribution
+            contributions.append(
+                (
+                    assessment,
+                    exploitation_contribution,
+                    exploration_contribution,
+                    combined,
+                )
+            )
+
+        minimum = min(item[3] for item in contributions)
+        maximum = max(item[3] for item in contributions)
         span = maximum - minimum
         recommendations: list[ResearchPortfolioRecommendation] = []
-        for assessment, exploitation, exploration, combined in raw_scores:
+        for assessment, exploitation, exploration, combined in contributions:
             normalized = 0.5 if span <= 1e-12 else (combined - minimum) / span
             adjustment = round(
                 (normalized * 2.0 - 1.0) * self.maximum_priority_adjustment
             )
             mode = (
                 "explore"
-                if exploration > abs(exploitation)
+                if exploration > exploitation
                 else "exploit"
                 if exploitation > exploration
                 else "balanced"
@@ -129,7 +151,7 @@ class ResearchPortfolioPolicy:
                     task_ref=assessment.task_ref,
                     assessment_ref=assessment.assessment_ref,
                     exploitation_score=exploitation,
-                    exploration_score=exploration * resource_multiplier,
+                    exploration_score=exploration,
                     combined_score=combined,
                     priority_adjustment=adjustment,
                     mode=mode,
@@ -311,6 +333,12 @@ def apply_research_recommendation(
         research_priority_adjustment=recommendation.priority_adjustment,
         research_assessment_ref=recommendation.assessment_ref,
     )
+
+
+def _normalize(value: float, minimum: float, maximum: float) -> float:
+    if maximum - minimum <= 1e-12:
+        return 0.5
+    return (value - minimum) / (maximum - minimum)
 
 
 def _plan_digest(
