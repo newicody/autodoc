@@ -667,3 +667,5 @@ pas encore à la composition runtime. Il reste à connecter le callback de
 révision parente à l'autorité SQL existante, à injecter le transport CLI dans
 l'intake, puis à raccorder le watcher au runtime. La validation locale Ruff et
 pytest reste à effectuer.
+
+L'audit du point d'entrée précise la frontière à traiter : `tools/run_autonomous_scheduler_openrc_0289.py` construit actuellement un Scheduler minimal et lance le watcher comme tâche applicative sœur, mais ne configure que les callbacks initial et refined ; un artefact `copilot_server_plan` échoue donc faute de callback d'intake. Cette composition ne possède pas non plus l'adaptateur d'autorité PostgreSQL de la fondation durable. La composition OpenRC externally-managed qui réutilise cette autorité est un autre point d'entrée et ne lance pas ce watcher. Le raccordement doit réunir ces deux capacités autour du Scheduler canonique et de la connexion SQL déjà détenue, sans ouvrir une seconde connexion ni créer un orchestrateur parallèle. Le transport `query_issue_parent` sera injecté dans cet intake ; la recherche de révision précédente réutilisera `get_revision`/`get_object` de l'autorité existante.
