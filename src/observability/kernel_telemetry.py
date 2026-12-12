@@ -193,6 +193,22 @@ tracepoint:sched:sched_process_exit
 
     async def on_cell_message(self, event: Event) -> dict[str, Any]:
         payload = event.payload
+        if isinstance(payload, dict):
+            kind = payload.get("kind")
+            if kind == "kernel.telemetry.status.request":
+                payload = KernelTelemetryStatusRequest()
+            elif kind == "kernel.process.snapshot.request":
+                payload = KernelProcessSnapshotRequest()
+            elif kind == "kernel.telemetry.selection.request":
+                payload = KernelTelemetrySelectionRequest(
+                    limit=payload.get("limit", 100),
+                    minimum_interest_score=payload.get("minimum_interest_score", 0.0),
+                    pending_only=payload.get("pending_only", True),
+                    after_ref=payload.get("after_ref"),
+                    since_monotonic_ns=payload.get("since_monotonic_ns"),
+                    period_seconds=payload.get("period_seconds"),
+                    max_bytes=payload.get("max_bytes", 1_048_576),
+                )
         if isinstance(payload, KernelTelemetryStatusRequest):
             return {
                 "ok": True,
