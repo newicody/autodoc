@@ -481,7 +481,12 @@ existing `ContextRequestHandler`. It does not call `EventBus.request()`,
 invoke component methods directly, or trigger a second hardware collection.
 Each component contributes its own `context()` result; the hardware collector
 exposes its latest retained sample in that context, while KernelTelemetry
-reports its tracked-process and retained-event counts. The Scheduler's own
+reports its tracked-process and retained-event counts. Hardware freshness is
+derived from the sample timestamp and the collector's declared sampling
+interval: a sample remains fresh for at most two intervals (one missed sample
+is tolerated); older samples are stale, and missing/invalid timestamps or
+intervals remain unknown. Partial hardware samples with usable metrics report
+constrained availability rather than full availability. The Scheduler's own
 queue and dispatch counters remain sourced from its telemetry recorder.
 
 For this deliverable, a component receives the optional
