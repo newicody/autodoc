@@ -204,7 +204,7 @@ def project_specialist_plans_to_scheduler_graph(
     capability_map = dict(capability_ref_by_task_type)
     max_attempts_map = dict(max_attempts_by_task_type or {})
     contract_versions = dict(contract_version_by_task_type or {})
-    for _source_ref, (_binding, task) in tasks_by_source.items():
+    for _binding, task in tasks_by_source.values():
         capability_ref = capability_map.get(task.task_type_ref, "")
         _typed_ref(
             "scheduler capability for " + task.task_type_ref,
