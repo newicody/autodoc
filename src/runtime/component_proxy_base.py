@@ -54,6 +54,7 @@ class ComponentProxyBase(ABC):
         self._execution_recorder = ExecutionRecorder(capacity=4096)
         # The proxy owns these persistent blocks until explicit release.
         self._owned_data_blocks: dict[str, MemfdDataBlock] = {}
+        self._received_data_blocks: dict[str, MemfdDataBlock] = {}
 
     def _start_cell_inbox(self) -> None:
         """Attach this proxy's inbox to the canonical EventBus exactly once."""
@@ -113,19 +114,75 @@ class ComponentProxyBase(ABC):
         return block.handle
 
     def get_data_handle(self, handle_id: str) -> DataHandle:
-        """Return metadata for a block still owned by this component."""
-        try:
-            return self._owned_data_blocks[handle_id].handle
-        except KeyError:
-            raise KeyError(f"component does not own data block: {handle_id}") from None
+        """Return metadata for a block currently held by this component."""
+        block = self._owned_data_blocks.get(handle_id)
+        if block is None:
+            block = self._received_data_blocks.get(handle_id)
+        if block is None:
+            raise KeyError(f"component has no active data block: {handle_id}")
+        return block.handle
+
+    def duplicate_data_block(self, handle_id: str) -> MemfdDataBlock:
+        """Return an independently owned descriptor for an active data block."""
+        block = self._owned_data_blocks.get(handle_id)
+        if block is None:
+            block = self._received_data_blocks.get(handle_id)
+        if block is None:
+            raise KeyError(f"component has no active data block: {handle_id}")
+        return block.duplicate()
+
+    def read_data_block(self, handle_id: str) -> bytes:
+        """Read and verify an active block without releasing its descriptor."""
+        block = self._owned_data_blocks.get(handle_id)
+        if block is None:
+            block = self._received_data_blocks.get(handle_id)
+        if block is None:
+            raise KeyError(f"component has no active data block: {handle_id}")
+        return block.read_bytes()
 
     def release_data_block(self, handle_id: str) -> None:
-        """Explicitly release one component-owned block resource."""
-        try:
-            block = self._owned_data_blocks.pop(handle_id)
-        except KeyError:
-            raise KeyError(f"component does not own data block: {handle_id}") from None
+        """Explicitly release one locally held block reference."""
+        block = self._owned_data_blocks.pop(handle_id, None)
+        if block is None:
+            block = self._received_data_blocks.pop(handle_id, None)
+        if block is None:
+            raise KeyError(f"component has no active data block: {handle_id}")
         block.close()
+
+    def _retain_received_blocks(self, event: Event) -> tuple[MemfdDataBlock, ...]:
+        """Retain receiver-owned descriptor references for the event's blocks."""
+        consumer = self.scheduler.event_bus.acquire_data_blocks(
+            event,
+            consumer_id=self.name,
+        )
+        detached = consumer.detach_blocks()
+        retained: list[MemfdDataBlock] = []
+        try:
+            for block in detached:
+                handle_id = block.handle.handle_id
+                existing = self._received_data_blocks.get(handle_id)
+                if existing is not None:
+                    if existing.handle != block.handle:
+                        raise ValueError(
+                            f"received block id conflicts with an active resource: {handle_id}"
+                        )
+                    block.close()
+                    continue
+                self._received_data_blocks[handle_id] = block
+                retained.append(block)
+            return tuple(retained)
+        except Exception as primary_error:
+            for block in detached:
+                if block in retained:
+                    self._received_data_blocks.pop(block.handle.handle_id, None)
+                if block._fd >= 0:
+                    try:
+                        block.close()
+                    except Exception as cleanup_error:  # noqa: BLE001 - preserve acquisition failure
+                        primary_error.add_note(
+                            f"received block rollback also failed: {cleanup_error!r}"
+                        )
+            raise
 
     async def emit_event(
         self,
@@ -135,7 +192,7 @@ class ComponentProxyBase(ABC):
     ) -> tuple[DataHandle, ...]:
         """Send through Scheduler; owned memfd resources survive message delivery."""
         supplied = tuple(data_blocks)
-        if event.type is not EventType.CELL_MESSAGE or event.payload is None:
+        if event.type is not EventType.CELL_MESSAGE:
             if event.data_handles and not supplied:
                 try:
                     supplied = tuple(
@@ -150,60 +207,62 @@ class ComponentProxyBase(ABC):
             return event.data_handles
         if not isinstance(event.payload, dict):
             raise TypeError("CELL_MESSAGE payloads must be JSON objects")
-        if event.data_handles or supplied:
-            raise ValueError(
-                "ComponentProxyBase owns JSON body encoding; pass an unencoded CELL_MESSAGE"
-            )
+        if event.data_handles and supplied:
+            if tuple(block.handle for block in supplied) != event.data_handles:
+                raise ValueError("CELL_MESSAGE DataHandles do not match supplied blocks")
+        elif event.data_handles:
+            try:
+                supplied = tuple(
+                    self._owned_data_blocks[handle.handle_id]
+                    for handle in event.data_handles
+                )
+            except KeyError as exc:
+                raise ValueError(
+                    f"component does not own referenced data block: {exc.args[0]}"
+                ) from exc
         encoded = json.dumps(
             event.payload,
             ensure_ascii=False,
             allow_nan=False,
             separators=(",", ":"),
         ).encode("utf-8")
-        handle = self.create_data_block(
+        json_handle = self.create_data_block(
             encoded,
             content_schema=JSON_MESSAGE_SCHEMA,
         )
+        handles = (json_handle, *(block.handle for block in supplied))
         envelope = replace(
             event,
             payload={"kind": JSON_MESSAGE_ENVELOPE},
-            data_handles=(handle,),
+            data_handles=handles,
         )
         await self.scheduler.emit(
             envelope,
-            data_blocks=(self._owned_data_blocks[handle.handle_id],),
+            data_blocks=(self._owned_data_blocks[json_handle.handle_id], *supplied),
         )
-        return (handle,)
+        return handles
 
     def decode_cell_message(self, event: Event) -> Event:
         """Acquire and decode a JSON memfd body into this component's inbox Event."""
         if not event.data_handles:
             return event
-        consumer: CellMessageMemfdConsumer | None = None
-        try:
-            consumer = self.scheduler.event_bus.acquire_data_blocks(
-                event,
-                consumer_id=self.name,
-            )
-            if len(consumer.blocks) != 1:
-                raise ValueError("JSON CELL_MESSAGE requires exactly one memfd block")
-            block = consumer.blocks[0]
-            if block.handle.content_schema != JSON_MESSAGE_SCHEMA:
-                raise ValueError(
-                    f"unsupported cellular message schema: {block.handle.content_schema}"
-                )
-            payload = json.loads(block.read_bytes().decode("utf-8"))
-            if not isinstance(payload, dict):
-                raise TypeError("JSON CELL_MESSAGE body must decode to an object")
-            if (
-                not isinstance(event.payload, dict)
-                or event.payload.get("kind") != JSON_MESSAGE_ENVELOPE
-            ):
-                raise ValueError("CELL_MESSAGE memfd envelope is invalid")
-            return replace(event, payload=payload, data_handles=())
-        finally:
-            if consumer is not None:
-                consumer.close()
+        if (
+            not isinstance(event.payload, dict)
+            or event.payload.get("kind") != JSON_MESSAGE_ENVELOPE
+        ):
+            raise ValueError("CELL_MESSAGE memfd envelope is invalid")
+        self._retain_received_blocks(event)
+        json_blocks = tuple(
+            self._received_data_blocks[handle.handle_id]
+            for handle in event.data_handles
+            if handle.content_schema == JSON_MESSAGE_SCHEMA
+        )
+        if len(json_blocks) != 1:
+            raise ValueError("JSON CELL_MESSAGE requires exactly one JSON memfd block")
+        payload = json.loads(json_blocks[0].read_bytes().decode("utf-8"))
+        if not isinstance(payload, dict):
+            raise TypeError("JSON CELL_MESSAGE body must decode to an object")
+        return replace(event, payload=payload, data_handles=())
 
     async def reply_to(self, event: Event, *, payload: Any) -> None:
         """Reply through Scheduler admission and the shared memfd message path."""
