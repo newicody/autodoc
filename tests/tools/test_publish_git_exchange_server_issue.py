@@ -164,3 +164,36 @@ def test_publish_reuses_existing_sub_issue_and_project_item(monkeypatch) -> None
     assert report["reused_existing_issue"] is True
     assert report["issue_number"] == 43
     assert report["project_item_id"] == "ITEM"
+
+
+def test_find_existing_issue_uses_graphql_search(monkeypatch) -> None:
+    marker = "autodoc:server-result:abc123"
+    calls: list[tuple[str, Mapping[str, Any]]] = []
+
+    def graphql(_command: str, query: str, variables: Mapping[str, Any]):
+        calls.append((query, variables))
+        return {
+            "data": {
+                "search": {
+                    "nodes": [
+                        {
+                            "id": "ISSUE_NODE",
+                            "number": 43,
+                            "body": f"result\\n<!-- {marker} -->",
+                        }
+                    ]
+                }
+            }
+        }
+
+    monkeypatch.setattr(publisher, "_graphql", graphql)
+
+    result = publisher._find_existing_issue("gh", "newicody/projects", marker)
+
+    assert result is not None
+    assert result["id"] == "ISSUE_NODE"
+    assert len(calls) == 1
+    assert "search(query: $query" in calls[0][0]
+    assert calls[0][1]["query"] == (
+        f'repo:newicody/projects is:issue "{marker}"'
+    )
