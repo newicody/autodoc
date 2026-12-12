@@ -158,8 +158,13 @@ class ResearchPortfolioPolicy:
             adjustment = round(
                 (normalized * 2.0 - 1.0) * self.maximum_priority_adjustment
             )
+            # At full idle capacity, Scheduler can sustain both strategies:
+            # the task recommendation describes a balanced portfolio, while
+            # the individual priority adjustment still ranks its candidates.
             mode = (
-                "explore"
+                "balanced"
+                if available_resource_fraction == 1.0
+                else "explore"
                 if exploration > exploitation
                 else "exploit"
                 if exploitation > exploration
