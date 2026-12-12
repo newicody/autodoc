@@ -34,6 +34,11 @@ from context.sql_context_store import SqlContextStorePolicy
 RESEARCH_PROJECT_SCHEMA = "missipy.research.project_snapshot.v1"
 RESEARCH_PROJECT_CONTENT_SCHEMA = "missipy.research.project_snapshot_content.v1"
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+_ROOT_ISSUE_REF_RE = re.compile(
+    r"^github-frame:([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/issues/([1-9][0-9]*)$"
+)
+_CYCLE_REF_RE = re.compile(r"^github-project-v2-cycle:[0-9a-f]{16}$")
+_GIT_REVISION_RE = re.compile(r"^git-commit:[0-9a-f]{40}$")
 _APPROVAL_STATES = frozenset({"proposed", "approved", "rejected"})
 
 
@@ -81,11 +86,13 @@ class ResearchProjectSnapshot:
             value = getattr(self, name)
             if not isinstance(value, str) or not value.strip():
                 raise ResearchProjectDurabilityError(f"{name} is required")
-        if not self.root_issue_ref.startswith("github-frame:"):
+        issue_match = _ROOT_ISSUE_REF_RE.fullmatch(self.root_issue_ref)
+        if issue_match is None or issue_match.group(1) != self.repository:
             raise ResearchProjectDurabilityError(
-                "root_issue_ref must identify the parent GitHub Issue"
+                "root_issue_ref must identify an Issue in the project repository"
             )
-        if not self.cycle_ref.startswith("github-project-v2-cycle:"):
+        issue_number = int(issue_match.group(2))
+        if not _CYCLE_REF_RE.fullmatch(self.cycle_ref):
             raise ResearchProjectDurabilityError(
                 "cycle_ref must identify a ProjectV2 cycle"
             )
@@ -97,6 +104,30 @@ class ResearchProjectSnapshot:
             or self.cycle_ordinal <= 0
         ):
             raise ResearchProjectDurabilityError("cycle_ordinal must be positive")
+        initial_path = (
+            f"autodoc/exchanges/issues/{issue_number}/cycles/"
+            f"{self.cycle_ordinal}/copilot-initial.json"
+        )
+        copilot_path = (
+            f"autodoc/exchanges/issues/{issue_number}/cycles/"
+            f"{self.cycle_ordinal}/copilot-server-plan.json"
+        )
+        if self.initial_artifact_ref != (
+            f"git-artifact:{self.repository}:{initial_path}"
+        ):
+            raise ResearchProjectDurabilityError(
+                "initial_artifact_ref does not match the project issue/cycle"
+            )
+        if self.copilot_artifact_ref != (
+            f"git-artifact:{self.repository}:{copilot_path}"
+        ):
+            raise ResearchProjectDurabilityError(
+                "copilot_artifact_ref does not match the project issue/cycle"
+            )
+        if not _GIT_REVISION_RE.fullmatch(self.source_revision):
+            raise ResearchProjectDurabilityError(
+                "source_revision must be a full Git commit reference"
+            )
         for name in ("initial_artifact_digest", "copilot_response_digest"):
             if not _SHA256_RE.fullmatch(getattr(self, name)):
                 raise ResearchProjectDurabilityError(
