@@ -325,6 +325,115 @@ def test_component_correlation_results_are_retrievable_and_acknowledged() -> Non
     assert len(component.select_correlations(limit=10, pending_only=False)) == 1
 
 
+@pytest.mark.asyncio
+async def test_component_correlation_release_requires_acknowledged_results() -> None:
+    component = ComponentCorrelation()
+    component._accept_python_observations([{
+        "observation_ref": "python:release",
+        "component_ref": "component:worker",
+        "execution_ref": "execution:release",
+        "observed_at_ns": 100,
+    }])
+    component._accept_kernel_events([{
+        "event_ref": "kernel:release",
+        "process_ref": "process:release",
+        "pid": 7,
+        "captured_monotonic_ns": 101,
+    }])
+    correlation_ref = component._correlations[0]["correlation_ref"]
+
+    refused = await component.on_cell_message(Event(
+        EventType.CELL_MESSAGE,
+        source="component:consumer",
+        dest=component.COMPONENT_ID,
+        payload={
+            "kind": "component.correlation.release",
+            "correlation_refs": [correlation_ref],
+            "python_observation_refs": ["python:release"],
+            "kernel_event_refs": ["kernel:release"],
+        },
+    ))
+    assert refused == {"ok": False, "error": "correlation_not_acknowledged"}
+    assert len(component._correlations) == 1
+    assert len(component._python_observations) == 1
+    assert len(component._kernel_events) == 1
+
+    await component.on_cell_message(Event(
+        EventType.CELL_MESSAGE,
+        source="component:consumer",
+        dest=component.COMPONENT_ID,
+        payload={
+            "kind": "component.correlation.acknowledge",
+            "correlation_refs": [correlation_ref],
+        },
+    ))
+    released = await component.on_cell_message(Event(
+        EventType.CELL_MESSAGE,
+        source="component:consumer",
+        dest=component.COMPONENT_ID,
+        payload={
+            "kind": "component.correlation.release",
+            "correlation_refs": [correlation_ref],
+            "python_observation_refs": ["python:release"],
+            "kernel_event_refs": ["kernel:release"],
+        },
+    ))
+    assert released["ok"] is True
+    assert released["released_correlations"] == 1
+    assert released["released_python_observations"] == 1
+    assert released["released_kernel_events"] == 1
+    assert not component._correlations
+    assert not component._python_observations
+    assert not component._kernel_events
+
+
+@pytest.mark.asyncio
+async def test_component_correlation_source_release_waits_for_dependent_acknowledgements() -> None:
+    component = ComponentCorrelation()
+    component._accept_python_observations([{
+        "observation_ref": "python:source",
+        "component_ref": "component:worker",
+        "execution_ref": "execution:source",
+        "observed_at_ns": 100,
+    }])
+    component._accept_kernel_events([{
+        "event_ref": "kernel:source",
+        "process_ref": "process:source",
+        "pid": 8,
+        "captured_monotonic_ns": 101,
+    }])
+    correlation_ref = component._correlations[0]["correlation_ref"]
+
+    refused = await component.on_cell_message(Event(
+        EventType.CELL_MESSAGE,
+        source="component:consumer",
+        dest=component.COMPONENT_ID,
+        payload={
+            "kind": "component.correlation.release",
+            "python_observation_refs": ["python:source"],
+        },
+    ))
+    assert refused == {
+        "ok": False,
+        "error": "source_has_unacknowledged_correlations",
+    }
+
+    component.acknowledge_correlations([correlation_ref])
+    released = await component.on_cell_message(Event(
+        EventType.CELL_MESSAGE,
+        source="component:consumer",
+        dest=component.COMPONENT_ID,
+        payload={
+            "kind": "component.correlation.release",
+            "python_observation_refs": ["python:source"],
+        },
+    ))
+    assert released["ok"] is True
+    assert released["released_python_observations"] == 1
+    assert not component._python_observations
+    assert len(component._correlations) == 1
+
+
 def test_component_correlation_python_batch_capacity_rejection_is_atomic() -> None:
     component = ComponentCorrelation(max_history=2)
     component._accept_python_observations([{
