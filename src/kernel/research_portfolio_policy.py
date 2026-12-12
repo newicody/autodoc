@@ -94,7 +94,8 @@ class ResearchPortfolioPolicy:
             or len(cost_units) != 1
         ):
             raise ResearchPortfolioPolicyError(
-                "portfolio assessments must share calibration, utility contract and cost unit"
+                "portfolio assessments must share calibration, utility contract "
+                "and cost unit"
             )
 
         resource_multiplier = self.exploration_weight_floor + (
