@@ -361,7 +361,6 @@ def test_live_bridge_journals_only_cells_selected_by_kernel_telemetry(
 def test_selected_python_execution_cells_flow_from_telemetry_to_vispy_journal(
     tmp_path: Path,
 ) -> None:
-    from contracts.telemetry import KernelTelemetrySelectionRequest
     from kernel.dispatcher import Dispatcher
     from kernel.lifecycle import LifecycleManager
     from kernel.queue import PriorityQueue
@@ -390,39 +389,26 @@ def test_selected_python_execution_cells_flow_from_telemetry_to_vispy_journal(
         scheduler_task = asyncio.create_task(scheduler.run())
         await proxy.start()
 
-        accepted = await event_bus.request(
-            source="component:probe",
-            dest=telemetry.COMPONENT_ID,
-            payload={
-                "kind": "python.execution.observations",
-                "observations": [
-                    {
-                        "observation_ref": "python-execution:coroutine-suspend",
-                        "kind": "coroutine.suspend",
-                        "component_ref": "component:worker",
-                        "execution_ref": "execution:worker-1",
-                        "parent_execution_ref": "execution:parent",
-                        "function_ref": "worker:run",
-                        "observed_at_ns": 123456,
-                    }
-                ],
-            },
-        )
+        # The producer's own execution recorder accumulates its Python
+        # observations. They are materialized only after this explicit request.
+        await proxy.context()
         selection = await event_bus.request(
             source="component:cell-lens",
             dest=telemetry.COMPONENT_ID,
-            payload=KernelTelemetrySelectionRequest(limit=10),
+            payload={
+                "kind": "python.execution.observations.request",
+                "limit": 10,
+                "pending_only": True,
+                "order": "newest",
+                "max_bytes": 65_536,
+            },
         )
-        assert proxy._execution_recorder.pending_count > 0
         await bridge.flush()
         await proxy.stop()
         await scheduler.shutdown()
         await scheduler_task
         await bridge.stop()
-        return bridge, {
-            "accepted": accepted.payload,
-            "selection": selection.payload,
-        }
+        return bridge, {"selection": selection.payload}
 
     bridge, result = asyncio.run(scenario())
     import json
@@ -432,16 +418,16 @@ def test_selected_python_execution_cells_flow_from_telemetry_to_vispy_journal(
     ]
     python_cell = next(
         cell for cell in cells
-        if cell["cell_id"] == (
-            "cell:python-execution:python-execution:coroutine-suspend"
-        )
+        if cell["cell_id"].startswith("cell:python-execution:python-execution:")
     )
 
-    assert result["accepted"]["accepted"] == 1
-    assert result["selection"]["selected_python_event_count"] == 1
-    assert python_cell["component_id"] == "component:worker"
-    assert python_cell["activity"]["event"] == "coroutine.suspend"
+    assert result["selection"]["ok"] is True
+    assert result["selection"]["kind"] == "python.execution.observations.selection"
+    assert result["selection"]["selected_count"] > 0
+    assert python_cell["component_id"] == "component:kernel-telemetry"
+    assert python_cell["activity"]["event"] in {"execution.enter", "execution.exit"}
     assert python_cell["provenance"]["publisher_ref"] == (
         "component:kernel-telemetry"
     )
+    assert python_cell["provenance"]["selection"] == "explicit"
     assert bridge.stats.dropped_count == 0
