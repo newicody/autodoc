@@ -133,7 +133,7 @@ async def test_collects_scheduler_and_hardware_only_when_processor_is_called():
 
 
 @pytest.mark.asyncio
-async def test_queries_registered_component_through_existing_cell_request():
+async def test_queries_registered_components_through_scheduler_context_request():
     proxy = _ComponentProxy(
         "openvino-runtime",
         {"capabilities": ["embedding.e5.384"]},
