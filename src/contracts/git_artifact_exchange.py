@@ -296,10 +296,36 @@ def _validate_server_plan_payload(
     expected_issue_url = f"https://github.com/{repository}/issues/{server_issue_number}"
     if issue_url != expected_issue_url:
         raise GitArtifactExchangeError("server_issue_url does not match result Issue")
+    if payload.get("schema") != "missipy.github.copilot_server_plan.v1":
+        raise GitArtifactExchangeError("unexpected Copilot server-plan payload schema")
+    proposal = payload.get("research_proposal")
+    required_fields = {
+        "objective", "expected_result", "resource_requirements",
+        "candidate_components", "data_sources", "methods",
+        "proposed_steps", "success_criteria",
+    }
+    if not isinstance(proposal, Mapping) or set(proposal) != required_fields:
+        raise GitArtifactExchangeError("research_proposal does not match the exact schema")
+    for field in ("objective", "expected_result"):
+        value = proposal.get(field)
+        if not isinstance(value, str) or not value.strip():
+            raise GitArtifactExchangeError(f"research_proposal.{field} must be non-empty")
+    for field in required_fields - {"objective", "expected_result"}:
+        values = proposal.get(field)
+        if not isinstance(values, list) or not all(
+            isinstance(item, str) and item.strip() for item in values
+        ):
+            raise GitArtifactExchangeError(
+                f"research_proposal.{field} must be an array of non-empty strings"
+            )
+    if not proposal["proposed_steps"] or not proposal["success_criteria"]:
+        raise GitArtifactExchangeError("research proposal needs steps and success criteria")
     if payload.get("proposal_only") is not True:
         raise GitArtifactExchangeError("server plan must remain a proposal")
     if payload.get("execution_authorized") is not False:
         raise GitArtifactExchangeError("server plan cannot authorize execution")
+    if payload.get("trusted") is not False or payload.get("usable_as_authority") is not False:
+        raise GitArtifactExchangeError("Copilot server plan cannot be trusted as authority")
 
 
 def _required_repository(value: object) -> str:
