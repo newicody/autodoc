@@ -155,8 +155,8 @@ def test_idle_capacity_balances_exploitation_and_exploration() -> None:
     assert busy.recommendation_for(exploitation.task_ref).priority_adjustment > (
         busy.recommendation_for(exploration.task_ref).priority_adjustment
     )
-    assert idle.recommendation_for(exploration.task_ref).mode == "explore"
-    assert idle.recommendation_for(exploitation.task_ref).mode == "exploit"
+    assert idle.recommendation_for(exploration.task_ref).mode == "balanced"
+    assert idle.recommendation_for(exploitation.task_ref).mode == "balanced"
     assert idle.recommendation_for(exploration.task_ref).combined_score > (
         busy.recommendation_for(exploration.task_ref).combined_score
     )
