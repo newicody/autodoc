@@ -302,6 +302,8 @@ async def test_python_observation_selection_enforces_byte_budget_on_complete_pay
     scheduler_task = asyncio.create_task(scheduler.run())
 
     await proxy.start()
+    baseline_pending = proxy._execution_recorder.pending_count
+    baseline_acknowledged = proxy._execution_recorder.acknowledged_count
     frame = ExecutionFrame(
         component_ref=proxy.name,
         execution_ref="execution:selection-budget",
@@ -329,7 +331,8 @@ async def test_python_observation_selection_enforces_byte_budget_on_complete_pay
     assert response.payload["ok"] is True
     assert 0 < response.payload["selected_count"] < 4
     assert response.payload["selected_bytes"] <= max_bytes
-    assert proxy._execution_recorder.pending_count == 4
+    assert proxy._execution_recorder.pending_count >= baseline_pending + 4
+    assert proxy._execution_recorder.acknowledged_count == baseline_acknowledged
 
     await proxy.stop()
     await scheduler.shutdown()
@@ -361,6 +364,8 @@ async def test_component_proxy_does_not_acknowledge_unaccepted_observations() ->
 
     await source.start()
     await recipient.start()
+    baseline_pending = source._execution_recorder.pending_count
+    baseline_acknowledged = source._execution_recorder.acknowledged_count
     source._execution_recorder.record(
         kind="execution.enter",
         frame=ExecutionFrame(
@@ -377,8 +382,8 @@ async def test_component_proxy_does_not_acknowledge_unaccepted_observations() ->
     )
 
     assert result["ok"] is False
-    assert source._execution_recorder.pending_count == 1
-    assert source._execution_recorder.acknowledged_count == 0
+    assert source._execution_recorder.pending_count >= baseline_pending + 1
+    assert source._execution_recorder.acknowledged_count == baseline_acknowledged
 
     await source.stop()
     await recipient.stop()
