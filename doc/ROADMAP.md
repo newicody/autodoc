@@ -930,3 +930,18 @@ Validation Gentoo après le pull de `8ea7144a` : Ruff ciblé passe sans diagnost
 Commits : `f8313f6f`, `ef5528ed`, `34bac6e9`, `d5ce7a84`. Ces changements sont publiés ; Ruff, Pyright et les tests ciblés restent à exécuter sur le checkout Gentoo avant de considérer cette tranche validée.
 
 Validation Gentoo de la première tranche Pyright : Ruff ciblé passe sans diagnostic ; Pyright ciblé retourne `0 errors, 0 warnings, 0 informations` ; les suites `tests/observability/test_component_correlation.py` et `tests/runtime/test_route_generation_memfd.py` passent avec 54 tests réussis en 0,49 s. Les corrections des quatre fichiers du noyau d'exécution sont donc validées localement.
+
+
+## Réduction des diagnostics Pyright globaux — 13 décembre 2026
+
+Le contrôle complet `python -m pyright src` a été exécuté localement après le groupe noyau/runtime : 39 erreurs, zéro avertissement. Les diagnostics étaient concentrés dans six fichiers de contexte/contrats.
+
+Première passe de corrections publiée :
+- `context.engine` : rétrécissement du type du snapshot via une lecture locale de `components`.
+- `event_bus_cell_lens_live_bridge` : explicitation du rétrécissement des références validées avant construction des cellules.
+- `github_issue_project_graphql_lineage_resolver` : le callback de tableau de contrôle retourne désormais le contrat `ProjectV2ControlBinding | None`, et non un `object` générique.
+- `love_study_contracts` : protocole commun typé pour les deux analyses spécialisées, utilisé par le gel et la sérialisation.
+- `research_project_durable_snapshot` : validation typée des champs requis/optionnels et de l'entier de cycle à la frontière de réhydratation; résultat UTC intermédiaire conservé avant contrôle du décalage.
+- `scheduler_handler_contract` : validation explicite des références de contrats optionnelles avant création du descripteur.
+
+Ces changements corrigent les causes de typage à leurs frontières, sans désactivation de règle ni conversion générale par `cast`. Ils restent à vérifier localement par Ruff, Pyright global et les tests ciblés; aucun résultat de validation n'est présumé.
