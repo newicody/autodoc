@@ -117,3 +117,72 @@ def test_invalid_role_and_issue_path_are_rejected():
         artifact_path(0, 1, "copilot_initial")
     with pytest.raises(GitArtifactExchangeError):
         artifact_path(42, 1, "../server-response")
+
+
+
+def test_copilot_server_plan_binds_project_result_issue_and_initial_digest():
+    initial = build_git_exchange_artifact(
+        repository=REPOSITORY,
+        issue_number=42,
+        cycle_ordinal=3,
+        role="copilot_initial",
+        payload={"objective": "Prepare research"},
+        created_at=CREATED_AT,
+    ).to_mapping()
+    payload = {
+        "schema": "missipy.github.copilot_server_plan.v1",
+        "server_issue_number": 108,
+        "server_issue_url": "https://github.com/newicody/projects/issues/108",
+        "server_issue_marker": "missipy-server-result parent=42 cycle=3",
+        "responds_to_issue_number": 42,
+        "cycle_ordinal": 3,
+        "initial_artifact_digest": initial["payload_digest"],
+        "research_proposal": {"objective": "Prepare research", "steps": ["inspect sources"]},
+        "proposal_only": True,
+        "execution_authorized": False,
+    }
+    plan = build_git_exchange_artifact(
+        repository=REPOSITORY,
+        issue_number=42,
+        cycle_ordinal=3,
+        role="copilot_server_plan",
+        payload=payload,
+        created_at=CREATED_AT,
+        predecessor_ref=initial["artifact_ref"],
+        predecessor_digest=initial["payload_digest"],
+    ).to_mapping()
+    assert plan["artifact_path"].endswith("copilot-server-plan.json")
+    assert validate_git_exchange_artifact(plan)["role"] == "copilot_server_plan"
+
+
+def test_copilot_server_plan_rejects_mismatched_issue_or_digest():
+    initial = build_git_exchange_artifact(
+        repository=REPOSITORY,
+        issue_number=42,
+        cycle_ordinal=3,
+        role="copilot_initial",
+        payload={"objective": "Prepare research"},
+        created_at=CREATED_AT,
+    ).to_mapping()
+    payload = {
+        "server_issue_number": 108,
+        "server_issue_url": "https://github.com/newicody/projects/issues/108",
+        "server_issue_marker": "missipy-server-result parent=42 cycle=3",
+        "responds_to_issue_number": 42,
+        "cycle_ordinal": 3,
+        "initial_artifact_digest": "0" * 64,
+        "proposal_only": True,
+        "execution_authorized": False,
+    }
+    plan = build_git_exchange_artifact(
+        repository=REPOSITORY,
+        issue_number=42,
+        cycle_ordinal=3,
+        role="copilot_server_plan",
+        payload=payload,
+        created_at=CREATED_AT,
+        predecessor_ref=initial["artifact_ref"],
+        predecessor_digest=initial["payload_digest"],
+    ).to_mapping()
+    with pytest.raises(GitArtifactExchangeError, match="initial artifact digest"):
+        validate_git_exchange_artifact(plan)
