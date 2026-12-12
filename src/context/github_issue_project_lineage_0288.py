@@ -108,10 +108,12 @@ class GitHubIssueProjectLineage:
             raise ValueError("verified hierarchy must include its root Issue")
         if self.source_issue_ref not in refs or self.result_issue_ref not in refs:
             raise ValueError("source and result Issues must belong to verified hierarchy")
-        if self.parent_revision_ref and not self.parent_revision_ref.startswith(
+        if self.cycle_ordinal == 1 and self.parent_revision_ref:
+            raise ValueError("initial cycle must not have a parent revision")
+        if self.cycle_ordinal > 1 and not self.parent_revision_ref.startswith(
             "context-revision:"
         ):
-            raise ValueError("parent_revision_ref must be a context revision")
+            raise ValueError("later cycles require a parent context revision")
         keys = [key for key, _ in self.metadata]
         if any(not key.strip() for key in keys) or len(keys) != len(set(keys)):
             raise ValueError("metadata keys must be non-empty and unique")
