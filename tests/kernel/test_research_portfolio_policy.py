@@ -62,7 +62,7 @@ def _assessment(
         evidence_count=20,
         inference_method="beta-binomial-v1",
         calibration_ref="research-calibration:beta-binomial-v1",
-        source_result_refs=(),
+        source_result_refs=(f"scheduler-task-result:{suffix}-result",),
         assessed_at=UTC,
     )
 
