@@ -458,7 +458,7 @@ Les contrats ResearchTaskBinding/ResearchProbabilityAssessment sont désormais a
 
 ### Raccordement — Plans spécialistes vers SchedulerTaskGraph
 
-Une projection pure multi-plans est ajoutée pour convertir les SpecialistTaskPlan des laboratoires en SchedulerTaskGraph canonique, avec correspondance déterministe des tâches, dépendances inter-plans explicites et mapping obligatoire des types de tâche vers les capacités réelles du HandlerCatalog. La concurrence reste décidée par admission Scheduler, pas par requested_parallelism. Reste à raccorder cette projection au point de composition/commande durable qui reçoit les plans de spécialistes et à valider un parcours complet de plusieurs laboratoires jusqu'aux tentatives et résultats.
+Une projection pure multi-plans convertit les SpecialistTaskPlan des laboratoires en SchedulerTaskGraph canonique, avec correspondance déterministe des tâches, dépendances inter-plans explicites et mapping obligatoire des types de tâche vers les capacités réelles du HandlerCatalog. Un adaptateur register_research_specialist_scheduler_graph transmet désormais ce graphe au port put_initial_graph du store PostgreSQL de continuation déjà injecté et vérifie le readback durable (commande, Scheduler, digest et révision initiale). Il ne crée pas de store, n'admet ni ne lance les tâches. La concurrence reste décidée par admission Scheduler, pas par requested_parallelism. Reste à appeler cet adaptateur depuis la composition réelle qui réhydrate les plans spécialistes validés, à vérifier leurs capacités contre le HandlerCatalog actif et à valider un parcours complet de plusieurs laboratoires jusqu'aux tentatives et résultats.
 
 ## Priorité — Allocation hiérarchique et adaptative des ressources
 
