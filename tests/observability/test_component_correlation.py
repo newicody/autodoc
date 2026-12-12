@@ -543,3 +543,119 @@ def test_component_correlation_python_batch_result_capacity_rejection_is_atomic(
     assert len(component._python_observations) == 0
     assert not component._seen_observations
     assert not component._correlations
+
+
+class BroadcastCorrelationCollector(Component):
+    name = "component:broadcast-correlation-collector"
+
+    def __init__(self) -> None:
+        self.received: asyncio.Queue[Event] = asyncio.Queue()
+
+    async def tick(self) -> AsyncGenerator[Event, Any]:
+        await asyncio.Event().wait()
+        yield Event(EventType.TICK, source=self.name)
+
+    async def on_cell_message(self, event: Event) -> dict[str, Any]:
+        await self.received.put(event)
+        return {"ok": True}
+
+    async def context(self) -> dict[str, Any]:
+        return {"ready": True}
+
+
+@pytest.mark.asyncio
+async def test_component_correlation_answers_broadcast_selection_non_destructively() -> None:
+    registry = Registry()
+    event_bus = EventBus()
+    scheduler = Scheduler(
+        PriorityQueue(),
+        Dispatcher(event_bus),
+        event_bus,
+        registry,
+        context_interval=60.0,
+    )
+    correlation = ComponentCorrelation(correlation_window_seconds=5.0)
+    correlation_proxy = ComponentProxy(correlation, scheduler)
+    collector_component = BroadcastCorrelationCollector()
+    collector_proxy = ComponentProxy(collector_component, scheduler)
+    registry.register(correlation_proxy.name, correlation_proxy)
+    registry.register(collector_proxy.name, collector_proxy)
+    scheduler_task = asyncio.create_task(scheduler.run())
+
+    await correlation_proxy.start()
+    await collector_proxy.start()
+    correlation._accept_python_observations([{
+        "observation_ref": "python:broadcast-correlation",
+        "component_ref": "component:worker",
+        "execution_ref": "execution:broadcast-correlation",
+        "observed_at_ns": 100,
+    }])
+    correlation._accept_kernel_events([{
+        "event_ref": "kernel:broadcast-correlation",
+        "process_ref": "process:broadcast-correlation",
+        "pid": 42,
+        "captured_monotonic_ns": 101,
+    }])
+    retained_ref = correlation._correlations[0]["correlation_ref"]
+
+    request = Event(
+        EventType.CELL_MESSAGE,
+        source=collector_proxy.name,
+        dest="broadcast",
+        payload={
+            "kind": "component.correlation.selection.request",
+            "limit": 10,
+            "pending_only": True,
+            "order": "oldest",
+            "max_bytes": 4096,
+        },
+        correlation_id="collection:correlations:001",
+    )
+    await scheduler.emit(request)
+    response = await asyncio.wait_for(
+        collector_component.received.get(),
+        timeout=1.0,
+    )
+
+    assert response.source == correlation_proxy.name
+    assert response.dest == collector_proxy.name
+    assert response.correlation_id == request.correlation_id
+    assert response.metadata["in_reply_to"] == request.id
+    assert response.payload["kind"] == "component.correlation.selection"
+    assert response.payload["ok"] is True
+    assert response.payload["selected_count"] == 1
+    assert response.payload["correlations"][0]["correlation_ref"] == retained_ref
+    assert response.payload["selected_bytes"] <= 4096
+    assert correlation.select_correlations(limit=10, pending_only=True)[0][
+        "correlation_ref"
+    ] == retained_ref
+
+    oversized_request = Event(
+        EventType.CELL_MESSAGE,
+        source=collector_proxy.name,
+        dest="broadcast",
+        payload={
+            "kind": "component.correlation.selection.request",
+            "limit": 10,
+            "pending_only": True,
+            "max_bytes": 1,
+        },
+        correlation_id="collection:correlations:002",
+    )
+    await scheduler.emit(oversized_request)
+    oversized_response = await asyncio.wait_for(
+        collector_component.received.get(),
+        timeout=1.0,
+    )
+    assert oversized_response.correlation_id == oversized_request.correlation_id
+    assert oversized_response.payload["ok"] is False
+    assert oversized_response.payload["error"] == (
+        "correlation_selection_exceeds_transmission_byte_budget"
+    )
+    assert correlation.select_correlations(limit=10, pending_only=True)[0][
+        "correlation_ref"
+    ] == retained_ref
+
+    await scheduler.shutdown()
+    await scheduler_task
+    event_bus.close()
