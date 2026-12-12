@@ -135,6 +135,30 @@ no large data bytes.
   of the existing EventBus.
 
 
+### Component-owned persistent memfd resources
+
+A memfd block is a component-owned resource, not a temporary allocation whose
+lifetime is tied to one message. The owning proxy creates it through
+`create_data_block()`, retains its descriptor in its local ownership table,
+and releases it only through the explicit `release_data_block(handle_id)`
+operation. `get_data_handle()` returns the stable metadata reference while
+the resource remains owned.
+
+Publishing a message creates independent descriptor references for its
+recipients. Delivery completion, recipient timeout, request cancellation,
+consumer descriptor closure, and EventBus delivery cleanup release only the
+references owned by those respective paths; none of them releases the
+producer's original block. The owner may explicitly release its reference
+after publication. Existing recipient references remain valid until those
+recipients release them.
+
+JSON cellular message bodies use the same persistent ownership rule: the
+common proxy creates a sealed JSON memfd and returns its DataHandle from
+`emit_event()`. The producer can retain that handle for later publication or
+release it explicitly. There is no implicit expiration, eviction, or deletion
+on message completion. A future resource-retirement policy must remain
+explicit and must not conflate cancelling a delivery with deleting a block.
+
 ### EventBus handoff of process-local memfd blocks
 
 For a local data-bearing cellular publication, the producer may call
