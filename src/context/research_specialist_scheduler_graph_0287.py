@@ -348,9 +348,14 @@ def _task_kind_ref(task_type_ref: str) -> str:
 
 
 def _graph_ref(command_ref: str, plan_refs: tuple[str, ...]) -> str:
-    payload = "\\0".join((command_ref, *sorted(plan_refs)))
+    payload = json.dumps(
+        (command_ref, *sorted(plan_refs)),
+        ensure_ascii=True,
+        separators=(",", ":"),
+    )
     digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()
     return f"scheduler-task-graph:research-{digest[:24]}"
+
 
 
 def _unique_refs(values: Sequence[str]) -> tuple[str, ...]:
