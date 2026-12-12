@@ -252,7 +252,7 @@ def inspect_qdrant_real_binding_readiness(
             str(issue)
             for issue in collection_report.get("issues", ())
         )
-    except Exception as exc:
+    except (RuntimeError, ValueError, TypeError, OSError) as exc:
         issues.append(
             "collection readiness probe failed: "
             f"{type(exc).__name__}: {_safe_message(exc)}"
