@@ -141,8 +141,8 @@ def test_approved_cycle_revision_links_to_previous_revision() -> None:
         ("root_issue_ref", "github-frame:newicody/autodoc/issues/59"),
         (
             "initial_artifact_ref",
-            "git-artifact:newicody/projects:autodoc/exchanges/issues/59/"
-            "cycles/2/copilot-initial.json",
+            ("git-artifact:newicody/projects:autodoc/exchanges/issues/59/"
+             "cycles/2/copilot-initial.json"),
         ),
         ("source_revision", "commit:abc"),
         ("cycle_ref", "github-project-v2-cycle:invalid"),
