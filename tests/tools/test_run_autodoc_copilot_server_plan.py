@@ -1,15 +1,15 @@
 from __future__ import annotations
 
+import json
+
 import pytest
 
+from contracts.git_artifact_exchange import build_git_exchange_artifact
 from tools.run_autodoc_copilot_server_plan import (
     _extract,
     build_server_plan_payload,
 )
-from contracts.git_artifact_exchange import build_git_exchange_artifact
-
-
-def _initial():
+\n\ndef _initial():
     return build_git_exchange_artifact(
         repository="newicody/projects",
         issue_number=42,
@@ -34,8 +34,6 @@ def _proposal():
 
 
 def test_extracts_exact_structured_research_plan_from_copilot_cli_output():
-    import json
-
     assert _extract(json.dumps({"data": {"content": json.dumps(_proposal())}})) == _proposal()
 
 
