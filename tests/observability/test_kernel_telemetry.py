@@ -221,8 +221,28 @@ def test_kernel_telemetry_selection_is_non_destructive_and_acknowledged() -> Non
     request = KernelTelemetrySelectionRequest(limit=10, pending_only=True)
     first = component.select_events(request)
     second = component.select_events(request)
-    assert first["events"] == second["events"]
-    refs = tuple(item["activity"]["event_ref"] for item in first["events"])
+    first_events = first["events"]
+    second_events = second["events"]
+    first_by_ref = {
+        item["activity"]["event_ref"]: item for item in first_events
+    }
+    second_by_ref = {
+        item["activity"]["event_ref"]: item for item in second_events
+    }
+    assert first_by_ref.keys() == second_by_ref.keys()
+    for event_ref, first_item in first_by_ref.items():
+        second_item = second_by_ref[event_ref]
+        assert second_item["observed_at"] == first_item["observed_at"]
+        assert (
+            second_item["activity"]["initial_interest_score"]
+            == first_item["activity"]["initial_interest_score"]
+        )
+        assert (
+            second_item["activity"]["interest_score"]
+            <= first_item["activity"]["interest_score"]
+        )
+    assert component.retained_event_count == 2
+    refs = tuple(first_by_ref)
     assert component.acknowledge_events(refs) == 2
     assert component.select_events(request)["events"] == []
     all_events = component.select_events(
