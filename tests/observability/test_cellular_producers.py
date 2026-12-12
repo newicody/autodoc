@@ -11,7 +11,7 @@ import pytest
 from contracts.cell import CellState
 from contracts.component import Component
 from contracts.event import Event, EventType, Request
-from contracts.hardware import HardwareSnapshotRequest
+from contracts.hardware import HardwareHistoryRequest, HardwareSnapshotRequest
 from contracts.telemetry import KernelProcessSnapshotRequest
 from kernel.dispatcher import Dispatcher
 from kernel.event_bus import EventBus
@@ -79,24 +79,37 @@ async def test_scheduler_manages_hardware_and_ebpf_components_independently(
         registry.register(proxy.name, proxy)
 
     running = asyncio.create_task(scheduler.run())
-    observed: set[str] = set()
-    hardware_types: set[str] = set()
     try:
-        while not hardware_types:
-            event = await asyncio.wait_for(events.get(), timeout=2.0)
-            if event.source in {proxy.name for proxy in proxies}:
-                observed.add(event.source)
-            if (
-                isinstance(event.payload, CellState)
-                and event.payload.component_id == LinuxHardwareCollector.COMPONENT_ID
-                and event.payload.activity_type.startswith("hardware.")
-            ):
-                hardware_types.add(event.payload.activity_type)
-        assert hardware_types & {"hardware.cpu", "hardware.memory"}
-        assert LinuxHardwareCollector.COMPONENT_ID in observed
+        for proxy in proxies:
+            await _wait_for_tick_task(proxy)
+        history = await bus.request(
+            source="component:hardware-history-probe",
+            dest=LinuxHardwareCollector.COMPONENT_ID,
+            payload=HardwareHistoryRequest(limit=2),
+            timeout=2.0,
+        )
+        assert history.payload["ok"] is True
+        assert history.payload["selected_count"] >= 1
+        samples = history.payload["samples"]
+        assert samples
+        metrics = {
+            metric["metric"]
+            for sample in samples
+            for metric in sample["metrics"]
+        }
+        assert {"cpu.logical_count", "memory.total"} <= metrics
         assert registry.get(KernelTelemetry.COMPONENT_ID).state.name in {
             "RUNNING", "STARTED"
         }
+        observed_events = []
+        while not events.empty():
+            observed_events.append(events.get_nowait())
+        assert not any(
+            isinstance(event.payload, CellState)
+            and event.payload.component_id == LinuxHardwareCollector.COMPONENT_ID
+            and event.payload.activity_type.startswith("hardware.")
+            for event in observed_events
+        )
     finally:
         await scheduler.shutdown()
         await running
@@ -208,14 +221,10 @@ async def test_component_request_and_reply_use_only_the_cellular_event_bus(
 
 
 @pytest.mark.asyncio
-async def test_component_hardware_cells_reach_the_canonical_cell_lens_journal(
+async def test_component_hardware_history_is_returned_only_on_explicit_request(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import json
-
-    from context.event_bus_cell_lens_live_bridge_0284 import EventBusCellLensLiveBridge
-
     monkeypatch.setattr(os, "sysconf", lambda name: {
         "SC_PAGE_SIZE": 4096,
         "SC_PHYS_PAGES": 1000,
@@ -223,45 +232,41 @@ async def test_component_hardware_cells_reach_the_canonical_cell_lens_journal(
     }[name])
     monkeypatch.setattr(os, "cpu_count", lambda: 4)
     monkeypatch.setattr(os, "getloadavg", lambda: (0.2, 0.1, 0.05))
-    journal = tmp_path / "cells.jsonl"
+    del tmp_path
     bus = EventBus()
     events = bus.subscribe(EventType.CELL_MESSAGE)
-    bridge = EventBusCellLensLiveBridge(bus, journal)
-    await bridge.start()
     registry = Registry()
     scheduler = Scheduler(PriorityQueue(), Dispatcher(bus), bus, registry, context_interval=60.0)
-    proxy = ComponentProxy(LinuxHardwareCollector(interval_seconds=60.0), scheduler)
+    component = LinuxHardwareCollector(interval_seconds=60.0)
+    proxy = ComponentProxy(component, scheduler)
     registry.register(proxy.name, proxy)
     running = asyncio.create_task(scheduler.run())
 
     try:
-        while True:
-            event = await asyncio.wait_for(events.get(), timeout=2.0)
-            if (
-                isinstance(event.payload, CellState)
-                and event.payload.activity_type.startswith("hardware.")
-            ):
-                break
+        await _wait_for_tick_task(proxy)
+        response = await bus.request(
+            source="component:cell-lens-requester",
+            dest=LinuxHardwareCollector.COMPONENT_ID,
+            payload=HardwareHistoryRequest(limit=2),
+            timeout=2.0,
+        )
+        assert response.payload["ok"] is True
+        assert response.payload["selected_count"] >= 1
+        assert response.payload["samples"]
+        assert response.payload["cells"]
+        observed_events = []
+        while not events.empty():
+            observed_events.append(events.get_nowait())
+        assert not any(
+            isinstance(event.payload, CellState)
+            and event.payload.component_id == LinuxHardwareCollector.COMPONENT_ID
+            and event.payload.activity_type.startswith("hardware.")
+            for event in observed_events
+        )
+    finally:
         await scheduler.shutdown()
         await running
-        await bridge.flush()
-    finally:
-        if scheduler.running:
-            await scheduler.shutdown()
-            await running
-        await bridge.stop()
-
-    records = [json.loads(line) for line in journal.read_text(encoding="utf-8").splitlines()]
-    hardware_records = [
-        item for item in records
-        if item["activity_type"].startswith("hardware.")
-    ]
-    assert hardware_records
-    assert {item["component_id"] for item in hardware_records} == {
-        LinuxHardwareCollector.COMPONENT_ID
-    }
-    assert all(item["source_class"] == "hardware" for item in hardware_records)
-    assert all(item["provenance"]["resource_ref"].startswith("resource:") for item in hardware_records)
+        bus.unsubscribe(events, EventType.CELL_MESSAGE)
 
 
 class BroadcastReceiver(Component):
