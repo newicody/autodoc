@@ -641,3 +641,27 @@ d'exécution ni admission effectuée). Cette tranche migre le contrat et ses
 tests ; elle ne raccorde toujours pas le résolveur GraphQL, le watcher ni la
 composition runtime. La validation locale Ruff et pytest est à effectuer après
 récupération des commits.
+
+
+### Résolution GraphQL de la filiation Issue-first
+
+Le résolveur `GitHubIssueProjectGraphQLLineageResolver` lit les relations
+`Issue.parent` une par une, depuis l'Issue source et l'Issue résultat jusqu'à
+leur racine. Il vérifie le dépôt de chaque nœud, détecte les cycles de parentage,
+borne la profondeur et refuse les Issues absentes ou les racines divergentes.
+Les références vérifiées sont la réunion des deux chaînes ascendantes. Le
+numéro de cycle reste issu de l'artefact validé ; pour les cycles suivants,
+la révision précédente doit être retrouvée dans l'autorité SQL par le callback
+de résolution durable. Aucun accès réseau, mutation GitHub ou appel Scheduler
+n'est effectué par le résolveur lui-même.
+
+Le transport CLI existant expose maintenant `query_issue_parent`, qui passe
+l'en-tête GraphQL `GraphQL-Features: sub_issues` nécessaire à la lecture des
+relations de parentage. Le transport reste réutilisé et injecté ; aucun second
+client GitHub ni service d'orchestration n'est ajouté.
+
+Cette tranche fournit le contrat et les tests du résolveur, mais ne le branche
+pas encore à la composition runtime. Il reste à connecter le callback de
+révision parente à l'autorité SQL existante, à injecter le transport CLI dans
+l'intake, puis à raccorder le watcher au runtime. La validation locale Ruff et
+pytest reste à effectuer.
