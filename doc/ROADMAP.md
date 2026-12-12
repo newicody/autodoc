@@ -731,3 +731,45 @@ parallèle ou une boucle de ticks. Le raccordement des ports PostgreSQL aux
 builders vient ensuite, après démarrage du composant propriétaire.
 
 Cet audit n'a pas modifié le chemin runtime et n'a pas exécuté Ruff ou pytest.
+
+
+
+### Raccordement Scheduler B — audit du point d'entrée de route
+
+L'inspection du code précise la portée réelle de `bind_route_request_handler()`.
+Cette méthode ne remplace pas le handler `SCHEDULER_ROUTE_REQUEST` du
+Scheduler : elle lie un délégué au handler possédé par B. Celui-ci mémorise
+l'événement dans `received_route_requests`, puis transmet le même `Event`
+au délégué ; sans délégué, il retourne seulement un accusé de réception.
+C'est un point d'extension de dispatch, pas une API d'admission de tâche
+durable.
+
+Les adaptateurs `runtime.scheduler_route_adapter` et
+`runtime.scheduler_route_handler_minimal` ne comblent pas cet écart :
+ils traitent respectivement la préparation de routes/leases et l'écriture
+de frames de transport. Ils ne consomment ni `SchedulerTaskAdmissionPlan`,
+ni ticket de lancement A, et ne doivent pas être détournés pour ce rôle.
+
+Le pipeline A conserve des frontières distinctes et déjà testables :
+la décision pure d'admission (`scheduler_task_admission`), la préparation
+transactionnelle du lancement et le ticket (`scheduler_task_launch_preparation`),
+la création/armement depuis ce ticket (`scheduler_handler_instance_lifecycle`),
+l'exécution contrôlée (`scheduler_handler_execution`) et le commit de clôture
+(`scheduler_handler_execution_completion`). La fabrique exige un binding
+exact du catalogue et un ticket dont le lancement est déjà commité.
+
+**Conclusion d'intégration :** le slot de route peut transporter une demande
+vers un adaptateur, mais il ne faut pas le présenter comme l'autorité
+d'admission des tâches A. Le prochain changement de code doit identifier
+l'événement métier déjà utilisé par B pour recevoir une commande de travail,
+puis établir comment le traitement durable s'insère dans le dispatch B sans
+contourner sa queue, sa politique ni son cycle de vie. Si aucun événement ou
+contrat B existant ne porte cette sémantique, il faudra faire évoluer le
+contrat Scheduler B lui-même plutôt que détourner `SCHEDULER_ROUTE_REQUEST`.
+L'adaptateur devra ensuite orchestrer les frontières A dans l'ordre établi,
+sous le Scheduler B unique, avec le binding PostgreSQL fourni après
+initialisation du composant optionnel. Aucun branchement Git Exchange ni
+ouverture PostgreSQL implicite n'est inclus dans cette étape.
+
+Cet audit est documentaire : aucun chemin runtime n'a été modifié et Ruff
+ainsi que pytest n'ont pas été exécutés.
