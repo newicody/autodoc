@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import time
 from collections import deque
 from collections.abc import AsyncGenerator
@@ -181,12 +182,15 @@ class ComponentCorrelation(Component):
         order: str = "newest",
         since_monotonic_ns: int | None = None,
         period_seconds: float | None = None,
-    ) -> tuple[dict[str, Any], ...]:
+        max_bytes: int = 1_048_576,
+    ) -> tuple[dict[str, Any], ...] | dict[str, Any]:
         """Select retained correlation records without consuming them."""
         if isinstance(limit, bool) or not isinstance(limit, int) or not 0 <= limit <= self.max_history:
             raise ValueError("limit must be between 0 and max_history")
         if order not in {"oldest", "newest"}:
             raise ValueError("order must be 'oldest' or 'newest'")
+        if isinstance(max_bytes, bool) or not isinstance(max_bytes, int) or max_bytes < 1:
+            raise ValueError("max_bytes must be a positive integer")
         if limit == 0:
             return ()
         items = tuple(self._correlations)
@@ -216,6 +220,15 @@ class ComponentCorrelation(Component):
                 continue
             if pending_only and ref in self._acknowledged_correlations:
                 continue
+            candidate = [*selected, dict(item)]
+            size = len(json.dumps(candidate, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+            if size > max_bytes:
+                if not selected:
+                    return {
+                        "error": "correlation_exceeds_selection_byte_budget",
+                        "max_bytes": max_bytes,
+                    }
+                break
             selected.append(dict(item))
             if len(selected) >= limit:
                 break
