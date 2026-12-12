@@ -109,6 +109,8 @@ Une recherche en cours n'est pas modifiée silencieusement :
 
 Le modèle de tâche connaît déjà les états `PAUSED`, `CANCELLED` et `TIMED_OUT`. `SchedulerHandlerExecutionService` accepte déjà un `SchedulerCancellationSignal`, attend ce signal ou la fin du handler et tente systématiquement la fermeture. Cela couvre l'annulation coopérative d'une coroutine. La terminaison effective des processus externes, la politique de checkpoint et le raccordement générique de l'actualisation à toutes les recherches restent à démontrer.
 
+Le dépôt contient aussi un chemin de révision de contexte plus avancé : `context_revision_sql_authority_0287.py` porte les objets/révisions et leurs relations en SQL ; `context_revision_task_impact_0287.py` calcule un plan d'impact pur et sélectif ; `context_revision_scheduler_execution_0287.py` exécute un plan explicitement autorisé via des ports injectés, émet `LABORATORY_CONTEXT_UPDATE` par le Scheduler vers les laboratoires concernés et publie `CONTEXT_IMPACT_EXECUTION_RESULT` sur EventBus. Ce n'est donc pas une fonctionnalité à réinventer. La limite restante est le raccordement de ces ports au store réel des tâches et à la composition/Dispatcher actifs : le port de mutation livré dans ce module est une implémentation mémoire de référence pour tests, et l'audit n'a pas établi une liaison PostgreSQL de production pour toutes les tâches de recherche. Les checkpoints effectifs des solveurs externes et leur arrêt de processus restent également à raccorder.
+
 ### 3.6 Procédures interactives et validation humaine
 
 Une procédure qui attend une décision humaine ne doit pas monopoliser un handler ni garder un processus bloqué indéfiniment. Elle produit un état `needs_context` ou une tâche `PAUSED`, conserve un checkpoint et expose une demande structurée. La réponse humaine devient une nouvelle entrée corrélée ; le Scheduler réadmet la suite après validation. Les validations de publication, de sécurité et d'accès restent des portes explicites.
@@ -191,7 +193,11 @@ Ce catalogue est une carte de capacités à étudier, pas une liste de dépendan
 | Adaptateur générique de processus local et nettoyage des descendants | Non établi |
 | Annulation coroutine par signal Scheduler | Présente |
 | Arrêt garanti des solveurs/processus externes à l'annulation | Non établi |
-| Actualisation générique d'une recherche en cours et invalidation sélective | À raccorder et valider |
+| Révision SQL de contexte et calcul d'impact sélectif | Modules dédiés présents ; politique pure et exécuteur autorisé présents |
+| Notification Scheduler des laboratoires après changement de contexte | `LABORATORY_CONTEXT_UPDATE` dans l'adaptateur d'exécution ; composition réelle à vérifier |
+| Rapport d'exécution du changement de contexte sur EventBus | `CONTEXT_IMPACT_EXECUTION_RESULT` présent |
+| Liaison production du port de mutation aux tâches SQL du Scheduler | Non démontrée ; le port mémoire est une référence de test |
+| Actualisation générique d'une recherche en cours et invalidation sélective | Contrats et exécuteur présents ; raccordement de production à terminer |
 | Procédures interactives avec pause/checkpoint/reprise | États et contrats partiels ; parcours générique à valider |
 | Raccordement du nouvel artefact Copilot au handler métier de recherche | En attente |
 
