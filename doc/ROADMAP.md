@@ -396,3 +396,11 @@ Une étape est clôturée lorsque :
 Une étape finale peut regrouper plusieurs patches. Les patches intermédiaires ne créent pas de chapitre prématuré. Une fois l'étape validée, son chapitre est ajouté au manuel organisé dans le même ordre que le parcours d'une requête.
 
 Les noms de composants de cette roadmap désignent des responsabilités logiques. Ils ne certifient pas que chaque responsabilité est déjà implémentée ou raccordée. L'état réel est établi par audit du code courant et par les preuves d'exécution, pas par la seule présence des noms dans ce document.
+
+## 06. Recherche scientifique parallèle et instrumentation
+
+Le second artefact de cadrage Copilot définit la proposition de projet : objectif, hypothèses, variables, méthodes, portefeuille de solveurs, plan d'expériences, critères et budget. Le Scheduler transforme ensuite cette proposition en commande durable et graphe versionné après validation et admission.
+
+La stratégie recherchée est le parallélisme comparatif : plusieurs solveurs, y compris redondants sur le même problème, peuvent être évalués simultanément pour mesurer qualité, convergence, robustesse et coût. Toutes les issues restent conservées, y compris les résultats non optimaux et les échecs.
+
+Les statistiques d'échantillonnage, résultats, paramètres et checkpoints sont durables dans PostgreSQL. Qdrant fournit le rappel sémantique reconstructible ; OpenVINO/E5 encode les descriptions, pas les mesures brutes. VisPy consomme des instantanés et séries bornés exploitables. EventBus signale les découvertes et changements significatifs, sans publication par échantillon ; memfd transporte les blocs de données. Le Scheduler reste l'autorité de continuation, de réorientation et d'annulation sélective.
