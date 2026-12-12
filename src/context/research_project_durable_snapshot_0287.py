@@ -74,26 +74,45 @@ class ResearchProjectSnapshot:
             if not isinstance(value, str) or not value.strip():
                 raise ResearchProjectDurabilityError(f"{name} is required")
         if not self.root_issue_ref.startswith("origin-frame:"):
-            raise ResearchProjectDurabilityError("root_issue_ref must identify the parent GitHub Issue")
+            raise ResearchProjectDurabilityError(
+                "root_issue_ref must identify the parent GitHub Issue"
+            )
         if not self.cycle_ref.startswith("github-project-v2-cycle:"):
-            raise ResearchProjectDurabilityError("cycle_ref must identify a ProjectV2 cycle")
+            raise ResearchProjectDurabilityError(
+                "cycle_ref must identify a ProjectV2 cycle"
+            )
         if not self.project_id.startswith("PVT_"):
             raise ResearchProjectDurabilityError("project_id must be a ProjectV2 ID")
         if isinstance(self.cycle_ordinal, bool) or self.cycle_ordinal <= 0:
             raise ResearchProjectDurabilityError("cycle_ordinal must be positive")
         for name in ("initial_artifact_digest", "copilot_response_digest"):
             if not _SHA256_RE.fullmatch(getattr(self, name)):
-                raise ResearchProjectDurabilityError(f"{name} must be a lowercase SHA-256 digest")
+                raise ResearchProjectDurabilityError(
+                    f"{name} must be a lowercase SHA-256 digest"
+                )
         if self.approval_state not in _APPROVAL_STATES:
             raise ResearchProjectDurabilityError("unsupported approval_state")
         try:
             created = datetime.fromisoformat(self.created_at.replace("Z", "+00:00"))
         except ValueError as exc:
-            raise ResearchProjectDurabilityError("created_at must be ISO-8601 UTC") from exc
-        if created.tzinfo is None or created.utcoffset() is None or created.utcoffset().total_seconds() != 0:
-            raise ResearchProjectDurabilityError("created_at must be timezone-aware UTC")
-        if self.parent_revision_ref is not None and not self.parent_revision_ref.startswith("context-revision:"):
-            raise ResearchProjectDurabilityError("parent_revision_ref must be a context revision")
+            raise ResearchProjectDurabilityError(
+                "created_at must be ISO-8601 UTC"
+            ) from exc
+        if (
+            created.tzinfo is None
+            or created.utcoffset() is None
+            or created.utcoffset().total_seconds() != 0
+        ):
+            raise ResearchProjectDurabilityError(
+                "created_at must be timezone-aware UTC"
+            )
+        if (
+            self.parent_revision_ref is not None
+            and not self.parent_revision_ref.startswith("context-revision:")
+        ):
+            raise ResearchProjectDurabilityError(
+                "parent_revision_ref must be a context revision"
+            )
         if not isinstance(self.proposal, Mapping):
             raise ResearchProjectDurabilityError("proposal must be a mapping")
         _validate_json(self.proposal)
@@ -141,7 +160,11 @@ def build_research_project_snapshot(
         object_kind="research_project",
         content_schema_ref=RESEARCH_PROJECT_CONTENT_SCHEMA,
         content_digest=f"sha256:{digest}",
-        title=f"{snapshot.repository} #{snapshot.root_issue_ref.rsplit(':', 1)[-1]} cycle {snapshot.cycle_ordinal}",
+        title=(
+            f"{snapshot.repository} "
+            f"#{snapshot.root_issue_ref.rsplit(':', 1)[-1]} "
+            f"cycle {snapshot.cycle_ordinal}"
+        ),
         body=encoded,
         metadata={
             "repository": snapshot.repository,
@@ -224,7 +247,9 @@ def _validate_json(value: object) -> None:
     try:
         json.dumps(value, ensure_ascii=False, allow_nan=False)
     except (TypeError, ValueError) as exc:
-        raise ResearchProjectDurabilityError("proposal must contain JSON-compatible values") from exc
+        raise ResearchProjectDurabilityError(
+            "proposal must contain JSON-compatible values"
+        ) from exc
 
 
 __all__ = (
