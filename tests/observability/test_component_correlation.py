@@ -31,10 +31,14 @@ async def test_component_correlation_joins_python_and_kernel_observations() -> N
         payload={
             "kind": "kernel.process.events",
             "events": [{
-                "event_ref": "kernel-event:linux:42:100:exec",
-                "process_ref": "process:linux:42:100",
-                "pid": 42,
-                "event": "exec",
+                "cell_id": "cell:linux-process-event:kernel-event:linux:42:100:exec",
+                "observed_at": "2026-12-12T00:00:00Z",
+                "activity": {
+                    "event_ref": "kernel-event:linux:42:100:exec",
+                    "process_ref": "process:linux:42:100",
+                    "pid": 42,
+                    "event": "exec",
+                },
             }],
         },
     )
