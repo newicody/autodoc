@@ -275,7 +275,11 @@ def _expected_predecessor(
 
 
 def _validate_server_plan_payload(
-    payload: Mapping[str, Any], repository: str, issue_number: int, cycle_ordinal: int, predecessor_digest: str
+    payload: Mapping[str, Any],
+    repository: str,
+    issue_number: int,
+    cycle_ordinal: int,
+    predecessor_digest: str,
 ) -> None:
     """Bind Copilot's research proposal to the exact Project result Issue."""
     server_issue_number = payload.get("server_issue_number")
@@ -292,7 +296,9 @@ def _validate_server_plan_payload(
     if payload.get("cycle_ordinal") != cycle_ordinal:
         raise GitArtifactExchangeError("server plan cycle identity mismatch")
     marker = payload.get("server_issue_marker")
-    if not isinstance(marker, str) or not re.fullmatch(r"autodoc:server-result:[0-9a-f]{24}", marker):
+    if not isinstance(marker, str) or not re.fullmatch(
+        r"autodoc:server-result:[0-9a-f]{24}", marker
+    ):
         raise GitArtifactExchangeError("server plan result Issue marker mismatch")
     issue_url = payload.get("server_issue_url")
     expected_issue_url = f"https://github.com/{repository}/issues/{server_issue_number}"
@@ -326,7 +332,10 @@ def _validate_server_plan_payload(
         raise GitArtifactExchangeError("server plan must remain a proposal")
     if payload.get("execution_authorized") is not False:
         raise GitArtifactExchangeError("server plan cannot authorize execution")
-    if payload.get("trusted") is not False or payload.get("usable_as_authority") is not False:
+    if (
+        payload.get("trusted") is not False
+        or payload.get("usable_as_authority") is not False
+    ):
         raise GitArtifactExchangeError("Copilot server plan cannot be trusted as authority")
 
 
