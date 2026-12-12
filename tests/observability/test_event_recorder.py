@@ -90,6 +90,32 @@ def test_event_recorder_release_requires_acknowledgement_and_frees_capacity() ->
     assert [record.id for record in recorder.records()] == [third.id]
 
 
+@pytest.mark.asyncio
+async def test_event_recorder_resumes_only_after_explicit_release_and_restart() -> None:
+    bus = EventBus()
+    recorder = EventRecorder(bus, max_records=1)
+    await recorder.start()
+    first = Event(EventType.LOAD, source="first")
+    await bus.publish(first)
+    await recorder.wait_for_count(1)
+
+    await bus.publish(Event(EventType.START, source="overflow"))
+    assert recorder._task is not None
+    await recorder._task
+    assert recorder.saturated is True
+
+    assert recorder.acknowledge([first.id]) == 1
+    assert recorder.release([first.id]) == 1
+    assert recorder.saturated is False
+    await recorder.start()
+
+    third = Event(EventType.STOP, source="after-release")
+    await bus.publish(third)
+    await recorder.wait_for_count(1)
+    await recorder.stop()
+    assert [record.id for record in recorder.records()] == [third.id]
+
+
 def test_event_recorder_release_is_atomic_for_mixed_acknowledgement_state() -> None:
     recorder = EventRecorder(EventBus(), max_records=2)
     first = Event(EventType.LOAD, source="first")
