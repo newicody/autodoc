@@ -2,9 +2,8 @@ from __future__ import annotations
 
 from typing import Any, Protocol
 
-from runtime.memfd_data_block import MemfdDataBlock
-
 from contracts.event import Event, EventType
+from runtime.memfd_data_block import MemfdDataBlock
 
 from .event_bus import EventBus
 

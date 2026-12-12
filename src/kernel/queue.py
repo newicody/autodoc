@@ -33,7 +33,21 @@ class PriorityQueue:
 
     async def get(self) -> tuple[int, Event]:
         """Get an event while preserving the legacy queue API."""
-        priority, _seq, event, _data_blocks = await self._queue.get()
+        priority, _seq, event, data_blocks = await self._queue.get()
+        if data_blocks:
+            self._queue.task_done()
+            errors: list[Exception] = []
+            for block in data_blocks:
+                try:
+                    block.close()
+                except Exception as exc:  # noqa: BLE001 - close every queued descriptor
+                    errors.append(exc)
+            error = RuntimeError(
+                "get_with_data() is required when a queued event owns memfd attachments"
+            )
+            if errors:
+                error.add_note(f"{len(errors)} queued memfd descriptor(s) also failed to close")
+            raise error
         return priority, event
 
     async def get_with_data(
