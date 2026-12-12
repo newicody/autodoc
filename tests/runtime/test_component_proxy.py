@@ -306,8 +306,10 @@ async def test_component_proxy_retains_received_binary_memfd_until_explicit_rele
             target.get_data_handle(handle.handle_id)
         assert source.read_data_block(handle.handle_id) == b"\x00\x01\x02\x03binary-payload"
         assert bus._memfd_deliveries == {}
-        target.release_data_block(published[0].handle_id)
     finally:
+        for published_handle in published:
+            if published_handle.handle_id in target._received_data_blocks:
+                target.release_data_block(published_handle.handle_id)
         for published_handle in published:
             if published_handle.handle_id in source._owned_data_blocks:
                 source.release_data_block(published_handle.handle_id)
