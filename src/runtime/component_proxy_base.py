@@ -340,7 +340,10 @@ class ComponentProxyBase(ABC):
             raise KeyError("JSON CELL_MESSAGE block is not held by this component")
         if len(json_blocks) != 1:
             raise ValueError("JSON CELL_MESSAGE requires exactly one JSON memfd block")
-        payload = json.loads(json_blocks[0].read_bytes().decode("utf-8"))
+        json_block = json_blocks[0]
+        if json_block is None:
+            raise KeyError("JSON CELL_MESSAGE block is not held by this component")
+        payload = json.loads(json_block.read_bytes().decode("utf-8"))
         if not isinstance(payload, dict):
             raise TypeError("JSON CELL_MESSAGE body must decode to an object")
         binary_handles = tuple(
