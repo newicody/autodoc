@@ -287,6 +287,13 @@ class SchedulerHandlerMeta(ABCMeta):
         if not isinstance(information, HandlerInformation):
             raise TypeError("INFORMATION doit être HandlerInformation")
 
+        input_contract_ref = namespace.get("INPUT_CONTRACT_REF")
+        output_contract_ref = namespace.get("OUTPUT_CONTRACT_REF")
+        if input_contract_ref is not None and not isinstance(input_contract_ref, str):
+            raise TypeError("INPUT_CONTRACT_REF doit être une chaîne ou None")
+        if output_contract_ref is not None and not isinstance(output_contract_ref, str):
+            raise TypeError("OUTPUT_CONTRACT_REF doit être une chaîne ou None")
+
         descriptor = HandlerDescriptor(
             handler_ref=namespace["HANDLER_REF"],  # type: ignore[arg-type]
             capability_ref=namespace["CAPABILITY_REF"],  # type: ignore[arg-type]
@@ -295,8 +302,8 @@ class SchedulerHandlerMeta(ABCMeta):
             contract_version=namespace["CONTRACT_VERSION"],  # type: ignore[arg-type]
             execution_policy=policy,
             information=information,
-            input_contract_ref=namespace.get("INPUT_CONTRACT_REF"),
-            output_contract_ref=namespace.get("OUTPUT_CONTRACT_REF"),
+            input_contract_ref=input_contract_ref,
+            output_contract_ref=output_contract_ref,
         )
         # The descriptor is attached only after every declaration has been
         # validated.  Once present in the concrete class dictionary, the
