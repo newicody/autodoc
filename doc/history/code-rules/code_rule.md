@@ -1191,6 +1191,6 @@ Revue de règle obligatoire :
 
 ```text
 code_rule_review: done
-code_rule_update_required: false
-code_rule_reason: cet addendum explicite les frontières de lancement, fermeture, actualisation et annulation déjà implicites dans les contrats Scheduler et laboratoire ; il n'ajoute aucun mécanisme au noyau.
+code_rule_update_required: true
+code_rule_reason: ajout d'une règle explicite pour les providers local_process, la fermeture des processus externes et l'actualisation/annulation des tâches de recherche.
 ```
