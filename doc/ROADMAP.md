@@ -1,0 +1,534 @@
+# Roadmap de développement — parcours d'une requête GitHub jusqu'au retour Git
+
+Cette roadmap est l'axe de développement de MissiPy. Elle décrit un seul parcours fonctionnel, depuis une nouvelle entrée sur un board GitHub jusqu'à la livraison finale dans Git. Les rapports opérationnels périodiques constituent un second flux Git permanent, distinct du livrable de la requête.
+
+Les étapes peuvent nécessiter plusieurs patches intermédiaires. Une étape n'est déclarée terminée qu'après raccordement et validation du parcours concerné. Le manuel UNIX reste une seule page, mise à jour pour décrire le code réellement présent ; il ne raconte pas l'historique des patches.
+
+## Invariants d'architecture
+
+- OpenRC charge et démarre uniquement le processus Python principal et son initialisation. Il ne supervise pas les composants ; leur cycle d'exécution relève du Scheduler et du runtime applicatif.
+- Le Scheduler est l'unique autorité d'admission, de sélection, de priorité et d'orchestration des tâches.
+- Le Scheduler ne possède pas une connaissance omnisciente ou automatiquement actualisée de tous les systèmes. Chaque composant est responsable de ses informations cellulaires (charge, nature de l'activité, état, capacités, besoins, interactions et fraîcheur) et peut les transmettre à la demande à un composant, à KernelTelemetry ou à tous les destinataires. Le contrat versionné `missipy.cell_state.v1` porte ces informations dans des champs descriptifs propres au producteur ; les valeurs inconnues restent absentes et ne sont pas assimilées à zéro.
+- Les informations communicables comprennent la disponibilité, les capacités, les réservations, les compétences, les interfaces, l'état des communications et les statistiques d'utilisation.
+- Les statistiques décrivent séparément l'utilisation des composants et l'évolution des recherches/cellules.
+- Les mécanismes de sécurité et de politique prévus doivent encadrer les demandes, les communications, l'admission et les mutations. Ils sont réutilisés ; aucun système de sécurité parallèle n'est créé.
+- PostgreSQL est l'autorité durable. Qdrant est une projection de recherche/rappel reconstructible ; il ne remplace pas PostgreSQL.
+- Les laboratoires et spécialistes sont des capacités appelées par les handlers sous l'autorité du Scheduler. Ils ne possèdent pas de Scheduler, queue, bus, registre ou orchestrateur parallèle.
+- Les laboratoires peuvent collaborer en échangeant des résultats et en lisant les données persistées dans PostgreSQL. Ces données peuvent être moins fraîches que l'état courant d'un autre laboratoire ; leur date, version et provenance doivent rester explicites.
+- EventBus transporte les messages cellulaires adressés ou diffusés ainsi que les événements destinés à l'observation. Il ne décide ni de l'admission ni de l'exécution. Cell Lens, PassiveSupervisor et VisPy restent des mécanismes d'observation/représentation, sans autorité de décision. KernelTelemetry est un composant consommateur parmi les autres, jamais un passage obligatoire.
+- La charge physique et la capacité logique du Scheduler restent distinctes. Une mesure CPU/GPU/RAM ne permet pas de déduire une capacité d'admission.
+- La présence d'un module, d'un contrat ou d'un adaptateur ne prouve pas que le flux complet est raccordé ou exploitable.
+- Les échanges internes réutilisent les interfaces déjà définies : requêtes/réponses corrélées du noyau, contrats de commandes et de routes, notifications et journalisation. Les échanges volumineux utilisent des espaces mémoire partagés ; `memfd` est la cible à raccorder aux routes existantes.
+- `AF_UNIX / SOCK_SEQPACKET` et `SCM_RIGHTS` ne sont pas imposés aux échanges internes du Scheduler. Ils ne seront envisagés que si la composition interprocessus réelle nécessite un transfert explicite de descripteur. Aucun nouveau bus ni canal gRPC général n'est introduit.
+- Le cycle de vie des espaces mémoire (création, attachement, détachement, fermeture/libération et contrôle des accès ou « vannes ») relève des modules dédiés, distincts du Scheduler et du transport.
+
+## 01. Entrée Projects, cadrage Copilot et Issue résultat
+
+Le workflow initial produit `copilot-initial.json` dans le dépôt
+`newicody/projects`. Le serveur collecte les contextes via le Scheduler,
+construit en mémoire le rapport opérationnel et publie une Issue enfant de
+l'Issue initiale dans le ProjectV2 n° 3. Le flux courant ne publie pas
+`server-response.json`.
+
+Le workflow Copilot `autodoc-copilot-server-plan.yml` lit l'Issue résultat et
+l'artefact initial, puis publie `copilot-server-plan.json` dans le même cycle
+Git. Le watcher valide l'identité, le digest et la filiation ; le
+`GitExchangeServerPlanArtifactReceiver` soumet ensuite le plan au Scheduler
+comme proposition non fiable et non autoritative.
+
+L'audit du parcours confirme que le watcher appelle bien le callback
+configuré et que le récepteur publie une demande de route sur le Scheduler.
+En revanche, la composition OpenRC étudiée ne configure pas ce callback vers
+un handler métier qui transforme la proposition en état durable de projet.
+La réception du plan ne vaut donc ni admission, ni lancement, ni recherche
+effective.
+
+Les contrats existants couvrent des frontières différentes et doivent rester
+distincts :
+- `CorrelatedResearchWorkPackage` construit un paquet corrélé à une Issue
+  source, une révision de ticket, un run, des pièces jointes et des références
+  de contexte. Il est actuellement construit en mémoire et ne fournit pas de
+  store PostgreSQL de work packages.
+- `GitHubProjectV2CycleLineage` porte l'identité du projet, l'Issue racine,
+  les sous-Issues, le ProjectV2 et le cycle. Il fournit une filiation, pas le
+  contenu exécutable d'un plan spécialiste.
+- `copilot_server_plan` reste une proposition consultative liée par digest
+  à l'artefact initial et à l'Issue résultat. Son payload ne contient pas les
+  identités typées, contrats d'entrée/sortie et capacités nécessaires pour
+  construire directement des `SpecialistTaskPlan`.
+- `SpecialistTaskPlan` est déjà un contrat validé de tâches typées,
+  dépendances et parallélisme demandé. La fonction
+  `specialist_task_plan_from_mapping` reconstruit désormais les contrats
+  imbriqués et les revalide, y compris les références d'artefacts et les
+  dépendances ; les indicateurs dérivés de disponibilité sont contrôlés et ne
+  deviennent jamais une autorité d'exécution.
+- `SchedulerDurableContinuationStore` sait enregistrer et relire le graphe
+  Scheduler ; il ne stocke pas l'identité/révision du projet ni les plans
+  spécialistes sources.
+
+La prochaine tranche doit donc introduire le contrat de proposition de projet
+rattaché à l'Issue parent et au cycle, sa validation/réhydratation, puis sa
+persistance PostgreSQL avec provenance et révision. La transformation en plans
+spécialistes doit être une étape explicite de validation et de construction
+utilisant les capacités réellement disponibles. Ce n'est qu'après cette étape
+que la projection multi-laboratoires existante pourra alimenter le store de
+continuation. Aucun payload Copilot ne sera interprété directement comme une
+commande ou un plan exécutable.
+
+Le flux historique `server-response.json` → `copilot-refined.json` est
+conservé pour les anciens cycles seulement. Il n'est pas le protocole courant.
+
+**Résultat attendu :** une Issue résultat consultable, puis une proposition
+Copilot structurée, reliée à l'Issue initiale et soumise au Scheduler sans
+transfert d'autorité.
+
+### Identité durable du projet et hiérarchie des Issues GitHub
+
+Une recherche est représentée par **une Issue parent unique** dans le dépôt
+de projet `newicody/projects`, membre du ProjectV2 qui sert de Kanban. Cette
+Issue parent est l'identité GitHub visible du projet de recherche : elle porte
+son objectif, ses contraintes, sa révision courante et son état global. Elle
+n'est pas remplacée à chaque échange.
+
+Les réponses structurées du serveur, les cadrages successifs de Copilot, les
+plans de recherche, les rapports d'étape et les résultats qui nécessitent un
+suivi propre sont publiés comme **sous-Issues de cette Issue parent**. Elles
+restent rattachées à la parenté GitHub et au même ProjectV2 ; elles ne créent
+pas un nouveau projet racine et ne redéfinissent pas indépendamment le projet.
+Chaque sous-Issue référence le cycle, la révision et l'artefact concernés.
+Les publications doivent être idempotentes afin qu'une reprise du watcher ne
+crée pas de doublon.
+
+L'Issue parent reste la carte Kanban de référence. Son statut et ses champs
+ProjectV2 évoluent automatiquement à partir des transitions durables réellement
+validées par le Scheduler (cadrage, prêt, en cours, attente, terminé, bloqué,
+etc.). La création d'une sous-Issue ou la réception d'une proposition Copilot
+ne suffit pas à faire avancer le projet : seule une transition métier confirmée
+met à jour la carte parent. Les sous-Issues apportent la traçabilité détaillée
+et peuvent elles-mêmes être suivies sur le même board, sans se substituer à la
+carte parent.
+
+Le flux de publication doit donc vérifier à chaque fois : identité de l'Issue
+parent, relation parent-enfant, appartenance au ProjectV2 attendu, cycle/révision
+et marqueur d'idempotence. Une réponse ne doit jamais être publiée comme une
+Issue autonome sans relation parent.
+
+## 02. Communication à la demande et état propre des composants
+
+Des contrats d'instantané et un agrégateur d'évaluation scientifique sont présents. Le contrat `missipy.cell_state.v1` et le pont EventBus → Cell Lens acceptent maintenant les publications cellulaires riches en plus des observations historiques `missipy.cell.v1`. Les messages ordinaires `CELL_MESSAGE` ne sont pas interprétés comme des états cellulaires. Cette première intégration ne prouve pas encore que les composants métiers publient effectivement leur état. Le modèle cible combine les réponses à la demande et les publications autonomes des composants. Chaque composant reste propriétaire de ses informations et peut les transmettre à un destinataire précis, à KernelTelemetry ou en diffusion générale. La collecte réelle et son intégration au traitement serveur restent à démontrer.
+
+**Objectif :** permettre au Scheduler d'interroger les composants sans leur imposer un registre central omniscient.
+
+Composants :
+- Scheduler
+- Composants interrogés
+- Interfaces de communication
+- ControlProxy, lorsque le transport l'exige
+- Message Journal, lorsque la traçabilité du transport l'exige
+
+Chaque composant peut publier de sa propre initiative ou répondre à une demande les informations qu'il détient sur son fonctionnement. Les destinataires possibles sont un composant précis, KernelTelemetry ou l'ensemble des abonnés concernés :
+
+- disponibilité et état de préparation ;
+- capacités et limites ;
+- capacités déjà réservées ou engagées ;
+- compétences et types de traitement supportés ;
+- interfaces et modes de communication ;
+- état des échanges, erreurs, délais et fraîcheur des informations ;
+- statistiques d'utilisation et résultats opérationnels.
+
+Le Scheduler ne suppose pas qu'une information est connue si le composant ne l'a pas fournie. Une information absente, inconnue ou périmée reste explicitement inconnue ou périmée.
+
+Le serveur peut agréger les informations reçues pour ses rapports opérationnels et pour sa réponse unique de cohérence au cadrage initial Copilot, sans transformer cette agrégation en autorité concurrente du Scheduler. Cette réponse doit distinguer les capacités vérifiées, les limites, les données manquantes et les représentations scientifiques réalisables ; elle ne déclenche pas l'exécution.
+
+Les échanges internes ne nécessitent pas un nouveau canal de contrôle par défaut. Le noyau possède déjà un chemin de requête/réponse corrélée ; les échanges de travail s'appuient sur les contrats de commandes et de routes, les trames en zones `/dev/shm`, ainsi que les notifications et mécanismes de drainage existants. Pour les gros volumes, la cible est `memfd`, à raccorder au cycle de vie des routes et aux modules qui contrôlent les accès. `AF_UNIX / SOCK_SEQPACKET` et `SCM_RIGHTS` ne seront ajoutés que si un transfert de descripteur entre processus l'exige explicitement. Voir [Communication locale et espaces mémoire partagés](architecture/LOCAL_COMMUNICATION_AND_SHARED_MEMORY.md).
+
+Le dépôt contient déjà des briques historiques de routes (ControlFS, ControlProxy, SHM Runtime, leases et cycle de génération). Elles constituent une base à auditer et à raccorder, mais le mécanisme historique est principalement fondé sur des fichiers mmap et des manifestes ; il ne réalise pas encore le transport `memfd / SCM_RIGHTS` retenu ici. Le démarrage OpenRC ne constitue pas une supervision des composants : il charge uniquement l'initialisation du processus Python principal. Le raccordement opérationnel des routes au Dispatcher et au Scheduler reste à démontrer.
+
+**Résultat attendu :** chaque composant expose une interface de réponse exploitable ; le Scheduler peut demander les informations nécessaires au moment où il en a besoin, et les données volumineuses disposent de points d'entrée/sortie partagés sous contrôle.
+
+## 03. Sécurité, politiques et autorisations
+
+**Objectif :** intégrer les mécanismes de sécurité prévus au parcours réel.
+
+Composants :
+- Policy Engine
+- Policy Engine Runtime
+- Policy Contracts
+- Admission Control
+- Authorized Adapters
+- Audit et Provenance
+
+Les règles de sécurité encadrent les opérations selon les contrats et frontières déjà prévus : accès aux systèmes, opérations permises, admission, lecture, proposition, approbation et mutation externe.
+
+Cette étape doit auditer et raccorder les mécanismes présents dans le dépôt. Elle ne doit pas inventer une seconde autorité de permissions ni permettre à Copilot, à un laboratoire ou à un handler de contourner le Scheduler et les contrôles d'accès.
+
+**Résultat attendu :** chaque opération sensible passe par les contrôles prévus et laisse les traces nécessaires.
+
+## 04. Admission et distribution par le Scheduler
+
+**Objectif :** transformer la demande en tâches exécutables et les affecter sous l'autorité unique du Scheduler.
+
+Composants :
+- PostgreSQL
+- Scheduler
+- Task Admission
+- Task Graph
+- Handler Catalog
+- Dispatcher
+- Handler Factory
+
+Le Scheduler :
+1. reçoit une demande ou une tâche durable ;
+2. applique les politiques et contrôles d'admission ;
+3. interroge les composants concernés pour obtenir leurs informations utiles ;
+4. compare les compétences requises aux capacités annoncées ;
+5. tient compte des réservations et des statistiques disponibles ;
+6. décide de l'admission, de la priorité et de l'affectation ;
+7. distribue la tâche au handler choisi.
+
+Les composants décrivent leur état ; le Scheduler prend les décisions d'orchestration. Aucun registre ou orchestrateur parallèle n'est introduit.
+
+**Résultat attendu :** une tâche admise et affectée à un handler compatible, avec une décision durable et traçable.
+
+## 05. Exécution et communication entre composants
+
+**Objectif :** exécuter les tâches, transmettre les demandes et récupérer les résultats ou les erreurs.
+
+Composants :
+- Dispatcher
+- Handlers
+- Handler Execution
+- Step Runner
+- Continuation Store
+- Adaptateurs
+- ControlProxy
+- Runtime
+- PostgreSQL
+
+Flux attendu :
+
+```text
+Scheduler
+    → Dispatcher
+    → Handler
+    → Adaptateur / interface
+    → Système cible
+    → Résultat ou erreur
+    → Handler
+    → PostgreSQL
+    → Scheduler
+```
+
+Les échanges doivent rendre identifiables le destinataire, l'interface utilisée, l'état de transmission, le résultat, les erreurs, les délais et les possibilités de reprise. Dans le processus local, EventBus transporte les messages cellulaires courts adressés ou diffusés et les événements observables ; il ne remplace pas le Scheduler pour les décisions d'exécution. Les échanges entre processus et le transfert éventuel de descripteurs `memfd` doivent être raccordés au mécanisme IPC réellement requis par la composition. `AF_UNIX / SOCK_SEQPACKET` et `SCM_RIGHTS` restent conditionnels à un besoin explicite, et ne sont pas imposés à tous les échanges. Les espaces `memfd` servent de buffers de données et de points d'entrée/sortie ; les modules dédiés gèrent leur création, attachement, détachement, libération et contrôle des accès (« vannes »). ControlProxy et les modules de routes gèrent l'état désiré, la matérialisation, les leases et le cycle de vie des routes déjà autorisées ; ils ne constituent pas une autorité de décision ni un canal de communication général. Aucun canal gRPC général n'est prévu.
+
+
+
+Le dépôt contient déjà une chaîne historique de préparation des routes : état désiré ControlFS, tick explicite ControlProxyPump, matérialisation mmap, statut actif, leases et cycle de génération (`candidate → active → draining → closed → cleanup`). Cette base n'est pas encore un transport `memfd / SCM_RIGHTS`. Le reconciler RouteProxy reste un plan dry-run, le pump reporte les suppressions/mises à jour, et le démarrage OpenRC du processus Python principal ne démontre pas le raccordement de cette chaîne au Dispatcher/Scheduler (OpenRC ne supervise pas les composants). L'étape doit donc réutiliser ces modules, choisir un cycle de génération canonique et achever leur raccordement avant de considérer les ouvertures/fermetures comme opérationnelles. L'audit de composition montre que la fondation OpenRC construit un Dispatcher vide, que le bundle installé ne l'expose pas comme port et que le service n'enregistre pas `ControlProxySchedulerRouteRequestHandler`. Le handler du `RouteRuntimeManager` et le handshake historique restent deux chemins distincts ; ils ne sont pas raccordés en un parcours unique. Le raccordement doit enregistrer le handler dans le Dispatcher canonique, construire un seul manager de routes, puis faire déléguer le handler existant au cycle de générations et prouver le drainage/révocation avant nettoyage. Attention : `RouteRuntimeManager` ne pilote actuellement pas `RouteLease`, tandis que l'ancien handshake crée un bail rattaché à l'ancien statut actif. Le bail devra être rattaché à une génération précise avant de fusionner ces chemins ; le `lease.json` indexé uniquement par route ne prouve pas la libération des consommateurs d'une génération donnée. Voir [Communication locale et espaces mémoire partagés](architecture/LOCAL_COMMUNICATION_AND_SHARED_MEMORY.md).
+
+**Résultat attendu :** les tâches peuvent être exécutées, suivies, persistées et reprises sans perdre l'autorité du Scheduler.
+
+## 06. Recherche, contexte et collaboration des laboratoires
+
+**Objectif :** faire travailler ensemble les capacités de recherche, les spécialistes et les laboratoires.
+
+Composants :
+- Context Engine
+- PostgreSQL
+- E5
+- OpenVINO
+- Qdrant
+- Research Tools
+- Laboratory Framework
+- Laboratories
+- Specialists
+- Handler Catalog
+
+Les laboratoires sont appelés par les handlers et collaborent au moyen de leurs interfaces et contrats. Ils peuvent partager des résultats par PostgreSQL : un laboratoire peut donc lire une version persistée qui n'est pas le tout dernier état en mémoire ou en cours de production chez un autre laboratoire.
+
+Les échanges doivent conserver :
+- l'identité de la donnée ;
+- sa date et sa version ;
+- sa provenance ;
+- son état de fraîcheur ;
+- les références permettant de retrouver la donnée durable.
+
+La fraîcheur requise dépend de la tâche. Une donnée persistée plus ancienne peut être acceptable pour une synthèse ou une collaboration asynchrone ; elle ne doit pas être présentée comme l'état instantané d'un autre laboratoire.
+
+PostgreSQL demeure l'autorité durable. Qdrant fournit une projection de recherche/rappel ; les éléments retenus sont réhydratés depuis SQL lorsque nécessaire. Le profil E5 canonique reste en 384 dimensions.
+
+**Résultat attendu :** les laboratoires et spécialistes collaborent sans orchestrateur parallèle, avec une fraîcheur et une provenance explicites des données échangées.
+
+## 07. Résultats, preuves et synthèse
+
+**Objectif :** consolider les résultats produits pendant la recherche.
+
+Composants :
+- Evidence Aggregation
+- Provenance
+- Digest Deduplication
+- Contradiction Detection
+- Liaison Synthesis
+- PostgreSQL
+- Qdrant
+
+Les résultats des handlers et des laboratoires sont rassemblés, reliés à leur provenance, dédupliqués et confrontés. Les preuves et décisions durables sont conservées dans PostgreSQL ; Qdrant peut en fournir une projection de rappel.
+
+Le périmètre exact du passage obligatoire par chacun de ces composants reste à confirmer par l'audit des parcours existants. La roadmap ne présume pas que toutes les requêtes nécessitent systématiquement toutes les formes d'agrégation.
+
+**Résultat attendu :** des résultats traçables et une synthèse exploitable, avec les contradictions et incertitudes conservées au lieu d'être masquées.
+
+## 08. Recherche adaptative pilotée par le Scheduler
+
+**Objectif :** permettre au Scheduler de faire évoluer le graphe de recherche selon les observations et les résultats.
+
+Composants :
+- Scheduler
+- Task Graph
+- Context Engine
+- Research Statistics
+- Cell Statistics
+- Component Usage Statistics
+- Resource Reservations
+- PostgreSQL
+
+Le Scheduler exploite les retours des tâches pour :
+- mesurer couverture, fréquence, nouveauté, rendement et incertitude des cellules ;
+- repérer les cellules ou régions sous-représentées ;
+- réévaluer l'intérêt des branches de recherche ;
+- réviser les priorités ;
+- abandonner explicitement une branche devenue peu intéressante ;
+- préserver les tâches indépendantes ;
+- réaffecter les travaux selon les capacités et réservations disponibles.
+
+Deux familles de statistiques restent distinctes :
+- **statistiques de recherche/cellules** : couverture, fréquence, nouveauté, résultats, incertitude et évolution des branches ;
+- **statistiques d'utilisation des composants** : tâches traitées, durée, occupation, attente, succès, échecs, indisponibilités et erreurs de communication.
+
+Les décisions, justifications, états et possibilités de reprise sont persistés dans PostgreSQL. La charge logique est calculée à partir des tâches, files, budgets et réservations du Scheduler, et non déduite des seules mesures matérielles.
+
+**Résultat attendu :** un graphe de recherche évolutif dont le Scheduler reste l'unique autorité.
+
+## 09. Observation, statistiques et rapport opérationnel périodique
+
+**Objectif :** observer le fonctionnement réel des composants et publier régulièrement leur état d'utilisation dans Git.
+
+Composants :
+- EventBus
+- EventBus Cell Lens Bridge
+- Cell Observation Journal
+- Cell Snapshot
+- Cell Lens
+- PassiveSupervisor
+- VisPy
+- Hardware Collector
+- Hardware Contracts
+- Component Usage Statistics
+- Operational Report
+- Git Publisher
+
+Les composants publient leurs informations cellulaires selon leur activité et leur charge. Ils peuvent s'adresser directement à un composant, diffuser à tous ou transmettre à KernelTelemetry ; aucun destinataire n'est obligatoire. EventBus transporte ces messages et les événements observables sur une même infrastructure. Il ne commande ni le Scheduler ni les composants. Cell Lens, PassiveSupervisor et VisPy observent et représentent les informations sans décider.
+
+Le rapport opérationnel doit notamment présenter :
+- les composants actifs, prêts, occupés, indisponibles ou inconnus ;
+- les capacités et réservations communiquées par les composants ;
+- les statistiques d'utilisation et d'exécution ;
+- les durées, attentes, succès, échecs et indisponibilités ;
+- les erreurs et états de communication ;
+- les observations matérielles, séparées de la charge logique du Scheduler ;
+- les horodatages, la fraîcheur et les lacunes de collecte.
+
+**Cadence cible :** le serveur pousse dans le dépôt Git un nouvel état de rapport toutes les 30 secondes. Ce flux périodique est indépendant des branches, commits et pull requests utilisés pour livrer le résultat d'une requête.
+
+Les contrats HardwareSample et HardwareCell sont alimentés par LinuxHardwareCollector. KernelTelemetry et LinuxHardwareCollector produisent désormais chacun des états `missipy.cell_state.v1` et les publient en broadcast sur EventBus, sous leur propre identité. Le Scheduler ne fabrique pas ces états : il démarre et arrête les producteurs dans le cycle de vie du processus. LinuxHardwareCollector conserve son dernier échantillon ; le rapport opérationnel lit ce snapshot pour éviter une seconde collecte matérielle au même cycle. Les cellules CPU et mémoire gardent la capacité Scheduler explicitement inconnue.
+
+**Résultat attendu :** un historique Git périodique du fonctionnement et de l'utilisation du serveur, sans transformer les outils d'observation en contrôleurs.
+
+**État du code — première tranche raccordée, étape non clôturée :**
+
+- Le Scheduler possède une tâche périodique distincte de son horloge ContextEngine, avec une cadence par défaut de 30 secondes.
+- La collecte à la demande existante reste disponible pour obtenir un état ponctuel. Elle ne constitue pas le canal général de communication cellulaire : les composants peuvent aussi publier leurs propres informations via EventBus.
+- La tâche périodique assemble les sources qui lui sont explicitement raccordées, relève les mesures matérielles disponibles et publie un événement d'observation `OPERATIONAL_REPORT`.
+- `ComponentProxy` expose des compteurs propres à sa frontière de dispatch (opérations démarrées, réussies, échouées, en cours et durées). Ces mesures décrivent le proxy et ne remplacent pas les statistiques cellulaires que chaque composant doit produire lui-même.
+- Le collecteur Linux lit `/proc/stat` et `/proc/meminfo`, puis produit des `HardwareSample` et `HardwareCell`. Les métriques CPU et mémoire physiques sont séparées de la capacité Scheduler, laissée explicitement inconnue. Le premier échantillon CPU reste partiel tant qu'une base de comparaison n'existe pas.
+- Le rapport est assemblé sous le schéma `missipy.server.operational_report.v1`. Le publisher Git écrit un instantané JSON dans un worktree configuré, crée un commit limité à ce fichier et pousse la branche configurée. Il refuse un worktree sur une autre branche ou contenant déjà des changements indexés.
+
+La composition installée tente de raccorder ces briques au Scheduler canonique ; ce raccordement doit échouer explicitement si le port de rapport n'est pas exposé, plutôt que d'être ignoré silencieusement. La publication Git reste inactive tant que `AUTODOC_OPERATIONAL_GIT_WORKTREE` et `AUTODOC_OPERATIONAL_GIT_BRANCH` ne sont pas tous deux configurés ; `AUTODOC_OPERATIONAL_GIT_REMOTE` et `AUTODOC_OPERATIONAL_GIT_PATH` sont facultatifs. Le chemin par défaut est `autodoc/operational/server-report.json`.
+
+**Première tranche de producteurs cellulaires :** KernelTelemetry publie les compteurs queue/dispatch et LinuxHardwareCollector publie deux cellules matérielles (CPU et mémoire) via `CELL_MESSAGE`. Le pont Cell Lens existant reconnaît le contrat riche et peut conserver ces états dans le journal lorsqu'il est démarré ; son démarrage dans la composition installée reste à raccorder. Des tests ciblent la publication individuelle et le démarrage/arrêt par le Scheduler, mais ils n'ont pas encore été exécutés dans cette session.
+
+**Limites restantes :** les contextes retournés ne sont pas encore normalisés systématiquement en `ServerComponentStateSnapshot` ; les capacités, réservations, états de communication et statistiques métier par composant dépendent toujours de ce que chaque composant expose. Le collecteur matériel couvre actuellement CPU et mémoire procfs, pas encore GPU, hwmon, stockage ou réseau. La chaîne n'a pas encore été exécutée dans la composition installée ni vérifiée par un push Git réel. Les tests ajoutés restent à exécuter. Cette tranche ne valide donc pas l'étape 09.
+
+## 10. Copilot contextualisé par l'état du système
+
+**Objectif :** permettre à Copilot de produire des propositions et artefacts en tenant compte du contexte opérationnel disponible.
+
+Composants :
+- GitHub ProjectV2
+- Copilot
+- Server Routing Context
+- Scheduler
+- Task Graph
+- Laboratories
+- Specialists
+- Research Statistics
+- Component Usage Statistics
+- Operational Report
+
+Pendant le cadrage initial de l'étape 01, le serveur fournit une seule réponse structurée, bornée, datée et traçable à l'artefact Copilot. Elle précise notamment les représentations scientifiques réalisables, les données et outils disponibles, les capacités et réservations communiquées, les contraintes, les incertitudes et les lacunes. Copilot reformule alors la demande et clôt ce cadrage : aucun nouvel échange de clarification automatique n'est engagé.
+
+Après publication du rapport scientifique dans Git, Copilot peut consulter les résultats et proposer une nouvelle itération d'amélioration. Cette proposition est un nouveau cycle de la même recherche durable (ou une actualisation liée selon le modèle Projects), conserve les références et l'historique des cycles précédents et repasse par les contrôles d'admission du Scheduler. Il s'agit d'une réaction aux résultats publiés, pas de la reprise du dialogue initial.
+
+Copilot reste consultatif. Il ne peut ni admettre une tâche, ni sélectionner un handler, ni modifier les priorités durables, ni lancer directement un laboratoire ou un processus. Le Scheduler conserve toutes les décisions d'exécution.
+
+**Résultat attendu :** Copilot dispose d'un contexte réel et actualisé selon les informations disponibles, sans devenir une autorité d'orchestration.
+
+## 11. Construction du livrable final
+
+**Objectif :** assembler le résultat final de la requête à partir des résultats et preuves disponibles.
+
+Composants :
+- Evidence Aggregation
+- Liaison Synthesis
+- Final Deliverable
+- Publication Evidence
+- Publication Plan
+- PostgreSQL
+
+Le livrable conserve les références aux résultats, preuves, sources, versions et décisions qui le justifient. Il est préparé pour validation et publication.
+
+**Résultat attendu :** un livrable durable, traçable et prêt à être soumis à la revue prévue.
+
+## 12. Validation et retour final dans Git
+
+**Objectif :** livrer le résultat de la requête dans le dépôt Git et reporter son état final sur le board.
+
+Composants :
+- Publication Plan
+- Human Review
+- Git Adapter
+- Git Writer
+- Git Branch
+- Git Commit
+- Pull Request
+- GitHub ProjectV2
+- PostgreSQL
+- Scheduler
+
+Flux attendu :
+
+```text
+Final Deliverable
+    → Publication Plan
+    → Human Review
+    → Git Adapter
+    → Git Writer
+    → Branch / Commit / Pull Request
+    → GitHub ProjectV2
+    → État final durable
+```
+
+La validation humaine et les autorisations requises précèdent les mutations externes. Le retour dans GitHub ProjectV2 reflète l'état du travail ; PostgreSQL conserve l'état durable de la requête. Une proposition Copilot née de la consultation d'un résultat publié ouvre, si elle est retenue par l'opérateur, un nouveau cycle lié à la même recherche : elle ne contourne ni la transition opérateur requise ni l'admission du Scheduler.
+
+Le Git Writer et le parcours complet de livraison doivent être démontrés de bout en bout. La présence d'un plan, d'un adaptateur ou d'un contrat de publication ne suffit pas à prouver que le résultat est effectivement livré.
+
+**Résultat attendu :** le livrable est publié dans Git, et la requête dispose d'un état final traçable dans PostgreSQL et sur le board.
+
+## Ordre de réalisation
+
+1. Entrée Projects, cadrage Copilot en un échange, artefact précis, installation/réconciliation du mode Projects et définition du flux de rapport périodique.
+2. Interfaces de communication à la demande et remontée des informations propres aux composants.
+3. Raccordement des politiques, contrôles de sécurité et autorisations.
+4. Admission, sélection et distribution des tâches par le Scheduler.
+5. Exécution, communication, retours d'état et reprise durable.
+6. Composition des laboratoires spécialisés, providers logiciels et collaboration avec fraîcheur explicite des données.
+7. Consolidation des résultats et des preuves, après confirmation du périmètre réellement nécessaire.
+8. Actualisation par révision, annulation coopérative, checkpoints et recherche adaptative sous autorité du Scheduler.
+9. Observation, collecte, statistiques et Git Push du rapport toutes les 30 secondes.
+10. Contexte serveur consultatif de Copilot.
+11. Construction du livrable final.
+12. Validation, publication et retour final dans Git.
+
+## Règle de clôture d'une étape et manuel
+
+Une étape est clôturée lorsque :
+- ses composants producteurs et consommateurs sont identifiés ;
+- les interfaces et échanges sont raccordés ;
+- les autorités et contrôles de sécurité sont respectés ;
+- les états, erreurs, fraîcheurs et reprises sont traités ;
+- les données durables et les statistiques nécessaires sont traçables ;
+- le parcours est validé par des preuves adaptées.
+
+Une étape finale peut regrouper plusieurs patches. Les patches intermédiaires ne créent pas de chapitre prématuré. Une fois l'étape validée, son chapitre est ajouté au manuel organisé dans le même ordre que le parcours d'une requête.
+
+Les noms de composants de cette roadmap désignent des responsabilités logiques. Ils ne certifient pas que chaque responsabilité est déjà implémentée ou raccordée. L'état réel est établi par audit du code courant et par les preuves d'exécution, pas par la seule présence des noms dans ce document.
+
+## Priorité — Recherche scientifique parallèle et instrumentation
+
+Le second artefact de cadrage Copilot définit la proposition de projet : objectif, hypothèses, variables, méthodes, portefeuille de solveurs, plan d'expériences, critères et budget. Le Scheduler transforme ensuite cette proposition en commande durable et graphe versionné après validation et admission.
+
+La stratégie recherchée est le parallélisme comparatif : plusieurs solveurs, y compris redondants sur le même problème, peuvent être évalués simultanément pour mesurer qualité, convergence, robustesse et coût. Toutes les issues restent conservées, y compris les résultats non optimaux et les échecs.
+
+Les statistiques d'échantillonnage, résultats, paramètres et checkpoints sont durables dans PostgreSQL. Qdrant fournit le rappel sémantique reconstructible ; OpenVINO/E5 encode les descriptions, pas les mesures brutes. VisPy consomme des instantanés et séries bornés exploitables. EventBus signale les découvertes et changements significatifs, sans publication par échantillon ; memfd transporte les blocs de données. Le Scheduler reste l'autorité de continuation, de réorientation et d'annulation sélective.
+
+## Priorité — Boucle de recherche probabiliste reliée aux tâches Scheduler
+
+**Objectif :** faire des projets portés par les laboratoires une boucle de recherche scientifique durable, probabiliste et adaptative, exécutée exclusivement au travers des tâches et tentatives existantes du Scheduler.
+
+- Auditer les contrats canoniques de projet, révision, laboratoire, composant, hypothèse et communication ; relier leurs identifiants sans dupliquer les mécanismes.
+- Transformer une proposition de projet/Copilot en graphe Scheduler : tâches par méthodes/solveurs, dépendances, barrières, branches et critères d'arrêt.
+- Relier chaque tâche et tentative à son projet, révision, laboratoire, composant, hypothèse, expérience, solveur et profil de ressources.
+- Persister les probabilités, intervalles crédibles, calibration, incertitude, nouveauté, diversité, utilité attendue et coût avec leurs évidences et résultats sources.
+- Construire la politique Scheduler d'exploration/exploitation, comparaison redondante, plancher d'exploration, équité et reprise.
+- Raccorder les contrats d'expérience/runs/lots/métriques aux résultats des tentatives et à la continuation PostgreSQL.
+- Ensuite seulement, appliquer les budgets adaptatifs via cgroups v2 et projeter les états agrégés dans VisPy/EventBus.
+
+**État :** contrats de liaison projet/tâche et d'observation probabiliste ajoutés ; raccordement au store de production, aux identifiants canoniques des laboratoires et à la politique d'admission reste à réaliser.
+
+
+### Raccordement — Premier branchement probabiliste sur l'admission
+
+Les contrats ResearchTaskBinding/ResearchProbabilityAssessment sont désormais accompagnés d'une ResearchPortfolioPolicy pure. Les recommandations peuvent être appliquées aux SchedulerTaskAdmissionCandidate existants ; SchedulerTaskAdmissionPlanner consomme les ajustements bornés après la priorité d'équité/échéance. La réservation d'un plancher réel de ressources exploratoires, la persistance dédiée des assessments et leur production/calibration par les laboratoires restent à faire.
+
+
+### Raccordement — Plans spécialistes vers SchedulerTaskGraph
+
+Une projection pure multi-plans convertit les SpecialistTaskPlan des laboratoires en SchedulerTaskGraph canonique, avec correspondance déterministe des tâches, dépendances inter-plans explicites et mapping obligatoire des types de tâche vers les capacités réelles du HandlerCatalog. Un adaptateur register_research_specialist_scheduler_graph transmet désormais ce graphe au port put_initial_graph du store PostgreSQL de continuation déjà injecté et vérifie le readback durable (commande, Scheduler, digest et révision initiale). Il ne crée pas de store, n'admet ni ne lance les tâches. La concurrence reste décidée par admission Scheduler, pas par requested_parallelism. Le port `put_initial_graph` est maintenant déclaré directement sur `SchedulerDurableContinuationStore`, au même titre que `load_snapshot` et `commit_promotion` ; l'adaptateur réutilise donc le contrat canonique au lieu de maintenir un protocole local concurrent. Cette consolidation du contrat ne vaut toujours pas raccordement à la composition installée. L'audit confirme qu'aucune source durable de plans spécialistes n'est injectée dans le runtime et qu'aucune persistance de projet/plan n'est présente dans le store de continuation. La réhydratation typée des plans spécialistes est maintenant disponible. La prochaine étape est la définition et la persistance du projet de recherche versionné, puis la construction de plans spécialistes validés à partir de la proposition Copilot et des capacités réellement disponibles. L'adaptateur sera raccordé seulement après cette frontière, avec vérification des capacités contre le HandlerCatalog actif et validation d'un parcours multi-laboratoires jusqu'aux tentatives et résultats.
+
+### Projet de recherche durable — première tranche
+
+Le contrat `ResearchProjectSnapshot` conserve désormais l'identité du dépôt,
+de l'Issue parent, du ProjectV2 et du cycle, les références et digests des
+artefacts initial et Copilot, la révision Git source, l'horodatage UTC, l'état
+de validation et le contenu structuré de la proposition. La proposition reste
+explicitement non exécutable.
+
+La persistance réutilise `DbApiContextRevisionAuthorityStore` :
+chaque instantané devient un `ContextAuthorityObject` immuable et chaque
+transition une `ContextRevision` append-only, avec lecture de contrôle et
+rejeu idempotent. Aucun store parallèle ni nouvelle table de projet n'est
+introduit ; la connexion PostgreSQL reste celle de l'autorité partagée. Les
+états proposés, approuvés et rejetés sont représentés par les états de
+validation des révisions.
+
+Cette première tranche fournit le contrat et le chemin de persistance générique.
+Elle ne raccorde pas encore le récepteur Copilot à la création de l'instantané,
+ne convertit pas la proposition en `SpecialistTaskPlan` et ne valide pas les
+capacités contre le `HandlerCatalog` actif. Ces contrôles restent requis avant
+toute projection du graphe et toute soumission au Scheduler. La proposition est également figée récursivement en mémoire afin qu'une mutation ultérieure du mapping d'entrée ne puisse pas modifier le contenu persisté. Un constructeur d'adaptateur réutilise le `LovePostgreSqlSharedAdapterPort` et son paramstyle réel pour créer `DbApiContextRevisionAuthorityStore` sur la connexion déjà détenue par la fondation ; aucune connexion supplémentaire n'est ouverte. Les tests couvrent ce chemin via SQLite et la lecture de contrôle.
+
+
+## Priorité — Allocation hiérarchique et adaptative des ressources
+
+**Objectif :** borner les ressources à chaque niveau de recherche et les redistribuer selon la charge réelle et la valeur scientifique, sous autorité unique du Scheduler.
+
+- Auditer le chemin d'exécution réel, les frontières de processus, l'annulation et le nettoyage des descendants.
+- Définir les contrats de budget de référence, budget temporaire, plafond effectif hérité, consommation et marge disponible.
+- Détecter cgroups v2, contrôleurs et délégation ; démarrer en observation seule, sans prétendre appliquer des limites non autorisées.
+- Construire la hiérarchie MissiPy → laboratoire → composant → tentative isolée et calculer explicitement les fractions héritées.
+- Appliquer CPU, mémoire, I/O et limites de processus avec les sémantiques propres à chaque contrôleur.
+- Ajouter l'adaptation exploitation/exploration, les réserves hôte/Scheduler, l'hystérésis et les protections anti-famine.
+- Valider les limites, l'indisponibilité des contrôleurs, les permissions, les processus descendants, les changements de budget et la conservation des résultats.
+
+**État :** décision d'architecture verrouillée le 2026-12-12 ; aucune intégration cgroups opérationnelle démontrée à cette date.
+
+
