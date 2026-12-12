@@ -30,7 +30,7 @@ _REFINED_PATH = re.compile(
     r"^autodoc/exchanges/issues/(\d+)/cycles/(\d+)/copilot-refined\.json$"
 )
 _SERVER_PLAN_PATH = re.compile(
-    r"^autodoc/exchanges/issues/(\\d+)/cycles/(\\d+)/copilot-server-plan\\.json$"
+    r"^autodoc/exchanges/issues/(\d+)/cycles/(\d+)/copilot-server-plan\.json$"
 )
 
 
