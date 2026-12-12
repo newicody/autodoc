@@ -76,6 +76,7 @@ def test_project_snapshot_builds_advisory_context_revision() -> None:
 
 def test_project_snapshot_persists_and_replays_on_existing_sql_authority() -> None:
     store = SQLiteContextRevisionAuthorityStore()
+    store.initialize_schema()
     try:
         snapshot = _snapshot()
         first = persist_research_project_snapshot(
