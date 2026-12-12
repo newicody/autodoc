@@ -87,15 +87,25 @@ class ExecutionRecorder:
         limit: int = 100,
         pending_only: bool = True,
         after_ref: str | None = None,
+        order: str = "oldest",
     ) -> tuple[ExecutionObservation, ...]:
         """Select retained observations without consuming or acknowledging them."""
         if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
             raise ValueError("limit must be a non-negative integer")
+        if order not in {"oldest", "newest"}:
+            raise ValueError("order must be 'oldest' or 'newest'")
         if limit == 0:
             return ()
         selected: list[ExecutionObservation] = []
         after_reached = after_ref is None
-        for item in self._observations:
+        items = tuple(self._observations)
+        if order == "newest":
+            items = tuple(reversed(items))
+        if after_ref is not None and not any(
+            item.observation_ref == after_ref for item in items
+        ):
+            return ()
+        for item in items:
             if not after_reached:
                 if item.observation_ref == after_ref:
                     after_reached = True
