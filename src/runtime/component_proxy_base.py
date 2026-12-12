@@ -150,7 +150,7 @@ class ComponentProxyBase(ABC):
                 )
             payload = json.loads(block.read_bytes().decode("utf-8"))
             if not isinstance(payload, dict):
-                raise ValueError("JSON CELL_MESSAGE body must decode to an object")
+                raise TypeError("JSON CELL_MESSAGE body must decode to an object")
             if (
                 not isinstance(event.payload, dict)
                 or event.payload.get("kind") != JSON_MESSAGE_ENVELOPE

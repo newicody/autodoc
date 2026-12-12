@@ -390,3 +390,8 @@ attache de bloc à travers la file d'admission. La prochaine étape doit porter
 la propriété des blocs dans le chemin Scheduler → PolicyEngine →
 PriorityQueue → Dispatcher → EventBus, sans seconde file ni contournement
 de PolicyEngine. SCM_RIGHTS interprocessus reste non implémenté.
+
+
+## Appartenance au groupe Core
+
+Le Scheduler, PolicyEngine, EventBus, PriorityQueue, Dispatcher, ComponentProxyBase, ComponentProxy, ControlProxy et RouteProxy relèvent du groupe architectural Core. Les primitives MemfdDataBlock, CellMessageMemfdConsumer et DataHandle en constituent l'infrastructure de transfert. La distinction entre disponibilité du canal de contrôle EventBus et disponibilité du transport des corps métier par memfd est contractuelle : voir [Groupe architectural Core](KERNEL_AND_SCHEDULER.md#groupe-architectural-core).

@@ -4,6 +4,60 @@ Le package `src/kernel/` contient le Scheduler, Dispatcher, EventBus, PriorityQu
 
 Le Scheduler est l'autorité unique d'admission et d'orchestration. PolicyEngine évalue les autorisations ; Dispatcher distribue ; handlers exécutent des capacités bornées et rendent leurs résultats. Les labs/spécialistes réutilisent cette chaîne.
 
+## Groupe architectural Core
+
+Le groupe **Core** rassemble les composants et mécanismes sans lesquels
+l'automate ne peut plus assurer son fonctionnement cellulaire commun :
+admission, autorisation, communication, routage et transfert des données.
+Un composant métier peut dépendre du Core sans appartenir lui-même à ce
+groupe.
+
+| Élément | Rôle dans le Core | Dépendance memfd |
+|---|---|---|
+| `Scheduler` | Autorité d'admission, d'orchestration et de dispatch | Transporte les blocs admis dans la file et jusqu'au dispatch |
+| `PolicyEngine` | Décision d'autorisation avant admission | Aucune dépendance directe au descripteur ; autorise le chemin |
+| `EventBus` | Transport canonique des commandes, messages, requêtes/réponses et références | Le contrôle reste utilisable sans memfd ; les corps de données associés en dépendent |
+| `PriorityQueue` | Conservation de l'événement et de ses références/blocs pendant l'attente | Conserve les références FD admises |
+| `Dispatcher` | Remise de l'événement et de ses blocs à l'EventBus | Transmet les blocs admis |
+| `ComponentProxyBase` | Contrat commun des proxies : inbox, émission, réception et cycle de vie | Point commun d'encodage/acquisition memfd |
+| `ComponentProxy` | Adaptateur runtime concret d'un composant vers le contrat commun | Décode les corps cellulaires memfd reçus |
+| `ControlProxy` | Contrôle et coordination des routes autorisées | Dépend du chemin de route, sans devenir autorité de politique |
+| `RouteProxy` | Plan de données et transport sur les routes | Dépend des mécanismes de blocs et de transport |
+
+Les primitives `MemfdDataBlock`, `CellMessageMemfdConsumer` et le contrat
+`DataHandle` appartiennent à l'infrastructure du Core ; elles ne sont pas,
+à elles seules, des composants autonomes. De même, `PriorityQueue` et
+`Dispatcher` sont des mécanismes du noyau, pas des composants métier.
+
+**Statut des proxies de route :** ControlProxy et RouteProxy sont identifiés
+comme responsabilités/modules du Core dans l'architecture. Leur présence
+dans le dépôt ne suffit toutefois pas à prouver qu'ils sont déjà instanciés
+et enregistrés comme composants autonomes auprès du Scheduler. Leur
+composition et leur cycle de vie restent à raccorder et à vérifier.
+
+### Dépendance fonctionnelle à memfd
+
+L'EventBus conserve son rôle de canal de contrôle même si memfd est
+indisponible : une commande ou une notification sans corps de données peut
+toujours circuler. En revanche, tout composant dont le contrat d'échange
+nécessite un corps de données métier ne peut plus accomplir cet échange si
+le transport memfd est désactivé. Il ne faut donc pas confondre
+« joignable pour le contrôle » et « opérationnel pour les échanges de données ».
+
+La disponibilité memfd est une capacité requise du Core pour le chemin de
+données unifié. Si elle manque, le Scheduler doit pouvoir signaler une
+capacité dégradée et empêcher l'admission des opérations qui en dépendent ;
+il ne doit ni prétendre que le composant est pleinement opérationnel, ni
+faire basculer silencieusement le corps métier dans `Event.payload`.
+
+Le périmètre Core est donc la fondation commune. Les composants métier
+restent hors du groupe, mais déclarent leurs dépendances au Core et aux
+capacités de transport qu'ils utilisent. Cette classification ne signifie
+pas que chaque composant métier doit être arrêté dès qu'une capacité memfd
+est indisponible : seules les opérations et fonctions qui exigent ces blocs
+doivent être déclarées indisponibles, selon leur contrat.
+
+
 Pour le parcours GitHub Projects, le cadrage Copilot initial (proposition de représentation scientifique, réponse de cohérence du serveur, reformulation Copilot) est consultatif et limité à un seul échange. Il ne crée pas une admission. Le dispatch d'exécution est déclenché séparément par la transition opérateur vers `En cours`. Une amélioration proposée après consultation des résultats Git constitue un nouveau cycle lié à la recherche d'origine et repasse par l'admission normale.
 
 EventBus transporte les messages cellulaires ciblés ou diffusés et expose les mêmes événements aux observateurs ; il n'admet ni ne priorise les tâches et ne constitue pas un ordonnanceur secondaire. Les composants peuvent échanger directement leurs états et réponses corrélées. Les événements peuvent porter des références `DataHandle` : leurs métadonnées permettent de relier le producteur, la zone et le destinataire logique au message, sans transporter le contenu memfd lui-même. Supervision et visualisation ne contrôlent pas le Scheduler.

@@ -27,3 +27,6 @@ Le Scheduler décide des transitions et priorités de tâches à partir des éta
 ## CellState ownership and immutability
 
 A component publishes a versioned `CellState` as its own cellular data. Construction makes a defensive JSON-compatible copy and recursively freezes nested mappings and sequences, so a recipient cannot mutate another subscriber's view through a shared Event payload. Unknown values remain absent; they are not converted to zero. `to_json_dict()` and `to_json_line()` recursively produce ordinary detached JSON dictionaries and lists for journals, replay and projections. This immutability protects the published observation only; it does not grant the cell execution authority or turn the Cell Lens projection into a source of truth.
+
+
+Le périmètre des composants fondamentaux est défini dans [Groupe architectural Core](KERNEL_AND_SCHEDULER.md#groupe-architectural-core). Les composants métier dépendent de ce groupe sans en faire automatiquement partie.
