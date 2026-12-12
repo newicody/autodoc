@@ -1,7 +1,8 @@
 """Research-project bindings and probabilistic evidence for Scheduler tasks.
 
-The contracts connect laboratory-owned projects and hypotheses to the existing
-Scheduler task/attempt identities. They do not schedule, persist or score work.
+The contracts reuse the existing correlated work package and laboratory visit
+identities, binding them to Scheduler tasks and attempts. They do not schedule,
+persist or make admission decisions.
 """
 from __future__ import annotations
 
@@ -9,7 +10,7 @@ import math
 import re
 from dataclasses import dataclass
 
-_TYPED_REF_RE = re.compile(r"^[a-z][a-z0-9-]*:[^\s].*$")
+_TYPED_REF_RE = re.compile(r"^[a-z][a-z0-9-]*:[^\\s].*$")
 _SHA256_RE = re.compile(r"^(?:sha256:)?[0-9a-f]{64}$")
 
 
@@ -17,14 +18,14 @@ class ResearchPlanningContractError(ValueError):
     """Raised when a research planning contract is inconsistent."""
 
 
-def _typed_ref(name: str, value: str, prefix: str) -> None:
+def _typed_ref(name: str, value: str, prefixes: tuple[str, ...]) -> None:
     if (
         not isinstance(value, str)
-        or not value.startswith(prefix)
         or not _TYPED_REF_RE.fullmatch(value)
+        or not value.startswith(prefixes)
     ):
         raise ResearchPlanningContractError(
-            f"{name} must be a typed {prefix} reference"
+            f"{name} must use one of the typed prefixes: {', '.join(prefixes)}"
         )
 
 
@@ -33,6 +34,11 @@ def _digest(name: str, value: str) -> None:
         value.removeprefix("sha256:")
     ):
         raise ResearchPlanningContractError(f"{name} must be a SHA-256 digest")
+
+
+def _text(name: str, value: str) -> None:
+    if not isinstance(value, str) or not value.strip():
+        raise ResearchPlanningContractError(f"{name} must not be empty")
 
 
 def _finite(name: str, value: float) -> None:
@@ -59,18 +65,20 @@ def _utc(name: str, value: str) -> None:
 
 @dataclass(frozen=True, slots=True)
 class ResearchTaskBinding:
-    """Bind one laboratory project work item to an existing Scheduler task.
+    """Bind one existing laboratory visit/work package to Scheduler work.
 
-    An attempt reference is optional while the task is planned. Once the
-    Scheduler creates an attempt, a new immutable binding records that exact
-    attempt. A solver portfolio uses separate task bindings per backend/run.
+    The work package and visit are already produced by the laboratory path.
+    An attempt reference is absent while planned and is attached in a new
+    immutable binding after the Scheduler creates that exact attempt.
     """
 
     binding_ref: str
-    project_ref: str
-    project_revision_ref: str
+    work_package_ref: str
+    ticket_revision_id: str
+    origin_frame_id: str
     laboratory_ref: str
-    laboratory_component_ref: str
+    visit_ref: str
+    specialist_ref: str
     hypothesis_ref: str
     experiment_ref: str
     task_ref: str
@@ -82,25 +90,23 @@ class ResearchTaskBinding:
     attempt_ref: str | None = None
 
     def __post_init__(self) -> None:
-        for name, value, prefix in (
-            ("binding_ref", self.binding_ref, "research-task-binding:"),
-            ("project_ref", self.project_ref, "research-project:"),
-            (
-                "project_revision_ref",
-                self.project_revision_ref,
-                "research-project-revision:",
-            ),
-            ("laboratory_ref", self.laboratory_ref, "laboratory:"),
-            ("laboratory_component_ref", self.laboratory_component_ref, "component:"),
-            ("hypothesis_ref", self.hypothesis_ref, "research-hypothesis:"),
-            ("experiment_ref", self.experiment_ref, "research-experiment:"),
-            ("task_ref", self.task_ref, "scheduler-task:"),
-            ("solver_ref", self.solver_ref, "solver:"),
-            ("resource_profile_ref", self.resource_profile_ref, "resource-profile:"),
+        for name, value, prefixes in (
+            ("binding_ref", self.binding_ref, ("research-task-binding:",)),
+            ("work_package_ref", self.work_package_ref, ("research-work-package:",)),
+            ("laboratory_ref", self.laboratory_ref, ("laboratory:",)),
+            ("visit_ref", self.visit_ref, ("laboratory-visit:",)),
+            ("specialist_ref", self.specialist_ref, ("specialist:", "llm:")),
+            ("hypothesis_ref", self.hypothesis_ref, ("research-hypothesis:",)),
+            ("experiment_ref", self.experiment_ref, ("research-experiment:",)),
+            ("task_ref", self.task_ref, ("scheduler-task:",)),
+            ("solver_ref", self.solver_ref, ("solver:",)),
+            ("resource_profile_ref", self.resource_profile_ref, ("resource-profile:",)),
         ):
-            _typed_ref(name, value, prefix)
+            _typed_ref(name, value, prefixes)
+        _text("ticket_revision_id", self.ticket_revision_id)
+        _text("origin_frame_id", self.origin_frame_id)
         if self.attempt_ref is not None:
-            _typed_ref("attempt_ref", self.attempt_ref, "scheduler-attempt:")
+            _typed_ref("attempt_ref", self.attempt_ref, ("scheduler-attempt:",))
         _digest("input_digest", self.input_digest)
         _digest("context_digest", self.context_digest)
         _utc("created_at", self.created_at)
@@ -109,10 +115,12 @@ class ResearchTaskBinding:
         return {
             "schema": "missipy.research.task_binding.v1",
             "binding_ref": self.binding_ref,
-            "project_ref": self.project_ref,
-            "project_revision_ref": self.project_revision_ref,
+            "work_package_ref": self.work_package_ref,
+            "ticket_revision_id": self.ticket_revision_id,
+            "origin_frame_id": self.origin_frame_id,
             "laboratory_ref": self.laboratory_ref,
-            "laboratory_component_ref": self.laboratory_component_ref,
+            "visit_ref": self.visit_ref,
+            "specialist_ref": self.specialist_ref,
             "hypothesis_ref": self.hypothesis_ref,
             "experiment_ref": self.experiment_ref,
             "task_ref": self.task_ref,
@@ -127,16 +135,19 @@ class ResearchTaskBinding:
 
 @dataclass(frozen=True, slots=True)
 class ResearchProbabilityAssessment:
-    """Evidence-backed probability and exploration signals for one hypothesis.
+    """Evidence-backed probability signals supplied to Scheduler policy.
 
-    This is an observation supplied to Scheduler policy, not an execution
-    priority or an admission decision. Probability calibration and method
-    provenance must be retained so unlike estimates are not compared blindly.
+    This is an observation, not an execution priority or admission decision.
+    Calibration, method and evidence provenance are retained so unlike
+    estimates are not compared as if they shared the same probability scale.
     """
 
     assessment_ref: str
-    project_ref: str
-    project_revision_ref: str
+    work_package_ref: str
+    ticket_revision_id: str
+    visit_ref: str
+    laboratory_ref: str
+    specialist_ref: str
     hypothesis_ref: str
     task_ref: str
     experiment_ref: str
@@ -158,18 +169,21 @@ class ResearchProbabilityAssessment:
     attempt_ref: str | None = None
 
     def __post_init__(self) -> None:
-        for name, value, prefix in (
-            ("assessment_ref", self.assessment_ref, "research-probability:"),
-            ("project_ref", self.project_ref, "research-project:"),
-            ("project_revision_ref", self.project_revision_ref, "research-project-revision:"),
-            ("hypothesis_ref", self.hypothesis_ref, "research-hypothesis:"),
-            ("task_ref", self.task_ref, "scheduler-task:"),
-            ("experiment_ref", self.experiment_ref, "research-experiment:"),
-            ("calibration_ref", self.calibration_ref, "research-calibration:"),
+        for name, value, prefixes in (
+            ("assessment_ref", self.assessment_ref, ("research-probability:",)),
+            ("work_package_ref", self.work_package_ref, ("research-work-package:",)),
+            ("visit_ref", self.visit_ref, ("laboratory-visit:",)),
+            ("laboratory_ref", self.laboratory_ref, ("laboratory:",)),
+            ("specialist_ref", self.specialist_ref, ("specialist:", "llm:")),
+            ("hypothesis_ref", self.hypothesis_ref, ("research-hypothesis:",)),
+            ("task_ref", self.task_ref, ("scheduler-task:",)),
+            ("experiment_ref", self.experiment_ref, ("research-experiment:",)),
+            ("calibration_ref", self.calibration_ref, ("research-calibration:",)),
         ):
-            _typed_ref(name, value, prefix)
+            _typed_ref(name, value, prefixes)
+        _text("ticket_revision_id", self.ticket_revision_id)
         if self.attempt_ref is not None:
-            _typed_ref("attempt_ref", self.attempt_ref, "scheduler-attempt:")
+            _typed_ref("attempt_ref", self.attempt_ref, ("scheduler-attempt:",))
         for name in (
             "prior_probability",
             "posterior_probability",
@@ -207,14 +221,10 @@ class ResearchProbabilityAssessment:
             raise ResearchPlanningContractError(
                 "evidence_count must be a non-negative integer"
             )
-        if (
-            not isinstance(self.inference_method, str)
-            or not self.inference_method.strip()
-        ):
-            raise ResearchPlanningContractError("inference_method must not be empty")
+        _text("inference_method", self.inference_method)
         refs = tuple(self.source_result_refs)
         for ref in refs:
-            _typed_ref("source_result_refs item", ref, "scheduler-task-result:")
+            _typed_ref("source_result_refs item", ref, ("scheduler-task-result:",))
         if len(set(refs)) != len(refs):
             raise ResearchPlanningContractError("source_result_refs must be unique")
         object.__setattr__(self, "source_result_refs", refs)
@@ -224,8 +234,11 @@ class ResearchProbabilityAssessment:
         return {
             "schema": "missipy.research.probability_assessment.v1",
             "assessment_ref": self.assessment_ref,
-            "project_ref": self.project_ref,
-            "project_revision_ref": self.project_revision_ref,
+            "work_package_ref": self.work_package_ref,
+            "ticket_revision_id": self.ticket_revision_id,
+            "visit_ref": self.visit_ref,
+            "laboratory_ref": self.laboratory_ref,
+            "specialist_ref": self.specialist_ref,
             "hypothesis_ref": self.hypothesis_ref,
             "task_ref": self.task_ref,
             "attempt_ref": self.attempt_ref,
