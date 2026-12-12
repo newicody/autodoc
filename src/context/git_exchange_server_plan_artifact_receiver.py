@@ -61,6 +61,15 @@ class GitExchangeServerPlanArtifactReceiver:
                 not isinstance(value, str) or not value.startswith(prefix)
             ):
                 raise ValueError(f"{name} must use {prefix}")
+        durable_refs = (
+            durable_project_ref,
+            durable_snapshot_ref,
+            durable_revision_ref,
+        )
+        if any(value is not None for value in durable_refs) and not all(
+            value is not None for value in durable_refs
+        ):
+            raise ValueError("durable project, snapshot and revision refs are atomic")
         payload = validated.get("payload")
         if not isinstance(payload, Mapping):
             raise TypeError("server plan payload must be an object")
