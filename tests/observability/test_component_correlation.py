@@ -38,6 +38,7 @@ async def test_component_correlation_joins_python_and_kernel_observations() -> N
                     "process_ref": "process:linux:42:100",
                     "pid": 42,
                     "event": "exec",
+                    "kernel_timestamp_ns": 100,
                 },
             }],
         },
