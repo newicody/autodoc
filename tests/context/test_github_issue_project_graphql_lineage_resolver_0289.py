@@ -2,13 +2,13 @@ from __future__ import annotations
 
 import pytest
 
+from contracts.git_artifact_exchange import build_git_exchange_artifact
 from context.git_exchange_artifact_watcher import GitExchangeServerPlanArtifactContext
 from context.github_issue_project_graphql_lineage_resolver_0289 import (
     ISSUE_PARENT_QUERY,
     GitHubIssueGraphQLLineageError,
     GitHubIssueProjectGraphQLLineageResolver,
 )
-from contracts.git_artifact_exchange import build_git_exchange_artifact
 
 
 def _context(*, cycle_ordinal: int = 1) -> GitExchangeServerPlanArtifactContext:
