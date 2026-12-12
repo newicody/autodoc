@@ -274,3 +274,37 @@ et Scheduler/Dispatcher ne transporte pas encore les objets MemfdDataBlock
 dans la file d'admission. Le prochain raccordement doit étendre le chemin
 existant Scheduler → PolicyEngine → PriorityQueue → Dispatcher → EventBus,
 sans seconde file ni contournement de la politique.
+
+
+## Accès memfd par capacité de composant
+
+Le proxy commun encode le corps JSON de chaque message `CELL_MESSAGE`
+émis par un composant dans un bloc memfd. L'enveloppe EventBus ne transporte
+que le type d'enveloppe et les références `DataHandle`. Des blocs
+supplémentaires (par exemple des données binaires) peuvent accompagner le
+message lorsque le composant émetteur les possède et les fournit explicitement.
+Le destinataire acquiert ses propres descripteurs via son proxy ; les références
+producteur, bus et destinataire ont des durées de vie distinctes et sont libérées
+explicitement par leur propriétaire respectif.
+
+L'accès direct aux opérations de blocs n'est pas ajouté au contrat universel
+`Component`. Un composant ne reçoit la façade `data_blocks` que s'il expose
+explicitement `bind_data_blocks_access(access)`. Cette façade passe par le
+`ComponentProxyBase` du composant et donne accès à ses seules références
+actives : création, lecture, duplication, consultation et libération. Les
+composants qui ne déclarent pas cette capacité n'obtiennent pas d'API directe
+de manipulation memfd.
+
+Les messages cellulaires des composants continuent de passer par
+`Scheduler.emit()`, puis `PolicyEngine`, la file, le Dispatcher et l'EventBus.
+La capacité memfd ne constitue ni une autorisation de routage ni un chemin de
+communication parallèle. Les échanges de contrôle et les contrats de requête
+restent des messages JSON ; leur corps est stocké dans le bloc memfd commun.
+Les signaux de cycle de vie qui ne sont pas des messages cellulaires de données
+restent sur leur mécanisme EventBus habituel.
+
+Pour la première réponse d'issue, cette capacité est activée uniquement sur
+les composants dont la production ou l'assemblage du bilan de disponibilité
+des services, d'état du matériel et d'occupation des ressources nécessite
+réellement de manipuler des blocs. Ce périmètre correspond au livrable en cours,
+pas à une règle définitive limitant les futurs utilisateurs de memfd.
