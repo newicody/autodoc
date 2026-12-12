@@ -12,7 +12,6 @@ from context.github_issue_project_lineage_0288 import (
 )
 from contracts.git_artifact_exchange import validate_git_exchange_artifact
 
-
 ISSUE_PARENT_QUERY = """
 query MissiPyIssueParent($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
