@@ -415,7 +415,7 @@ def research_project_snapshot_from_mapping(
             source_issue_ref=_optional_text_field(value, "source_issue_ref"),
             result_issue_ref=_optional_text_field(value, "result_issue_ref"),
             project_id=_optional_text_field(value, "project_id"),
-            cycle_ref=_required_text_field(value, "cycle_ref"),
+            cycle_ref=_optional_text_field(value, "cycle_ref"),
             cycle_ordinal=_required_int_field(value, "cycle_ordinal"),
             initial_artifact_ref=_required_text_field(value, "initial_artifact_ref"),
             initial_artifact_digest=_required_text_field(value, "initial_artifact_digest"),
