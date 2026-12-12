@@ -112,6 +112,12 @@ class ComponentProxyBase(ABC):
         self._owned_data_blocks[identity] = block
         return block.handle
 
+    @property
+    def active_data_handles(self) -> tuple[DataHandle, ...]:
+        """List every block reference currently held by this component proxy."""
+        blocks = (*self._owned_data_blocks.values(), *self._received_data_blocks.values())
+        return tuple(block.handle for block in blocks)
+
     def get_data_handle(self, handle_id: str) -> DataHandle:
         """Return metadata for a block currently held by this component."""
         block = self._owned_data_blocks.get(handle_id)
