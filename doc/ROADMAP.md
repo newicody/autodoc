@@ -547,3 +547,6 @@ toute projection du graphe et toute soumission au Scheduler.
 **État :** décision d'architecture verrouillée le 2026-12-12 ; aucune intégration cgroups opérationnelle démontrée à cette date.
 
 
+
+
+- Validation locale du 12 décembre 2026 : Ruff passe et les suites ciblées totalisent 135 tests réussis sur 137. Les deux écarts identifiés sont corrigés : le test SQLite initialise explicitement le schéma de l'autorité partagée (comme le fait le builder PostgreSQL de production) et le validateur spécialiste distingue désormais l'absence de contrats I/O d'une divergence de contrat. La validation complète doit être rejouée après récupération.
