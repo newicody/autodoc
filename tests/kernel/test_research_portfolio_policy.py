@@ -241,4 +241,7 @@ def test_scheduler_admission_consumes_research_priority_adjustment() -> None:
     assert plan.decisions[0].task_ref == research.task.task_ref
     assert plan.decisions[0].effective_priority == 68
     assert plan.decisions[0].status is SchedulerAdmissionStatus.ADMITTED
+    assert plan.decisions[0].research_assessment_ref == (
+        "research-probability:assessment-1"
+    )
     assert plan.decisions[1].status is SchedulerAdmissionStatus.DEFERRED
