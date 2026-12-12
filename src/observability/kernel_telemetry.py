@@ -55,9 +55,9 @@ class KernelTelemetryRecord:
 class KernelTelemetry(Component):
     """Observe Linux tracepoints and accumulate events as cellular memory.
 
-    Raw tracepoint events stay inside this component. Selected cellular
-    observations are returned only when another component requests them;
-    individual kernel events are never forwarded to Scheduler.
+    Raw tracepoint events stay inside this component. Bounded batches of
+    selected event cells are published through EventBus; individual tracepoint
+    events never enter Scheduler's queue one by one.
     """
 
     COMPONENT_ID: Final[str] = "component:kernel-telemetry"
@@ -224,6 +224,7 @@ tracepoint:sched:sched_process_exit
             "tracked_processes": len(self._processes),
             "retained_events": self.retained_event_count,
             "event_history_capacity": self.max_history,
+            "event_publication": "bounded_event_bus_batches",
             "event_half_life_seconds": self.event_half_life_seconds,
             "process_tracking_scope": "observed_since_attach",
             "errors": tuple(self._errors[-8:]),
