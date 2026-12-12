@@ -11,11 +11,11 @@ import asyncio
 from collections.abc import AsyncGenerator, Callable
 from typing import Any
 
-from contracts.component import Component
-from contracts.event import Event, EventType
 from context.love_postgresql_authority_binding_0287 import (
     LovePostgreSqlAuthorityBinding,
 )
+from contracts.component import Component
+from contracts.event import Event, EventType
 
 LOVE_POSTGRESQL_AUTHORITY_COMPONENT_REF = (
     "component:love-postgresql-authority"
