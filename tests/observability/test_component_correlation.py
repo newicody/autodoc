@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 
+from contracts.cell import CellState
 from contracts.component import Component
 from contracts.event import Event, EventType
 from kernel.dispatcher import Dispatcher
@@ -217,3 +218,32 @@ async def test_component_proxy_broadcasts_its_execution_observations() -> None:
 
     await scheduler.shutdown()
     await scheduler_task
+
+
+
+@pytest.mark.asyncio
+async def test_component_correlation_publishes_a_cell_when_a_match_is_created() -> None:
+    component = ComponentCorrelation()
+    component._accept_python_observations([{
+        "observation_ref": "python-execution:published",
+        "kind": "coroutine.enter",
+        "component_ref": "component:worker",
+        "execution_ref": "execution:published",
+        "observed_at_ns": 20_000,
+    }])
+    component._accept_kernel_events([{
+        "event_ref": "kernel-event:published",
+        "process_ref": "process:linux:17:20000",
+        "pid": 17,
+        "kernel_timestamp_ns": 20_001,
+    }])
+
+    generator = component.tick()
+    event = await asyncio.wait_for(generator.__anext__(), timeout=1.5)
+    await generator.aclose()
+
+    assert event.type is EventType.CELL_MESSAGE
+    assert event.source == ComponentCorrelation.COMPONENT_ID
+    assert event.dest == "*"
+    assert isinstance(event.payload, CellState)
+    assert event.payload.activity["correlation_count"] == 1
