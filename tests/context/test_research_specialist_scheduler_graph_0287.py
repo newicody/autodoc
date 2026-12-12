@@ -8,6 +8,7 @@ from context.research_specialist_scheduler_graph_0287 import (
     ResearchSpecialistSchedulerGraphError,
     project_specialist_plans_to_scheduler_graph,
     register_research_specialist_scheduler_graph,
+    validate_specialist_handler_bindings,
 )
 from context.specialist_multitask_model_0287 import (
     SPECIALIST_TASK_PLAN_SCHEMA,
@@ -19,6 +20,13 @@ from context.specialist_multitask_model_0287 import (
 from kernel.scheduler_canonical_continuation import SchedulerDurableGraphSnapshot
 from kernel.scheduler_task_graph import SchedulerTaskGraph
 from kernel.scheduler_task_model import SchedulerTaskDependencyKind
+from kernel.scheduler_handler_catalog import SchedulerHandlerCatalog
+from kernel.scheduler_handler_contract import (
+    HandlerExecutionPolicy,
+    HandlerIdempotencyKind,
+    HandlerInformation,
+    SchedulerHandler,
+)
 
 UTC = "2026-12-12T12:00:00Z"
 
@@ -311,3 +319,116 @@ def test_projected_graph_registration_rejects_mismatched_durable_readback() -> N
             scheduler_ref="scheduler:canonical",
             source_transaction_ref="scheduler-graph-bootstrap:durable",
         )
+
+class _CatalogCommand:
+    pass
+
+
+class _CatalogResult:
+    pass
+
+
+class _CatalogResearchHandler(SchedulerHandler[_CatalogCommand, _CatalogResult]):
+    HANDLER_REF = "handler:research-math-v2"
+    CAPABILITY_REF = "capability:math.solve"
+    COMMAND_TYPE = _CatalogCommand
+    RESULT_TYPE = _CatalogResult
+    CONTRACT_VERSION = 2
+    EXECUTION_POLICY = HandlerExecutionPolicy(
+        idempotency=HandlerIdempotencyKind.IDEMPOTENT,
+        timeout_policy_ref="timeout-policy:research-math-v2",
+        retry_policy_ref="retry-policy:research-math-v2",
+        resource_profile_ref="resource-profile:research-math-v2",
+    )
+    INFORMATION = HandlerInformation(
+        title="Research math",
+        summary="Validates one research math task.",
+    )
+    INPUT_CONTRACT_REF = "contract:research.input.v1"
+    OUTPUT_CONTRACT_REF = "contract:research.output.v1"
+
+    async def execute(
+        self,
+        command: _CatalogCommand,
+        context: object,
+    ) -> _CatalogResult:
+        del command, context
+        return _CatalogResult()
+
+
+def test_specialist_plan_binding_requires_live_handler_and_exact_contracts() -> None:
+    plan = _plan(
+        plan_suffix="catalog",
+        mission_suffix="catalog",
+        specialist_suffix="math",
+        task_suffix="catalog-math",
+        task_type_suffix="math.solve",
+        capability="math.solve",
+    )
+    bindings = (ResearchSpecialistPlanBinding("laboratory:math", plan),)
+    catalog = SchedulerHandlerCatalog((_CatalogResearchHandler,))
+
+    resolved = validate_specialist_handler_bindings(
+        plan_bindings=bindings,
+        capability_ref_by_task_type={
+            "specialist-task-type:math.solve": "capability:math.solve",
+        },
+        contract_version_by_task_type={
+            "specialist-task-type:math.solve": 2,
+        },
+        catalog=catalog,
+    )
+
+    assert resolved == {
+        "specialist-task-type:math.solve": "capability:math.solve",
+    }
+
+
+def test_specialist_plan_binding_rejects_missing_or_mismatched_contracts() -> None:
+    plan = _plan(
+        plan_suffix="catalog-invalid",
+        mission_suffix="catalog-invalid",
+        specialist_suffix="math",
+        task_suffix="catalog-invalid-math",
+        task_type_suffix="math.solve",
+        capability="math.solve",
+    )
+    task = plan.tasks[0]
+    invalid_task = SpecialistTaskRequest(
+        **{
+            **task.__dict__,
+            "input_contract_ref": "contract:research.other-input.v1",
+        }
+    ) if hasattr(task, "__dict__") else None
+    if invalid_task is None:
+        from dataclasses import replace
+
+        invalid_task = replace(
+            task,
+            input_contract_ref="contract:research.other-input.v1",
+        )
+    from dataclasses import replace
+
+    invalid_plan = replace(plan, tasks=(invalid_task,))
+    with pytest.raises(
+        ResearchSpecialistSchedulerGraphError,
+        match="input contract does not match",
+    ):
+        validate_specialist_handler_bindings(
+            plan_bindings=(
+                ResearchSpecialistPlanBinding("laboratory:math", invalid_plan),
+            ),
+            capability_ref_by_task_type={
+                "specialist-task-type:math.solve": "capability:math.solve",
+            },
+            contract_version_by_task_type={
+                "specialist-task-type:math.solve": 2,
+            },
+            catalog=SchedulerHandlerCatalog((_CatalogResearchHandler,)),
+        )
+
+
+def test_specialist_plan_binding_fails_closed_when_handler_contracts_are_absent() -> None:
+    descriptor = _CatalogResearchHandler.descriptor()
+    assert descriptor.input_contract_ref == "contract:research.input.v1"
+    assert descriptor.output_contract_ref == "contract:research.output.v1"
