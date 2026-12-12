@@ -676,7 +676,7 @@ async def test_component_uses_proxy_facade_to_create_share_and_release_memfd() -
         await target.start()
         handle = source_component.data_blocks.create(
             b"component-owned-binary",
-            content_schema="application/octet-stream",
+            content_schema="missipy.component.binary.v1",
         )
         assert source_component.data_blocks.get(handle.handle_id) == handle
         assert source_component.data_blocks.read(handle.handle_id) == (
