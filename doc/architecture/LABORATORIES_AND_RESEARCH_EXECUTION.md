@@ -341,6 +341,22 @@ La conversion d'un task_type vers une capacité exécutable exige des tables exp
 
 requested_parallelism reste une préférence déclarée par le spécialiste, pas un ordre de lancer autant de tâches simultanément. Le graphe expose les tâches indépendantes comme candidates ; SchedulerTaskAdmissionPlanner décide lesquelles sont admises selon les budgets, la capacité et les réservations. Les tâches dépendantes restent bloquées jusqu'à satisfaction de leurs dépendances. L'exécution et la persistance empruntent la préparation de lancement, HandlerCatalog/Dispatcher, les transactions SQL et la continuation déjà existants.
 
+La projection dispose maintenant d'un adaptateur de registre
+`register_research_specialist_scheduler_graph`. Il reçoit le graphe typé et
+le port `put_initial_graph` du store de continuation PostgreSQL déjà injecté,
+puis vérifie le readback durable : même commande, même Scheduler, même digest
+et révision initiale égale à 1. Il ne crée ni connexion ni store, n'admet aucune
+tâche et ne lance aucun handler. L'idempotence SQL reste celle du store de
+continuation existant.
+
+Cette fermeture du contrat projection → port durable est testée avec un store
+injecté, y compris le rejet d'un readback divergent. Elle ne signifie pas encore
+que le fournisseur de plans spécialistes est automatiquement appelé par le
+parcours de commande GitHub en production : le prochain raccordement doit
+identifier le point de composition qui réhydrate les plans validés, résout
+leurs capacités dans le HandlerCatalog actif, puis appelle cet adaptateur avant
+la continuation canonique.
+
 Le graphe projeté ne remplace pas les échanges inter-laboratoires et ne réalise aucune admission, écriture SQL ou exécution. Une fois les tâches reliées à leurs visites réelles, ResearchTaskBinding lie la tâche et la tentative au work package, à la visite, au laboratoire, au spécialiste, à l'hypothèse, à l'expérience, au solveur et au profil de ressources. Les preuves et références de contexte utilisent les colonnes normalisées déjà présentes dans l'autorité SQL des tâches.
 
 ## 9. Premier projet de recherche : rôle de Copilot
