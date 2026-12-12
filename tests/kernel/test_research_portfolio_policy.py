@@ -283,3 +283,38 @@ def test_portfolio_rejects_incomparable_calibration_or_cost_scales() -> None:
             evaluated_at=UTC,
             available_resource_fraction=0.5,
         )
+
+
+
+def test_portfolio_rejects_mixed_interval_coverage() -> None:
+    first = _assessment(
+        suffix="coverage-first",
+        task_suffix="coverage-first",
+        posterior=0.2,
+        uncertainty=0.5,
+        novelty=0.5,
+        diversity=0.5,
+        utility=1.0,
+        cost=1.0,
+    )
+    second = _assessment(
+        suffix="coverage-second",
+        task_suffix="coverage-second",
+        posterior=0.3,
+        uncertainty=0.5,
+        novelty=0.5,
+        diversity=0.5,
+        utility=1.0,
+        cost=1.0,
+    )
+    second = replace(second, interval_coverage=0.90)
+
+    with pytest.raises(
+        ResearchPortfolioPolicyError,
+        match="interval coverage",
+    ):
+        ResearchPortfolioPolicy(policy_ref="research-policy:coverage").evaluate(
+            assessments=(first, second),
+            evaluated_at=UTC,
+            available_resource_fraction=0.5,
+        )
