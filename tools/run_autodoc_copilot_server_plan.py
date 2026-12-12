@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Ask Copilot for one bounded research proposal responding to a server Issue."""
 from __future__ import annotations
 
