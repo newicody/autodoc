@@ -22,7 +22,7 @@ from kernel.scheduler_task_model import (
     SchedulerTaskDependencyKind,
 )
 
-_TYPED_REF_RE = re.compile(r"^[a-z][a-z0-9-]*:[^\\s].*$")
+_TYPED_REF_RE = re.compile(r"^[a-z][a-z0-9-]*:[^\s].*$")
 PROJECTION_SCHEMA = "missipy.research.specialist_scheduler_graph_projection.v1"
 
 _DEPENDENCY_KIND_MAP = {
