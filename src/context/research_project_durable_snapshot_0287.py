@@ -62,6 +62,8 @@ class ResearchProjectSnapshot:
     approval_state: str
     proposal: Mapping[str, object]
     parent_revision_ref: str | None = None
+    approval_ref: str | None = None
+    approval_actor_ref: str | None = None
 
     def __post_init__(self) -> None:
         if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", self.repository):
@@ -92,6 +94,20 @@ class ResearchProjectSnapshot:
                 )
         if self.approval_state not in _APPROVAL_STATES:
             raise ResearchProjectDurabilityError("unsupported approval_state")
+        if self.approval_state == "proposed":
+            if self.approval_ref is not None or self.approval_actor_ref is not None:
+                raise ResearchProjectDurabilityError(
+                    "proposed snapshots cannot carry approval provenance"
+                )
+        elif (
+            not self.approval_ref
+            or not self.approval_ref.startswith("approval:")
+            or not self.approval_actor_ref
+            or not self.approval_actor_ref.startswith("actor:")
+        ):
+            raise ResearchProjectDurabilityError(
+                "approved/rejected snapshots require approval and actor references"
+            )
         try:
             created = datetime.fromisoformat(self.created_at.replace("Z", "+00:00"))
         except ValueError as exc:
@@ -148,6 +164,8 @@ def build_research_project_snapshot(
         "source_revision": snapshot.source_revision,
         "created_at": snapshot.created_at,
         "approval_state": snapshot.approval_state,
+        "approval_ref": snapshot.approval_ref,
+        "approval_actor_ref": snapshot.approval_actor_ref,
         "proposal": dict(snapshot.proposal),
         "execution_authorized": False,
         "scheduler_admission_performed": False,
@@ -187,7 +205,12 @@ def build_research_project_snapshot(
     )
     revision_seed = (
         chr(0).join(
-            (project_ref, snapshot.parent_revision_ref or "", snapshot.created_at)
+            (
+                project_ref,
+                digest,
+                snapshot.parent_revision_ref or "",
+                snapshot.created_at,
+            )
         )
     )
     revision_digest = hashlib.sha256(revision_seed.encode("utf-8")).hexdigest()
@@ -209,7 +232,11 @@ def build_research_project_snapshot(
             "accepted" if snapshot.approval_state == "approved" else "rejected"
         ),
         significance="material",
-        evidence_refs=(snapshot.initial_artifact_ref, snapshot.copilot_artifact_ref),
+        evidence_refs=(
+            snapshot.initial_artifact_ref,
+            snapshot.copilot_artifact_ref,
+            *((snapshot.approval_ref,) if snapshot.approval_ref else ()),
+        ),
         created_at=snapshot.created_at,
         metadata={
             "project_ref": project_ref,
