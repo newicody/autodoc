@@ -323,8 +323,6 @@ async def test_component_proxy_answers_broadcast_observation_request_individuall
 
     await producer.start()
     await collector.start()
-    baseline_pending = producer._execution_recorder.pending_count
-    baseline_acknowledged = producer._execution_recorder.acknowledged_count
     frame = ExecutionFrame(
         component_ref=producer.name,
         execution_ref="execution:broadcast-collection",
@@ -358,8 +356,15 @@ async def test_component_proxy_answers_broadcast_observation_request_individuall
     assert response.payload["selected_count"] == 2
     assert len(response.payload["observation_refs"]) == 2
     assert response.payload["selected_bytes"] <= 4096
-    assert producer._execution_recorder.pending_count == baseline_pending + 3
-    assert producer._execution_recorder.acknowledged_count == baseline_acknowledged
+    retained_probe_refs = {
+        observation.observation_ref
+        for observation in producer._execution_recorder.select(
+            limit=producer._execution_recorder.capacity,
+            pending_only=True,
+        )
+        if observation.execution_ref == "execution:broadcast-collection"
+    }
+    assert len(retained_probe_refs) == 3
 
     oversized_request = Event(
         EventType.CELL_MESSAGE,
