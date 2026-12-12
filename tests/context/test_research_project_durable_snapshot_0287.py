@@ -53,8 +53,10 @@ def test_project_snapshot_builds_advisory_context_revision() -> None:
     project_object, revision = build_research_project_snapshot(_snapshot())
 
     assert project_object.object_kind == "research_project_snapshot"
-    assert project_object.object_ref.startswith("research-project:")
+    assert project_object.object_ref.startswith("research-project-snapshot:")
+    assert project_object.byte_count == len(project_object.body.encode("utf-8"))
     assert revision.context_ref == project_object.metadata["project_ref"]
+    assert revision.context_ref.startswith("research-project:")
     assert revision.validation_status == "proposed"
     assert revision.metadata["execution_authorized"] is False
     assert revision.evidence_refs == (
@@ -182,3 +184,25 @@ def test_snapshot_freezes_nested_proposal_values() -> None:
     assert '"compare solver B"' in project_object.body
     assert "mutated after validation" not in project_object.body
     assert '"parallel":true' in project_object.body
+
+
+def test_project_identity_is_stable_across_cycle_snapshots() -> None:
+    first_object, first_revision = build_research_project_snapshot(_snapshot())
+    second_object, second_revision = build_research_project_snapshot(
+        _snapshot(
+            cycle_ordinal=2,
+            cycle_ref="github-project-v2-cycle:fedcba9876543210",
+            initial_artifact_ref=(
+                "git-artifact:newicody/projects:"
+                "autodoc/exchanges/issues/59/cycles/2/copilot-initial.json"
+            ),
+            copilot_artifact_ref=(
+                "git-artifact:newicody/projects:"
+                "autodoc/exchanges/issues/59/cycles/2/copilot-server-plan.json"
+            ),
+            created_at="2026-12-12T13:00:00Z",
+        )
+    )
+
+    assert first_revision.context_ref == second_revision.context_ref
+    assert first_object.object_ref != second_object.object_ref
