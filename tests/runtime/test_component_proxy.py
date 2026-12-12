@@ -253,6 +253,66 @@ async def test_component_request_reply_uses_scheduler_and_memfd_in_both_directio
         await scheduler_task
 
 
+@pytest.mark.asyncio
+async def test_component_proxy_retains_received_binary_memfd_until_explicit_release() -> None:
+    scheduler, registry, _lifecycle, bus = build_kernel()
+    source = ComponentProxy(ContextTargetComponent(), scheduler)
+    target_component = CellMessageTargetComponent()
+    target = ComponentProxy(target_component, scheduler)
+    registry.register(source.name, source)
+    registry.register(target.name, target)
+    scheduler_task = asyncio.create_task(scheduler.run())
+
+    await source.start()
+    await target.start()
+    handle = source.create_data_block(
+        b"\x00\x01\x02\x03binary-payload",
+        content_schema="missipy.test.binary.v1",
+        zone="test",
+    )
+
+    try:
+        published = await source.emit_event(
+            Event(
+                EventType.CELL_MESSAGE,
+                source=source.name,
+                dest=target.name,
+                payload={
+                    "kind": "test.binary.transfer",
+                    "dtype": "uint8",
+                    "shape": [19],
+                },
+                data_handles=(handle,),
+            )
+        )
+        received = await asyncio.wait_for(
+            target_component.received.get(),
+            timeout=1.0,
+        )
+
+        assert len(published) == 2
+        assert received.payload == {
+            "kind": "test.binary.transfer",
+            "dtype": "uint8",
+            "shape": [19],
+        }
+        assert target.get_data_handle(handle.handle_id) == handle
+        assert target.read_data_block(handle.handle_id) == b"\x00\x01\x02\x03binary-payload"
+        assert source.read_data_block(handle.handle_id) == b"\x00\x01\x02\x03binary-payload"
+
+        target.release_data_block(handle.handle_id)
+        with pytest.raises(KeyError, match="no active data block"):
+            target.get_data_handle(handle.handle_id)
+        assert source.read_data_block(handle.handle_id) == b"\x00\x01\x02\x03binary-payload"
+        assert bus._memfd_deliveries == {}
+    finally:
+        source.release_data_block(handle.handle_id)
+        await source.stop()
+        await target.stop()
+        await scheduler.shutdown()
+        await scheduler_task
+
+
 class UnavailableDependencyComponent(Component):
     name = "UnavailableDependency"
 
