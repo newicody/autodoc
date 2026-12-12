@@ -360,18 +360,19 @@ class GitExchangeServerProcessor:
             correlation_id=f"git-exchange-context:{uuid.uuid4().hex}",
             request=Request(reply=reply, timeout=self.request_timeout),
         )
-        await self.scheduler.emit(request)
+        context_failure: str | None = None
+        component_contexts: Mapping[str, Any] = {}
         try:
+            await self.scheduler.emit(request)
             response = await asyncio.wait_for(reply, timeout=self.request_timeout)
-        except TimeoutError as exc:
-            raise TimeoutError(
-                "Scheduler did not return the registered component context in time"
-            ) from exc
-        if not isinstance(response, Mapping) or response.get("ok") is not True:
-            raise RuntimeError("Scheduler returned an invalid component context response")
-        component_contexts = response.get("components")
-        if not isinstance(component_contexts, Mapping):
-            raise TypeError("Scheduler component context response must be an object")
+            if not isinstance(response, Mapping) or response.get("ok") is not True:
+                raise RuntimeError("Scheduler returned an invalid component context response")
+            returned_contexts = response.get("components")
+            if not isinstance(returned_contexts, Mapping):
+                raise TypeError("Scheduler component context response must be an object")
+            component_contexts = returned_contexts
+        except Exception as exc:  # noqa: BLE001 - report unavailable context instead of inventing it
+            context_failure = f"Scheduler context request {type(exc).__name__}: {exc}"
 
         for name, proxy in sorted(self.scheduler.registry.all().items()):
             component_name = str(getattr(proxy, "name", name))
@@ -382,7 +383,7 @@ class GitExchangeServerProcessor:
                 detail = (
                     str(result.get("error", "component context unavailable"))
                     if isinstance(result, Mapping)
-                    else "component context was not returned by Scheduler"
+                    else context_failure or "component context was not returned by Scheduler"
                 )
                 snapshots.append(ServerComponentStateSnapshot(
                     component_ref=component_ref,
@@ -471,7 +472,9 @@ class GitExchangeServerProcessor:
             statistics = _numeric_mapping(
                 context.get("usage_statistics", raw.get("usage_statistics"))
             )
-            statistics.update(metric_values)
+            statistics.update({
+                key: value for key, value in metric_values.items() if value >= 0
+            })
             for key in ("tracked_processes", "retained_events", "retained_samples",
                         "pending_samples", "metric_count"):
                 value = raw.get(key)
