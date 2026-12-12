@@ -18602,9 +18602,37 @@ central, ni nouvelle autorité de sécurité. Le Scheduler reste l'autorité
 d'admission et d'orchestration ; l'EventBus reste le transport cellulaire
 canonique.
 
-**État de migration :** le `ComponentProxy` actuel fournit déjà l'instance
-commune et l'inbox par composant, mais contient encore des branches dédiées
-à certains types de requêtes métier. Leur généralisation est une étape de
-développement à poursuivre : ne pas considérer la séparation métier/transport
-comme achevée tant que ces branches n'ont pas été retirées ou justifiées par
-un contrat d'infrastructure commun.
+**État de migration au 2026-12-12 :** une première extraction est réalisée :
+`ComponentProxyBase` porte l'identité et les références communes, l'état et
+les tâches runtime, le recorder, l'attachement/libération de l'inbox, ainsi
+que les points communs d'émission Scheduler et de réponse EventBus.
+`ComponentProxy` hérite de cette base et conserve l'adaptation spécialisée.
+Cette tranche ne déclare pas achevée la séparation métier/transport : les
+branches de traitement de certains messages restent à examiner et à déplacer
+vers les composants lorsqu'elles interprètent leurs contrats métier.
+Le raccordement de la sécurité générale des messages reste également ouvert :
+les méthodes communes d'émission et de réponse constituent les points
+d'intégration, mais aucun contrôle d'autorisation supplémentaire n'est
+revendiqué tant que le module existant et son contrat n'ont pas été identifiés.
+
+
+### 2026-12-12 — Première extraction de la base commune des proxies
+
+- Ajout de `src/runtime/component_proxy_base.py` : état commun, identité,
+  recorder, tâches, inbox EventBus, attente, émission Scheduler et réponse
+  EventBus.
+- `ComponentProxy` hérite désormais de `ComponentProxyBase`. Chaque
+  composant conserve son instance de proxy ; aucune sous-classe artificielle
+  par composant n'est créée.
+- Les chemins d'émission et de réponse utilisés par `ComponentProxy` passent
+  par les méthodes communes de la base. Cela établit un point d'intégration
+  uniforme, sans prétendre qu'une autorisation fine des messages est déjà
+  active.
+- Le traitement spécialisé des messages n'est pas encore entièrement séparé
+  du proxy ; les branches qui interprètent des contrats métier restent une
+  prochaine unité de développement.
+- Le module de sécurité général des échanges n'est pas encore identifié. La
+  sécurité des artefacts Git et le `PolicyEngine` minimal ne sont pas
+  détournés pour remplir ce rôle.
+- Les tests ciblés sont ajoutés, mais leur exécution locale reste à effectuer
+  par le mainteneur après récupération de la branche.

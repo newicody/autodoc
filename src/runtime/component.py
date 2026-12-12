@@ -12,12 +12,13 @@ from contracts.component import Component
 from contracts.event import Event, EventType, Request
 from contracts.execution import ExecutionRecorder, execution_scope, observed_function
 from contracts.lifecycle import ComponentState
+from runtime.component_proxy_base import ComponentProxyBase
 
 if TYPE_CHECKING:
     from kernel.scheduler import Scheduler
 
 
-class ComponentProxy:
+class ComponentProxy(ComponentProxyBase):
     """Isolation minimale autour d'un Component réel.
 
     Le proxy est la seule surface visible par le kernel : il démarre le
@@ -46,45 +47,21 @@ class ComponentProxy:
             raise ValueError("completion_batch_limit must be between 1 and 1000")
         if isinstance(completion_batch_max_bytes, bool) or not isinstance(completion_batch_max_bytes, int) or completion_batch_max_bytes < 1:
             raise ValueError("completion_batch_max_bytes must be positive")
-        self._real = real
-        self.name = getattr(real, "name", real.__class__.__name__)
-        self.scheduler = scheduler
+        super().__init__(real, scheduler)
         self._execution_observation_destination = execution_observation_destination
         self._publish_observations_on_completion = publish_observations_on_completion
         self._completion_batch_limit = completion_batch_limit
         self._completion_batch_max_bytes = completion_batch_max_bytes
         self._last_observation_transmission_error: str | None = None
-        self._tick_task: asyncio.Task[None] | None = None
-        self._cell_message_task: asyncio.Task[None] | None = None
-        self._cell_message_queue: asyncio.Queue[Event] | None = None
-        self._started = False
-        self._stopped = False
-        self.state = ComponentState.CREATED
-        self.last_error: BaseException | None = None
-        self._dispatches_started = 0
-        self._dispatches_succeeded = 0
-        self._dispatches_failed = 0
-        self._dispatches_cancelled = 0
-        self._dispatches_in_flight = 0
-        self._total_dispatch_duration_ns = 0
-        self._last_dispatch_duration_ns = 0
-        self._max_dispatch_duration_ns = 0
-        self._execution_recorder = ExecutionRecorder(capacity=4096)
 
     async def start(self) -> None:
         if self._started:
             return
 
-        self._cell_message_queue = self.scheduler.event_bus.subscribe_component(
-            self.name
-        )
-        self._cell_message_task = asyncio.create_task(
-            self._cell_message_loop(),
-            name=f"component-cell-inbox:{self.name}",
-        )
+        self._start_cell_inbox()
         self._started = True
         self.state = ComponentState.LOADED
-        await self.scheduler.emit(Event(EventType.LOAD, source=self.name))
+        await self.emit_event(Event(EventType.LOAD, source=self.name))
 
         try:
             with execution_scope(
@@ -99,7 +76,7 @@ class ComponentProxy:
             # its failure must not abort the canonical Scheduler or siblings.
             self.last_error = exc
             self.state = ComponentState.ERROR
-            await self.scheduler.emit(
+            await self.emit_event(
                 Event(
                     EventType.ERROR,
                     source=self.name,
@@ -119,7 +96,7 @@ class ComponentProxy:
         )
 
         self.state = ComponentState.STARTED
-        await self.scheduler.emit(Event(EventType.START, source=self.name))
+        await self.emit_event(Event(EventType.START, source=self.name))
 
     async def wait(self) -> None:
         if self._tick_task is not None:
@@ -176,7 +153,7 @@ class ComponentProxy:
         except Exception as exc:  # noqa: BLE001 - component boundary records failures and performs controlled shutdown
             self.last_error = exc
             self.state = ComponentState.ERROR
-            await self.scheduler.emit(
+            await self.emit_event(
                 Event(
                     EventType.ERROR,
                     source=self.name,
@@ -205,7 +182,7 @@ class ComponentProxy:
             self._dispatches_started += 1
             self._dispatches_in_flight += 1
             try:
-                await self.scheduler.emit(outbound)
+                await self.emit_event(outbound)
                 self._dispatches_succeeded += 1
                 return None
             except asyncio.CancelledError:
@@ -238,7 +215,7 @@ class ComponentProxy:
         self._dispatches_started += 1
         self._dispatches_in_flight += 1
         try:
-            await self.scheduler.emit(outbound)
+            await self.emit_event(outbound)
             result = await asyncio.wait_for(future, timeout=timeout)
             self._dispatches_succeeded += 1
             return result
@@ -317,7 +294,7 @@ class ComponentProxy:
                             correlation_id=event.correlation_id,
                             metadata={"in_reply_to": event.id},
                         )
-                        await self.scheduler.emit(response)
+                        await self.emit_event(response)
                     continue
                 elif (
                     event.dest == self.name
@@ -457,7 +434,7 @@ class ComponentProxy:
 
                 if event.request is not None and event.request.reply is not None:
                     try:
-                        await self.scheduler.event_bus.reply(
+                        await self.reply_to(
                             event,
                             source=self.name,
                             payload=payload,
@@ -535,7 +512,7 @@ class ComponentProxy:
             correlation_id=event.correlation_id,
             metadata={"in_reply_to": event.id},
         )
-        await self.scheduler.emit(response)
+        await self.emit_event(response)
 
     async def _answer_broadcast_execution_observation_request(
         self,
@@ -656,18 +633,7 @@ class ComponentProxy:
             correlation_id=event.correlation_id,
             metadata={"in_reply_to": event.id},
         )
-        await self.scheduler.emit(response)
-
-    async def _stop_cell_inbox(self) -> None:
-        task = self._cell_message_task
-        self._cell_message_task = None
-        if task is not None and not task.done():
-            task.cancel()
-            with suppress(asyncio.CancelledError):
-                await task
-        if self._cell_message_queue is not None:
-            self.scheduler.event_bus.unsubscribe_component(self.name)
-            self._cell_message_queue = None
+        await self.emit_event(response)
 
     async def _emit_stop_once(self) -> None:
         if not self._stopped:
@@ -685,7 +651,7 @@ class ComponentProxy:
             except Exception as exc:  # noqa: BLE001 - isolate component cleanup
                 self.last_error = exc
                 self.state = ComponentState.ERROR
-            await self.scheduler.emit(Event(EventType.STOP, source=self.name))
+            await self.emit_event(Event(EventType.STOP, source=self.name))
 
     async def transmit_execution_observations(
         self,
@@ -756,7 +722,7 @@ class ComponentProxy:
             },
             request=request,
         )
-        await self.scheduler.emit(outbound)
+        await self.emit_event(outbound)
         response = await asyncio.wait_for(reply, timeout=timeout)
         response_payload = (
             response.payload if isinstance(response, Event) else response

@@ -297,3 +297,31 @@ and inbox per component, but still contains specialized broadcast-selection
 branches. Those branches are transitional and must be moved behind the
 respective component message handlers before this separation is considered
 complete.
+
+
+## Shared component-proxy base
+
+Each registered component has its own proxy instance. The concrete
+`ComponentProxy` inherits the shared `ComponentProxyBase`; this is a common
+implementation boundary, not a singleton proxy or a new runtime manager.
+
+The base class owns only cross-component mechanisms:
+
+- component identity and references to the real component and Scheduler;
+- common lifecycle state, task handles and execution recorder;
+- attachment and release of the component inbox on the canonical EventBus;
+- the common Scheduler emission path and EventBus request/reply path;
+- shared dispatch counters.
+
+The concrete proxy retains component-facing adaptation and message handling.
+The base class does not inspect component-specific payload schemas, collect
+business data, or decide scheduling policy. Component data remains owned by
+its producer. The Scheduler remains responsible for admission and
+orchestration.
+
+The common emission and reply methods are explicit shared transport
+boundaries. They are the integration points for a future common security
+check, once the existing message-security module and its actual contract have
+been identified. This extraction does not claim that such message-level
+authorization is already implemented. Artifact-signature security and the
+minimal Scheduler PolicyEngine are not substitutes for that missing contract.

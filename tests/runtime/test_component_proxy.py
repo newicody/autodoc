@@ -17,6 +17,7 @@ from kernel.queue import PriorityQueue
 from kernel.registry import Registry
 from kernel.scheduler import Scheduler
 from runtime.component import ComponentProxy
+from runtime.component_proxy_base import ComponentProxyBase
 
 
 class OneShotComponent(Component):
@@ -74,6 +75,23 @@ def build_kernel() -> tuple[Scheduler, Registry, LifecycleManager, EventBus]:
         context_interval=60.0,
     )
     return scheduler, registry, lifecycle, bus
+
+
+def test_component_proxy_inherits_shared_proxy_base() -> None:
+    scheduler, _registry, _lifecycle, bus = build_kernel()
+    component = OneShotComponent()
+    proxy = ComponentProxy(component, scheduler)
+
+    assert isinstance(proxy, ComponentProxyBase)
+    assert proxy._real is component
+    assert proxy.scheduler is scheduler
+    assert ComponentProxy.wait is ComponentProxyBase.wait
+    assert ComponentProxy._start_cell_inbox is ComponentProxyBase._start_cell_inbox
+    assert ComponentProxy._stop_cell_inbox is ComponentProxyBase._stop_cell_inbox
+    assert ComponentProxy.emit_event is ComponentProxyBase.emit_event
+    assert ComponentProxy.reply_to is ComponentProxyBase.reply_to
+
+    bus.close()
 
 
 @pytest.mark.asyncio
