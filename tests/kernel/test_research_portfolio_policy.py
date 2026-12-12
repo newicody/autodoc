@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from contracts.research_planning import ResearchProbabilityAssessment
@@ -8,8 +10,6 @@ from kernel.research_portfolio_policy import (
     ResearchPortfolioPolicyError,
     apply_research_recommendation,
 )
-from dataclasses import replace
-
 from kernel.scheduler_task_admission import (
     SchedulerAdmissionStatus,
     SchedulerTaskAdmissionPlanner,
@@ -118,8 +118,7 @@ def _candidate(task_ref: str) -> SchedulerTaskAdmissionCandidate:
     )
 
 
-def test_idle_capacity_balances_promising_and_low_probability_novel_hypotheses(
-) -> None:
+def test_idle_capacity_balances_exploitation_and_exploration() -> None:
     exploitation = _assessment(
         suffix="exploit",
         task_suffix="exploit",
