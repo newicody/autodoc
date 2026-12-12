@@ -25,6 +25,7 @@ if str(_SRC_ROOT) not in sys.path:
 from context.server_scientific_framing_assessment_0287 import (
     build_server_scientific_framing_assessment,
 )
+from contracts.copilot_scientific_framing import validate_initial_advisory
 from contracts.git_artifact_exchange import validate_git_exchange_artifact
 from contracts.server_component_state import ServerComponentStateSnapshot
 
@@ -437,6 +438,12 @@ def main(argv: list[str] | None = None) -> int:
         or initial.get("role") != "copilot_initial"
     ):
         raise ValueError("initial artifact identity does not match publication request")
+
+    advisory = _mapping(initial.get("payload"))
+    validate_initial_advisory(
+        {"artifact_ref": advisory.get("request_artifact_ref")},
+        advisory,
+    )
 
     snapshot_payload = json.loads(args.component_snapshots.read_text(encoding="utf-8"))
     if not isinstance(snapshot_payload, list):
