@@ -1,0 +1,241 @@
+"""Durable, versioned research-project snapshots on the shared SQL authority.
+
+A project snapshot is an immutable context object. Its revisions reuse the
+canonical ContextRevision authority; this module adds no table, connection,
+manager, scheduler or execution path. Copilot content remains advisory until
+an explicit approval transition is persisted.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Protocol
+
+from context.context_revision_sql_authority_0287 import (
+    CONTEXT_ARTIFACT_DESCRIPTOR_SCHEMA,
+    CONTEXT_AUTHORITY_OBJECT_SCHEMA,
+    CONTEXT_REVISION_MEMBERSHIP_SCHEMA,
+    CONTEXT_REVISION_SCHEMA,
+    ContextAuthorityObject,
+    ContextRevision,
+    ContextRevisionMembership,
+    ContextSqlWriteResult,
+)
+
+RESEARCH_PROJECT_SCHEMA = "missipy.research.project_snapshot.v1"
+RESEARCH_PROJECT_CONTENT_SCHEMA = "missipy.research.project_snapshot_content.v1"
+_PROJECT_REF_RE = re.compile(r"^research-project:[a-f0-9]{64}$")
+_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+_APPROVAL_STATES = frozenset({"proposed", "approved", "rejected"})
+
+
+class ResearchProjectDurabilityError(ValueError):
+    """Raised when a research-project snapshot or durable transition is invalid."""
+
+
+class ResearchProjectAuthorityStore(Protocol):
+    """The existing immutable context SQL authority surface."""
+
+    def put_object(self, item: ContextAuthorityObject) -> ContextSqlWriteResult: ...
+    def get_object(self, object_ref: str) -> ContextAuthorityObject | None: ...
+    def put_revision(self, item: ContextRevision) -> ContextSqlWriteResult: ...
+    def get_revision(self, revision_ref: str) -> ContextRevision | None: ...
+
+
+@dataclass(frozen=True, slots=True)
+class ResearchProjectSnapshot:
+    """One immutable project/cycle proposal with GitHub and Copilot provenance."""
+
+    repository: str
+    root_issue_ref: str
+    project_id: str
+    cycle_ref: str
+    cycle_ordinal: int
+    initial_artifact_ref: str
+    initial_artifact_digest: str
+    copilot_artifact_ref: str
+    copilot_response_digest: str
+    source_revision: str
+    created_at: str
+    approval_state: str
+    proposal: Mapping[str, object]
+    parent_revision_ref: str | None = None
+
+    def __post_init__(self) -> None:
+        if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", self.repository):
+            raise ResearchProjectDurabilityError("repository must use owner/name form")
+        for name in (
+            "root_issue_ref", "cycle_ref", "initial_artifact_ref",
+            "copilot_artifact_ref", "source_revision",
+        ):
+            value = getattr(self, name)
+            if not isinstance(value, str) or not value.strip():
+                raise ResearchProjectDurabilityError(f"{name} is required")
+        if not self.root_issue_ref.startswith("github-issue:"):
+            raise ResearchProjectDurabilityError("root_issue_ref must identify the parent Issue")
+        if not self.cycle_ref.startswith("github-project-v2-cycle:"):
+            raise ResearchProjectDurabilityError("cycle_ref must identify a ProjectV2 cycle")
+        if not self.project_id.startswith("PVT_"):
+            raise ResearchProjectDurabilityError("project_id must be a ProjectV2 ID")
+        if isinstance(self.cycle_ordinal, bool) or self.cycle_ordinal <= 0:
+            raise ResearchProjectDurabilityError("cycle_ordinal must be positive")
+        for name in ("initial_artifact_digest", "copilot_response_digest"):
+            if not _SHA256_RE.fullmatch(getattr(self, name)):
+                raise ResearchProjectDurabilityError(f"{name} must be a lowercase SHA-256 digest")
+        if self.approval_state not in _APPROVAL_STATES:
+            raise ResearchProjectDurabilityError("unsupported approval_state")
+        try:
+            created = datetime.fromisoformat(self.created_at.replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise ResearchProjectDurabilityError("created_at must be ISO-8601 UTC") from exc
+        if created.tzinfo is None or created.utcoffset() is None or created.utcoffset().total_seconds() != 0:
+            raise ResearchProjectDurabilityError("created_at must be timezone-aware UTC")
+        if self.parent_revision_ref is not None and not self.parent_revision_ref.startswith("context-revision:"):
+            raise ResearchProjectDurabilityError("parent_revision_ref must be a context revision")
+        if not isinstance(self.proposal, Mapping):
+            raise ResearchProjectDurabilityError("proposal must be a mapping")
+        _validate_json(self.proposal)
+
+
+@dataclass(frozen=True, slots=True)
+class ResearchProjectPersistenceReceipt:
+    project_ref: str
+    revision_ref: str
+    project_digest: str
+    object_inserted: bool
+    revision_inserted: bool
+    idempotent_replay: bool
+
+
+def build_research_project_snapshot(
+    snapshot: ResearchProjectSnapshot,
+) -> tuple[ContextAuthorityObject, ContextRevision]:
+    """Build the immutable context object and revision without performing IO."""
+    payload = {
+        "schema": RESEARCH_PROJECT_CONTENT_SCHEMA,
+        "project_schema": RESEARCH_PROJECT_SCHEMA,
+        "repository": snapshot.repository,
+        "root_issue_ref": snapshot.root_issue_ref,
+        "project_id": snapshot.project_id,
+        "cycle_ref": snapshot.cycle_ref,
+        "cycle_ordinal": snapshot.cycle_ordinal,
+        "initial_artifact_ref": snapshot.initial_artifact_ref,
+        "initial_artifact_digest": snapshot.initial_artifact_digest,
+        "copilot_artifact_ref": snapshot.copilot_artifact_ref,
+        "copilot_response_digest": snapshot.copilot_response_digest,
+        "source_revision": snapshot.source_revision,
+        "created_at": snapshot.created_at,
+        "approval_state": snapshot.approval_state,
+        "proposal": dict(snapshot.proposal),
+        "execution_authorized": False,
+        "scheduler_admission_performed": False,
+    }
+    encoded = _canonical_json(payload)
+    digest = hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+    project_ref = f"research-project:{digest}"
+    object_item = ContextAuthorityObject(
+        schema=CONTEXT_AUTHORITY_OBJECT_SCHEMA,
+        object_ref=project_ref,
+        object_kind="research_project",
+        content_schema_ref=RESEARCH_PROJECT_CONTENT_SCHEMA,
+        content_digest=f"sha256:{digest}",
+        title=f"{snapshot.repository} #{snapshot.root_issue_ref.rsplit(':', 1)[-1]} cycle {snapshot.cycle_ordinal}",
+        body=encoded,
+        metadata={
+            "repository": snapshot.repository,
+            "root_issue_ref": snapshot.root_issue_ref,
+            "project_id": snapshot.project_id,
+            "cycle_ref": snapshot.cycle_ref,
+            "approval_state": snapshot.approval_state,
+            "copilot_response_digest": snapshot.copilot_response_digest,
+            "execution_authorized": False,
+        },
+    )
+    revision_seed = f"{project_ref}\0{snapshot.parent_revision_ref or ''}\0{snapshot.created_at}"
+    revision_digest = hashlib.sha256(revision_seed.encode("utf-8")).hexdigest()
+    revision = ContextRevision(
+        schema=CONTEXT_REVISION_SCHEMA,
+        revision_ref=f"context-revision:{revision_digest}",
+        context_ref=project_ref,
+        parent_revision_refs=(
+            (snapshot.parent_revision_ref,) if snapshot.parent_revision_ref else ()
+        ),
+        memberships=(
+            ContextRevisionMembership(
+                schema=CONTEXT_REVISION_MEMBERSHIP_SCHEMA,
+                object_ref=project_ref,
+                state="active",
+            ),
+        ),
+        validation_status="proposed" if snapshot.approval_state == "proposed" else (
+            "accepted" if snapshot.approval_state == "approved" else "rejected"
+        ),
+        significance="material",
+        evidence_refs=(snapshot.initial_artifact_ref, snapshot.copilot_artifact_ref),
+        created_at=snapshot.created_at,
+        metadata={
+            "project_digest": digest,
+            "approval_state": snapshot.approval_state,
+            "cycle_ref": snapshot.cycle_ref,
+            "execution_authorized": False,
+        },
+    )
+    return object_item, revision
+
+
+def persist_research_project_snapshot(
+    snapshot: ResearchProjectSnapshot,
+    *,
+    authority_store: ResearchProjectAuthorityStore,
+) -> ResearchProjectPersistenceReceipt:
+    """Persist through the existing context authority and verify exact readback."""
+    if not callable(getattr(authority_store, "put_object", None)) or not callable(
+        getattr(authority_store, "put_revision", None)
+    ):
+        raise TypeError("authority_store must implement the context SQL authority")
+    object_item, revision = build_research_project_snapshot(snapshot)
+    object_result = authority_store.put_object(object_item)
+    revision_result = authority_store.put_revision(revision)
+    stored_object = authority_store.get_object(object_item.object_ref)
+    stored_revision = authority_store.get_revision(revision.revision_ref)
+    if stored_object is None or stored_object.to_mapping() != object_item.to_mapping():
+        raise ResearchProjectDurabilityError("project object SQL readback mismatch")
+    if stored_revision is None or stored_revision.to_mapping() != revision.to_mapping():
+        raise ResearchProjectDurabilityError("project revision SQL readback mismatch")
+    return ResearchProjectPersistenceReceipt(
+        project_ref=object_item.object_ref,
+        revision_ref=revision.revision_ref,
+        project_digest=object_item.content_digest.removeprefix("sha256:"),
+        object_inserted=object_result.inserted,
+        revision_inserted=revision_result.inserted,
+        idempotent_replay=(
+            object_result.idempotent_replay or revision_result.idempotent_replay
+        ),
+    )
+
+
+def _canonical_json(value: Mapping[str, object]) -> str:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def _validate_json(value: object) -> None:
+    try:
+        json.dumps(value, ensure_ascii=False, allow_nan=False)
+    except (TypeError, ValueError) as exc:
+        raise ResearchProjectDurabilityError("proposal must contain JSON-compatible values") from exc
+
+
+__all__ = (
+    "RESEARCH_PROJECT_CONTENT_SCHEMA",
+    "RESEARCH_PROJECT_SCHEMA",
+    "ResearchProjectAuthorityStore",
+    "ResearchProjectDurabilityError",
+    "ResearchProjectPersistenceReceipt",
+    "ResearchProjectSnapshot",
+    "build_research_project_snapshot",
+    "persist_research_project_snapshot",
+)
