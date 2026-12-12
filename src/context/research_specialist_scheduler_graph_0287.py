@@ -156,6 +156,7 @@ def project_specialist_plans_to_scheduler_graph(
     created_at: str,
     default_max_attempts: int = 3,
     max_attempts_by_task_type: Mapping[str, int] | None = None,
+    contract_version_by_task_type: Mapping[str, int] | None = None,
     cross_plan_dependencies: Sequence[ResearchProjectTaskDependency] = (),
 ) -> ResearchSpecialistSchedulerGraphProjection:
     """Project one or more communicating specialist plans into Scheduler DAG.
@@ -202,6 +203,7 @@ def project_specialist_plans_to_scheduler_graph(
 
     capability_map = dict(capability_ref_by_task_type)
     max_attempts_map = dict(max_attempts_by_task_type or {})
+    contract_versions = dict(contract_version_by_task_type or {})
     for _source_ref, (_binding, task) in tasks_by_source.items():
         capability_ref = capability_map.get(task.task_type_ref, "")
         _typed_ref(
@@ -213,6 +215,15 @@ def project_specialist_plans_to_scheduler_graph(
         if isinstance(attempts, bool) or not isinstance(attempts, int) or attempts <= 0:
             raise ResearchSpecialistSchedulerGraphError(
                 "max attempts must be a positive integer"
+            )
+        contract_version = contract_versions.get(task.task_type_ref, 1)
+        if (
+            isinstance(contract_version, bool)
+            or not isinstance(contract_version, int)
+            or contract_version <= 0
+        ):
+            raise ResearchSpecialistSchedulerGraphError(
+                "contract version must be a positive integer"
             )
 
     task_ref_map = {
@@ -284,7 +295,10 @@ def project_specialist_plans_to_scheduler_graph(
                 command_ref=command_ref,
                 task_kind_ref=_task_kind_ref(specialist_task.task_type_ref),
                 capability_ref=capability_map[specialist_task.task_type_ref],
-                contract_version=1,
+                contract_version=contract_versions.get(
+                    specialist_task.task_type_ref,
+                    1,
+                ),
                 priority=priority,
                 max_attempts=max_attempts_map.get(
                     specialist_task.task_type_ref,
