@@ -66,6 +66,45 @@ async def test_event_recorder_stops_observing_cleanly_at_capacity() -> None:
         await recorder.start()
 
 
+def test_event_recorder_release_requires_acknowledgement_and_frees_capacity() -> None:
+    bus = EventBus()
+    recorder = EventRecorder(bus, max_records=2)
+    first = Event(EventType.LOAD, source="first")
+    second = Event(EventType.START, source="second")
+    recorder._append(first)
+    recorder._append(second)
+
+    with pytest.raises(ValueError, match="acknowledged"):
+        recorder.release([first.id])
+    assert [record.id for record in recorder.records()] == [first.id, second.id]
+
+    assert recorder.acknowledge([first.id]) == 1
+    assert recorder.release([first.id]) == 1
+    assert [record.id for record in recorder.records()] == [second.id]
+    assert recorder.acknowledge([second.id]) == 1
+    assert recorder.release([second.id]) == 1
+    assert recorder.records() == ()
+
+    third = Event(EventType.STOP, source="third")
+    recorder._append(third)
+    assert [record.id for record in recorder.records()] == [third.id]
+
+
+def test_event_recorder_release_is_atomic_for_mixed_acknowledgement_state() -> None:
+    recorder = EventRecorder(EventBus(), max_records=2)
+    first = Event(EventType.LOAD, source="first")
+    second = Event(EventType.START, source="second")
+    recorder._append(first)
+    recorder._append(second)
+    recorder.acknowledge([first.id])
+
+    with pytest.raises(ValueError, match="acknowledged"):
+        recorder.release([first.id, second.id])
+
+    assert [record.id for record in recorder.records()] == [first.id, second.id]
+    assert recorder.select(pending_only=True)[0].id == second.id
+
+
 def test_event_recorder_rejects_overflow_without_evicting_records() -> None:
     bus = EventBus()
     recorder = EventRecorder(bus, max_records=2)
