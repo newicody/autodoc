@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import math
 import time
 from collections.abc import AsyncGenerator
 from dataclasses import dataclass
@@ -103,10 +104,10 @@ tracepoint:sched:sched_process_exit
     ) -> None:
         if not executable:
             raise ValueError("executable must be a non-empty path")
-        if event_half_life_seconds <= 0:
-            raise ValueError("event_half_life_seconds must be positive")
-        if max_history <= 0:
-            raise ValueError("max_history must be positive")
+        if not math.isfinite(event_half_life_seconds) or event_half_life_seconds <= 0:
+            raise ValueError("event_half_life_seconds must be finite and positive")
+        if isinstance(max_history, bool) or not isinstance(max_history, int) or max_history <= 0:
+            raise ValueError("max_history must be a positive integer")
         self.executable = executable
         self.event_half_life_seconds = event_half_life_seconds
         self.max_history = max_history
