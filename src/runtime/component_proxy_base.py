@@ -280,7 +280,12 @@ class ComponentProxyBase(ABC):
         payload = json.loads(json_blocks[0].read_bytes().decode("utf-8"))
         if not isinstance(payload, dict):
             raise TypeError("JSON CELL_MESSAGE body must decode to an object")
-        return replace(event, payload=payload, data_handles=())
+        binary_handles = tuple(
+            handle
+            for handle in event.data_handles
+            if handle.content_schema != JSON_MESSAGE_SCHEMA
+        )
+        return replace(event, payload=payload, data_handles=binary_handles)
 
     async def reply_to(
         self,
