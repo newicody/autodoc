@@ -6,12 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from contracts.git_artifact_exchange import build_git_exchange_artifact
+from context.server_scientific_framing_assessment_0287 import ASSESSMENT_SCHEMA
 from contracts.copilot_scientific_framing import (
     SERVER_RESPONSE_SCHEMA,
     validate_initial_advisory,
 )
-from context.server_scientific_framing_assessment_0287 import ASSESSMENT_SCHEMA
+from contracts.git_artifact_exchange import build_git_exchange_artifact
 from tools import publish_git_exchange_server_response as publisher
 from tools.publish_git_exchange_server_response import _build_server_response
 
