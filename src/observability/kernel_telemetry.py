@@ -350,8 +350,17 @@ tracepoint:sched:sched_process_exit
         cells: list[dict[str, Any]] = []
         for score, age_seconds, record in selected[:request.limit]:
             cell = self._event_cell(record, score, age_seconds).to_json_dict()
-            candidate = [*cells, cell]
-            size = len(json.dumps(candidate, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+            candidate = {
+                "kind": "kernel.process.events",
+                "events": [*cells, cell],
+            }
+            size = len(
+                json.dumps(
+                    candidate,
+                    ensure_ascii=False,
+                    separators=(",", ":"),
+                ).encode("utf-8")
+            )
             if size > request.max_bytes:
                 if not cells:
                     return {
@@ -360,10 +369,20 @@ tracepoint:sched:sched_process_exit
                     }
                 break
             cells.append(cell)
+        selected_payload = {
+            "kind": "kernel.process.events",
+            "events": cells,
+        }
         return {
             "events": cells,
             "selected_event_count": len(cells),
-            "selected_bytes": len(json.dumps(cells, ensure_ascii=False, separators=(",", ":")).encode("utf-8")),
+            "selected_bytes": len(
+                json.dumps(
+                    selected_payload,
+                    ensure_ascii=False,
+                    separators=(",", ":"),
+                ).encode("utf-8")
+            ),
             "pending_event_count": sum(
                 ref not in self._acknowledged_event_refs for ref in self._event_history
             ),
