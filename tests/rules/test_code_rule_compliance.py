@@ -158,6 +158,7 @@ def test_component_contract_matches_scheduler_and_cellular_runtime() -> None:
     rule = (ROOT / "doc/history/code-rules/code_rule.md").read_text(encoding="utf-8")
     component = (SRC / "contracts" / "component.py").read_text(encoding="utf-8")
     proxy = (SRC / "runtime" / "component.py").read_text(encoding="utf-8")
+    proxy_base = (SRC / "runtime" / "component_proxy_base.py").read_text(encoding="utf-8")
     _event_bus = (SRC / "kernel" / "event_bus.py").read_text(encoding="utf-8")
     scheduler = (SRC / "kernel" / "scheduler.py").read_text(encoding="utf-8")
 
@@ -166,7 +167,7 @@ def test_component_contract_matches_scheduler_and_cellular_runtime() -> None:
     assert "async def initialize(" in component
     assert "def tick(" in component
     assert "async def context(" in component
-    assert "subscribe_component(" in proxy
+    assert "subscribe_component(" in proxy_base
     assert "await self.scheduler.emit(outbound)" in proxy
     assert "on_cell_message" in proxy
     assert "await self.scheduler.event_bus.reply(" in proxy
