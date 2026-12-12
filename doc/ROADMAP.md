@@ -858,3 +858,16 @@ Ces changements sont des corrections de cohérence des tests, pas des preuves
 d'exécution. Les échecs cellulaires et les diagnostics Pyright restent à
 reproduire et corriger sur le checkout Gentoo avant de considérer la
 validation terminée.
+
+
+Retour de validation Gentoo après le pull de `895dc58e` :
+- Ruff ciblé : tous les contrôles passent.
+- Tests ciblés : 15 réussites, 1 échec.
+- L'échec unique provenait d'une règle de test qui cherchait
+  `subscribe_component()` dans `runtime/component.py`, alors que
+  l'abonnement est implémenté dans la classe de base
+  `runtime/component_proxy_base.py`.
+
+La règle a été corrigée pour vérifier le fichier qui porte réellement le
+contrat. Correction publiée dans le commit `eac1c132`. À confirmer par une
+nouvelle exécution locale ; aucune validation finale n'est présumée.
