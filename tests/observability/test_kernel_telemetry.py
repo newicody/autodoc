@@ -290,8 +290,12 @@ def test_kernel_selection_byte_budget_includes_transport_batch_envelope() -> Non
         assert event is not None
         component._accumulate_process_event(event)
 
+    selection_now = max(
+        record.captured_monotonic_ns for record in component._event_history.values()
+    )
     full = component.select_events(
-        KernelTelemetrySelectionRequest(limit=10, max_bytes=1_000_000)
+        KernelTelemetrySelectionRequest(limit=10, max_bytes=1_000_000),
+        now_monotonic_ns=selection_now,
     )
     newest_cell = full["events"][0]
     one_cell_payload = {
@@ -307,9 +311,11 @@ def test_kernel_selection_byte_budget_includes_transport_batch_envelope() -> Non
     )
 
     selected = component.select_events(
-        KernelTelemetrySelectionRequest(limit=10, max_bytes=one_cell_budget)
+        KernelTelemetrySelectionRequest(limit=10, max_bytes=one_cell_budget),
+        now_monotonic_ns=selection_now,
     )
 
+    assert "error" not in selected
     assert selected["selected_event_count"] == 1
     assert selected["selected_bytes"] == one_cell_budget
     assert selected["selected_bytes"] <= one_cell_budget
