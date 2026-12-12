@@ -347,17 +347,6 @@ class ComponentProxy:
         }
 
     async def _flush_execution_observations(self) -> None:
-        # KernelTelemetry is the owner of the Python observation buffer.
-        # Its own proxy lifecycle must not accumulate observations that can
-        # never be forwarded without creating a feedback loop.
-        if self.name == "component:kernel-telemetry":
-            self._execution_recorder.drain()
-            return
-        telemetry = self.scheduler.registry.all().get("component:kernel-telemetry")
-        if telemetry is None:
-            return
-        if telemetry._cell_message_queue is None:
-            return
         observations = self._execution_recorder.drain()
         if not observations:
             return
@@ -385,7 +374,7 @@ class ComponentProxy:
             Event(
                 EventType.CELL_MESSAGE,
                 source=self.name,
-                dest=telemetry.name,
+                dest="*",
                 payload=payload,
             )
         )
