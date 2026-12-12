@@ -98,7 +98,10 @@ class ComponentProxyBase(ABC):
     ) -> DataHandle:
         """Create a persistent component-owned memfd resource."""
         identity = handle_id or f"block:{uuid.uuid4().hex}"
-        if identity in self._owned_data_blocks:
+        if (
+            identity in self._owned_data_blocks
+            or identity in self._received_data_blocks
+        ):
             raise ValueError(f"data block already exists: {identity}")
         producer = re.sub(r"[^a-z0-9_.:-]", "-", self.name.lower())
         producer = producer.strip("-") or "component"
