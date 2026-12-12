@@ -19,19 +19,33 @@ assign priorities, schedule tasks, or execute component logic.
 
 ## Direct cellular exchange
 
-A direct cell-to-cell exchange uses the existing Event API:
+A component-to-component request is admitted by the Scheduler before
+publication. Its response is also admitted by the Scheduler; both directions
+use the same EventBus and the shared component-proxy memfd encoder:
 
 ```text
-component A
-  -> EventBus.request(source=A, dest=B, payload, correlation_id)
-  -> component B inbox
-  -> EventBus.reply(request, source=B, payload)
-  -> component A correlated response
+component A proxy
+  -> Scheduler.emit(request)
+  -> PolicyEngine -> PriorityQueue -> Dispatcher -> EventBus
+  -> component B proxy inbox
+  -> Scheduler.emit(correlated response)
+  -> PolicyEngine -> PriorityQueue -> Dispatcher -> EventBus
+  -> component A request Future
 ```
 
-A request/reply has one destination and one response channel. Broadcast is a
-one-to-many publication, not a request/reply operation; use `publish()` for
-broadcast messages.
+The response keeps the original correlation id and identifies the request in
+`metadata["in_reply_to"]`. The EventBus resolves the waiting Future only after
+the admitted response has been published. A Scheduler-mediated response is
+returned through that Future rather than being delivered a second time to the
+requester's component inbox; its memfd attachment is acquired by the waiting
+proxy.
+
+`EventBus.request()` and `EventBus.reply()` remain low-level transport
+compatibility APIs for callers outside the registered cellular component
+runtime. They do not constitute an alternate component-to-component
+communication path. A request/reply has one destination and one response
+channel. Broadcast is a one-to-many publication, not a request/reply operation;
+use `publish()` for broadcast messages.
 
 A broadcast query that expects multiple component results uses a fan-out/fan-in
 message pattern rather than a shared Request future:
