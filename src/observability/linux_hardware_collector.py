@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import socket
 import time
@@ -138,15 +139,40 @@ class LinuxHardwareCollector(Component):
                 ]
             if request.order == "newest":
                 records.reverse()
-            selected = records[:request.limit]
+            selected: list[tuple[int, HardwareSample, tuple[HardwareCell, ...]]] = []
+            samples: list[dict[str, Any]] = []
+            cells_payload: list[tuple[dict[str, Any], ...]] = []
+            for item in records[:request.limit]:
+                sample_mapping = item[1].to_dict()
+                cell_mappings = tuple(cell.to_dict() for cell in item[2])
+                candidate_samples = [*samples, sample_mapping]
+                candidate_cells = [*cells_payload, cell_mappings]
+                size = len(json.dumps(
+                    {"samples": candidate_samples, "cells": candidate_cells},
+                    ensure_ascii=False,
+                    separators=(",", ":"),
+                ).encode("utf-8"))
+                if size > request.max_bytes:
+                    if not selected:
+                        return {
+                            "ok": False,
+                            "error": "hardware_sample_exceeds_selection_byte_budget",
+                            "max_bytes": request.max_bytes,
+                        }
+                    break
+                selected.append(item)
+                samples.append(sample_mapping)
+                cells_payload.append(cell_mappings)
             return {
                 "ok": True,
-                "samples": tuple(sample.to_dict() for _, sample, _ in selected),
-                "cells": tuple(
-                    tuple(cell.to_dict() for cell in cells)
-                    for _, _, cells in selected
-                ),
+                "samples": tuple(samples),
+                "cells": tuple(cells_payload),
                 "selected_count": len(selected),
+                "selected_bytes": len(json.dumps(
+                    {"samples": samples, "cells": cells_payload},
+                    ensure_ascii=False,
+                    separators=(",", ":"),
+                ).encode("utf-8")),
                 "pending_count": len(self._history) - len(self._acknowledged_sample_ids),
                 "retained_count": len(self._history),
             }
