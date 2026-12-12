@@ -3,7 +3,9 @@ from __future__ import annotations
 import asyncio
 import os
 import socket
+import time
 import uuid
+from collections import deque
 from collections.abc import AsyncGenerator
 from datetime import UTC, datetime
 from pathlib import Path
@@ -19,6 +21,8 @@ from contracts.hardware import (
     HardwareCollectionStatus,
     HardwareFreshness,
     HardwareMetric,
+    HardwareAcknowledgement,
+    HardwareHistoryRequest,
     HardwareMetricsRequest,
     HardwareMetricUnit,
     HardwarePhysicalSnapshot,
@@ -27,6 +31,10 @@ from contracts.hardware import (
     HardwareSchedulerSnapshot,
     HardwareSnapshotRequest,
 )
+
+
+class HardwareStoreCapacityError(RuntimeError):
+    """Raised rather than evicting retained hardware samples silently."""
 
 
 class LinuxHardwareCollector(Component):
@@ -46,11 +54,17 @@ class LinuxHardwareCollector(Component):
         *,
         sys_root: Path = Path("/sys"),
         interval_seconds: float = 30.0,
+        max_history: int = 4096,
     ) -> None:
         if interval_seconds <= 0:
             raise ValueError("interval_seconds must be positive")
+        if isinstance(max_history, bool) or not isinstance(max_history, int) or max_history <= 0:
+            raise ValueError("max_history must be a positive integer")
         self.sys_root = Path(sys_root)
         self.interval_seconds = interval_seconds
+        self.max_history = max_history
+        self._history: deque[tuple[int, HardwareSample, tuple[HardwareCell, ...]]] = deque()
+        self._acknowledged_sample_ids: set[str] = set()
         host = socket.gethostname() or "unknown-host"
         slug = "".join(
             char.lower() if char.isalnum() or char in "_.-" else "-"
@@ -70,15 +84,11 @@ class LinuxHardwareCollector(Component):
             self._last_errors = (f"{type(exc).__name__}: {exc}",)
 
     async def tick(self) -> AsyncGenerator[Event, Any]:
+        # Sampling updates local Python memory only; publication is request-driven.
+        if False:
+            yield Event(EventType.TICK, source=self.COMPONENT_ID)
         while True:
             self.collect()
-            for state in self.to_cell_states():
-                yield Event(
-                    EventType.CELL_MESSAGE,
-                    source=self.COMPONENT_ID,
-                    dest="*",
-                    payload=state,
-                )
             await asyncio.sleep(self.interval_seconds)
 
     async def context(self) -> dict[str, Any]:
@@ -90,6 +100,9 @@ class LinuxHardwareCollector(Component):
             "sample_status": sample.status.value if sample else "not_collected",
             "metric_count": len(sample.metrics) if sample else 0,
             "resource_cells": len(self._last_cells),
+            "retained_samples": len(self._history),
+            "pending_samples": len(self._history) - len(self._acknowledged_sample_ids),
+            "history_capacity": self.max_history,
             "errors": self._last_errors,
         }
 
@@ -105,6 +118,47 @@ class LinuxHardwareCollector(Component):
                 "ok": sample is not None,
                 "metrics": [metric.to_dict() for metric in sample.metrics] if sample else [],
                 "observed_at": sample.observed_at if sample else None,
+            }
+        if isinstance(event.payload, HardwareHistoryRequest):
+            request = event.payload
+            records = list(self._history)
+            if request.after_sample_id is not None:
+                sample_ids = [sample.sample_id for _, sample, _ in records]
+                if request.after_sample_id not in sample_ids:
+                    records = []
+                else:
+                    records = records[sample_ids.index(request.after_sample_id) + 1:]
+            if request.period_seconds is not None:
+                cutoff_ns = time.monotonic_ns() - int(request.period_seconds * 1_000_000_000)
+                records = [item for item in records if item[0] >= cutoff_ns]
+            if request.pending_only:
+                records = [
+                    item for item in records
+                    if item[1].sample_id not in self._acknowledged_sample_ids
+                ]
+            if request.order == "newest":
+                records.reverse()
+            selected = records[:request.limit]
+            return {
+                "ok": True,
+                "samples": tuple(sample.to_dict() for _, sample, _ in selected),
+                "cells": tuple(
+                    tuple(cell.to_dict() for cell in cells)
+                    for _, _, cells in selected
+                ),
+                "selected_count": len(selected),
+                "pending_count": len(self._history) - len(self._acknowledged_sample_ids),
+                "retained_count": len(self._history),
+            }
+        if isinstance(event.payload, HardwareAcknowledgement):
+            retained = {sample.sample_id for _, sample, _ in self._history}
+            accepted = set(event.payload.sample_ids).intersection(retained)
+            before = len(self._acknowledged_sample_ids)
+            self._acknowledged_sample_ids.update(accepted)
+            return {
+                "ok": True,
+                "acknowledged_count": len(self._acknowledged_sample_ids) - before,
+                "pending_count": len(self._history) - len(self._acknowledged_sample_ids),
             }
         return {"ok": False, "error": "unsupported_request"}
 
@@ -221,8 +275,14 @@ class LinuxHardwareCollector(Component):
                 scheduler=HardwareSchedulerSnapshot(availability=HardwareAvailability.UNKNOWN),
                 source_refs=(self.SOURCE_REF,),
             ))
+        if len(self._history) >= self.max_history:
+            raise HardwareStoreCapacityError(
+                f"hardware sample store is full ({self.max_history} samples)"
+            )
+        retained_cells = tuple(cells)
+        self._history.append((time.monotonic_ns(), sample, retained_cells))
         self._last_sample = sample
-        self._last_cells = tuple(cells)
+        self._last_cells = retained_cells
         self._last_errors = tuple(error.message for error in sample.errors)
         return self.snapshot()
 
