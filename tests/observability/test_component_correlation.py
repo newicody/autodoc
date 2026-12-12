@@ -142,6 +142,9 @@ async def test_event_bus_delivers_python_and_bpf_cells_to_correlation_proxy() ->
     )
     kernel._accumulate_process_event(kernel_process_event)
     kernel_record = next(iter(kernel._event_history.values()))
+    python_event.payload["observations"][0]["observed_at_ns"] = (
+        kernel_record.captured_monotonic_ns - 500
+    )
     score, age = kernel._event_score(
         kernel_record,
         now_monotonic_ns=kernel_record.captured_monotonic_ns,
@@ -304,6 +307,7 @@ def test_component_correlation_results_are_retrievable_and_acknowledged() -> Non
         "process_ref": "process:linux:17:20000",
         "pid": 17,
         "kernel_timestamp_ns": 20_001,
+        "captured_monotonic_ns": 20_001,
     }])
 
     selected = component.select_correlations(limit=10, pending_only=True)
