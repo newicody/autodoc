@@ -104,10 +104,14 @@ class ComponentCorrelation(Component):
         for item in events:
             if not isinstance(item, dict):
                 continue
-            event_ref = item.get("event_ref")
+            activity = item.get("activity")
+            record = dict(activity) if isinstance(activity, dict) else dict(item)
+            if isinstance(activity, dict):
+                record["cell_id"] = item.get("cell_id")
+                record["observed_at"] = item.get("observed_at")
+            event_ref = record.get("event_ref")
             if not isinstance(event_ref, str) or event_ref in self._seen_kernel_events:
                 continue
-            record = dict(item)
             record["captured_monotonic_ns"] = now_ns
             self._kernel_events.append(record)
             self._seen_kernel_events.add(event_ref)
