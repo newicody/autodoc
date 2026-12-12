@@ -108,8 +108,16 @@ class EventBus:
             and "in_reply_to" in event.metadata
         )
         # A timed-out/cancelled request no longer owns a response channel.
-        # Drop a late reply before duplicating any memfd descriptors.
-        if scheduler_reply and event.request.reply.done():
+        # Drop a late request or reply before duplicating any memfd descriptors.
+        scheduler_request = (
+            event.request is not None
+            and event.request.reply is not None
+            and "in_reply_to" not in event.metadata
+        )
+        if (
+            (scheduler_reply or scheduler_request)
+            and event.request.reply.done()
+        ):
             return
 
         if event.id in self._memfd_deliveries:
