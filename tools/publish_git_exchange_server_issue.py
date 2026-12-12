@@ -46,6 +46,16 @@ query($owner: String!, $name: String!, $number: Int!) {
   }
 }
 """.strip()
+_SEARCH_ISSUES_QUERY = """
+query($query: String!) {
+  search(query: $query, type: ISSUE, first: 100) {
+    nodes {
+      ... on Issue { id number title body url }
+    }
+  }
+}
+""".strip()
+
 _ADD_SUB_ISSUE = """
 mutation($input: AddSubIssueInput!) {
   addSubIssue(input: $input) { issue { id number } subIssue { id number } }
