@@ -1,0 +1,102 @@
+# Contrat de données des campagnes et expériences de recherche
+
+## 1. Portée et statut
+
+Ce document définit le modèle cible à implémenter pour relier le projet de recherche, le graphe Scheduler existant, les tentatives de solveurs, les échantillons, les métriques et les résultats conservés. Il ne prétend pas qu'un stockage universel d'expériences Monte-Carlo ou un moteur de portefeuille de solveurs soit déjà opérationnel.
+
+Le modèle doit s'appuyer sur les contrats existants : `SchedulerTaskGraph`, `SchedulerTask`, `SchedulerTaskAttempt`, l'admission et le lancement SQL, les contrats de laboratoire/visite, l'agrégation multi-laboratoires et la révision SQL du contexte. Il ne crée ni scheduler secondaire, ni gestionnaire de campagnes.
+
+## 2. Hiérarchie des identités
+
+| Entité | Identité | Sens |
+|---|---|---|
+| Projet | `research-project:` | Objectif durable et périmètre de recherche |
+| Révision | `research-revision:` | Hypothèses, données, contraintes et critères figés |
+| Campagne | `research-campaign:` | Ensemble d'expériences comparables, budget et protocole |
+| Expérience | `research-experiment:` | Une question/instance expérimentale précise |
+| Tâche | `scheduler-task:` | Travail admissible du graphe Scheduler |
+| Tentative | `scheduler-attempt:` | Exécution réelle d'un handler ou solveur |
+| Exécution solveur | `solver-run:` | Couple tentative/backend/paramètres/graine |
+| Lot d'échantillons | `sample-batch:` | Plage contiguë ou partition d'échantillons |
+| Mesure | `research-metric:` | Valeur typée, unité, population et provenance |
+| Résultat | `research-result:` | Issue conservée, optimale ou non |
+| Checkpoint | `research-checkpoint:` | État reprenable lié à une tentative et une version de contexte |
+| Artefact | `data-handle:` / référence durable | Bloc binaire, document, modèle ou fichier adressé par digest |
+
+Un projet possède des révisions immuables. Une campagne référence exactement une révision et un protocole. Une expérience peut générer plusieurs tâches. Une tâche peut avoir plusieurs tentatives. Chaque solveur parallèle ou redondant est une tentative distincte, jamais une boucle interne cachée qui échappe au Scheduler.
+
+## 3. Comparabilité et exécutions parallèles
+
+Chaque définition de run doit enregistrer : backend/solveur, version et build, méthode/famille, version du modèle, paramètres normalisés, graine, digest des entrées, digest du contexte, ressources demandées, budget d'évaluations, deadline, environnement et contrat de sortie.
+
+Les solveurs concurrents doivent partager une définition d'instance, un jeu d'entrées et des critères de comparaison explicites. Le portefeuille peut inclure plusieurs méthodes équivalentes afin de mesurer robustesse, temps, qualité et convergence. Les différences de tolérance, précision, versions, graines ou conditions initiales sont conservées et signalées ; elles ne doivent pas être masquées sous une comparaison artificiellement identique.
+
+Le parallélisme est admis par le Scheduler selon ressources, limites de concurrence, priorités, licences, disponibilité et budget global. Un laboratoire propose des tâches et des résultats ; il ne s'auto-planifie pas.
+
+## 4. Échantillons et statistiques
+
+Un lot porte au minimum :
+- son identité, expérience, tentative, solveur et révision de contexte ;
+- la plage/partition d'indices et la graine ou stratégie de génération ;
+- le nombre demandé, généré, évalué, valide, rejeté, intéressant et restant ;
+- le format, dtype, dimensions, unités, nombre d'éléments et taille en octets ;
+- le digest du contenu, la référence d'artefact/DataHandle et le producteur ;
+- les bornes temporelles, le statut de complétude et la méthode d'agrégation.
+
+Les compteurs sont des entiers non négatifs et doivent satisfaire les invariants de conservation du lot. Les catégories exclusives doivent totaliser les évaluations classées ; les compteurs qui se recouvrent (par exemple « intéressant » et « valide ») sont explicitement déclarés comme tels, jamais additionnés comme une partition.
+
+Une métrique est typée : nom, valeur numérique ou référence de distribution, unité, dimension, direction (minimiser/maximiser/indicateur), agrégateur, population, intervalle/confiance éventuel, provenance et horodatage. Une absence n'est pas zéro ; une valeur non applicable n'est pas une valeur manquante.
+
+Les statistiques cumulées comprennent selon le domaine : moyenne, variance, écart-type, quantiles, minimum/maximum, intervalles de confiance, taux de rejet, taux d'intérêt, débit, progression, convergence, résidu, gap, faisabilité, front de Pareto, sensibilité et incertitude. Chaque agrégat référence sa population, ses lots sources, sa méthode et sa version.
+
+## 5. Issues et conservation
+
+Les issues normalisées doivent au minimum distinguer :
+- `optimal` : optimalité établie selon le certificat/critère annoncé ;
+- `feasible_nonoptimal` : solution faisable sans preuve d'optimalité ;
+- `nonoptimal` : résultat exploitable mais non optimal ou arrêt avant convergence ;
+- `dominated` : résultat dominé dans une comparaison multiobjectif ;
+- `infeasible` : infaisabilité établie ;
+- `failed` : échec technique ou exception ;
+- `interrupted`, `cancelled`, `timed_out` : interruption, annulation ou échéance ;
+- `unknown` : le backend ne permet pas de conclure.
+
+Aucun résultat n'est écrasé par le meilleur résultat courant. Le classement « meilleur connu » est une projection recalculable. Les résultats dominés, infaisables, échoués ou interrompus restent consultables avec leur provenance, car ils décrivent les limites et l'espace exploré.
+
+## 6. Persistance et circulation
+
+PostgreSQL est l'autorité durable et transactionnelle des projets, révisions, campagnes, expériences, tentatives, lots, statistiques, issues, checkpoints, transitions et événements de décision. Les clés d'idempotence et digests empêchent les doubles écritures. Les résultats volumineux sont stockés comme artefacts binaires typés ; SQL conserve références, digests, dimensions, unités, provenance et statistiques.
+
+Qdrant ne reçoit que des projections sémantiques reconstructibles : descriptions de problèmes, hypothèses, méthodes, rapports, interprétations et résumés de résultats. Il n'est pas la base primaire des échantillons numériques. OpenVINO/E5 produit des embeddings de textes ; il n'établit ni vérité scientifique, ni faisabilité, ni décision de solveur.
+
+Les blocs de données transférés entre composants utilisent le memfd existant, JSON compris. EventBus transporte les événements, corrélations, métadonnées et références, pas une seconde copie des données métier. Le producteur garde ses résultats jusqu'à acquittement explicite du destinataire.
+
+## 7. VisPy : projection de l'état de recherche
+
+VisPy reçoit des instantanés bornés et décimés, pas un événement par échantillon. Une projection peut montrer le volume total et les sous-populations, la densité spatiale, les courbes et distributions, les fronts de Pareto, la progression par solveur, les zones explorées et les changements de contexte. Chaque point ou agrégat affiché doit pouvoir retrouver le lot ou l'artefact source. Les vues ne remplacent jamais les données brutes.
+
+Le producteur conserve les échantillons et met à jour ses statistiques localement. Il ne publie pas automatiquement chaque résultat ni chaque seuil de tampon. Une transmission de lot ou d'instantané est explicitement demandée/configurée et acquittée.
+
+## 8. Événements significatifs et décisions Scheduler
+
+Événements candidats : candidat intéressant, nouvelle meilleure valeur, convergence, contradiction entre solveurs, changement de faisabilité, checkpoint prêt, lot terminé, contexte invalidé et capacité backend devenue indisponible. Les événements sont corrélés à projet/révision/campagne/expérience/tâche/tentative et portent des références, pas les gros contenus.
+
+Scheduler seul décide de poursuivre, brancher, comparer, réallouer un budget, mettre en pause, reprendre ou annuler. Les seuils de notification sont des politiques explicites et testables. Pas de publication par échantillon.
+
+## 9. Changement de contexte
+
+Un changement de contexte crée une nouvelle révision immuable. Chaque tâche/tentative porte le digest de contexte sur lequel elle travaille et une politique d'impact : snapshot, notify_only, checkpoint_rebase, restart_on_material_change, fork_on_material_change ou ignore_noncritical.
+
+Le plan d'impact existant détermine quelles tâches sont affectées. Le raccordement de production doit persister les mutations au store SQL des tâches et au Dispatcher actif. Les branches indépendantes continuent ; les tâches invalidées sont annulées sélectivement ; les checkpoints ne sont repris que si le solveur et le nouveau contexte le permettent. Les résultats historiques demeurent liés à leur ancienne révision.
+
+## 10. Séquence d'implémentation
+
+1. Contrats immuables Campaign/Experiment/SolverRun/SampleBatch/Metric/Result et tests de cohérence.
+2. Persistance SQL transactionnelle idempotente, reliée aux identifiants task/attempt existants.
+3. Adaptateur de run local borné, avec capture de statut, métriques, checkpoints et arrêt/reap des descendants.
+4. Publication des seuls événements significatifs via Scheduler/EventBus et transport explicite des lots memfd.
+5. Agrégats statistiques et projections VisPy bornées.
+6. Raccordement de l'actualisation de contexte au store SQL et au Dispatcher réellement actifs.
+7. Campagne de référence avec plusieurs solveurs open source comparés sur une même instance, puis extension aux autres thèmes.
+
+Chaque étape doit conserver un chemin vivant testable ; tant que le SQL de campagne et l'exécution solver ne sont pas raccordés, cette architecture reste un contrat cible et non une capacité déclarée opérationnelle.
