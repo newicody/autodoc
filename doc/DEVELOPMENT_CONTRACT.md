@@ -18653,10 +18653,11 @@ La relecture ciblée de `doc/history/code-rules/code_rule.md` confirme les invar
 - PostgreSQL autorité durable, Qdrant projection/rappel ;
 - EventBus et memfd complémentaires ; résultats conservés par leur producteur et transmission explicitement acquittée.
 
-Les règles numérotées relues en priorité sont 0254–0258, 0273–0275,
-0284-r2 à r9, 0287 r16-r28 à r33, r39-r49 et r58-r65. Elles confirment
-qu'un framework de laboratoire, des contrats de visite/transfert, un graphe de
-tâches et un pipeline spécialisé existent déjà. Il faut les composer et les
+Les références relues dans ce passage comprennent 0254, 0273-r2, 0274-r5,
+0275-r6/r7, 0284-r3/r4/r5/r8, 0287 r16-r28/r29/r30/r31/r32,
+r39-r41, r48-r49 et r58-r60/r63-r65. Les contrats et modules consultés
+confirment qu'un framework de laboratoire, des contrats de visite/transfert,
+un graphe de tâches et un pipeline spécialisé existent déjà. Il faut les composer et les
 compléter, pas ajouter un nouveau manager ou un Scheduler par laboratoire.
 
 ### État des mécanismes de lancement et d'annulation
