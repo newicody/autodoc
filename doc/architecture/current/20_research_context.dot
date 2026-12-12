@@ -13,8 +13,8 @@ digraph Research {
   CopilotInitial -> InitialArtifact;
   InitialArtifact -> ServerProcessor [label="watcher Git"];
   ServerProcessor -> Snapshots [label="requêtes cellulaires + matériel"];
-  Snapshots -> ServerResponse [label="évaluation cohérence"];
-  ServerResponse -> CopilotRefinement [label="push déclencheur"];
+  Snapshots -> ServerResponse [label="rapport opérationnel + matériel"];
+  ServerResponse -> CopilotRefinement [label="Issue résultat + artefact initial"];
   CopilotRefinement -> RefinedArtifact;
 
   subgraph cluster_security {
@@ -45,7 +45,7 @@ digraph Research {
   GitReceiver [label="GitExchangeRefinedArtifactReceiver\nvalidation enveloppe", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   RouteRequestHandler [label="SCHEDULER_ROUTE_REQUEST\nhandler natif", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   ReceivedRouteRequests [label="received_route_requests\nmémoire volatile", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];
-  RefinedArtifact -> GitReceiver [label="chaîne complète"];
+  RefinedArtifact -> GitReceiver [label="watcher + filiation + digest"];
   GitReceiver -> Scheduler [label="Scheduler.emit(Event)"];
   Scheduler -> RouteRequestHandler [label="dispatch"];
   RouteRequestHandler -> ReceivedRouteRequests [label="stockage mémoire"];
@@ -85,5 +85,34 @@ digraph Research {
     LegendPlanned [label="Cible / non implémenté", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
     LegendContract [label="Contrat seul / interface", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];
   }
+
+  subgraph cluster_probabilistic_research {
+    label="Boucle de recherche probabiliste — raccordement progressif";
+    WorkPackage [label="CorrelatedResearchWorkPackage\\nwork_package_ref + ticket_revision_id", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    LabPlans [label="Laboratoires / spécialistes\\nSpecialistTaskPlan + messages + visites", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+    GraphProjection [label="ResearchSpecialistSchedulerGraph\\nprojection multi-plans + dépendances inter-labs", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+    TaskGraph [label="SchedulerTaskGraph\\ntâches + dépendances + branches", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    Attempts [label="SchedulerTaskAttempt\\nhandlers + solveurs + budgets", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    Probability [label="ResearchProbabilityAssessment\\nposterior + intervalle + incertitude + nouveauté", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+    Portfolio [label="ResearchPortfolioPolicy\\nexploitation / exploration", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+    Admission [label="SchedulerTaskAdmissionPlanner\\npriorité + équité + réservations", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    ExperimentData [label="ResearchSolverRun / SampleBatch / Metric\\nissues optimales et non optimales conservées", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+    Cgroups [label="cgroups v2 hiérarchiques\\napplication des budgets Scheduler", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
+    WorkPackage -> LabPlans [label="projet + contexte + hypothèses"];
+    LabPlans -> GraphProjection [label="plans spécialistes + échanges"];
+    GraphProjection -> TaskGraph [label="mapping capability / task refs"];
+    TaskGraph -> Scheduler [label="proposition de graphe"];
+    Scheduler -> Admission [label="admission unique"];
+    Admission -> Attempts [label="tentatives admises"];
+    Attempts -> ExperimentData [label="runs + mesures + résultats"];
+    ExperimentData -> Probability [label="preuves corrélées task/attempt"];
+    Probability -> Portfolio [label="évaluations calibrées"];
+    Portfolio -> Scheduler [label="ajustement de priorité référencé"];
+    Scheduler -> Cgroups [label="budgets hiérarchiques"];
+    Cgroups -> Attempts [label="CPU / mémoire / I/O / pids"];
+    ExperimentData -> PostgreSQL [label="autorité durable"];
+  }
+  GitReceiver -> WorkPackage [style=dashed,label="commande durable à composer / admission requise"];
+
   note [shape=note,label="Le flux Git initial/réponse/raffiné se termine par une demande de routage conservée en mémoire ; il ne déclenche pas automatiquement ready_run.\nLe pipeline ready_run / SQL / runtime OpenRC est un parcours distinct, présent dans le code mais dépendant de sa composition/configuration.\nSignature/XKMS et préchauffage restent à raccorder ; admission/exécution relèvent du Scheduler."];
 }
