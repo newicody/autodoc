@@ -283,8 +283,8 @@ def test_kernel_selection_byte_budget_includes_transport_batch_envelope() -> Non
 
     component = KernelTelemetry()
     for line in (
-        "fork\\t100\\t42\\t7\\tworker",
-        "exec\\t200\\t42\\t0\\tworker",
+        "fork\t100\t42\t7\tworker",
+        "exec\t200\t42\t0\tworker",
     ):
         event = KernelTelemetry.decode_line(line)
         assert event is not None
