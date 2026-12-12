@@ -347,6 +347,87 @@ def build_research_project_authority_store(
     return store
 
 
+def research_project_snapshot_from_mapping(
+    value: Mapping[str, object],
+) -> ResearchProjectSnapshot:
+    """Rehydrate and revalidate one durable project snapshot payload."""
+    if not isinstance(value, Mapping):
+        raise ResearchProjectDurabilityError("snapshot payload must be a mapping")
+    if value.get("schema") != RESEARCH_PROJECT_CONTENT_SCHEMA:
+        raise ResearchProjectDurabilityError("unsupported project snapshot content schema")
+    if value.get("project_schema") != RESEARCH_PROJECT_SCHEMA:
+        raise ResearchProjectDurabilityError("unsupported project snapshot schema")
+    if (
+        value.get("execution_authorized") is not False
+        or value.get("scheduler_admission_performed") is not False
+    ):
+        raise ResearchProjectDurabilityError(
+            "a project snapshot cannot claim execution or Scheduler admission"
+        )
+    proposal = value.get("proposal")
+    if not isinstance(proposal, Mapping):
+        raise ResearchProjectDurabilityError("proposal must be a mapping")
+    try:
+        return ResearchProjectSnapshot(
+            repository=value["repository"],
+            root_issue_ref=value["root_issue_ref"],
+            project_id=value["project_id"],
+            cycle_ref=value["cycle_ref"],
+            cycle_ordinal=value["cycle_ordinal"],
+            initial_artifact_ref=value["initial_artifact_ref"],
+            initial_artifact_digest=value["initial_artifact_digest"],
+            copilot_artifact_ref=value["copilot_artifact_ref"],
+            copilot_response_digest=value["copilot_response_digest"],
+            source_revision=value["source_revision"],
+            created_at=value["created_at"],
+            approval_state=value["approval_state"],
+            proposal=proposal,
+            approval_ref=value.get("approval_ref"),
+            approval_actor_ref=value.get("approval_actor_ref"),
+        )
+    except (KeyError, TypeError) as exc:
+        raise ResearchProjectDurabilityError(
+            "snapshot payload is missing required project fields"
+        ) from exc
+
+
+def load_research_project_snapshot(
+    snapshot_ref: str,
+    *,
+    authority_store: ResearchProjectAuthorityStore,
+) -> ResearchProjectSnapshot:
+    """Load one immutable snapshot and verify its canonical content digest."""
+    if not isinstance(snapshot_ref, str) or not snapshot_ref.startswith(
+        "research-project-snapshot:"
+    ):
+        raise ResearchProjectDurabilityError("snapshot_ref must identify a project snapshot")
+    stored = authority_store.get_object(snapshot_ref)
+    if stored is None:
+        raise ResearchProjectDurabilityError("project snapshot does not exist")
+    if (
+        stored.object_kind != "research_project_snapshot"
+        or stored.content_schema_ref != RESEARCH_PROJECT_CONTENT_SCHEMA
+        or not stored.body
+    ):
+        raise ResearchProjectDurabilityError("stored object is not a project snapshot")
+    digest = hashlib.sha256(stored.body.encode("utf-8")).hexdigest()
+    if stored.content_digest != f"sha256:{digest}":
+        raise ResearchProjectDurabilityError("stored project snapshot digest mismatch")
+    try:
+        payload = json.loads(stored.body)
+    except json.JSONDecodeError as exc:
+        raise ResearchProjectDurabilityError(
+            "stored project snapshot body is invalid JSON"
+        ) from exc
+    snapshot = research_project_snapshot_from_mapping(payload)
+    expected_object, _ = build_research_project_snapshot(snapshot)
+    if expected_object.to_mapping() != stored.to_mapping():
+        raise ResearchProjectDurabilityError(
+            "stored project snapshot does not match its validated payload"
+        )
+    return snapshot
+
+
 def persist_research_project_snapshot(
     snapshot: ResearchProjectSnapshot,
     *,
@@ -420,5 +501,7 @@ __all__ = (
     "ResearchProjectSnapshot",
     "build_research_project_authority_store",
     "build_research_project_snapshot",
+    "load_research_project_snapshot",
     "persist_research_project_snapshot",
+    "research_project_snapshot_from_mapping",
 )
