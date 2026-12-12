@@ -25,7 +25,9 @@ class Component(ObservableObject, ABC):
         """Access this component's persistent memfd resources through its proxy."""
         access = getattr(self, "_data_blocks_access", None)
         if access is None:
-            raise RuntimeError("component data block access is unavailable before proxy binding")
+            raise RuntimeError(
+                "component data block access is unavailable before proxy binding"
+            )
         return access
 
     async def initialize(self) -> None:
