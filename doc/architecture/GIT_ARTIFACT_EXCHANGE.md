@@ -71,23 +71,28 @@ cycle de cadrage Copilot. Aucun `server-response.json` n'est écrit.
 
 ## Réponse Copilot et reprise de la recherche
 
-Après création de l'Issue résultat, Copilot doit produire un nouvel artefact
+Après création de l'Issue résultat, le workflow
+`templates/github/projects-repository/.github/workflows/autodoc-copilot-server-plan.yml`
+se déclenche sur `issues.opened` uniquement si le corps contient le marqueur
+serveur. Il récupère l'artefact initial, lit l'Issue résultat, demande à Copilot
+une proposition structurée et publie un nouvel artefact
 `copilot-server-plan.json` dans le même répertoire Git du cycle initial. Cet
-artefact est une proposition structurée de recherche et doit contenir au
-minimum :
+artefact doit contenir au minimum :
 
 - `server_issue_number` et `server_issue_url` : l'Issue résultat enfant ;
-- `server_issue_marker` : `missipy-server-result parent=<issue> cycle=<cycle>` ;
+- `server_issue_marker` : marqueur idempotent existant `autodoc:server-result:<24 hex>` ;
 - `responds_to_issue_number` et `cycle_ordinal` : identité du cycle initial ;
 - `initial_artifact_digest` : digest exact de `copilot-initial.json` ;
-- `research_proposal` : objectif, ressources/composants candidats, sources et
-  données, méthodes/étapes proposées et critères de réussite ;
+- `research_proposal` : objet strict contenant objectif, résultat attendu,
+  besoins en ressources, composants candidats, sources, méthodes, étapes et
+  critères de réussite ;
 - `proposal_only: true` et `execution_authorized: false`.
 
 Le contrat vérifie le dépôt, le rôle, le chemin, le digest du payload, le lien
-vers l'artefact initial, l'identité parent/cycle et les références de l'Issue
-résultat. Le watcher ne redispatche pas l'artefact initial si ce retour est déjà
-présent ; il remet le nouvel artefact à son callback dédié
+vers l'artefact initial, l'identité parent/cycle, le schéma strict de la
+proposition et les références de l'Issue résultat. Le watcher ne redispatche
+pas l'artefact initial si ce retour est déjà présent ; il remet le nouvel
+artefact à son callback dédié
 `on_server_plan_artifact`. La composition du serveur doit injecter
 `GitExchangeServerPlanArtifactReceiver` dans ce callback. Le récepteur le
 soumet ensuite au Scheduler avec `SCHEDULER_ROUTE_REQUEST`, en conservant
