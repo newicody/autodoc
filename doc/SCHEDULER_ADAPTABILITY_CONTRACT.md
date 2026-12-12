@@ -1,6 +1,6 @@
-# Contrat d'adaptabilité — intégration du runtime durable au Scheduler canonique B
+# Contrat d'adaptabilité — intégration des composants A au Scheduler canonique B
 
-**Statut :** décision d'architecture validée ; contrat de migration documentaire, intégration non encore réalisée.  
+**Statut :** décision d'architecture validée ; intégration non encore réalisée.  
 **Branche :** `docs/unification-027x`  
 **Références normatives :** `doc/history/code-rules/code_rule.md`, `doc/DEVELOPMENT_CONTRACT.md`.  
 **État du code examiné :** chemins OpenRC B et externally-managed A présents simultanément comme constructions distinctes.
@@ -9,169 +9,189 @@
 
 Le Scheduler construit par `build_autonomous_scheduler()` dans
 `src/context/autonomous_scheduler_openrc_service_0289.py` est conservé comme
-Scheduler canonique de MissiPy. Ses composants et son environnement restent la
-base du runtime :
+Scheduler canonique de MissiPy. Sa pile et ses composants restent la base :
 
 - Scheduler, PriorityQueue, Dispatcher, EventBus et Registry ;
-- SchedulerTelemetry ;
-- KernelTelemetry et LinuxHardwareCollector, exposés au noyau via
-  ComponentProxy ;
-- service de cycle de vie OpenRC ;
-- Cell Lens et watcher Git Exchange, composés dans
-  `tools/run_autonomous_scheduler_openrc_0289.py`.
+- SchedulerTelemetry, KernelTelemetry et LinuxHardwareCollector ;
+- service OpenRC, Cell Lens et watcher Git Exchange du chemin B.
 
-Le Scheduler construit dans
-`love_externally_managed_installed_backend_foundation_0287.py` est supprimé
-du chemin final. La fondation A ne conserve que la responsabilité de construire
-et posséder les ressources durables et les adaptateurs : autorité PostgreSQL,
-ports SQL, projection/rappel Qdrant, pipeline OpenVINO/E5, profils et callbacks
-de fermeture.
+Le Scheduler construit par la fondation A est abandonné après migration. En
+revanche, **PostgreSQL, Qdrant et OpenVINO/E5 ne sont pas une fondation externe
+au Scheduler** : ce sont des capacités à fournir sous forme de composants
+MissiPy ordinaires, au même titre que les autres composants. A apporte leurs
+implémentations, adaptateurs, handlers, garanties de persistance, continuation
+et recherche ; ces éléments doivent être adaptés aux contrats de composants
+et au chemin d'exécution de B.
 
-Les implémentations de A sont réutilisées lorsqu'elles sont compatibles. Leurs
-contrats, validations, adaptateurs et garanties ne doivent pas être dégradés
-pour faciliter le raccordement. C'est leur composition qui s'adapte aux
-contrats du Scheduler B.
+La qualité et les garanties de A sont conservées lorsqu'elles respectent les
+règles existantes. La migration ne consiste ni à importer le Scheduler A, ni à
+faire de B un simple hôte de services externes. La composition B instancie et
+raccorde les composants adaptés selon les contrats normatifs applicables.
 
 ## 2. Invariants non négociables
 
-1. Un seul Scheduler est construit et actif dans le processus.
+1. Un seul Scheduler est construit et actif dans le processus : B.
 2. Le Scheduler B demeure l'unique autorité d'admission, de politique, de
    priorité, de lancement, de dispatch, de continuation et de cycle de vie.
 3. Il n'existe qu'un seul EventBus, Dispatcher, Registry et PriorityQueue pour
-   ce Scheduler. Aucune fondation, fabrique ou runtime adapté ne les recrée.
-4. Les composants runtime sont exposés par les ComponentProxy et enregistrés
-   dans le Registry B. Aucun composant n'est démarré par un gestionnaire
-   parallèle.
-5. EventBus transporte les messages cellulaires et les événements observables ;
-   il ne prend aucune décision d'admission ou d'orchestration.
-6. PostgreSQL reste l'autorité durable. Qdrant reste une projection de
-   recherche/rappel reconstructible ; OpenVINO/E5 reste un adaptateur explicite
-   chargé à sa frontière. Aucun de ces backends ne devient une dépendance du
-   noyau ou du Scheduler.
-7. Le watcher et les receivers restent des composants de composition
-   applicative. Ils soumettent des propositions au Scheduler B ; ils
-   n'admettent, ne sélectionnent et ne lancent jamais directement une tâche.
-8. Cell Lens reste passif et observe l'EventBus B.
-9. Les ressources ouvertes par A sont fermées par leurs propriétaires, y
-   compris en cas d'échec partiel du bootstrap. Aucun second backend ou
-   connexion SQL n'est ouvert pour contourner une ressource déjà possédée.
-10. Aucun nouveau manager, orchestrateur, registre, bus ou protocole n'est
+   ce Scheduler. Aucune construction A ne les recrée.
+4. Chaque composant respecte le contrat MissiPy : hooks et coroutine prévus,
+   exposition au noyau via ComponentProxy, cycle de vie coopératif et
+   communication inter-composants conforme aux contrats existants.
+5. Les composants et backends réels sont déclarés et autorisés par les
+   mécanismes prévus par les règles : notamment BackendRegistry et PolicyEngine
+   lorsqu'il s'agit d'un backend réel. L'enregistrement dans le Registry du
+   Scheduler ne doit pas être confondu avec l'enregistrement d'un backend ;
+   chaque composant suit le mécanisme effectivement requis par son contrat.
+6. EventBus transporte les messages cellulaires et événements observables ; il
+   ne décide ni l'admission ni l'orchestration. Les demandes d'exécution sont
+   soumises au Scheduler.
+7. PostgreSQL conserve l'autorité durable. Le composant PostgreSQL encapsule
+   ses connexions et leur cycle de vie. Qdrant fournit une projection de
+   recherche/rappel reconstructible. Le composant OpenVINO/E5 fournit
+   l'encodage vectoriel explicite, notamment le profil E5 384 dimensions.
+8. Aucun backend ne devient une dépendance implicite du Scheduler ou du noyau.
+   Son accès passe par le composant, les adaptateurs et les contrats prévus.
+9. Les composants possèdent et ferment leurs ressources selon leur cycle de
+   vie. La composition B coordonne l'initialisation et l'arrêt via les
+   mécanismes MissiPy existants ; aucune fondation de services parallèle ne
+   possède globalement les composants.
+10. Le watcher et les receivers restent des éléments de composition
+    applicative. Ils soumettent des propositions au Scheduler B et ne
+    décident ni admission, ni sélection, ni lancement.
+11. Aucun nouveau manager, orchestrateur, registre, bus ou protocole n'est
     introduit pour réaliser cette migration.
 
 ## 3. Répartition des responsabilités
 
 | Surface | Conservation / adaptation |
 |---|---|
-| `build_autonomous_scheduler()` | Conservé comme unique constructeur du Scheduler et de sa pile B. |
-| `AutonomousSchedulerOpenRcService` | Conservé comme propriétaire du démarrage/arrêt du Scheduler B. |
-| `KernelTelemetry`, `LinuxHardwareCollector` | Conservés et enregistrés une seule fois dans le Registry B. |
-| `AutonomousSchedulerCellLens0289` | Conservé ; reçoit le Scheduler/EventBus B. |
+| `build_autonomous_scheduler()` | Conservé comme unique constructeur de la pile Scheduler B. |
+| `AutonomousSchedulerOpenRcService` | Conservé pour le démarrage et l'arrêt du Scheduler B. |
+| `KernelTelemetry`, `LinuxHardwareCollector` | Conservés comme composants B, sans double construction ni enregistrement. |
+| Cell Lens | Conservée comme observateur passif raccordé à l'EventBus B. |
 | `GitExchangeArtifactWatcher` | Conservé comme tâche applicative sœur du service ; ne possède aucun Scheduler. |
-| `GitExchangeServerProcessor`, receivers et intake | Adaptés pour recevoir le Scheduler B et, pour l'intake durable, l'autorité PostgreSQL A. |
-| Fondation externally-managed A | Devient une fondation de ressources/adaptateurs ; ne construit plus de Scheduler, Dispatcher, EventBus, Registry ou queue. |
-| Binding et composition durable A | Réutilisés, mais reçoivent explicitement le Scheduler B et vérifient son identité au lieu de créer une pile parallèle. |
-| Bootstrap des handlers A | Enregistre les handlers/capacités dans le Dispatcher/HandlerCatalog réellement utilisé par B, sans remplacer ses contrats. |
-| Runtime durable A | Réutilise le Scheduler B et les stores/transactions A ; son travail doit entrer dans le chemin d'exécution Scheduler existant. |
-| `GitHubResearchLoveOpenRcSchedulerService` | Service OpenRC alternatif existant à auditer ; ne doit pas devenir un second propriétaire du cycle de vie à côté de `AutonomousSchedulerOpenRcService`. Réutiliser ses contrats utiles, pas sa boucle concurrente sans preuve de nécessité. |
+| PostgreSQL A | Adapté en composant MissiPy ; encapsule l'autorité durable et le cycle de vie de ses connexions. |
+| Qdrant A | Adapté en composant MissiPy ; porte la projection et le rappel, sans devenir autorité durable. |
+| OpenVINO/E5 A | Adapté en composant MissiPy ; porte l'encodage et l'accès explicite au backend d'inférence. |
+| Handlers, transactions et continuation A | Adaptés aux contrats existants et exécutés dans le chemin Scheduler B. |
+| Fondation externally-managed A | Sa construction de Scheduler et sa fonction de fondation globale disparaissent après migration ; ses capacités sont redistribuées dans les composants adaptés et leur composition B. |
+| Binding et composition durable A | Réutilisés uniquement pour les assemblages et garanties compatibles ; ne construisent aucune pile Scheduler parallèle. |
+| `GitHubResearchLoveOpenRcSchedulerService` | Service alternatif à auditer ; ses contrats utiles peuvent être réutilisés, mais pas sa boucle de ticks ni un second propriétaire du Scheduler. |
 
-## 4. Contrat d'injection de la fondation
+## 4. Contrat d'intégration des composants A
 
-La fondation A reçoit le Scheduler déjà construit par B. Elle ne crée aucune
-partie de sa pile d'orchestration.
+Les composants PostgreSQL, Qdrant et OpenVINO/E5 sont construits comme des
+composants MissiPy. Ils ne sont pas remis à une fondation externe qui les
+posséderait en dehors du modèle cellulaire.
 
-Elle réutilise les objets appartenant au Scheduler injecté :
+Pour chacun d'eux, l'intégration doit :
 
-- `scheduler` : instance retournée par `build_autonomous_scheduler()` ;
-- `scheduler.dispatcher` : Dispatcher canonique ;
-- `scheduler.event_bus` : EventBus canonique ;
-- `scheduler.registry` : Registry canonique.
+- respecter les interfaces, hooks, propriétés et règles de construction des
+  composants existants ;
+- exposer le composant au noyau par ComponentProxy ;
+- appliquer son cycle de vie coopératif (`initialize()`, `tick()`,
+  `context()` et, si nécessaire, `on_cell_message(event)`) ;
+- utiliser les mécanismes de déclaration, d'enregistrement et d'autorisation
+  réellement prévus pour ce type de composant ou backend ;
+- communiquer via les contrats existants, EventBus et proxies, sans appel
+  direct d'un composant à un autre ;
+- encapsuler les ressources propres au composant et les fermer lors de son
+  arrêt, y compris après un échec d'initialisation ;
+- ne créer ni Scheduler, ni Dispatcher, ni EventBus, ni Registry, ni manager
+  parallèle.
 
-Les ports PostgreSQL, Qdrant et OpenVINO sont construits indépendamment de la
-pile du noyau, puis assemblés autour de ces objets. Les références
-`scheduler_ref` et les attestations doivent être cohérentes avec l'instance
-injectée. Une divergence d'identité ou de référence fait échouer la composition
-fermée.
+Le composant PostgreSQL détient ses connexions et expose les ports d'autorité
+durable déjà attendus par les consommateurs. Les objets `authority_store`,
+`command_store` et les callbacks sont fournis aux handlers, à l'intake et au
+runtime par la composition MissiPy, sans exposer la connexion brute ni créer
+une seconde connexion concurrente.
 
-La fonction actuelle `_build_scheduler_stack()` dans la fondation A ne doit
-plus être appelée dans le chemin migré. La fonction
-`build_github_research_love_externally_managed_installed_components()` ne doit
-plus déclencher indirectement une construction de Scheduler : elle reçoit la
-pile B ou la fondation déjà construite et ne compose que les ports manquants.
+Le composant Qdrant encapsule le client et les opérations de projection/rappel.
+Les résultats nécessaires à l'autorité sont réhydratés depuis PostgreSQL.
+Le composant OpenVINO/E5 encapsule le pipeline d'encodage et expose ses
+capacités via les contrats existants. L'initialisation différée ou facultative
+d'un backend doit suivre les politiques et mécanismes déjà prévus ; elle ne
+doit pas être transformée en dépendance du noyau.
+
+Les composants ne sont pas obligés de publier chaque opération sur EventBus :
+ils conservent leurs résultats et ne publient que les messages cellulaires et
+événements pertinents, conformément aux règles de communication et
+d'observabilité.
 
 ## 5. Raccordement des capacités A dans B
 
-Le raccordement suit les frontières déjà présentes :
-
-1. **Autorité durable** : injecter l'`authority_store`, le
-   `command_store`, les transactions de lancement et d'exécution issus de la
-   connexion PostgreSQL A déjà ouverte.
-2. **Handlers** : réutiliser le bootstrap et le catalogue typé A ; enregistrer
-   les handlers dans le Dispatcher B, avec les contrats d'exécution, politiques,
-   idempotence et cycle de vie existants. Une capacité absente du catalogue réel
-   ne doit pas être inventée.
-3. **Continuation** : réutiliser `SchedulerDurableContinuationStore` et les
-   transactions SQL existantes. La continuation reste une décision Scheduler,
-   pas une boucle d'exécution parallèle détenue par la fondation.
-4. **Recherche sémantique** : raccorder les adaptateurs OpenVINO/E5 et Qdrant
-   derrière les ports existants. PostgreSQL garde les identités, révisions et
-   résultats durables ; Qdrant ne devient jamais l'autorité.
-5. **Git Exchange** : conserver le watcher B. Brancher le callback
-   `copilot_server_plan` vers l'intake de projet validé ; injecter le même
-   Scheduler B et l'autorité PostgreSQL A. La persistance SQL précède la
-   publication d'une proposition au Scheduler.
-6. **Observations** : raccorder les observations durables et les publications
-   cellulaires au même runtime et à l'EventBus B. Cell Lens reste un observateur
-   passif.
-7. **Fermeture** : arrêter le watcher et les observateurs, arrêter le Scheduler
-   B, puis fermer exactement une fois les ressources PostgreSQL/Qdrant possédées
-   par la fondation, en préservant les erreurs primaires et secondaires.
+1. **Composants durables :** adapter PostgreSQL, Qdrant et OpenVINO/E5 aux
+   contrats MissiPy et les construire dans la composition B. Vérifier leurs
+   déclarations, proxies, autorisations, ressources et cycles de vie.
+2. **Autorité durable :** fournir `authority_store`, `command_store` et les
+   transactions aux consommateurs par les interfaces existantes du composant
+   PostgreSQL.
+3. **Handlers :** réutiliser le bootstrap et le catalogue typé A ; enregistrer
+   les handlers dans le Dispatcher/HandlerCatalog réellement utilisé par B,
+   avec les contrats, politiques, idempotence et cycles de vie existants.
+4. **Continuation :** réutiliser `SchedulerDurableContinuationStore` et les
+   transactions SQL existantes. La continuation reste une décision du
+   Scheduler, pas une boucle concurrente.
+5. **Recherche sémantique :** raccorder les composants OpenVINO/E5 et Qdrant
+   derrière les ports existants ; PostgreSQL reste l'autorité des identités,
+   révisions et résultats durables.
+6. **Git Exchange :** conserver le watcher B. Brancher le callback
+   `copilot_server_plan` vers l'intake de projet validé ; injecter les
+   interfaces du Scheduler B et du composant PostgreSQL. La persistance SQL
+   précède la soumission d'une proposition au Scheduler.
+7. **Observations :** raccorder les publications cellulaires au même EventBus
+   B ; Cell Lens reste un observateur passif.
+8. **Arrêt :** arrêter le watcher et les observateurs, arrêter le Scheduler B,
+   puis laisser chaque composant fermer exactement une fois ses ressources
+   selon son contrat, en préservant les erreurs primaires et secondaires.
 
 Le `run_tick()` du runtime A et la boucle de tick de
-`GitHubResearchLoveOpenRcSchedulerService` ne doivent pas être simplement
-superposés à `Scheduler.run()`. Leur rôle doit être ramené aux tâches,
-handlers et mécanismes de continuation déjà exécutés par B. Toute exception
-doit être justifiée par le code et les tests, sans créer une seconde autorité.
+`GitHubResearchLoveOpenRcSchedulerService` ne doivent pas être superposés à
+`Scheduler.run()`. Leur travail doit rejoindre les tâches, handlers et
+mécanismes de continuation exécutés par B. Toute exception doit être justifiée
+par le code et les tests, sans créer une seconde autorité.
 
 ## 6. Ordre de migration
 
-1. Caractériser les contrats B et figer les tests de son constructeur, de son
-   service OpenRC, de ses composants, de Cell Lens et du watcher.
-2. Extraire de la fondation A la construction des seules ressources durables ;
-   injecter le Scheduler B et réutiliser son Dispatcher/EventBus/Registry.
-3. Adapter le binding et la composition durable A à cette fondation injectée.
+1. Vérifier les contrats normatifs des composants, proxies, backends, politiques
+   et cycles de vie ; figer les tests du constructeur et du service B.
+2. Adapter et intégrer un premier composant A dans B, en commençant par son
+   contrat réel et ses dépendances.
+3. Intégrer les autres composants A en réutilisant les mêmes mécanismes, sans
+   construire de pile Scheduler parallèle ni dupliquer les ressources.
 4. Raccorder le bootstrap des handlers et la continuation au chemin Scheduler B.
-5. Raccorder l'intake Git Exchange et les observateurs au même ensemble
-   d'instances.
-6. Valider le démarrage, l'exécution, l'arrêt et le nettoyage en cas d'échec.
-7. Supprimer le constructeur de Scheduler A, ses imports et ses chemins
-   devenus inutiles, après preuve qu'aucun appelant ne les utilise.
-8. Mettre à jour la roadmap et les diagrammes pour décrire le code effectivement
+5. Raccorder l'intake Git Exchange et les observateurs aux mêmes instances.
+6. Valider démarrage, exécution, arrêt et nettoyage après échec partiel.
+7. Supprimer le constructeur Scheduler A, ses imports et chemins devenus
+   inutiles, après preuve qu'aucun appelant ne les utilise.
+8. Mettre à jour roadmap et diagrammes pour décrire le code effectivement
    raccordé.
 
-Une étape ne doit pas être déclarée terminée sur la seule présence de ses
-classes ou contrats : le chemin vivant doit être testé.
+Une étape n'est pas terminée sur la seule présence de classes ou contrats :
+le chemin vivant doit être testé.
 
 ## 7. Preuves d'acceptation
 
 Les tests doivent démontrer au minimum :
 
-- un seul appel au constructeur B et aucune construction de Scheduler dans la
-  fondation A ;
-- identité objet stricte du Scheduler, Dispatcher, EventBus et Registry entre
-  le lanceur, le service, la fondation, le runtime, Cell Lens, le watcher et
-  l'intake, selon les surfaces qui les utilisent ;
-- absence de double enregistrement ou de double démarrage de
-  KernelTelemetry/LinuxHardwareCollector ;
-- une seule connexion PostgreSQL et une seule instance du client Qdrant, avec
-  fermeture correcte ;
+- un seul appel au constructeur B et aucune construction de Scheduler dans les
+  composants ou compositions A adaptés ;
+- identité stricte du Scheduler, Dispatcher, EventBus et Registry entre les
+  surfaces B qui les utilisent ;
+- composants PostgreSQL, Qdrant et OpenVINO/E5 déclarés, exposés et autorisés
+  selon leurs contrats respectifs ;
+- absence de double construction, double enregistrement ou double démarrage
+  des composants B ;
 - handlers réellement enregistrés dans le Dispatcher/HandlerCatalog B et
   exécutés par le chemin Scheduler ;
+- une seule possession des ressources de chaque backend et fermeture correcte
+  par le composant propriétaire ;
 - persistance PostgreSQL avant soumission de la proposition Git Exchange ;
-- absence de lancement direct depuis le watcher, Copilot, les laboratoires ou
-  les adaptateurs ;
+- absence de lancement direct depuis watcher, Copilot, laboratoires ou
+  adaptateurs ;
 - arrêt coopératif et nettoyage après arrêt normal comme après échec partiel ;
-- tests de règles vérifiant qu'aucun second Scheduler, bus, dispatcher ou
-  registre n'est construit par les composants A adaptés.
+- absence de second Scheduler, bus, dispatcher, registre ou manager.
 
 ## 8. État de départ constaté
 
@@ -180,19 +200,21 @@ Le code examiné montre deux chemins distincts :
 - B : `tools/run_autonomous_scheduler_openrc_0289.py` appelle
   `build_autonomous_scheduler()`. Ce constructeur crée EventBus, Dispatcher,
   Registry, PriorityQueue et Scheduler, puis enregistre KernelTelemetry et
-  LinuxHardwareCollector. Le lanceur branche Cell Lens, le processor Git et le
-  watcher sur cette instance.
+  LinuxHardwareCollector. Le lanceur branche Cell Lens, le processor Git et
+  le watcher sur cette instance.
 - A : `build_love_externally_managed_installed_backend_foundation()` appelle
   `_build_scheduler_stack()`, qui crée un autre EventBus, Dispatcher, Registry,
   PriorityQueue et Scheduler, puis ouvre PostgreSQL, Qdrant et OpenVINO.
-  Le binding durable construit cette fondation puis compose ses ports autour
-  d'elle. Le runtime A reçoit ensuite le Scheduler de cette fondation.
+  Le binding durable construit cette fondation ; le runtime A reçoit ensuite
+  le Scheduler de cette fondation.
 
-La composition durable A réutilise bien sa fondation et sa connexion PostgreSQL
-à l'intérieur de son propre chemin ; elle ne réutilise pas pour autant le
-Scheduler B. Le lanceur B ne possède actuellement pas l'autorité PostgreSQL
-A et son watcher ne configure pas encore le callback d'intake durable du plan
-Copilot. Les deux chemins ne sont donc pas encore réunifiés.
+La composition A réutilise bien sa fondation et sa connexion PostgreSQL dans
+son propre chemin ; elle ne réutilise pas pour autant le Scheduler B. Le
+lanceur B ne possède actuellement pas l'autorité PostgreSQL A et son watcher
+ne configure pas encore le callback d'intake durable du plan Copilot. La
+migration doit donc intégrer les capacités backend A comme composants
+MissiPy dans B, et non conserver une fondation de ressources en dehors du
+modèle de composants.
 
-**État :** contrat validé ; migration non commencée. Aucune preuve actuelle
+**État :** contrat corrigé ; migration non commencée. Aucune preuve actuelle
 n'établit encore le runtime unifié.
