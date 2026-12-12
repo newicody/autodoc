@@ -25,10 +25,35 @@ class ComponentProxy:
     contexte et répond aux demandes cellulaires ciblées avec ce contexte.
     """
 
-    def __init__(self, real: Component, scheduler: Scheduler) -> None:
+    def __init__(
+        self,
+        real: Component,
+        scheduler: Scheduler,
+        *,
+        execution_observation_destination: str | None = None,
+        publish_observations_on_completion: bool = False,
+        completion_batch_limit: int = 100,
+        completion_batch_max_bytes: int = 1_048_576,
+    ) -> None:
+        if not isinstance(publish_observations_on_completion, bool):
+            raise TypeError("publish_observations_on_completion must be a boolean")
+        if publish_observations_on_completion and (
+            not isinstance(execution_observation_destination, str)
+            or not execution_observation_destination
+        ):
+            raise ValueError("an execution_observation_destination is required for completion publication")
+        if isinstance(completion_batch_limit, bool) or not isinstance(completion_batch_limit, int) or not 1 <= completion_batch_limit <= 1000:
+            raise ValueError("completion_batch_limit must be between 1 and 1000")
+        if isinstance(completion_batch_max_bytes, bool) or not isinstance(completion_batch_max_bytes, int) or completion_batch_max_bytes < 1:
+            raise ValueError("completion_batch_max_bytes must be positive")
         self._real = real
         self.name = getattr(real, "name", real.__class__.__name__)
         self.scheduler = scheduler
+        self._execution_observation_destination = execution_observation_destination
+        self._publish_observations_on_completion = publish_observations_on_completion
+        self._completion_batch_limit = completion_batch_limit
+        self._completion_batch_max_bytes = completion_batch_max_bytes
+        self._last_observation_transmission_error: str | None = None
         self._tick_task: asyncio.Task[None] | None = None
         self._cell_message_task: asyncio.Task[None] | None = None
         self._cell_message_queue: asyncio.Queue[Event] | None = None
@@ -129,6 +154,21 @@ class ComponentProxy:
                 result = await self._dispatch_event(event)
                 event = await generator.asend(result)
         except StopAsyncIteration:
+            if (
+                self._publish_observations_on_completion
+                and self._execution_observation_destination is not None
+            ):
+                try:
+                    await self.transmit_execution_observations(
+                        self._execution_observation_destination,
+                        limit=self._completion_batch_limit,
+                        max_bytes=self._completion_batch_max_bytes,
+                    )
+                    self._last_observation_transmission_error = None
+                except Exception as exc:  # noqa: BLE001 - failed transmission retains pending observations
+                    self._last_observation_transmission_error = (
+                        f"{type(exc).__name__}: {exc}"
+                    )
             await self._emit_stop_once()
         except asyncio.CancelledError:
             await self._emit_stop_once()
@@ -498,6 +538,8 @@ class ComponentProxy:
                 "execution_observations": len(self._execution_recorder),
                 "pending_execution_observations": self._execution_recorder.pending_count,
                 "acknowledged_execution_observations": self._execution_recorder.acknowledged_count,
+                "publish_observations_on_completion": self._publish_observations_on_completion,
+                "last_observation_transmission_error": self._last_observation_transmission_error,
                 "dispatches_started": self._dispatches_started,
                 "dispatches_succeeded": self._dispatches_succeeded,
                 "dispatches_failed": self._dispatches_failed,
