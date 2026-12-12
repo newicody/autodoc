@@ -404,3 +404,17 @@ Le second artefact de cadrage Copilot définit la proposition de projet : object
 La stratégie recherchée est le parallélisme comparatif : plusieurs solveurs, y compris redondants sur le même problème, peuvent être évalués simultanément pour mesurer qualité, convergence, robustesse et coût. Toutes les issues restent conservées, y compris les résultats non optimaux et les échecs.
 
 Les statistiques d'échantillonnage, résultats, paramètres et checkpoints sont durables dans PostgreSQL. Qdrant fournit le rappel sémantique reconstructible ; OpenVINO/E5 encode les descriptions, pas les mesures brutes. VisPy consomme des instantanés et séries bornés exploitables. EventBus signale les découvertes et changements significatifs, sans publication par échantillon ; memfd transporte les blocs de données. Le Scheduler reste l'autorité de continuation, de réorientation et d'annulation sélective.
+
+## 12. Allocation hiérarchique et adaptative des ressources
+
+**Objectif :** borner les ressources à chaque niveau de recherche et les redistribuer selon la charge réelle et la valeur scientifique, sous autorité unique du Scheduler.
+
+- Auditer le chemin d'exécution réel, les frontières de processus, l'annulation et le nettoyage des descendants.
+- Définir les contrats de budget de référence, budget temporaire, plafond effectif hérité, consommation et marge disponible.
+- Détecter cgroups v2, contrôleurs et délégation ; démarrer en observation seule, sans prétendre appliquer des limites non autorisées.
+- Construire la hiérarchie MissiPy → laboratoire → composant → tentative isolée et calculer explicitement les fractions héritées.
+- Appliquer CPU, mémoire, I/O et limites de processus avec les sémantiques propres à chaque contrôleur.
+- Ajouter l'adaptation exploitation/exploration, les réserves hôte/Scheduler, l'hystérésis et les protections anti-famine.
+- Valider les limites, l'indisponibilité des contrôleurs, les permissions, les processus descendants, les changements de budget et la conservation des résultats.
+
+**État :** décision d'architecture verrouillée le 2026-12-12 ; aucune intégration cgroups opérationnelle démontrée à cette date.
