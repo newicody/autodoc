@@ -57,7 +57,12 @@ def render_project_activity(view: ProjectActivityView) -> str:
         raise ValueError("project identity is invalid")
     ordered = sorted(
         view.items,
-        key=lambda item: (item.activity_at, item.category, item.title, item.source_ref),
+        key=lambda item: (
+            datetime.fromisoformat(item.activity_at.replace("Z", "+00:00")),
+            item.category,
+            item.title,
+            item.source_ref,
+        ),
         reverse=True,
     )
     categories: dict[str, list[ProjectActivityItem]] = {}
