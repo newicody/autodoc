@@ -191,6 +191,44 @@ async def test_partial_hardware_sample_reports_constrained_availability():
 
 
 @pytest.mark.asyncio
+async def test_hardware_snapshot_reports_observed_capabilities_and_interfaces():
+    observed_at = datetime.now(UTC).isoformat().replace("+00:00", "Z")
+    hardware_proxy = _ComponentProxy(
+        "linux-hardware",
+        {
+            "sample_status": "complete",
+            "interval_seconds": 30.0,
+            "latest_sample": {
+                "status": "complete",
+                "observed_at": observed_at,
+                "metrics": [
+                    {"metric": "cpu.load_1m", "value": 0.75},
+                    {"metric": "memory.utilization_estimate", "value": 42.0},
+                ],
+                "errors": [],
+            },
+        },
+    )
+    processor = GitExchangeServerProcessor(
+        scheduler=_scheduler({"linux-hardware": hardware_proxy}),
+        repository="newicody/projects",
+        branch="main",
+    )
+
+    snapshots = await processor._collect_component_snapshots()
+    hardware = snapshots[-1]
+
+    assert hardware.capabilities == (
+        "hardware.observe",
+        "hardware.cpu_observation",
+        "hardware.memory_observation",
+    )
+    assert hardware.interfaces == ("linux.sysconf", "linux.sysfs", "linux.loadavg")
+    assert hardware.available_data == ("cpu.load_1m", "memory.utilization_estimate")
+    assert hardware.missing_data == ("cpu.utilization",)
+
+
+@pytest.mark.asyncio
 async def test_uncollected_hardware_sample_remains_unknown():
     hardware_proxy = _ComponentProxy(
         "linux-hardware",
