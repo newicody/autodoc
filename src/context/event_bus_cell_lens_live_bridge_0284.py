@@ -347,7 +347,7 @@ class EventBusCellLensLiveBridge:
                             )
                 elif (
                     isinstance(payload, Mapping)
-                    and payload.get("kind") == "kernel.telemetry.selection"
+                    and payload.get("kind") == "kernel.process.events"
                     and isinstance(payload.get("events"), (tuple, list))
                 ):
                     # Kernel process cells are materialized only from an
