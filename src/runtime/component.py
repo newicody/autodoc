@@ -305,7 +305,7 @@ class ComponentProxy:
                         if not isinstance(limit, int) or isinstance(limit, bool) or not 0 <= limit <= 4096:
                             raise ValueError("limit must be between 0 and 4096")
                         if not isinstance(pending_only, bool):
-                            raise ValueError("pending_only must be a boolean")
+                            raise TypeError("pending_only must be a boolean")
                         if after_ref is not None and not isinstance(after_ref, str):
                             raise ValueError("after_ref must be a string or None")
                         if order not in {"oldest", "newest"}:
