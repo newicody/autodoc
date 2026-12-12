@@ -3,6 +3,7 @@ from __future__ import annotations
 import contextvars
 import functools
 import inspect
+import math
 import time
 import uuid
 from collections import deque
@@ -106,6 +107,7 @@ class ExecutionRecorder:
         if period_seconds is not None and (
             isinstance(period_seconds, bool)
             or not isinstance(period_seconds, (int, float))
+            or not math.isfinite(float(period_seconds))
             or period_seconds <= 0
         ):
             raise ValueError("period_seconds must be positive or None")
