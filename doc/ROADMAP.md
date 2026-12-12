@@ -845,3 +845,16 @@ transport memfd ni de déplacer l'autorité du Scheduler. Le décalage 0295/0296
 doit être corrigé dans la règle ou le manifeste selon la version effectivement
 déclarée, sans rétablir un identifiant obsolète. Les deux groupes de tests
 cellulaires seront diagnostiqués sur leurs chemins EventBus/proxy réels.
+
+
+La passe suivante a également corrigé deux attentes de tests devenues obsolètes :
+- la règle de conformité ne traite plus toute dépendance `runtime` comme
+  interdite au Scheduler, qui utilise désormais la primitive mémoire
+  `runtime.memfd_data_block` ; l'interdiction des dépendances métier demeure ;
+- le test du manifeste Projects attend maintenant la version réellement
+  déclarée `0296-copilot-server-plan`, au lieu de l'identifiant 0295 retiré.
+
+Ces changements sont des corrections de cohérence des tests, pas des preuves
+d'exécution. Les échecs cellulaires et les diagnostics Pyright restent à
+reproduire et corriger sur le checkout Gentoo avant de considérer la
+validation terminée.
