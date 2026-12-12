@@ -750,6 +750,8 @@ class ComponentProxy(ComponentProxyBase):
         )
         await self.emit_event(outbound)
         response = await asyncio.wait_for(reply, timeout=timeout)
+        if isinstance(response, Event) and response.type is EventType.CELL_MESSAGE:
+            response = self.decode_cell_message(response)
         response_payload = (
             response.payload if isinstance(response, Event) else response
         )
