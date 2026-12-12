@@ -9,7 +9,9 @@ from tools.run_autodoc_copilot_server_plan import (
     _extract,
     build_server_plan_payload,
 )
-\n\ndef _initial():
+
+
+def _initial():
     return build_git_exchange_artifact(
         repository="newicody/projects",
         issue_number=42,
