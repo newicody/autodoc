@@ -3,6 +3,14 @@ from __future__ import annotations
 import pytest
 
 from contracts.event import Event, EventType
+from kernel.dispatcher import Dispatcher
+from kernel.event_bus import EventBus
+from kernel.lifecycle import LifecycleManager
+from kernel.queue import PriorityQueue
+from kernel.registry import Registry
+from kernel.scheduler import Scheduler
+from observability.kernel_telemetry import KernelTelemetry, KernelProcessEvent
+from runtime.component import ComponentProxy
 from observability.component_correlation import ComponentCorrelation
 
 
@@ -81,3 +89,72 @@ async def test_component_correlation_deduplicates_replayed_observations() -> Non
     assert first["accepted"] == 1
     assert second["accepted"] == 0
     assert (await component.context())["python_observations"] == 1
+
+
+@pytest.mark.asyncio
+async def test_event_bus_delivers_python_and_bpf_cells_to_correlation_proxy() -> None:
+    registry = Registry()
+    event_bus = EventBus()
+    scheduler = Scheduler(
+        PriorityQueue(),
+        Dispatcher(event_bus),
+        event_bus,
+        registry,
+        context_interval=60.0,
+    )
+    lifecycle = LifecycleManager()
+    lifecycle.register_handlers(scheduler.dispatcher)
+
+    correlation = ComponentCorrelation(correlation_window_seconds=5.0)
+    correlation_proxy = ComponentProxy(correlation, scheduler)
+    registry.register(correlation_proxy.name, correlation_proxy)
+    await correlation_proxy.start()
+
+    python_event = Event(
+        EventType.CELL_MESSAGE,
+        source="component:worker",
+        dest="*",
+        payload={
+            "kind": "python.execution.observations",
+            "observations": [{
+                "observation_ref": "python-execution:eventbus-1",
+                "kind": "coroutine.enter",
+                "component_ref": "component:worker",
+                "execution_ref": "execution:eventbus-1",
+                "observed_at_ns": 10_000,
+            }],
+        },
+    )
+    kernel = KernelTelemetry()
+    kernel_process_event = KernelProcessEvent(
+        kind="exec",
+        kernel_timestamp_ns=10_500,
+        pid=91,
+        parent_pid=1,
+        command="/usr/bin/worker",
+    )
+    kernel._accumulate_process_event(kernel_process_event)
+    kernel_record = next(iter(kernel._event_history.values()))
+    score, age = kernel._event_score(
+        kernel_record,
+        now_monotonic_ns=kernel_record.captured_monotonic_ns,
+    )
+    kernel_event = kernel._process_event_batch([
+        kernel._event_cell(kernel_record, score, age).to_json_dict()
+    ])
+
+    await event_bus.publish(python_event)
+    await event_bus.publish(kernel_event)
+    assert correlation_proxy._cell_message_queue is not None
+    await asyncio.wait_for(correlation_proxy._cell_message_queue.join(), timeout=1.0)
+
+    context = await correlation_proxy.context()
+    assert context["component"]["python_observations"] == 1
+    assert context["component"]["kernel_events"] == 1
+    assert context["component"]["correlations"] == 1
+    correlation_item = correlation._correlations[0]
+    assert correlation_item["process_ref"] == kernel_record.process_ref
+    assert correlation_item["temporal_delta_ns"] == 500
+
+    await correlation_proxy.stop()
+    event_bus.close()
