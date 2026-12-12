@@ -323,25 +323,6 @@ class GitExchangeServerProcessor:
                     + (result.stderr.strip() or result.stdout.strip())
                 )
 
-        def publish_response(directory: Path) -> None:
-            snapshot_path = directory / "component-snapshots.json"
-            command = [
-                sys.executable,
-                str(_REPO_ROOT / "tools" / "publish_git_exchange_server_response.py"),
-                "--repository", self.repository, "--branch", self.branch,
-                "--issue-number", str(issue), "--cycle-ordinal", str(cycle),
-                "--component-snapshots", str(snapshot_path),
-                "--work-dir", str(directory / "exchange"),
-            ]
-            result = self.run_process(
-                command, cwd=_REPO_ROOT, text=True,
-                capture_output=True, check=False,
-            )
-            if result.returncode:
-                raise RuntimeError(
-                    "server response artifact publication failed: "
-                    + (result.stderr.strip() or result.stdout.strip())
-                )
 
         async def publish_exchange(directory: Path) -> None:
             await self._publish_observation(
@@ -370,31 +351,6 @@ class GitExchangeServerProcessor:
                 detail="Result Issue created or reused, linked under its source Issue, and added to ProjectV2.",
             )
 
-            await self._publish_observation(
-                stage="server_response_publication_started",
-                initial=initial,
-                source="git-exchange.server",
-                destination="github:newicody/projects",
-                detail="Publishing the correlated transport artifact after successful ProjectV2 Issue publication.",
-            )
-            try:
-                await asyncio.to_thread(publish_response, directory)
-            except Exception as exc:
-                await self._publish_observation(
-                    stage="server_response_publication_failed",
-                    initial=initial,
-                    source="git-exchange.server",
-                    destination="github:newicody/projects",
-                    detail=f"{type(exc).__name__}: {exc}",
-                )
-                raise
-            await self._publish_observation(
-                stage="server_response_published",
-                initial=initial,
-                source="git-exchange.server",
-                destination="github:newicody/projects",
-                detail="Server-response transport artifact published for the existing Copilot refinement workflow.",
-            )
 
         if self.work_dir is not None:
             run_dir = self.work_dir / f"issue-{issue}-cycle-{cycle}"
