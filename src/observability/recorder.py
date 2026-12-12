@@ -11,6 +11,10 @@ from contracts.replay import EventLogSnapshot, EventRecord
 from kernel.event_bus import EventBus
 
 
+class EventRecorderCapacityError(RuntimeError):
+    """Raised rather than evicting retained event records silently."""
+
+
 class EventRecorder:
     """Enregistreur passif d'événements pour audit et futur replay.
 
@@ -26,6 +30,7 @@ class EventRecorder:
         self._queue = event_bus.subscribe(None)
         self._max_records = max_records
         self._records: list[EventRecord] = []
+        self._acknowledged_ids: set[str] = set()
         self._task: asyncio.Task[None] | None = None
         self._changed = asyncio.Event()
 
@@ -82,6 +87,46 @@ class EventRecorder:
 
         return self.snapshot().records
 
+    def select(
+        self,
+        *,
+        limit: int = 100,
+        pending_only: bool = True,
+        after_ref: str | None = None,
+        newest_first: bool = False,
+    ) -> tuple[EventRecord, ...]:
+        """Select retained event records without consuming them."""
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
+            raise ValueError("limit must be a non-negative integer")
+        if limit == 0:
+            return ()
+        items: Sequence[EventRecord] = tuple(self._records)
+        if newest_first:
+            items = tuple(reversed(items))
+        if after_ref is not None and not any(item.id == after_ref for item in items):
+            return ()
+        selected: list[EventRecord] = []
+        after_reached = after_ref is None
+        for item in items:
+            if not after_reached:
+                if item.id == after_ref:
+                    after_reached = True
+                continue
+            if pending_only and item.id in self._acknowledged_ids:
+                continue
+            selected.append(item)
+            if len(selected) >= limit:
+                break
+        return tuple(selected)
+
+    def acknowledge(self, event_refs: Sequence[str]) -> int:
+        """Acknowledge transmitted event references without deleting records."""
+        retained = {item.id for item in self._records}
+        accepted = {ref for ref in event_refs if ref in retained}
+        before = len(self._acknowledged_ids)
+        self._acknowledged_ids.update(accepted)
+        return len(self._acknowledged_ids) - before
+
     async def _run(self) -> None:
         while True:
             event = await self._queue.get()
@@ -91,8 +136,9 @@ class EventRecorder:
 
     def _append(self, event: Event) -> None:
         if len(self._records) >= self._max_records:
-            del self._records[0]
-
+            raise EventRecorderCapacityError(
+                f"event recorder is full ({self._max_records} records)"
+            )
         self._records.append(self._to_record(event))
 
     @staticmethod
