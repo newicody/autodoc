@@ -334,3 +334,53 @@ async def test_python_observation_selection_enforces_byte_budget_on_complete_pay
     await proxy.stop()
     await scheduler.shutdown()
     await scheduler_task
+
+
+class NonAcceptingCellMessageComponent(Component):
+    name = "NonAcceptingCellMessage"
+
+    async def tick(self) -> AsyncGenerator[Event, Any]:
+        await asyncio.Event().wait()
+        yield Event(EventType.TICK, source=self.name)
+
+    async def on_cell_message(self, event: Event) -> dict[str, Any]:
+        return {"ok": True, "handled": False}
+
+    async def context(self) -> dict[str, Any]:
+        return {"status": "ready"}
+
+
+@pytest.mark.asyncio
+async def test_component_proxy_does_not_acknowledge_unaccepted_observations() -> None:
+    scheduler, registry, _lifecycle, _bus = build_kernel()
+    source = ComponentProxy(ContextTargetComponent(), scheduler)
+    recipient = ComponentProxy(NonAcceptingCellMessageComponent(), scheduler)
+    registry.register(source.name, source)
+    registry.register(recipient.name, recipient)
+    scheduler_task = asyncio.create_task(scheduler.run())
+
+    await source.start()
+    await recipient.start()
+    source._execution_recorder.record(
+        kind="execution.enter",
+        frame=ExecutionFrame(
+            component_ref=source.name,
+            execution_ref="execution:unaccepted-batch",
+            function_ref="unaccepted-batch-probe",
+        ),
+    )
+
+    result = await source.transmit_execution_observations(
+        recipient.name,
+        limit=10,
+        max_bytes=4096,
+    )
+
+    assert result["ok"] is False
+    assert source._execution_recorder.pending_count == 1
+    assert source._execution_recorder.acknowledged_count == 0
+
+    await source.stop()
+    await recipient.stop()
+    await scheduler.shutdown()
+    await scheduler_task
