@@ -34,15 +34,21 @@ class ExecutionObservation:
     duration_ns: int
     observed_at_ns: int
 
+class ExecutionRecorderCapacityError(RuntimeError):
+    """Raised rather than silently discarding an unacknowledged observation."""
+
+
 class ExecutionRecorder:
-    """Bounded in-memory buffer for selected Python execution observations."""
+    """Bounded in-memory store with non-destructive selection and explicit acknowledgement."""
 
     def __init__(self, *, capacity: int = 4096) -> None:
         if isinstance(capacity, bool) or not isinstance(capacity, int):
             raise TypeError("capacity must be an integer")
         if capacity <= 0:
             raise ValueError("capacity must be positive")
-        self._observations: deque[ExecutionObservation] = deque(maxlen=capacity)
+        self.capacity = capacity
+        self._observations: deque[ExecutionObservation] = deque()
+        self._acknowledged: set[str] = set()
         self.dropped_count = 0
 
     def record(
@@ -55,8 +61,10 @@ class ExecutionRecorder:
         outcome: str = "observed",
         duration_ns: int = 0,
     ) -> None:
-        if len(self._observations) == self._observations.maxlen:
-            self.dropped_count += 1
+        if len(self._observations) >= self.capacity:
+            raise ExecutionRecorderCapacityError(
+                f"execution observation store is full ({self.capacity} records)"
+            )
         self._observations.append(
             ExecutionObservation(
                 observation_ref=f"python-execution:{uuid.uuid4().hex}",
@@ -73,20 +81,61 @@ class ExecutionRecorder:
             )
         )
 
-    def drain(self, *, limit: int | None = None) -> tuple[ExecutionObservation, ...]:
-        if limit is not None and (
-            isinstance(limit, bool) or not isinstance(limit, int) or limit < 0
-        ):
+    def select(
+        self,
+        *,
+        limit: int = 100,
+        pending_only: bool = True,
+        after_ref: str | None = None,
+    ) -> tuple[ExecutionObservation, ...]:
+        """Select retained observations without consuming or acknowledging them."""
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
             raise ValueError("limit must be a non-negative integer")
-        count = (
-            len(self._observations)
-            if limit is None
-            else min(limit, len(self._observations))
-        )
-        return tuple(self._observations.popleft() for _ in range(count))
+        selected: list[ExecutionObservation] = []
+        after_reached = after_ref is None
+        for item in self._observations:
+            if not after_reached:
+                if item.observation_ref == after_ref:
+                    after_reached = True
+                continue
+            if pending_only and item.observation_ref in self._acknowledged:
+                continue
+            selected.append(item)
+            if len(selected) >= limit:
+                break
+        return tuple(selected)
+
+    def acknowledge(self, observation_refs: Sequence[str]) -> int:
+        """Mark explicitly transmitted references; records remain retained in memory."""
+        retained = {item.observation_ref for item in self._observations}
+        accepted = {
+            ref for ref in observation_refs
+            if isinstance(ref, str) and ref in retained
+        }
+        before = len(self._acknowledged)
+        self._acknowledged.update(accepted)
+        return len(self._acknowledged) - before
 
     def snapshot(self) -> tuple[ExecutionObservation, ...]:
         return tuple(self._observations)
+
+    def drain(self, *, limit: int | None = None) -> tuple[ExecutionObservation, ...]:
+        """Compatibility alias: historically destructive; now deliberately non-destructive."""
+        return self.select(limit=100 if limit is None else limit, pending_only=False)
+
+    @property
+    def pending_count(self) -> int:
+        return sum(
+            item.observation_ref not in self._acknowledged
+            for item in self._observations
+        )
+
+    @property
+    def acknowledged_count(self) -> int:
+        return sum(
+            item.observation_ref in self._acknowledged
+            for item in self._observations
+        )
 
     def __len__(self) -> int:
         return len(self._observations)
