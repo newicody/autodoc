@@ -102,7 +102,10 @@ class ResearchProjectSnapshot:
             raise ResearchProjectDurabilityError(
                 "cycle_ref must identify a ProjectV2 cycle"
             )
-        if not isinstance(self.project_id, str) or not self.project_id.startswith("PVT_"):
+        if (
+            not isinstance(self.project_id, str)
+            or not self.project_id.startswith("PVT_")
+        ):
             raise ResearchProjectDurabilityError("project_id must be a ProjectV2 ID")
         if (
             isinstance(self.cycle_ordinal, bool)
@@ -181,7 +184,10 @@ class ResearchProjectSnapshot:
             )
         if (
             self.parent_revision_ref is not None
-            and not self.parent_revision_ref.startswith("context-revision:")
+            and (
+                not isinstance(self.parent_revision_ref, str)
+                or not self.parent_revision_ref.startswith("context-revision:")
+            )
         ):
             raise ResearchProjectDurabilityError(
                 "parent_revision_ref must be a context revision"
