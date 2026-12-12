@@ -184,6 +184,7 @@ class ResearchProjectPersistenceReceipt:
     snapshot_ref: str
     revision_ref: str
     project_digest: str
+    snapshot_digest: str
     object_inserted: bool
     revision_inserted: bool
     idempotent_replay: bool
@@ -236,6 +237,7 @@ def build_research_project_snapshot(
             f"cycle {snapshot.cycle_ordinal}"
         ),
         body=encoded,
+        byte_count=len(encoded.encode("utf-8")),
         metadata={
             "project_ref": project_ref,
             "repository": snapshot.repository,
@@ -284,7 +286,8 @@ def build_research_project_snapshot(
         created_at=snapshot.created_at,
         metadata={
             "project_ref": project_ref,
-            "project_digest": digest,
+            "project_identity_digest": project_digest,
+            "snapshot_digest": digest,
             "approval_state": snapshot.approval_state,
             "cycle_ref": snapshot.cycle_ref,
             "execution_authorized": False,
@@ -347,7 +350,8 @@ def persist_research_project_snapshot(
         project_ref=str(revision.context_ref),
         snapshot_ref=object_item.object_ref,
         revision_ref=revision.revision_ref,
-        project_digest=object_item.content_digest.removeprefix("sha256:"),
+        project_digest=str(revision.context_ref).removeprefix("research-project:"),
+        snapshot_digest=object_item.content_digest.removeprefix("sha256:"),
         object_inserted=object_result.inserted,
         revision_inserted=revision_result.inserted,
         idempotent_replay=(
