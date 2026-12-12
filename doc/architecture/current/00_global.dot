@@ -76,7 +76,7 @@ digraph MissiPy {
     RAM [label="RAM\nbuffers + lots + données de travail", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
     Memfd [label="memfd / DataHandle\npartage local processuel présent", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
     PostgreSQL [label="PostgreSQL\nautorité durable", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
-    OpenVINO_E5 [label="OpenVINO_E5 / E5\nembeddings 384-D + inférence", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+    OpenVINO_E5 [label="OpenVINO / E5\nembeddings 384-D + inférence", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
     Qdrant [label="Qdrant\nprojection vectorielle reconstructible", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
     NVMe -> RAM [label="lecture anticipée"];
     PostgreSQL -> RAM [label="lecture / réhydratation"];
