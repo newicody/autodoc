@@ -127,7 +127,10 @@ class GitHubIssueProjectGraphQLLineageResolver:
             raise GitHubIssueGraphQLLineageError(
                 "result Issue is not a descendant of its source Issue"
             )
-        verified_refs = tuple(dict.fromkeys((*source_chain, *result_chain)))
+        verified_refs = tuple(
+            issue_ref(self.repository, number)
+            for number in dict.fromkeys((*source_chain, *result_chain))
+        )
         ordinal = int(artifact["cycle_ordinal"])
         root_ref = issue_ref(self.repository, source_root)
         parent_revision_ref = ""
@@ -237,7 +240,7 @@ def _mapping(value: object) -> Mapping[str, Any]:
 
 
 __all__ = (
+    "ISSUE_PARENT_QUERY",
     "GitHubIssueGraphQLLineageError",
     "GitHubIssueProjectGraphQLLineageResolver",
-    "ISSUE_PARENT_QUERY",
 )
