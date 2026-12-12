@@ -57,8 +57,11 @@ distincts :
   identités typées, contrats d'entrée/sortie et capacités nécessaires pour
   construire directement des `SpecialistTaskPlan`.
 - `SpecialistTaskPlan` est déjà un contrat validé de tâches typées,
-  dépendances et parallélisme demandé. Il n'expose toutefois pas encore de
-  réhydratation complète depuis son mapping.
+  dépendances et parallélisme demandé. La fonction
+  `specialist_task_plan_from_mapping` reconstruit désormais les contrats
+  imbriqués et les revalide, y compris les références d'artefacts et les
+  dépendances ; les indicateurs dérivés de disponibilité sont contrôlés et ne
+  deviennent jamais une autorité d'exécution.
 - `SchedulerDurableContinuationStore` sait enregistrer et relire le graphe
   Scheduler ; il ne stocke pas l'identité/révision du projet ni les plans
   spécialistes sources.
@@ -489,7 +492,7 @@ Les contrats ResearchTaskBinding/ResearchProbabilityAssessment sont désormais a
 
 ### Raccordement — Plans spécialistes vers SchedulerTaskGraph
 
-Une projection pure multi-plans convertit les SpecialistTaskPlan des laboratoires en SchedulerTaskGraph canonique, avec correspondance déterministe des tâches, dépendances inter-plans explicites et mapping obligatoire des types de tâche vers les capacités réelles du HandlerCatalog. Un adaptateur register_research_specialist_scheduler_graph transmet désormais ce graphe au port put_initial_graph du store PostgreSQL de continuation déjà injecté et vérifie le readback durable (commande, Scheduler, digest et révision initiale). Il ne crée pas de store, n'admet ni ne lance les tâches. La concurrence reste décidée par admission Scheduler, pas par requested_parallelism. Le port `put_initial_graph` est maintenant déclaré directement sur `SchedulerDurableContinuationStore`, au même titre que `load_snapshot` et `commit_promotion` ; l'adaptateur réutilise donc le contrat canonique au lieu de maintenir un protocole local concurrent. Cette consolidation du contrat ne vaut toujours pas raccordement à la composition installée. L'audit confirme qu'aucune source durable de plans spécialistes n'est injectée dans le runtime et qu'aucune persistance de projet/plan n'est présente dans le store de continuation. La prochaine étape est donc la définition et la persistance du projet de recherche versionné, puis la construction/réhydratation des plans spécialistes validés. L'adaptateur sera raccordé seulement après cette frontière, avec vérification des capacités contre le HandlerCatalog actif et validation d'un parcours multi-laboratoires jusqu'aux tentatives et résultats.
+Une projection pure multi-plans convertit les SpecialistTaskPlan des laboratoires en SchedulerTaskGraph canonique, avec correspondance déterministe des tâches, dépendances inter-plans explicites et mapping obligatoire des types de tâche vers les capacités réelles du HandlerCatalog. Un adaptateur register_research_specialist_scheduler_graph transmet désormais ce graphe au port put_initial_graph du store PostgreSQL de continuation déjà injecté et vérifie le readback durable (commande, Scheduler, digest et révision initiale). Il ne crée pas de store, n'admet ni ne lance les tâches. La concurrence reste décidée par admission Scheduler, pas par requested_parallelism. Le port `put_initial_graph` est maintenant déclaré directement sur `SchedulerDurableContinuationStore`, au même titre que `load_snapshot` et `commit_promotion` ; l'adaptateur réutilise donc le contrat canonique au lieu de maintenir un protocole local concurrent. Cette consolidation du contrat ne vaut toujours pas raccordement à la composition installée. L'audit confirme qu'aucune source durable de plans spécialistes n'est injectée dans le runtime et qu'aucune persistance de projet/plan n'est présente dans le store de continuation. La réhydratation typée des plans spécialistes est maintenant disponible. La prochaine étape est la définition et la persistance du projet de recherche versionné, puis la construction de plans spécialistes validés à partir de la proposition Copilot et des capacités réellement disponibles. L'adaptateur sera raccordé seulement après cette frontière, avec vérification des capacités contre le HandlerCatalog actif et validation d'un parcours multi-laboratoires jusqu'aux tentatives et résultats.
 
 ## Priorité — Allocation hiérarchique et adaptative des ressources
 
