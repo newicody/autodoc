@@ -1,9 +1,7 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncGenerator
 from types import SimpleNamespace
-from typing import Any
 
 import pytest
 
@@ -17,8 +15,6 @@ from context.love_postgresql_authority_component_0287 import (
     LOVE_POSTGRESQL_AUTHORITY_COMPONENT_REF,
     LovePostgreSqlAuthorityComponent,
 )
-from contracts.component import Component
-from contracts.event import Event, EventType
 from kernel.dispatcher import Dispatcher
 from kernel.event_bus import EventBus
 from kernel.queue import PriorityQueue
@@ -45,17 +41,6 @@ def _binding() -> tuple[LovePostgreSqlAuthorityBinding, _CloseProbe]:
     return binding, probe
 
 
-class _NoopComponent(Component):
-    name = "component:postgresql-test-sibling"
-
-    async def tick(self) -> AsyncGenerator[Event, Any]:
-        if False:
-            yield Event(EventType.TICK, source=self.name)
-
-    async def context(self) -> dict[str, Any]:
-        return {}
-
-
 @pytest.mark.asyncio
 async def test_postgresql_component_owns_binding_until_proxy_finalization() -> None:
     binding, close_probe = _binding()
@@ -71,18 +56,14 @@ async def test_postgresql_component_owns_binding_until_proxy_finalization() -> N
     )
     proxy = ComponentProxy(component, scheduler)
     registry.register(proxy.name, proxy)
-    running = asyncio.create_task(scheduler.run())
-
+    await proxy.start()
     try:
-        async with asyncio.timeout(2.0):
-            while proxy._tick_task is None:
-                await asyncio.sleep(0)
+        assert proxy._tick_task is not None
         assert component.binding is binding
         assert (await component.context())["status"] == "ready"
         assert close_probe.close_count == 0
     finally:
-        await scheduler.shutdown()
-        await running
+        await proxy.stop()
 
     assert binding.closed
     assert close_probe.close_count == 1
@@ -101,15 +82,12 @@ async def test_postgresql_component_is_registered_by_canonical_scheduler_builder
     assert scheduler.dispatcher.event_bus is scheduler.event_bus
     assert scheduler.registry.get(LOVE_POSTGRESQL_AUTHORITY_COMPONENT_REF) is proxy
 
-    running = asyncio.create_task(scheduler.run())
+    await proxy.start()
     try:
-        async with asyncio.timeout(2.0):
-            while proxy._tick_task is None:
-                await asyncio.sleep(0)
+        assert proxy._tick_task is not None
         assert component.binding is binding
     finally:
-        await scheduler.shutdown()
-        await running
+        await proxy.stop()
 
     assert close_probe.close_count == 1
 
