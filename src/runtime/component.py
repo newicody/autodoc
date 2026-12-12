@@ -483,7 +483,7 @@ class ComponentProxy:
                 raise ValueError("broadcast correlation requests require a correlation_id")
             handler = getattr(self._real, "on_cell_message", None)
             if not callable(handler):
-                raise ValueError("component does not expose cellular message handling")
+                raise TypeError("component does not expose cellular message handling")
             with execution_scope(
                 self._execution_recorder,
                 component_ref=self.name,
