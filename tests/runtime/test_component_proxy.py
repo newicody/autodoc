@@ -635,6 +635,60 @@ async def test_component_proxy_does_not_acknowledge_unaccepted_observations() ->
 
 
 @pytest.mark.asyncio
+async def test_component_uses_proxy_facade_to_create_share_and_release_memfd() -> None:
+    scheduler, registry, _lifecycle, bus = build_kernel()
+    source_component = ContextTargetComponent()
+    target_component = CellMessageTargetComponent()
+    source = ComponentProxy(source_component, scheduler)
+    target = ComponentProxy(target_component, scheduler)
+    registry.register(source.name, source)
+    registry.register(target.name, target)
+    scheduler_task = asyncio.create_task(scheduler.run())
+
+    try:
+        await source.start()
+        await target.start()
+        handle = source_component.data_blocks.create(
+            b"component-owned-binary",
+            content_schema="application/octet-stream",
+        )
+        assert source_component.data_blocks.get(handle.handle_id) == handle
+        assert source_component.data_blocks.read(handle.handle_id) == b"component-owned-binary"
+        assert source_component.data_blocks.reference(handle.handle_id) == handle
+
+        await source.emit_event(
+            Event(
+                EventType.CELL_MESSAGE,
+                source=source.name,
+                dest=target.name,
+                payload={"kind": "component.binary.transfer"},
+                data_handles=(source_component.data_blocks.reference(handle.handle_id),),
+            )
+        )
+        received = await asyncio.wait_for(target_component.received.get(), timeout=1.0)
+        received_handle = received.data_handles[0]
+
+        assert target_component.data_blocks.get(received_handle.handle_id) == handle
+        assert target_component.data_blocks.read(received_handle.handle_id) == b"component-owned-binary"
+        assert source_component.data_blocks.read(handle.handle_id) == b"component-owned-binary"
+
+        target_component.data_blocks.release(received_handle.handle_id)
+        assert source_component.data_blocks.read(handle.handle_id) == b"component-owned-binary"
+        source_component.data_blocks.release(handle.handle_id)
+        with pytest.raises(KeyError, match="no active data block"):
+            source_component.data_blocks.get(handle.handle_id)
+    finally:
+        for component in (source_component, target_component):
+            for active in component.data_blocks.active:
+                component.data_blocks.release(active.handle_id)
+        await source.stop()
+        await target.stop()
+        await scheduler.shutdown()
+        await scheduler_task
+        assert bus._memfd_deliveries == {}
+
+
+@pytest.mark.asyncio
 async def test_component_proxy_transfers_json_cell_body_through_memfd() -> None:
     scheduler, registry, _lifecycle, bus = build_kernel()
     component = CellMessageTargetComponent()
