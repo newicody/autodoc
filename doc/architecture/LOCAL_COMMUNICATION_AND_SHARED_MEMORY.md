@@ -220,3 +220,57 @@ structurés sélectionnés. Les gros blocs continuent d'utiliser DataHandle et
 memfd. Les transmissions passent par le Scheduler et son PolicyEngine ; aucun
 nouveau bus, gestionnaire de stockage ou système de sécurité parallèle n'est
 introduit.
+
+
+## Décision de transport unifié : EventBus + memfd
+
+La cible est un chemin unique pour les données métier, petites ou volumineuses.
+EventBus n'est pas remplacé par memfd :
+
+- **EventBus** transporte l'enveloppe de contrôle : type, producteur,
+  destinataire, corrélation, métadonnées et références DataHandle.
+- **memfd** porte le contenu de chaque échange métier, sans seuil de taille ;
+  le contenu n'est pas recopié dans Event.payload.
+- **JSON UTF-8** est le format des corps de messages structurés et réside dans
+  un bloc memfd comme les autres contenus.
+- **Binaire typé et versionné** est réservé aux gros objets pour lesquels il
+  évite une conversion JSON coûteuse. Le descripteur annonce schéma, version,
+  taille et, selon le type, dtype, shape et ordre mémoire.
+- Les événements de cycle de vie et commandes de contrôle sans données métier
+  restent de simples événements EventBus.
+
+Un DataHandle est une référence, pas un descripteur. Le producteur conserve
+la propriété du bloc initial ; chaque destinataire reçoit une référence FD
+indépendante et la ferme explicitement. Les blocs sont scellés avant
+publication. Toute modification crée un nouveau bloc/version.
+
+Les liens entre blocs sont des références logiques typées vers des DataHandle.
+Ils peuvent décrire un ensemble cohérent (données, dimensions, métadonnées,
+provenance) sans exposer de pointeur mémoire. Le producteur reste propriétaire
+du manifeste et des blocs ; aucun registre ou gestionnaire mémoire central
+n'est ajouté. Un contrat BlockLink/BlockSet dédié sera créé uniquement si
+les usages réels démontrent un besoin de validation au-delà de DataHandle.
+
+## Contrôle d'accès Unix
+
+Les seals memfd garantissent l'immuabilité après publication, pas
+l'autorisation d'accès. La possession du FD donne l'accès effectif au bloc.
+Les permissions Unix et l'identité UID/GID complètent le contrôle, sans
+remplacer l'admission du Scheduler ni la décision du PolicyEngine. Un simple
+dup() conserve le mode d'accès du descripteur source et ne crée pas un FD
+lecture seule. La remise d'un FD est donc précédée de l'admission, puis
+contrôlée par les chemins ControlProxy/RouteProxy existants.
+
+Le chemin actuellement implémenté reste intra-processus. SCM_RIGHTS et
+SO_PEERCRED ne seront annoncés comme opérationnels qu'après raccordement
+à une frontière interprocessus réelle et des tests de bout en bout.
+
+## État de raccordement
+
+Les blocs memfd scellés et la duplication locale par destinataire existent.
+Le chemin reste toutefois optionnel : EventBus accepte encore des CELL_MESSAGE
+avec des données métier directement dans un payload Python sans DataHandle,
+et Scheduler/Dispatcher ne transporte pas encore les objets MemfdDataBlock
+dans la file d'admission. Le prochain raccordement doit étendre le chemin
+existant Scheduler → PolicyEngine → PriorityQueue → Dispatcher → EventBus,
+sans seconde file ni contournement de la politique.

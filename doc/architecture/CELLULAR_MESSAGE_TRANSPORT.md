@@ -325,3 +325,68 @@ check, once the existing message-security module and its actual contract have
 been identified. This extraction does not claim that such message-level
 authorization is already implemented. Artifact-signature security and the
 minimal Scheduler PolicyEngine are not substitutes for that missing contract.
+
+
+## Chemin de données memfd unifié — contrat cible
+
+Les échanges utilisent deux plans complémentaires, pas deux bus concurrents :
+
+- **Enveloppe EventBus :** type, source, destination, corrélation, métadonnées
+  de routage et références DataHandle.
+- **Blocs memfd :** contenu de chaque échange de données métier, quelle que
+  soit sa taille.
+
+Les corps structurés utilisent JSON UTF-8 dans un bloc memfd scellé. Les
+objets volumineux adaptés à un format binaire utilisent un schéma binaire
+typé et versionné. Son descripteur identifie le schéma, la version, la taille
+et, si applicable, dtype, shape et ordre mémoire. Pickle n'est pas un format
+de communication inter-composants. Les événements de cycle de vie et les
+commandes de contrôle sans données métier restent de simples événements
+EventBus.
+
+Event.payload ne doit jamais contenir une seconde copie du corps métier.
+Il conserve uniquement l'enveloppe minimale permettant d'identifier le type
+de message et son interprétation ; les DataHandle désignent les blocs. À
+terme, un CELL_MESSAGE transportant des données métier sans bloc memfd
+correspondant doit être refusé.
+
+## Relations logiques entre blocs
+
+Un DataHandle identifie un bloc concret. Les relations entre blocs sont des
+références logiques typées vers d'autres DataHandle, jamais des pointeurs
+processus, des descripteurs ou des mappings implicites. Un producteur peut
+décrire un résultat multi-blocs cohérent au moyen d'un manifeste JSON compact
+indiquant schéma, version, rôles des blocs et liens typés. Lorsqu'il fait
+partie d'un échange métier, ce manifeste est lui-même un bloc memfd.
+
+Ne pas introduire de service graphe, registre central de blocs ou gestionnaire
+mémoire. Le producteur possède ses blocs et leurs relations. Un contrat
+BlockLink/BlockSet dédié ne sera ajouté que si un usage réel exige une
+validation que les métadonnées DataHandle existantes ne fournissent pas.
+
+## Permissions, immuabilité et propriété
+
+Le producteur écrit le bloc avant publication et le scelle contre écriture,
+agrandissement et réduction. Les consommateurs lisent ou mappent les blocs
+publiés comme données immuables ; toute modification crée un nouveau bloc ou
+une nouvelle version. Le producteur conserve son descripteur initial et
+chaque destinataire ferme sa propre référence. dup() ne crée pas une
+capacité lecture seule : le descripteur dupliqué conserve le mode d'accès
+de la description de fichier ouverte.
+
+L'admission du PolicyEngine précède la transmission. ControlProxy vérifie la
+route autorisée et RouteProxy porte la remise du plan de données. L'identité
+du processus et les permissions Unix complètent la frontière sans remplacer
+la décision de politique. L'acquittement explicite n'intervient qu'après
+acceptation par le destinataire ; lire, mapper, sélectionner ou attacher ne
+l'acquitte jamais.
+
+## État de migration
+
+Les blocs memfd scellés et leur duplication par destinataire existent pour
+les remises locales. Le runtime ne force pas encore tous les CELL_MESSAGE
+métier à utiliser memfd ; Scheduler/Dispatcher ne conservent pas encore une
+attache de bloc à travers la file d'admission. La prochaine étape doit porter
+la propriété des blocs dans le chemin Scheduler → PolicyEngine →
+PriorityQueue → Dispatcher → EventBus, sans seconde file ni contournement
+de PolicyEngine. SCM_RIGHTS interprocessus reste non implémenté.

@@ -1094,19 +1094,38 @@ acquittement et ne modifie pas l'état de transmission.
 
 ### 5. Transport et sécurité
 
-- EventBus transporte les requêtes/réponses, les métadonnées et les résultats
-  structurés explicitement sélectionnés.
-- Les gros blocs binaires ou tableaux sont référencés par DataHandle et
-  transportés par le mécanisme memfd existant ; leur contenu n'est pas copié
-  dans les payloads EventBus.
-- Toute demande de transmission passe par le Scheduler et son PolicyEngine
-  pour l'admission. EventBus ne devient pas une autorité de permission.
-- Réutiliser les contrats et mécanismes de sécurité existants lorsqu'ils sont
-  applicables. artifact_security.py reste spécifique à l'identité et aux
-  autorisations des artefacts ; il ne doit pas être détourné pour les données
-  internes d'observation.
-- Réutiliser les utilitaires existants lorsqu'ils existent. Ne pas créer un
-  package utilitaire parallèle pour contourner les contrats ou les Code Rules.
+- EventBus porte l'enveloppe cellulaire : type, source, destination,
+  corrélation, métadonnées et références DataHandle.
+- Tout contenu de données métier transmis entre composants est porté par un
+  ou plusieurs blocs memfd, quelle que soit sa taille. Le contenu métier n'est
+  jamais dupliqué dans Event.payload.
+- Les corps structurés sont encodés en JSON UTF-8 dans un bloc memfd. Les gros
+  objets peuvent utiliser un format binaire typé et versionné ; son descripteur
+  annonce au minimum schéma, version, taille et, si applicable, dtype, shape
+  et ordre mémoire. Pickle est interdit pour les échanges inter-composants.
+- Les événements de cycle de vie et commandes de contrôle sans données métier
+  restent des événements EventBus et ne sont pas artificiellement convertis
+  en blocs de données.
+- Un DataHandle décrit un bloc sans donner accès à son descripteur. Le
+  producteur crée et scelle le bloc avant publication ; chaque destinataire
+  reçoit une référence de FD indépendante. Lecture, sélection et attachement
+  ne valent jamais acquittement.
+- Les relations entre blocs sont des références logiques typées vers des
+  DataHandle, jamais des pointeurs mémoire bruts. Elles restent dans les
+  métadonnées/manifestes ; aucun registre mémoire central n'est ajouté.
+- Toute transmission suit l'admission du Scheduler et son PolicyEngine.
+  ControlProxy vérifie la route autorisée ; RouteProxy porte le plan de données.
+  Aucun proxy composant ne décide seul de la politique.
+- Les seals memfd garantissent l'immuabilité, pas l'autorisation. La possession
+  du FD confère l'accès effectif ; permissions Unix et identité du processus
+  complètent le contrôle sans remplacer PolicyEngine. dup() ne crée pas un FD
+  lecture seule.
+- Le chemin memfd actuel est intra-processus. SCM_RIGHTS et SO_PEERCRED ne
+  seront déclarés opérationnels qu'après raccordement et tests d'une frontière
+  interprocessus réelle.
+- Réutiliser les mécanismes de sécurité existants. artifact_security.py reste
+  spécifique aux artefacts ; ne pas créer un second moteur de sécurité ni un
+  package utilitaire parallèle.
 
 Aucune lecture, sélection ou transmission ne déclenche un vidage général du
 stockage. Seules les références explicitement acquittées changent d'état de
