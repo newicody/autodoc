@@ -89,6 +89,7 @@ def test_observed_function_records_nested_call_and_return() -> None:
     finish = next(item for item in observations if item.kind == "function.finish")
     assert start.kind == "function.start"
     assert finish.kind == "function.finish"
+    assert start.function_ref is not None
     assert start.function_ref.endswith(":test_observed_function_records_nested_call_and_return.<locals>.calculate")
     assert finish.outcome == "completed"
     assert start.parent_execution_ref == "execution:root"
