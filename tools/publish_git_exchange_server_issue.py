@@ -218,8 +218,10 @@ def _find_existing_issue(
     marker: str,
 ) -> Mapping[str, Any] | None:
     query = f'repo:{repository} is:issue "{marker}"'
-    result = _gh_json(gh_command, ["api", "search/issues", "-f", "q=" + query])
-    items = _sequence(result.get("items"))
+    result = _graphql(gh_command, _SEARCH_ISSUES_QUERY, {"query": query})
+    data = _mapping(result.get("data"))
+    search = _mapping(data.get("search"))
+    items = _sequence(search.get("nodes"))
     matches = [
         item for item in items
         if isinstance(item, Mapping) and marker in str(item.get("body", ""))
