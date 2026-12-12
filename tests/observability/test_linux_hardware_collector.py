@@ -197,7 +197,21 @@ def test_hardware_history_saturation_does_not_evict_samples(
 
 
 @pytest.mark.asyncio
-async def test_hardware_context_reports_unknown_when_not_sampled(tmp_path: Path) -> None:
+async def test_hardware_context_exposes_latest_component_owned_sample(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(os, "sysconf", _sysconf)
+    monkeypatch.setattr(os, "cpu_count", lambda: 4)
+    monkeypatch.setattr(os, "getloadavg", lambda: (0.1, 0.2, 0.3))
     collector = LinuxHardwareCollector(sys_root=tmp_path)
+
+    empty_context: dict[str, Any] = await collector.context()
+    assert empty_context["sample_status"] == "not_collected"
+    assert empty_context["latest_sample"] is None
+
+    collector.collect()
     context: dict[str, Any] = await collector.context()
-    assert context["sample_status"] == "not_collected"
+    assert context["sample_status"] == "complete"
+    assert context["latest_sample"]["schema"] == "missipy.hardware_sample.v1"
+    assert context["latest_sample"]["sample_id"] == collector._last_sample.sample_id
