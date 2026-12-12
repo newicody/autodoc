@@ -9,6 +9,8 @@ from context.autonomous_scheduler_openrc_service_0289 import (
     AutonomousSchedulerOpenRcService,
     build_autonomous_scheduler,
 )
+from contracts.event import Event, EventType, Request
+from contracts.hardware import HardwareHistoryRequest
 from kernel.scheduler import Scheduler
 
 
@@ -51,25 +53,44 @@ async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
     assert all(type(proxy).__name__ == "ComponentProxy" for proxy in components.values())
     assert not hasattr(scheduler, "hardware_collector")
 
-    events = scheduler.event_bus.subscribe()
     service = AutonomousSchedulerOpenRcService(scheduler)
     stop_event = asyncio.Event()
     task = asyncio.create_task(service.run(stop_event))
     try:
-        hardware_states = []
-        while not hardware_states:
-            event = await asyncio.wait_for(events.get(), timeout=2)
-            payload = event.payload
-            if (
-                getattr(payload, "component_id", None)
-                == "component:linux-hardware-collector"
-                and getattr(payload, "activity_type", "").startswith("hardware.")
-            ):
-                hardware_states.append(payload)
-        assert hardware_states
-        assert {state.activity_type for state in hardware_states} & {
-            "hardware.cpu", "hardware.memory"
-        }
+        history = None
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + 3.0
+        while loop.time() < deadline:
+            reply = loop.create_future()
+            await scheduler.emit(Event(
+                type=EventType.CELL_MESSAGE,
+                source="test:hardware-history",
+                dest="component:linux-hardware-collector",
+                payload=HardwareHistoryRequest(
+                    limit=1,
+                    pending_only=True,
+                    order="newest",
+                    max_bytes=65_536,
+                ),
+                request=Request(reply=reply, timeout=0.5),
+            ))
+            try:
+                response = await asyncio.wait_for(reply, timeout=0.75)
+            except TimeoutError:
+                await asyncio.sleep(0.01)
+                continue
+            if response.get("ok") and response.get("selected_count", 0):
+                history = response
+                break
+            await asyncio.sleep(0.01)
+
+        assert history is not None, "hardware collector did not retain a sample"
+        assert history["selected_count"] == 1
+        samples = history["samples"]
+        assert len(samples) == 1
+        metric_names = {metric["metric"] for metric in samples[0]["metrics"]}
+        assert {"cpu.logical_count", "memory.total"} <= metric_names
+        assert history["pending_count"] >= 1
     finally:
         stop_event.set()
         await asyncio.wait_for(task, timeout=3)
