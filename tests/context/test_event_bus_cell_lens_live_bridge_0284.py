@@ -305,22 +305,7 @@ def test_live_bridge_journals_only_cells_selected_by_kernel_telemetry(
         provenance={"publisher_ref": telemetry_ref},
         source_class="process",
     )
-    python_cell = CellState(
-        cell_id="cell:python-execution:coroutine-suspend",
-        component_id="component:worker",
-        activity_type="python.execution",
-        observed_at="2026-12-11T12:00:01+00:00",
-        activity={
-            "event": "coroutine.suspend",
-            "execution_ref": "execution:worker-1",
-        },
-        load={},
-        provenance={
-            "publisher_ref": telemetry_ref,
-            "component_ref": "component:worker",
-        },
-        source_class="python",
-    )
+
 
     async def scenario() -> EventBusCellLensLiveBridge:
         event_bus = EventBus()
@@ -333,7 +318,7 @@ def test_live_bridge_journals_only_cells_selected_by_kernel_telemetry(
                 dest="component:requester",
                 payload={
                     "ok": True,
-                    "kind": "kernel.telemetry.selection",
+                    "kind": "kernel.process.events",
                     "events": [process_cell.to_json_dict()],
                 },
             )
