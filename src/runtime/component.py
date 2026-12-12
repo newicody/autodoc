@@ -591,6 +591,11 @@ class ComponentProxy(ComponentProxyBase):
         )
         records: list[dict[str, Any]] = []
         selected_refs: list[str] = []
+        candidate: dict[str, Any] = {
+            "kind": "python.execution.observations.selection",
+            "observation_refs": [],
+            "observations": [],
+        }
         for item in selected:
             record = {
                 "observation_ref": item.observation_ref,
