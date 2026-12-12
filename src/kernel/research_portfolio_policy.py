@@ -96,7 +96,7 @@ class ResearchPortfolioPolicy:
             or len(interval_coverages) != 1
         ):
             raise ResearchPortfolioPolicyError(
-                "portfolio assessments must share calibration, utility contract "
+                "portfolio assessments must share calibration, utility contract, "
                 "cost unit and interval coverage"
             )
 
