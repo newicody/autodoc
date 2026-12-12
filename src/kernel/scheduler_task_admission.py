@@ -627,7 +627,6 @@ class SchedulerTaskAdmissionPlanner:
                     retry_not_before=candidate.retry_not_before,
                     reservation=reservation,
                     research_assessment_ref=candidate.research_assessment_ref,
-        research_portfolio_plan_ref=candidate.research_portfolio_plan_ref,
                     research_portfolio_plan_ref=candidate.research_portfolio_plan_ref,
                 )
             )
@@ -709,6 +708,7 @@ def _decision(
         retry_not_before=candidate.retry_not_before,
         reservation=None,
         research_assessment_ref=candidate.research_assessment_ref,
+        research_portfolio_plan_ref=candidate.research_portfolio_plan_ref,
     )
 
 
