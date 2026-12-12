@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from contracts.cell import CellState
-from contracts.event import Event, EventType
+from contracts.event import Event
 from contracts.policy import Decision
 from contracts.telemetry import TelemetrySnapshot
 from kernel.event_bus import EventBus
