@@ -384,6 +384,11 @@ def _publish(
         item_id = str(item.get("id", ""))
         if not item_id:
             raise RuntimeError("ProjectV2 did not confirm the Issue item")
+        verified_item_id = _find_project_item(
+            gh_command, project_id, child_node_id
+        )
+        if verified_item_id != item_id:
+            raise RuntimeError("ProjectV2 Issue membership could not be verified")
 
     verified_root = _root_issue(gh_command, repository, source_issue_number)
     verified_children = _sequence(_mapping(verified_root.get("subIssues")).get("nodes"))
