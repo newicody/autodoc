@@ -116,7 +116,10 @@ def test_probability_assessment_rejects_probability_outside_unit_interval() -> N
 
 
 def test_probability_assessment_requires_posterior_inside_interval() -> None:
-    with pytest.raises(ResearchPlanningContractError, match="inside its credible interval"):
+    with pytest.raises(
+        ResearchPlanningContractError,
+        match="inside its credible interval",
+    ):
         _assessment(credible_interval_upper=0.3)
 
 
