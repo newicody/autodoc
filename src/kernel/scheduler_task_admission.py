@@ -375,8 +375,11 @@ class SchedulerTaskAdmissionCandidate:
             _require_typed_ref(
                 "research_assessment_ref",
                 self.research_assessment_ref,
-                "research-probability:",
             )
+            if not self.research_assessment_ref.startswith("research-probability:"):
+                raise SchedulerTaskAdmissionError(
+                    "research_assessment_ref must reference a probability assessment"
+                )
         elif self.research_priority_adjustment:
             raise SchedulerTaskAdmissionError(
                 "research priority adjustment requires its assessment reference"
