@@ -63,7 +63,7 @@ def _hardware_sample_freshness(
     ):
         return "unknown"
     try:
-        timestamp = datetime.fromisoformat(observed_at.replace("Z", "+00:00"))
+        timestamp = datetime.fromisoformat(observed_at)
     except ValueError:
         return "unknown"
     if timestamp.tzinfo is None:
