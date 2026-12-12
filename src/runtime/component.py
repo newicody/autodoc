@@ -127,7 +127,6 @@ class ComponentProxy:
             while True:
                 result = await self._dispatch_event(event)
                 event = await generator.asend(result)
-                await self._flush_execution_observations()
         except StopAsyncIteration:
             await self._emit_stop_once()
         except asyncio.CancelledError:
@@ -322,7 +321,6 @@ class ComponentProxy:
                                 payload = observed_function(handler)(event)
                                 if inspect.isawaitable(payload):
                                     payload = await payload
-                            await self._flush_execution_observations()
                         except Exception as exc:  # noqa: BLE001 - isolate handler failures from the inbox loop
                             payload = {
                                 "ok": False,
@@ -367,7 +365,6 @@ class ComponentProxy:
                     function_ref=f"{type(self._real).__qualname__}.finalize",
                 ):
                     await observed_function(self._real.finalize)()
-                await self._flush_execution_observations()
             except Exception as exc:  # noqa: BLE001 - isolate component cleanup
                 self.last_error = exc
                 self.state = ComponentState.ERROR
@@ -380,7 +377,6 @@ class ComponentProxy:
             function_ref=f"{type(self._real).__qualname__}.context",
         ):
             context = await observed_function(self._real.context)()
-        await self._flush_execution_observations()
         return {
             "proxy_state": self.state.name,
             "component": context,
