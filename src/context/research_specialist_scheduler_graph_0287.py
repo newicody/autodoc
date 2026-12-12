@@ -10,8 +10,8 @@ import json
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Protocol
 from types import MappingProxyType
+from typing import Protocol
 
 from context.specialist_multitask_model_0287 import (
     SpecialistTaskDependency,
@@ -366,7 +366,7 @@ def register_research_specialist_scheduler_graph(
     if not isinstance(projection, ResearchSpecialistSchedulerGraphProjection):
         raise TypeError("projection must be ResearchSpecialistSchedulerGraphProjection")
     _typed_ref("scheduler_ref", scheduler_ref, "scheduler:")
-    _typed_ref("source_transaction_ref", source_transaction_ref)
+    _typed_ref("source_transaction_ref", source_transaction_ref, "")
     if projection.graph.graph_version != 1:
         raise ResearchSpecialistSchedulerGraphError(
             "only a version-one graph can be registered as an initial graph"
@@ -472,10 +472,10 @@ def _utc(name: str, value: str) -> None:
 __all__ = (
     "PROJECTION_SCHEMA",
     "ResearchProjectTaskDependency",
+    "ResearchSchedulerGraphRegistrationStore",
     "ResearchSpecialistPlanBinding",
     "ResearchSpecialistSchedulerGraphError",
     "ResearchSpecialistSchedulerGraphProjection",
-    "ResearchSchedulerGraphRegistrationStore",
     "project_specialist_plans_to_scheduler_graph",
     "register_research_specialist_scheduler_graph",
 )
