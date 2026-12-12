@@ -286,7 +286,7 @@ class GitExchangeServerProcessor:
             component_refs=tuple(item.component_ref for item in snapshots),
         )
 
-        def publish(directory: Path) -> None:
+        def write_inputs(directory: Path) -> tuple[Path, Path]:
             snapshot_path = directory / "component-snapshots.json"
             initial_path = directory / "initial-envelope.json"
             snapshot_path.write_text(json.dumps(
@@ -296,11 +296,11 @@ class GitExchangeServerProcessor:
             initial_path.write_text(json.dumps(
                 initial, ensure_ascii=False, sort_keys=True, indent=2,
             ) + "\n", encoding="utf-8")
+            return initial_path, snapshot_path
 
-            # Publish the actual result Issue first. The transport artifact is
-            # published last because its presence marks this phase complete to
-            # the watcher and triggers the existing Copilot refinement workflow.
-            issue_command = [
+        def publish_issue(directory: Path) -> None:
+            initial_path, snapshot_path = write_inputs(directory)
+            command = [
                 sys.executable,
                 str(_REPO_ROOT / "tools" / "publish_git_exchange_server_issue.py"),
                 "--repository", self.repository,
@@ -309,17 +309,19 @@ class GitExchangeServerProcessor:
                 "--initial-envelope", str(initial_path),
                 "--component-snapshots", str(snapshot_path),
             ]
-            issue_result = self.run_process(
-                issue_command, cwd=_REPO_ROOT, text=True,
+            result = self.run_process(
+                command, cwd=_REPO_ROOT, text=True,
                 capture_output=True, check=False,
             )
-            if issue_result.returncode:
+            if result.returncode:
                 raise RuntimeError(
                     "server ProjectV2 Issue publication failed: "
-                    + (issue_result.stderr.strip() or issue_result.stdout.strip())
+                    + (result.stderr.strip() or result.stdout.strip())
                 )
 
-            response_command = [
+        def publish_response(directory: Path) -> None:
+            snapshot_path = directory / "component-snapshots.json"
+            command = [
                 sys.executable,
                 str(_REPO_ROOT / "tools" / "publish_git_exchange_server_response.py"),
                 "--repository", self.repository, "--branch", self.branch,
@@ -327,61 +329,76 @@ class GitExchangeServerProcessor:
                 "--component-snapshots", str(snapshot_path),
                 "--work-dir", str(directory / "exchange"),
             ]
-            response_result = self.run_process(
-                response_command, cwd=_REPO_ROOT, text=True,
+            result = self.run_process(
+                command, cwd=_REPO_ROOT, text=True,
                 capture_output=True, check=False,
             )
-            if response_result.returncode:
+            if result.returncode:
                 raise RuntimeError(
                     "server response artifact publication failed: "
-                    + (response_result.stderr.strip() or response_result.stdout.strip())
+                    + (result.stderr.strip() or result.stdout.strip())
                 )
 
-        await self._publish_observation(
-            stage="server_issue_publication_started",
-            initial=initial,
-            source="git-exchange.server",
-            destination="github-project:newicody/projects/3",
-            detail="Building the result Issue in memory, linking it under the source Issue, and adding it to ProjectV2.",
-        )
-        try:
-            if self.work_dir is not None:
-                run_dir = self.work_dir / f"issue-{issue}-cycle-{cycle}"
-                run_dir.mkdir(parents=True, exist_ok=True)
-                await asyncio.to_thread(publish, run_dir)
-            else:
-                with tempfile.TemporaryDirectory(prefix="missipy-exchange-") as raw:
-                    await asyncio.to_thread(publish, Path(raw))
-        except Exception as exc:
+        async def publish_exchange(directory: Path) -> None:
             await self._publish_observation(
-                stage="server_issue_publication_failed",
+                stage="server_issue_publication_started",
                 initial=initial,
                 source="git-exchange.server",
                 destination="github-project:newicody/projects/3",
-                detail=f"{type(exc).__name__}: {exc}",
+                detail="Building the result Issue in memory, linking it under the source Issue, and adding it to ProjectV2.",
             )
-            raise
-        await self._publish_observation(
-            stage="server_issue_published",
-            initial=initial,
-            source="git-exchange.server",
-            destination="github-project:newicody/projects/3",
-            detail="Result Issue created or reused, linked under its source Issue, and added to ProjectV2.",
-        )
-        await self._publish_observation(
-            stage="server_response_publication_started",
-            initial=initial,
-            source="git-exchange.server",
-            destination="github:newicody/projects",
-            detail="Publishing the correlated transport artifact after successful ProjectV2 Issue publication.",
-        )
-        await self._publish_observation(
-            stage="server_response_publication_completed",
-            initial=initial,
-            source="git-exchange.server",
-            destination="github:newicody/projects",
-            detail="Server-response transport artifact published for the existing Copilot refinement workflow.",
-        )
+            try:
+                await asyncio.to_thread(publish_issue, directory)
+            except Exception as exc:
+                await self._publish_observation(
+                    stage="server_issue_publication_failed",
+                    initial=initial,
+                    source="git-exchange.server",
+                    destination="github-project:newicody/projects/3",
+                    detail=f"{type(exc).__name__}: {exc}",
+                )
+                raise
+            await self._publish_observation(
+                stage="server_issue_published",
+                initial=initial,
+                source="git-exchange.server",
+                destination="github-project:newicody/projects/3",
+                detail="Result Issue created or reused, linked under its source Issue, and added to ProjectV2.",
+            )
+
+            await self._publish_observation(
+                stage="server_response_publication_started",
+                initial=initial,
+                source="git-exchange.server",
+                destination="github:newicody/projects",
+                detail="Publishing the correlated transport artifact after successful ProjectV2 Issue publication.",
+            )
+            try:
+                await asyncio.to_thread(publish_response, directory)
+            except Exception as exc:
+                await self._publish_observation(
+                    stage="server_response_publication_failed",
+                    initial=initial,
+                    source="git-exchange.server",
+                    destination="github:newicody/projects",
+                    detail=f"{type(exc).__name__}: {exc}",
+                )
+                raise
+            await self._publish_observation(
+                stage="server_response_published",
+                initial=initial,
+                source="git-exchange.server",
+                destination="github:newicody/projects",
+                detail="Server-response transport artifact published for the existing Copilot refinement workflow.",
+            )
+
+        if self.work_dir is not None:
+            run_dir = self.work_dir / f"issue-{issue}-cycle-{cycle}"
+            run_dir.mkdir(parents=True, exist_ok=True)
+            await publish_exchange(run_dir)
+        else:
+            with tempfile.TemporaryDirectory(prefix="missipy-exchange-") as raw:
+                await publish_exchange(Path(raw))
 
     async def _collect_component_snapshots(self) -> tuple[ServerComponentStateSnapshot, ...]:
         """Collect every registered component context through Scheduler admission."""
