@@ -181,7 +181,9 @@ class ResearchProbabilityAssessment:
     novelty: float
     diversity_contribution: float
     expected_utility: float
+    utility_contract_ref: str
     estimated_resource_cost: float
+    resource_cost_unit: str
     evidence_count: int
     inference_method: str
     calibration_ref: str
@@ -200,6 +202,7 @@ class ResearchProbabilityAssessment:
             ("task_ref", self.task_ref, ("scheduler-task:",)),
             ("experiment_ref", self.experiment_ref, ("research-experiment:",)),
             ("calibration_ref", self.calibration_ref, ("research-calibration:",)),
+            ("utility_contract_ref", self.utility_contract_ref, ("contract:",)),
         ):
             _typed_ref(name, value, prefixes)
         _text("ticket_revision_id", self.ticket_revision_id)
@@ -229,6 +232,7 @@ class ResearchProbabilityAssessment:
                 "posterior probability must lie inside its credible interval"
             )
         _finite("expected_utility", self.expected_utility)
+        _text("resource_cost_unit", self.resource_cost_unit)
         _finite("estimated_resource_cost", self.estimated_resource_cost)
         if self.estimated_resource_cost < 0:
             raise ResearchPlanningContractError(
@@ -281,7 +285,9 @@ class ResearchProbabilityAssessment:
             "novelty": self.novelty,
             "diversity_contribution": self.diversity_contribution,
             "expected_utility": self.expected_utility,
+            "utility_contract_ref": self.utility_contract_ref,
             "estimated_resource_cost": self.estimated_resource_cost,
+            "resource_cost_unit": self.resource_cost_unit,
             "evidence_count": self.evidence_count,
             "inference_method": self.inference_method,
             "calibration_ref": self.calibration_ref,
