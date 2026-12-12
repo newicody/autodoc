@@ -88,12 +88,27 @@ class ExecutionRecorder:
         pending_only: bool = True,
         after_ref: str | None = None,
         order: str = "oldest",
+        since_monotonic_ns: int | None = None,
+        period_seconds: float | None = None,
+        now_monotonic_ns: int | None = None,
     ) -> tuple[ExecutionObservation, ...]:
         """Select retained observations without consuming or acknowledging them."""
         if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
             raise ValueError("limit must be a non-negative integer")
         if order not in {"oldest", "newest"}:
             raise ValueError("order must be 'oldest' or 'newest'")
+        if since_monotonic_ns is not None and (
+            isinstance(since_monotonic_ns, bool)
+            or not isinstance(since_monotonic_ns, int)
+            or since_monotonic_ns < 0
+        ):
+            raise ValueError("since_monotonic_ns must be a non-negative integer or None")
+        if period_seconds is not None and (
+            isinstance(period_seconds, bool)
+            or not isinstance(period_seconds, (int, float))
+            or period_seconds <= 0
+        ):
+            raise ValueError("period_seconds must be positive or None")
         if limit == 0:
             return ()
         selected: list[ExecutionObservation] = []
@@ -105,12 +120,21 @@ class ExecutionRecorder:
             item.observation_ref == after_ref for item in items
         ):
             return ()
+        now_ns = time.monotonic_ns() if now_monotonic_ns is None else now_monotonic_ns
+        cutoff_ns = (
+            now_ns - int(period_seconds * 1_000_000_000)
+            if period_seconds is not None else None
+        )
         for item in items:
             if not after_reached:
                 if item.observation_ref == after_ref:
                     after_reached = True
                 continue
             if pending_only and item.observation_ref in self._acknowledged:
+                continue
+            if since_monotonic_ns is not None and item.observed_at_ns < since_monotonic_ns:
+                continue
+            if cutoff_ns is not None and item.observed_at_ns < cutoff_ns:
                 continue
             selected.append(item)
             if len(selected) >= limit:
