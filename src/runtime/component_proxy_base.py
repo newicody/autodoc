@@ -238,6 +238,8 @@ class ComponentProxyBase(ABC):
                 raise ValueError(
                     f"component does not own referenced data block: {exc.args[0]}"
                 ) from exc
+        if event.data_handles and tuple(block.handle for block in supplied) != event.data_handles:
+            raise ValueError("CELL_MESSAGE DataHandles do not match owned blocks")
         if supplied:
             if len({block.handle.handle_id for block in supplied}) != len(supplied):
                 raise ValueError("CELL_MESSAGE data block references must be unique")
