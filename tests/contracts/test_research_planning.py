@@ -128,3 +128,12 @@ def test_probability_assessment_requires_posterior_inside_interval() -> None:
 def test_probability_assessment_rejects_negative_resource_cost() -> None:
     with pytest.raises(ResearchPlanningContractError, match="non-negative"):
         _assessment(estimated_resource_cost=-1.0)
+
+
+
+def test_probability_assessment_requires_evidence_provenance() -> None:
+    with pytest.raises(
+        ResearchPlanningContractError,
+        match="source_result_refs are required",
+    ):
+        _assessment(source_result_refs=())
