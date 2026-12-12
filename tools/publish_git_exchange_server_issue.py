@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Build a server-result Issue in memory and publish it under its source Issue.
 
 The source Issue is the root of the native GitHub sub-issue hierarchy. The
@@ -452,7 +451,7 @@ def main(argv: list[str] | None = None) -> int:
 
     snapshot_payload = json.loads(args.component_snapshots.read_text(encoding="utf-8"))
     if not isinstance(snapshot_payload, list):
-        raise ValueError("component snapshots must contain an array")
+        raise TypeError("component snapshots must contain an array")
     snapshots = tuple(
         ServerComponentStateSnapshot.from_mapping(item)
         for item in snapshot_payload
