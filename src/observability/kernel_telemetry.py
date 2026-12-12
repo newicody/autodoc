@@ -171,7 +171,16 @@ tracepoint:sched:sched_process_exit
             if process is None or process.stdout is None:
                 await asyncio.sleep(30.0)
                 continue
-            raw_line = await process.stdout.readline()
+            try:
+                raw_line = await asyncio.wait_for(
+                    process.stdout.readline(),
+                    timeout=0.25,
+                )
+            except TimeoutError:
+                if pending_cells:
+                    yield self._process_event_batch(pending_cells)
+                    pending_cells = []
+                continue
             if not raw_line:
                 return_code = await process.wait()
                 self._status = "error" if return_code else "stopped"
