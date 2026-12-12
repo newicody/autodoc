@@ -213,9 +213,24 @@ async def test_emits_correlated_exchange_lifecycle_on_canonical_event_bus(tmp_pa
             args=command, returncode=0, stdout="published", stderr=""
         )
 
+    hardware_proxy = _ComponentProxy(
+        "linux-hardware",
+        {
+            "sample_status": "complete",
+            "latest_sample": {
+                "status": "complete",
+                "observed_at": "2026-11-30T12:00:00Z",
+                "metrics": [{"metric": "memory.used", "value": 1024}],
+                "errors": [],
+            },
+        },
+    )
     processor = GitExchangeServerProcessor(
-        scheduler=_scheduler(bus=bus), repository="newicody/projects", branch="main",
-        work_dir=tmp_path, run_process=run_process,
+        scheduler=_scheduler({"linux-hardware": hardware_proxy}, bus=bus),
+        repository="newicody/projects",
+        branch="main",
+        work_dir=tmp_path,
+        run_process=run_process,
     )
     await processor(_initial())
 
