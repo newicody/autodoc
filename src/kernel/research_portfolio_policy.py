@@ -81,9 +81,20 @@ class ResearchPortfolioPolicy:
             )
         package_refs = {item.work_package_ref for item in values}
         revisions = {item.ticket_revision_id for item in values}
+        calibration_refs = {item.calibration_ref for item in values}
+        utility_contract_refs = {item.utility_contract_ref for item in values}
+        cost_units = {item.resource_cost_unit for item in values}
         if len(package_refs) != 1 or len(revisions) != 1:
             raise ResearchPortfolioPolicyError(
                 "one portfolio must target one work package revision"
+            )
+        if (
+            len(calibration_refs) != 1
+            or len(utility_contract_refs) != 1
+            or len(cost_units) != 1
+        ):
+            raise ResearchPortfolioPolicyError(
+                "portfolio assessments must share calibration, utility contract and cost unit"
             )
 
         resource_multiplier = self.exploration_weight_floor + (
@@ -172,6 +183,9 @@ class ResearchPortfolioPolicy:
             policy_ref=self.policy_ref,
             work_package_ref=next(iter(package_refs)),
             ticket_revision_id=next(iter(revisions)),
+            calibration_ref=next(iter(calibration_refs)),
+            utility_contract_ref=next(iter(utility_contract_refs)),
+            resource_cost_unit=next(iter(cost_units)),
             evaluated_at=evaluated_at,
             available_resource_fraction=available_resource_fraction,
             exploration_weight_floor=self.exploration_weight_floor,
@@ -226,6 +240,9 @@ class ResearchPortfolioPlan:
     policy_ref: str
     work_package_ref: str
     ticket_revision_id: str
+    calibration_ref: str
+    utility_contract_ref: str
+    resource_cost_unit: str
     evaluated_at: str
     available_resource_fraction: float
     exploration_weight_floor: float
@@ -239,6 +256,9 @@ class ResearchPortfolioPlan:
         _typed_ref("policy_ref", self.policy_ref, "research-policy:")
         _typed_ref("work_package_ref", self.work_package_ref, "research-work-package:")
         _text("ticket_revision_id", self.ticket_revision_id)
+        _typed_ref("calibration_ref", self.calibration_ref, "research-calibration:")
+        _typed_ref("utility_contract_ref", self.utility_contract_ref, "contract:")
+        _text("resource_cost_unit", self.resource_cost_unit)
         _utc("evaluated_at", self.evaluated_at)
         _probability("available_resource_fraction", self.available_resource_fraction)
         _probability("exploration_weight_floor", self.exploration_weight_floor)
@@ -253,6 +273,9 @@ class ResearchPortfolioPlan:
             policy_ref=self.policy_ref,
             work_package_ref=self.work_package_ref,
             ticket_revision_id=self.ticket_revision_id,
+            calibration_ref=self.calibration_ref,
+            utility_contract_ref=self.utility_contract_ref,
+            resource_cost_unit=self.resource_cost_unit,
             evaluated_at=self.evaluated_at,
             available_resource_fraction=self.available_resource_fraction,
             exploration_weight_floor=self.exploration_weight_floor,
@@ -270,6 +293,9 @@ class ResearchPortfolioPlan:
         policy_ref: str,
         work_package_ref: str,
         ticket_revision_id: str,
+        calibration_ref: str,
+        utility_contract_ref: str,
+        resource_cost_unit: str,
         evaluated_at: str,
         available_resource_fraction: float,
         exploration_weight_floor: float,
@@ -279,6 +305,9 @@ class ResearchPortfolioPlan:
             policy_ref=policy_ref,
             work_package_ref=work_package_ref,
             ticket_revision_id=ticket_revision_id,
+            calibration_ref=calibration_ref,
+            utility_contract_ref=utility_contract_ref,
+            resource_cost_unit=resource_cost_unit,
             evaluated_at=evaluated_at,
             available_resource_fraction=available_resource_fraction,
             exploration_weight_floor=exploration_weight_floor,
@@ -290,6 +319,9 @@ class ResearchPortfolioPlan:
             policy_ref=policy_ref,
             work_package_ref=work_package_ref,
             ticket_revision_id=ticket_revision_id,
+            calibration_ref=calibration_ref,
+            utility_contract_ref=utility_contract_ref,
+            resource_cost_unit=resource_cost_unit,
             evaluated_at=evaluated_at,
             available_resource_fraction=available_resource_fraction,
             exploration_weight_floor=exploration_weight_floor,
@@ -310,6 +342,9 @@ class ResearchPortfolioPlan:
             "policy_ref": self.policy_ref,
             "work_package_ref": self.work_package_ref,
             "ticket_revision_id": self.ticket_revision_id,
+            "calibration_ref": self.calibration_ref,
+            "utility_contract_ref": self.utility_contract_ref,
+            "resource_cost_unit": self.resource_cost_unit,
             "evaluated_at": self.evaluated_at,
             "available_resource_fraction": self.available_resource_fraction,
             "exploration_weight_floor": self.exploration_weight_floor,
@@ -351,6 +386,9 @@ def _plan_digest(
     policy_ref: str,
     work_package_ref: str,
     ticket_revision_id: str,
+    calibration_ref: str,
+    utility_contract_ref: str,
+    resource_cost_unit: str,
     evaluated_at: str,
     available_resource_fraction: float,
     exploration_weight_floor: float,
@@ -361,6 +399,9 @@ def _plan_digest(
         "policy_ref": policy_ref,
         "work_package_ref": work_package_ref,
         "ticket_revision_id": ticket_revision_id,
+        "calibration_ref": calibration_ref,
+        "utility_contract_ref": utility_contract_ref,
+        "resource_cost_unit": resource_cost_unit,
         "evaluated_at": evaluated_at,
         "available_resource_fraction": available_resource_fraction,
         "exploration_weight_floor": exploration_weight_floor,
