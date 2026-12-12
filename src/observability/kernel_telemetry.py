@@ -12,9 +12,14 @@ from contracts.component import Component
 from contracts.event import Event, EventType
 from contracts.telemetry import (
     KernelProcessSnapshotRequest,
+    KernelTelemetryAcknowledgement,
     KernelTelemetrySelectionRequest,
     KernelTelemetryStatusRequest,
 )
+
+
+class KernelTelemetryCapacityError(RuntimeError):
+    """Raised rather than evicting retained kernel observations silently."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,6 +115,7 @@ tracepoint:sched:sched_process_exit
         self._errors: list[str] = []
         self._processes: dict[int, dict[str, Any]] = {}
         self._event_history: dict[str, KernelTelemetryRecord] = {}
+        self._acknowledged_event_refs: set[str] = set()
 
     @property
     def status(self) -> str:
@@ -200,6 +206,8 @@ tracepoint:sched:sched_process_exit
             return {"ok": True, "processes": list(self._processes.values())}
         if isinstance(payload, KernelTelemetrySelectionRequest):
             return {"ok": True, **self.select_events(payload)}
+        if isinstance(payload, KernelTelemetryAcknowledgement):
+            return {"ok": True, "acknowledged_count": self.acknowledge_events(payload.event_refs)}
         return {"ok": False, "error": "unsupported_request"}
 
     async def context(self) -> dict[str, Any]:
@@ -248,6 +256,10 @@ tracepoint:sched:sched_process_exit
         if event.kind == "exit":
             self._processes.pop(event.pid, None)
         else:
+            if current is None and len(self._processes) >= self.max_history:
+                raise KernelTelemetryCapacityError(
+                    f"active process store is full ({self.max_history} processes)"
+                )
             parent_pid = (
                 event.parent_pid
                 if event.parent_pid is not None
@@ -264,11 +276,17 @@ tracepoint:sched:sched_process_exit
         return process_ref
 
     def _accumulate_process_event(self, event: KernelProcessEvent) -> str:
-        process_ref = self._track_process(event)
         event_ref = (
             f"kernel-event:linux:{event.pid}:"
             f"{event.kernel_timestamp_ns}:{event.kind}"
         )
+        if event_ref in self._event_history:
+            return event_ref
+        if len(self._event_history) >= self.max_history:
+            raise KernelTelemetryCapacityError(
+                f"kernel event store is full ({self.max_history} records)"
+            )
+        process_ref = self._track_process(event)
         self._event_history[event_ref] = KernelTelemetryRecord(
             event_ref=event_ref,
             process_ref=process_ref,
@@ -277,8 +295,6 @@ tracepoint:sched:sched_process_exit
             captured_monotonic_ns=time.monotonic_ns(),
             initial_interest_score=self.EVENT_INITIAL_SCORES[event.kind],
         )
-        while len(self._event_history) > self.max_history:
-            self._event_history.pop(next(iter(self._event_history)))
         return event_ref
 
     def _event_score(
@@ -300,16 +316,33 @@ tracepoint:sched:sched_process_exit
         *,
         now_monotonic_ns: int | None = None,
     ) -> dict[str, Any]:
-        """Return the highest-scoring retained event cells for an artefact."""
+        """Return a bounded, non-destructive selection of retained event cells."""
+        now_ns = time.monotonic_ns() if now_monotonic_ns is None else now_monotonic_ns
+        records = list(self._event_history.values())
+        if request.after_ref is not None:
+            refs = [record.event_ref for record in records]
+            if request.after_ref in refs:
+                records = records[refs.index(request.after_ref) + 1:]
+        if request.since_monotonic_ns is not None:
+            records = [
+                record for record in records
+                if record.captured_monotonic_ns >= request.since_monotonic_ns
+            ]
+        if request.period_seconds is not None:
+            cutoff_ns = now_ns - int(request.period_seconds * 1_000_000_000)
+            records = [
+                record for record in records
+                if record.captured_monotonic_ns >= cutoff_ns
+            ]
         selected: list[tuple[float, float, KernelTelemetryRecord]] = []
-        for record in self._event_history.values():
-            score, age_seconds = self._event_score(
-                record, now_monotonic_ns=now_monotonic_ns
-            )
+        for record in records:
+            if request.pending_only and record.event_ref in self._acknowledged_event_refs:
+                continue
+            score, age_seconds = self._event_score(record, now_monotonic_ns=now_ns)
             if score >= request.minimum_interest_score:
                 selected.append((score, age_seconds, record))
         selected.sort(
-            key=lambda item: (item[0], item[2].event.kernel_timestamp_ns),
+            key=lambda item: (item[2].captured_monotonic_ns, item[2].event.kernel_timestamp_ns),
             reverse=True,
         )
         cells = [
@@ -319,9 +352,20 @@ tracepoint:sched:sched_process_exit
         return {
             "events": cells,
             "selected_event_count": len(cells),
+            "pending_event_count": sum(
+                ref not in self._acknowledged_event_refs for ref in self._event_history
+            ),
             "retained_event_count": self.retained_event_count,
             "active_processes": list(self._processes.values()),
         }
+
+    def acknowledge_events(self, event_refs: tuple[str, ...]) -> int:
+        """Mark explicitly transmitted events without deleting retained records."""
+        retained = set(self._event_history)
+        accepted = {ref for ref in event_refs if ref in retained}
+        before = len(self._acknowledged_event_refs)
+        self._acknowledged_event_refs.update(accepted)
+        return len(self._acknowledged_event_refs) - before
 
     @staticmethod
     def _process_event_batch(events: list[dict[str, Any]]) -> Event:
