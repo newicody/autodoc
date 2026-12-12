@@ -413,7 +413,7 @@ def test_selected_python_execution_cells_flow_from_telemetry_to_vispy_journal(
             dest=telemetry.COMPONENT_ID,
             payload=KernelTelemetrySelectionRequest(limit=10),
         )
-        assert len(proxy._execution_recorder) == 0
+        assert proxy._execution_recorder.pending_count > 0
         await bridge.flush()
         await proxy.stop()
         await scheduler.shutdown()
