@@ -14,6 +14,7 @@ from types import MappingProxyType
 from context.specialist_multitask_model_0287 import (
     SpecialistTaskDependency,
     SpecialistTaskPlan,
+    SpecialistTaskRequest,
 )
 from kernel.scheduler_task_graph import SchedulerTaskGraph
 from kernel.scheduler_task_model import (
@@ -186,7 +187,10 @@ def project_specialist_plans_to_scheduler_graph(
     if len(set(plan_refs)) != len(plan_refs):
         raise ResearchSpecialistSchedulerGraphError("duplicate specialist plan_ref")
 
-    tasks_by_source: dict[str, tuple[ResearchSpecialistPlanBinding, object]] = {}
+    tasks_by_source: dict[
+        str,
+        tuple[ResearchSpecialistPlanBinding, SpecialistTaskRequest],
+    ] = {}
     for binding in bindings:
         for task in binding.plan.tasks:
             if task.task_ref in tasks_by_source:
