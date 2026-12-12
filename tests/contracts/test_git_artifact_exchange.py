@@ -140,6 +140,8 @@ def test_copilot_server_plan_binds_project_result_issue_and_initial_digest():
         "research_proposal": {"objective": "Prepare research", "expected_result": "Evidence report", "resource_requirements": [], "candidate_components": [], "data_sources": ["repository"], "methods": ["review"], "proposed_steps": ["inspect sources"], "success_criteria": ["traceable evidence"]},
         "proposal_only": True,
         "execution_authorized": False,
+        "trusted": False,
+        "usable_as_authority": False,
     }
     plan = build_git_exchange_artifact(
         repository=REPOSITORY,
@@ -173,6 +175,8 @@ def test_copilot_server_plan_rejects_mismatched_issue_or_digest():
         "initial_artifact_digest": "0" * 64,
         "proposal_only": True,
         "execution_authorized": False,
+        "trusted": False,
+        "usable_as_authority": False,
     }
     plan = build_git_exchange_artifact(
         repository=REPOSITORY,
