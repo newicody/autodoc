@@ -10,7 +10,6 @@ import html
 import re
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Iterable
 from urllib.parse import urlparse
 
 _ACTIVITY_MARKER = "<!-- missipy:project-activity:v1 -->"
@@ -93,7 +92,7 @@ def render_project_activity(view: ProjectActivityView) -> str:
             url = html.escape(item.url, quote=True)
             stamp = html.escape(item.activity_at)
             lines.append(
-                f"- [{title}]({url}) — **{state}** — {stamp}"
+                f"- <a href=\"{url}\">{title}</a> — **{state}** — {stamp}"
             )
         lines.extend(["", "</details>", ""])
     lines.extend(
