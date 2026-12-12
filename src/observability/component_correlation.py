@@ -93,7 +93,10 @@ class ComponentCorrelation(Component):
             if not isinstance(item, dict):
                 continue
             observation_ref = item.get("observation_ref")
-            if not isinstance(observation_ref, str) or observation_ref in self._seen_observations:
+            if (
+                not isinstance(observation_ref, str)
+                or observation_ref in self._seen_observations
+            ):
                 continue
             if (
                 not isinstance(item.get("component_ref"), str)
@@ -104,7 +107,10 @@ class ComponentCorrelation(Component):
             observed_at_ns = record.get("observed_at_ns")
             record["captured_monotonic_ns"] = (
                 observed_at_ns
-                if isinstance(observed_at_ns, int) and not isinstance(observed_at_ns, bool)
+                if (
+                    isinstance(observed_at_ns, int)
+                    and not isinstance(observed_at_ns, bool)
+                )
                 else now_ns
             )
             self._python_observations.append(record)
@@ -137,7 +143,10 @@ class ComponentCorrelation(Component):
             kernel_timestamp_ns = record.get("kernel_timestamp_ns")
             record["captured_monotonic_ns"] = (
                 kernel_timestamp_ns
-                if isinstance(kernel_timestamp_ns, int) and not isinstance(kernel_timestamp_ns, bool)
+                if (
+                    isinstance(kernel_timestamp_ns, int)
+                    and not isinstance(kernel_timestamp_ns, bool)
+                )
                 else now_ns
             )
             self._kernel_events.append(record)
@@ -175,7 +184,10 @@ class ComponentCorrelation(Component):
             f"correlation:{observation['observation_ref']}:"
             f"{kernel_event['event_ref']}"
         )
-        if any(item["correlation_ref"] == correlation_ref for item in self._correlations):
+        if any(
+            item["correlation_ref"] == correlation_ref
+            for item in self._correlations
+        ):
             return
         self._correlations.append({
             "correlation_ref": correlation_ref,
