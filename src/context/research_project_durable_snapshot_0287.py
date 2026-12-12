@@ -12,8 +12,8 @@ import json
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
-from types import MappingProxyType
 from datetime import datetime
+from types import MappingProxyType
 from typing import Protocol
 
 from context.context_revision_sql_authority_0287 import (
@@ -169,7 +169,7 @@ class ResearchProjectSnapshot:
         if not isinstance(self.created_at, str):
             raise ResearchProjectDurabilityError("created_at must be text")
         try:
-            created = datetime.fromisoformat(self.created_at.replace("Z", "+00:00"))
+            created = datetime.fromisoformat(self.created_at)
         except ValueError as exc:
             raise ResearchProjectDurabilityError(
                 "created_at must be ISO-8601 UTC"
