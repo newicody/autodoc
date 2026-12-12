@@ -356,6 +356,7 @@ class ComponentProxy:
                             records.append(record)
                         payload = {
                             "ok": True,
+                            "kind": "python.execution.observations.selection",
                             "observations": tuple(records),
                             "selected_count": len(records),
                             "pending_count": self._execution_recorder.pending_count,
