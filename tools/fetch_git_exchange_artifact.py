@@ -92,7 +92,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--branch", required=True)
     parser.add_argument("--issue-number", type=int, required=True)
     parser.add_argument("--cycle-ordinal", type=int, required=True)
-    parser.add_argument("--role", choices=("copilot_initial", "server_response", "copilot_refined"), required=True)
+    parser.add_argument("--role", choices=("copilot_initial", "server_response", "copilot_refined", "copilot_server_plan"), required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
     path = artifact_path(args.issue_number, args.cycle_ordinal, args.role)
