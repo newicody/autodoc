@@ -5,7 +5,11 @@ from kernel.research_portfolio_policy import (
     ResearchPortfolioPolicy,
     apply_research_recommendation,
 )
+from dataclasses import replace
+
 from kernel.scheduler_task_admission import (
+    SchedulerAdmissionStatus,
+    SchedulerTaskAdmissionPlanner,
     SchedulerBudgetCharge,
     SchedulerCommandExecutionBudget,
     SchedulerFairnessPolicy,
@@ -218,3 +222,25 @@ def test_portfolio_rejects_mixed_work_package_revisions() -> None:
             evaluated_at=UTC,
             available_resource_fraction=0.5,
         )
+
+
+
+def test_scheduler_admission_consumes_research_priority_adjustment() -> None:
+    base = _candidate("scheduler-task:base")
+    research = replace(
+        _candidate("scheduler-task:research"),
+        research_priority_adjustment=10,
+        research_assessment_ref="research-probability:assessment-1",
+    )
+
+    plan = SchedulerTaskAdmissionPlanner().plan(
+        candidates=(base, research),
+        inventory=(),
+        now=UTC,
+        max_admissions=1,
+    )
+
+    assert plan.decisions[0].task_ref == research.task.task_ref
+    assert plan.decisions[0].effective_priority == 68
+    assert plan.decisions[0].status is SchedulerAdmissionStatus.ADMITTED
+    assert plan.decisions[1].status is SchedulerAdmissionStatus.DEFERRED
