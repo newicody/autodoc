@@ -467,4 +467,5 @@ __all__ = (
     "ResearchSpecialistSchedulerGraphProjection",
     "project_specialist_plans_to_scheduler_graph",
     "register_research_specialist_scheduler_graph",
+    "validate_specialist_handler_bindings",
 )
