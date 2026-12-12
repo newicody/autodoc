@@ -168,6 +168,8 @@ class EventRecorder:
             record for record in self._records if record.id not in requested
         ]
         self._acknowledged_ids.difference_update(requested)
+        if len(self._records) < self._max_records:
+            self._capacity_error = None
         return len(requested)
 
     async def _run(self) -> None:
