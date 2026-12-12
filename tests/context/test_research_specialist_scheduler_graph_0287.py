@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from context.research_specialist_scheduler_graph_0287 import (
@@ -394,21 +396,10 @@ def test_specialist_plan_binding_rejects_missing_or_mismatched_contracts() -> No
         capability="math.solve",
     )
     task = plan.tasks[0]
-    invalid_task = SpecialistTaskRequest(
-        **{
-            **task.__dict__,
-            "input_contract_ref": "contract:research.other-input.v1",
-        }
-    ) if hasattr(task, "__dict__") else None
-    if invalid_task is None:
-        from dataclasses import replace
-
-        invalid_task = replace(
-            task,
-            input_contract_ref="contract:research.other-input.v1",
-        )
-    from dataclasses import replace
-
+    invalid_task = replace(
+        task,
+        input_contract_ref="contract:research.other-input.v1",
+    )
     invalid_plan = replace(plan, tasks=(invalid_task,))
     with pytest.raises(
         ResearchSpecialistSchedulerGraphError,
@@ -428,7 +419,48 @@ def test_specialist_plan_binding_rejects_missing_or_mismatched_contracts() -> No
         )
 
 
+class _LegacyCatalogResearchHandler(SchedulerHandler[_CatalogCommand, _CatalogResult]):
+    HANDLER_REF = "handler:research-math-legacy"
+    CAPABILITY_REF = "capability:math.solve"
+    COMMAND_TYPE = _CatalogCommand
+    RESULT_TYPE = _CatalogResult
+    CONTRACT_VERSION = 2
+    EXECUTION_POLICY = _CatalogResearchHandler.EXECUTION_POLICY
+    INFORMATION = _CatalogResearchHandler.INFORMATION
+    INPUT_CONTRACT_REF = None
+    OUTPUT_CONTRACT_REF = None
+
+    async def execute(
+        self,
+        command: _CatalogCommand,
+        context: object,
+    ) -> _CatalogResult:
+        del command, context
+        return _CatalogResult()
+
+
 def test_specialist_plan_binding_fails_closed_when_handler_contracts_are_absent() -> None:
-    descriptor = _CatalogResearchHandler.descriptor()
-    assert descriptor.input_contract_ref == "contract:research.input.v1"
-    assert descriptor.output_contract_ref == "contract:research.output.v1"
+    plan = _plan(
+        plan_suffix="catalog-legacy",
+        mission_suffix="catalog-legacy",
+        specialist_suffix="math",
+        task_suffix="catalog-legacy-math",
+        task_type_suffix="math.solve",
+        capability="math.solve",
+    )
+    with pytest.raises(
+        ResearchSpecialistSchedulerGraphError,
+        match="does not declare input/output contracts",
+    ):
+        validate_specialist_handler_bindings(
+            plan_bindings=(
+                ResearchSpecialistPlanBinding("laboratory:math", plan),
+            ),
+            capability_ref_by_task_type={
+                "specialist-task-type:math.solve": "capability:math.solve",
+            },
+            contract_version_by_task_type={
+                "specialist-task-type:math.solve": 2,
+            },
+            catalog=SchedulerHandlerCatalog((_LegacyCatalogResearchHandler,)),
+        )
