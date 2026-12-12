@@ -154,10 +154,12 @@ def build_research_project_snapshot(
     }
     encoded = _canonical_json(payload)
     digest = hashlib.sha256(encoded.encode("utf-8")).hexdigest()
-    project_identity = "\\0".join(
+    project_identity = chr(0).join(
         (snapshot.repository, snapshot.root_issue_ref, snapshot.project_id)
     )
-    project_digest = hashlib.sha256(project_identity.encode("utf-8")).hexdigest()
+    project_digest = hashlib.sha256(
+        project_identity.encode("utf-8")
+    ).hexdigest()
     project_ref = f"research-project:{project_digest}"
     snapshot_ref = f"research-project-snapshot:{digest}"
     object_item = ContextAuthorityObject(
@@ -184,8 +186,9 @@ def build_research_project_snapshot(
         },
     )
     revision_seed = (
-        f"{project_ref}\\0{snapshot.parent_revision_ref or ''}"
-        f"\\0{snapshot.created_at}"
+        chr(0).join(
+            (project_ref, snapshot.parent_revision_ref or "", snapshot.created_at)
+        )
     )
     revision_digest = hashlib.sha256(revision_seed.encode("utf-8")).hexdigest()
     revision = ContextRevision(
@@ -198,7 +201,7 @@ def build_research_project_snapshot(
         memberships=(
             ContextRevisionMembership(
                 schema=CONTEXT_REVISION_MEMBERSHIP_SCHEMA,
-                object_ref=project_ref,
+                object_ref=snapshot_ref,
                 state="active",
             ),
         ),
