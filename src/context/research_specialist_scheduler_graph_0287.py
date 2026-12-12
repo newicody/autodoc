@@ -6,6 +6,7 @@ cross-laboratory dependencies, but only Scheduler admission/launch executes it.
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -332,9 +333,12 @@ def _append_dependency(
 
 
 def _scheduler_task_ref(command_ref: str, specialist_task_ref: str) -> str:
-    digest = hashlib.sha256(
-        f"{command_ref}\\0{specialist_task_ref}".encode("utf-8")
-    ).hexdigest()
+    payload = json.dumps(
+        (command_ref, specialist_task_ref),
+        ensure_ascii=True,
+        separators=(",", ":"),
+    )
+    digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()
     return f"scheduler-task:research-{digest[:24]}"
 
 
