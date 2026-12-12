@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import time
 from collections import deque
 from collections.abc import AsyncGenerator
@@ -47,9 +48,10 @@ class ComponentCorrelation(Component):
         self._seen_kernel_events: set[str] = set()
 
     async def tick(self) -> AsyncGenerator[Event, Any]:
-        # Results remain local until a targeted selection request.
+        # Keep the component inbox alive without producing autonomous events.
         if False:
             yield Event(EventType.TICK, source=self.name)
+        await asyncio.Event().wait()
 
     async def on_cell_message(self, event: Event) -> dict[str, Any]:
         payload = event.payload
