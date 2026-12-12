@@ -246,7 +246,7 @@ def test_v2_projection_rejects_invalid_success_criteria_type() -> None:
     intake = _v2_intake_mapping()
     intake["advisory"]["success_criteria"] = "not-an-array"
 
-    with pytest.raises(ValueError, match="must be an array"):
+    with pytest.raises(TypeError, match="must be an array"):
         subject.build_copilot_advisory_laboratory_projection(intake)
 
 
