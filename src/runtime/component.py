@@ -4,6 +4,7 @@ import asyncio
 import inspect
 import json
 import time
+from contextlib import suppress
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
