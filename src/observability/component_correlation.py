@@ -174,6 +174,8 @@ class ComponentCorrelation(Component):
         """Select retained correlation records without consuming them."""
         if isinstance(limit, bool) or not isinstance(limit, int) or not 0 <= limit <= self.max_history:
             raise ValueError("limit must be between 0 and max_history")
+        if limit == 0:
+            return ()
         selected: list[dict[str, Any]] = []
         after_reached = after_ref is None
         for item in self._correlations:
