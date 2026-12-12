@@ -85,9 +85,10 @@ def test_publish_creates_links_and_adds_issue_to_project(monkeypatch) -> None:
         publisher, "_resolve_project_id",
         lambda *args: ("PVT_project_3", "Autodoc"),
     )
+    project_item_results = iter(("", "ITEM"))
     monkeypatch.setattr(
         publisher, "_find_project_item",
-        lambda *args: "",
+        lambda *args: next(project_item_results),
     )
 
     def graphql(_command: str, query: str, _variables: Mapping[str, Any]):
