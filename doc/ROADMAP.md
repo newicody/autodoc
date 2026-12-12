@@ -82,6 +82,40 @@ conservé pour les anciens cycles seulement. Il n'est pas le protocole courant.
 Copilot structurée, reliée à l'Issue initiale et soumise au Scheduler sans
 transfert d'autorité.
 
+### Migration nécessaire vers l'identité Issue-first
+
+Le contrat pur `GitHubIssueProjectLineage` (0288) exprime désormais la bonne
+identité : `repository + root_issue_ref`, avec un ProjectV2 facultatif.
+Cette règle n'est pas encore celle du stockage durable historique :
+
+- `ResearchProjectSnapshot` (0287) exige toujours un `project_id` ProjectV2 ;
+- sa référence de cycle utilise encore le préfixe historique
+  `github-project-v2-cycle:` ;
+- `build_research_project_snapshot` inclut encore le `project_id` dans le
+  calcul de `research-project:` ;
+- l'ancien intake vérifie les révisions parentes avec cette même identité
+  ProjectV2 et suppose que l'Issue des artefacts est l'Issue racine.
+
+Il est donc interdit de raccorder le déclencheur 0288 à cet intake en l'état :
+cela créerait une identité durable différente selon la présence du board et
+ne couvrirait pas correctement les artefacts produits depuis une sous-Issue.
+
+La prochaine tranche doit faire évoluer le snapshot durable de façon
+rétrocompatible : conserver la lecture des objets/révisions 0287, introduire
+l'identité canonique Issue-first pour les nouvelles écritures, distinguer
+l'Issue racine de l'Issue source de chaque artefact et accepter l'absence de
+ProjectV2. Les cycles doivent rester chaînés par révision SQL, sans dépendre
+du board. Les tests doivent couvrir la lecture d'un ancien snapshot,
+l'identité stable sans board, un artefact provenant d'une sous-Issue et la
+continuité d'une révision de cycle suivant.
+
+Après cette migration seulement, l'intake Copilot sera adapté au nouveau
+contrat et branché à la composition runtime existante. Les événements
+GitHub ne seront que des signaux de réveil : le serveur relira l'état réel,
+persistera une transition idempotente dans PostgreSQL, puis publiera vers
+l'EventBus/Scheduler. La projection label + section `<details>` dans l'Issue
+racine viendra après la validation de cette chaîne durable.
+
 ### Identité durable du projet et hiérarchie des Issues GitHub
 
 Une recherche est représentée par **une Issue parent unique** dans le dépôt
