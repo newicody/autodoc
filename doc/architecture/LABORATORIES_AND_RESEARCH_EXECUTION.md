@@ -269,7 +269,7 @@ ResearchProbabilityAssessment ajoute une observation probabiliste corrélée au 
 - probabilité a priori et a posteriori ;
 - intervalle crédible et niveau de couverture annoncé ;
 - méthode d'inférence et référence de calibration ;
-- nombre et références des résultats/évidences sources ;
+- nombre et références des résultats/évidences sources (obligatoires si evidence_count est positif) ;
 - incertitude, nouveauté et contribution à la diversité ;
 - utilité attendue et coût de ressources estimé.
 
