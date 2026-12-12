@@ -26,6 +26,7 @@ from context.server_scientific_framing_assessment_0287 import (
     build_server_scientific_framing_assessment,
 )
 from contracts.copilot_scientific_framing import (
+    FramingHandshake,
     SERVER_RESPONSE_SCHEMA,
     validate_initial_advisory,
     validate_server_response,
@@ -42,7 +43,7 @@ def _load(path: Path) -> dict[str, Any]:
 
 
 def _build_server_response(
-    handshake: Any,
+    handshake: FramingHandshake,
     assessment: Mapping[str, Any],
 ) -> dict[str, Any]:
     """Preserve the complete assessment inside the distinct response envelope."""
