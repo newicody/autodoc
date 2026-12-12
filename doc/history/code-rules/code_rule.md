@@ -1242,3 +1242,13 @@ code_rule_reason: ajout d'une règle explicite pour les providers local_process,
 - Les contrats de runs, lots d'échantillons, métriques et issues restent attachés aux identités task_ref/attempt_ref existantes. Tous les résultats sont conservés avec leur provenance.
 - PostgreSQL reste l'autorité durable des projets/révisions/tâches/tentatives/résultats/décisions ; Qdrant est une projection de rappel ; EventBus transporte les événements significatifs et références ; memfd transporte les données.
 - Les budgets scientifiques et ressources logiques sont décidés par le Scheduler. cgroups v2 est un mécanisme d'application ultérieur, pas le moteur de recherche ni le modèle probabiliste.
+
+
+### Addendum — Politique probabiliste branchée sur l'admission Scheduler
+
+- La politique de portefeuille est une fonction pure : elle reçoit les assessments corrélés aux tâches d'un même work package/révision et la marge de ressources logiques calculée par Scheduler.
+- Normaliser séparément exploitation et exploration avant de les combiner ; une utilité attendue est rapportée au coût, tandis que l'exploration prend en compte incertitude, nouveauté, diversité et nouveauté des hypothèses à faible probabilité.
+- La faible probabilité seule ne donne aucun bonus automatique. Une piste rare mérite exploration si l'incertitude, la nouveauté, la diversité ou l'utilité potentielle le justifient.
+- La politique produit des ajustements de priorité bornés et référencés par assessment ; elle ne crée pas de tâche, n'admet rien et ne réserve aucune ressource.
+- Les recommandations sont appliquées aux candidats existants avant SchedulerTaskAdmissionPlanner ; aging, deadlines, compatibilité, budgets, réservations, capacité et décision finale restent sous contrôle Scheduler.
+- Ne pas présenter un poids exploratoire comme une réservation garantie. Toute future garantie de fraction de ressources doit être calculée à partir des profils de ressources et validée dans le plan d'admission.
