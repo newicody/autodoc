@@ -1,8 +1,7 @@
-"""Persist verified Copilot proposals as durable research-project snapshots.
+"""Persist verified Copilot proposals against Issue-rooted project lineage.
 
-Project identity is supplied by an independently verified ProjectV2 lineage
-resolver. This module never infers root issues, cycles, or parent revisions
-from Copilot content or exchange paths.
+The root Issue defines project identity. Source and result Issues remain
+separate provenance references; ProjectV2 is optional control metadata only.
 """
 from __future__ import annotations
 
@@ -15,8 +14,8 @@ from context.git_exchange_artifact_watcher import GitExchangeServerPlanArtifactC
 from context.git_exchange_server_plan_artifact_receiver import (
     GitExchangeServerPlanArtifactReceiver,
 )
-from context.github_project_v2_cycle_lineage_0282 import (
-    GitHubProjectV2CycleLineageResult,
+from context.github_issue_project_lineage_0288 import (
+    GitHubIssueProjectLineage,
 )
 from context.research_project_durable_snapshot_0287 import (
     ResearchProjectAuthorityStore,
@@ -34,15 +33,15 @@ class GitExchangeServerPlanProjectIntakeError(ValueError):
 class ProjectLineageResolver(Protocol):
     def __call__(
         self, context: GitExchangeServerPlanArtifactContext
-    ) -> GitHubProjectV2CycleLineageResult: ...
+    ) -> GitHubIssueProjectLineage: ...
 
 
 class ParentRevisionResolver(Protocol):
-    def __call__(self, lineage: GitHubProjectV2CycleLineageResult) -> str: ...
+    def __call__(self, lineage: GitHubIssueProjectLineage) -> str: ...
 
 
 class GitExchangeServerPlanProjectIntake:
-    """Persist a proposal against verified lineage, then route it to Scheduler."""
+    """Persist a proposal against verified Issue lineage, then route it to Scheduler."""
 
     def __init__(
         self,
@@ -107,20 +106,25 @@ class GitExchangeServerPlanProjectIntake:
         self._validate_lineage(lineage, artifact)
         parent_revision_ref: str | None = None
         if lineage.cycle_ordinal > 1:
-            if self.parent_revision_resolver is None:
-                raise GitExchangeServerPlanProjectIntakeError(
-                    "later cycles require a verified parent project revision"
-                )
-            parent_revision_ref = self.parent_revision_resolver(lineage)
-            self._validate_parent_revision(
-                parent_revision_ref,
-                lineage,
-            )
+            parent_revision_ref = lineage.parent_revision_ref
+            if self.parent_revision_resolver is not None:
+                resolved_parent = self.parent_revision_resolver(lineage)
+                if resolved_parent != parent_revision_ref:
+                    raise GitExchangeServerPlanProjectIntakeError(
+                        "parent revision resolver disagrees with verified Issue lineage"
+                    )
+            self._validate_parent_revision(parent_revision_ref, lineage)
 
         snapshot = ResearchProjectSnapshot(
             repository=lineage.repository,
             root_issue_ref=lineage.root_issue_ref,
-            project_id=lineage.project_id,
+            source_issue_ref=lineage.source_issue_ref,
+            result_issue_ref=lineage.result_issue_ref,
+            project_id=(
+                lineage.control_board.project_id
+                if lineage.control_board is not None
+                else None
+            ),
             cycle_ref=lineage.cycle_ref,
             cycle_ordinal=lineage.cycle_ordinal,
             initial_artifact_ref=initial["artifact_ref"],
@@ -149,30 +153,23 @@ class GitExchangeServerPlanProjectIntake:
     def _validate_parent_revision(
         self,
         revision_ref: str,
-        lineage: GitHubProjectV2CycleLineageResult,
+        lineage: GitHubIssueProjectLineage,
     ) -> None:
         if (
             not isinstance(revision_ref, str)
             or not revision_ref.startswith("context-revision:")
         ):
             raise GitExchangeServerPlanProjectIntakeError(
-                "parent revision resolver must return a context revision"
+                "verified Issue lineage must provide a parent context revision"
             )
         revision = self.authority_store.get_revision(revision_ref)
         if revision is None:
             raise GitExchangeServerPlanProjectIntakeError(
                 "parent project revision is not present in the SQL authority"
             )
-        project_identity = chr(0).join(
-            (lineage.repository, lineage.root_issue_ref, lineage.project_id)
-        )
-        project_digest = hashlib.sha256(
-            project_identity.encode("utf-8")
-        ).hexdigest()
-        expected_project_ref = f"research-project:{project_digest}"
-        if revision.context_ref != expected_project_ref:
+        if revision.context_ref != lineage.project_ref:
             raise GitExchangeServerPlanProjectIntakeError(
-                "parent revision belongs to another research project"
+                "parent revision belongs to another Issue-rooted project"
             )
         if len(revision.memberships) != 1:
             raise GitExchangeServerPlanProjectIntakeError(
@@ -181,11 +178,16 @@ class GitExchangeServerPlanProjectIntake:
         parent_object = self.authority_store.get_object(
             revision.memberships[0].object_ref
         )
-        if parent_object is None or parent_object.object_kind != "research_project_snapshot":
+        if (
+            parent_object is None
+            or parent_object.object_kind != "research_project_snapshot"
+        ):
             raise GitExchangeServerPlanProjectIntakeError(
                 "parent project snapshot is absent from the SQL authority"
             )
-        if parent_object.content_digest != f"sha256:{hashlib.sha256(parent_object.body.encode('utf-8')).hexdigest()}":
+        if parent_object.content_digest != (
+            f"sha256:{hashlib.sha256(parent_object.body.encode('utf-8')).hexdigest()}"
+        ):
             raise GitExchangeServerPlanProjectIntakeError(
                 "parent project snapshot digest mismatch"
             )
@@ -198,37 +200,35 @@ class GitExchangeServerPlanProjectIntake:
         if (
             payload.get("repository") != lineage.repository
             or payload.get("root_issue_ref") != lineage.root_issue_ref
-            or payload.get("project_id") != lineage.project_id
-            or payload.get("cycle_ref") != lineage.previous_cycle_ref
             or payload.get("cycle_ordinal") != lineage.cycle_ordinal - 1
         ):
             raise GitExchangeServerPlanProjectIntakeError(
-                "parent snapshot does not match the previous ProjectV2 cycle"
+                "parent snapshot does not match the previous Issue-first cycle"
             )
 
     @staticmethod
     def _validate_lineage(
-        lineage: GitHubProjectV2CycleLineageResult,
+        lineage: GitHubIssueProjectLineage,
         artifact: Mapping[str, Any],
     ) -> None:
-        if not isinstance(lineage, GitHubProjectV2CycleLineageResult):
-            raise TypeError("lineage_resolver must return a lineage result")
+        if not isinstance(lineage, GitHubIssueProjectLineage):
+            raise TypeError("lineage_resolver must return an Issue project lineage")
         payload = artifact["payload"]
+        expected_source_issue = (
+            f"github-frame:{artifact['repository']}/issues/{artifact['issue_number']}"
+        )
         expected_result_issue = (
             f"github-frame:{artifact['repository']}/issues/"
             f"{payload['server_issue_number']}"
         )
-        if not lineage.valid or not lineage.cycle_ref or not lineage.lineage_digest:
-            raise GitExchangeServerPlanProjectIntakeError(
-                "ProjectV2 lineage is invalid: " + "; ".join(lineage.issues)
-            )
         if (
             lineage.repository != artifact["repository"]
             or lineage.cycle_ordinal != artifact["cycle_ordinal"]
+            or lineage.source_issue_ref != expected_source_issue
             or lineage.result_issue_ref != expected_result_issue
         ):
             raise GitExchangeServerPlanProjectIntakeError(
-                "ProjectV2 lineage does not match the exchange result Issue/cycle"
+                "Issue lineage does not match the exchange source/result Issues and cycle"
             )
 
 
