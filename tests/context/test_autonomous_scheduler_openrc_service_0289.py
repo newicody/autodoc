@@ -62,7 +62,7 @@ async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
         deadline = loop.time() + 3.0
         while loop.time() < deadline:
             reply = loop.create_future()
-            await scheduler.emit(Event(
+            event = Event(
                 type=EventType.CELL_MESSAGE,
                 source="test:hardware-history",
                 dest="component:linux-hardware-collector",
@@ -73,14 +73,20 @@ async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
                     max_bytes=65_536,
                 ),
                 request=Request(reply=reply, timeout=0.5),
-            ))
+            )
+            await scheduler.emit(event)
             try:
                 response = await asyncio.wait_for(reply, timeout=0.75)
             except TimeoutError:
                 await asyncio.sleep(0.01)
                 continue
-            if response.get("ok") and response.get("selected_count", 0):
-                history = response
+            if not isinstance(response, Event):
+                raise AssertionError("hardware history reply must be a cellular Event")
+            if response.correlation_id != event.correlation_id:
+                raise AssertionError("hardware history reply correlation does not match request")
+            payload = response.payload
+            if isinstance(payload, dict) and payload.get("ok") and payload.get("selected_count", 0):
+                history = payload
                 break
             await asyncio.sleep(0.01)
 
