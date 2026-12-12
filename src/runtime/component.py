@@ -4,13 +4,12 @@ import asyncio
 import inspect
 import json
 import time
-from contextlib import suppress
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
 from contracts.component import Component
 from contracts.event import Event, EventType, Request
-from contracts.execution import ExecutionRecorder, execution_scope, observed_function
+from contracts.execution import execution_scope, observed_function
 from contracts.lifecycle import ComponentState
 from runtime.component_proxy_base import ComponentProxyBase
 
@@ -97,10 +96,6 @@ class ComponentProxy(ComponentProxyBase):
 
         self.state = ComponentState.STARTED
         await self.emit_event(Event(EventType.START, source=self.name))
-
-    async def wait(self) -> None:
-        if self._tick_task is not None:
-            await self._tick_task
 
     async def stop(self) -> None:
         if self._stopped:
@@ -434,11 +429,7 @@ class ComponentProxy(ComponentProxyBase):
 
                 if event.request is not None and event.request.reply is not None:
                     try:
-                        await self.reply_to(
-                            event,
-                            source=self.name,
-                            payload=payload,
-                        )
+                        await self.reply_to(event, payload=payload)
                     except (RuntimeError, ValueError):
                         # The requester may have timed out or cancelled its Future.
                         pass
