@@ -110,13 +110,10 @@ class GitExchangeServerPlanProjectIntake:
                     "later cycles require a verified parent project revision"
                 )
             parent_revision_ref = self.parent_revision_resolver(lineage)
-            if (
-                not isinstance(parent_revision_ref, str)
-                or not parent_revision_ref.startswith("context-revision:")
-            ):
-                raise GitExchangeServerPlanProjectIntakeError(
-                    "parent revision resolver must return a context revision"
-                )
+            self._validate_parent_revision(
+                parent_revision_ref,
+                lineage,
+            )
 
         snapshot = ResearchProjectSnapshot(
             repository=lineage.repository,
@@ -141,6 +138,66 @@ class GitExchangeServerPlanProjectIntake:
         # Persist first. A Scheduler publication failure is safe to retry:
         # the SQL object and revision are immutable and idempotent.
         await self.receiver(artifact)
+
+    def _validate_parent_revision(
+        self,
+        revision_ref: str,
+        lineage: GitHubProjectV2CycleLineageResult,
+    ) -> None:
+        if (
+            not isinstance(revision_ref, str)
+            or not revision_ref.startswith("context-revision:")
+        ):
+            raise GitExchangeServerPlanProjectIntakeError(
+                "parent revision resolver must return a context revision"
+            )
+        revision = self.authority_store.get_revision(revision_ref)
+        if revision is None:
+            raise GitExchangeServerPlanProjectIntakeError(
+                "parent project revision is not present in the SQL authority"
+            )
+        project_identity = chr(0).join(
+            (lineage.repository, lineage.root_issue_ref, lineage.project_id)
+        )
+        project_digest = hashlib.sha256(
+            project_identity.encode("utf-8")
+        ).hexdigest()
+        expected_project_ref = f"research-project:{project_digest}"
+        if revision.context_ref != expected_project_ref:
+            raise GitExchangeServerPlanProjectIntakeError(
+                "parent revision belongs to another research project"
+            )
+        if len(revision.memberships) != 1:
+            raise GitExchangeServerPlanProjectIntakeError(
+                "parent revision must reference exactly one project snapshot"
+            )
+        parent_object = self.authority_store.get_object(
+            revision.memberships[0].object_ref
+        )
+        if parent_object is None or parent_object.object_kind != "research_project_snapshot":
+            raise GitExchangeServerPlanProjectIntakeError(
+                "parent project snapshot is absent from the SQL authority"
+            )
+        if parent_object.content_digest != f"sha256:{hashlib.sha256(parent_object.body.encode('utf-8')).hexdigest()}":
+            raise GitExchangeServerPlanProjectIntakeError(
+                "parent project snapshot digest mismatch"
+            )
+        try:
+            payload = json.loads(parent_object.body)
+        except (TypeError, json.JSONDecodeError) as exc:
+            raise GitExchangeServerPlanProjectIntakeError(
+                "parent project snapshot is invalid JSON"
+            ) from exc
+        if (
+            payload.get("repository") != lineage.repository
+            or payload.get("root_issue_ref") != lineage.root_issue_ref
+            or payload.get("project_id") != lineage.project_id
+            or payload.get("cycle_ref") != lineage.previous_cycle_ref
+            or payload.get("cycle_ordinal") != lineage.cycle_ordinal - 1
+        ):
+            raise GitExchangeServerPlanProjectIntakeError(
+                "parent snapshot does not match the previous ProjectV2 cycle"
+            )
 
     @staticmethod
     def _validate_lineage(
