@@ -10,10 +10,10 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
 
-from contracts.component import Component
 from context.love_postgresql_authority_component_0287 import (
     LovePostgreSqlAuthorityComponent,
 )
+from contracts.component import Component
 from kernel.dispatcher import Dispatcher
 from kernel.event_bus import EventBus
 from kernel.queue import PriorityQueue
