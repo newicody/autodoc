@@ -313,7 +313,7 @@ async def test_python_observation_selection_enforces_byte_budget_on_complete_pay
             frame=frame,
         )
 
-    max_bytes = 400
+    max_bytes = 450
     response = await bus.request(
         source="component:selection-requester",
         dest=proxy.name,
