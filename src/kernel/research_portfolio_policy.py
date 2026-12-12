@@ -84,6 +84,7 @@ class ResearchPortfolioPolicy:
         calibration_refs = {item.calibration_ref for item in values}
         utility_contract_refs = {item.utility_contract_ref for item in values}
         cost_units = {item.resource_cost_unit for item in values}
+        interval_coverages = {item.interval_coverage for item in values}
         if len(package_refs) != 1 or len(revisions) != 1:
             raise ResearchPortfolioPolicyError(
                 "one portfolio must target one work package revision"
@@ -92,10 +93,11 @@ class ResearchPortfolioPolicy:
             len(calibration_refs) != 1
             or len(utility_contract_refs) != 1
             or len(cost_units) != 1
+            or len(interval_coverages) != 1
         ):
             raise ResearchPortfolioPolicyError(
                 "portfolio assessments must share calibration, utility contract "
-                "and cost unit"
+                "cost unit and interval coverage"
             )
 
         resource_multiplier = self.exploration_weight_floor + (
