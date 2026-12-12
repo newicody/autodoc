@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import time
 from collections.abc import AsyncGenerator
 from typing import Any
 
@@ -54,6 +55,7 @@ async def test_component_correlation_joins_python_and_kernel_observations() -> N
                     "pid": 42,
                     "event": "exec",
                     "kernel_timestamp_ns": 100,
+                    "captured_monotonic_ns": 101,
                 },
             }],
         },
@@ -126,7 +128,7 @@ async def test_event_bus_delivers_python_and_bpf_cells_to_correlation_proxy() ->
                 "kind": "coroutine.enter",
                 "component_ref": "component:worker",
                 "execution_ref": "execution:eventbus-1",
-                "observed_at_ns": 10_000,
+                "observed_at_ns": time.monotonic_ns(),
             }],
         },
     )
@@ -373,12 +375,14 @@ def test_component_correlation_kernel_batch_result_capacity_rejection_is_atomic(
                 "process_ref": "process:one",
                 "pid": 1,
                 "kernel_timestamp_ns": 110,
+                "captured_monotonic_ns": 110,
             },
             {
                 "event_ref": "kernel:two",
                 "process_ref": "process:two",
                 "pid": 2,
                 "kernel_timestamp_ns": 210,
+                "captured_monotonic_ns": 210,
             },
         ])
 
