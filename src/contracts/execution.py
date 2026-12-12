@@ -91,6 +91,8 @@ class ExecutionRecorder:
         """Select retained observations without consuming or acknowledging them."""
         if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
             raise ValueError("limit must be a non-negative integer")
+        if limit == 0:
+            return ()
         selected: list[ExecutionObservation] = []
         after_reached = after_ref is None
         for item in self._observations:
@@ -121,7 +123,10 @@ class ExecutionRecorder:
 
     def drain(self, *, limit: int | None = None) -> tuple[ExecutionObservation, ...]:
         """Compatibility alias: historically destructive; now deliberately non-destructive."""
-        return self.select(limit=100 if limit is None else limit, pending_only=False)
+        return self.select(
+            limit=self.capacity if limit is None else limit,
+            pending_only=False,
+        )
 
     @property
     def pending_count(self) -> int:
