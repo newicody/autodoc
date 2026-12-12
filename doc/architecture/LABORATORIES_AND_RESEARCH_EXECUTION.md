@@ -6,6 +6,35 @@ Ce document consolide les contrats et règles déjà présents dans MissiPy et f
 
 Le principe directeur est simple : **un Scheduler canonique, plusieurs laboratoires spécialisés, des fournisseurs d'exécution adaptés à chaque logiciel**. Un laboratoire n'est ni un Scheduler, ni un gestionnaire de processus, ni un bus.
 
+## 0. Identité du projet de recherche dans GitHub Projects
+
+Chaque projet de recherche possède une **Issue parent canonique** dans
+`newicody/projects`, ajoutée au ProjectV2 de référence. Cette Issue est la
+racine durable du projet et sa carte Kanban principale. Son titre, sa
+description, ses champs et son statut décrivent le projet courant, pas un
+échange isolé.
+
+Les réponses du serveur et les livrables successifs (analyse de disponibilité,
+cadrage Copilot, plan de recherche, rapports, résultats ou demandes de
+clarification) sont publiés comme **sous-Issues** de cette parent. Elles
+appartiennent à cette hiérarchie et au même ProjectV2. Une sous-Issue conserve
+ses propres références de cycle, de révision, de provenance et d'artefact,
+mais elle ne devient jamais une nouvelle racine de projet. Le système réutilise
+une sous-Issue existante grâce à un marqueur d'idempotence lorsqu'une même
+publication est rejouée.
+
+L'Issue parent est la seule carte qui représente l'avancement global du projet.
+Le watcher et les adaptateurs de publication ne font pas progresser le Kanban
+sur la seule base de la création d'une réponse. Les transitions durables du
+projet, validées dans le parcours Scheduler/PostgreSQL, déterminent les
+changements de statut et de champs de cette carte. Les sous-Issues fournissent
+le détail, la discussion et la traçabilité ; elles peuvent rester visibles sur
+le même board sans remplacer ni fragmenter le projet parent.
+
+Toute publication doit vérifier la relation parent-enfant et l'appartenance au
+ProjectV2, en plus du cycle, de la révision et de la clé d'idempotence. Une
+Issue sans parent ne constitue pas une réponse valide à un projet existant.
+
 ## 1. Modèle conceptuel : ne pas confondre les responsabilités
 
 | Objet | Responsabilité | Autorité |
