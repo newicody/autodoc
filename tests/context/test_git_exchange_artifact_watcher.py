@@ -271,3 +271,51 @@ async def test_reports_server_plan_when_scheduler_intake_callback_is_missing():
     )
     with pytest.raises(RuntimeError, match="no Scheduler intake callback"):
         await watcher.scan_once()
+
+
+@pytest.mark.asyncio
+async def test_server_plan_context_carries_initial_artifact_and_observed_commit():
+    initial = _artifact(issue=37, cycle=6)
+    payload = {
+        "schema": "missipy.github.copilot_server_plan.v1",
+        "server_issue_number": 317,
+        "server_issue_url": "https://github.com/newicody/projects/issues/317",
+        "server_issue_marker": "autodoc:server-result:0123456789abcdef01234567",
+        "responds_to_issue_number": 37,
+        "cycle_ordinal": 6,
+        "initial_artifact_digest": initial["payload_digest"],
+        "research_proposal": {"objective": "Compare candidate solvers"},
+        "proposal_only": True,
+        "execution_authorized": False,
+        "trusted": False,
+        "usable_as_authority": False,
+    }
+    plan = build_git_exchange_artifact(
+        repository="newicody/projects",
+        issue_number=37,
+        cycle_ordinal=6,
+        role="copilot_server_plan",
+        payload=payload,
+        created_at="2026-11-30T12:05:00Z",
+        predecessor_ref=initial["artifact_ref"],
+        predecessor_digest=initial["payload_digest"],
+    ).to_mapping()
+    received = []
+    paths = [initial["artifact_path"], plan["artifact_path"]]
+    watcher = GitExchangeArtifactWatcher(
+        repository="newicody/projects",
+        branch="master",
+        on_initial_artifact=lambda item: _append([], item),
+        on_server_plan_context=lambda item: _append(received, item),
+        run_process=_runner(paths, {
+            initial["artifact_path"]: initial,
+            plan["artifact_path"]: plan,
+        }),
+    )
+
+    assert await watcher.scan_once() == 1
+    assert len(received) == 1
+    context = received[0]
+    assert context.artifact == plan
+    assert context.initial_artifact == initial
+    assert context.source_revision == f"git-commit:{'a' * 40}"
