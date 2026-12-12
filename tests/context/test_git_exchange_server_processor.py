@@ -289,19 +289,21 @@ async def test_publishes_project_issue_only_after_processor_is_invoked(tmp_path:
     )
     assert calls == []
     await processor(_initial())
-    assert len(calls) == 1
-    command = calls[0][0]
-    assert "publish_git_exchange_server_issue.py" in command[1]
-    assert "--component-snapshots" in command
-    snapshot_path = Path(command[command.index("--component-snapshots") + 1])
+    assert len(calls) == 2
+    issue_command = calls[0][0]
+    assert "publish_git_exchange_server_issue.py" in issue_command[1]
+    assert "--component-snapshots" in issue_command
+    snapshot_path = Path(issue_command[issue_command.index("--component-snapshots") + 1])
     payload = json.loads(snapshot_path.read_text(encoding="utf-8"))
     assert payload[0]["component_ref"] == "component:scheduler"
-    assert "--initial-envelope" in command
-    initial_path = Path(command[command.index("--initial-envelope") + 1])
+    assert "--initial-envelope" in issue_command
+    initial_path = Path(issue_command[issue_command.index("--initial-envelope") + 1])
     published_initial = json.loads(initial_path.read_text(encoding="utf-8"))
     assert published_initial["issue_number"] == 12
-    assert command[command.index("--issue-number") + 1] == "12"
-    assert command[command.index("--cycle-ordinal") + 1] == "2"
+    assert issue_command[issue_command.index("--issue-number") + 1] == "12"
+    assert issue_command[issue_command.index("--cycle-ordinal") + 1] == "2"
+    response_command = calls[1][0]
+    assert "publish_git_exchange_server_response.py" in response_command[1]
 
 
 @pytest.mark.asyncio
@@ -344,12 +346,13 @@ async def test_emits_correlated_exchange_lifecycle_on_canonical_event_bus(tmp_pa
     assert [event.payload.activity["status"] for event in cell_events] == ["running", "ready"]
     assert all(event.source == event.payload.component_id for event in cell_events)
     assert all(event.dest == "observer:cell-lens" for event in cell_events)
-    assert len(report_events) == 5
+    assert len(report_events) == 7
     stages = [event.metadata["stage"] for event in report_events]
     assert stages == [
         "copilot_initial_received", "context_collection_started",
         "context_collection_completed", "server_issue_publication_started",
-        "server_issue_published",
+        "server_issue_published", "server_response_publication_started",
+        "server_response_published",
     ]
     assert len({event.correlation_id for event in report_events}) == 1
     assert all(event.correlation_id for event in report_events)
@@ -386,6 +389,6 @@ async def test_observation_failure_does_not_block_project_issue_publication(tmp_
         run_process=run_process,
     )
     await processor(_initial())
-    assert len(calls) == 1
+    assert len(calls) == 2
     assert processor.observation_errors
     assert all("observer unavailable" in item for item in processor.observation_errors)
