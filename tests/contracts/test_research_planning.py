@@ -36,6 +36,8 @@ def test_research_task_binding_reuses_work_package_and_laboratory_visit() -> Non
     assert mapping["attempt_ref"] is None
     assert mapping["work_package_ref"] == "research-work-package:package-1"
     assert mapping["visit_ref"] == "laboratory-visit:visit-1"
+    assert "research-work-package:package-1" in binding.scheduler_context_refs
+    assert binding.scheduler_evidence_refs == ("research-task-binding:one",)
 
 
 def test_research_task_binding_can_link_exact_scheduler_attempt() -> None:
@@ -102,6 +104,10 @@ def test_probability_assessment_preserves_uncertainty_novelty_and_provenance() -
     assert mapping["novelty"] == 0.8
     assert mapping["scheduler_decision"] is False
     assert mapping["source_result_refs"] == ["scheduler-task-result:result-1"]
+    assert assessment.scheduler_evidence_refs == (
+        "research-probability:assessment-1",
+        "scheduler-task-result:result-1",
+    )
 
 
 def test_probability_assessment_rejects_probability_outside_unit_interval() -> None:
