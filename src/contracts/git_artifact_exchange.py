@@ -177,7 +177,7 @@ def validate_git_exchange_artifact(value: Mapping[str, Any]) -> dict[str, Any]:
     if canonical_payload_digest(payload) != digest:
         raise GitArtifactExchangeError("payload_digest does not match payload")
     if role == "copilot_server_plan":
-        _validate_server_plan_payload(payload, issue_number, predecessor_digest)
+        _validate_server_plan_payload(payload, issue_number, cycle, predecessor_digest)
     predecessor_ref = str(value.get("predecessor_ref", "")).strip()
     predecessor_digest = str(value.get("predecessor_digest", "")).strip()
     expected_predecessor = _expected_predecessor(
@@ -273,7 +273,7 @@ def _expected_predecessor(
 
 
 def _validate_server_plan_payload(
-    payload: Mapping[str, Any], issue_number: int, predecessor_digest: str
+    payload: Mapping[str, Any], issue_number: int, cycle_ordinal: int, predecessor_digest: str
 ) -> None:
     """Bind Copilot's research proposal to the exact Project result Issue."""
     server_issue_number = payload.get("server_issue_number")
@@ -287,10 +287,9 @@ def _validate_server_plan_payload(
         raise GitArtifactExchangeError("server plan parent issue mismatch")
     if payload.get("initial_artifact_digest") != predecessor_digest:
         raise GitArtifactExchangeError("server plan does not bind initial artifact digest")
-    cycle = payload.get("cycle_ordinal")
-    if cycle is None:
-        raise GitArtifactExchangeError("server plan cycle_ordinal is required")
-    expected_marker = f"missipy-server-result parent={issue_number} cycle={cycle}"
+    if payload.get("cycle_ordinal") != cycle_ordinal:
+        raise GitArtifactExchangeError("server plan cycle identity mismatch")
+    expected_marker = f"missipy-server-result parent={issue_number} cycle={cycle_ordinal}"
     if payload.get("server_issue_marker") != expected_marker:
         raise GitArtifactExchangeError("server plan result Issue marker mismatch")
     issue_url = payload.get("server_issue_url")
