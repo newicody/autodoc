@@ -2,17 +2,17 @@ from __future__ import annotations
 
 import pytest
 
-from context.github_issue_project_lineage_0288 import (
-    GitHubIssueProjectLineage,
-    ProjectV2ControlBinding,
-    issue_ref,
-    project_ref,
-)
 from context.github_issue_project_activity_view_0288 import (
     ProjectActivityItem,
     ProjectActivityView,
     render_project_activity,
     replace_project_activity_section,
+)
+from context.github_issue_project_lineage_0288 import (
+    GitHubIssueProjectLineage,
+    ProjectV2ControlBinding,
+    issue_ref,
+    project_ref,
 )
 
 
