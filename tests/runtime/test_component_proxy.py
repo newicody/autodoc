@@ -299,13 +299,14 @@ async def test_component_proxy_retains_received_binary_memfd_until_explicit_rele
         }
         assert received.data_handles == (handle,)
         assert target.get_data_handle(handle.handle_id) == handle
-        assert target.read_data_block(handle.handle_id) == b"\x00\x01\x02\x03binary-payload"
-        assert source.read_data_block(handle.handle_id) == b"\x00\x01\x02\x03binary-payload"
+        expected_data = b"\x00\x01\x02\x03binary-payload"
+        assert target.read_data_block(handle.handle_id) == expected_data
+        assert source.read_data_block(handle.handle_id) == expected_data
 
         target.release_data_block(handle.handle_id)
         with pytest.raises(KeyError, match="no active data block"):
             target.get_data_handle(handle.handle_id)
-        assert source.read_data_block(handle.handle_id) == b"\x00\x01\x02\x03binary-payload"
+        assert source.read_data_block(handle.handle_id) == expected_data
         assert bus._memfd_deliveries == {}
     finally:
         for published_handle in published:
