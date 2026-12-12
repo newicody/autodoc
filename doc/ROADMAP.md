@@ -871,3 +871,14 @@ Retour de validation Gentoo après le pull de `895dc58e` :
 La règle a été corrigée pour vérifier le fichier qui porte réellement le
 contrat. Correction publiée dans le commit `eac1c132`. À confirmer par une
 nouvelle exécution locale ; aucune validation finale n'est présumée.
+
+Nouvelle validation Gentoo après le commit `7b1fa6a1` : Ruff ciblé passe,
+mais Pytest donne encore 15 réussites et 1 échec dans
+`test_component_contract_matches_scheduler_and_cellular_runtime`. La règle
+vérifiait deux détails d'implémentation dans `runtime/component.py` alors que
+ils appartiennent à `runtime/component_proxy_base.py` : l'émission Scheduler
+avec les blocs memfd et le chemin de réponse EventBus de compatibilité pour
+les appelants externes. Les assertions ont été déplacées vers le fichier qui
+porte effectivement ces méthodes (commit `6ce7fbda`). Cette correction ne
+change pas le runtime ; elle aligne le test architectural sur la séparation
+Proxy / ProxyBase. Une nouvelle exécution locale reste nécessaire.
