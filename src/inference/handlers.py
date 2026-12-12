@@ -136,7 +136,7 @@ class InferenceRequestHandler:
         except Exception as exc:
             self._failed_count += 1
             self._last_duration_ns = max(0, time.monotonic_ns() - started_ns)
-            await self._publish_cell_state(
+            await self._store_cell_state(
                 event,
                 status="failed",
                 backend="",
