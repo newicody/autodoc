@@ -1216,3 +1216,16 @@ code_rule_reason: ajout d'une règle explicite pour les providers local_process,
 - Les contrats purs restent indépendants de PostgreSQL, Qdrant, OpenVINO, VisPy et des solveurs. Les adaptateurs spécialisés effectuent les E/S ; le Scheduler garde l'admission et l'orchestration.
 - Les tests vérifient les références, digests, valeurs finies, compteurs, immutabilité et conservation des issues.
 
+
+
+## Addendum — Allocation hiérarchique et adaptative par cgroups v2
+
+- Le Scheduler est l'unique autorité qui réserve, modifie et libère les budgets de ressources. Aucun composant, laboratoire, proxy ou handler ne modifie directement les cgroups.
+- La hiérarchie de référence est MissiPy → laboratoire → composant → tâche/tentative isolable. Le budget effectif d'un enfant est calculé à partir du budget effectif de son parent ; les fractions locales ne sont jamais interprétées comme des pourcentages globaux indépendants.
+- Les allocations de référence, budgets temporaires, plafonds effectifs, consommations et marges disponibles sont des notions distinctes et traçables. Les réserves hôte/Scheduler ne sont pas redistribuables.
+- cpu.max exprime un plafond, cpu.weight une priorité relative ; les quotas enfants doivent être calculés explicitement. Les limites mémoire sont des octets (memory.high, memory.max) et les limites I/O sont dépendantes du périphérique (io.max, io.weight). pids.max borne les processus. Toute sémantique ou capacité indisponible reste explicitement indisponible.
+- L'adaptation prend en compte direction et validité des scores, incertitude, nouveauté, diversité, coût et rendement. Une découverte prometteuse ne supprime pas automatiquement les branches indépendantes ; l'exploration conserve un plancher et peut croître lorsque les ressources sont réellement inoccupées.
+- Hystérésis, délai minimal entre ajustements, limites de variation, budgets réservés et réduction progressive préviennent les oscillations, la famine et la saturation.
+- Une limite cgroup par tentative n'est possible que si le processus de cette tentative est isolé et placé dans le groupe correspondant. Des tâches exécutées dans un même processus ne sont pas isolables individuellement par cgroups.
+- En l'absence de délégation/contrôleur disponible, ne jamais prétendre appliquer un quota : rester en observation seule ou déclarer la capacité indisponible.
+- Le ralentissement, la suspension et l'annulation ne détruisent ni résultats, ni statistiques, ni provenance, ni checkpoints. Chaque ajustement est une décision Scheduler corrélée et auditable.
