@@ -24,7 +24,12 @@ from context.context_revision_sql_authority_0287 import (
     ContextRevision,
     ContextRevisionMembership,
     ContextSqlWriteResult,
+    DbApiContextRevisionAuthorityStore,
 )
+from context.love_postgresql_shared_adapter_port_0287 import (
+    LovePostgreSqlSharedAdapterPort,
+)
+from context.sql_context_store import SqlContextStorePolicy
 
 RESEARCH_PROJECT_SCHEMA = "missipy.research.project_snapshot.v1"
 RESEARCH_PROJECT_CONTENT_SCHEMA = "missipy.research.project_snapshot_content.v1"
@@ -257,6 +262,37 @@ def build_research_project_snapshot(
     return object_item, revision
 
 
+def build_research_project_authority_store(
+    adapter_port: LovePostgreSqlSharedAdapterPort,
+) -> DbApiContextRevisionAuthorityStore:
+    """Build the context authority on the already-owned shared SQL connection."""
+    if not isinstance(adapter_port, LovePostgreSqlSharedAdapterPort):
+        raise TypeError("adapter_port must be LovePostgreSqlSharedAdapterPort")
+    store = adapter_port.build_adapter(
+        DbApiContextRevisionAuthorityStore,
+        required_methods=(
+            "initialize_schema",
+            "put_object",
+            "get_object",
+            "put_revision",
+            "get_revision",
+        ),
+        required_connection_methods=("cursor", "commit", "rollback"),
+        initialize_schema=True,
+        keyword_arguments={
+            "policy": SqlContextStorePolicy(
+                paramstyle=adapter_port.paramstyle,
+                auto_commit=True,
+            )
+        },
+    )
+    if not isinstance(store, DbApiContextRevisionAuthorityStore):
+        raise ResearchProjectDurabilityError(
+            "shared SQL port returned an unexpected authority adapter"
+        )
+    return store
+
+
 def persist_research_project_snapshot(
     snapshot: ResearchProjectSnapshot,
     *,
@@ -327,6 +363,7 @@ __all__ = (
     "ResearchProjectDurabilityError",
     "ResearchProjectPersistenceReceipt",
     "ResearchProjectSnapshot",
+    "build_research_project_authority_store",
     "build_research_project_snapshot",
     "persist_research_project_snapshot",
 )
