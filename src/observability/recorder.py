@@ -27,7 +27,10 @@ class EventRecorder:
         if isinstance(max_records, bool) or not isinstance(max_records, int) or max_records <= 0:
             raise ValueError("max_records must be a positive integer")
 
+        self._event_bus = event_bus
         self._queue = event_bus.subscribe(None)
+        self._subscribed = True
+        self._capacity_error: EventRecorderCapacityError | None = None
         self._max_records = max_records
         self._records: list[EventRecord] = []
         self._acknowledged_ids: set[str] = set()
@@ -40,11 +43,22 @@ class EventRecorder:
 
         return self._task is not None and not self._task.done()
 
+    @property
+    def saturated(self) -> bool:
+        """Indique que la capacité est atteinte et l'observation suspendue."""
+
+        return self._capacity_error is not None
+
     async def start(self) -> None:
         """Démarre la tâche passive de collecte."""
 
         if self.running:
             return
+        if self._capacity_error is not None:
+            raise self._capacity_error
+        if not self._subscribed:
+            self._queue = self._event_bus.subscribe(None)
+            self._subscribed = True
 
         self._task = asyncio.create_task(
             self._run(),
@@ -61,6 +75,7 @@ class EventRecorder:
         with suppress(asyncio.CancelledError):
             await self._task
         self._task = None
+        self._unsubscribe()
 
     async def wait_for_count(self, count: int, timeout: float = 1.0) -> None:
         """Attend qu'au moins ``count`` événements soient capturés."""
@@ -71,6 +86,8 @@ class EventRecorder:
         loop = asyncio.get_running_loop()
         deadline = loop.time() + timeout
         while len(self._records) < count:
+            if self._capacity_error is not None:
+                raise self._capacity_error
             remaining = deadline - loop.time()
             if remaining <= 0:
                 raise TimeoutError(f"expected {count} records, got {len(self._records)}")
@@ -132,9 +149,20 @@ class EventRecorder:
             event = await self._queue.get()
             try:
                 self._append(event)
+            except EventRecorderCapacityError as exc:
+                self._capacity_error = exc
+                self._changed.set()
+                self._unsubscribe()
+                return
             finally:
                 self._queue.task_done()
             self._changed.set()
+
+    def _unsubscribe(self) -> None:
+        if not self._subscribed:
+            return
+        self._event_bus.unsubscribe(self._queue)
+        self._subscribed = False
 
     def _append(self, event: Event) -> None:
         if len(self._records) >= self._max_records:
