@@ -271,6 +271,7 @@ async def test_component_proxy_retains_received_binary_memfd_until_explicit_rele
         zone="test",
     )
 
+    published: tuple[Any, ...] = ()
     try:
         published = await source.emit_event(
             Event(
@@ -307,7 +308,7 @@ async def test_component_proxy_retains_received_binary_memfd_until_explicit_rele
         assert bus._memfd_deliveries == {}
         target.release_data_block(published[0].handle_id)
     finally:
-        for published_handle in locals().get("published", ()):
+        for published_handle in published:
             if published_handle.handle_id in source._owned_data_blocks:
                 source.release_data_block(published_handle.handle_id)
         if handle.handle_id in source._owned_data_blocks:
