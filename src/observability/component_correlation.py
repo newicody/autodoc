@@ -5,7 +5,7 @@ import json
 import math
 import time
 from collections import deque
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Iterable
 from typing import Any, Final
 
 from contracts.cell import CellState
@@ -394,8 +394,8 @@ class ComponentCorrelation(Component):
 
     def _new_correlation_refs(
         self,
-        python_records: list[dict[str, Any]],
-        kernel_records: Any,
+        python_records: Iterable[dict[str, Any]],
+        kernel_records: Iterable[dict[str, Any]],
     ) -> set[str]:
         existing_refs = {
             str(item["correlation_ref"]) for item in self._correlations
