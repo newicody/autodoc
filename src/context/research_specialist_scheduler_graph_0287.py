@@ -10,6 +10,7 @@ import json
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from typing import Protocol
 from types import MappingProxyType
 
 from context.specialist_multitask_model_0287 import (
@@ -17,6 +18,7 @@ from context.specialist_multitask_model_0287 import (
     SpecialistTaskPlan,
     SpecialistTaskRequest,
 )
+from kernel.scheduler_canonical_continuation import SchedulerDurableGraphSnapshot
 from kernel.scheduler_task_graph import SchedulerTaskGraph
 from kernel.scheduler_task_model import (
     SchedulerTask,
@@ -334,6 +336,67 @@ def project_specialist_plans_to_scheduler_graph(
     )
 
 
+
+class ResearchSchedulerGraphRegistrationStore(Protocol):
+    """Existing PostgreSQL continuation port used for initial graph registration."""
+
+    def put_initial_graph(
+        self,
+        *,
+        graph: SchedulerTaskGraph,
+        scheduler_ref: str,
+        source_transaction_ref: str,
+    ) -> SchedulerDurableGraphSnapshot: ...
+
+
+def register_research_specialist_scheduler_graph(
+    *,
+    projection: ResearchSpecialistSchedulerGraphProjection,
+    continuation_store: ResearchSchedulerGraphRegistrationStore,
+    scheduler_ref: str,
+    source_transaction_ref: str,
+) -> SchedulerDurableGraphSnapshot:
+    """Register one projected graph through the existing durable Scheduler port.
+
+    The function does not create a store, connection, Scheduler, or task
+    executor. The injected continuation store owns idempotent SQL registration;
+    this boundary verifies that its readback is exactly the projected graph.
+    """
+
+    if not isinstance(projection, ResearchSpecialistSchedulerGraphProjection):
+        raise TypeError("projection must be ResearchSpecialistSchedulerGraphProjection")
+    _typed_ref("scheduler_ref", scheduler_ref, "scheduler:")
+    _typed_ref("source_transaction_ref", source_transaction_ref)
+    if projection.graph.graph_version != 1:
+        raise ResearchSpecialistSchedulerGraphError(
+            "only a version-one graph can be registered as an initial graph"
+        )
+    register = getattr(continuation_store, "put_initial_graph", None)
+    if not callable(register):
+        raise TypeError(
+            "continuation_store must expose the existing put_initial_graph port"
+        )
+    snapshot = register(
+        graph=projection.graph,
+        scheduler_ref=scheduler_ref,
+        source_transaction_ref=source_transaction_ref,
+    )
+    if not isinstance(snapshot, SchedulerDurableGraphSnapshot):
+        raise ResearchSpecialistSchedulerGraphError(
+            "continuation store did not return a durable graph snapshot"
+        )
+    if (
+        snapshot.command_ref != projection.command_ref
+        or snapshot.scheduler_ref != scheduler_ref
+        or snapshot.graph.graph_digest != projection.graph.graph_digest
+        or snapshot.durable_revision != 1
+    ):
+        raise ResearchSpecialistSchedulerGraphError(
+            "durable readback does not match the projected initial graph"
+        )
+    return snapshot
+
+
 def _append_dependency(
     dependency: SpecialistTaskDependency,
     *,
@@ -412,5 +475,7 @@ __all__ = (
     "ResearchSpecialistPlanBinding",
     "ResearchSpecialistSchedulerGraphError",
     "ResearchSpecialistSchedulerGraphProjection",
+    "ResearchSchedulerGraphRegistrationStore",
     "project_specialist_plans_to_scheduler_graph",
+    "register_research_specialist_scheduler_graph",
 )
