@@ -355,7 +355,9 @@ def research_project_snapshot_from_mapping(
     if not isinstance(value, Mapping):
         raise ResearchProjectDurabilityError("snapshot payload must be a mapping")
     if value.get("schema") != RESEARCH_PROJECT_CONTENT_SCHEMA:
-        raise ResearchProjectDurabilityError("unsupported project snapshot content schema")
+        raise ResearchProjectDurabilityError(
+            "unsupported project snapshot content schema"
+        )
     if value.get("project_schema") != RESEARCH_PROJECT_SCHEMA:
         raise ResearchProjectDurabilityError("unsupported project snapshot schema")
     if (
@@ -402,7 +404,9 @@ def load_research_project_snapshot(
     if not isinstance(snapshot_ref, str) or not snapshot_ref.startswith(
         "research-project-snapshot:"
     ):
-        raise ResearchProjectDurabilityError("snapshot_ref must identify a project snapshot")
+        raise ResearchProjectDurabilityError(
+            "snapshot_ref must identify a project snapshot"
+        )
     stored = authority_store.get_object(snapshot_ref)
     if stored is None:
         raise ResearchProjectDurabilityError("project snapshot does not exist")
