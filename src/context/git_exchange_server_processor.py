@@ -232,7 +232,11 @@ class GitExchangeServerProcessor:
                 "cycle_ordinal": cycle,
                 "artifact_ref": artifact_ref,
                 "issue_title": issue_title,
-                "lifecycle_state": "running" if stage.endswith("started") else "completed",
+                "lifecycle_state": (
+                    "failed" if stage.endswith("failed")
+                    else "running" if stage.endswith("started")
+                    else "completed"
+                ),
                 "component_refs": list(dict.fromkeys((
                     "component:git-exchange-server", *component_refs,
                 ))),
