@@ -31,13 +31,17 @@ from context.love_postgresql_shared_adapter_port_0287 import (
 )
 from context.sql_context_store import SqlContextStorePolicy
 
-RESEARCH_PROJECT_SCHEMA = "missipy.research.project_snapshot.v1"
-RESEARCH_PROJECT_CONTENT_SCHEMA = "missipy.research.project_snapshot_content.v1"
+RESEARCH_PROJECT_SCHEMA = "missipy.research.project_snapshot.v2"
+RESEARCH_PROJECT_CONTENT_SCHEMA = "missipy.research.project_snapshot_content.v2"
+LEGACY_RESEARCH_PROJECT_SCHEMA = "missipy.research.project_snapshot.v1"
+LEGACY_RESEARCH_PROJECT_CONTENT_SCHEMA = "missipy.research.project_snapshot_content.v1"
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 _ROOT_ISSUE_REF_RE = re.compile(
     r"^github-frame:([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/issues/([1-9][0-9]*)$"
 )
-_CYCLE_REF_RE = re.compile(r"^github-project-v2-cycle:[0-9a-f]{16}$")
+_CYCLE_REF_RE = re.compile(
+    r"^(?:github-project-v2-cycle|github-issue-project-cycle):[0-9a-f]{16}$"
+)
 _GIT_REVISION_RE = re.compile(r"^git-commit:[0-9a-f]{40}$")
 _APPROVAL_STATES = frozenset({"proposed", "approved", "rejected"})
 
@@ -61,8 +65,8 @@ class ResearchProjectSnapshot:
 
     repository: str
     root_issue_ref: str
-    project_id: str
-    cycle_ref: str
+    project_id: str | None
+    cycle_ref: str | None
     cycle_ordinal: int
     initial_artifact_ref: str
     initial_artifact_digest: str
@@ -86,7 +90,7 @@ class ResearchProjectSnapshot:
         ):
             raise ResearchProjectDurabilityError("repository must use owner/name form")
         for name in (
-            "root_issue_ref", "cycle_ref", "initial_artifact_ref",
+            "root_issue_ref", "initial_artifact_ref",
             "copilot_artifact_ref", "source_revision",
         ):
             value = getattr(self, name)
@@ -98,15 +102,16 @@ class ResearchProjectSnapshot:
                 "root_issue_ref must identify an Issue in the project repository"
             )
         issue_number = int(issue_match.group(2))
-        if not _CYCLE_REF_RE.fullmatch(self.cycle_ref):
-            raise ResearchProjectDurabilityError(
-                "cycle_ref must identify a ProjectV2 cycle"
-            )
-        if (
+        if self.cycle_ref is not None and (
+            not isinstance(self.cycle_ref, str)
+            or not _CYCLE_REF_RE.fullmatch(self.cycle_ref)
+        ):
+            raise ResearchProjectDurabilityError("cycle_ref is invalid")
+        if self.project_id is not None and (
             not isinstance(self.project_id, str)
             or not self.project_id.startswith("PVT_")
         ):
-            raise ResearchProjectDurabilityError("project_id must be a ProjectV2 ID")
+            raise ResearchProjectDurabilityError("project_id must be a ProjectV2 ID when present")
         if (
             isinstance(self.cycle_ordinal, bool)
             or not isinstance(self.cycle_ordinal, int)
@@ -239,7 +244,7 @@ def build_research_project_snapshot(
     encoded = _canonical_json(payload)
     digest = hashlib.sha256(encoded.encode("utf-8")).hexdigest()
     project_identity = chr(0).join(
-        (snapshot.repository, snapshot.root_issue_ref, snapshot.project_id)
+        (snapshot.repository, snapshot.root_issue_ref)
     )
     project_digest = hashlib.sha256(
         project_identity.encode("utf-8")
@@ -354,11 +359,17 @@ def research_project_snapshot_from_mapping(
     """Rehydrate and revalidate one durable project snapshot payload."""
     if not isinstance(value, Mapping):
         raise ResearchProjectDurabilityError("snapshot payload must be a mapping")
-    if value.get("schema") != RESEARCH_PROJECT_CONTENT_SCHEMA:
+    if value.get("schema") not in {
+        RESEARCH_PROJECT_CONTENT_SCHEMA,
+        LEGACY_RESEARCH_PROJECT_CONTENT_SCHEMA,
+    }:
         raise ResearchProjectDurabilityError(
             "unsupported project snapshot content schema"
         )
-    if value.get("project_schema") != RESEARCH_PROJECT_SCHEMA:
+    if value.get("project_schema") not in {
+        RESEARCH_PROJECT_SCHEMA,
+        LEGACY_RESEARCH_PROJECT_SCHEMA,
+    }:
         raise ResearchProjectDurabilityError("unsupported project snapshot schema")
     if (
         value.get("execution_authorized") is not False
@@ -374,7 +385,7 @@ def research_project_snapshot_from_mapping(
         return ResearchProjectSnapshot(
             repository=value["repository"],
             root_issue_ref=value["root_issue_ref"],
-            project_id=value["project_id"],
+            project_id=value.get("project_id"),
             cycle_ref=value["cycle_ref"],
             cycle_ordinal=value["cycle_ordinal"],
             initial_artifact_ref=value["initial_artifact_ref"],
@@ -412,7 +423,10 @@ def load_research_project_snapshot(
         raise ResearchProjectDurabilityError("project snapshot does not exist")
     if (
         stored.object_kind != "research_project_snapshot"
-        or stored.content_schema_ref != RESEARCH_PROJECT_CONTENT_SCHEMA
+        or stored.content_schema_ref not in {
+            RESEARCH_PROJECT_CONTENT_SCHEMA,
+            LEGACY_RESEARCH_PROJECT_CONTENT_SCHEMA,
+        }
         or not stored.body
     ):
         raise ResearchProjectDurabilityError("stored object is not a project snapshot")
@@ -426,6 +440,22 @@ def load_research_project_snapshot(
             "stored project snapshot body is invalid JSON"
         ) from exc
     snapshot = research_project_snapshot_from_mapping(payload)
+    if payload.get("schema") == LEGACY_RESEARCH_PROJECT_CONTENT_SCHEMA:
+        legacy_identity = chr(0).join(
+            (
+                snapshot.repository,
+                snapshot.root_issue_ref,
+                str(snapshot.project_id),
+            )
+        )
+        legacy_digest = hashlib.sha256(
+            legacy_identity.encode("utf-8")
+        ).hexdigest()
+        if stored.metadata.get("project_ref") != f"research-project:{legacy_digest}":
+            raise ResearchProjectDurabilityError(
+                "legacy project identity does not match its snapshot"
+            )
+        return snapshot
     expected_object, _ = build_research_project_snapshot(snapshot)
     if expected_object.to_mapping() != stored.to_mapping():
         raise ResearchProjectDurabilityError(
