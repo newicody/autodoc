@@ -16,7 +16,7 @@ def _plan():
         issue_number=42,
         cycle_ordinal=3,
         role="copilot_initial",
-        payload={"objective": "Prepare research"},
+        payload={"objective": "Prepare research", "expected_result": "Research plan", "resource_requirements": [], "candidate_components": [], "data_sources": ["server Issue"], "methods": ["review"], "proposed_steps": ["inspect sources"], "success_criteria": ["traceable evidence"]},
         created_at="2026-11-30T12:00:00Z",
     )
     payload = {
@@ -27,7 +27,7 @@ def _plan():
         "responds_to_issue_number": 42,
         "cycle_ordinal": 3,
         "initial_artifact_digest": initial.payload_digest,
-        "research_proposal": {"objective": "Prepare research"},
+        "research_proposal": {"objective": "Prepare research", "expected_result": "Research plan", "resource_requirements": [], "candidate_components": [], "data_sources": ["server Issue"], "methods": ["review"], "proposed_steps": ["inspect sources"], "success_criteria": ["traceable evidence"]},
         "proposal_only": True,
         "execution_authorized": False,
     }
