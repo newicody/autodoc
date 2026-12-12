@@ -539,7 +539,11 @@ class ComponentProxy:
         response_payload = (
             response.payload if isinstance(response, Event) else response
         )
-        if isinstance(response_payload, dict) and response_payload.get("ok") is True:
+        if (
+            isinstance(response_payload, dict)
+            and response_payload.get("ok") is True
+            and response_payload.get("accepted") == len(selected_refs)
+        ):
             acknowledged = self._execution_recorder.acknowledge(selected_refs)
             return {
                 **response_payload,
