@@ -21,7 +21,7 @@ from kernel.lifecycle import LifecycleManager
 from kernel.queue import PriorityQueue
 from kernel.registry import Registry
 from kernel.scheduler import Scheduler
-from observability.kernel_telemetry import KernelTelemetry
+from observability.kernel_telemetry import KernelTelemetry, KernelTelemetryCapacityError
 from observability.telemetry import SchedulerTelemetry
 from runtime.component import ComponentProxy
 
@@ -173,23 +173,27 @@ def test_event_interest_score_decays_with_age() -> None:
     assert aged_score == pytest.approx(0.5)
 
 
-def test_event_selection_applies_score_threshold_limit_and_retention_bound() -> None:
+def test_event_selection_applies_score_limit_and_explicit_capacity_rejection() -> None:
     component = KernelTelemetry(max_history=2)
     for line in (
-        "fork\t100\t42\t7\tworker",
-        "exec\t200\t42\t0\tworker",
-        "exit\t300\t42\t0\tworker",
+        "fork\\t100\\t42\\t7\\tworker",
+        "exec\\t200\\t42\\t0\\tworker",
     ):
         event = KernelTelemetry.decode_line(line)
         assert event is not None
         component._accumulate_process_event(event)
+
+    overflow = KernelTelemetry.decode_line("exit\\t300\\t42\\t0\\tworker")
+    assert overflow is not None
+    with pytest.raises(KernelTelemetryCapacityError):
+        component._accumulate_process_event(overflow)
 
     assert component.retained_event_count == 2
     selected = component.select_events(
         KernelTelemetrySelectionRequest(limit=1, minimum_interest_score=0.8)
     )
     assert selected["selected_event_count"] == 1
-    assert selected["events"][0]["activity"]["event"] == "exit"
+    assert selected["events"][0]["activity"]["event"] == "exec"
 
 
 def test_kernel_telemetry_selection_is_non_destructive_and_acknowledged() -> None:
