@@ -653,7 +653,9 @@ async def test_component_uses_proxy_facade_to_create_share_and_release_memfd() -
             content_schema="application/octet-stream",
         )
         assert source_component.data_blocks.get(handle.handle_id) == handle
-        assert source_component.data_blocks.read(handle.handle_id) == b"component-owned-binary"
+        assert source_component.data_blocks.read(handle.handle_id) == (
+            b"component-owned-binary"
+        )
         assert source_component.data_blocks.reference(handle.handle_id) == handle
 
         await source.emit_event(
@@ -662,14 +664,18 @@ async def test_component_uses_proxy_facade_to_create_share_and_release_memfd() -
                 source=source.name,
                 dest=target.name,
                 payload={"kind": "component.binary.transfer"},
-                data_handles=(source_component.data_blocks.reference(handle.handle_id),),
+                data_handles=(
+                    source_component.data_blocks.reference(handle.handle_id),
+                ),
             )
         )
         received = await asyncio.wait_for(target_component.received.get(), timeout=1.0)
         received_handle = received.data_handles[0]
 
         assert target_component.data_blocks.get(received_handle.handle_id) == handle
-        assert target_component.data_blocks.read(received_handle.handle_id) == b"component-owned-binary"
+        assert target_component.data_blocks.read(received_handle.handle_id) == (
+            b"component-owned-binary"
+        )
         assert source_component.data_blocks.read(handle.handle_id) == b"component-owned-binary"
 
         target_component.data_blocks.release(received_handle.handle_id)
