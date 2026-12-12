@@ -88,7 +88,12 @@ class ComponentCorrelation(Component):
             if not isinstance(item.get("component_ref"), str) or not isinstance(item.get("execution_ref"), str):
                 continue
             record = dict(item)
-            record["captured_monotonic_ns"] = now_ns
+            observed_at_ns = record.get("observed_at_ns")
+            record["captured_monotonic_ns"] = (
+                observed_at_ns
+                if isinstance(observed_at_ns, int) and not isinstance(observed_at_ns, bool)
+                else now_ns
+            )
             self._python_observations.append(record)
             self._seen_observations.add(observation_ref)
             accepted += 1
@@ -112,7 +117,12 @@ class ComponentCorrelation(Component):
             event_ref = record.get("event_ref")
             if not isinstance(event_ref, str) or event_ref in self._seen_kernel_events:
                 continue
-            record["captured_monotonic_ns"] = now_ns
+            kernel_timestamp_ns = record.get("kernel_timestamp_ns")
+            record["captured_monotonic_ns"] = (
+                kernel_timestamp_ns
+                if isinstance(kernel_timestamp_ns, int) and not isinstance(kernel_timestamp_ns, bool)
+                else now_ns
+            )
             self._kernel_events.append(record)
             self._seen_kernel_events.add(event_ref)
             accepted += 1
