@@ -275,7 +275,7 @@ def test_portfolio_rejects_incomparable_calibration_or_cost_scales() -> None:
 
     with pytest.raises(
         ResearchPortfolioPolicyError,
-        match="calibration, utility contract and cost unit",
+        match="share calibration, utility contract",
     ):
         ResearchPortfolioPolicy(policy_ref="research-policy:units").evaluate(
             assessments=(first, second),
