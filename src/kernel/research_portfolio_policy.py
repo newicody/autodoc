@@ -10,7 +10,6 @@ import json
 import math
 import re
 from dataclasses import dataclass, replace
-from datetime import UTC, datetime
 
 from contracts.research_planning import ResearchProbabilityAssessment
 from kernel.scheduler_task_admission import SchedulerTaskAdmissionCandidate
