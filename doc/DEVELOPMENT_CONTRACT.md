@@ -18538,3 +18538,30 @@ Cette tranche ne modifie pas encore le format v1 des artefacts existants et n'ac
 ## Composants d'observation Linux
 
 Les collecteurs d'observation ne disposent d'aucune voie de cycle de vie spéciale. KernelTelemetry et LinuxHardwareCollector implémentent le contrat Component, sont enveloppés par ComponentProxy, inscrits dans le Registry et démarrés/arrêtés par le Scheduler. Leurs messages et publications utilisent les événements cellulaires admis par Scheduler puis transportés par l'EventBus ; les demandes ciblées vers un composant enregistré utilisent des payloads de requête immuables définis dans `contracts/hardware.py` et `contracts/telemetry.py`, puis les réponses corrélées du même bus. Les diffusions `CELL_MESSAGE` sont fire-and-forget : elles sont livrées aux abonnés mais ne déclenchent pas de réponses multiples. Une requête qui attend une réponse doit toujours cibler une identité de composant enregistrée. `ComponentProxy` appelle aussi le hook `finalize()` du composant lors de son arrêt, afin que les ressources eBPF soient libérées dans le cycle de vie normal. KernelTelemetry est un composant qui utilise eBPF/bpftrace, et non un composant eBPF. LinuxHardwareCollector collecte les mesures matérielles non couvertes par les hooks eBPF via les interfaces sysconf/sysfs ; il ne lit pas /proc. SchedulerTelemetry reste le recorder interne des compteurs de queue et dispatch et ne doit pas être confondu avec la passerelle noyau ou le collecteur matériel. Le `PolicyEngine` actuellement finalisé applique les invariants du noyau et autorise les destinations de composants enregistrés ainsi que les diffusions `CELL_MESSAGE` ; il ne constitue pas un système général de permissions fines par capacité. Aucun droit applicatif supplémentaire ne doit être supposé sans contrat dédié.
+
+## Stockage des résultats des composants — règle de développement
+
+Chaque composant producteur conserve ses résultats dans sa mémoire Python.
+Il n'existe pas de stockage central supplémentaire et aucun résultat n'est
+publié automatiquement à sa production, à intervalle fixe ou au seuil d'un
+tampon. Les composants exposent des requêtes ciblées de récupération avec
+sélection non destructive (latest/oldest, pending, cursor, since/period),
+limites d'éléments et budgets d'octets.
+
+L'acquittement est une opération distincte, explicite et effectuée uniquement
+après confirmation de l'acceptation par le destinataire. Une erreur, un refus
+ou un timeout laisse les références en attente. Les limites de stockage
+provoquent une saturation explicite et un refus d'ajout, jamais une éviction
+silencieuse. Un envoi en fin de traitement est possible uniquement sur
+configuration explicite, vers un destinataire précis et avec des budgets
+bornés ; il est désactivé par défaut.
+
+EventBus transporte les demandes/réponses et les lots structurés explicitement
+sélectionnés. Les gros volumes utilisent les DataHandle et le transport memfd
+existant. Les demandes de transmission suivent le Scheduler et son
+PolicyEngine. Les modules de sécurité existants sont réutilisés selon leur
+périmètre ; aucune sécurité d'artefact ne doit être détournée pour les
+observations internes. Les utilitaires existants sont privilégiés et aucune
+abstraction parallèle n'est ajoutée sans nécessité démontrée.
+
+Cette règle s'applique aux composants existants et à tout nouveau composant.
