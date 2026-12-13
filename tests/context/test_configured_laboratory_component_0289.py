@@ -4,12 +4,12 @@ from pathlib import Path
 
 import pytest
 
-from contracts.event import Event, EventType
 from context.configured_laboratory_component_0289 import (
     DEFAULT_LABORATORY_CONFIG_DIR,
     ConfiguredLaboratoryComponent,
     build_configured_laboratory_components,
 )
+from contracts.event import Event, EventType
 
 
 EXPECTED_LABORATORY_IDS = (
