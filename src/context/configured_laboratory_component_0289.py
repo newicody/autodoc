@@ -105,9 +105,15 @@ class ConfiguredLaboratoryComponent(Component):
             display_name = laboratory.get("display_name")
             domain = laboratory.get("domain")
             role = laboratory.get("role")
-            if not all(isinstance(value, str) and value.strip()
-                       for value in (laboratory_ref, display_name, domain, role)):
-                raise ValueError("laboratory ref, display_name and domain are required")
+            if (
+                not isinstance(laboratory_ref, str) or not laboratory_ref.strip()
+                or not isinstance(display_name, str) or not display_name.strip()
+                or not isinstance(domain, str) or not domain.strip()
+                or not isinstance(role, str) or not role.strip()
+            ):
+                raise ValueError(
+                    "laboratory ref, display_name, domain and role are required"
+                )
             if not laboratory_ref.startswith("laboratory:"):
                 raise ValueError("laboratory ref must use the laboratory: prefix")
 
@@ -165,7 +171,7 @@ class ConfiguredLaboratoryComponent(Component):
             self._display_name = display_name
             self._domain = domain
             self._role = role
-            self._capabilities = tuple(capabilities)
+            self._capabilities = tuple(str(item) for item in capabilities)
             self._enabled = enabled
             self._software = tuple(discovered)
             self._availability = (
