@@ -312,16 +312,13 @@ class ComponentProxyBase(ABC):
             payload={"kind": JSON_MESSAGE_ENVELOPE},
             data_handles=handles,
         )
-        try:
-            await self.scheduler.emit(
-                envelope,
-                data_blocks=(self._owned_data_blocks[json_handle.handle_id], *supplied),
-            )
-        finally:
-            # Scheduler.emit() duplicates admitted blocks into its queue before
-            # returning. The generated JSON body is transport-scoped, not a
-            # persistent component resource, so release the producer's copy.
-            self.release_data_block(json_handle.handle_id)
+        await self.scheduler.emit(
+            envelope,
+            data_blocks=(self._owned_data_blocks[json_handle.handle_id], *supplied),
+        )
+        # The generated JSON handle is returned to the caller as part of the
+        # public emit_event() result. Keep the producer-owned block alive until
+        # that caller explicitly releases it, just like other component blocks.
         return handles
 
     def decode_cell_message(self, event: Event) -> Event:
