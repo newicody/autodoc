@@ -6,6 +6,7 @@ import pytest
 
 from contracts.git_artifact_exchange import (
     build_git_exchange_artifact_v2,
+    canonical_payload_digest,
     validate_git_exchange_artifact_v2,
 )
 from tools import run_autodoc_copilot_orientation as producer
@@ -106,6 +107,7 @@ def test_build_orientation_rejects_non_context_predecessor():
 def test_build_orientation_rejects_context_with_invalid_payload_schema():
     context = _server_context()
     context["payload"]["schema"] = "unexpected"
+    context["payload_digest"] = canonical_payload_digest(context["payload"])
     with pytest.raises(ValueError, match="server_context payload schema"):
         producer.build_orientation_envelope(
             server_context=context,

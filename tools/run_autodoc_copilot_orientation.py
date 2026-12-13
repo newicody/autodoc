@@ -120,9 +120,9 @@ def build_orientation_payload(
     orientation: Mapping[str, Any],
 ) -> dict[str, Any]:
     """Bind the intermediate orientation to one immutable server context."""
-    validate_git_exchange_artifact_v2(server_context)
     if server_context.get("role") != "server_context":
         raise ValueError("orientation predecessor must be server_context")
+    validate_git_exchange_artifact_v2(server_context)
     if server_context["payload"].get("schema") != "missipy.github.server_context.v1":
         raise ValueError("unexpected server_context payload schema")
     if not isinstance(orientation, Mapping) or set(orientation) != _ORIENTATION_FIELDS:
