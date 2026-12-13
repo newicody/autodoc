@@ -1080,3 +1080,47 @@ directement la valeur à `datetime.fromisoformat()` (qui prend en charge le
 suffixe `Z` dans la version Python du projet). Aucun changement du contrat
 de bail, de l'identité du pair ou du transport FD. Ruff doit être relancé
 après récupération pour confirmer la clôture.
+
+### Audit du point de raccordement des connexions SCM_RIGHTS — 13 décembre 2026
+
+L'inspection du point d'entrée OpenRC B et du chemin ControlProxy confirme que
+le transport FD et la validation route/pair sont encore des primitives appelables,
+pas un transport interprocessus exploité par le Scheduler :
+
+- `tools/run_autonomous_scheduler_openrc_0289.py` construit le Scheduler B,
+  démarre son cycle de vie, Cell Lens et le watcher Git Exchange. Il ne crée
+  ni socket Unix, ni endpoint d'écoute, ni connexion de worker.
+- `build_autonomous_scheduler()` crée l'EventBus, le Dispatcher, le Registry
+  et les composants canoniques. Cette composition n'enregistre pas de handler
+  de connexion SCM_RIGHTS ni de composant de transport externe.
+- `ControlProxyRouteRuntimeHandler` délègue une décision déjà prise au
+  `RouteRuntimeManager`; il ne crée pas de connexion et ne reçoit pas de FD.
+  Le manager matérialise les générations de route et gère leur cycle de vie,
+  sans admission ni autorisation.
+- `route_memfd_binding` vérifie les credentials du pair et le bail transmis
+  par l'appelant, mais ne lit pas lui-même le bail ControlFS et ne construit
+  pas l'attente de credentials. Ces deux éléments doivent être fournis par
+  une frontière de confiance existante.
+- `controlproxy_route_lease` écrit atomiquement les fichiers de bail, mais
+  déclare explicitement ne pas implémenter de verrou interprocessus. Une
+  validation suivie d'un transfert reste donc exposée à une transition
+  concurrente du bail.
+
+**Point de raccordement identifié :** la composition runtime du Scheduler B,
+après qu'une demande de route a été admise et autorisée par le Scheduler et
+que le ControlProxy a matérialisé/activé la route. C'est à cette frontière
+qu'un endpoint de connexion appartenant au processus principal pourra recevoir
+une connexion, lire `SO_PEERCRED`, retrouver le bail courant dans ControlFS,
+construire la liaison de confiance et appeler les wrappers SCM_RIGHTS. Le
+handler reste le point de dispatch de la demande ; il ne doit pas devenir un
+serveur socket ni transférer l'autorité d'admission au ControlProxy.
+
+**Limite avant implémentation :** aucun endpoint, protocole d'établissement
+de connexion, source de credentials attendus côté lanceur, ni mécanisme
+d'exclusion entre transfert et révocation n'est actuellement raccordé. Il
+faut donc définir ces éléments dans le contrat de route/processus existant
+avant d'ajouter un socket serveur. Ne pas prendre `holder`, un champ JSON
+fourni par le pair ou le seul `policy_decision_id` comme preuve d'identité
+OS. Ne pas ajouter de daemon, bus, registre ou orchestrateur parallèle.
+
+Aucun changement runtime ni résultat de test n'est revendiqué par cet audit.
