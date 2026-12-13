@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import asyncio
 import base64
 import json
+import time
 from types import SimpleNamespace
 
 import pytest
@@ -328,3 +330,37 @@ async def test_server_plan_context_carries_initial_artifact_and_observed_commit(
     assert context.artifact == plan
     assert context.initial_artifact == initial
     assert context.source_revision == f"git-commit:{'a' * 40}"
+
+@pytest.mark.asyncio
+async def test_blocking_github_process_calls_do_not_block_the_scheduler_loop():
+    initial = _artifact()
+    path = initial["artifact_path"]
+    finished = False
+    ticks = 0
+
+    def slow_runner(command, **kwargs):
+        time.sleep(0.02)
+        return _runner([path], {path: initial})(command, **kwargs)
+
+    watcher = GitExchangeArtifactWatcher(
+        repository="newicody/projects",
+        branch="main",
+        on_initial_artifact=lambda item: _append([], item),
+        run_process=slow_runner,
+    )
+
+    async def heartbeat():
+        nonlocal ticks
+        while not finished:
+            ticks += 1
+            await asyncio.sleep(0)
+
+    heartbeat_task = asyncio.create_task(heartbeat())
+    try:
+        assert await watcher.scan_once() == 1
+    finally:
+        finished = True
+        await heartbeat_task
+
+    assert ticks > 0
+
