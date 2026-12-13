@@ -1,0 +1,244 @@
+"""ConfigObj-backed declarative laboratory components for Scheduler B.
+
+Each instance is an ordinary MissiPy Component.  The component reports its
+declared domain, capabilities and detected software through its normal context
+and cellular inbox.  It does not execute external applications or own
+orchestration.
+"""
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import importlib.util
+import shutil
+from collections.abc import AsyncGenerator, Mapping
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from contracts.component import Component
+from contracts.event import Event, EventType
+
+CONFIGURED_LABORATORY_COMPONENT_VERSION = "0289.r1"
+DEFAULT_LABORATORY_CONFIG_DIR = (
+    Path(__file__).resolve().parents[2] / "config" / "laboratories"
+)
+
+
+@dataclass(frozen=True, slots=True)
+class LaboratorySoftwareProbe:
+    """One configured executable or Python-module availability probe."""
+
+    software_ref: str
+    probe_kind: str
+    target: str
+    purpose: str
+    available: bool
+    resolved_path: str | None
+
+    def to_mapping(self) -> dict[str, object]:
+        return {
+            "software_ref": self.software_ref,
+            "probe_kind": self.probe_kind,
+            "target": self.target,
+            "purpose": self.purpose,
+            "available": self.available,
+            "resolved_path": self.resolved_path,
+        }
+
+
+class ConfiguredLaboratoryComponent(Component):
+    """One domain laboratory configured by a ConfigObj INI file.
+
+    The component is deliberately generic: domain-specific software and
+    capabilities live in configuration, while lifecycle and cellular
+    communication use the common Component/ComponentProxy/EventBus contracts.
+    """
+
+    def __init__(
+        self,
+        laboratory_id: str,
+        *,
+        config_dir: Path = DEFAULT_LABORATORY_CONFIG_DIR,
+    ) -> None:
+        if not isinstance(laboratory_id, str) or not laboratory_id.strip():
+            raise ValueError("laboratory_id must be non-empty")
+        normalized = laboratory_id.strip().lower().replace("_", "-")
+        if any(not (char.isalnum() or char == "-") for char in normalized):
+            raise ValueError("laboratory_id may contain only letters, digits and hyphens")
+        self.laboratory_id = normalized
+        self.name = f"component:laboratory-{normalized}"
+        self.config_path = Path(config_dir) / f"{normalized}.ini"
+        self._config_digest = ""
+        self._laboratory_ref = f"laboratory:{normalized}"
+        self._display_name = normalized.replace("-", " ").title()
+        self._domain = normalized
+        self._capabilities: tuple[str, ...] = ()
+        self._enabled = True
+        self._availability = "unavailable"
+        self._software: tuple[LaboratorySoftwareProbe, ...] = ()
+        self._config_error: str | None = None
+        self._observed_at: str | None = None
+
+    async def initialize(self) -> None:
+        """Load the declared configuration and probe software without launching it."""
+        try:
+            from configobj import ConfigObj
+
+            raw = self.config_path.read_bytes()
+            self._config_digest = hashlib.sha256(raw).hexdigest()
+            config: Any = ConfigObj(
+                str(self.config_path),
+                encoding="utf-8",
+                interpolation=False,
+                list_values=True,
+                file_error=True,
+            )
+            laboratory = config.get("laboratory")
+            software = config.get("software")
+            if not isinstance(laboratory, Mapping) or not isinstance(software, Mapping):
+                raise ValueError("configuration requires [laboratory] and [software] sections")
+
+            laboratory_ref = laboratory.get("ref")
+            display_name = laboratory.get("display_name")
+            domain = laboratory.get("domain")
+            if not all(isinstance(value, str) and value.strip()
+                       for value in (laboratory_ref, display_name, domain)):
+                raise ValueError("laboratory ref, display_name and domain are required")
+            if not laboratory_ref.startswith("laboratory:"):
+                raise ValueError("laboratory ref must use the laboratory: prefix")
+
+            capabilities = laboratory.get("capabilities", [])
+            if isinstance(capabilities, str):
+                capabilities = [capabilities]
+            if not isinstance(capabilities, (list, tuple)) or any(
+                not isinstance(item, str) or not item.strip() for item in capabilities
+            ):
+                raise ValueError("capabilities must be a list of non-empty strings")
+
+            enabled_value = str(laboratory.get("enabled", "true")).strip().casefold()
+            if enabled_value not in {"true", "false", "yes", "no", "1", "0"}:
+                raise ValueError("laboratory enabled must be a boolean")
+            enabled = enabled_value in {"true", "yes", "1"}
+
+            probes = software.get("probes", [])
+            if isinstance(probes, str):
+                probes = [probes]
+            if not isinstance(probes, (list, tuple)):
+                raise ValueError("software probes must be a list")
+
+            discovered: list[LaboratorySoftwareProbe] = []
+            for entry in probes:
+                if not isinstance(entry, str):
+                    raise ValueError("each software probe must be a string")
+                fields = [part.strip() for part in entry.split("|", 3)]
+                if len(fields) != 4 or not all(fields):
+                    raise ValueError(
+                        "software probe format is ref|command-or-module|target|purpose"
+                    )
+                software_ref, probe_kind, target, purpose = fields
+                if probe_kind == "command":
+                    resolved = shutil.which(target)
+                elif probe_kind == "python_module":
+                    try:
+                        resolved = importlib.util.find_spec(target)
+                    except (ImportError, ValueError, ModuleNotFoundError):
+                        resolved = None
+                    resolved_path = getattr(resolved, "origin", None) if resolved else None
+                    discovered.append(LaboratorySoftwareProbe(
+                        software_ref, probe_kind, target, purpose,
+                        resolved is not None,
+                        str(resolved_path) if resolved_path else None,
+                    ))
+                    continue
+                else:
+                    raise ValueError(f"unsupported software probe kind: {probe_kind}")
+                discovered.append(LaboratorySoftwareProbe(
+                    software_ref, probe_kind, target, purpose,
+                    resolved is not None, str(resolved) if resolved else None,
+                ))
+
+            self._laboratory_ref = laboratory_ref
+            self._display_name = display_name
+            self._domain = domain
+            self._capabilities = tuple(capabilities)
+            self._enabled = enabled
+            self._software = tuple(discovered)
+            self._availability = (
+                "declared" if enabled else "disabled"
+            )
+            self._config_error = None
+        except Exception as exc:  # noqa: BLE001 - one invalid lab must not stop Scheduler siblings
+            self._availability = "unavailable"
+            self._config_error = f"{type(exc).__name__}: {exc}"
+        self._observed_at = datetime.now(UTC).isoformat()
+
+    async def tick(self) -> AsyncGenerator[Event, Any]:
+        """Remain a cooperative, message-driven component; no private polling loop."""
+        if False:
+            yield Event(EventType.TICK, source=self.name)
+        await asyncio.Event().wait()
+
+    async def context(self) -> dict[str, Any]:
+        available_count = sum(item.available for item in self._software)
+        return {
+            "schema": "missipy.configured_laboratory_context.v1",
+            "component_ref": self.name,
+            "laboratory_ref": self._laboratory_ref,
+            "display_name": self._display_name,
+            "domain": self._domain,
+            "enabled": self._enabled,
+            "availability": self._availability,
+            "capabilities": list(self._capabilities),
+            "software": [item.to_mapping() for item in self._software],
+            "software_probe_count": len(self._software),
+            "software_available_count": available_count,
+            "config_path": str(self.config_path),
+            "config_digest": self._config_digest,
+            "observed_at": self._observed_at,
+            "config_error": self._config_error,
+            "execution_backend": "not_configured",
+            "execution_authority": "scheduler",
+        }
+
+    async def on_cell_message(self, event: Event) -> dict[str, Any]:
+        """Answer targeted EventBus requests using this component's current context."""
+        payload = event.payload
+        kind = payload.get("kind") if isinstance(payload, Mapping) else None
+        if kind in {"laboratory.context.request", "laboratory.capabilities.request"}:
+            return {"ok": True, "context": await self.context()}
+        if kind == "laboratory.software.request":
+            context = await self.context()
+            return {
+                "ok": True,
+                "laboratory_ref": self._laboratory_ref,
+                "software": context["software"],
+            }
+        return {
+            "ok": False,
+            "error": "unsupported_laboratory_message",
+            "laboratory_ref": self._laboratory_ref,
+        }
+
+
+def build_configured_laboratory_components(
+    *,
+    config_dir: Path = DEFAULT_LABORATORY_CONFIG_DIR,
+) -> tuple[ConfiguredLaboratoryComponent, ...]:
+    """Build the nine domain components; ComponentProxy registration stays with Scheduler."""
+    laboratory_ids = (
+        "mechanical-analytical",
+        "physics",
+        "technical-drawing",
+        "mathematics",
+        "rendering-production",
+        "drawing",
+        "video",
+        "schematics",
+        "music",
+    )
+    return tuple(
+        ConfiguredLaboratoryComponent(laboratory_id, config_dir=config_dir)
+        for laboratory_id in laboratory_ids
+    )
