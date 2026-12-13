@@ -207,7 +207,7 @@ class GitExchangeArtifactWatcher:
 
     async def scan_once(self) -> int:
         """Dispatch every currently pending initial artifact exactly once per run."""
-        commit_sha, paths = self._tree_snapshot()
+        commit_sha, paths = await asyncio.to_thread(self._tree_snapshot)
         candidates: list[tuple[int, int, str, str]] = []
         for path in paths:
             initial_match = _INITIAL_PATH.fullmatch(path)
@@ -256,14 +256,14 @@ class GitExchangeArtifactWatcher:
 
         dispatched = 0
         for _issue, _cycle, role, path in sorted(candidates):
-            artifact = self._read_artifact(path)
+            artifact = await asyncio.to_thread(self._read_artifact, path)
             if role == "initial":
                 await self.on_initial_artifact(artifact)
             elif role == "server_plan":
                 if artifact.get("role") != "copilot_server_plan":
                     raise GitExchangeArtifactWatcherError("server plan artifact role mismatch")
                 initial_path = artifact_path(_issue, _cycle, "copilot_initial")
-                initial = self._read_artifact(initial_path)
+                initial = await asyncio.to_thread(self._read_artifact, initial_path)
                 if artifact.get("predecessor_digest") != initial.get("payload_digest"):
                     raise GitExchangeArtifactWatcherError("server plan does not bind initial artifact")
                 payload = artifact.get("payload")
@@ -284,8 +284,8 @@ class GitExchangeArtifactWatcher:
                     raise GitExchangeArtifactWatcherError("refined artifact role mismatch")
                 initial_path = artifact_path(_issue, _cycle, "copilot_initial")
                 response_path = artifact_path(_issue, _cycle, "server_response")
-                initial = self._read_artifact(initial_path)
-                response = self._read_artifact(response_path)
+                initial = await asyncio.to_thread(self._read_artifact, initial_path)
+                response = await asyncio.to_thread(self._read_artifact, response_path)
                 validate_git_exchange_chain((initial, response, artifact))
                 await self.on_refined_artifact(artifact)  # type: ignore[misc]
             self._processed.add(path)
