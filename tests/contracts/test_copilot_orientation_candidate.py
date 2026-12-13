@@ -62,6 +62,17 @@ def test_candidate_is_separate_from_the_canonical_exchange_path():
     ) == candidate
 
 
+def test_candidate_rejects_prefixed_digest_format():
+    candidate = build_orientation_candidate(
+        server_context=_context(), orientation=_orientation(),
+    )
+    candidate["server_context_digest"] = "sha256:" + candidate["server_context_digest"]
+    with pytest.raises(ValueError, match="64-character SHA-256"):
+        validate_copilot_orientation_candidate(
+            candidate, repository="newicody/projects",
+        )
+
+
 def test_candidate_rejects_authority_flags_and_wrong_path():
     candidate = build_orientation_candidate(
         server_context=_context(), orientation=_orientation(),

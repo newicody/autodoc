@@ -16,7 +16,9 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Any
 
-from contracts.copilot_orientation_candidate import validate_copilot_orientation_candidate
+from contracts.copilot_orientation_candidate import (
+    validate_copilot_orientation_candidate,
+)
 from contracts.git_artifact_exchange import (
     artifact_path,
     validate_git_exchange_artifact,

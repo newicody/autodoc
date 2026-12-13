@@ -4,7 +4,9 @@ import json
 
 import pytest
 
-from contracts.copilot_orientation_candidate import validate_copilot_orientation_candidate
+from contracts.copilot_orientation_candidate import (
+    validate_copilot_orientation_candidate,
+)
 from contracts.git_artifact_exchange import (
     build_git_exchange_artifact_v2,
     canonical_payload_digest,

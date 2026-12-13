@@ -7,9 +7,9 @@ import base64
 import json
 import subprocess
 import sys
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 _SRC_ROOT = _REPO_ROOT / "src"
@@ -17,8 +17,13 @@ for path in (str(_SRC_ROOT), str(_REPO_ROOT)):
     if path not in sys.path:
         sys.path.insert(0, path)
 
-from contracts.copilot_orientation_candidate import validate_copilot_orientation_candidate
-from contracts.git_artifact_exchange import artifact_path_v2, validate_git_exchange_artifact_v2
+from contracts.copilot_orientation_candidate import (
+    validate_copilot_orientation_candidate,
+)
+from contracts.git_artifact_exchange import (
+    artifact_path_v2,
+    validate_git_exchange_artifact_v2,
+)
 from tools.publish_git_exchange_server_issue import _resolve_lineage
 from tools.run_autodoc_copilot_orientation import build_orientation_envelope
 

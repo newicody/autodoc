@@ -116,6 +116,7 @@ jobs:
             --branch "$GITHUB_REF_NAME" \
             --issue-number "${{ steps.exchange.outputs.source_issue_number }}" \
             --cycle-ordinal "${{ steps.exchange.outputs.cycle_ordinal }}" \
+            --root-issue-number "${{ steps.exchange.outputs.root_issue_number }}" \
             --v2-role server_context \
             --output out/server-context.json
           python - <<'PY'

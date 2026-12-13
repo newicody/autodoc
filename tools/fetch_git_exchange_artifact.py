@@ -91,7 +91,7 @@ def _read_blob(repository: str, branch: str, path: str, *, env: Mapping[str, str
 
 def _find_server_context_path(
     repository: str, branch: str, issue_number: int, cycle_ordinal: int,
-    *, env: Mapping[str, str],
+    *, root_issue_number: int, env: Mapping[str, str],
 ) -> str:
     matches = []
     for entry in _tree_entries(repository, branch, env=env):
@@ -102,7 +102,7 @@ def _find_server_context_path(
         if match is None:
             continue
         root, cycle, source = map(int, match.groups())
-        if cycle == cycle_ordinal and source == issue_number:
+        if root == root_issue_number and cycle == cycle_ordinal and source == issue_number:
             matches.append((root, path))
     if len(matches) != 1:
         raise ValueError(
@@ -119,6 +119,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--issue-number", type=int, required=True,
                         help="source Issue number")
     parser.add_argument("--cycle-ordinal", type=int, required=True)
+    parser.add_argument("--root-issue-number", type=int)
     role_group = parser.add_mutually_exclusive_group(required=True)
     role_group.add_argument(
         "--role",
@@ -129,9 +130,11 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.v2_role == "server_context":
+        if args.root_issue_number is None or args.root_issue_number <= 0:
+            parser.error("--root-issue-number is required and must be positive for server_context v2")
         path = _find_server_context_path(
             args.repository, args.branch, args.issue_number, args.cycle_ordinal,
-            env=os.environ,
+            root_issue_number=args.root_issue_number, env=os.environ,
         )
         raw = _read_blob(args.repository, args.branch, path, env=os.environ)
         try:

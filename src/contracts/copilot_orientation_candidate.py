@@ -18,7 +18,7 @@ _REQUIRED_LIST_FIELDS = frozenset({
     "architecture_elements", "component_responsibilities", "interaction_model",
     "expected_deliverables", "success_criteria",
 })
-_DIGEST_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
+_DIGEST_RE = re.compile(r"^[0-9a-f]{64}$")
 
 
 def candidate_path(root_issue_number: int, cycle_ordinal: int, issue_number: int) -> str:
@@ -98,7 +98,7 @@ def validate_copilot_orientation_candidate(
         raise ValueError("orientation candidate server_context reference mismatch")
     digest = value.get("server_context_digest")
     if not isinstance(digest, str) or not _DIGEST_RE.fullmatch(digest):
-        raise ValueError("server_context_digest must be sha256")
+        raise ValueError("server_context_digest must be a 64-character SHA-256 hex digest")
     if value.get("producer_kind") != "github_copilot_cli":
         raise ValueError("unexpected orientation candidate producer")
     if value.get("proposal_only") is not True:

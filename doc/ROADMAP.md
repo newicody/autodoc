@@ -1618,3 +1618,22 @@ publication reste confiée au publisher Git commun append-only.
 le plan détaillé, l'arbitrage serveur, l'intake et le Scheduler ne sont pas
 modifiés. Aucun résultat Ruff ou pytest n'est présumé ; validation locale
 requise avant la tranche suivante.
+
+
+## Correction du contrat candidat Copilot et de la sélection server_context — 13 décembre 2026
+
+La validation locale de l'intégration a révélé deux écarts entre le transport
+du candidat et le contrat Git Exchange v2. Le digest canonique du payload est
+une chaîne hexadécimale SHA-256 de 64 caractères, sans préfixe ; le contrat
+du candidat applique désormais exactement ce format, sans modifier le format
+des enveloppes v2.
+
+La recherche du server_context est maintenant explicitement bornée par les
+trois dimensions présentes dans le chemin canonique : Issue racine, cycle et
+Issue source. Le workflow transmet le numéro racine extrait du chemin du push
+au fetcher, qui refuse toujours une sélection absente ou ambiguë. Le modèle
+de workflow est mis à jour en cohérence.
+
+La correction inclut également les imports signalés par Ruff et l'import
+manquant de SimpleNamespace dans le test d'intake. La validation Ruff et les
+tests ciblés doivent être rejoués localement ; aucun résultat n'est présumé.
