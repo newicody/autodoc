@@ -982,3 +982,41 @@ La validation locale après `e7447b53` a confirmé que les deux tests avaient é
 ### Mise à jour du contrat EventBus et de sa règle historique — 13 décembre 2026
 
 Le rapport de validation initial conservait une règle `test_eventbus_dataplane_boundary_0106_rule` qui exigeait les anciens exemples directs `EventBus.request(source=A, dest=B)` et `EventBus.reply(request, source=B)`. Le contrat courant précise désormais que ces méthodes sont des API de compatibilité bas niveau, tandis que les échanges inter-composants passent par `Scheduler.emit()` et le proxy commun. La règle teste maintenant ce contrat courant sans réintroduire l'ancien chemin direct. Correction limitée au test de conformité ; aucun changement du runtime.
+
+
+### Première tranche SCM_RIGHTS pour les blocs memfd — 13 décembre 2026
+
+Le transport cellulaire existant conserve son rôle intra-processus : le
+Scheduler admet les messages, l'EventBus remet les événements et duplique les
+descripteurs pour les composants locaux. Pour franchir une frontière de
+processus sans recopier les données, une première primitive dédiée a été
+ajoutée dans `runtime.memfd_fd_transport`.
+
+Cette primitive utilise directement les fonctions de la bibliothèque
+standard Python `socket.send_fds()` et `socket.recv_fds()` sur une socket
+Unix déjà connectée de type `SOCK_SEQPACKET`. Le paquet associe les
+descripteurs aux `DataHandle` et à l'identité de l'événement. À la réception,
+elle vérifie le schéma, la corrélation, le nombre de descripteurs, les
+métadonnées, la taille et les seals du memfd ; elle prend possession des FD
+uniquement après validation et ferme les ressources reçues en cas d'échec.
+L'émetteur conserve ses propres FD.
+
+Fichiers ajoutés :
+- `src/runtime/memfd_fd_transport.py` : adaptateur SCM_RIGHTS basé sur la
+  bibliothèque standard, sans implémenter manuellement les messages
+  ancillary.
+- `tests/runtime/test_memfd_fd_transport.py` : tests de transfert, de
+  corrélation d'événement, de fermeture après rejet et de contrainte
+  SOCK_SEQPACKET.
+- `doc/architecture/CELLULAR_MESSAGE_TRANSPORT.md` : frontière entre
+  EventBus local et transfert interprocessus.
+
+Cette première tranche ne branche pas encore les processus externes dans
+l'EventBus ou le Scheduler : elle fournit le transfert du plan de données sur
+une connexion déjà établie. La création/gestion de la connexion, l'identité
+du pair, l'autorisation, le raccordement au contrat de route/processus et le
+cycle de vie du worker restent à intégrer à la frontière existante, sans
+créer un second bus ou un nouvel orchestrateur.
+
+Validation locale non encore effectuée : Ruff, Pyright et pytest doivent être
+exécutés sur le checkout Gentoo avant de considérer cette primitive validée.
