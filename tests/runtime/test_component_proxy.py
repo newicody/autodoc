@@ -242,7 +242,7 @@ async def test_component_request_reply_uses_scheduler_and_memfd_in_both_directio
     try:
         loop = asyncio.get_running_loop()
         reply: asyncio.Future[Event] = loop.create_future()
-        await requester.emit_event(
+        request_handles = await requester.emit_event(
             Event(
                 EventType.CELL_MESSAGE,
                 source=requester.name,
@@ -255,6 +255,8 @@ async def test_component_request_reply_uses_scheduler_and_memfd_in_both_directio
 
         response = await asyncio.wait_for(reply, timeout=2.0)
         decoded = requester.decode_cell_message(response)
+        for handle in request_handles:
+            requester.release_data_block(handle.handle_id)
 
         assert decoded.source == responder.name
         assert decoded.dest == requester.name
