@@ -674,7 +674,7 @@ def _validate_lineage_edge_timestamp(
 def _validate_utc_timestamp(value: object, field: str) -> None:
     text = _required_text(field, value)
     try:
-        parsed = datetime.fromisoformat(text.replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(text)
     except ValueError as exc:
         raise GitArtifactExchangeError(
             f"{field} must be an ISO-8601 UTC timestamp"
