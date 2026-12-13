@@ -1257,3 +1257,18 @@ Le contrôle local a révélé que le test request/reply attendait la disparitio
 Une seconde fuite de durée de vie a été corrigée dans le chemin interne de réponse : `ComponentProxy._cell_message_loop()` ne transmet pas les handles de `reply_to()` à un appelant. Il libère donc les blocs JSON qu'il vient de créer une fois que `Scheduler.emit()` a effectué ses duplications pour la livraison. Le contrat public de `reply_to()` reste inchangé pour les appelants qui utilisent directement ses handles.
 
 Fichiers modifiés : `src/runtime/component.py`, `tests/runtime/test_component_proxy.py`. Validation locale à refaire après récupération de ces commits ; aucun résultat de test n'est présumé.
+
+
+### Audit des usages composants et cohérence documentaire memfd — 13 décembre 2026
+
+L'audit du contrat de capacité confirme que `bind_data_blocks_access(access)` est une opt-in portée par `ComponentProxyBase`, et non une dépendance du contrat universel `Component`. La façade expose les opérations de création, lecture, duplication, référence et libération sur les ressources possédées par le proxy. Les tests couvrent l'absence de cette API sur un composant ordinaire ainsi que le cycle complet d'un bloc binaire entre deux composants opt-in.
+
+Les composants de production examinés dans cet audit — notamment `LovePostgreSQLAuthorityComponent` et `KernelTelemetry` — n'exposent pas cette capacité. Ils n'ont donc pas à recevoir une API memfd directe sans besoin concret de données binaires. Le corps JSON des messages cellulaires est déjà pris en charge automatiquement par le proxy commun ; les blocs binaires restent une capacité explicite.
+
+L'audit a également relevé des paragraphes documentaires périmés qui affirmaient que Scheduler/Dispatcher ne transportaient pas encore les objets memfd et que le transfert interprocessus n'avait aucune primitive. Ils ont été corrigés :
+- le chemin composants memfd est intégré à Scheduler → PolicyEngine → PriorityQueue → Dispatcher → EventBus, avec duplication locale par destinataire ;
+- `SCM_RIGHTS` et `SO_PEERCRED` existent comme primitives testées, mais ne sont pas raccordés à un endpoint ou worker interprocessus dans la composition Scheduler actuelle ;
+- le descripteur JSON reçu est fermé après décodage ; les blocs binaires reçus restent détenus jusqu'à libération explicite ;
+- le chemin de réponse interne libère les handles JSON qu'aucun appelant ne reçoit, après duplication par le Scheduler.
+
+Fichiers documentaires mis à jour : `doc/architecture/LOCAL_COMMUNICATION_AND_SHARED_MEMORY.md` et `doc/architecture/CELLULAR_MESSAGE_TRANSPORT.md`. Aucun changement de code runtime n'a été nécessaire dans cet audit. Les tests locaux déjà exécutés avant cette correction documentaire restent : Ruff réussi, Pyright 0 diagnostic, 61 tests ciblés réussis.
