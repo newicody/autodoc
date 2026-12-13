@@ -56,6 +56,16 @@ utilisait l'Issue résultat #80. Il doit être adapté à l'artefact de contexte
 serveur et à la publication par commentaire dans l'Issue racine. La réception
 d'une proposition ne vaut jamais admission, lancement ou recherche effective.
 
+Un défaut de classification a également été corrigé dans la collecte actuelle :
+une disponibilité de laboratoire `declared` n'est plus promue en
+`available` au seul motif que son ComponentProxy est démarré. Elle devient
+`unknown` tant qu'un provider opérationnel n'a pas établi sa disponibilité.
+Le contexte détaillé (rôle, profils logiciels sondés, backend d'exécution et
+charge inconnue) doit encore être conservé dans le futur artefact
+`server-context.json` ; le snapshot synthétique existant ne suffit pas.
+La migration du processeur historique, qui crée encore une Issue résultat,
+vers un artefact et un commentaire dans le fil racine reste à réaliser.
+
 Les contrats existants restent distincts :
 - `CorrelatedResearchWorkPackage` porte l'identité d'une demande et ses
   références de contexte ; il ne remplace pas l'Issue racine ;
