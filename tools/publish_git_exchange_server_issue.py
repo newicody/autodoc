@@ -28,9 +28,13 @@ from contracts.copilot_scientific_framing import validate_initial_advisory
 from contracts.git_artifact_exchange import validate_git_exchange_artifact
 from contracts.server_component_state import ServerComponentStateSnapshot
 
-_PROJECT_QUERY = """
+_USER_PROJECT_QUERY = """
 query($owner: String!, $number: Int!) {
   user(login: $owner) { projectV2(number: $number) { id title } }
+}
+""".strip()
+_ORGANIZATION_PROJECT_QUERY = """
+query($owner: String!, $number: Int!) {
   organization(login: $owner) { projectV2(number: $number) { id title } }
 }
 """.strip()
@@ -248,15 +252,35 @@ def _resolve_project_id(
     owner: str,
     number: int,
 ) -> tuple[str, str]:
-    result = _graphql(gh_command, _PROJECT_QUERY, {"owner": owner, "number": number})
-    data = _mapping(result.get("data"))
-    user = _mapping(data.get("user"))
-    organization = _mapping(data.get("organization"))
-    project = _mapping(user.get("projectV2") or organization.get("projectV2"))
-    project_id = str(project.get("id", "")).strip()
-    if not project_id.startswith("PVT_"):
-        raise RuntimeError(f"ProjectV2 {owner}/{number} could not be resolved")
-    return project_id, str(project.get("title", ""))
+    variables = {"owner": owner, "number": number}
+    queries = (
+        ("user", _USER_PROJECT_QUERY),
+        ("organization", _ORGANIZATION_PROJECT_QUERY),
+    )
+    last_owner_type_error: RuntimeError | None = None
+    for owner_type, query in queries:
+        try:
+            result = _graphql(gh_command, query, variables)
+        except RuntimeError as exc:
+            detail = str(exc)
+            if (
+                "Could not resolve to a User" in detail
+                or "Could not resolve to an Organization" in detail
+            ):
+                last_owner_type_error = exc
+                continue
+            raise
+        data = _mapping(result.get("data"))
+        owner_data = _mapping(data.get(owner_type))
+        project = _mapping(owner_data.get("projectV2"))
+        project_id = str(project.get("id", "")).strip()
+        if project_id.startswith("PVT_"):
+            return project_id, str(project.get("title", ""))
+
+    error = RuntimeError(f"ProjectV2 {owner}/{number} could not be resolved")
+    if last_owner_type_error is not None:
+        raise error from last_owner_type_error
+    raise error
 
 
 def _root_issue(
