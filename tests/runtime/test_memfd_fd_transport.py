@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import socket
 
 import pytest
@@ -81,7 +82,7 @@ def test_scm_rights_rejects_event_identity_mismatch_and_closes_received_fds() ->
             recv_memfd_fds(receiver, expected_event_id="event:other")
         assert len(received) == 1
         with pytest.raises(OSError):
-            socket.fstat(received[0])
+            os.fstat(received[0])
     finally:
         monkeypatch.undo()
         producer.close()
