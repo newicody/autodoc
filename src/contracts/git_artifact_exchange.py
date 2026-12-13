@@ -609,12 +609,16 @@ def _validate_lineage_proof(
     source_number: int,
     result_number: int | None,
 ) -> None:
+    if not isinstance(proof, Mapping):
+        raise GitArtifactExchangeError("lineage_proof must be an object")
     if proof.get("schema") != LINEAGE_PROOF_SCHEMA:
         raise GitArtifactExchangeError("unexpected lineage proof schema")
     _validate_utc_timestamp(proof.get("verified_at"), "lineage_proof.verified_at")
     ancestry = proof.get("source_ancestry")
     if not isinstance(ancestry, list):
         raise GitArtifactExchangeError("source_ancestry must be an array")
+    if len(ancestry) > 32:
+        raise GitArtifactExchangeError("source ancestry exceeds maximum depth")
     current_parent = root_number
     visited = {root_number}
     for edge in ancestry:
@@ -688,5 +692,73 @@ def _validate_transport_flags(value: Mapping[str, Any]) -> None:
         "execution_authorized": False,
     }
     for field, expected in expected_flags.items():
-        if value.get(field) is not expected:
+        actual = value.get(field)
+        if field == "transport":
+            valid = actual == expected
+        else:
+            valid = type(actual) is bool and actual is expected
+        if not valid:
             raise GitArtifactExchangeError(f"{field} boundary violation")
+
+
+
+def validate_git_exchange_chain_v2(
+    artifacts: Sequence[Mapping[str, Any]],
+) -> dict[str, Any]:
+    """Validate the ordered four-artifact v2 pipeline and exact digest links."""
+    expected_roles = (
+        "server_context",
+        "copilot_orientation",
+        "copilot_detailed_plan",
+        "server_adjudication",
+    )
+    if len(artifacts) != len(expected_roles):
+        raise GitArtifactExchangeError(
+            "v2 research pipeline must contain exactly four artifacts"
+        )
+    validated = tuple(validate_git_exchange_artifact_v2(item) for item in artifacts)
+    first = validated[0]
+    identity = (
+        first["repository"],
+        first["root_issue_ref"],
+        first["source_issue_ref"],
+        first["result_issue_ref"],
+        first["cycle_ordinal"],
+    )
+    if tuple(item["role"] for item in validated) != expected_roles:
+        raise GitArtifactExchangeError("v2 research pipeline order is invalid")
+    for index, item in enumerate(validated):
+        item_identity = (
+            item["repository"],
+            item["root_issue_ref"],
+            item["source_issue_ref"],
+            item["result_issue_ref"],
+            item["cycle_ordinal"],
+        )
+        if item_identity != identity:
+            raise GitArtifactExchangeError(
+                "v2 pipeline artifacts must share one Issue lineage and cycle"
+            )
+        if index == 0:
+            continue
+        predecessor = validated[index - 1]
+        if (
+            item["predecessor_ref"] != predecessor["artifact_ref"]
+            or item["predecessor_digest"] != predecessor["payload_digest"]
+        ):
+            raise GitArtifactExchangeError(
+                "v2 artifact does not bind its exact predecessor"
+            )
+    return {
+        "schema": "missipy.github.git_artifact_exchange_chain.v2",
+        "valid": True,
+        "repository": first["repository"],
+        "root_issue_ref": first["root_issue_ref"],
+        "source_issue_ref": first["source_issue_ref"],
+        "result_issue_ref": first["result_issue_ref"],
+        "cycle_ordinal": first["cycle_ordinal"],
+        "artifact_refs": [item["artifact_ref"] for item in validated],
+        "artifact_digests": [item["payload_digest"] for item in validated],
+        "transport": "git_commit_push",
+        "execution_authorized": False,
+    }
