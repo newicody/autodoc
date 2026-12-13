@@ -1034,3 +1034,37 @@ une validation ultérieure échoue.
 Résultats rapportés avant cette correction : Pyright sans diagnostic et
 64 tests passés sur le groupe ciblé ; Ruff signalait uniquement TRY203.
 La correction doit être revalidée localement.
+
+
+### Liaison du transport SCM_RIGHTS au bail de route et à l'identité Unix — 13 décembre 2026
+
+La première tranche de transfert FD est maintenant raccordée à un contrôle
+explicite de la route existante, sans ajouter de service, bus, registre ou
+orchestrateur. Le nouveau module `runtime.route_memfd_binding` vérifie,
+avant envoi ou réception, que le bail ControlProxy fourni correspond à
+`route_id`, `route_handle`, `lease_id`, `holder` et `scope`, qu'il
+est actif et dans son TTL, et que les credentials PID/UID/GID lus depuis
+`SO_PEERCRED` correspondent au processus attendu par la frontière de
+confiance. Les wrappers `send_route_memfd_fds()` et
+`recv_route_memfd_fds()` réutilisent ensuite `socket.send_fds()` et
+`socket.recv_fds()`; la réception est liée à l'`event_id` attendu.
+
+Le détenteur logique `holder` n'est pas assimilé à un identifiant système.
+La décision d'autorisation reste celle du Scheduler ; l'attente de credentials
+doit provenir du lanceur ou de la frontière de confiance, pas des données
+envoyées par le pair. Le bail doit être relu juste avant chaque opération.
+Cette validation ponctuelle ne rend pas atomiques le transfert et une
+révocation concurrente : ce point reste une limite connue.
+
+Fichiers ajoutés :
+- `src/runtime/route_memfd_binding.py` : contrat de liaison route/bail/pair
+  Unix et wrappers sécurisés d'envoi/réception.
+- `tests/runtime/test_route_memfd_binding.py` : couverture du pair attendu,
+  d'un pair divergent, d'un bail non actif, expiré et d'une identité de bail
+  incohérente.
+- `doc/architecture/CELLULAR_MESSAGE_TRANSPORT.md` : description du
+  raccordement et de ses limites.
+
+Validation locale de cette tranche encore à effectuer : Ruff, Pyright et
+pytest sur le checkout Gentoo. Le contrôle `SO_PEERCRED` cible Linux, ce qui
+correspond à l'environnement Gentoo du runtime.
