@@ -184,16 +184,22 @@ release it explicitly. There is no implicit expiration, eviction, or deletion
 on message completion. A future resource-retirement policy must remain
 explicit and must not conflate cancelling a delivery with deleting a block.
 
-A receiving proxy also retains its own descriptor references after claiming a
-delivery. The receiver can enumerate its active references with
-`active_data_handles`, inspect metadata with `get_data_handle()`, read bytes
-with `read_data_block()`, or obtain an independent descriptor with
-`duplicate_data_block()` for read-only mapping or specialized processing.
-It releases its local reference explicitly through `release_data_block()`.
-Releasing the receiver's reference does not affect the producer's reference
-or any other recipient. The sender's `emit_event()` and `reply_to()` return
-the DataHandles created for that message so the owner can track and release
-them later.
+A receiving proxy retains its own descriptor references for attached
+binary blocks after claiming a delivery. The receiver can enumerate those
+references with `active_data_handles`, inspect metadata with
+`get_data_handle()`, read bytes with `read_data_block()`, or obtain an
+independent descriptor with `duplicate_data_block()`. It releases each
+binary reference explicitly through `release_data_block()`; this does not
+affect the producer or other recipients.
+
+The JSON body block is different: after successful decoding, the receiver
+closes its received JSON descriptor because the decoded Python payload is now
+the message body. On a same-component loopback, the producer's original
+descriptor remains owned by that component. The sender's public
+`emit_event()` and direct `reply_to()` calls return their created DataHandles
+so the caller can track and release them. The internal inbox reply path owns
+its generated reply handles itself and releases them after Scheduler has
+duplicated the descriptors for delivery.
 
 Direct block access is an explicit component capability, not part
 of the universal `Component` contract. Only a component that implements
