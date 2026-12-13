@@ -35,8 +35,11 @@ async def test_nine_laboratory_configs_load_and_report_software_probes() -> None
         assert context["laboratory_ref"] == f"laboratory:{component.laboratory_id}"
         assert context["availability"] == "declared"
         assert context["config_error"] is None
+        assert context["role"]
         assert context["capabilities"]
         assert context["software_probe_count"] > 0
+        assert context["load"]["status"] == "not_connected"
+        assert context["load"]["active_visits"] is None
         assert len(context["config_digest"]) == 64
         assert context["execution_backend"] == "not_configured"
 
