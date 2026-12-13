@@ -74,6 +74,7 @@ class ConfiguredLaboratoryComponent(Component):
         self._laboratory_ref = f"laboratory:{normalized}"
         self._display_name = normalized.replace("-", " ").title()
         self._domain = normalized
+        self._role = "specialist research laboratory"
         self._capabilities: tuple[str, ...] = ()
         self._enabled = True
         self._availability = "unavailable"
@@ -103,8 +104,9 @@ class ConfiguredLaboratoryComponent(Component):
             laboratory_ref = laboratory.get("ref")
             display_name = laboratory.get("display_name")
             domain = laboratory.get("domain")
+            role = laboratory.get("role")
             if not all(isinstance(value, str) and value.strip()
-                       for value in (laboratory_ref, display_name, domain)):
+                       for value in (laboratory_ref, display_name, domain, role)):
                 raise ValueError("laboratory ref, display_name and domain are required")
             if not laboratory_ref.startswith("laboratory:"):
                 raise ValueError("laboratory ref must use the laboratory: prefix")
@@ -162,6 +164,7 @@ class ConfiguredLaboratoryComponent(Component):
             self._laboratory_ref = laboratory_ref
             self._display_name = display_name
             self._domain = domain
+            self._role = role
             self._capabilities = tuple(capabilities)
             self._enabled = enabled
             self._software = tuple(discovered)
@@ -188,11 +191,13 @@ class ConfiguredLaboratoryComponent(Component):
             "laboratory_ref": self._laboratory_ref,
             "display_name": self._display_name,
             "domain": self._domain,
+            "role": self._role,
             "enabled": self._enabled,
             "availability": self._availability,
             "capabilities": list(self._capabilities),
             "software": [item.to_mapping() for item in self._software],
             "software_probe_count": len(self._software),
+            "load": {\n                "status": "not_connected",\n                "active_visits": None,\n                "queued_visits": None,\n                "reason": "laboratory visit execution is not yet bound to a provider",\n            },
             "software_available_count": available_count,
             "config_path": str(self.config_path),
             "config_digest": self._config_digest,
