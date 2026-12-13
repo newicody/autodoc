@@ -111,12 +111,35 @@ the EventBus `data_blocks` argument. The EventBus duplicates descriptors for
 each registered recipient; the message payload remains compact and contains
 no large data bytes.
 
+## Inter-process memfd descriptor handoff
+
+`runtime.memfd_fd_transport` adds a narrow data-plane adapter using Python's
+standard-library `socket.send_fds()` and `socket.recv_fds()` helpers. It
+requires an already-connected `AF_UNIX/SOCK_SEQPACKET` socket and transfers
+the sealed memfd descriptors together with their serialized `DataHandle`
+metadata and the originating Event identity.
+
+The adapter deliberately does not create/listen on sockets, authenticate or
+authorize peers, route Events, or admit work. The caller must establish the
+authorized process connection and deliver the correlated cellular control
+message through the existing control path. The receiver validates the packet,
+descriptor count, handle metadata, memfd type, size and seals, then owns the
+received descriptors through a `MemfdFdDelivery` that must be closed
+explicitly. The producer retains its original descriptors.
+
+This is an inter-process descriptor handoff primitive, not a second EventBus.
+It does not yet wire external processes into Scheduler registration, inbox
+delivery, lifecycle management, or crash recovery.
+
 ## Boundaries and limitations
 
-- EventBus queues are process-local `asyncio.Queue` instances.
-- This implementation does not transfer file descriptors between processes.
-- It does not provide durable delivery, crash recovery, or inter-process
-  transport.
+- EventBus queues remain process-local `asyncio.Queue` instances.
+- The new adapter transfers only the memfd data plane; it does not make the
+  EventBus itself inter-process.
+- It currently requires an already-connected `AF_UNIX/SOCK_SEQPACKET` socket.
+- It does not provide peer authentication, authorization, durable delivery,
+  crash recovery, or process lifecycle management. Those remain at the
+  existing authorized process/route boundary.
 - The component inboxes are currently unbounded queues; this contract does
   not claim bounded backpressure.
 - Route mmap/eventfd primitives remain a separate route data plane. They do
@@ -131,6 +154,8 @@ no large data bytes.
 - `src/contracts/event.py`: immutable Event and Request contracts.
 - `src/contracts/cell.py`: component-owned CellState contract.
 - `src/contracts/data_handle.py`: transport-neutral DataHandle metadata.
+- `src/runtime/memfd_fd_transport.py`: standard-library SCM_RIGHTS handoff
+  for sealed memfd blocks over an existing Unix seqpacket connection.
 - `src/context/event_bus_cell_lens_live_bridge_0284.py`: passive observation
   of the existing EventBus.
 
