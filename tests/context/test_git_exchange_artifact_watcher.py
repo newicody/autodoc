@@ -331,6 +331,7 @@ async def test_server_plan_context_carries_initial_artifact_and_observed_commit(
     assert context.initial_artifact == initial
     assert context.source_revision == f"git-commit:{'a' * 40}"
 
+
 @pytest.mark.asyncio
 async def test_blocking_github_process_calls_do_not_block_the_scheduler_loop():
     initial = _artifact()
