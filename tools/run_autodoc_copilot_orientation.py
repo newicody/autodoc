@@ -82,12 +82,17 @@ def _extract(stdout: str) -> dict[str, Any]:
                 records = []
                 break
         if records:
-            for record in records:
-                if isinstance(record, Mapping):
-                    event_type = record.get("type")
-                    if event_type == "assistant.message":
+            is_event_stream = any(
+                isinstance(record, Mapping) and "type" in record
+                for record in records
+            )
+            if is_event_stream:
+                for record in records:
+                    if isinstance(record, Mapping) and record.get("type") == (
+                        "assistant.message"
+                    ):
                         roots.append(record.get("data", record))
-            if not roots and len(records) == 1:
+            else:
                 roots = records
     if not roots:
         try:

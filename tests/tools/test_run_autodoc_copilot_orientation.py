@@ -69,7 +69,7 @@ def test_extract_accepts_copilot_jsonl_assistant_message():
         "type": "assistant.message",
         "data": {"content": json.dumps(_orientation())},
     }
-    stdout = "\\n".join(
+    stdout = "\n".join(
         [
             json.dumps({"type": "session.start"}),
             json.dumps(event),
