@@ -111,3 +111,33 @@ async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
         stop_event.set()
         await asyncio.wait_for(task, timeout=3)
     assert not scheduler.running
+
+
+@pytest.mark.asyncio
+async def test_configured_laboratory_answers_through_the_canonical_cell_bus():
+    scheduler = build_autonomous_scheduler()
+    service = AutonomousSchedulerOpenRcService(scheduler)
+    stop_event = asyncio.Event()
+    task = asyncio.create_task(service.run(stop_event))
+    try:
+        for _ in range(256):
+            if scheduler.running:
+                break
+            await asyncio.sleep(0)
+        reply = asyncio.get_running_loop().create_future()
+        event = Event(
+            type=EventType.CELL_MESSAGE,
+            source="test:laboratory-context",
+            dest="component:laboratory-mathematics",
+            payload={"kind": "laboratory.context.request"},
+            request=Request(reply=reply, timeout=1.0),
+        )
+        await scheduler.emit(event)
+        response = await asyncio.wait_for(reply, timeout=1.5)
+        assert isinstance(response, Event)
+        assert response.correlation_id == event.correlation_id
+        assert response.payload["ok"] is True
+        assert response.payload["context"]["laboratory_ref"] == "laboratory:mathematics"
+    finally:
+        stop_event.set()
+        await asyncio.wait_for(task, timeout=3)
