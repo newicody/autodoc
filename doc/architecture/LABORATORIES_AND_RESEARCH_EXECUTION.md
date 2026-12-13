@@ -76,6 +76,15 @@ le laboratoire concerné indisponible. `execution_backend=not_configured`
 indique explicitement que les providers de production restent à raccorder aux
 handlers et au cycle de tâches Scheduler existants.
 
+
+Revue des règles de programmation pour cette tranche :
+
+```text
+code_rule_review: done
+code_rule_update_required: false
+code_rule_reason: la classe suit le contrat Component existant, passe par ComponentProxy, utilise l'EventBus canonique via la boîte de réception cellulaire et ne crée aucune autorité de cycle de vie ou d'exécution. ConfigObj reste confiné au chargement de configuration du composant.
+```
+
 ## 3. Organisation d'exécution
 
 ### 3.1 Une chaîne unique sous le Scheduler
