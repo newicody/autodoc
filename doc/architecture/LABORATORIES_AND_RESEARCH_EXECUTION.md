@@ -215,27 +215,30 @@ validation de cette définition.
 
 ### 0.3 Chaîne Copilot : implémenté et cible
 
-Le flux présent comporte les rôles d'artefacts
-`copilot_initial`, `server_response`, `copilot_refined` et
-`copilot_server_plan`. Le validateur de chaîne historique vérifie exactement
-la séquence initiale / réponse serveur / affinage ; le plan serveur Copilot
-est traité séparément et se lie directement au digest de l'artefact initial.
-Il n'existe pas encore de rôles contractuels distincts pour le contexte
-serveur, l'orientation, le plan détaillé et l'arbitrage serveur.
+Le contrat v2 définit maintenant les rôles distincts
+`server_context`, `copilot_orientation`, `copilot_detailed_plan` et
+`server_adjudication`, reliés par des prédécesseurs et des digests. Le
+validateur de chaîne historique v1 continue de vérifier la séquence
+`copilot_initial` / `server_response` / `copilot_refined` ; il ne valide
+pas à lui seul la nouvelle chaîne v2. Le rôle historique
+`copilot_server_plan` reste accepté par le chemin v1 de compatibilité, mais
+n'est pas un substitut à l'orientation, au plan détaillé et à l'arbitrage v2.
 
 Le processeur collecte des `ServerComponentStateSnapshot` via la demande de
 contexte adressée au Scheduler et construit une
-`ServerScientificFramingAssessment`. Ces données sont utilisées pour
-composer l'Issue résultat. Le fichier `component-snapshots.json` sert
-d'entrée temporaire au publisher ; ce flux ne publie pas encore un artefact
-Git append-only `server-context.json` versionné et référencé par digest.
+`ServerScientificFramingAssessment`. Le publisher serveur publie maintenant
+ces données dans l'artefact Git append-only `server-context.json`, avec
+identité racine/source, preuve de filiation, cycle et digest. Les snapshots
+restent une entrée temporaire du publisher, mais le contexte résultant est
+conservé comme artefact v2 versionné.
 
-Le producteur `run_autodoc_copilot_server_plan.py` sollicite actuellement
-Copilot en une seule étape pour produire un plan de recherche. Le workflow
-présent dans `templates/github/projects-repository/.github/workflows/`
-déclenche cette production à l'ouverture de l'Issue résultat. Il ne met pas
-encore en œuvre une première réponse d'orientation puis une seconde réponse
-de plan détaillé.
+Le workflow historique appelle encore
+`run_autodoc_copilot_server_plan.py` en une seule étape à l'ouverture de
+l'Issue résultat. Un producteur distinct
+`run_autodoc_copilot_orientation.py` est maintenant implémenté : il consomme
+`server_context` v2 et construit une enveloppe `copilot_orientation`
+strictement liée à son digest. Ce producteur n'est pas encore raccordé au
+workflow ; la production du plan détaillé demeure à réaliser.
 
 L'intake valide le `copilot_server_plan`, le persiste comme proposition
 durable et le transmet au Scheduler par `SCHEDULER_ROUTE_REQUEST` avec
