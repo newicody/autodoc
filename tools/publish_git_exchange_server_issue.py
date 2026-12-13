@@ -1,5 +1,6 @@
 """Publish a verified server_context v2 Git Exchange artifact."""
 from __future__ import annotations
+
 import argparse
 import json
 import subprocess
@@ -14,11 +15,15 @@ _SRC_ROOT = _REPO_ROOT / "src"
 if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
-from context.server_scientific_framing_assessment_0287 import build_server_scientific_framing_assessment
+from context.server_scientific_framing_assessment_0287 import (
+    build_server_scientific_framing_assessment,
+)
 from contracts.copilot_scientific_framing import validate_initial_advisory
 from contracts.git_artifact_exchange import (
-    LINEAGE_PROOF_SCHEMA, build_git_exchange_artifact_v2,
-    validate_git_exchange_artifact, validate_git_exchange_artifact_v2,
+    LINEAGE_PROOF_SCHEMA,
+    build_git_exchange_artifact_v2,
+    validate_git_exchange_artifact,
+    validate_git_exchange_artifact_v2,
 )
 from contracts.server_component_state import ServerComponentStateSnapshot
 

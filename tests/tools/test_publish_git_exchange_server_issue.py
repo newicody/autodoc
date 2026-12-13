@@ -1,5 +1,7 @@
 from __future__ import annotations
+
 import json
+
 import pytest
 from contracts.copilot_scientific_framing import INITIAL_SCHEMA
 from contracts.git_artifact_exchange import build_git_exchange_artifact
@@ -57,7 +59,6 @@ def test_source_existence_precedes_parent_not_found(monkeypatch):
     calls = []
     def api(_gh, _args, *, allow_404=False):
         calls.append(allow_404)
-        return None
     monkeypatch.setattr(publisher, "_gh_json", api)
     with pytest.raises(RuntimeError, match="source Issue"):
         publisher._resolve_lineage("gh", "newicody/projects", 42)
