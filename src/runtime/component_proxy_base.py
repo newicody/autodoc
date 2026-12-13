@@ -312,10 +312,16 @@ class ComponentProxyBase(ABC):
             payload={"kind": JSON_MESSAGE_ENVELOPE},
             data_handles=handles,
         )
-        await self.scheduler.emit(
-            envelope,
-            data_blocks=(self._owned_data_blocks[json_handle.handle_id], *supplied),
-        )
+        try:
+            await self.scheduler.emit(
+                envelope,
+                data_blocks=(self._owned_data_blocks[json_handle.handle_id], *supplied),
+            )
+        finally:
+            # Scheduler.emit() duplicates admitted blocks into its queue before
+            # returning. The generated JSON body is transport-scoped, not a
+            # persistent component resource, so release the producer's copy.
+            self.release_data_block(json_handle.handle_id)
         return handles
 
     def decode_cell_message(self, event: Event) -> Event:
@@ -343,9 +349,20 @@ class ComponentProxyBase(ABC):
         json_block = json_blocks[0]
         if json_block is None:
             raise KeyError("JSON CELL_MESSAGE block is not held by this component")
-        payload = json.loads(json_block.read_bytes().decode("utf-8"))
-        if not isinstance(payload, dict):
-            raise TypeError("JSON CELL_MESSAGE body must decode to an object")
+        try:
+            payload = json.loads(json_block.read_bytes().decode("utf-8"))
+            if not isinstance(payload, dict):
+                raise TypeError("JSON CELL_MESSAGE body must decode to an object")
+        finally:
+            # The decoded Python payload no longer needs its received JSON FD.
+            # Binary handles remain attached to the component until explicit
+            # release; a same-component loopback keeps its original owned FD.
+            received_json_block = self._received_data_blocks.pop(
+                json_block.handle.handle_id,
+                None,
+            )
+            if received_json_block is not None:
+                received_json_block.close()
         binary_handles = tuple(
             handle
             for handle in event.data_handles
