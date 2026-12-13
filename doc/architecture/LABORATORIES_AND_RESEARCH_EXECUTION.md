@@ -6,34 +6,24 @@ Ce document consolide les contrats et règles déjà présents dans MissiPy et f
 
 Le principe directeur est simple : **un Scheduler canonique, plusieurs laboratoires spécialisés, des fournisseurs d'exécution adaptés à chaque logiciel**. Un laboratoire n'est ni un Scheduler, ni un gestionnaire de processus, ni un bus.
 
-## 0. Identité du projet de recherche dans GitHub Projects
+## 0. Identité du projet de recherche dans GitHub
 
-Chaque projet de recherche possède une **Issue parent canonique** dans
-`newicody/projects`, ajoutée au ProjectV2 de référence. Cette Issue est la
-racine durable du projet et sa carte Kanban principale. Son titre, sa
-description, ses champs et son statut décrivent le projet courant, pas un
-échange isolé.
+Chaque projet possède une **Issue racine canonique** dans `newicody/projects`.
+Cette Issue représente le projet dans son ensemble et constitue le fil de
+discussion unique.
 
-Les réponses du serveur et les livrables successifs (analyse de disponibilité,
-cadrage Copilot, plan de recherche, rapports, résultats ou demandes de
-clarification) sont publiés comme **sous-Issues** de cette parent. Elles
-appartiennent à cette hiérarchie et au même ProjectV2. Une sous-Issue conserve
-ses propres références de cycle, de révision, de provenance et d'artefact,
-mais elle ne devient jamais une nouvelle racine de projet. Le système réutilise
-une sous-Issue existante grâce à un marqueur d'idempotence lorsqu'une même
-publication est rejouée.
+Toutes les réponses du serveur, de Copilot et des laboratoires (état
+opérationnel, contexte des laboratoires, cadrage, plans, rapports, résultats
+et demandes de clarification) sont publiées comme commentaires dans ce même
+fil. Les artefacts correspondants sont append-only dans Git, sous le chemin
+rattaché au numéro de l'Issue racine et au cycle. Ils conservent leur identité,
+leur digest, leur provenance et leurs références de filiation.
 
-L'Issue parent est la seule carte qui représente l'avancement global du projet.
-Le watcher et les adaptateurs de publication ne font pas progresser le Kanban
-sur la seule base de la création d'une réponse. Les transitions durables du
-projet, validées dans le parcours Scheduler/PostgreSQL, déterminent les
-changements de statut et de champs de cette carte. Les sous-Issues fournissent
-le détail, la discussion et la traçabilité ; elles peuvent rester visibles sur
-le même board sans remplacer ni fragmenter le projet parent.
-
-Toute publication doit vérifier la relation parent-enfant et l'appartenance au
-ProjectV2, en plus du cycle, de la révision et de la clé d'idempotence. Une
-Issue sans parent ne constitue pas une réponse valide à un projet existant.
+Aucune réponse de cycle ne crée une nouvelle Issue. Le ProjectV2 reste une
+projection de pilotage et de métadonnées ; il ne définit pas l'identité du
+projet et ne remplace pas le fil racine. Une publication rejouée est reconnue
+par sa clé d'idempotence et son digest, sans dupliquer le commentaire ou
+l'artefact.
 
 ## 1. Modèle conceptuel : ne pas confondre les responsabilités
 
@@ -64,6 +54,27 @@ Le dépôt possède déjà plusieurs briques qu'il faut réutiliser :
 - `github_research_love_*_0287.py` : exemple concret de pipeline spécialisé composé avec les handlers existants, les transactions PostgreSQL et les projections Qdrant.
 
 Ces surfaces ne signifient pas que tous les laboratoires envisagés sont déjà instanciés. Le laboratoire fictif et le laboratoire spécialisé « love » sont des preuves de contrats et de composition ciblée ; ils ne constituent pas encore un catalogue opérationnel de tous les domaines scientifiques.
+
+### 2.1 Composants de laboratoire déclarés dans Scheduler B — 0289
+
+Neuf instances de `ConfiguredLaboratoryComponent` sont maintenant construites
+dans la composition canonique B et enregistrées derrière `ComponentProxy` :
+mécanique analytique, physique, dessin technique, mathématiques, production
+de rendu, dessin/illustration, vidéo, schémas et musique.
+
+La classe commune lit un profil ConfigObj sous `config/laboratories/*.ini`,
+expose les capacités déclarées et sonde les exécutables ou modules Python
+configurés. Elle répond aux demandes cellulaires ciblées
+(`laboratory.context.request`, `laboratory.capabilities.request` et
+`laboratory.software.request`) par le chemin ComponentProxy/EventBus existant.
+Elle ne crée ni bus, ni registre, ni Scheduler et ne lance aucun logiciel.
+
+L'état `declared` signifie que le laboratoire est configuré, pas que ses
+logiciels sont installés ni que son provider métier est prêt. Chaque sonde
+distingue présence et absence ; les erreurs de configuration rendent seulement
+le laboratoire concerné indisponible. `execution_backend=not_configured`
+indique explicitement que les providers de production restent à raccorder aux
+handlers et au cycle de tâches Scheduler existants.
 
 ## 3. Organisation d'exécution
 
@@ -217,8 +228,8 @@ Ce catalogue est une carte de capacités à étudier, pas une liste de dépendan
 | Graphe de tâches, admission, budget, lancement et continuation SQL | Briques présentes dans le parcours 0287 |
 | Exemple de pipeline spécialisé avec plusieurs handlers | Présent pour le laboratoire « love » |
 | Agrégation multi-laboratoires et provenance | Contrats et modules présents |
-| Catalogue opérationnel de laboratoires installés | Non établi |
-| Vérification des exécutables et dépendances par laboratoire | À généraliser |
+| Neuf composants génériques de laboratoire déclarés dans Scheduler B | Présents ; profils ConfigObj et sondes logicielles ajoutés en 0289 |
+| Vérification des exécutables et modules par laboratoire | Sondes génériques ConfigObj présentes ; exécution et versions restent à approfondir |
 | Adaptateur générique de processus local et nettoyage des descendants | Non établi |
 | Annulation coroutine par signal Scheduler | Présente |
 | Arrêt garanti des solveurs/processus externes à l'annulation | Non établi |
@@ -230,7 +241,7 @@ Ce catalogue est une carte de capacités à étudier, pas une liste de dépendan
 | Procédures interactives avec pause/checkpoint/reprise | États et contrats partiels ; parcours générique à valider |
 | Raccordement du nouvel artefact Copilot au handler métier de recherche | En attente |
 
-L'ordre recommandé est : consolider le contrat de composition des laboratoires ; inventorier les capacités réellement disponibles sur l'hôte ; définir et tester l'adaptateur de processus local avec arrêt propre ; raccorder actualisation/annulation/checkpoints ; puis intégrer un premier laboratoire réel à la chaîne Scheduler. Le premier laboratoire doit être choisi à partir d'un logiciel déjà disponible et d'un cas de recherche représentatif, pas d'un catalogue théorique.
+L'ordre recommandé est : installer ConfigObj dans le venv du service ; vérifier les neuf composants et leurs sondes sur l'hôte ; sélectionner le premier backend réellement disponible ; définir et tester l'adaptateur de processus local avec arrêt propre ; puis raccorder progressivement les providers aux handlers et aux tâches Scheduler. Les profils ne constituent pas une preuve d'installation et aucun solveur n'est lancé au démarrage.
 
 ## 8. Recherche exploratoire, portefeuille de solveurs et parallélisme
 
