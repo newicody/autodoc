@@ -40,6 +40,45 @@ def _initial() -> dict[str, Any]:
     }
 
 
+
+def test_resolve_project_id_uses_user_owner_without_organization_lookup(monkeypatch) -> None:
+    calls: list[str] = []
+
+    def graphql(_command: str, query: str, _variables: Mapping[str, Any]):
+        calls.append(query)
+        assert "user(login: $owner)" in query
+        return {"data": {"user": {"projectV2": {"id": "PVT_user_3", "title": "Autodoc"}}}}
+
+    monkeypatch.setattr(publisher, "_graphql", graphql)
+
+    assert publisher._resolve_project_id("gh", "newicody", 3) == ("PVT_user_3", "Autodoc")
+    assert len(calls) == 1
+
+
+def test_resolve_project_id_falls_back_to_organization_owner(monkeypatch) -> None:
+    calls: list[str] = []
+
+    def graphql(_command: str, query: str, _variables: Mapping[str, Any]):
+        calls.append(query)
+        if "user(login: $owner)" in query:
+            raise RuntimeError("GitHub CLI failed: Could not resolve to a User")
+        assert "organization(login: $owner)" in query
+        return {
+            "data": {
+                "organization": {
+                    "projectV2": {"id": "PVT_org_3", "title": "Autodoc Org"}
+                }
+            }
+        }
+
+    monkeypatch.setattr(publisher, "_graphql", graphql)
+
+    assert publisher._resolve_project_id("gh", "autodoc-org", 3) == (
+        "PVT_org_3",
+        "Autodoc Org",
+    )
+    assert len(calls) == 2
+
 def test_build_issue_keeps_operational_details_and_stable_marker() -> None:
     initial = _initial()
     marker = publisher._issue_marker(initial)
