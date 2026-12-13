@@ -72,6 +72,7 @@ def _walk(value: object):
 def _extract(stdout: str) -> dict[str, Any]:
     """Extract one exact orientation from Copilot's JSON or JSONL response."""
     roots: list[object] = []
+    is_event_stream = False
     lines = [line for line in stdout.splitlines() if line.strip()]
     if lines:
         records: list[object] = []
@@ -94,7 +95,7 @@ def _extract(stdout: str) -> dict[str, Any]:
                         roots.append(record.get("data", record))
             else:
                 roots = records
-    if not roots:
+    if not roots and not is_event_stream:
         try:
             roots = [json.loads(stdout.strip())]
         except json.JSONDecodeError:
