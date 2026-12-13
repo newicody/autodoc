@@ -9,21 +9,25 @@ Le principe directeur est simple : **un Scheduler canonique, plusieurs laboratoi
 ## 0. Identité du projet de recherche dans GitHub
 
 Chaque projet possède une **Issue racine canonique** dans `newicody/projects`.
-Cette Issue représente le projet dans son ensemble et constitue le fil de
-discussion unique.
+Elle représente l'identité durable du projet, porte son objectif global et
+reste la carte de référence du ProjectV2. Les échanges de travail détaillés
+s'organisent dans des **Issues enfants explicitement rattachées** à cette
+racine : une réponse de cycle ou un axe de recherche peut ainsi disposer de
+son propre fil sans créer un second projet indépendant.
 
-Toutes les réponses du serveur, de Copilot et des laboratoires (état
-opérationnel, contexte des laboratoires, cadrage, plans, rapports, résultats
-et demandes de clarification) sont publiées comme commentaires dans ce même
-fil. Les artefacts correspondants sont append-only dans Git, sous le chemin
-rattaché au numéro de l'Issue racine et au cycle. Ils conservent leur identité,
-leur digest, leur provenance et leurs références de filiation.
+Les artefacts append-only (contexte serveur, orientation Copilot, plan détaillé,
+arbitrage serveur, rapports et résultats) sont conservés dans Git sous le
+chemin de l'Issue racine et du cycle. L'Issue enfant concernée référence les
+artefacts et porte les échanges qui leur sont propres. La filiation parent-
+enfant, le cycle, les digests et la provenance doivent être vérifiés avant
+toute réception ou publication. Une Issue résultat historique non rattachée
+ne doit pas être considérée implicitement comme un enfant.
 
-Aucune réponse de cycle ne crée une nouvelle Issue. Le ProjectV2 reste une
-projection de pilotage et de métadonnées ; il ne définit pas l'identité du
-projet et ne remplace pas le fil racine. Une publication rejouée est reconnue
-par sa clé d'idempotence et son digest, sans dupliquer le commentaire ou
-l'artefact.
+ProjectV2 reste une projection de pilotage et de métadonnées : il ne définit
+pas l'identité du projet. L'Issue racine demeure la référence globale ; les
+Issues enfants assurent la traçabilité des travaux. Les publications rejouées
+sont reconnues par leur clé d'idempotence et leur digest, sans dupliquer les
+artefacts ni les commentaires.
 
 ## 1. Modèle conceptuel : ne pas confondre les responsabilités
 
