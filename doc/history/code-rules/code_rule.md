@@ -1274,3 +1274,54 @@ code_rule_reason: ajout d'une règle explicite pour les providers local_process,
 - Chaque ajustement de priorité est attaché à un research_assessment_ref et à un research_portfolio_plan_ref ; les deux références sont conservées dans le digest de SchedulerTaskAdmissionDecision. Une recommandation isolée sans son plan source ne peut pas modifier un candidat d'admission.
 
 - Une évaluation avec evidence_count > 0 doit référencer au moins un résultat source typé ; une probabilité postérieure sans provenance est invalide.
+
+
+## Addendum Phase 6-r4 — Livraison directe par commits et validation incrémentale du mainteneur
+
+Cet addendum, validé par le mainteneur le 13 décembre 2026, définit le mode de livraison courant. Il remplace, pour les travaux conduits par l'assistant sur la branche de travail, les prescriptions opérationnelles incompatibles de l'Addendum Phase 6-r3 concernant le dépôt de patchs et l'utilisation obligatoire de `apply_patch_queue.py`. Les autres règles de qualité, d'architecture, de sécurité, de traçabilité et de validation restent applicables.
+
+### 1. Branche et unité de livraison
+
+- Les modifications sont réalisées directement sur la branche existante `docs/unification-027x`. Ne pas créer de branche de travail supplémentaire.
+- Une unité cohérente est livrée par un commit Git direct sur cette branche.
+- Le commit regroupe les fichiers nécessaires à cette seule unité ; il ne mélange pas des changements fonctionnels indépendants.
+- Le HEAD distant est relu avant chaque écriture. La mise à jour de la référence doit être fast-forward et conditionnée au SHA parent attendu ; en cas de divergence, arrêter et réexaminer l'état distant.
+- Aucun script de modification local, répertoire de patch intermédiaire ou passage par `apply_patch_queue.py` n'est requis pour ce mode de travail.
+- Les répertoires de patch historiques restent conservés pour leur provenance ; ils ne sont pas supprimés ni réinterprétés par cette décision.
+
+### 2. Validation incrémentale par le mainteneur
+
+Le déroulement de chaque unité est strictement séquentiel :
+
+1. définir le périmètre et les critères d'acceptation ;
+2. réaliser et committer uniquement cette unité sur la branche ;
+3. communiquer le SHA, les fichiers modifiés et les commandes exactes de récupération et de validation locale ;
+4. le mainteneur récupère le commit et exécute les contrôles indiqués dans son environnement ;
+5. attendre le retour explicite du mainteneur et son `go` avant toute unité suivante.
+
+Le commit distant précède donc volontairement la validation locale du mainteneur. Cette procédure remplace, pour ce mode de livraison, l'interdiction historique de committer avant validation. Elle ne signifie pas que le changement est validé : tant que les résultats locaux ne sont pas rapportés et examinés, son statut reste « livré, validation locale en attente ».
+
+En cas d'échec, ne pas commencer l'étape suivante. Corriger le même périmètre dans un nouveau commit, fournir les commandes de revalidation et attendre à nouveau les résultats. Ne jamais annoncer un test comme réussi sans résultat d'exécution disponible.
+
+### 3. Commandes et preuves
+
+Chaque livraison indique au minimum :
+
+- `git pull --ff-only origin docs/unification-027x` ;
+- les contrôles Ruff et Pyright applicables aux fichiers touchés ;
+- les tests pytest ciblés couvrant le comportement modifié ;
+- les contrôles d'intégration ou de runtime nécessaires lorsque le changement touche ces frontières.
+
+Pour une modification documentaire seule, fournir au minimum un contrôle de diff/espaces (`git diff --check`) et les vérifications documentaires pertinentes ; ne pas lancer artificiellement des tests runtime sans rapport avec le changement.
+
+Les commandes sont adaptées au périmètre réel. Les résultats restent ceux rapportés par le mainteneur ou observés dans une exécution effective ; ils ne sont jamais présumés.
+
+### 4. Documentation et continuité
+
+Toute unité substantielle met à jour `doc/ROADMAP.md` et les documents d'architecture ou contrats concernés. Une correction documentaire limitée au présent mode de livraison met à jour les trois références suivantes lorsqu'elles portent la règle concernée :
+
+- `doc/history/code-rules/code_rule.md` : source normative ;
+- `doc/DEVELOPMENT_CONTRACT.md` : procédure opérationnelle ;
+- `doc/ROADMAP.md` : état et progression du travail.
+
+La progression indique le commit livré, les contrôles à exécuter, leur état réel et l'unique prochaine unité proposée. Aucune progression automatique n'est effectuée au-delà du gate explicite du mainteneur.

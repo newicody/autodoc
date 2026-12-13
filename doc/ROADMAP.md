@@ -1365,3 +1365,28 @@ Cette adaptation suit le contrat GraphQL documenté par GitHub : la mutation
 retourne le nœud `ProjectV2Item` ajouté, et ce nœud expose son projet
 et son contenu. La validation locale et une nouvelle observation du runtime
 restent à effectuer ; aucun succès de publication n'est présumé.
+
+
+## Progression — adoption du mode de livraison direct — 13 décembre 2026
+
+Le mode de développement demandé par le mainteneur est désormais défini dans
+les références normatives : commits directs et atomiques sur
+`docs/unification-027x`, récupération et contrôles locaux par le mainteneur,
+puis attente de son `go` avant l'étape suivante. Cette règle remplace le
+parcours patch queue pour les nouvelles modifications conduites par l'assistant ;
+elle ne supprime pas l'outillage ni les patchs historiques.
+
+Première unité livrée : mise en cohérence de
+`doc/history/code-rules/code_rule.md`, `doc/DEVELOPMENT_CONTRACT.md` et
+`doc/ROADMAP.md`. Aucun changement runtime n'est inclus.
+
+**État :** commit documentaire livré ; validation locale par le mainteneur
+en attente. Contrôle attendu : récupération fast-forward, `git diff --check`
+et revue des trois documents.
+
+**Prochaine unité proposée après validation et nouveau go :** poursuivre la
+réconciliation de l'architecture Git Exchange/Copilot avec les décisions
+actuelles (Issue racine/enfant, contexte serveur, orientation Copilot,
+plan détaillé, arbitrage indépendant du serveur et admission finale Scheduler).
+Cette étape reste documentaire et d'audit tant que les contrats et flux
+existants n'ont pas été vérifiés précisément.

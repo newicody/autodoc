@@ -18848,3 +18848,31 @@ src/context/research_specialist_scheduler_graph_0287.py ajoute une projection pu
 La projection exige une correspondance explicite specialist-task-type → capability Scheduler et contract_version. Cette capacité/version doit ensuite être résolue et validée dans le HandlerCatalog existant ; aucune capacité ni aucun handler n'est inventé. Les nombres de tentatives restent bornés par type de tâche ou par défaut. requested_parallelism est conservé comme indication du spécialiste, jamais appliqué comme autorité de concurrence : SchedulerTaskAdmissionPlanner, les réservations et le Scheduler déterminent les lancements réels.
 
 Cette projection ne lance rien, n'admet rien et ne persiste pas elle-même. Le graphe rejoint la continuation SQL existante ; ses context_refs/evidence_refs sont déjà persistés par la SQL authority de lancement et rechargés par la continuation. Les messages et transferts inter-laboratoires restent ceux de SpecialistLaboratoryMessageV2 et des contrats de transfert existants ; le plan agrégé ne remplace pas ces échanges. Les visites concrètes sont ensuite liées par ResearchTaskBinding aux tâches/tentatives correspondantes.
+
+
+## 12. Mode de livraison direct et validation par étape — décision du 13 décembre 2026
+
+Cette section applique l'Addendum Phase 6-r4 de `doc/history/code-rules/code_rule.md`. Elle remplace, pour les travaux conduits par l'assistant sur `docs/unification-027x`, les lignes de la section 3.4 qui imposaient un patch versionné, l'absence de commit avant validation et l'usage du mécanisme local de patch.
+
+### Procédure courante
+
+1. Travailler directement sur la branche `docs/unification-027x`, sans créer de branche supplémentaire.
+2. Vérifier le HEAD distant avant l'écriture et ne publier qu'une mise à jour fast-forward fondée sur le parent attendu.
+3. Réaliser une seule unité cohérente, mettre à jour la documentation concernée et `doc/ROADMAP.md`, puis créer un commit direct.
+4. Fournir le SHA, le périmètre exact et les commandes de pull et de validation adaptées.
+5. Attendre que le mainteneur exécute les contrôles et communique les résultats. Ne pas commencer l'unité suivante avant son `go`.
+
+Le commit direct précède la validation locale : il représente une livraison à vérifier, pas une validation acquise. En cas d'échec, rester sur le même périmètre, corriger par un nouveau commit et demander une nouvelle validation. Ne jamais revendiquer des résultats non exécutés.
+
+### Contrôles
+
+Chaque étape fournit les commandes réellement pertinentes : Ruff, Pyright et tests pytest ciblés pour le code ; `git diff --check` et vérification de rendu/cohérence pour la documentation seule ; tests d'intégration et vérification runtime lorsque les frontières modifiées l'exigent.
+
+Le format `patch/<patch-id>/` et `apply_patch_queue.py` restent dans le dépôt comme historique et outillage existant. Ils ne constituent plus le chemin obligatoire pour les nouvelles modifications directes de l'assistant. Cette décision ne modifie aucune règle d'architecture, de typage, de style, de sécurité ou de test.
+
+### État de la première étape
+
+- Décision : procédure directe et gate utilisateur explicites.
+- Fichiers normatifs mis à jour dans le même commit : Code Rules, présent contrat et roadmap.
+- Validation locale : en attente du mainteneur.
+- Prochaine étape : reprendre l'audit et la mise à jour documentaire de l'architecture de recherche/Copilot, sans changement fonctionnel avant validation de cette étape et nouveau `go`.
