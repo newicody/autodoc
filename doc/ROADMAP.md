@@ -1463,3 +1463,53 @@ de vérité ; aucun changement runtime inclus. Prochaine unité après validatio
 et nouveau `go` : définir précisément le contrat de filiation et le schéma
 d'enveloppe racine/source/résultat, avant toute modification des producteurs,
 du watcher ou de l'intake.
+
+## Contrat normatif de filiation GitHub et enveloppe Git Exchange v2 — 13 décembre 2026
+
+Cette tranche fixe la conception avant toute modification runtime. Elle
+formalise le schéma cible
+`missipy.github.git_artifact_exchange_envelope.v2` et la preuve de filiation
+`missipy.github.issue_lineage_proof.v1`.
+
+Décisions contractuelles :
+
+- L'identité durable reste `repository + root_issue_ref`. L'enveloppe porte
+  explicitement `root_issue_ref`, `source_issue_ref` et
+  `result_issue_ref` (nullable avant création du résultat), avec
+  `cycle_ordinal`. Le champ ambigu v1 `issue_number` disparaît de v2.
+- La source peut être la racine ou une descendante ; sa filiation est prouvée
+  par une chaîne ordonnée d'arêtes parent-enfant directes.
+- L'Issue résultat doit être une enfant directe de la racine, même si la source
+  est plus profondément imbriquée.
+- La preuve repose sur l'API REST GitHub Sub-Issues
+  (`GET .../issues/{issue_number}/parent`). Une liste d'Issues vérifiées,
+  un lien connexe ou une appartenance ProjectV2 ne prouvent pas l'ascendance.
+  Le serveur revérifie live les relations avant publication et intake.
+- Les nouveaux chemins sont ancrés sur le numéro de l'Issue racine et
+  distinguent les sources :
+  `autodoc/exchanges/issues/<root>/cycles/<cycle>/sources/<source>/<artifact>.json`.
+- Les chemins v1 source-based restent lisibles sans réécriture. Une lecture
+  v1 exige une résolution de lignée indépendante ; toute nouvelle écriture
+  utilise v2.
+- Les conflits de contenu pour un même dépôt/racine/cycle/source/rôle sont
+  rejetés ; les répétitions identiques restent idempotentes. Les digests et
+  prédécesseurs conservent leur vérification append-only.
+- Le watcher n'acquiert aucune responsabilité d'ascendance, d'admission ou
+  d'exécution. Le serveur vérifie la filiation, l'intake vérifie la cohérence
+  durable et le Scheduler reste l'autorité d'admission.
+
+La définition s'appuie sur le point d'accès GitHub officiel « Get parent
+issue » et sur la liste officielle des endpoints Sub-Issues. La relation
+Sub-Issue est distincte des relations génériques entre Issues. Elle est
+également compatible avec les Issues enfants cross-organization de GitHub,
+mais cette première version du contrat MissiPy borne explicitement les trois
+rôles au même dépôt ; l'extension multi-dépôt nécessitera une révision dédiée.
+
+**Périmètre livré :** architecture et roadmap uniquement. Aucun producteur,
+publisher, watcher, intake, snapshot PostgreSQL ou Scheduler n'a été modifié.
+Aucun test runtime n'est revendiqué.
+
+**Prochaine unité proposée après validation locale et nouveau `go` :**
+traduire ce contrat en évolution compatible du contrat Python
+`git_artifact_exchange` et de ses tests purs, en conservant la lecture v1 et
+sans encore modifier le publisher, le watcher ou l'intake.

@@ -68,6 +68,151 @@ résultat risque d'être rattaché sous cette enfant plutôt que directement sou
 la racine canonique. Le chemin de publication doit être corrigé pour résoudre
 la racine et vérifier la relation source/résultat avant toute mutation.
 
+### 0.3 Contrat normatif de filiation et enveloppe Git Exchange v2
+
+La migration du transport doit rendre l'identité racine/source/résultat explicite
+dans chaque artefact. Le schéma cible est
+`missipy.github.git_artifact_exchange_envelope.v2`. Il ne remplace pas
+l'identité durable `repository + root_issue_ref` et ne crée aucune nouvelle
+autorité de projet : il transporte les références nécessaires à leur
+vérification.
+
+#### Identité et champs de l'enveloppe v2
+
+L'enveloppe v2 porte au minimum :
+
+- `schema` : identifiant exact du schéma v2 ;
+- `repository` : dépôt canonique `owner/name`, commun aux trois Issues dans
+  cette première version du contrat ;
+- `root_issue_ref` : Issue racine, obligatoire et stable pour tous les cycles ;
+- `source_issue_ref` : Issue qui porte l'échange courant, obligatoire ; elle
+  peut être la racine ou une descendante vérifiée ;
+- `result_issue_ref` : Issue résultat, nullable uniquement tant qu'elle n'a
+  pas encore été créée ; lorsqu'elle existe, elle est obligatoirement une
+  enfant directe de la racine ;
+- `cycle_ordinal` : ordinal strictement positif du cycle du projet ;
+- `role`, `producer`, `created_at`, `payload`, `payload_digest`,
+  `artifact_path`, `artifact_ref`, `predecessor_ref` et
+  `predecessor_digest` : métadonnées et liaison append-only de l'artefact ;
+- `lineage_proof` : preuve observée de filiation décrite ci-dessous ;
+- les invariants de transport `git_commit_push`, `append_only=true`,
+  `github_actions_artifact_is_transport=false`,
+  `direct_copilot_server_call=false` et
+  `execution_authorized=false).
+
+Les références d'Issue utilisent le format canonique déjà adopté :
+`github-frame:<owner>/<repo>/issues/<number>`. Le `project_ref` reste
+dérivable de `repository + root_issue_ref` par
+`github_issue_project_lineage_0288.project_ref` ; il n'est pas une seconde
+identité mutable. ProjectV2 demeure une liaison de contrôle facultative.
+
+Le champ ambigu v1 `issue_number` n'est pas reconduit dans v2. Le numéro
+source est extrait de `source_issue_ref`, le numéro racine de
+`root_issue_ref`, et le numéro résultat de `result_issue_ref`. Aucun
+consommateur ne doit interpréter un numéro isolé comme l'identité du projet.
+Le payload métier ne doit pas contredire les références d'enveloppe ; à terme,
+les champs redondants comme `server_issue_number` seront supprimés au profit
+de `result_issue_ref`.
+
+#### Preuve parent-enfant
+
+`lineage_proof` est une observation structurée, pas une déclaration
+auto-certifiée. Elle contient :
+
+- `schema = missipy.github.issue_lineage_proof.v1` ;
+- `verified_at`, horodatage UTC de la vérification ;
+- `source_ancestry`, liste ordonnée d'arêtes directes allant de la racine
+  vers la source ; elle est vide si source et racine sont identiques ;
+- `result_parent`, arête directe racine → résultat, absente tant que le
+  résultat n'existe pas.
+
+Chaque arête porte `parent_issue_ref`, `child_issue_ref`,
+`verification_endpoint` et `observed_at`. La preuve est produite à partir
+de l'API REST GitHub Sub-Issues : pour chaque enfant, l'appel
+`GET /repos/{owner}/{repo}/issues/{issue_number}/parent` doit retourner
+l'Issue parent attendue. La chaîne complète de la source est vérifiée arête
+par arête ; la seule présence de la racine, de la source et du résultat dans
+une liste d'Issues ne constitue jamais une preuve d'ascendance.
+
+Le résolveur vérifie aussi l'existence et l'identité de chaque Issue dans le
+dépôt attendu. Une réponse API ambiguë, une erreur d'accès, une Issue
+transférée, une relation absente ou une arête qui ne correspond pas à la
+chaîne annoncée rend la filiation non vérifiée : l'artefact est refusé pour
+l'intake et aucune publication ou mutation GitHub ne doit être tentée. Une
+relation `relates_to`, une dépendance, un lien Markdown, une appartenance à
+ProjectV2, un label ou une proximité de numéros ne remplace jamais une
+relation Sub-Issue.
+
+La racine est l'ancre métier déclarée du projet. Pour la résoudre depuis une
+source, le serveur remonte les parents directs jusqu'à la racine candidate,
+détecte les cycles et limite la profondeur ; la chaîne doit aboutir à la
+racine retenue sans saut. Le serveur ne fait confiance ni à la preuve incluse
+par Copilot ni à celle d'un producteur externe : il relit les relations auprès
+de GitHub avant de publier ou de persister la lignée. Pour le résultat, la
+règle est plus stricte : son parent direct doit être exactement
+`root_issue_ref`, même lorsque la source est une Issue enfant plus profonde.
+
+La preuve observée est conservée dans l'enveloppe et couverte par le commit
+Git qui transporte l'artefact. Cette conservation assure la traçabilité, mais
+ne transforme pas le commit en preuve cryptographique de la relation GitHub :
+la vérification live par le serveur reste obligatoire aux frontières de
+publication et d'intake.
+
+#### Chemins v2 et compatibilité
+
+Les nouveaux artefacts sont rangés sous la racine, tout en séparant les
+échanges provenant de sources différentes :
+
+```text
+autodoc/exchanges/issues/<root_issue_number>/cycles/<cycle_ordinal>/
+  sources/<source_issue_number>/<artifact>.json
+```
+
+Le chemin et `artifact_ref` sont canoniques et calculés à partir des
+références d'enveloppe validées. Le résultat ne déplace pas l'identité du
+chemin : il est une référence de filiation, pas un nouveau répertoire
+d'échange. Les chemins v1 restent lisibles en mode compatibilité :
+
+```text
+autodoc/exchanges/issues/<source_issue_number>/cycles/<cycle_ordinal>/<artifact>.json
+```
+
+Un artefact v1 est toujours interprété selon sa sémantique historique :
+`issue_number` désigne la source. Pour l'associer à un projet racine, le
+serveur doit résoudre une lignée GitHub actuelle et la comparer au snapshot
+durable lorsqu'il existe ; il ne déduit jamais la racine depuis le chemin.
+Les écritures nouvelles utilisent exclusivement v2. Aucun artefact historique
+n'est réécrit ou déplacé automatiquement, et une lecture v1 ne vaut pas
+validation d'une filiation qui n'était pas enregistrée à l'époque.
+
+#### Règles de validation communes
+
+1. Toutes les références doivent être syntaxiquement valides, appartenir au
+   dépôt déclaré et correspondre à des Issues existantes.
+2. La racine, la source et le résultat sont des rôles distincts ; source peut
+   être racine, résultat ne peut pas être racine ni source.
+3. La chaîne source → racine doit être complète, directe arête par arête,
+   acyclique et limitée en profondeur.
+4. Si le résultat est présent, son parent direct est la racine ; aucun
+   rattachement sous la source ou sous une autre enfant n'est accepté.
+5. Le numéro racine du chemin v2 doit correspondre à
+   `root_issue_ref`, le numéro source au segment `sources/`, et le cycle,
+   le rôle et le nom de fichier doivent correspondre à l'enveloppe.
+6. Les digests sont SHA-256 du payload canonique ; chaque prédécesseur doit
+   référencer l'artefact attendu et son digest exact dans le même dépôt,
+   projet et cycle.
+7. Le même couple dépôt/racine/cycle/source ne peut pas porter deux contenus
+   différents pour un même rôle. Les réémissions identiques sont idempotentes ;
+   les conflits sont rejetés.
+8. Le watcher reste un transporteur et validateur de format. Le serveur
+   résout la filiation ; l'intake contrôle la cohérence durable ; seul le
+   Scheduler conserve l'admission et l'autorité d'exécution.
+
+Ce contrat fixe la cible avant toute évolution de code. Les noms exacts des
+champs Python, les constructeurs, les validateurs, les adaptateurs REST et les
+tests de migration seront implémentés dans une tranche ultérieure, après
+validation de cette définition.
+
 ### 0.3 Chaîne Copilot : implémenté et cible
 
 Le flux présent comporte les rôles d'artefacts
