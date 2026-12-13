@@ -82,7 +82,7 @@ def _validate_socket(sock: socket.socket) -> None:
         raise MemfdFdTransportError(
             "SCM_RIGHTS memfd transport requires SOCK_SEQPACKET"
         )
-    if not hasattr(sock, "send_fds") or not hasattr(sock, "recv_fds"):
+    if not hasattr(socket, "send_fds") or not hasattr(socket, "recv_fds"):
         raise MemfdFdTransportError(
             "Python socket.send_fds/recv_fds support is unavailable"
         )
@@ -128,7 +128,7 @@ def send_memfd_fds(
     if len(packet) > max_packet_bytes:
         raise MemfdFdTransportError("memfd FD metadata packet exceeds configured limit")
     try:
-        sent = sock.send_fds([packet], [block.fd for block in supplied])
+        sent = socket.send_fds(sock, [packet], [block.fd for block in supplied])
     except OSError as exc:
         raise MemfdFdTransportError(f"SCM_RIGHTS descriptor send failed: {exc}") from exc
     if sent != len(packet):
