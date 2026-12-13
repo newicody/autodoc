@@ -33,11 +33,11 @@ class UnixPeerCredentials:
     gid: int
 
     def __post_init__(self) -> None:
-        if isinstance(self.pid, bool) or self.pid < 1:
+        if not isinstance(self.pid, int) or isinstance(self.pid, bool) or self.pid < 1:
             raise ValueError("peer pid must be positive")
-        if isinstance(self.uid, bool) or self.uid < 0:
+        if not isinstance(self.uid, int) or isinstance(self.uid, bool) or self.uid < 0:
             raise ValueError("peer uid must be non-negative")
-        if isinstance(self.gid, bool) or self.gid < 0:
+        if not isinstance(self.gid, int) or isinstance(self.gid, bool) or self.gid < 0:
             raise ValueError("peer gid must be non-negative")
 
 
@@ -76,11 +76,17 @@ def read_unix_peer_credentials(sock: socket.socket) -> UnixPeerCredentials:
     if sock.family != socket.AF_UNIX:
         raise RouteMemfdBindingError("route-bound memfd transport requires AF_UNIX")
     if sock.getsockopt(socket.SOL_SOCKET, socket.SO_TYPE) != socket.SOCK_SEQPACKET:
-        raise RouteMemfdBindingError("route-bound memfd transport requires SOCK_SEQPACKET")
+        raise RouteMemfdBindingError(
+            "route-bound memfd transport requires SOCK_SEQPACKET"
+        )
     if not hasattr(socket, "SO_PEERCRED"):
         raise RouteMemfdBindingError("SO_PEERCRED is unavailable on this platform")
     try:
-        raw = sock.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i"))
+        raw = sock.getsockopt(
+            socket.SOL_SOCKET,
+            socket.SO_PEERCRED,
+            struct.calcsize("3i"),
+        )
     except OSError as exc:
         raise RouteMemfdBindingError(f"could not read Unix peer credentials: {exc}") from exc
     pid, uid, gid = struct.unpack("3i", raw)
@@ -127,12 +133,15 @@ def validate_route_memfd_binding(
     instant = now or datetime.now(timezone.utc)
     if instant.tzinfo is None or instant.utcoffset() is None:
         raise ValueError("now must be timezone-aware")
-    if instant.astimezone(timezone.utc) >= acquired_at + timedelta(seconds=lease.ttl_seconds):
+    expires_at = acquired_at + timedelta(seconds=lease.ttl_seconds)
+    if instant.astimezone(timezone.utc) >= expires_at:
         raise RouteMemfdBindingError("route lease has expired")
 
     peer = read_unix_peer_credentials(sock)
     if peer != binding.expected_peer:
-        raise RouteMemfdBindingError("Unix peer credentials do not match the authorized process")
+        raise RouteMemfdBindingError(
+            "Unix peer credentials do not match the authorized process"
+        )
     return peer
 
 
@@ -144,7 +153,6 @@ def _parse_utc_timestamp(value: str) -> datetime:
     if parsed.tzinfo is None or parsed.utcoffset() != timedelta(0):
         raise RouteMemfdBindingError("route lease acquired_at must be UTC")
     return parsed.astimezone(timezone.utc)
-
 
 
 def send_route_memfd_fds(
