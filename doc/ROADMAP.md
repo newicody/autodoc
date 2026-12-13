@@ -91,14 +91,14 @@ Cette règle n'est pas encore celle du stockage durable historique :
 
 Il est donc interdit de raccorder le déclencheur 0288 à cet intake en l'état :
 cela créerait une identité durable différente selon la présence du board et
-ne couvrirait pas correctement les artefacts produits depuis une sous-Issue.
+ne couvrirait pas correctement les artefacts et commentaires rattachés directement à l'Issue racine.
 
 Le snapshot durable a commencé sa migration : les nouvelles écritures utilisent le schéma v2, calculent `research-project:` uniquement depuis `repository + root_issue_ref` et acceptent l'absence de `project_id`/`cycle_ref`. Le lecteur conserve la validation des payloads v1 historiques et vérifie leur ancienne identité sans les réécrire. Les tests ajoutent le cas sans board et l'indépendance vis-à-vis de deux IDs ProjectV2. L'intake 0287 et la validation de la révision parente restent à migrer avant tout raccordement runtime.
 
 La prochaine tranche doit faire évoluer le snapshot durable de façon
 rétrocompatible : conserver la lecture des objets/révisions 0287, introduire
 l'identité canonique Issue-first pour les nouvelles écritures, distinguer
-l'Issue racine de l'Issue source de chaque artefact et accepter l'absence de
+l'Issue racine comme référence directe de chaque artefact et accepter l'absence de
 ProjectV2. Les cycles doivent rester chaînés par révision SQL, sans dépendre
 du board. Les tests doivent couvrir la lecture d'un ancien snapshot,
 l'identité stable sans board, un artefact provenant d'une sous-Issue et la
@@ -120,13 +120,13 @@ son objectif, ses contraintes, sa révision courante et son état global. Elle
 n'est pas remplacée à chaque échange.
 
 Les réponses structurées du serveur, les cadrages successifs de Copilot, les
-plans de recherche, les rapports d'étape et les résultats qui nécessitent un
-suivi propre sont publiés comme **sous-Issues de cette Issue parent**. Elles
-restent rattachées à la parenté GitHub et au même ProjectV2 ; elles ne créent
-pas un nouveau projet racine et ne redéfinissent pas indépendamment le projet.
-Chaque sous-Issue référence le cycle, la révision et l'artefact concernés.
-Les publications doivent être idempotentes afin qu'une reprise du watcher ne
-crée pas de doublon.
+plans de recherche, les rapports d'étape et les résultats sont publiés comme
+**commentaires dans le fil de cette Issue racine**. Les artefacts correspondants
+sont stockés séparément dans Git, sous le chemin de cette même Issue et du cycle
+concerné. Aucune réponse ne crée de sous-Issue ou de nouvelle Issue. ProjectV2
+reste une projection Kanban facultative et ne constitue pas l'identité du projet.
+Les publications sont idempotentes afin qu'une reprise du watcher ne crée pas
+de doublon.
 
 L'Issue parent reste la carte Kanban de référence. Son statut et ses champs
 ProjectV2 évoluent automatiquement à partir des transitions durables réellement
