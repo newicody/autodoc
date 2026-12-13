@@ -8,26 +8,128 @@ Le principe directeur est simple : **un Scheduler canonique, plusieurs laboratoi
 
 ## 0. Identité du projet de recherche dans GitHub
 
-Chaque projet possède une **Issue racine canonique** dans `newicody/projects`.
-Elle représente l'identité durable du projet, porte son objectif global et
-reste la carte de référence du ProjectV2. Les échanges de travail détaillés
-s'organisent dans des **Issues enfants explicitement rattachées** à cette
-racine : une réponse de cycle ou un axe de recherche peut ainsi disposer de
-son propre fil sans créer un second projet indépendant.
+### 0.1 Identité durable et rôles des Issues
 
-Les artefacts append-only (contexte serveur, orientation Copilot, plan détaillé,
-arbitrage serveur, rapports et résultats) sont conservés dans Git sous le
-chemin de l'Issue racine et du cycle. L'Issue enfant concernée référence les
-artefacts et porte les échanges qui leur sont propres. La filiation parent-
-enfant, le cycle, les digests et la provenance doivent être vérifiés avant
-toute réception ou publication. Une Issue résultat historique non rattachée
-ne doit pas être considérée implicitement comme un enfant.
+L'identité durable est le couple `repository + root_issue_ref`. L'Issue
+racine représente le projet dans `newicody/projects`. Elle reste stable entre
+les cycles. ProjectV2 est une projection facultative de pilotage et de
+métadonnées ; son identifiant ne participe pas à l'identité du projet.
 
-ProjectV2 reste une projection de pilotage et de métadonnées : il ne définit
-pas l'identité du projet. L'Issue racine demeure la référence globale ; les
-Issues enfants assurent la traçabilité des travaux. Les publications rejouées
-sont reconnues par leur clé d'idempotence et leur digest, sans dupliquer les
-artefacts ni les commentaires.
+Les rôles doivent rester distincts :
+
+- **Issue racine** : identité durable et objectif global du projet ;
+- **Issue source** : Issue dans laquelle le cycle ou l'échange courant est
+  engagé ; elle peut être la racine ou une Issue enfant ;
+- **Issue résultat** : Issue qui porte la réponse ou le résultat d'une étape ;
+- **Issue enfant de travail** : fil explicitement rattaché à la racine, utilisé
+  pour les échanges détaillés d'un cycle ou d'un axe de recherche.
+
+Une Issue résultat historique n'est pas considérée comme enfant par simple
+convention ou proximité de numérotation : sa relation GitHub doit être
+retrouvée et vérifiée.
+
+Le snapshot durable `ResearchProjectSnapshot` est actuellement en schéma v3.
+Il conserve séparément `root_issue_ref`, `source_issue_ref` et
+`result_issue_ref`. L'identité `research-project:` est calculée à partir du
+dépôt et de l'Issue racine ; `project_id` et `cycle_ref` peuvent être
+absents. La continuité des cycles est portée par les révisions SQL et leur
+référence parent, pas par ProjectV2.
+
+### 0.2 État vérifié du transport Git Exchange
+
+Le contrat de transport `git_artifact_exchange_envelope.v1` n'a pas encore
+été aligné sur cette identité à trois rôles. Son enveloppe porte
+`repository`, un seul `issue_number`, `cycle_ordinal`, le rôle, les
+digests et la référence du prédécesseur. Le chemin canonique est construit
+comme :
+
+```text
+autodoc/exchanges/issues/<issue_number>/cycles/<cycle>/<artifact>.json
+```
+
+Dans le flux actuel, ce numéro est celui de l'Issue source. Le snapshot
+durable vérifie lui aussi les références des artefacts initial et Copilot
+sous le numéro de `source_issue_ref`. Il ne faut donc pas présenter le
+rangement actuel comme déjà raciné explicitement sur l'Issue racine.
+
+Le contrat `GitHubIssueProjectLineage` distingue bien racine, source et
+résultat et conserve une liste d'Issues vérifiées. Cependant, cette liste
+n'exprime pas les arêtes parent-enfant. L'intake compare le dépôt, le cycle,
+l'Issue source et l'Issue résultat avec l'enveloppe et le payload ; il ne
+reconstruit pas lui-même la relation d'ascendance entre racine et source.
+La résolution de filiation doit donc être une preuve explicite et vérifiable,
+pas seulement une appartenance à une liste d'Issues.
+
+Le processeur historique publie actuellement une Issue résultat à partir de
+l'Issue source de l'enveloppe. Le publisher relit cette Issue comme parent,
+cherche ses enfants et y rattache le résultat. Cela convient lorsque la
+source est elle-même la racine ; si la source est déjà une Issue enfant, le
+résultat risque d'être rattaché sous cette enfant plutôt que directement sous
+la racine canonique. Le chemin de publication doit être corrigé pour résoudre
+la racine et vérifier la relation source/résultat avant toute mutation.
+
+### 0.3 Chaîne Copilot : implémenté et cible
+
+Le flux présent comporte les rôles d'artefacts
+`copilot_initial`, `server_response`, `copilot_refined` et
+`copilot_server_plan`. Le validateur de chaîne historique vérifie exactement
+la séquence initiale / réponse serveur / affinage ; le plan serveur Copilot
+est traité séparément et se lie directement au digest de l'artefact initial.
+Il n'existe pas encore de rôles contractuels distincts pour le contexte
+serveur, l'orientation, le plan détaillé et l'arbitrage serveur.
+
+Le processeur collecte des `ServerComponentStateSnapshot` via la demande de
+contexte adressée au Scheduler et construit une
+`ServerScientificFramingAssessment`. Ces données sont utilisées pour
+composer l'Issue résultat. Le fichier `component-snapshots.json` sert
+d'entrée temporaire au publisher ; ce flux ne publie pas encore un artefact
+Git append-only `server-context.json` versionné et référencé par digest.
+
+Le producteur `run_autodoc_copilot_server_plan.py` sollicite actuellement
+Copilot en une seule étape pour produire un plan de recherche. Le workflow
+présent dans `templates/github/projects-repository/.github/workflows/`
+déclenche cette production à l'ouverture de l'Issue résultat. Il ne met pas
+encore en œuvre une première réponse d'orientation puis une seconde réponse
+de plan détaillé.
+
+L'intake valide le `copilot_server_plan`, le persiste comme proposition
+durable et le transmet au Scheduler par `SCHEDULER_ROUTE_REQUEST` avec
+`proposal_only=true` et `execution_authorized=false`. C'est une frontière
+de sécurité à conserver : le watcher transporte et valide les artefacts,
+l'intake établit leur provenance et leur persistance, mais seul le Scheduler
+décide de l'admission et de l'exécution. Aucun plan Copilot brut ne doit
+devenir une commande.
+
+La chaîne cible, qui reste à réaliser, est la suivante :
+
+1. Le Scheduler et les composants interrogés fournissent un contexte réel,
+   typé, horodaté, borné et accompagné de provenance. Les valeurs inconnues
+   restent inconnues ; une capacité déclarée ou un logiciel détecté ne vaut
+   pas disponibilité opérationnelle.
+2. Le serveur publie un artefact immuable `server-context.json`, lié au
+   dépôt, à la racine, à l'Issue source, au cycle et au digest du contexte.
+3. Copilot propose une **orientation de recherche** : formulation du
+   problème, axe directeur, représentation de la solution recherchée et
+   forme attendue (architecture, composants, interactions, livrables et
+   critères). Cette réponse reste à un niveau intermédiaire, sans détailler
+   l'exécution.
+4. Copilot produit ensuite un **plan détaillé** fondé sur la même version du
+   contexte et sur le digest de l'orientation : méthodes, outils candidats,
+   laboratoires, dépendances, étapes, budgets et validations.
+5. Le serveur effectue un **arbitrage indépendant** : contrats, versions,
+   compatibilités, disponibilité opérationnelle et faisabilité des ressources.
+   Il peut rejeter, corriger, recomposer ou substituer une méthode, et publie
+   les motifs ainsi que les références de preuve.
+6. Seule la proposition arbitrée est soumise au Scheduler. Le Scheduler
+   conserve l'admission, la priorité, le graphe, les réservations, le
+   lancement, l'annulation et la continuation.
+
+Chaque artefact doit être append-only, versionné, lié par digest à ses
+prédécesseurs et porter les identités racine/source/résultat ainsi que le
+cycle. Les chemins Git cibles sont ancrés sur l'Issue racine ; les références
+à l'Issue enfant de travail restent explicites dans l'enveloppe et dans les
+métadonnées de provenance. Une migration doit conserver la lecture des
+artefacts historiques sous leur chemin source actuel.
 
 ## 1. Modèle conceptuel : ne pas confondre les responsabilités
 

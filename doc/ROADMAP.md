@@ -1380,9 +1380,9 @@ Première unité livrée : mise en cohérence de
 `doc/history/code-rules/code_rule.md`, `doc/DEVELOPMENT_CONTRACT.md` et
 `doc/ROADMAP.md`. Aucun changement runtime n'est inclus.
 
-**État :** commit documentaire livré ; validation locale par le mainteneur
-en attente. Contrôle attendu : récupération fast-forward, `git diff --check`
-et revue des trois documents.
+**État :** commit documentaire livré et validation locale confirmée par le
+mainteneur : récupération fast-forward, `git show --check` et revue du
+périmètre du commit.
 
 **Prochaine unité proposée après validation et nouveau go :** poursuivre la
 réconciliation de l'architecture Git Exchange/Copilot avec les décisions
@@ -1390,3 +1390,76 @@ actuelles (Issue racine/enfant, contexte serveur, orientation Copilot,
 plan détaillé, arbitrage indépendant du serveur et admission finale Scheduler).
 Cette étape reste documentaire et d'audit tant que les contrats et flux
 existants n'ont pas été vérifiés précisément.
+
+
+## Audit vérifié — identité Issue-first et chaîne Git Exchange/Copilot — 13 décembre 2026
+
+L'audit du code sur `docs/unification-027x` confirme que l'identité durable
+PostgreSQL a progressé au-delà de certaines descriptions historiques de cette
+roadmap : `ResearchProjectSnapshot` utilise le schéma v3, rend ProjectV2
+facultatif et calcule l'identité du projet depuis `repository +
+root_issue_ref`. Il conserve séparément les références de l'Issue source et
+de l'Issue résultat. Les anciens paragraphes qui décrivent encore un snapshot
+exigeant un `project_id` ou une identité durable dépendante de ProjectV2 sont
+historiques et ne décrivent plus le code actuel.
+
+Le transport Git Exchange reste en revanche à migrer :
+
+- L'enveloppe v1 porte un seul `issue_number` ; le chemin d'artefact et les
+  références attendues par le snapshot sont calculés depuis l'Issue source.
+  L'Issue racine n'est pas portée explicitement dans l'enveloppe.
+- `GitHubIssueProjectLineage` expose racine, source, résultat et une liste
+  d'Issues vérifiées, mais pas les relations parent-enfant qui prouvent leur
+  filiation. L'intake vérifie les identités source/résultat et le cycle ; la
+  preuve d'ascendance doit être rendue explicite dans le contrat de résolution.
+- Le publisher historique crée/réutilise une Issue résultat sous l'Issue
+  passée comme source. Si cette source est une enfant, la publication peut
+  créer une hiérarchie imbriquée au lieu de rattacher le résultat directement
+  à la racine.
+- Le snapshot durable persiste les références et digests de l'artefact initial
+  et du plan Copilot, mais ne référence pas encore les quatre artefacts cibles
+  distincts (contexte, orientation, plan détaillé, arbitrage).
+
+Le flux Copilot réellement présent reste monophasé : le script
+`run_autodoc_copilot_server_plan.py` produit un `copilot_server_plan`
+directement lié à l'artefact initial. Le validateur connaît quatre rôles
+d'enveloppe, mais le validateur de chaîne historique ne valide que la chaîne
+initiale / réponse serveur / affinage. Le workflow de template déclenche le
+plan à l'ouverture de l'Issue résultat. Il n'y a pas encore de production
+distincte d'orientation ni d'arbitrage serveur indépendant.
+
+Le contexte réel est déjà collecté par le processeur depuis le Scheduler et
+les composants via `ServerComponentStateSnapshot`, puis agrégé par
+`ServerScientificFramingAssessment`. Il sert actuellement à composer
+l'Issue résultat ; les snapshots sont des entrées temporaires du publisher,
+pas un artefact Git `server-context.json` append-only.
+
+L'intake actuel persiste le plan comme proposition et émet
+`SCHEDULER_ROUTE_REQUEST` avec `proposal_only` et
+`execution_authorized=false`. Le watcher reste un transporteur/validateur.
+La future adjudication serveur devra précéder cet intake ; elle ne devra
+jamais prendre la place de l'admission Scheduler.
+
+**Ordre de migration proposé :**
+
+1. Faire évoluer l'enveloppe et les références d'artefacts pour distinguer
+   explicitement racine, source, résultat et cycle ; ancrer les nouveaux
+   chemins sur la racine tout en lisant les anciens chemins source.
+2. Rendre la filiation parent-enfant vérifiable par des relations explicites,
+   puis corriger le publisher pour rattacher les Issues de travail et résultat
+   à la racine canonique sans créer de hiérarchie accidentelle.
+3. Ajouter les rôles et contrats append-only du contexte serveur, de
+   l'orientation, du plan détaillé et de l'arbitrage, avec digests et liens de
+   prédécesseur ; préserver la compatibilité des artefacts historiques.
+4. Séparer les deux appels Copilot et ajouter l'arbitrage serveur indépendant,
+   fondé sur les composants, versions, contrats et disponibilités réellement
+   observés.
+5. Faire accepter à l'intake Scheduler uniquement l'artefact arbitré, tout en
+   conservant l'admission et l'orchestration comme autorités exclusives du
+   Scheduler.
+
+**État de cette étape :** audit documentaire et réconciliation des sources
+de vérité ; aucun changement runtime inclus. Prochaine unité après validation
+et nouveau `go` : définir précisément le contrat de filiation et le schéma
+d'enveloppe racine/source/résultat, avant toute modification des producteurs,
+du watcher ou de l'intake.
