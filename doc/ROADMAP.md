@@ -1163,3 +1163,29 @@ nouveau Scheduler, bus ou daemon n'est introduit.
 Aucun code runtime ni test n'a été modifié/validé dans cette étape : il s'agit
 d'une décision d'architecture fondée sur le chemin d'exécution effectivement
 présent.
+
+### Décision — conserver le modèle commun des composants, sans workers implicites — 13 décembre 2026
+
+La revue du modèle d'exécution conduit à ne pas créer de contrat générique
+d'exécution des handlers dans des processus distincts. Le chemin actuel —
+ticket durable préparé par le Scheduler, fabrique de handlers, cycle de vie
+MissiPy et exécution sous contrôle du Scheduler — reste le modèle normal,
+comme pour les autres composants.
+
+Un composant n'a pas à devenir un processus externe pour utiliser les
+interfaces MissiPy, publier/recevoir des messages cellulaires ou manipuler
+des blocs de données. Le transport memfd local et les contrats existants
+doivent être privilégiés lorsque cela suffit.
+
+SCM_RIGHTS reste une capacité facultative de frontière système : il ne sera
+utilisé que lorsqu'un composant doit réellement échanger des descripteurs
+avec un processus indépendant (par exemple un logiciel externe ou un solveur
+natif qui ne peut pas être intégré comme composant dans le processus courant).
+Dans ce cas, l'adaptateur se place à la frontière de ce composant et réutilise
+les contrats de route, les autorisations et le cycle de vie existants. Il ne
+crée ni nouveau bus, ni registre, ni orchestrateur, ni mode worker imposé à
+tous les handlers.
+
+La proposition précédente d'un contrat générique de handler-processus est
+donc écartée. Aucun worker, endpoint socket ou changement du chemin
+d'exécution intra-processus n'est requis par cette décision.
