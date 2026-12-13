@@ -10,7 +10,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
 
-from context.love_postgresql_authority_component_0287 import (
+from context.configured_laboratory_component_0289 import (\n    build_configured_laboratory_components,\n)\nfrom context.love_postgresql_authority_component_0287 import (
     LovePostgreSqlAuthorityComponent,
 )
 from contracts.component import Component
@@ -72,7 +72,7 @@ def build_autonomous_scheduler(
         registry=registry,
         telemetry=SchedulerTelemetry(),
     )
-    components: list[Component] = [KernelTelemetry(), LinuxHardwareCollector()]
+    components: list[Component] = [\n        KernelTelemetry(),\n        LinuxHardwareCollector(),\n        *build_configured_laboratory_components(),\n    ]
     if postgresql_component is not None:
         if not isinstance(postgresql_component, LovePostgreSqlAuthorityComponent):
             raise TypeError("postgresql_component doit être LovePostgreSqlAuthorityComponent")
