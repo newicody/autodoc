@@ -76,7 +76,8 @@ Le contexte détaillé (rôle, profils logiciels sondés, backend d'exécution e
 charge inconnue) doit encore être conservé dans le futur artefact
 `server-context.json` ; le snapshot synthétique existant ne suffit pas.
 La migration du processeur historique, qui crée encore une Issue résultat,
-vers un artefact et un commentaire dans le fil racine reste à réaliser.
+vers la publication d'artefacts et de commentaires dans une Issue enfant
+explicitement rattachée à la racine reste à réaliser.
 
 Les contrats existants restent distincts :
 - `CorrelatedResearchWorkPackage` porte l'identité d'une demande et ses
@@ -90,12 +91,13 @@ Les contrats existants restent distincts :
   seul l'identité complète du projet ni les plans spécialistes sources.
 
 Aucun payload Copilot ne sera interprété directement comme une commande ou un
-plan exécutable. Les réponses successives conservent le même fil racine et
-des artefacts distincts, immuables et récupérables par cycle.
+plan exécutable. L'orientation, le plan détaillé et l'arbitrage serveur sont
+des artefacts distincts, immuables et récupérables par cycle ; ils sont
+rattachés à une Issue enfant dont la relation à la racine est vérifiée.
 
-**Résultat attendu :** une chaîne Issue racine #79 → contexte serveur réel →
-proposition Copilot → artefact récupérable → commentaire dans #79 → admission
-et orchestration par le Scheduler.
+**Résultat attendu :** Issue racine #79 → Issue enfant rattachée → contexte
+serveur réel → orientation Copilot → plan détaillé → arbitrage serveur →
+proposition au Scheduler → admission et orchestration par le Scheduler.
 
 ### Migration nécessaire vers l'identité Issue-first
 
@@ -141,12 +143,12 @@ Issue parent est l'identité GitHub visible du projet de recherche : elle porte
 son objectif, ses contraintes, sa révision courante et son état global. Elle
 n'est pas remplacée à chaque échange.
 
-Les réponses structurées du serveur, les cadrages successifs de Copilot, les
-plans de recherche, les rapports d'étape et les résultats sont publiés comme
-**commentaires dans le fil de cette Issue racine**. Les artefacts correspondants
-sont stockés séparément dans Git, sous le chemin de cette même Issue et du cycle
-concerné. Aucune réponse ne crée de sous-Issue ou de nouvelle Issue. ProjectV2
-reste une projection Kanban facultative et ne constitue pas l'identité du projet.
+Les réponses structurées et les travaux détaillés sont publiés dans le fil
+d'une **Issue enfant explicitement rattachée** à cette Issue racine. Les
+artefacts correspondants sont stockés séparément dans Git, sous le chemin de
+l'Issue racine et du cycle concerné, avec référence à l'enfant. Une réponse ne
+crée jamais une Issue indépendante ou une seconde racine. ProjectV2 reste une
+projection Kanban facultative et ne constitue pas l'identité du projet.
 Les publications sont idempotentes afin qu'une reprise du watcher ne crée pas
 de doublon.
 
