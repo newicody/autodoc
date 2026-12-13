@@ -1,0 +1,2 @@
+# Runtime dependency for ConfigObj-backed laboratory declarations.
+ConfigObj>=5.0.9
