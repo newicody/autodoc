@@ -54,7 +54,6 @@ def _binding(peer: UnixPeerCredentials) -> RouteMemfdBinding:
     )
 
 
-@pytest.mark.skipif(not hasattr(socket, "SO_PEERCRED"), reason="Linux SO_PEERCRED required")
 def test_route_binding_accepts_matching_socket_peer_and_active_lease() -> None:
     receiver, sender = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)
     try:
@@ -71,7 +70,6 @@ def test_route_binding_accepts_matching_socket_peer_and_active_lease() -> None:
         sender.close()
 
 
-@pytest.mark.skipif(not hasattr(socket, "SO_PEERCRED"), reason="Linux SO_PEERCRED required")
 def test_route_binding_rejects_wrong_peer_credentials() -> None:
     receiver, sender = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)
     try:
