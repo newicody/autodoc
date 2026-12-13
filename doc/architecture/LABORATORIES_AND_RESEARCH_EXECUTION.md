@@ -385,9 +385,25 @@ Le graphe projeté ne remplace pas les échanges inter-laboratoires et ne réali
 
 ## 9. Premier projet de recherche : rôle de Copilot
 
-Le flux courant est : artefact initial, rapport serveur dans l'Issue enfant, puis artefact copilot-server-plan.json. La proposition Copilot cadre le projet ; le serveur doit ensuite la convertir en commande/révision durable et graphe de tâches, après validation/admission Scheduler.
+Le flux cible est : artefact initial, contexte serveur vérifié dans l'Issue enfant,
+orientation de recherche Copilot, plan détaillé Copilot, arbitrage serveur, puis
+proposition arbitrée soumise au Scheduler. L'orientation doit expliciter l'axe
+de recherche, la représentation de la solution visée et sa forme attendue
+(architecture, composants, interactions et livrables). Le plan détaillé
+développe ensuite les méthodes, outils, laboratoires, dépendances, budgets et
+critères de validation. Le serveur vérifie indépendamment les propositions et
+peut les corriger ou les remplacer ; le Scheduler conserve seul l'autorité
+d'admission et d'exécution.
 
-Le prompt Copilot demande explicitement un projet visant une solution, un portefeuille de solveurs et méthodes open source, des exécutions parallèles redondantes lorsque la comparaison est utile, leur justification et leurs budgets, la conservation de tous les résultats optimaux et non optimaux, les statistiques d'échantillonnage, une stratégie PostgreSQL/Qdrant/OpenVINO-E5, des vues VisPy, les événements significatifs EventBus, les règles de réorientation Scheduler, ainsi que les inconnues et risques.
+Le prompt d'orientation demande une formulation du problème, plusieurs pistes
+pertinentes si nécessaire, la forme de solution envisageable, les inconnues et
+les critères permettant de choisir un axe. Le second prompt demande ensuite
+un portefeuille de solveurs et méthodes open source, des exécutions parallèles
+redondantes lorsque la comparaison est utile, leur justification et leurs
+budgets, la conservation de tous les résultats optimaux et non optimaux, les
+statistiques d'échantillonnage, une stratégie PostgreSQL/Qdrant/OpenVINO-E5,
+des vues VisPy, les événements significatifs EventBus et les règles de
+réorientation Scheduler.
 
 Copilot ne doit pas imposer une liste exhaustive de logiciels à chaque projet, inventer leur installation ni autoriser l'exécution. Il propose des candidats ; le catalogue et les vérifications de disponibilité déterminent ensuite les backends utilisables.
 
