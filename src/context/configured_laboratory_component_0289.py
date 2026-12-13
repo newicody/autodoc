@@ -99,7 +99,7 @@ class ConfiguredLaboratoryComponent(Component):
             laboratory = config.get("laboratory")
             software = config.get("software")
             if not isinstance(laboratory, Mapping) or not isinstance(software, Mapping):
-                raise ValueError("configuration requires [laboratory] and [software] sections")
+                raise TypeError("configuration requires [laboratory] and [software] sections")
 
             laboratory_ref = laboratory.get("ref")
             display_name = laboratory.get("display_name")
@@ -134,12 +134,12 @@ class ConfiguredLaboratoryComponent(Component):
             if isinstance(probes, str):
                 probes = [probes]
             if not isinstance(probes, (list, tuple)):
-                raise ValueError("software probes must be a list")
+                raise TypeError("software probes must be a list")
 
             discovered: list[LaboratorySoftwareProbe] = []
             for entry in probes:
                 if not isinstance(entry, str):
-                    raise ValueError("each software probe must be a string")
+                    raise TypeError("each software probe must be a string")
                 fields = [part.strip() for part in entry.split("|", 3)]
                 if len(fields) != 4 or not all(fields):
                     raise ValueError(
