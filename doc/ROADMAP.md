@@ -1300,3 +1300,28 @@ Ruff, Pyright et les tests du watcher/service avant d'être considérée comme
 validée en runtime. Le démarrage effectif sous OpenRC, l'observation des
 journaux et l'arrêt via signal restent à confirmer sur l'hôte Gentoo.
 
+
+
+### Correction de la résolution du propriétaire ProjectV2 dans Git Exchange — 13 décembre 2026
+
+Le contrôle du service OpenRC sur l'hôte Gentoo a confirmé que le processus
+reste démarré, mais les journaux montrent que la publication du résultat
+Git Exchange échoue lors de la résolution du projet `newicody/projects/3`.
+La requête GraphQL combinait les champs `user(login:)` et
+`organization(login:)` dans la même opération. GitHub renvoie une
+erreur lorsque le login désigne un compte utilisateur et qu'il est interrogé
+comme organisation ; cette erreur fait échouer toute la requête, même si le
+champ utilisateur est valide.
+
+La résolution interroge désormais séparément le propriétaire utilisateur,
+puis l'organisation uniquement lorsque le type du compte ne correspond pas.
+Les erreurs d'authentification, de permissions ou les autres erreurs GraphQL
+ne sont pas absorbées par le mécanisme de repli. Des tests couvrent le compte
+utilisateur `newicody` et le chemin organisation.
+
+Le journal fourni confirme aussi que le watcher Git Exchange traite l'artefact
+et arrive jusqu'à la publication de l'issue ; l'échec est donc localisé à la
+résolution ProjectV2, après le traitement initial. La correction doit encore
+être validée localement par Ruff, Pyright et les tests ciblés, puis par une
+nouvelle tentative de publication réelle. Aucun résultat de validation
+n'est présumé.
