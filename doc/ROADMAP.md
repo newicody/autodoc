@@ -1020,3 +1020,17 @@ créer un second bus ou un nouvel orchestrateur.
 
 Validation locale non encore effectuée : Ruff, Pyright et pytest doivent être
 exécutés sur le checkout Gentoo avant de considérer cette primitive validée.
+
+
+### Simplification Ruff de l'adaptateur SCM_RIGHTS — 13 décembre 2026
+
+À la première validation locale de `runtime.memfd_fd_transport`, Ruff
+signalait TRY203 : le bloc autour de `MemfdDataBlock.from_fd()` ne faisait
+que relancer immédiatement les exceptions. Le `try/except` redondant et
+l'import associé ont été supprimés. Le chemin de rollback global continue de
+fermer les descripteurs bruts non transférés et les blocs déjà attachés si
+une validation ultérieure échoue.
+
+Résultats rapportés avant cette correction : Pyright sans diagnostic et
+64 tests passés sur le groupe ciblé ; Ruff signalait uniquement TRY203.
+La correction doit être revalidée localement.
