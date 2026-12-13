@@ -11,7 +11,6 @@ from context.configured_laboratory_component_0289 import (
 )
 from contracts.event import Event, EventType
 
-
 EXPECTED_LABORATORY_IDS = (
     "mechanical-analytical",
     "physics",
