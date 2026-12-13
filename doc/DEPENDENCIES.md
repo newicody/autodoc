@@ -33,3 +33,61 @@ Ces catalogues ne constituent pas des listes d'installation. Pour chaque candida
 - cgroups v2 (noyau Linux) : infrastructure privilégiée pour les budgets CPU, mémoire, I/O et processus. Ce n'est pas une dépendance Python. Vérifier le montage unifié, les contrôleurs disponibles, la délégation à l'utilisateur du service, les droits d'écriture et les limites imposées par l'environnement OpenRC.
 - PSI (/proc/pressure) : mesure de pression CPU, mémoire et I/O à considérer avec les compteurs cgroups et les échantillons matériels. PSI décrit la contention subie ; il ne remplace ni les budgets ni les décisions Scheduler.
 - Aucun démon ou gestionnaire externe de ressources n'est ajouté. L'accès cgroups est encapsulé dans un adaptateur utilisé par le chemin d'exécution sous contrôle Scheduler.
+
+
+## Runtime des laboratoires configurés — 0289
+
+La classe commune `ConfiguredLaboratoryComponent` lit les profils INI avec
+ConfigObj. Cette dépendance est obligatoire pour initialiser les neuf
+composants déclarés dans `config/laboratories/` ; elle reste confinée à cette
+frontière et n'est pas importée par le noyau.
+
+- Dépendance Python runtime : `ConfigObj 5.0.9`, déclarée dans
+  `config/requirements-laboratories-0289.txt`.
+- Installation dans le venv du service :
+  `/home/eric/python/bin/python -m pip install -r config/requirements-laboratories-0289.txt`.
+- L'équivalent Gentoo existe sous l'atome `dev-python/configobj`, avec prise
+  en charge Python 3.14 ; pour le service utilisant un venv isolé, installer
+  dans le venv reste le chemin explicite.
+
+### Socle logiciel à installer en première vague
+
+Ces outils couvrent plusieurs laboratoires sans imposer immédiatement
+l'installation de tous les solveurs spécialisés :
+
+| Atome Gentoo | Laboratoires servis | Motif |
+|---|---|---|
+| `dev-python/numpy` | Mathématiques, mécanique, physique | Tableaux numériques et calcul de base |
+| `dev-python/scipy` | Mathématiques, mécanique, physique | Algorithmes numériques, optimisation, intégration et statistiques |
+| `dev-python/sympy` | Mathématiques, mécanique analytique | Calcul formel et dérivations symboliques |
+| `media-gfx/graphviz` | Schémas, architecture, documentation | Génération de graphes et schémas déclaratifs |
+| `media-gfx/inkscape` | Dessin, dessin technique, schémas | Dessin vectoriel et finition |
+| `media-video/ffmpeg` | Vidéo, musique, rendu | Conversion et encodage audio/vidéo |
+
+ConfigObj est installé séparément dans le venv comme indiqué ci-dessus. Les
+atomes ci-dessus sont des paquets Gentoo identifiés dans l'arbre courant ; ils
+ne prouvent pas que les paquets sont déjà installés sur l'hôte.
+
+### Deuxième vague — applications de domaine
+
+À installer après vérification des USE flags, du temps de compilation et du
+besoin de chaque laboratoire :
+
+- `media-gfx/freecad` : CAO paramétrique et dessin technique ; recouvre une
+  partie de SALOME déjà présent dans l'environnement, donc vérifier le besoin
+  avant de compiler.
+- `media-gfx/blender` : production 3D et rendu.
+- `media-gfx/krita` : illustration et peinture numérique.
+- `kde-apps/kdenlive` : montage vidéo non linéaire.
+- `sci-electronics/kicad` : schémas électroniques et PCB.
+- `media-sound/ardour` : station audionumérique.
+
+Les solveurs lourds (Elmer, OpenFOAM, CalculiX, OpenMC, Geant4 et autres)
+restent des candidats de spécialisation. Leur installation est différée
+jusqu'à ce que le laboratoire ait un cas d'usage, un format d'entrée/sortie,
+un budget de ressources et une méthode de validation définis.
+
+Les profils INI recensent les exécutables et modules à sonder ; ils ne
+déclenchent aucune installation. L'absence d'un outil est une information de
+disponibilité, pas une erreur qui doit arrêter le Scheduler ou les autres
+laboratoires.
