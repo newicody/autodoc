@@ -1513,3 +1513,36 @@ Aucun test runtime n'est revendiqué.
 traduire ce contrat en évolution compatible du contrat Python
 `git_artifact_exchange` et de ses tests purs, en conservant la lecture v1 et
 sans encore modifier le publisher, le watcher ou l'intake.
+
+
+## Implémentation initiale du contrat Git Exchange v2 — 13 décembre 2026
+
+Le contrat Python pur introduit une enveloppe v2 Issue-first en parallèle du
+lecteur v1 historique. Les nouvelles écritures utilisent les références
+explicites root_issue_ref, source_issue_ref et result_issue_ref, l'ordinal du
+cycle, un chemin root-scoped séparant les sources, le digest du payload et
+une preuve structurée de filiation.
+
+Les rôles v2 forment la chaîne typée server_context, copilot_orientation,
+copilot_detailed_plan et server_adjudication. Le contexte serveur est
+l'artefact initial sans prédécesseur ; chaque rôle suivant référence le rôle
+précédent et son digest. Les rôles v1 restent acceptés par le validateur v1
+sans être proposés pour les nouvelles écritures v2.
+
+Le validateur v2 vérifie syntaxiquement les références canoniques dans le
+même dépôt, la cohérence racine/source/résultat, le chemin, le rôle et son
+producteur, les digests, les prédécesseurs, les invariants de transport et la
+structure de preuve. Il contrôle que la chaîne source est une ascendance
+directe acyclique de la racine et que le résultat est enfant direct de la
+racine. Cette validation pure ne contacte pas GitHub et ne certifie donc pas
+la réalité des relations : le serveur doit toujours relire l'API Sub-Issues
+live avant publication et intake.
+
+**Périmètre livré :** contrat pur, tests unitaires de structure v2 et
+compatibilité de lecture v1. Aucun publisher, watcher, intake, snapshot
+PostgreSQL ou Scheduler n'a été modifié. Les tests doivent être exécutés
+localement avant de considérer cette unité validée.
+
+**Étape suivante après validation locale et nouveau go :** adapter le
+publisher pour produire les enveloppes v2 et résoudre la racine ainsi que la
+preuve parent-enfant avant toute mutation GitHub.
