@@ -1189,3 +1189,48 @@ tous les handlers.
 La proposition précédente d'un contrat générique de handler-processus est
 donc écartée. Aucun worker, endpoint socket ou changement du chemin
 d'exécution intra-processus n'est requis par cette décision.
+
+### Raccordement process-local des blocs memfd aux composants existants — 13 décembre 2026
+
+L'audit confirme que le raccordement commun existe déjà dans
+`ComponentProxyBase` : un composant peut déclarer
+`bind_data_blocks_access()` et reçoit alors une façade limitée à ses
+propres blocs (`create/get/reference/read/duplicate/release`). Les composants
+qui ne déclarent pas cette capacité ne reçoivent pas cette API. Le chemin
+cellulaire reste le chemin canonique : proxy → Scheduler/politique/file →
+Dispatcher → EventBus → proxy destinataire. Le Scheduler duplique les blocs
+à l'admission, l'EventBus prépare une référence indépendante par destinataire,
+et le destinataire acquiert ses propres descripteurs.
+
+Le corps JSON des messages cellulaires est déjà encodé automatiquement dans
+un memfd par le proxy commun ; les `DataHandle` binaires additionnels restent
+des ressources explicites du composant. Aucun socket Unix ni worker n'est
+nécessaire pour ce parcours local.
+
+L'audit du cycle de vie a révélé que les blocs JSON créés uniquement pour
+l'enveloppe d'un message restaient aussi référencés par le proxy émetteur
+après duplication par le Scheduler, et que le destinataire conservait son
+descripteur JSON après décodage. Ces deux références sont désormais
+transitoires : l'émetteur ferme son exemplaire après le retour de
+`Scheduler.emit()` (qui a déjà dupliqué les blocs admis), et le destinataire
+ferme son exemplaire JSON après décodage. Les blocs binaires métier ne sont
+pas concernés : ils restent détenus par le composant et doivent être libérés
+explicitement après usage.
+
+Fichiers modifiés :
+- `src/runtime/component_proxy_base.py` : fermeture du bloc JSON temporaire
+  côté émetteur et du bloc JSON reçu après décodage, sans fermer les blocs
+  binaires ni un éventuel bloc JSON possédé par le même composant.
+- `tests/runtime/test_component_proxy.py` : assertions sur l'absence de
+  corps JSON transitoires dans les ressources actives après un aller-retour
+  composant-à-composant.
+
+Les composants de collecte observabilité consultés ne déclarent pas encore
+la capacité d'accès direct aux blocs binaires ; ils utilisent néanmoins déjà
+le transport JSON memfd automatique pour leurs messages cellulaires. Il ne
+faut pas leur ajouter la capacité binaire sans cas d'usage concret nécessitant
+un tableau, un artefact ou un volume binaire distinct.
+
+Validation locale non encore effectuée après ces modifications : Ruff,
+Pyright et les tests runtime ciblés doivent être exécutés sur le checkout
+Gentoo. Aucun résultat de test n'est présumé.
