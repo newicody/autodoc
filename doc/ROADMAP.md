@@ -1583,3 +1583,6 @@ commit ; aucun résultat Ruff ou pytest n'est présumé.
 ### Correction de l'intégrité du commit publisher server_context v2 — 13 décembre 2026
 
 La validation locale du commit `a010892d` a révélé une concaténation accidentelle dans le test du transport Git Exchange : une copie du début du fichier avait été insérée au milieu du dernier test de collision de filiation. Cette corruption empêchait la collecte pytest. Ruff a également signalé des imports non formatés, un retour `None` inutile et la perte du bit exécutable du publisher Git commun. Ces défauts sont corrigés dans le commit suivant ; la validation Ruff et pytest doit être rejouée par le mainteneur avant de considérer la tranche server_context v2 comme validée.
+
+
+Le contrôle suivant a confirmé les 44 tests ciblés (`44 passed`) ; Ruff a isolé un dernier défaut de séparation entre imports tiers et imports du projet dans le test du publisher serveur. Cette correction de formatage clôt le nettoyage de validation de la tranche `server_context` v2 ; le mainteneur doit relancer Ruff avant de passer à la tranche `copilot_orientation` v2.

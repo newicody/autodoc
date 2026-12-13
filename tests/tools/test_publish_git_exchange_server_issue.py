@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 
 import pytest
+
 from contracts.copilot_scientific_framing import INITIAL_SCHEMA
 from contracts.git_artifact_exchange import build_git_exchange_artifact
 from tools import publish_git_exchange_server_issue as publisher
