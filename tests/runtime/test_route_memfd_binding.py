@@ -15,6 +15,10 @@ from runtime.route_memfd_binding import (
     validate_route_memfd_binding,
 )
 
+pytestmark = pytest.mark.skipif(
+    not hasattr(socket, "SO_PEERCRED"), reason="Linux SO_PEERCRED required"
+)
+
 
 def _lease(*, state: str = "active", ttl_seconds: int = 300) -> RouteLease:
     return RouteLease(
