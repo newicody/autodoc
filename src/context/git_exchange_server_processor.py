@@ -15,7 +15,13 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, cast
 
+from context.git_exchange_artifact_watcher import (
+    GitExchangeCopilotOrientationCandidateContext,
+)
 from contracts.cell import CellState
+from contracts.copilot_orientation_candidate import (
+    validate_copilot_orientation_candidate,
+)
 from contracts.event import Event, EventType, Request
 from contracts.server_component_state import ServerComponentStateSnapshot
 
@@ -360,6 +366,116 @@ class GitExchangeServerProcessor:
         else:
             with tempfile.TemporaryDirectory(prefix="missipy-exchange-") as raw:
                 await publish_exchange(Path(raw))
+
+
+    async def on_orientation_candidate(
+        self, context: GitExchangeCopilotOrientationCandidateContext,
+    ) -> None:
+        """Verify and publish one untrusted Copilot orientation candidate."""
+        candidate = validate_copilot_orientation_candidate(
+            context.candidate, repository=self.repository,
+        )
+        observation = {
+            "repository": self.repository,
+            "issue_number": int(candidate["issue_number"]),
+            "cycle_ordinal": int(candidate["cycle_ordinal"]),
+            "artifact_ref": str(candidate["server_context_artifact_ref"]),
+            "issue_title": "Copilot orientation candidate",
+        }
+        await self._publish_component_state(
+            "running", observation,
+            detail="Vérification live et publication de l'orientation Copilot en cours",
+        )
+        await self._publish_observation(
+            stage="copilot_orientation_candidate_received",
+            initial=observation,
+            source="git-exchange.copilot",
+            destination="git-exchange.server",
+            detail=(
+                "Non-authoritative orientation candidate received from "
+                + context.source_revision
+            ),
+        )
+
+        def publish_candidate(directory: Path) -> None:
+            candidate_path = directory / "copilot-orientation-candidate.json"
+            candidate_path.write_text(
+                json.dumps(candidate, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+                encoding="utf-8",
+            )
+            command = [
+                sys.executable,
+                str(_REPO_ROOT / "tools" / "publish_git_exchange_copilot_orientation.py"),
+                "--repository", self.repository,
+                "--branch", self.branch,
+                "--candidate-envelope", str(candidate_path),
+            ]
+            result = self.run_process(
+                command, cwd=_REPO_ROOT, text=True,
+                capture_output=True, check=False,
+            )
+            if result.returncode:
+                raise RuntimeError(
+                    "Copilot orientation verification/publication failed: "
+                    + (result.stderr.strip() or result.stdout.strip())
+                )
+            try:
+                receipt = json.loads(result.stdout)
+            except json.JSONDecodeError as exc:
+                raise RuntimeError(
+                    "Copilot orientation publisher returned invalid JSON"
+                ) from exc
+            if not isinstance(receipt, Mapping) or receipt.get("valid") is not True:
+                raise RuntimeError(
+                    "Copilot orientation publisher did not confirm canonical publication"
+                )
+
+        await self._publish_observation(
+            stage="copilot_orientation_publication_started",
+            initial=observation,
+            source="git-exchange.server",
+            destination=f"git:{self.repository}:{self.branch}",
+            detail=(
+                "Reloading the exact server_context, resolving Issue ancestry live, "
+                "and rebuilding the canonical v2 envelope."
+            ),
+        )
+        try:
+            if self.work_dir is not None:
+                run_dir = self.work_dir / (
+                    f"orientation-issue-{candidate['issue_number']}-"
+                    f"cycle-{candidate['cycle_ordinal']}"
+                )
+                run_dir.mkdir(parents=True, exist_ok=True)
+                await asyncio.to_thread(publish_candidate, run_dir)
+            else:
+                with tempfile.TemporaryDirectory(
+                    prefix="missipy-orientation-candidate-"
+                ) as raw:
+                    await asyncio.to_thread(publish_candidate, Path(raw))
+        except Exception as exc:
+            await self._publish_observation(
+                stage="copilot_orientation_publication_failed",
+                initial=observation,
+                source="git-exchange.server",
+                destination=f"git:{self.repository}:{self.branch}",
+                detail=f"{type(exc).__name__}: {exc}",
+            )
+            await self._publish_component_state(
+                "failed", observation, detail=f"{type(exc).__name__}: {exc}",
+            )
+            raise
+        await self._publish_observation(
+            stage="copilot_orientation_published",
+            initial=observation,
+            source="git-exchange.server",
+            destination=f"git:{self.repository}:{self.branch}",
+            detail="Canonical copilot_orientation v2 artifact published or replayed.",
+        )
+        await self._publish_component_state(
+            "ready", observation,
+            detail="Orientation Copilot v2 publiée après vérification live de filiation.",
+        )
 
     async def _collect_component_snapshots(self) -> tuple[ServerComponentStateSnapshot, ...]:
         """Collect every registered component context through Scheduler admission."""

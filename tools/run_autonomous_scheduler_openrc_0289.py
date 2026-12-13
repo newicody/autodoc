@@ -111,6 +111,7 @@ async def _run(args: argparse.Namespace) -> int:
             branch=branch,
             on_initial_artifact=processor,
             on_refined_artifact=receiver,
+            on_copilot_orientation_candidate=processor.on_orientation_candidate,
             interval_seconds=float(
                 os.environ.get("AUTODOC_EXCHANGE_SCAN_INTERVAL_SECONDS", "30")
             ),

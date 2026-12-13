@@ -209,12 +209,15 @@ validation d'une filiation qui n'était pas enregistrée à l'époque.
    Scheduler conserve l'admission et l'autorité d'exécution.
 
 Le contrat Python v2, ses constructeurs et ses validateurs purs sont
-implémentés. Le publisher serveur produit maintenant `server_context` v2 et
-le producteur Copilot sait construire `copilot_orientation` v2 à partir du
-contexte exact. La validation pure contrôle la structure et les digests, mais
-ne remplace pas la vérification live de filiation GitHub. Le raccordement du
-workflow, le plan détaillé, l'arbitrage serveur et l'intake v2 restent à
-réaliser dans des tranches séparées.
+implémentés. Le publisher serveur produit `server_context` v2. Le workflow
+produit une orientation intermédiaire depuis ce contexte et dépose un candidat
+de transport non autoritatif dans `autodoc/exchange-candidates/`. Le watcher
+le transmet au processeur serveur ; le publisher d'orientation recharge le
+`server_context` canonique, compare référence et digest, relit la filiation
+GitHub en direct et reconstruit l'enveloppe `copilot_orientation` v2 avant
+publication append-only. Le candidat ne contient aucune preuve de filiation
+faisant autorité. Le plan détaillé, l'arbitrage serveur et l'intake v2 restent
+à réaliser dans des tranches séparées.
 
 ### 0.3 Chaîne Copilot : implémenté et cible
 
@@ -235,13 +238,14 @@ identité racine/source, preuve de filiation, cycle et digest. Les snapshots
 restent une entrée temporaire du publisher, mais le contexte résultant est
 conservé comme artefact v2 versionné.
 
-Le workflow historique appelle encore
-`run_autodoc_copilot_server_plan.py` en une seule étape à l'ouverture de
-l'Issue résultat. Un producteur distinct
-`run_autodoc_copilot_orientation.py` est maintenant implémenté : il consomme
-`server_context` v2 et construit une enveloppe `copilot_orientation`
-strictement liée à son digest. Ce producteur n'est pas encore raccordé au
-workflow ; la production du plan détaillé demeure à réaliser.
+Le workflow `autodoc-copilot-server-plan.yml` a été remplacé par la première
+étape d'orientation : il utilise Python 3.14, récupère le `server_context` v2
+exact par Issue source/cycle et exécute
+`run_autodoc_copilot_orientation.py`. Le producteur écrit un candidat distinct
+du chemin canonique. Le workflow commit ce candidat dans Git ; il ne publie
+aucun artefact v2 canonique. Le watcher le détecte et le transmet au processeur
+serveur, qui vérifie le contexte et la filiation live avant publication
+canonique. La production du plan détaillé demeure à réaliser.
 
 L'intake valide le `copilot_server_plan`, le persiste comme proposition
 durable et le transmet au Scheduler par `SCHEDULER_ROUTE_REQUEST` avec

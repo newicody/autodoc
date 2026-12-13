@@ -4,6 +4,7 @@ import json
 
 import pytest
 
+from contracts.copilot_orientation_candidate import validate_copilot_orientation_candidate
 from contracts.git_artifact_exchange import (
     build_git_exchange_artifact_v2,
     canonical_payload_digest,
@@ -132,7 +133,11 @@ def test_main_writes_validated_orientation_envelope(tmp_path, monkeypatch):
         "--server-context-envelope", str(context_path),
         "--output", str(output_path),
     ]) == 0
-    envelope = json.loads(output_path.read_text(encoding="utf-8"))
-    validate_git_exchange_artifact_v2(envelope)
-    assert envelope["role"] == "copilot_orientation"
-    assert envelope["predecessor_digest"] == context["payload_digest"]
+    candidate = json.loads(output_path.read_text(encoding="utf-8"))
+    validate_copilot_orientation_candidate(
+        candidate, repository="newicody/projects",
+    )
+    assert candidate["server_context_digest"] == context["payload_digest"]
+    assert candidate["server_context_artifact_ref"] == context["artifact_ref"]
+    assert candidate["proposal_only"] is True
+    assert candidate["execution_authorized"] is False

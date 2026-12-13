@@ -16,6 +16,11 @@ _SRC_ROOT = _REPO_ROOT / "src"
 if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
+from contracts.copilot_orientation_candidate import (
+    CANDIDATE_SCHEMA,
+    candidate_path,
+    validate_copilot_orientation_candidate,
+)
 from contracts.git_artifact_exchange import (
     build_git_exchange_artifact_v2,
     validate_git_exchange_artifact_v2,
@@ -147,7 +152,7 @@ def build_orientation_envelope(
     orientation: Mapping[str, Any],
     created_at: str | None = None,
 ) -> dict[str, Any]:
-    """Build the v2 envelope while preserving the verified context lineage."""
+    """Build the canonical v2 envelope from a context with verified lineage."""
     payload = build_orientation_payload(
         server_context=server_context,
         orientation=orientation,
@@ -167,6 +172,39 @@ def build_orientation_envelope(
     ).to_mapping()
     validate_git_exchange_artifact_v2(envelope)
     return envelope
+
+
+def build_orientation_candidate(
+    *,
+    server_context: Mapping[str, Any],
+    orientation: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Build a non-authoritative Git transport object, not a canonical v2 artifact."""
+    payload = build_orientation_payload(
+        server_context=server_context,
+        orientation=orientation,
+    )
+    repository = str(server_context["repository"])
+    root_number = int(str(server_context["root_issue_ref"]).rsplit("/", 1)[-1])
+    issue_number = int(str(server_context["source_issue_ref"]).rsplit("/", 1)[-1])
+    cycle = int(server_context["cycle_ordinal"])
+    candidate = {
+        "schema": CANDIDATE_SCHEMA,
+        "repository": repository,
+        "root_issue_number": root_number,
+        "issue_number": issue_number,
+        "cycle_ordinal": cycle,
+        "server_context_artifact_ref": str(server_context["artifact_ref"]),
+        "server_context_digest": str(server_context["payload_digest"]),
+        "orientation": payload["orientation"],
+        "producer_kind": payload["producer_kind"],
+        "proposal_only": True,
+        "execution_authorized": False,
+        "trusted": False,
+        "usable_as_authority": False,
+        "candidate_path": candidate_path(root_number, cycle, issue_number),
+    }
+    return validate_copilot_orientation_candidate(candidate, repository=repository)
 
 
 def _prompt(server_context: Mapping[str, Any]) -> str:
@@ -238,13 +276,13 @@ def main(argv: list[str] | None = None) -> int:
             f"Copilot research orientation failed with status {process.returncode}"
         )
     orientation = _extract(process.stdout)
-    envelope = build_orientation_envelope(
+    candidate = build_orientation_candidate(
         server_context=server_context,
         orientation=orientation,
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(
-        json.dumps(envelope, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+        json.dumps(candidate, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
         encoding="utf-8",
     )
     return 0

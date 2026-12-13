@@ -147,7 +147,7 @@ def _publish_v2(repository: str, branch: str, envelope: Mapping[str, Any]) -> tu
     source_number = str(envelope["source_issue_ref"]).rsplit("/", 1)[-1]
     result = _gh([
         "-X", "PUT", "repos/" + repository + "/contents/" + path,
-        "-f", "message=autodoc: publish server_context source issue " + source_number + " cycle " + str(envelope["cycle_ordinal"]),
+        "-f", "message=autodoc: publish " + str(envelope["role"]) + " source issue " + source_number + " cycle " + str(envelope["cycle_ordinal"]),
         "-f", "content=" + encoded, "-f", "branch=" + branch,
     ])
     readback = _read_remote(repository, branch, path)

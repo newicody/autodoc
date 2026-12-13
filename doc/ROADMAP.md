@@ -62,11 +62,15 @@ La chaîne cible comporte deux contributions Copilot distinctes :
    continuation.
 
 Le watcher reste un transporteur et validateur d'artefacts : il ne devient
-ni planificateur ni arbitre. Les workflows
-`autodoc-copilot-server-plan.yml` et les contrats d'intake historiques
-doivent être adaptés à cette chaîne en deux étapes Copilot, à l'Issue enfant
-rattachée à #79 et à l'arbitrage serveur. La réception d'un artefact ne vaut
-jamais admission, lancement ou recherche effective.
+ni planificateur ni arbitre. Le workflow produit désormais une orientation
+Copilot intermédiaire depuis le `server_context` v2 exact et dépose dans Git
+un candidat non autoritatif sous `autodoc/exchange-candidates/`. Le watcher
+transmet ce candidat au processeur serveur ; celui-ci recharge le contexte
+canonique, vérifie son digest, relit la filiation Issue GitHub en direct et
+reconstruit l'enveloppe `copilot_orientation` v2 avant publication append-only.
+Le candidat de transport n'est jamais un artefact canonique ni une preuve de
+filiation. La réception de l'orientation ne vaut jamais admission, lancement
+ou recherche effective.
 
 Un défaut de classification a également été corrigé dans la collecte actuelle :
 une disponibilité de laboratoire `declared` n'est plus promue en
@@ -75,9 +79,9 @@ une disponibilité de laboratoire `declared` n'est plus promue en
 Le contexte détaillé (rôle, profils logiciels sondés, backend d'exécution et
 charge inconnue) doit encore être conservé dans le futur artefact
 `server-context.json` ; le snapshot synthétique existant ne suffit pas.
-La migration du processeur historique, qui crée encore une Issue résultat,
-vers la publication d'artefacts et de commentaires dans une Issue enfant
-explicitement rattachée à la racine reste à réaliser.
+Le workflow historique monophasé de production du plan détaillé est remplacé
+dans le modèle de dépôt par cette première étape d'orientation. Le plan détaillé,
+l'arbitrage serveur et l'intake v2 restent à réaliser dans des unités distinctes.
 
 Les contrats existants restent distincts :
 - `CorrelatedResearchWorkPackage` porte l'identité d'une demande et ses
