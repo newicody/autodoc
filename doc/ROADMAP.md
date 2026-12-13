@@ -1325,3 +1325,25 @@ résolution ProjectV2, après le traitement initial. La correction doit encore
 être validée localement par Ruff, Pyright et les tests ciblés, puis par une
 nouvelle tentative de publication réelle. Aucun résultat de validation
 n'est présumé.
+
+
+### Vérification ciblée de l'élément ProjectV2 après mutation — 13 décembre 2026
+
+Le journal suivant la correction du type de propriétaire montre que la
+mutation `addProjectV2ItemById` retourne un identifiant d'élément,
+mais que la relecture immédiate de toute la connexion paginée du projet ne
+retrouve pas systématiquement l'issue. La vérification précédente dépendait
+donc d'une nouvelle énumération de la collection, alors que la mutation
+fournit déjà l'identifiant précis de l'élément ajouté.
+
+La vérification post-mutation interroge désormais directement ce nœud
+`ProjectV2Item` par son identifiant et contrôle simultanément son
+projet parent et l'identifiant GraphQL de l'issue. La recherche paginée reste
+utilisée pour détecter/réutiliser un élément déjà présent avant mutation.
+Des tests couvrent la confirmation exacte et les cas où le projet ou l'issue
+ne correspondent pas.
+
+Cette adaptation suit le contrat GraphQL documenté par GitHub : la mutation
+retourne le nœud `ProjectV2Item` ajouté, et ce nœud expose son projet
+et son contenu. La validation locale et une nouvelle observation du runtime
+restent à effectuer ; aucun succès de publication n'est présumé.
