@@ -1248,3 +1248,12 @@ Correction après validation locale du 13 décembre 2026 :
 - Correctif publié : le producteur conserve le bloc et le libère
   explicitement ; le destinataire ferme uniquement sa copie JSON après
   décodage. Les tests doivent être relancés après ce correctif.
+
+
+### Correction du cycle de vie des memfd dans le request/reply — 13 décembre 2026
+
+Le contrôle local a révélé que le test request/reply attendait la disparition automatique du bloc JSON de la requête, alors que `emit_event()` retourne son handle au composant émetteur. Ce bloc reste donc une ressource du demandeur jusqu'à sa libération explicite. Le test capture désormais les handles retournés et les libère explicitement après réception et décodage de la réponse.
+
+Une seconde fuite de durée de vie a été corrigée dans le chemin interne de réponse : `ComponentProxy._cell_message_loop()` ne transmet pas les handles de `reply_to()` à un appelant. Il libère donc les blocs JSON qu'il vient de créer une fois que `Scheduler.emit()` a effectué ses duplications pour la livraison. Le contrat public de `reply_to()` reste inchangé pour les appelants qui utilisent directement ses handles.
+
+Fichiers modifiés : `src/runtime/component.py`, `tests/runtime/test_component_proxy.py`. Validation locale à refaire après récupération de ces commits ; aucun résultat de test n'est présumé.
