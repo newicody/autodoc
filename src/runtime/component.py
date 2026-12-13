@@ -464,10 +464,16 @@ class ComponentProxy(ComponentProxyBase):
 
                 if event.request is not None and event.request.reply is not None:
                     try:
-                        await self.reply_to(event, payload=payload)
+                        reply_handles = await self.reply_to(event, payload=payload)
                     except (RuntimeError, ValueError):
                         # The requester may have timed out or cancelled its Future.
                         pass
+                    else:
+                        # The inbox owns this internally generated reply; no caller
+                        # receives its handles, so release them after Scheduler.emit()
+                        # has duplicated the descriptors for delivery.
+                        for handle in reply_handles:
+                            self.release_data_block(handle.handle_id)
             finally:
                 queue.task_done()
 
