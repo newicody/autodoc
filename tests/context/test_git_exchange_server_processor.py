@@ -272,6 +272,41 @@ async def test_queries_registered_components_through_scheduler_context_request()
 
 
 @pytest.mark.asyncio
+async def test_declared_laboratory_is_not_promoted_to_available():
+    laboratory_proxy = _ComponentProxy(
+        "laboratory-mathematics",
+        {
+            "availability": "declared",
+            "capabilities": ["mathematics.symbolic", "mathematics.optimization"],
+            "execution_backend": "not_configured",
+            "execution_authority": "scheduler",
+            "software_probe_count": 4,
+            "software_available_count": 1,
+            "load": {
+                "status": "not_connected",
+                "active_visits": None,
+                "queued_visits": None,
+            },
+        },
+    )
+    processor = GitExchangeServerProcessor(
+        scheduler=_scheduler({"laboratory-mathematics": laboratory_proxy}),
+        repository="newicody/projects",
+        branch="main",
+    )
+
+    snapshots = await processor._collect_component_snapshots()
+    laboratory = snapshots[-1]
+
+    assert laboratory.availability == "unknown"
+    assert laboratory.status == "partial"
+    assert laboratory.capabilities == (
+        "mathematics.symbolic",
+        "mathematics.optimization",
+    )
+
+
+@pytest.mark.asyncio
 async def test_publishes_project_issue_only_after_processor_is_invoked(tmp_path: Path):
     calls = []
 
