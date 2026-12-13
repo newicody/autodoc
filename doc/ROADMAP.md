@@ -1586,3 +1586,31 @@ La validation locale du commit `a010892d` a révélé une concaténation acciden
 
 
 Le contrôle suivant a confirmé les 44 tests ciblés (`44 passed`) ; Ruff a isolé un dernier défaut de séparation entre imports tiers et imports du projet dans le test du publisher serveur. Cette correction de formatage clôt le nettoyage de validation de la tranche `server_context` v2 ; le mainteneur doit relancer Ruff avant de passer à la tranche `copilot_orientation` v2.
+
+## Producteur Copilot copilot_orientation v2 — 13 décembre 2026
+
+Le nouveau producteur `tools/run_autodoc_copilot_orientation.py` lit
+l'enveloppe `server_context` v2, vérifie son schéma, son rôle et son
+dépôt, puis demande à Copilot une orientation de recherche intermédiaire.
+Le contrat de sortie distingue la formulation du problème, l'axe directeur,
+la forme de solution, les éléments d'architecture, les responsabilités des
+composants, leurs interactions, les livrables, les critères, les alternatives
+et les questions ouvertes.
+
+Le schéma interdit de confondre cette orientation avec le plan détaillé :
+aucune séquence d'exécution, commande, invocation d'outil, affectation de
+laboratoire, estimation budgétaire ou planification n'est demandée. Les
+sections structurantes doivent être non vides ; alternatives et questions
+ouvertes peuvent rester vides si le contexte ne permet pas de les établir.
+
+Le producteur construit une enveloppe v2 `copilot_orientation` liée
+au digest et à la référence exacts de `server_context`. Il conserve
+l'identité racine/source/résultat, le cycle et la preuve de filiation. La
+proposition porte `proposal_only=true`, `trusted=false` et
+`execution_authorized=false`. Elle est écrite localement ; la
+publication reste confiée au publisher Git commun append-only.
+
+**Périmètre livré :** producteur Copilot et tests ciblés. Le workflow GitHub,
+le plan détaillé, l'arbitrage serveur, l'intake et le Scheduler ne sont pas
+modifiés. Aucun résultat Ruff ou pytest n'est présumé ; validation locale
+requise avant la tranche suivante.

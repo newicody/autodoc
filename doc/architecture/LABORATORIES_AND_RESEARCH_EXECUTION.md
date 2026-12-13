@@ -686,4 +686,27 @@ Une limite par tentative nécessite que le processus du solveur soit réellement
 
 État audité au 2026-12-12 : Scheduler possède admission et dispatch mais n'expose pas encore de contrat de ressources ni d'adaptateur cgroups. LinuxHardwareCollector conserve des échantillons matériels ; KernelTelemetry observe des événements de processus bpftrace ; aucun ne contrôle les cgroups. La queue du noyau transporte des événements, pas les tentatives de solveur. Les mécanismes de cancellation et de révision de contexte ne prouvent pas encore le placement et le nettoyage d'un arbre de processus externe. L'intégration cgroups reste à développer et à tester.
 
+### Production de l'orientation Copilot v2
 
+Le premier producteur Copilot distinct du plan détaillé consomme maintenant
+l'enveloppe `server_context` v2. Il vérifie le schéma v2, le dépôt,
+le rôle et le schéma métier du contexte avant de solliciter Copilot. La réponse
+attendue est une orientation intermédiaire : formulation du problème, axe
+directeur, forme de solution, éléments d'architecture, responsabilités,
+interactions, livrables, critères de réussite, alternatives et questions
+ouvertes.
+
+Cette orientation ne contient pas de séquence d'exécution, de commandes,
+d'outils à lancer, de budgets, de calendrier ou d'affectations détaillées aux
+laboratoires. Le producteur refuse toute forme JSON autre que le schéma exact,
+puis construit une enveloppe v2 `copilot_orientation` qui reprend
+l'identité racine/source/résultat, le cycle et la preuve de filiation du
+contexte. Son prédécesseur et son digest sont ceux du `server_context`
+exact ; le payload répète ces références pour rendre la liaison explicite.
+La proposition reste non fiable et non autorisée. Le producteur écrit un
+fichier local ; le publisher Git commun demeure responsable de la publication
+append-only.
+
+Le workflow GitHub, la production du plan détaillé et l'arbitrage serveur ne
+sont pas encore migrés. Le plan historique monophasé reste en place tant que
+ces raccordements ne sont pas livrés séparément.
