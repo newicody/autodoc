@@ -64,9 +64,12 @@ l'installation de tous les solveurs spécialisés :
 | `media-gfx/inkscape` | Dessin, dessin technique, schémas | Dessin vectoriel et finition |
 | `media-video/ffmpeg` | Vidéo, musique, rendu | Conversion et encodage audio/vidéo |
 
-ConfigObj est installé séparément dans le venv comme indiqué ci-dessus. Les
-atomes ci-dessus sont des paquets Gentoo identifiés dans l'arbre courant ; ils
-ne prouvent pas que les paquets sont déjà installés sur l'hôte.
+ConfigObj, NumPy, SciPy et SymPy sont installés dans le venv par le manifeste
+ci-dessus ; les sondes Python les recherchent dans ce même interpréteur. Les
+atomes Gentoo ci-dessus sont des paquets identifiés dans l'arbre courant ; ils
+ne prouvent pas que les paquets sont déjà installés sur l'hôte. Pour éviter de
+mélanger les environnements, ne pas considérer une installation Portage comme
+visible dans le venv isolé sans vérifier explicitement son importabilité.
 
 ### Deuxième vague — applications de domaine
 
