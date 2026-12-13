@@ -46,5 +46,5 @@ def test_server_context_lookup_rejects_duplicate_matching_context(monkeypatch):
     )
     with pytest.raises(ValueError, match="exactly one server_context"):
         fetcher._find_server_context_path(
-            "newicody/projects", "master", 17, 2, env={},
+            "newicody/projects", "master", 17, 2, root_issue_number=17, env={},
         )
