@@ -12,6 +12,12 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
 from runtime.controlproxy_route_lease import RouteLease
+from runtime.memfd_data_block import MemfdDataBlock
+from runtime.memfd_fd_transport import (
+    MemfdFdDelivery,
+    recv_memfd_fds,
+    send_memfd_fds,
+)
 
 
 class RouteMemfdBindingError(RuntimeError):
@@ -138,3 +144,29 @@ def _parse_utc_timestamp(value: str) -> datetime:
     if parsed.tzinfo is None or parsed.utcoffset() != timedelta(0):
         raise RouteMemfdBindingError("route lease acquired_at must be UTC")
     return parsed.astimezone(timezone.utc)
+
+
+
+def send_route_memfd_fds(
+    sock: socket.socket,
+    *,
+    lease: RouteLease,
+    binding: RouteMemfdBinding,
+    blocks: tuple[MemfdDataBlock, ...],
+    now: datetime | None = None,
+) -> int:
+    """Validate route, lease and peer, then send this event's memfd blocks."""
+    validate_route_memfd_binding(sock, lease=lease, binding=binding, now=now)
+    return send_memfd_fds(sock, event_id=binding.event_id, blocks=blocks)
+
+
+def recv_route_memfd_fds(
+    sock: socket.socket,
+    *,
+    lease: RouteLease,
+    binding: RouteMemfdBinding,
+    now: datetime | None = None,
+) -> MemfdFdDelivery:
+    """Validate route, lease and peer, then receive only the bound event."""
+    validate_route_memfd_binding(sock, lease=lease, binding=binding, now=now)
+    return recv_memfd_fds(sock, expected_event_id=binding.event_id)
