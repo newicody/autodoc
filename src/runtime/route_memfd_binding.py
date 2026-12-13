@@ -9,7 +9,7 @@ from __future__ import annotations
 import socket
 import struct
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from runtime.controlproxy_route_lease import RouteLease
 from runtime.memfd_data_block import MemfdDataBlock
@@ -134,11 +134,11 @@ def validate_route_memfd_binding(
         raise RouteMemfdBindingError("route lease is not active")
 
     acquired_at = _parse_utc_timestamp(lease.acquired_at)
-    instant = now or datetime.now(timezone.utc)
+    instant = now or datetime.now(UTC)
     if instant.tzinfo is None or instant.utcoffset() is None:
         raise ValueError("now must be timezone-aware")
     expires_at = acquired_at + timedelta(seconds=lease.ttl_seconds)
-    if instant.astimezone(timezone.utc) >= expires_at:
+    if instant.astimezone(UTC) >= expires_at:
         raise RouteMemfdBindingError("route lease has expired")
 
     peer = read_unix_peer_credentials(sock)
@@ -151,14 +151,14 @@ def validate_route_memfd_binding(
 
 def _parse_utc_timestamp(value: str) -> datetime:
     try:
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(value)
     except ValueError as exc:
         raise RouteMemfdBindingError(
             "route lease acquired_at is not a valid timestamp"
         ) from exc
     if parsed.tzinfo is None or parsed.utcoffset() != timedelta(0):
         raise RouteMemfdBindingError("route lease acquired_at must be UTC")
-    return parsed.astimezone(timezone.utc)
+    return parsed.astimezone(UTC)
 
 
 def send_route_memfd_fds(
