@@ -238,14 +238,17 @@ identité racine/source, preuve de filiation, cycle et digest. Les snapshots
 restent une entrée temporaire du publisher, mais le contexte résultant est
 conservé comme artefact v2 versionné.
 
-Le workflow `autodoc-copilot-server-plan.yml` a été remplacé par la première
-étape d'orientation : il utilise Python 3.14, récupère le `server_context` v2
-exact par Issue source/cycle et exécute
-`run_autodoc_copilot_orientation.py`. Le producteur écrit un candidat distinct
-du chemin canonique. Le workflow commit ce candidat dans Git ; il ne publie
-aucun artefact v2 canonique. Le watcher le détecte et le transmet au processeur
-serveur, qui vérifie le contexte et la filiation live avant publication
-canonique. La production du plan détaillé demeure à réaliser.
+Le workflow `autodoc-copilot-orientation.yml` se déclenche sur le push du
+`server_context` v2 canonique. Il utilise Python 3.14, extrait l'Issue racine,
+l'Issue source et le cycle depuis le chemin Git, récupère le contexte exact et
+exécute `run_autodoc_copilot_orientation.py`. Le producteur écrit un candidat
+distinct du chemin canonique. Le workflow commit ce candidat dans Git ; il ne
+publie aucun artefact v2 canonique. Le watcher le détecte et le transmet au
+processeur serveur, qui vérifie le contexte et la filiation live avant
+publication canonique. Le modèle du workflow est conservé dans
+`templates/github/projects-repository/.github/workflows/` et sa copie active
+est installée dans `newicody/projects`. La production du plan détaillé demeure
+à réaliser.
 
 L'intake valide le `copilot_server_plan`, le persiste comme proposition
 durable et le transmet au Scheduler par `SCHEDULER_ROUTE_REQUEST` avec

@@ -1,31 +1,27 @@
 name: Autodoc Copilot research orientation
 
 on:
-  issues:
-    types:
-      - opened
+  push:
+    branches:
+      - "**"
+    paths:
+      - "autodoc/exchanges/issues/**/sources/**/server-context.json"
 
 permissions:
   contents: read
-  issues: read
   copilot-requests: write
 
 concurrency:
-  group: autodoc-copilot-orientation-${{ github.repository }}-${{ github.event.issue.number }}
+  group: autodoc-copilot-orientation-${{ github.repository }}-${{ github.ref_name }}-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
   publish-orientation-candidate:
-    if: >-
-      ${{
-        github.repository == 'newicody/projects'
-        && contains(github.event.issue.body, 'autodoc:server-result:')
-      }}
+    if: ${{ github.repository == 'newicody/projects' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
-      issues: read
       copilot-requests: write
     env:
       AUTODOC_COPILOT_CLI_VERSION: "1.0.70"
@@ -35,7 +31,8 @@ jobs:
       - name: Checkout Projects repository
         uses: actions/checkout@v6
         with:
-          ref: ${{ github.event.repository.default_branch }}
+          ref: ${{ github.ref_name }}
+          fetch-depth: 2
 
       - name: Checkout Autodoc runtime
         uses: actions/checkout@v6
@@ -49,24 +46,41 @@ jobs:
         with:
           python-version: "3.14"
 
-      - name: Resolve source Issue and cycle
-        id: lineage
+      - name: Resolve root, source Issue and cycle from pushed path
+        id: exchange
         shell: bash
-        env:
-          ISSUE_BODY: ${{ github.event.issue.body }}
         run: |
           set -euo pipefail
           python - <<'PY' >> "$GITHUB_OUTPUT"
-          import os
+          import json
           import re
-          body = os.environ["ISSUE_BODY"]
-          marker = re.findall(r"autodoc:server-result:[0-9a-f]{24}", body)
-          parent = re.search(r"Résultat serveur pour l’issue initiale \[#([0-9]+)\]", body)
-          cycle = re.search(r"Cycle initial\s*:\s*`([0-9]+)`", body)
-          if len(set(marker)) != 1 or parent is None or cycle is None:
-              raise SystemExit("server result Issue has no unique marker/parent/cycle")
-          print(f"source_issue_number={parent.group(1)}")
-          print(f"cycle_ordinal={cycle.group(1)}")
+          import subprocess
+          from pathlib import Path
+
+          pattern = re.compile(
+              r"^autodoc/exchanges/issues/([1-9][0-9]*)/cycles/"
+              r"([1-9][0-9]*)/sources/([1-9][0-9]*)/server-context\.json$"
+          )
+          diff = subprocess.run(
+              ["git", "diff-tree", "--no-commit-id", "--name-only", "-r", "HEAD^", "HEAD"],
+              check=False, capture_output=True, text=True,
+          )
+          paths = diff.stdout.splitlines() if diff.returncode == 0 else []
+          if not paths:
+              event = json.loads(Path(__import__("os").environ["GITHUB_EVENT_PATH"]).read_text())
+              head = event.get("head_commit") or {}
+              paths = [*head.get("added", []), *head.get("modified", [])]
+          matches = [(path, pattern.fullmatch(path)) for path in paths]
+          matches = [(path, match) for path, match in matches if match is not None]
+          if len(matches) != 1:
+              raise SystemExit(
+                  f"expected one server_context v2 path in pushed commit; found {len(matches)}"
+              )
+          _path, match = matches[0]
+          root, cycle, source = match.groups()
+          print(f"root_issue_number={root}")
+          print(f"cycle_ordinal={cycle}")
+          print(f"source_issue_number={source}")
           PY
 
       - name: Restore pinned Copilot CLI
@@ -99,11 +113,20 @@ jobs:
           set -euo pipefail
           python autodoc-runtime/tools/fetch_git_exchange_artifact.py \
             --repository "$GITHUB_REPOSITORY" \
-            --branch "${{ github.event.repository.default_branch }}" \
-            --issue-number "${{ steps.lineage.outputs.source_issue_number }}" \
-            --cycle-ordinal "${{ steps.lineage.outputs.cycle_ordinal }}" \
+            --branch "$GITHUB_REF_NAME" \
+            --issue-number "${{ steps.exchange.outputs.source_issue_number }}" \
+            --cycle-ordinal "${{ steps.exchange.outputs.cycle_ordinal }}" \
             --v2-role server_context \
             --output out/server-context.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          context = json.loads(Path("out/server-context.json").read_text())
+          expected_root = int("${{ steps.exchange.outputs.root_issue_number }}")
+          actual_root = int(context["root_issue_ref"].rsplit("/", 1)[-1])
+          if actual_root != expected_root:
+              raise SystemExit("fetched server_context root differs from pushed Git path")
+          PY
 
       - name: Ask Copilot for one research orientation
         env:
@@ -124,28 +147,14 @@ jobs:
           set -euo pipefail
           test -n "$AUTODOC_EXCHANGE_GIT_TOKEN"
 
-      - name: Resolve non-authoritative candidate path
-        id: candidate
-        run: |
-          set -euo pipefail
-          python - <<'PY' >> "$GITHUB_OUTPUT"
-          import json
-          from pathlib import Path
-          candidate = json.loads(Path("out/copilot-orientation-candidate.json").read_text())
-          print(f"path={candidate['candidate_path']}")
-          print(f"issue={candidate['issue_number']}")
-          print(f"cycle={candidate['cycle_ordinal']}")
-          PY
-
       - name: Commit non-authoritative orientation candidate to Git
         env:
           GH_TOKEN: ${{ secrets.AUTODOC_EXCHANGE_GIT_TOKEN }}
-          CANDIDATE_PATH: ${{ steps.candidate.outputs.path }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
+          candidate_path="$(python -c 'import json; print(json.load(open("out/copilot-orientation-candidate.json"))["candidate_path"])')"
           encoded="$(base64 -w0 out/copilot-orientation-candidate.json)"
-          gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/$CANDIDATE_PATH" \
-            -f message="autodoc: submit Copilot orientation candidate issue ${{ steps.candidate.outputs.issue }} cycle ${{ steps.candidate.outputs.cycle }}" \
+          gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/$candidate_path" \
+            -f message="autodoc: submit Copilot orientation candidate issue ${{ steps.exchange.outputs.source_issue_number }} cycle ${{ steps.exchange.outputs.cycle_ordinal }}" \
             -f content="$encoded" \
-            -f branch="$DEFAULT_BRANCH"
+            -f branch="$GITHUB_REF_NAME"
