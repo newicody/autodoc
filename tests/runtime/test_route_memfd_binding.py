@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import socket
 import struct
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -62,7 +62,7 @@ def test_route_binding_accepts_matching_socket_peer_and_active_lease() -> None:
             receiver,
             lease=_lease(),
             binding=_binding(peer),
-            now=datetime(2026, 12, 13, 0, 1, tzinfo=timezone.utc),
+            now=datetime(2026, 12, 13, 0, 1, tzinfo=UTC),
         )
         assert validated == peer
     finally:
@@ -78,7 +78,7 @@ def test_route_binding_rejects_wrong_peer_credentials() -> None:
                 receiver,
                 lease=_lease(),
                 binding=_binding(UnixPeerCredentials(pid=999999, uid=0, gid=0)),
-                now=datetime(2026, 12, 13, 0, 1, tzinfo=timezone.utc),
+                now=datetime(2026, 12, 13, 0, 1, tzinfo=UTC),
             )
     finally:
         receiver.close()
@@ -94,7 +94,7 @@ def test_route_binding_rejects_non_active_lease() -> None:
                 receiver,
                 lease=_lease(state="draining"),
                 binding=_binding(peer),
-                now=datetime(2026, 12, 13, 0, 1, tzinfo=timezone.utc),
+                now=datetime(2026, 12, 13, 0, 1, tzinfo=UTC),
             )
     finally:
         receiver.close()
@@ -110,7 +110,7 @@ def test_route_binding_rejects_expired_lease() -> None:
                 receiver,
                 lease=_lease(ttl_seconds=30),
                 binding=_binding(peer),
-                now=datetime(2026, 12, 13, 0, 1, tzinfo=timezone.utc),
+                now=datetime(2026, 12, 13, 0, 1, tzinfo=UTC),
             )
     finally:
         receiver.close()
@@ -136,7 +136,7 @@ def test_route_binding_rejects_mismatched_route_lease_identity() -> None:
                 receiver,
                 lease=_lease(),
                 binding=wrong_binding,
-                now=datetime(2026, 12, 13, 0, 1, tzinfo=timezone.utc),
+                now=datetime(2026, 12, 13, 0, 1, tzinfo=UTC),
             )
     finally:
         receiver.close()
