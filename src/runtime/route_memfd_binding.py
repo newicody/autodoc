@@ -88,12 +88,16 @@ def read_unix_peer_credentials(sock: socket.socket) -> UnixPeerCredentials:
             struct.calcsize("3i"),
         )
     except OSError as exc:
-        raise RouteMemfdBindingError(f"could not read Unix peer credentials: {exc}") from exc
+        raise RouteMemfdBindingError(
+            f"could not read Unix peer credentials: {exc}"
+        ) from exc
     pid, uid, gid = struct.unpack("3i", raw)
     try:
         return UnixPeerCredentials(pid=pid, uid=uid, gid=gid)
     except ValueError as exc:
-        raise RouteMemfdBindingError("kernel returned invalid Unix peer credentials") from exc
+        raise RouteMemfdBindingError(
+            "kernel returned invalid Unix peer credentials"
+        ) from exc
 
 
 def validate_route_memfd_binding(
@@ -149,7 +153,9 @@ def _parse_utc_timestamp(value: str) -> datetime:
     try:
         parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError as exc:
-        raise RouteMemfdBindingError("route lease acquired_at is not a valid timestamp") from exc
+        raise RouteMemfdBindingError(
+            "route lease acquired_at is not a valid timestamp"
+        ) from exc
     if parsed.tzinfo is None or parsed.utcoffset() != timedelta(0):
         raise RouteMemfdBindingError("route lease acquired_at must be UTC")
     return parsed.astimezone(timezone.utc)
