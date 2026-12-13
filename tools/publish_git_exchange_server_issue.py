@@ -364,6 +364,35 @@ def _find_project_item(
     raise RuntimeError("ProjectV2 item lookup exceeded its page limit")
 
 
+def _verify_project_item(
+    gh_command: str,
+    project_id: str,
+    item_id: str,
+    issue_node_id: str,
+) -> bool:
+    query = """
+    query($itemId: ID!) {
+      node(id: $itemId) {
+        ... on ProjectV2Item {
+          id
+          project { id }
+          content { ... on Issue { id } }
+        }
+      }
+    }
+    """.strip()
+    result = _graphql(gh_command, query, {"itemId": item_id})
+    data = _mapping(result.get("data"))
+    item = _mapping(data.get("node"))
+    project = _mapping(item.get("project"))
+    content = _mapping(item.get("content"))
+    return (
+        item.get("id") == item_id
+        and project.get("id") == project_id
+        and content.get("id") == issue_node_id
+    )
+
+
 def _publish(
     *,
     gh_command: str,
@@ -419,10 +448,9 @@ def _publish(
         item_id = str(item.get("id", ""))
         if not item_id:
             raise RuntimeError("ProjectV2 did not confirm the Issue item")
-        verified_item_id = _find_project_item(
-            gh_command, project_id, child_node_id
-        )
-        if verified_item_id != item_id:
+        if not _verify_project_item(
+            gh_command, project_id, item_id, child_node_id
+        ):
             raise RuntimeError("ProjectV2 Issue membership could not be verified")
 
     verified_root = _root_issue(gh_command, repository, source_issue_number)
