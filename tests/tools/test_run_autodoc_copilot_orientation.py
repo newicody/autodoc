@@ -64,6 +64,29 @@ def test_extract_accepts_exact_orientation_object():
     assert producer._extract(json.dumps(_orientation())) == _orientation()
 
 
+def test_extract_accepts_copilot_jsonl_assistant_message():
+    event = {
+        "type": "assistant.message",
+        "data": {"content": json.dumps(_orientation())},
+    }
+    stdout = "\\n".join(
+        [
+            json.dumps({"type": "session.start"}),
+            json.dumps(event),
+            json.dumps({"type": "session.complete"}),
+        ]
+    )
+    assert producer._extract(stdout) == _orientation()
+
+
+def test_extract_ignores_non_assistant_jsonl_events():
+    stdout = json.dumps(
+        {"type": "tool.result", "data": {"content": json.dumps(_orientation())}}
+    )
+    with pytest.raises(ValueError, match="exact research-orientation"):
+        producer._extract(stdout)
+
+
 def test_extract_rejects_execution_plan_shape():
     with pytest.raises(ValueError, match="exact research-orientation"):
         producer._extract(json.dumps({"objective": "x", "proposed_steps": ["run"]}))

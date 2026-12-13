@@ -70,20 +70,38 @@ def _walk(value: object):
 
 
 def _extract(stdout: str) -> dict[str, Any]:
-    try:
-        root = json.loads(stdout.strip())
-    except json.JSONDecodeError:
-        root = None
-    decoder = json.JSONDecoder()
-    roots = [root] if root is not None else []
-    if root is None:
-        for index, character in enumerate(stdout):
-            if character == "{":
-                try:
-                    value, _ = decoder.raw_decode(stdout[index:])
-                except json.JSONDecodeError:
-                    continue
-                roots.append(value)
+    """Extract one exact orientation from Copilot's JSON or JSONL response."""
+    roots: list[object] = []
+    lines = [line for line in stdout.splitlines() if line.strip()]
+    if lines:
+        records: list[object] = []
+        for line in lines:
+            try:
+                records.append(json.loads(line))
+            except json.JSONDecodeError:
+                records = []
+                break
+        if records:
+            for record in records:
+                if isinstance(record, Mapping):
+                    event_type = record.get("type")
+                    if event_type == "assistant.message":
+                        roots.append(record.get("data", record))
+            if not roots and len(records) == 1:
+                roots = records
+    if not roots:
+        try:
+            roots = [json.loads(stdout.strip())]
+        except json.JSONDecodeError:
+            decoder = json.JSONDecoder()
+            for index, character in enumerate(stdout):
+                if character == "{":
+                    try:
+                        value, _ = decoder.raw_decode(stdout[index:])
+                    except json.JSONDecodeError:
+                        continue
+                    roots.append(value)
+
     for candidate_root in roots:
         for candidate in _walk(candidate_root):
             if isinstance(candidate, str):

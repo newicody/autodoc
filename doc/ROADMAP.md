@@ -1637,3 +1637,9 @@ sont mis à jour en cohérence.
 La correction inclut également les imports signalés par Ruff et l'import
 manquant de SimpleNamespace dans le test d'intake. La validation Ruff et les
 tests ciblés doivent être rejoués localement ; aucun résultat n'est présumé.
+
+## Correction — extraction de l'orientation Copilot depuis JSONL
+
+Le producteur `tools/run_autodoc_copilot_orientation.py` doit interpréter `--output-format=json` comme un flux JSONL : chaque ligne est un événement indépendant. L'orientation est extraite du contenu d'un événement `assistant.message`, puis soumise sans assouplissement au contrat exact des dix champs et à la validation du candidat non autoritatif. Les événements d'outils, de progression ou de session ne sont pas des réponses d'orientation. Une absence de réponse conforme reste un échec explicite. La validation de cette correction comprend un test du format JSONL réellement documenté et un test négatif empêchant d'accepter un contenu provenant d'un événement non assistant.
+
+État au 14 décembre 2026 : défaut identifié lors du premier essai réel de l'Issue #83 ; correction du parseur en cours de livraison, validation locale mainteneur en attente. Le fonctionnement de bout en bout ne sera déclaré opérationnel qu'après un nouveau run réussi, la création du candidat, sa réception par le serveur et la publication du second avis.
