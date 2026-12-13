@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import Self
 
 from contracts.data_handle import DataHandle
-from runtime.memfd_data_block import MemfdDataBlock, MemfdDataBlockError
+from runtime.memfd_data_block import MemfdDataBlock
 
 _MEMFD_FD_PACKET_SCHEMA = "missipy.memfd.fd_packet.v1"
 _DEFAULT_MAX_PACKET_BYTES = 1_048_576
@@ -198,11 +198,7 @@ def recv_memfd_fds(
             raise MemfdFdTransportError("received memfd handle ids must be unique")
 
         for index, (fd, handle) in enumerate(zip(received_fds, handles, strict=True)):
-            try:
-                block = MemfdDataBlock.from_fd(fd, handle, take_ownership=True)
-            except (MemfdDataBlockError, OSError, TypeError, ValueError):
-                # from_fd retains caller ownership when validation fails.
-                raise
+            block = MemfdDataBlock.from_fd(fd, handle, take_ownership=True)
             received_fds[index] = -1
             attached.append(block)
 
