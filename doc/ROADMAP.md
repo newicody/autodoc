@@ -1631,8 +1631,8 @@ des enveloppes v2.
 La recherche du server_context est maintenant explicitement bornée par les
 trois dimensions présentes dans le chemin canonique : Issue racine, cycle et
 Issue source. Le workflow transmet le numéro racine extrait du chemin du push
-au fetcher, qui refuse toujours une sélection absente ou ambiguë. Le modèle
-de workflow est mis à jour en cohérence.
+au fetcher, qui refuse toujours une sélection absente ou ambiguë. Le modèle de workflow et le workflow actif du dépôt `newicody/projects`
+sont mis à jour en cohérence.
 
 La correction inclut également les imports signalés par Ruff et l'import
 manquant de SimpleNamespace dans le test d'intake. La validation Ruff et les
