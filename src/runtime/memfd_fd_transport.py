@@ -155,7 +155,8 @@ def recv_memfd_fds(
     received_fds: list[int] = []
     attached: list[MemfdDataBlock] = []
     try:
-        packet, received_fds, flags, _address = sock.recv_fds(
+        packet, received_fds, flags, _address = socket.recv_fds(
+            sock,
             max_packet_bytes,
             max_fds,
         )
@@ -220,8 +221,6 @@ def recv_memfd_fds(
                 except OSError as cleanup_error:
                     primary_error.add_note(f"raw received FD cleanup also failed: {cleanup_error!r}")
         if isinstance(primary_error, MemfdFdTransportError):
-            raise
-        if isinstance(primary_error, (DataHandle.__class__,)):
             raise
         raise MemfdFdTransportError(
             f"could not validate received memfd FD packet: {primary_error}"
