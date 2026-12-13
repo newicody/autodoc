@@ -23,65 +23,57 @@ Les étapes peuvent nécessiter plusieurs patches intermédiaires. Une étape n'
 - `AF_UNIX / SOCK_SEQPACKET` et `SCM_RIGHTS` ne sont pas imposés aux échanges internes du Scheduler. Ils ne seront envisagés que si la composition interprocessus réelle nécessite un transfert explicite de descripteur. Aucun nouveau bus ni canal gRPC général n'est introduit.
 - Le cycle de vie des espaces mémoire (création, attachement, détachement, fermeture/libération et contrôle des accès ou « vannes ») relève des modules dédiés, distincts du Scheduler et du transport.
 
-## 01. Entrée Projects, cadrage Copilot et Issue résultat
+## 01. Issue racine, contexte serveur et réponses Copilot
 
-Le workflow initial produit `copilot-initial.json` dans le dépôt
-`newicody/projects`. Le serveur collecte les contextes via le Scheduler,
-construit en mémoire le rapport opérationnel et publie une Issue enfant de
-l'Issue initiale dans le ProjectV2 n° 3. Le flux courant ne publie pas
-`server-response.json`.
+L'Issue racine de `newicody/projects` est l'identité du projet et le fil de
+discussion unique. Les réponses du serveur, de Copilot et des laboratoires
+sont des commentaires dans ce fil ; leurs artefacts append-only sont rangés
+dans Git sous `autodoc/exchanges/issues/<root>/cycles/<cycle>/`. ProjectV2
+reste une projection de pilotage et de métadonnées, pas l'identité du projet.
 
-Le workflow Copilot `autodoc-copilot-server-plan.yml` lit l'Issue résultat et
-l'artefact initial, puis publie `copilot-server-plan.json` dans le même cycle
-Git. Le watcher valide l'identité, le digest et la filiation ; le
-`GitExchangeServerPlanArtifactReceiver` soumet ensuite le plan au Scheduler
-comme proposition non fiable et non autoritative.
+L'artefact initial `copilot-initial.json` existe pour l'Issue racine #79.
+L'ancienne publication sous forme d'Issue résultat #80 est historique et ne
+doit plus servir de cible aux réponses suivantes. Le flux courant ne crée
+aucune Issue enfant ou indépendante pour une réponse de cycle.
 
-L'audit du parcours confirme que le watcher appelle bien le callback
-configuré et que le récepteur publie une demande de route sur le Scheduler.
-En revanche, la composition OpenRC étudiée ne configure pas ce callback vers
-un handler métier qui transforme la proposition en état durable de projet.
-La réception du plan ne vaut donc ni admission, ni lancement, ni recherche
-effective.
+La prochaine chaîne est :
+1. le Scheduler collecte les contextes des composants enregistrés, dont les
+   neuf laboratoires configurés, et construit un artefact serveur
+   `server-context.json` ;
+2. le workflow Copilot lit l'Issue racine et cet artefact, puis propose un
+   dimensionnement du projet à partir des charges, rôles, capacités, logiciels
+   détectés et inconnues explicitement documentées ;
+3. Copilot publie `copilot-server-plan.json` sous la même identité racine et
+   ajoute sa réponse comme commentaire dans le fil #79 ;
+4. le watcher valide digest, cycle et filiation, puis soumet la proposition
+   non fiable au Scheduler par le receiver existant ;
+5. le Scheduler reste seul responsable de l'admission, de la priorité, de la
+   construction du graphe, du lancement et de la continuation.
 
-Les contrats existants couvrent des frontières différentes et doivent rester
-distincts :
-- `CorrelatedResearchWorkPackage` construit un paquet corrélé à une Issue
-  source, une révision de ticket, un run, des pièces jointes et des références
-  de contexte. Il est actuellement construit en mémoire et ne fournit pas de
-  store PostgreSQL de work packages.
-- `GitHubProjectV2CycleLineage` porte l'identité du projet, l'Issue racine,
-  les sous-Issues, le ProjectV2 et le cycle. Il fournit une filiation, pas le
-  contenu exécutable d'un plan spécialiste.
-- `copilot_server_plan` reste une proposition consultative liée par digest
-  à l'artefact initial et à l'Issue résultat. Son payload ne contient pas les
-  identités typées, contrats d'entrée/sortie et capacités nécessaires pour
-  construire directement des `SpecialistTaskPlan`.
-- `SpecialistTaskPlan` est déjà un contrat validé de tâches typées,
-  dépendances et parallélisme demandé. La fonction
-  `specialist_task_plan_from_mapping` reconstruit désormais les contrats
-  imbriqués et les revalide, y compris les références d'artefacts et les
-  dépendances ; les indicateurs dérivés de disponibilité sont contrôlés et ne
-  deviennent jamais une autorité d'exécution.
-- `SchedulerDurableContinuationStore` sait enregistrer et relire le graphe
-  Scheduler ; il ne stocke pas l'identité/révision du projet ni les plans
-  spécialistes sources.
+L'audit antérieur a montré que le workflow `autodoc-copilot-server-plan.yml`
+n'était pas déployé dans `newicody/projects` et que son entrée historique
+utilisait l'Issue résultat #80. Il doit être adapté à l'artefact de contexte
+serveur et à la publication par commentaire dans l'Issue racine. La réception
+d'une proposition ne vaut jamais admission, lancement ou recherche effective.
 
-La prochaine tranche doit donc introduire le contrat de proposition de projet
-rattaché à l'Issue parent et au cycle, sa validation/réhydratation, puis sa
-persistance PostgreSQL avec provenance et révision. La transformation en plans
-spécialistes doit être une étape explicite de validation et de construction
-utilisant les capacités réellement disponibles. Ce n'est qu'après cette étape
-que la projection multi-laboratoires existante pourra alimenter le store de
-continuation. Aucun payload Copilot ne sera interprété directement comme une
-commande ou un plan exécutable.
+Les contrats existants restent distincts :
+- `CorrelatedResearchWorkPackage` porte l'identité d'une demande et ses
+  références de contexte ; il ne remplace pas l'Issue racine ;
+- `GitHubIssueProjectLineage` porte l'identité Issue-first ; ProjectV2 est
+  facultatif et ne définit pas le projet ;
+- `copilot_server_plan` reste une proposition consultative non autoritative ;
+- `SpecialistTaskPlan` est un contrat validé de tâches typées, dépendances
+  et parallélisme demandé ;
+- `SchedulerDurableContinuationStore` porte le graphe Scheduler, pas à lui
+  seul l'identité complète du projet ni les plans spécialistes sources.
 
-Le flux historique `server-response.json` → `copilot-refined.json` est
-conservé pour les anciens cycles seulement. Il n'est pas le protocole courant.
+Aucun payload Copilot ne sera interprété directement comme une commande ou un
+plan exécutable. Les réponses successives conservent le même fil racine et
+des artefacts distincts, immuables et récupérables par cycle.
 
-**Résultat attendu :** une Issue résultat consultable, puis une proposition
-Copilot structurée, reliée à l'Issue initiale et soumise au Scheduler sans
-transfert d'autorité.
+**Résultat attendu :** une chaîne Issue racine #79 → contexte serveur réel →
+proposition Copilot → artefact récupérable → commentaire dans #79 → admission
+et orchestration par le Scheduler.
 
 ### Migration nécessaire vers l'identité Issue-first
 
@@ -280,7 +272,9 @@ Composants :
 - Specialists
 - Handler Catalog
 
-Les laboratoires sont appelés par les handlers et collaborent au moyen de leurs interfaces et contrats. Ils peuvent partager des résultats par PostgreSQL : un laboratoire peut donc lire une version persistée qui n'est pas le tout dernier état en mémoire ou en cours de production chez un autre laboratoire.
+Neuf composants génériques de laboratoire sont maintenant enregistrés dans Scheduler B : mécanique analytique, physique, dessin technique, mathématiques, production de rendu, dessin/illustration, vidéo, schémas et musique. Chaque instance lit son profil ConfigObj dans `config/laboratories/`, expose ses capacités et sonde les logiciels déclarés. Ces composants restent des composants MissiPy ordinaires, derrière ComponentProxy, et répondent aux messages cellulaires via l'EventBus canonique. Ils ne créent aucun bus, registre, gestionnaire ou ordonnanceur parallèle. Les logiciels détectés ne sont pas automatiquement exécutés ; les providers de domaine devront être raccordés aux handlers et aux tâches admises par le Scheduler.
+
+Les laboratoires collaborent au moyen de leurs interfaces et contrats. Ils peuvent partager des résultats par PostgreSQL : un laboratoire peut donc lire une version persistée qui n'est pas le tout dernier état en mémoire ou en cours de production chez un autre laboratoire.
 
 Les échanges doivent conserver :
 - l'identité de la donnée ;
