@@ -49,6 +49,15 @@ async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
     assert set(components) == {
         "component:kernel-telemetry",
         "component:linux-hardware-collector",
+        "component:laboratory-mechanical-analytical",
+        "component:laboratory-physics",
+        "component:laboratory-technical-drawing",
+        "component:laboratory-mathematics",
+        "component:laboratory-rendering-production",
+        "component:laboratory-drawing",
+        "component:laboratory-video",
+        "component:laboratory-schematics",
+        "component:laboratory-music",
     }
     assert all(type(proxy).__name__ == "ComponentProxy" for proxy in components.values())
     assert not hasattr(scheduler, "hardware_collector")
