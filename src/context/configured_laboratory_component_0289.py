@@ -197,7 +197,12 @@ class ConfiguredLaboratoryComponent(Component):
             "capabilities": list(self._capabilities),
             "software": [item.to_mapping() for item in self._software],
             "software_probe_count": len(self._software),
-            "load": {\n                "status": "not_connected",\n                "active_visits": None,\n                "queued_visits": None,\n                "reason": "laboratory visit execution is not yet bound to a provider",\n            },
+            "load": {
+                "status": "not_connected",
+                "active_visits": None,
+                "queued_visits": None,
+                "reason": "laboratory visit execution is not yet bound to a provider",
+            },
             "software_available_count": available_count,
             "config_path": str(self.config_path),
             "config_digest": self._config_digest,
