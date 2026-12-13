@@ -25,36 +25,48 @@ Les étapes peuvent nécessiter plusieurs patches intermédiaires. Une étape n'
 
 ## 01. Issue racine, contexte serveur et réponses Copilot
 
-L'Issue racine de `newicody/projects` est l'identité du projet et le fil de
-discussion unique. Les réponses du serveur, de Copilot et des laboratoires
-sont des commentaires dans ce fil ; leurs artefacts append-only sont rangés
-dans Git sous `autodoc/exchanges/issues/<root>/cycles/<cycle>/`. ProjectV2
-reste une projection de pilotage et de métadonnées, pas l'identité du projet.
+L'Issue racine de `newicody/projects` est l'identité durable du projet
+et la carte globale. Les travaux détaillés sont suivis dans des Issues enfants
+rattachées explicitement à cette racine ; elles ne constituent jamais de
+nouveaux projets. Les artefacts append-only sont rangés dans Git sous
+`autodoc/exchanges/issues/<root>/cycles/<cycle>/`, avec références croisées
+vers l'Issue enfant concernée. ProjectV2 reste une projection de pilotage et
+de métadonnées, pas l'identité du projet.
 
 L'artefact initial `copilot-initial.json` existe pour l'Issue racine #79.
-L'ancienne publication sous forme d'Issue résultat #80 est historique et ne
-doit plus servir de cible aux réponses suivantes. Le flux courant ne crée
-aucune Issue enfant ou indépendante pour une réponse de cycle.
+L'Issue #80 historique ne doit pas être considérée comme enfant sans relation
+parent-enfant vérifiée. Le flux cible crée ou réutilise une Issue enfant
+rattachée à #79 pour porter le fil de travail du cycle.
 
-La prochaine chaîne est :
-1. le Scheduler collecte les contextes des composants enregistrés, dont les
-   neuf laboratoires configurés, et construit un artefact serveur
-   `server-context.json` ;
-2. le workflow Copilot lit l'Issue racine et cet artefact, puis propose un
-   dimensionnement du projet à partir des charges, rôles, capacités, logiciels
-   détectés et inconnues explicitement documentées ;
-3. Copilot publie `copilot-server-plan.json` sous la même identité racine et
-   ajoute sa réponse comme commentaire dans le fil #79 ;
-4. le watcher valide digest, cycle et filiation, puis soumet la proposition
-   non fiable au Scheduler par le receiver existant ;
-5. le Scheduler reste seul responsable de l'admission, de la priorité, de la
-   construction du graphe, du lancement et de la continuation.
+La chaîne cible comporte deux contributions Copilot distinctes :
+1. le Scheduler et les composants concernés fournissent les informations
+   réelles disponibles ; le serveur construit `server-context.json`, typé,
+   borné, horodaté et accompagné de provenance, en conservant explicitement
+   les valeurs inconnues ;
+2. le serveur publie/référence ce contexte dans l'Issue enfant du cycle ;
+3. Copilot produit une **orientation de recherche** : axe directeur,
+   formulation du problème, représentation de la solution recherchée et
+   forme attendue (architecture, composants, interactions, livrables et
+   critères de réussite). Cette première réponse reste à un niveau
+   intermédiaire et ne constitue pas encore un plan d'exécution ;
+4. Copilot produit ensuite un **plan détaillé** fondé sur cette orientation
+   et le même contexte versionné : méthodes, outils candidats, laboratoires,
+   étapes, dépendances, budgets et validations ;
+5. le serveur arbitre indépendamment ce plan : il vérifie les contrats,
+   versions, disponibilités opérationnelles, compatibilités et ressources.
+   Il peut rejeter, corriger, recomposer ou remplacer une méthode si une
+   solution mieux adaptée est connue et vérifiable. Il publie un artefact
+   d'arbitrage motivé ;
+6. seule la proposition arbitrée est transmise au Scheduler, qui reste
+   l'unique autorité d'admission, de priorité, de graphe, de lancement et de
+   continuation.
 
-L'audit antérieur a montré que le workflow `autodoc-copilot-server-plan.yml`
-n'était pas déployé dans `newicody/projects` et que son entrée historique
-utilisait l'Issue résultat #80. Il doit être adapté à l'artefact de contexte
-serveur et à la publication par commentaire dans l'Issue racine. La réception
-d'une proposition ne vaut jamais admission, lancement ou recherche effective.
+Le watcher reste un transporteur et validateur d'artefacts : il ne devient
+ni planificateur ni arbitre. Les workflows
+`autodoc-copilot-server-plan.yml` et les contrats d'intake historiques
+doivent être adaptés à cette chaîne en deux étapes Copilot, à l'Issue enfant
+rattachée à #79 et à l'arbitrage serveur. La réception d'un artefact ne vaut
+jamais admission, lancement ou recherche effective.
 
 Un défaut de classification a également été corrigé dans la collecte actuelle :
 une disponibilité de laboratoire `declared` n'est plus promue en
