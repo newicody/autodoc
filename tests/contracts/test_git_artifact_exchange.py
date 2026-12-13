@@ -345,3 +345,70 @@ def test_v2_root_source_same_issue_has_empty_ancestry_and_no_result():
         lineage_proof=proof,
     ).to_mapping()
     assert validate_git_exchange_artifact_v2(artifact)["result_issue_ref"] is None
+
+
+
+def test_v2_validates_full_pipeline_and_exact_predecessor_digests():
+    from contracts.git_artifact_exchange import (
+        build_git_exchange_artifact_v2,
+        validate_git_exchange_chain_v2,
+    )
+
+    roles = (
+        "server_context",
+        "copilot_orientation",
+        "copilot_detailed_plan",
+        "server_adjudication",
+    )
+    chain = []
+    previous = None
+    for role in roles:
+        kwargs = {}
+        if previous is not None:
+            kwargs = {
+                "predecessor_ref": previous["artifact_ref"],
+                "predecessor_digest": previous["payload_digest"],
+            }
+        current = build_git_exchange_artifact_v2(
+            repository=REPOSITORY,
+            root_issue_ref=ROOT_REF,
+            source_issue_ref=SOURCE_REF,
+            result_issue_ref=RESULT_REF,
+            cycle_ordinal=2,
+            role=role,
+            payload={"role": role},
+            created_at=CREATED_AT,
+            lineage_proof=_lineage_proof(),
+            **kwargs,
+        ).to_mapping()
+        chain.append(current)
+        previous = current
+    assert validate_git_exchange_chain_v2(chain)["valid"] is True
+    chain[-1]["predecessor_digest"] = "0" * 64
+    with pytest.raises(GitArtifactExchangeError, match="exact predecessor"):
+        validate_git_exchange_chain_v2(chain)
+
+
+def test_v2_rejects_non_boolean_transport_flags_and_non_mapping_proof():
+    from contracts.git_artifact_exchange import (
+        GitArtifactExchangeError,
+        build_git_exchange_artifact_v2,
+        validate_git_exchange_artifact_v2,
+    )
+
+    artifact = _build_v2()
+    artifact["append_only"] = 1
+    with pytest.raises(GitArtifactExchangeError, match="append_only"):
+        validate_git_exchange_artifact_v2(artifact)
+    with pytest.raises(GitArtifactExchangeError, match="lineage_proof must be an object"):
+        build_git_exchange_artifact_v2(
+            repository=REPOSITORY,
+            root_issue_ref=ROOT_REF,
+            source_issue_ref=SOURCE_REF,
+            result_issue_ref=RESULT_REF,
+            cycle_ordinal=2,
+            role="server_context",
+            payload={},
+            created_at=CREATED_AT,
+            lineage_proof=[],
+        )
