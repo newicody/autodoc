@@ -367,3 +367,326 @@ def _validate_timestamp(value: str) -> None:
         datetime.fromisoformat(value)
     except ValueError as exc:
         raise GitArtifactExchangeError("created_at must be an ISO-8601 timestamp") from exc
+
+
+SCHEMA_V2 = "missipy.github.git_artifact_exchange_envelope.v2"
+LINEAGE_PROOF_SCHEMA = "missipy.github.issue_lineage_proof.v1"
+_ROLE_DETAILS_V2 = {
+    "server_context": ("server-context.json", "server", None),
+    "copilot_orientation": ("copilot-orientation.json", "copilot", "server_context"),
+    "copilot_detailed_plan": (
+        "copilot-detailed-plan.json", "copilot", "copilot_orientation"
+    ),
+    "server_adjudication": (
+        "server-adjudication.json", "server", "copilot_detailed_plan"
+    ),
+}
+_ISSUE_REF_RE = re.compile(
+    r"^github-frame:([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/issues/([1-9][0-9]*)$"
+)
+
+
+@dataclass(frozen=True, slots=True)
+class GitExchangeArtifactV2:
+    """Immutable Issue-first Git exchange envelope."""
+
+    repository: str
+    root_issue_ref: str
+    source_issue_ref: str
+    result_issue_ref: str | None
+    cycle_ordinal: int
+    role: str
+    producer: str
+    created_at: str
+    payload: Mapping[str, Any]
+    payload_digest: str
+    artifact_path: str
+    artifact_ref: str
+    lineage_proof: Mapping[str, Any]
+    predecessor_ref: str = ""
+    predecessor_digest: str = ""
+
+    def to_mapping(self) -> dict[str, Any]:
+        return {
+            "schema": SCHEMA_V2,
+            "repository": self.repository,
+            "root_issue_ref": self.root_issue_ref,
+            "source_issue_ref": self.source_issue_ref,
+            "result_issue_ref": self.result_issue_ref,
+            "cycle_ordinal": self.cycle_ordinal,
+            "role": self.role,
+            "producer": self.producer,
+            "created_at": self.created_at,
+            "payload": dict(self.payload),
+            "payload_digest": self.payload_digest,
+            "artifact_path": self.artifact_path,
+            "artifact_ref": self.artifact_ref,
+            "lineage_proof": dict(self.lineage_proof),
+            "predecessor_ref": self.predecessor_ref,
+            "predecessor_digest": self.predecessor_digest,
+            "transport": "git_commit_push",
+            "append_only": True,
+            "github_actions_artifact_is_transport": False,
+            "direct_copilot_server_call": False,
+            "execution_authorized": False,
+        }
+
+
+def artifact_path_v2(
+    root_issue_number: int,
+    cycle_ordinal: int,
+    source_issue_number: int,
+    role: str,
+) -> str:
+    """Return the canonical root-scoped v2 artifact path."""
+    _validate_positive_integer("root_issue_number", root_issue_number)
+    _validate_positive_integer("cycle_ordinal", cycle_ordinal)
+    _validate_positive_integer("source_issue_number", source_issue_number)
+    if role not in _ROLE_DETAILS_V2:
+        raise GitArtifactExchangeError(f"unsupported v2 exchange role: {role}")
+    filename, _, _ = _ROLE_DETAILS_V2[role]
+    return (
+        f"autodoc/exchanges/issues/{root_issue_number}/cycles/"
+        f"{cycle_ordinal}/sources/{source_issue_number}/{filename}"
+    )
+
+
+def build_git_exchange_artifact_v2(
+    *,
+    repository: str,
+    root_issue_ref: str,
+    source_issue_ref: str,
+    result_issue_ref: str | None,
+    cycle_ordinal: int,
+    role: str,
+    payload: Mapping[str, Any],
+    created_at: str,
+    lineage_proof: Mapping[str, Any],
+    predecessor_ref: str = "",
+    predecessor_digest: str = "",
+) -> GitExchangeArtifactV2:
+    """Build a v2 envelope; lineage evidence is structurally checked only."""
+    repository = _required_repository(repository)
+    _validate_positive_integer("cycle_ordinal", cycle_ordinal)
+    root_number = _issue_number_from_ref(root_issue_ref, repository, "root_issue_ref")
+    source_number = _issue_number_from_ref(
+        source_issue_ref, repository, "source_issue_ref"
+    )
+    result_number = (
+        None
+        if result_issue_ref is None
+        else _issue_number_from_ref(result_issue_ref, repository, "result_issue_ref")
+    )
+    if result_number in {root_number, source_number}:
+        raise GitArtifactExchangeError(
+            "result_issue_ref must differ from root and source"
+        )
+    if role not in _ROLE_DETAILS_V2:
+        raise GitArtifactExchangeError(f"unsupported v2 exchange role: {role}")
+    if not isinstance(payload, Mapping):
+        raise GitArtifactExchangeError("payload must be an object")
+    created_at = _required_text("created_at", created_at)
+    _validate_timestamp(created_at)
+    _validate_lineage_proof(
+        lineage_proof, repository, root_number, source_number, result_number
+    )
+    _, producer, predecessor_role = _ROLE_DETAILS_V2[role]
+    path = artifact_path_v2(root_number, cycle_ordinal, source_number, role)
+    if predecessor_role is None:
+        if predecessor_ref or predecessor_digest:
+            raise GitArtifactExchangeError(
+                "server context artifact must not have a predecessor"
+            )
+    else:
+        expected_path = artifact_path_v2(
+            root_number, cycle_ordinal, source_number, predecessor_role
+        )
+        expected_ref = f"git-artifact:{repository}:{expected_path}"
+        if predecessor_ref != expected_ref:
+            raise GitArtifactExchangeError("predecessor_ref mismatch")
+        if not _SHA256_RE.fullmatch(predecessor_digest):
+            raise GitArtifactExchangeError("predecessor_digest must be sha256")
+    return GitExchangeArtifactV2(
+        repository=repository,
+        root_issue_ref=root_issue_ref,
+        source_issue_ref=source_issue_ref,
+        result_issue_ref=result_issue_ref,
+        cycle_ordinal=cycle_ordinal,
+        role=role,
+        producer=producer,
+        created_at=created_at,
+        payload=dict(payload),
+        payload_digest=canonical_payload_digest(payload),
+        artifact_path=path,
+        artifact_ref=f"git-artifact:{repository}:{path}",
+        lineage_proof=dict(lineage_proof),
+        predecessor_ref=predecessor_ref,
+        predecessor_digest=predecessor_digest,
+    )
+
+
+def validate_git_exchange_artifact_v2(value: Mapping[str, Any]) -> dict[str, Any]:
+    """Validate v2 identity, path, digest, lineage proof shape and boundaries."""
+    if value.get("schema") != SCHEMA_V2:
+        raise GitArtifactExchangeError("unexpected Git exchange v2 schema")
+    repository = _required_repository(value.get("repository"))
+    root_ref = _required_text("root_issue_ref", value.get("root_issue_ref"))
+    source_ref = _required_text("source_issue_ref", value.get("source_issue_ref"))
+    root_number = _issue_number_from_ref(root_ref, repository, "root_issue_ref")
+    source_number = _issue_number_from_ref(source_ref, repository, "source_issue_ref")
+    result_ref = value.get("result_issue_ref")
+    result_number = (
+        None
+        if result_ref is None
+        else _issue_number_from_ref(result_ref, repository, "result_issue_ref")
+    )
+    if result_number in {root_number, source_number}:
+        raise GitArtifactExchangeError(
+            "result_issue_ref must differ from root and source"
+        )
+    cycle = _positive_integer("cycle_ordinal", value.get("cycle_ordinal"))
+    role = _required_text("role", value.get("role"))
+    if role not in _ROLE_DETAILS_V2:
+        raise GitArtifactExchangeError("unsupported v2 exchange role")
+    _, expected_producer, predecessor_role = _ROLE_DETAILS_V2[role]
+    if value.get("producer") != expected_producer:
+        raise GitArtifactExchangeError("producer does not match v2 artifact role")
+    path = artifact_path_v2(root_number, cycle, source_number, role)
+    if value.get("artifact_path") != path:
+        raise GitArtifactExchangeError("v2 artifact_path is not canonical")
+    if value.get("artifact_ref") != f"git-artifact:{repository}:{path}":
+        raise GitArtifactExchangeError("v2 artifact_ref mismatch")
+    _validate_timestamp(_required_text("created_at", value.get("created_at")))
+    payload = value.get("payload")
+    if not isinstance(payload, Mapping):
+        raise GitArtifactExchangeError("payload must be an object")
+    digest = _required_text("payload_digest", value.get("payload_digest"))
+    if not _SHA256_RE.fullmatch(digest):
+        raise GitArtifactExchangeError("payload_digest must be sha256")
+    if canonical_payload_digest(payload) != digest:
+        raise GitArtifactExchangeError("payload_digest does not match payload")
+    proof = value.get("lineage_proof")
+    if not isinstance(proof, Mapping):
+        raise GitArtifactExchangeError("lineage_proof must be an object")
+    _validate_lineage_proof(
+        proof, repository, root_number, source_number, result_number
+    )
+    predecessor_ref = value.get("predecessor_ref", "")
+    predecessor_digest = value.get("predecessor_digest", "")
+    if not isinstance(predecessor_ref, str) or not isinstance(predecessor_digest, str):
+        raise GitArtifactExchangeError("predecessor fields must be strings")
+    if predecessor_role is None:
+        if predecessor_ref or predecessor_digest:
+            raise GitArtifactExchangeError(
+                "server context artifact must not have a predecessor"
+            )
+    else:
+        expected_path = artifact_path_v2(
+            root_number, cycle, source_number, predecessor_role
+        )
+        if predecessor_ref != f"git-artifact:{repository}:{expected_path}":
+            raise GitArtifactExchangeError("predecessor_ref mismatch")
+        if not _SHA256_RE.fullmatch(predecessor_digest):
+            raise GitArtifactExchangeError("predecessor_digest must be sha256")
+    _validate_transport_flags(value)
+    return dict(value)
+
+
+def _issue_number_from_ref(value: object, repository: str, field: str) -> int:
+    text = _required_text(field, value)
+    match = _ISSUE_REF_RE.fullmatch(text)
+    if match is None or f"{match.group(1)}/{match.group(2)}" != repository:
+        raise GitArtifactExchangeError(
+            f"{field} must be a canonical Issue ref in repository"
+        )
+    return int(match.group(3))
+
+
+def _validate_lineage_proof(
+    proof: Mapping[str, Any],
+    repository: str,
+    root_number: int,
+    source_number: int,
+    result_number: int | None,
+) -> None:
+    if proof.get("schema") != LINEAGE_PROOF_SCHEMA:
+        raise GitArtifactExchangeError("unexpected lineage proof schema")
+    _validate_utc_timestamp(proof.get("verified_at"), "lineage_proof.verified_at")
+    ancestry = proof.get("source_ancestry")
+    if not isinstance(ancestry, list):
+        raise GitArtifactExchangeError("source_ancestry must be an array")
+    current_parent = root_number
+    visited = {root_number}
+    for edge in ancestry:
+        if not isinstance(edge, Mapping):
+            raise GitArtifactExchangeError("source ancestry edge must be an object")
+        parent = _issue_number_from_ref(
+            edge.get("parent_issue_ref"), repository, "parent_issue_ref"
+        )
+        child = _issue_number_from_ref(
+            edge.get("child_issue_ref"), repository, "child_issue_ref"
+        )
+        if parent != current_parent or child in visited or child == parent:
+            raise GitArtifactExchangeError(
+                "source ancestry is not a direct acyclic chain"
+            )
+        _validate_lineage_edge_timestamp(edge, repository, child)
+        current_parent = child
+        visited.add(child)
+    if current_parent != source_number:
+        raise GitArtifactExchangeError(
+            "source ancestry does not terminate at source Issue"
+        )
+    result_parent = proof.get("result_parent")
+    if result_number is None:
+        if result_parent is not None:
+            raise GitArtifactExchangeError("result_parent requires result_issue_ref")
+    else:
+        if not isinstance(result_parent, Mapping):
+            raise GitArtifactExchangeError("result_parent is required for result Issue")
+        parent = _issue_number_from_ref(
+            result_parent.get("parent_issue_ref"), repository, "result parent"
+        )
+        child = _issue_number_from_ref(
+            result_parent.get("child_issue_ref"), repository, "result child"
+        )
+        if parent != root_number or child != result_number:
+            raise GitArtifactExchangeError(
+                "result Issue must be a direct child of root"
+            )
+        _validate_lineage_edge_timestamp(result_parent, repository, child)
+
+
+def _validate_lineage_edge_timestamp(
+    edge: Mapping[str, Any], repository: str, child_number: int
+) -> None:
+    owner, name = repository.split("/", 1)
+    expected_endpoint = f"/repos/{owner}/{name}/issues/{child_number}/parent"
+    if edge.get("verification_endpoint") != expected_endpoint:
+        raise GitArtifactExchangeError("lineage verification endpoint mismatch")
+    _validate_utc_timestamp(edge.get("observed_at"), "lineage edge observed_at")
+
+
+def _validate_utc_timestamp(value: object, field: str) -> None:
+    text = _required_text(field, value)
+    try:
+        parsed = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise GitArtifactExchangeError(
+            f"{field} must be an ISO-8601 UTC timestamp"
+        ) from exc
+    if parsed.utcoffset() is None or parsed.utcoffset().total_seconds() != 0:
+        raise GitArtifactExchangeError(f"{field} must be UTC")
+
+
+def _validate_transport_flags(value: Mapping[str, Any]) -> None:
+    expected_flags = {
+        "transport": "git_commit_push",
+        "append_only": True,
+        "github_actions_artifact_is_transport": False,
+        "direct_copilot_server_call": False,
+        "execution_authorized": False,
+    }
+    for field, expected in expected_flags.items():
+        if value.get(field) is not expected:
+            raise GitArtifactExchangeError(f"{field} boundary violation")
