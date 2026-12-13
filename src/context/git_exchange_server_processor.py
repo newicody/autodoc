@@ -1,4 +1,4 @@
-"""Collect Scheduler-owned context and publish a ProjectV2 result Issue."""
+"""Collect Scheduler-owned context and publish a server_context v2 Git artifact."""
 from __future__ import annotations
 
 import asyncio
@@ -79,7 +79,7 @@ ProcessRunner = Callable[..., subprocess.CompletedProcess[str]]
 
 
 class GitExchangeServerProcessor:
-    """Publish one result Issue from an initial artifact and Scheduler context."""
+    """Publish one server_context Git artifact from Scheduler-owned context."""
 
     def __init__(
         self,
@@ -125,8 +125,8 @@ class GitExchangeServerProcessor:
                 "lifecycle_state": lifecycle,
                 "cell_lens": {
                     "component_name": "Git Exchange Server",
-                    "role": "collecte du contexte des composants et publication d’une issue ProjectV2",
-                    "description": "Traite un artefact initial, interroge le Scheduler et publie une issue résultat sous l’issue source",
+                    "role": "collecte du contexte des composants et publication Git server_context",
+                    "description": "Collecte le contexte Scheduler puis publie un artefact v2 après vérification de filiation",
                     "zone_id": "git-exchange",
                     "zone_label": "Git / intégrations",
                 },
@@ -140,7 +140,7 @@ class GitExchangeServerProcessor:
             capabilities=(
                 "git.artifact.observe",
                 "git.component_context.collect",
-                "git.issue.publish",
+                "git.server_context.publish",
             ),
             freshness={"status": "fresh", "observed_at": observed_at},
             provenance={
@@ -261,7 +261,7 @@ class GitExchangeServerProcessor:
             )
             raise
         await self._publish_component_state(
-            "ready", initial, detail="Issue résultat publiée dans le ProjectV2 sous l’issue initiale.",
+            "ready", initial, detail="Artefact server_context v2 publié dans le dépôt Git.",
         )
 
     async def _process_initial_artifact(self, initial: Mapping[str, Any]) -> None:
@@ -308,6 +308,7 @@ class GitExchangeServerProcessor:
                 sys.executable,
                 str(_REPO_ROOT / "tools" / "publish_git_exchange_server_issue.py"),
                 "--repository", self.repository,
+                "--branch", self.branch,
                 "--issue-number", str(issue),
                 "--cycle-ordinal", str(cycle),
                 "--initial-envelope", str(initial_path),
@@ -319,36 +320,36 @@ class GitExchangeServerProcessor:
             )
             if result.returncode:
                 raise RuntimeError(
-                    "server ProjectV2 Issue publication failed: "
+                    "server_context Git publication failed: "
                     + (result.stderr.strip() or result.stdout.strip())
                 )
 
 
         async def publish_exchange(directory: Path) -> None:
             await self._publish_observation(
-                stage="server_issue_publication_started",
+                stage="server_context_publication_started",
                 initial=initial,
                 source="git-exchange.server",
-                destination="github-project:newicody/projects/3",
-                detail="Building the result Issue in memory, linking it under the source Issue, and adding it to ProjectV2.",
+                destination=f"git:{self.repository}:{self.branch}",
+                detail="Verifying direct Issue ancestry, then publishing the root-scoped server_context v2 artifact append-only.",
             )
             try:
                 await asyncio.to_thread(publish_issue, directory)
             except Exception as exc:
                 await self._publish_observation(
-                    stage="server_issue_publication_failed",
+                    stage="server_context_publication_failed",
                     initial=initial,
                     source="git-exchange.server",
-                    destination="github-project:newicody/projects/3",
+                    destination=f"git:{self.repository}:{self.branch}",
                     detail=f"{type(exc).__name__}: {exc}",
                 )
                 raise
             await self._publish_observation(
-                stage="server_issue_published",
+                stage="server_context_published",
                 initial=initial,
                 source="git-exchange.server",
-                destination="github-project:newicody/projects/3",
-                detail="Result Issue created or reused, linked under its source Issue, and added to ProjectV2.",
+                destination=f"git:{self.repository}:{self.branch}",
+                detail="server_context v2 artifact published or replayed idempotently in Git.",
             )
 
 

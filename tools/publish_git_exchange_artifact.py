@@ -35,6 +35,7 @@ from contracts.git_artifact_exchange import (
     canonical_payload_digest,
     classify_existing_path,
     validate_git_exchange_artifact,
+    validate_git_exchange_artifact_v2,
 )
 
 
@@ -115,6 +116,53 @@ def _publish(repository: str, branch: str, envelope: Mapping[str, Any]) -> tuple
     return "created", commit_sha
 
 
+
+def _same_v2_identity_and_lineage(existing: Mapping[str, Any], incoming: Mapping[str, Any]) -> bool:
+    proof = existing.get("lineage_proof", {})
+    incoming_proof = incoming.get("lineage_proof", {})
+    old_edges = proof.get("source_ancestry", []) if isinstance(proof, Mapping) else []
+    new_edges = incoming_proof.get("source_ancestry", []) if isinstance(incoming_proof, Mapping) else []
+    def edge_identity(edges: Any) -> list[tuple[Any, Any]]:
+        return [(edge.get("parent_issue_ref"), edge.get("child_issue_ref")) for edge in edges if isinstance(edge, Mapping)]
+    fields = (
+        "repository", "root_issue_ref", "source_issue_ref", "result_issue_ref",
+        "cycle_ordinal", "role", "payload_digest", "artifact_path", "artifact_ref",
+    )
+    return all(existing.get(field) == incoming.get(field) for field in fields) and edge_identity(old_edges) == edge_identity(new_edges)
+
+
+def _publish_v2(repository: str, branch: str, envelope: Mapping[str, Any]) -> tuple[str, str]:
+    validate_git_exchange_artifact_v2(envelope)
+    if envelope.get("repository") != repository:
+        raise ValueError("v2 envelope repository mismatch")
+    path = str(envelope["artifact_path"])
+    existing = _read_remote(repository, branch, path)
+    if existing is not None:
+        validate_git_exchange_artifact_v2(existing)
+        if _same_v2_identity_and_lineage(existing, envelope):
+            return "replay-noop", ""
+        raise GitArtifactExchangeError("append-only v2 Git artifact path collision")
+    content = json.dumps(dict(envelope), ensure_ascii=False, sort_keys=True, indent=2) + "\n"
+    encoded = base64.b64encode(content.encode("utf-8")).decode("ascii")
+    source_number = str(envelope["source_issue_ref"]).rsplit("/", 1)[-1]
+    result = _gh([
+        "-X", "PUT", "repos/" + repository + "/contents/" + path,
+        "-f", "message=autodoc: publish server_context source issue " + source_number + " cycle " + str(envelope["cycle_ordinal"]),
+        "-f", "content=" + encoded, "-f", "branch=" + branch,
+    ])
+    readback = _read_remote(repository, branch, path)
+    if readback is None:
+        raise RuntimeError("published v2 Git artifact is missing on readback")
+    validate_git_exchange_artifact_v2(readback)
+    if not _same_v2_identity_and_lineage(readback, envelope):
+        raise RuntimeError("published v2 Git artifact readback identity mismatch")
+    commit = result.get("commit") if isinstance(result, Mapping) else None
+    sha = str(commit.get("sha", "")).strip() if isinstance(commit, Mapping) else ""
+    if not sha:
+        raise RuntimeError("GitHub Contents API did not return the v2 publication commit SHA")
+    return "created", sha
+
+
 def _load(path: Path) -> dict[str, Any]:
     value = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(value, Mapping):
@@ -135,16 +183,35 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--repository", required=True)
     parser.add_argument("--branch", required=True)
-    parser.add_argument("--issue-number", type=int, required=True)
-    parser.add_argument("--cycle-ordinal", type=int, required=True)
-    parser.add_argument("--role", choices=("copilot_initial", "server_response", "copilot_refined", "copilot_server_plan"), required=True)
-    parser.add_argument("--payload", type=Path, required=True)
+    parser.add_argument("--issue-number", type=int)
+    parser.add_argument("--cycle-ordinal", type=int)
+    parser.add_argument("--role", choices=("copilot_initial", "server_response", "copilot_refined", "copilot_server_plan"))
+    parser.add_argument("--payload", type=Path)
     parser.add_argument("--envelope", type=Path)
+    parser.add_argument("--v2-envelope", type=Path)
     parser.add_argument("--initial-envelope", type=Path)
     parser.add_argument("--server-response-envelope", type=Path)
     parser.add_argument("--created-at", default="")
     args = parser.parse_args(argv)
 
+    if args.v2_envelope is not None:
+        if args.envelope is not None or args.payload is not None or args.role is not None:
+            parser.error("--v2-envelope cannot be combined with v1 envelope/payload arguments")
+        envelope = _load(args.v2_envelope)
+        validate_git_exchange_artifact_v2(envelope)
+        if envelope.get("repository") != args.repository:
+            raise ValueError("provided v2 envelope repository mismatch")
+        status, commit_sha = _publish_v2(args.repository, args.branch, envelope)
+        print(json.dumps({
+            "schema": "missipy.github.git_artifact_publication_result.v2",
+            "valid": True, "status": status, "commit_sha": commit_sha,
+            "artifact_ref": envelope["artifact_ref"], "artifact_path": envelope["artifact_path"],
+            "payload_digest": envelope["payload_digest"], "commit_push_transport": True,
+            "overwrite_performed": False,
+        }, ensure_ascii=False, sort_keys=True))
+        return 0
+    if args.role is None or args.payload is None or args.issue_number is None or args.cycle_ordinal is None:
+        parser.error("v1 publication requires --role, --payload, --issue-number and --cycle-ordinal")
     payload = _load(args.payload)
     predecessor_ref = ""
     predecessor_digest = ""

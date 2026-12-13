@@ -307,7 +307,7 @@ async def test_declared_laboratory_is_not_promoted_to_available():
 
 
 @pytest.mark.asyncio
-async def test_publishes_project_issue_only_after_processor_is_invoked(tmp_path: Path):
+async def test_publishes_server_context_only_after_processor_is_invoked(tmp_path: Path):
     calls = []
 
     def run_process(
@@ -328,6 +328,8 @@ async def test_publishes_project_issue_only_after_processor_is_invoked(tmp_path:
     issue_command = calls[0][0]
     assert "publish_git_exchange_server_issue.py" in issue_command[1]
     assert "--component-snapshots" in issue_command
+    assert "--branch" in issue_command
+    assert issue_command[issue_command.index("--branch") + 1] == "main"
     snapshot_path = Path(issue_command[issue_command.index("--component-snapshots") + 1])
     payload = json.loads(snapshot_path.read_text(encoding="utf-8"))
     assert payload[0]["component_ref"] == "component:scheduler"
@@ -340,7 +342,7 @@ async def test_publishes_project_issue_only_after_processor_is_invoked(tmp_path:
 
 
 @pytest.mark.asyncio
-async def test_issue_publication_failure_is_reported_as_failed(
+async def test_server_context_publication_failure_is_reported_as_failed(
     tmp_path: Path,
 ):
     bus = _Bus({"ok": True, "context": {}})
@@ -351,7 +353,7 @@ async def test_issue_publication_failure_is_reported_as_failed(
     ) -> subprocess.CompletedProcess[str]:
         calls.append(command)
         return subprocess.CompletedProcess(
-            args=command, returncode=1, stdout="", stderr="ProjectV2 write denied"
+            args=command, returncode=1, stdout="", stderr="Git push denied"
         )
 
     processor = GitExchangeServerProcessor(
@@ -362,7 +364,7 @@ async def test_issue_publication_failure_is_reported_as_failed(
         run_process=run_process,
     )
 
-    with pytest.raises(RuntimeError, match="ProjectV2 Issue publication failed"):
+    with pytest.raises(RuntimeError, match="server_context Git publication failed"):
         await processor(_initial())
 
     assert len(calls) == 1
@@ -372,11 +374,11 @@ async def test_issue_publication_failure_is_reported_as_failed(
         for event in bus.events
         if event.type.name == "OPERATIONAL_REPORT"
     ]
-    assert "server_issue_publication_failed" in stages
+    assert "server_context_publication_failed" in stages
     failed_event = next(
         event for event in bus.events
         if event.type.name == "OPERATIONAL_REPORT"
-        and event.metadata["stage"] == "server_issue_publication_failed"
+        and event.metadata["stage"] == "server_context_publication_failed"
     )
     assert failed_event.metadata["lifecycle_state"] == "failed"
 
@@ -425,8 +427,8 @@ async def test_emits_correlated_exchange_lifecycle_on_canonical_event_bus(tmp_pa
     stages = [event.metadata["stage"] for event in report_events]
     assert stages == [
         "copilot_initial_received", "context_collection_started",
-        "context_collection_completed", "server_issue_publication_started",
-        "server_issue_published",
+        "context_collection_completed", "server_context_publication_started",
+        "server_context_published",
     ]
     assert len({event.correlation_id for event in report_events}) == 1
     assert all(event.correlation_id for event in report_events)
@@ -442,7 +444,7 @@ async def test_emits_correlated_exchange_lifecycle_on_canonical_event_bus(tmp_pa
 
 
 @pytest.mark.asyncio
-async def test_observation_failure_does_not_block_project_issue_publication(tmp_path: Path):
+async def test_observation_failure_does_not_block_server_context_publication(tmp_path: Path):
     class _BrokenObserverBus(_Bus):
         async def publish(self, event):
             raise RuntimeError("observer unavailable")

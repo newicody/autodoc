@@ -1546,3 +1546,35 @@ localement avant de considérer cette unité validée.
 **Étape suivante après validation locale et nouveau go :** adapter le
 publisher pour produire les enveloppes v2 et résoudre la racine ainsi que la
 preuve parent-enfant avant toute mutation GitHub.
+
+
+## Producteur Git Exchange server_context v2 — 13 décembre 2026
+
+Le publisher serveur produit maintenant l'artefact server_context v2 à
+partir des snapshots réels collectés par le Scheduler et de l'évaluation de
+cadrage scientifique. Le chemin Git est root-scoped conformément au contrat.
+
+Avant toute écriture Git, le publisher vérifie l'existence de l'Issue source,
+puis remonte chaque relation parent-enfant directe via l'API REST GitHub
+Sub-Issues. Il conserve les arêtes ordonnées de la racine vers la source,
+détecte les cycles, refuse les parents incohérents et borne la profondeur à
+32. Une erreur API autre que l'absence explicite de parent n'est pas assimilée
+à une racine.
+
+L'artefact porte result_issue_ref null et result_parent null. Aucune
+Issue résultat n'est créée et aucune mutation ProjectV2 n'est réalisée. Le
+transport Git commun valide les enveloppes v2, applique une politique
+append-only, contrôle les collisions d'identité, de digest et de filiation,
+et traite une reprise identique comme un no-op. La voie de publication v1
+reste disponible.
+
+Le processeur conserve la collecte de contexte par le Scheduler et transmet
+explicitement la branche Git au publisher. Ses observations décrivent
+désormais la publication de server_context.
+
+Hors périmètre : watcher, intake, snapshot PostgreSQL, workflow Copilot,
+Scheduler, orientation, plan détaillé et adjudication. Ces phases restent à
+migrer séparément après validation de cette première tranche.
+
+Validation locale : à effectuer par le mainteneur après récupération du
+commit ; aucun résultat Ruff ou pytest n'est présumé.
