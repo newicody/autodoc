@@ -208,10 +208,13 @@ validation d'une filiation qui n'était pas enregistrée à l'époque.
    résout la filiation ; l'intake contrôle la cohérence durable ; seul le
    Scheduler conserve l'admission et l'autorité d'exécution.
 
-Ce contrat fixe la cible avant toute évolution de code. Les noms exacts des
-champs Python, les constructeurs, les validateurs, les adaptateurs REST et les
-tests de migration seront implémentés dans une tranche ultérieure, après
-validation de cette définition.
+Le contrat Python v2, ses constructeurs et ses validateurs purs sont
+implémentés. Le publisher serveur produit maintenant `server_context` v2 et
+le producteur Copilot sait construire `copilot_orientation` v2 à partir du
+contexte exact. La validation pure contrôle la structure et les digests, mais
+ne remplace pas la vérification live de filiation GitHub. Le raccordement du
+workflow, le plan détaillé, l'arbitrage serveur et l'intake v2 restent à
+réaliser dans des tranches séparées.
 
 ### 0.3 Chaîne Copilot : implémenté et cible
 
@@ -248,7 +251,7 @@ l'intake établit leur provenance et leur persistance, mais seul le Scheduler
 décide de l'admission et de l'exécution. Aucun plan Copilot brut ne doit
 devenir une commande.
 
-La chaîne cible, qui reste à réaliser, est la suivante :
+La chaîne cible complète et son état d'avancement sont les suivants :
 
 1. Le Scheduler et les composants interrogés fournissent un contexte réel,
    typé, horodaté, borné et accompagné de provenance. Les valeurs inconnues
@@ -688,28 +691,3 @@ Le Scheduler est l'unique autorité d'allocation. Les composants déclarent beso
 Une limite par tentative nécessite que le processus du solveur soit réellement placé dans son cgroup enfant. Des bibliothèques concurrentes dans le même processus Python ne peuvent pas recevoir des quotas CPU indépendants. La capacité de déplacer et de récolter tous les descendants d'un solveur externe doit être démontrée avant de déclarer l'isolation complète.
 
 État audité au 2026-12-12 : Scheduler possède admission et dispatch mais n'expose pas encore de contrat de ressources ni d'adaptateur cgroups. LinuxHardwareCollector conserve des échantillons matériels ; KernelTelemetry observe des événements de processus bpftrace ; aucun ne contrôle les cgroups. La queue du noyau transporte des événements, pas les tentatives de solveur. Les mécanismes de cancellation et de révision de contexte ne prouvent pas encore le placement et le nettoyage d'un arbre de processus externe. L'intégration cgroups reste à développer et à tester.
-
-### Production de l'orientation Copilot v2
-
-Le premier producteur Copilot distinct du plan détaillé consomme maintenant
-l'enveloppe `server_context` v2. Il vérifie le schéma v2, le dépôt,
-le rôle et le schéma métier du contexte avant de solliciter Copilot. La réponse
-attendue est une orientation intermédiaire : formulation du problème, axe
-directeur, forme de solution, éléments d'architecture, responsabilités,
-interactions, livrables, critères de réussite, alternatives et questions
-ouvertes.
-
-Cette orientation ne contient pas de séquence d'exécution, de commandes,
-d'outils à lancer, de budgets, de calendrier ou d'affectations détaillées aux
-laboratoires. Le producteur refuse toute forme JSON autre que le schéma exact,
-puis construit une enveloppe v2 `copilot_orientation` qui reprend
-l'identité racine/source/résultat, le cycle et la preuve de filiation du
-contexte. Son prédécesseur et son digest sont ceux du `server_context`
-exact ; le payload répète ces références pour rendre la liaison explicite.
-La proposition reste non fiable et non autorisée. Le producteur écrit un
-fichier local ; le publisher Git commun demeure responsable de la publication
-append-only.
-
-Le workflow GitHub, la production du plan détaillé et l'arbitrage serveur ne
-sont pas encore migrés. Le plan historique monophasé reste en place tant que
-ces raccordements ne sont pas livrés séparément.
