@@ -461,7 +461,11 @@ class GitExchangeServerProcessor:
                 raw = {}
             state = str(context.get("proxy_state", getattr(proxy, "state", "unknown")))
             availability = raw.get("availability")
-            if availability not in {"available", "constrained", "unavailable", "unknown"}:
+            if availability == "declared":
+                # A laboratory profile declares intent and capabilities; it
+                # does not prove that a provider or execution backend is ready.
+                availability = "unknown"
+            elif availability not in {"available", "constrained", "unavailable", "unknown"}:
                 availability = (
                     "available" if state in {"STARTED", "RUNNING"}
                     else "unavailable" if state in {"ERROR", "STOPPED"}
