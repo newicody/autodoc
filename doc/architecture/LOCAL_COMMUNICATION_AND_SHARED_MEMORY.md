@@ -15,7 +15,7 @@ L'architecture conserve un seul flux cellulaire et une seule topologie de cellul
 - **Observation :** les abonnements `subscribe()` existants continuent de recevoir les événements publiés, y compris les messages cellulaires. Les observateurs, Cell Lens, PassiveSupervisor et VisPy ne prennent aucune décision. KernelTelemetry est un consommateur ordinaire, pas un collecteur exclusif ni un passage obligatoire.
 - **État et résultats à la demande :** le Scheduler conserve le chemin de requête/réponse corrélée existant. `ContextRequestHandler` peut interroger les `ComponentProxy` actifs ou un composant ciblé ; `ContextCollector` rassemble les réponses et publie des copies `CONTEXT_REPLY`. Les résultats métier et d'observation suivent le même principe de sélection explicite, non destructive et bornée ; aucune publication autonome ou périodique de résultats n'est activée par défaut.
 - **Échanges de travail par routes :** réutiliser les contrats de commandes, références et trames de routes sous `/dev/shm`, ainsi que les mécanismes existants de notification et de drainage.
-- **Blocs volumineux memfd :** `runtime.memfd_data_block` crée des blocs Linux `memfd` scellés et expose une duplication de descripteur pour plusieurs consommateurs dans le même processus. `runtime.route_generation_memfd` relie cette duplication au bail logique d'une génération : il acquiert d'abord la référence de consommateur, fournit les `DataHandle` correspondants et les duplicatas locaux, puis ferme tous ses FD avant de libérer la référence de génération. Le `DataHandle` reste une métadonnée compacte ; il ne permet pas à lui seul de rouvrir un memfd. Le transfert du FD entre processus n'est pas implémenté. Le message peut donc prouver la circulation d'une référence et identifier son producteur/destinataire logique, mais pas à lui seul un transfert physique de descripteur entre processus.
+- **Blocs volumineux memfd :** `runtime.memfd_data_block` crée des blocs Linux `memfd` scellés. `ComponentProxyBase` les intègre au chemin Scheduler → PriorityQueue → Dispatcher → EventBus, avec duplication de descripteur par destinataire dans le processus. `runtime.route_generation_memfd` relie séparément des blocs aux baux logiques de génération et ferme les FD avant de libérer la référence de génération. Le `DataHandle` reste une métadonnée compacte et ne permet pas à lui seul de rouvrir un memfd. Le transfert interprocessus dispose désormais des primitives `SCM_RIGHTS` et `SO_PEERCRED`, mais elles ne sont pas raccordées à un worker ou à un endpoint de processus dans la composition Scheduler actuelle.
 
 `AF_UNIX / SOCK_SEQPACKET` n'est pas une exigence générale des échanges internes du Scheduler et n'est pas démontré comme transport déjà retenu et raccordé. Il ne pourra être introduit que pour un besoin interprocessus identifié, par exemple si le transfert d'un descripteur `memfd` entre processus nécessite explicitement `SCM_RIGHTS`. Ce choix devra alors être justifié par la composition réelle et ne devra pas remplacer les interfaces internes existantes.
 
@@ -124,7 +124,7 @@ Les éléments suivants ne sont pas démontrés comme achevés dans le runtime c
 3. Les transitions 'RouteLease' écrivent un état JSON ; elles ne prouvent pas à elles seules que tous les accès concurrents sont bloqués ou révoqués au niveau du transport.
 4. Le chemin Scheduler/ControlProxy historique utilise 'ActiveRouteMaterializer', tandis que 'RouteRuntimeManager' expose le cycle plus récent par générations. Leur raccordement complet dans une seule composition runtime doit être vérifié ; leur coexistence dans le dépôt ne prouve pas qu'ils forment déjà un seul parcours.
 5. Le transport mmap présent est un prototype de fichiers à slots fixes. Le module 'mmap_fixed_slot_route' le décrit comme file-backed et single-process, sans garantie de sûreté interprocessus.
-6. Le module 'runtime.memfd_data_block' crée désormais des blocs memfd scellés et permet de dupliquer leurs descripteurs pour des consommateurs du même processus. Il ne raccorde pas encore ces blocs aux générations de routes et ne transfère pas de FD entre processus. Le transport mmap actuel reste un prototype distinct. Aucun besoin d'un socket 'AF_UNIX / SOCK_SEQPACKET' pour les échanges internes du Scheduler n'est établi ; 'SCM_RIGHTS' ne doit être ajouté qu'après identification d'une frontière interprocessus réelle.
+6. Le chemin memfd des composants est désormais raccordé à Scheduler → PolicyEngine → PriorityQueue → Dispatcher → EventBus ; chaque destinataire local reçoit son propre descripteur. `runtime.route_generation_memfd` reste un mécanisme distinct lié aux générations de routes. L'adaptateur `SCM_RIGHTS` et la vérification Linux `SO_PEERCRED` existent comme primitives, mais aucun endpoint de processus ni worker n'est présent dans la composition Scheduler actuelle. Le transport mmap reste un prototype distinct.
 
 Dans cette architecture, « ouvrir/fermer une vanne » désigne l'autorisation et le cycle de vie d'une route d'accès. Les opérations existantes de matérialisation et de nettoyage ne doivent pas être présentées comme des appels système Linux 'mount(2)' / 'umount(2)'. Si un montage de namespace ou de système de fichiers est réellement requis ultérieurement, il devra rester sous la responsabilité du module système spécialisé, distinct du Scheduler, de ControlFS et du transport.
 
@@ -261,19 +261,11 @@ dup() conserve le mode d'accès du descripteur source et ne crée pas un FD
 lecture seule. La remise d'un FD est donc précédée de l'admission, puis
 contrôlée par les chemins ControlProxy/RouteProxy existants.
 
-Le chemin actuellement implémenté reste intra-processus. SCM_RIGHTS et
-SO_PEERCRED ne seront annoncés comme opérationnels qu'après raccordement
-à une frontière interprocessus réelle et des tests de bout en bout.
+Le chemin des composants et de l'EventBus reste intra-processus. Les primitives `SCM_RIGHTS` et `SO_PEERCRED` sont implémentées et testées séparément, mais ne sont pas raccordées à une frontière interprocessus réelle ni à un cycle de vie de worker ; elles ne constituent donc pas encore un transport interprocessus de bout en bout.
 
 ## État de raccordement
 
-Les blocs memfd scellés et la duplication locale par destinataire existent.
-Le chemin reste toutefois optionnel : EventBus accepte encore des CELL_MESSAGE
-avec des données métier directement dans un payload Python sans DataHandle,
-et Scheduler/Dispatcher ne transporte pas encore les objets MemfdDataBlock
-dans la file d'admission. Le prochain raccordement doit étendre le chemin
-existant Scheduler → PolicyEngine → PriorityQueue → Dispatcher → EventBus,
-sans seconde file ni contournement de la politique.
+Les blocs memfd scellés sont intégrés au chemin existant `Scheduler.emit()` → PolicyEngine → PriorityQueue → Dispatcher → EventBus. Pour les composants, `ComponentProxyBase.emit_event()` encode le corps JSON des `CELL_MESSAGE` dans un bloc memfd et transmet les blocs binaires possédés par l'émetteur. Le chemin reste optionnel pour les autres formes d'événements et les appels EventBus de compatibilité ; il n'ajoute ni file parallèle ni contournement de la politique.
 
 
 ## Accès memfd par capacité de composant
