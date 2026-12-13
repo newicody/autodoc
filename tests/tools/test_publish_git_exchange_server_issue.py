@@ -79,6 +79,26 @@ def test_resolve_project_id_falls_back_to_organization_owner(monkeypatch) -> Non
     )
     assert len(calls) == 2
 
+
+def test_verify_project_item_checks_item_project_and_issue(monkeypatch) -> None:
+    responses = iter([
+        {"id": "ITEM", "project": {"id": "PROJECT"}, "content": {"id": "ISSUE"}},
+        {"id": "ITEM", "project": {"id": "OTHER"}, "content": {"id": "ISSUE"}},
+        {"id": "ITEM", "project": {"id": "PROJECT"}, "content": {"id": "OTHER"}},
+    ])
+
+    def graphql(_command: str, query: str, variables: Mapping[str, Any]):
+        assert "node(id: $itemId)" in query
+        assert variables == {"itemId": "ITEM"}
+        return {"data": {"node": next(responses)}}
+
+    monkeypatch.setattr(publisher, "_graphql", graphql)
+
+    assert publisher._verify_project_item("gh", "PROJECT", "ITEM", "ISSUE")
+    assert not publisher._verify_project_item("gh", "PROJECT", "ITEM", "ISSUE")
+    assert not publisher._verify_project_item("gh", "PROJECT", "ITEM", "ISSUE")
+
+
 def test_build_issue_keeps_operational_details_and_stable_marker() -> None:
     initial = _initial()
     marker = publisher._issue_marker(initial)
@@ -137,6 +157,17 @@ def test_publish_creates_links_and_adds_issue_to_project(monkeypatch) -> None:
         if "addProjectV2ItemById" in query:
             events.append("add_project_item")
             return {"data": {"addProjectV2ItemById": {"item": {"id": "ITEM"}}}}
+        if "ProjectV2Item" in query:
+            events.append("verify_project_item")
+            return {
+                "data": {
+                    "node": {
+                        "id": "ITEM",
+                        "project": {"id": "PVT_project_3"},
+                        "content": {"id": "CHILD"},
+                    }
+                }
+            }
         raise AssertionError("unexpected GraphQL operation")
 
     monkeypatch.setattr(publisher, "_graphql", graphql)
@@ -151,7 +182,12 @@ def test_publish_creates_links_and_adds_issue_to_project(monkeypatch) -> None:
         project_number=3,
     )
 
-    assert events == ["create_issue", "link_sub_issue", "add_project_item"]
+    assert events == [
+        "create_issue",
+        "link_sub_issue",
+        "add_project_item",
+        "verify_project_item",
+    ]
     assert report["published"] is True
     assert report["issue_number"] == 43
     assert report["source_issue_number"] == 42
