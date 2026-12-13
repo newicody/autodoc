@@ -1218,9 +1218,9 @@ pas concernés : ils restent détenus par le composant et doivent être libéré
 explicitement après usage.
 
 Fichiers modifiés :
-- `src/runtime/component_proxy_base.py` : fermeture du bloc JSON temporaire
-  côté émetteur et du bloc JSON reçu après décodage, sans fermer les blocs
-  binaires ni un éventuel bloc JSON possédé par le même composant.
+- `src/runtime/component_proxy_base.py` : fermeture du bloc JSON reçu après
+  décodage lorsqu'il appartient au destinataire ; conservation du bloc JSON
+  émis, dont le handle est retourné au composant appelant.
 - `tests/runtime/test_component_proxy.py` : assertions sur l'absence de
   corps JSON transitoires dans les ressources actives après un aller-retour
   composant-à-composant.
@@ -1234,3 +1234,17 @@ un tableau, un artefact ou un volume binaire distinct.
 Validation locale non encore effectuée après ces modifications : Ruff,
 Pyright et les tests runtime ciblés doivent être exécutés sur le checkout
 Gentoo. Aucun résultat de test n'est présumé.
+
+
+Correction après validation locale du 13 décembre 2026 :
+- Ruff : toutes les vérifications ciblées passent.
+- Pyright sur `component_proxy_base.py` : 0 erreur, 0 avertissement,
+  0 information.
+- Pytest ciblé : 60 tests passent et
+  `test_component_proxy_transfers_json_cell_body_through_memfd` échoue,
+  car le test vérifie que le `DataHandle` JSON retourné par `emit_event()`
+  reste accessible au producteur. Ce comportement fait partie du contrat
+  public ; la fermeture automatique côté émetteur a donc été annulée.
+- Correctif publié : le producteur conserve le bloc et le libère
+  explicitement ; le destinataire ferme uniquement sa copie JSON après
+  décodage. Les tests doivent être relancés après ce correctif.
