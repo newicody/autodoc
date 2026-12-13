@@ -1272,3 +1272,31 @@ L'audit a également relevé des paragraphes documentaires périmés qui affirma
 - le chemin de réponse interne libère les handles JSON qu'aucun appelant ne reçoit, après duplication par le Scheduler.
 
 Fichiers documentaires mis à jour : `doc/architecture/LOCAL_COMMUNICATION_AND_SHARED_MEMORY.md` et `doc/architecture/CELLULAR_MESSAGE_TRANSPORT.md`. Aucun changement de code runtime n'a été nécessaire dans cet audit. Les tests locaux déjà exécutés avant cette correction documentaire restent : Ruff réussi, Pyright 0 diagnostic, 61 tests ciblés réussis.
+
+## Vérification du runtime Scheduler B et isolation de Git Exchange — 13 décembre 2026
+
+L'audit du point d'entrée OpenRC confirme que `build_autonomous_scheduler()`
+construit le Scheduler B canonique, son EventBus et son Dispatcher, puis
+inscrit KernelTelemetry et LinuxHardwareCollector comme composants ordinaires
+via ComponentProxy. PostgreSQL reste optionnel et n'est pas ouvert par défaut.
+Cell Lens observe passivement le même EventBus ; le watcher Git Exchange est
+une tâche applicative sœur, hors du cycle de vie du service Scheduler.
+
+Le test d'intégration existant du service démarre réellement les composants,
+interroge LinuxHardwareCollector par message cellulaire, vérifie un échantillon
+CPU/mémoire et demande l'arrêt propre. Il complète les tests memfd et la suite
+complète précédemment exécutée localement (5 016 réussis, 1 ignoré).
+
+L'audit a révélé que Git Exchange appelait `subprocess.run()` pour les requêtes
+`gh api` directement depuis sa coroutine. Comme le watcher partage la boucle
+asyncio du Scheduler, ces appels synchrones pouvaient bloquer temporairement
+le dispatch et les composants. Les lectures de l'arbre Git et des artefacts
+sont désormais exécutées avec `asyncio.to_thread()` ; les callbacks métier
+restent exécutés dans la boucle principale. Un test de battement vérifie que
+la boucle continue de progresser pendant un appel GitHub lent.
+
+Cette correction est publiée, mais doit encore être validée localement par
+Ruff, Pyright et les tests du watcher/service avant d'être considérée comme
+validée en runtime. Le démarrage effectif sous OpenRC, l'observation des
+journaux et l'arrêt via signal restent à confirmer sur l'hôte Gentoo.
+
