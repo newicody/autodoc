@@ -484,8 +484,9 @@ CELL_MESSAGE sont placés dans un bloc dédié ; des blocs binaires préexistant
 peuvent être joints au même message. Scheduler/PolicyEngine/PriorityQueue/
 Dispatcher/EventBus conservent les références pendant l'admission et la
 livraison. Le proxy destinataire conserve ensuite ses propres références
-jusqu'à leur libération explicite. Ce chemin reste intra-processus :
-SCM_RIGHTS interprocessus n'est pas encore implémenté.
+jusqu'à leur libération explicite. Le chemin EventBus reste intra-processus. Une primitive SCM_RIGHTS interprocessus
+est maintenant disponible sur socket Unix SOCK_SEQPACKET déjà connectée ; le
+raccordement au contrôle de route est décrit ci-dessous.
 
 
 ## Appartenance au groupe Core
@@ -529,3 +530,30 @@ the compact envelope and DataHandle references; the Scheduler and PolicyEngine
 remain in the admission path. A component's opt-in controls direct block
 creation, reading, duplication and release; it does not bypass Scheduler
 admission or grant access to another component's owned resources.
+
+
+### Liaison SCM_RIGHTS avec le bail ControlProxy
+
+Le module `runtime.route_memfd_binding` ajoute la vérification à effectuer
+avant chaque transfert interprocessus. L'appelant fournit le bail ControlProxy
+courant, relu depuis ControlFS, ainsi qu'une attente de liaison établie par le
+côté de confiance après décision du Scheduler : `route_id`,
+`route_handle`, `lease_id`, `holder`, `scope`, `event_id` et les
+identifiants du processus attendu.
+
+Le module lit les véritables identifiants du pair avec Linux
+`SO_PEERCRED` (PID, UID, GID), exige une socket AF_UNIX/SOCK_SEQPACKET,
+compare les champs de route et de bail, vérifie que le bail est actif et
+n'a pas dépassé son TTL, puis compare les credentials du pair. Les fonctions
+`send_route_memfd_fds()` et `recv_route_memfd_fds()` effectuent ce contrôle
+avant d'appeler le transport SCM_RIGHTS existant ; la réception impose aussi
+l'identité d'événement attendue.
+
+`holder` reste une identité logique MissiPy : elle n'est jamais assimilée
+implicitement à un UID, PID ou GID. La correspondance avec le processus
+attendu doit être fournie par le lanceur ou la frontière de confiance qui a
+déjà autorisé la route. Cette vérification ponctuelle ne verrouille pas le
+bail : une transition concurrente après le contrôle reste possible. La
+relecture du bail immédiatement avant chaque transfert réduit cette fenêtre,
+mais une révocation atomique avec le transfert nécessitera un mécanisme de
+synchronisation au niveau de la connexion/route existante.
