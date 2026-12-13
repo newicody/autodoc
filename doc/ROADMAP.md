@@ -1068,3 +1068,15 @@ Fichiers ajoutés :
 Validation locale de cette tranche encore à effectuer : Ruff, Pyright et
 pytest sur le checkout Gentoo. Le contrôle `SO_PEERCRED` cible Linux, ce qui
 correspond à l'environnement Gentoo du runtime.
+
+
+### Alignement Ruff des dates UTC pour la liaison SCM_RIGHTS — 13 décembre 2026
+
+La validation locale de la liaison route/pair a donné Pyright à zéro
+diagnostic et 44 tests passés. Ruff signalait uniquement UP017 sur l'alias
+UTC et FURB162 sur le remplacement manuel du suffixe `Z`. Le runtime et
+les tests utilisent maintenant `datetime.UTC`, et l'analyse ISO 8601 passe
+directement la valeur à `datetime.fromisoformat()` (qui prend en charge le
+suffixe `Z` dans la version Python du projet). Aucun changement du contrat
+de bail, de l'identité du pair ou du transport FD. Ruff doit être relancé
+après récupération pour confirmer la clôture.
