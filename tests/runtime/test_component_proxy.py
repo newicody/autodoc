@@ -265,6 +265,14 @@ async def test_component_request_reply_uses_scheduler_and_memfd_in_both_directio
             "needs": ["service:postgresql"],
         }
         assert decoded.data_handles == ()
+        assert all(
+            handle.content_schema != "missipy.message.json.v1"
+            for handle in requester.active_data_handles
+        )
+        assert all(
+            handle.content_schema != "missipy.message.json.v1"
+            for handle in responder.active_data_handles
+        )
         assert bus._memfd_deliveries == {}
     finally:
         await scheduler.shutdown()
