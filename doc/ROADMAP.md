@@ -1124,3 +1124,42 @@ fourni par le pair ou le seul `policy_decision_id` comme preuve d'identité
 OS. Ne pas ajouter de daemon, bus, registre ou orchestrateur parallèle.
 
 Aucun changement runtime ni résultat de test n'est revendiqué par cet audit.
+
+### Vérification du modèle réel d'exécution des handlers avant IPC — 13 décembre 2026
+
+L'inspection de `src/kernel/scheduler_handler_instance_lifecycle.py`,
+`src/kernel/scheduler_handler_execution.py` et
+`src/kernel/scheduler_task_launch_preparation.py` établit que le chemin
+canonique de lancement des tâches est actuellement intra-processus :
+
+- le Scheduler prépare et commit un `SchedulerHandlerLaunchTicket` ;
+- `SchedulerHandlerInstanceLifecycleService` construit directement une
+  instance Python via une `SchedulerHandlerFactory` injectée et produit un
+  `SchedulerHandlerExecutionLease` ;
+- `SchedulerHandlerExecutionService` appelle directement
+  `handler.execute(command, context)` dans une tâche `asyncio`, attend sa
+  fin/annulation/expiration, puis ferme l'instance.
+
+Ce chemin ne crée aucun processus worker et ne possède donc aucun PID de
+worker à authentifier. Le lancement OpenRC démarre le processus principal du
+Scheduler, pas un processus par handler.
+
+**Décision d'intégration :** ne pas insérer de socket AF_UNIX/SCM_RIGHTS dans
+ce cycle d'exécution intra-processus et ne pas convertir implicitement les
+handlers existants en workers externes. Le transport SCM_RIGHTS reste une
+primitive interprocessus disponible pour une future frontière de processus
+explicitement déclarée.
+
+La prochaine conception nécessaire, avant tout endpoint, est un contrat
+optionnel de handler exécuté dans un processus distinct, dérivé du ticket
+durable et de l'identité de tentative déjà connus du Scheduler. Ce contrat
+devra préciser : qui crée le processus, comment le PID attendu est obtenu de
+façon fiable par le parent après création, comment le canal socket est créé
+et transmis, comment le bail de route est associé à la tentative, et comment
+la terminaison/drainage synchronise les transferts FD. Le Scheduler conserve
+l'admission, la priorité, le dispatch, l'annulation et la clôture ; aucun
+nouveau Scheduler, bus ou daemon n'est introduit.
+
+Aucun code runtime ni test n'a été modifié/validé dans cette étape : il s'agit
+d'une décision d'architecture fondée sur le chemin d'exécution effectivement
+présent.
