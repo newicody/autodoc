@@ -13,9 +13,9 @@ from dataclasses import replace
 from typing import Protocol
 
 from context.context_revision_scheduler_execution_0287 import (
+    TASK_CONTEXT_MUTATION_RECEIPT_SCHEMA,
     TaskContextMutation,
     TaskContextMutationReceipt,
-    TASK_CONTEXT_MUTATION_RECEIPT_SCHEMA,
     TaskContextRuntimeState,
     _apply_mutation_to_state,
     _sha256_mapping,
@@ -146,7 +146,7 @@ class PostgreSQLSchedulerTaskMutationPort:
             for statement in statements:
                 self._execute(statement, ())
             self._connection.commit()
-        except Exception as exc:  # noqa: BLE001 - DB-API exceptions vary by driver.
+        except Exception as exc:
             self._rollback(exc)
             raise SchedulerTaskContextMutationSqlAuthorityError(
                 f"initialisation du schéma annulée ({type(exc).__name__})"
@@ -205,7 +205,7 @@ class PostgreSQLSchedulerTaskMutationPort:
         except SchedulerTaskContextMutationSqlAuthorityError as exc:
             self._rollback(exc)
             raise
-        except Exception as exc:  # noqa: BLE001 - preserve the original DB-API failure.
+        except Exception as exc:
             self._rollback(exc)
             raise SchedulerTaskContextMutationSqlAuthorityError(
                 f"transaction de mutation annulée ({type(exc).__name__})"
@@ -306,7 +306,7 @@ class PostgreSQLSchedulerTaskMutationPort:
         except SchedulerTaskContextMutationSqlAuthorityError as exc:
             self._rollback(exc)
             raise
-        except Exception as exc:  # noqa: BLE001 - preserve DB-API failure.
+        except Exception as exc:
             self._rollback(exc)
             raise SchedulerTaskContextMutationSqlAuthorityError(
                 f"liaison spécialiste/Scheduler annulée ({type(exc).__name__})"
@@ -513,8 +513,8 @@ class PostgreSQLSchedulerTaskMutationPort:
 
 __all__ = (
     "DEFAULT_SCHEDULER_TASK_CONTEXT_MUTATION_AUTHORITY_REF",
+    "SCHEDULER_TASK_CONTEXT_MUTATION_SQL_AUTHORITY_VERSION",
     "PostgreSQLSchedulerTaskMutationPort",
     "SchedulerTaskContextMutationSqlAuthorityError",
-    "SCHEDULER_TASK_CONTEXT_MUTATION_SQL_AUTHORITY_VERSION",
     "SchedulerTaskRuntimeMutationPort",
 )
