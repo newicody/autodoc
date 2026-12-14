@@ -80,7 +80,7 @@ def test_extract_accepts_copilot_jsonl_assistant_message():
 
 
 def test_extract_ignores_non_assistant_jsonl_events():
-    stdout = "\\n".join(
+    stdout = "\n".join(
         [
             json.dumps(
                 {"type": "tool.result", "data": {"content": json.dumps(_orientation())}}
