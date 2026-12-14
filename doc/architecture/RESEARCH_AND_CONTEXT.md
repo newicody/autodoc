@@ -44,6 +44,13 @@ Les données d'autres laboratoires peuvent être moins fraîches que leur état 
 - Copilot conseille ; l'opérateur exprime son intention ; le Scheduler décide.
 
 
+
+## Composant PostgreSQL autonome et transport des données
+
+PostgreSQL est exposé comme un composant MissiPy autonome, adressable par les messages cellulaires existants. Les requêtes utilisent un contrat typé `missipy.postgresql.command.v1` et une liste fermée d'opérations métier ; aucun SQL arbitraire ni connexion DB-API n'est exposé aux composants appelants. Les réponses de contrôle et de corrélation transitent par EventBus. Les résultats structurés ou volumineux sont matérialisés dans des blocs memfd et référencés par `DataHandle` dans la réponse. Les blocs entrants servant à enregistrer un artefact sont vérifiés par digest et taille ; PostgreSQL ne conserve que le descripteur et la référence vers le stockage durable externe, pas une copie des octets lourds. Le composant reste propriétaire de sa connexion et de ses transactions. Le Scheduler reste l'autorité d'orchestration et n'est pas un proxy SQL obligatoire.
+
+OpenVINO/E5 reste un composant de vectorisation texte→vecteur, avec identité explicite du modèle, de sa version, de sa dimension et de son espace. Qdrant reste une projection sémantique reconstructible et un moteur de rappel : pour une connaissance durable validée, PostgreSQL enregistre d'abord la source puis une projection asynchrone, idempotente et versionnée est alimentée ; un rappel Qdrant est réhydraté et vérifié depuis PostgreSQL. Les données provisoires peuvent être indexées dans un espace logique isolé avec provenance, statut, portée et TTL. Les vecteurs ne deviennent jamais une autorité concurrente.
+
 ## Projets de laboratoire et recherche probabiliste reliée au Scheduler
 
 Le projet entrant est matérialisé par CorrelatedResearchWorkPackage : work_package_ref, origin_frame_id, ticket_revision_id, source_candidate_ref, conversation, contexte, évidences et pièces jointes. Ce work package est l'identité de projet à réutiliser ; il ne faut pas inventer une seconde identité research-project indépendante. Les visites spécialisées réutilisent LaboratoryVisitRequest (laboratory_ref, visit_ref, specialist_ref, objective_ref, context_refs, evidence_refs). Les spécialistes formulent des SpecialistTaskPlan et communiquent avec SpecialistLaboratoryMessageV2 et les contrats de transfert/corrélation existants.

@@ -9,7 +9,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
 from contracts.component import Component
-from contracts.event import Event, EventType, Request
+from contracts.event import CellMessageResponse, Event, EventType, Request
 from contracts.execution import execution_scope, observed_function
 from contracts.lifecycle import ComponentState
 from runtime.component_proxy_base import ComponentProxyBase
@@ -463,8 +463,16 @@ class ComponentProxy(ComponentProxyBase):
                             }
 
                 if event.request is not None and event.request.reply is not None:
+                    response_data_handles: tuple[Any, ...] = ()
+                    if isinstance(payload, CellMessageResponse):
+                        response_data_handles = payload.data_handles
+                        payload = dict(payload.payload)
                     try:
-                        reply_handles = await self.reply_to(event, payload=payload)
+                        reply_handles = await self.reply_to(
+                            event,
+                            payload=payload,
+                            data_handles=response_data_handles,
+                        )
                     except (RuntimeError, ValueError):
                         # The requester may have timed out or cancelled its Future.
                         pass
@@ -686,6 +694,11 @@ class ComponentProxy(ComponentProxyBase):
                 ):
                     await observed_function(self._real.finalize)()
             except Exception as exc:  # noqa: BLE001 - isolate component cleanup
+                self.last_error = exc
+                self.state = ComponentState.ERROR
+            try:
+                self.release_all_data_blocks()
+            except Exception as exc:  # noqa: BLE001 - report resource cleanup failures
                 self.last_error = exc
                 self.state = ComponentState.ERROR
             await self.emit_event(Event(EventType.STOP, source=self.name))

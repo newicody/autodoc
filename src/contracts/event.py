@@ -63,6 +63,26 @@ class EventType(Enum):
     SPECIALIST_REVISION_SELECTION_RESULT = auto()
 
 
+
+@dataclass(frozen=True, slots=True)
+class CellMessageResponse:
+    """Typed response metadata plus memfd blocks for a cellular request."""
+
+    payload: Mapping[str, Any]
+    data_handles: tuple[DataHandle, ...] = ()
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.payload, Mapping):
+            raise TypeError("cell response payload must be a mapping")
+        handles = tuple(self.data_handles)
+        if any(not isinstance(handle, DataHandle) for handle in handles):
+            raise TypeError("cell response data_handles must contain DataHandle values")
+        if len({handle.handle_id for handle in handles}) != len(handles):
+            raise ValueError("cell response data handle ids must be unique")
+        object.__setattr__(self, "payload", MappingProxyType(dict(self.payload)))
+        object.__setattr__(self, "data_handles", handles)
+
+
 @dataclass(frozen=True, slots=True)
 class Request:
     """Canal de réponse optionnel pour un Event."""

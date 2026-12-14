@@ -27,6 +27,13 @@ proposé par Copilot ne constituent à eux seuls une transition d'état. Les
 sous-Issues conservent le détail et l'historique sans fragmenter l'identité
 du projet.
 
+
+## Composant PostgreSQL autonome et transport des données
+
+PostgreSQL est exposé comme un composant MissiPy autonome, adressable par les messages cellulaires existants. Les requêtes utilisent un contrat typé `missipy.postgresql.command.v1` et une liste fermée d'opérations métier ; aucun SQL arbitraire ni connexion DB-API n'est exposé aux composants appelants. Les réponses de contrôle et de corrélation transitent par EventBus. Les résultats structurés ou volumineux sont matérialisés dans des blocs memfd et référencés par `DataHandle` dans la réponse. Les blocs entrants servant à enregistrer un artefact sont vérifiés par digest et taille ; PostgreSQL ne conserve que le descripteur et la référence vers le stockage durable externe, pas une copie des octets lourds. Le composant reste propriétaire de sa connexion et de ses transactions. Le Scheduler reste l'autorité d'orchestration et n'est pas un proxy SQL obligatoire.
+
+OpenVINO/E5 reste un composant de vectorisation texte→vecteur, avec identité explicite du modèle, de sa version, de sa dimension et de son espace. Qdrant reste une projection sémantique reconstructible et un moteur de rappel : pour une connaissance durable validée, PostgreSQL enregistre d'abord la source puis une projection asynchrone, idempotente et versionnée est alimentée ; un rappel Qdrant est réhydraté et vérifié depuis PostgreSQL. Les données provisoires peuvent être indexées dans un espace logique isolé avec provenance, statut, portée et TTL. Les vecteurs ne deviennent jamais une autorité concurrente.
+
 ## 2. Hiérarchie des identités
 
 | Entité | Identité | Sens |

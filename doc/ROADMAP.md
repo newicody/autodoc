@@ -23,6 +23,11 @@ Les étapes peuvent nécessiter plusieurs patches intermédiaires. Une étape n'
 - `AF_UNIX / SOCK_SEQPACKET` et `SCM_RIGHTS` ne sont pas imposés aux échanges internes du Scheduler. Ils ne seront envisagés que si la composition interprocessus réelle nécessite un transfert explicite de descripteur. Aucun nouveau bus ni canal gRPC général n'est introduit.
 - Le cycle de vie des espaces mémoire (création, attachement, détachement, fermeture/libération et contrôle des accès ou « vannes ») relève des modules dédiés, distincts du Scheduler et du transport.
 
+
+## Fondation des services de données — PostgreSQL, OpenVINO/E5, Qdrant et memfd
+
+PostgreSQL est un composant autonome sollicité par les messages cellulaires. EventBus porte les commandes, corrélations et réponses légères ; les blocs de données sont transférés directement par memfd et référencés par DataHandle. Le composant conserve seul la connexion, les transactions et les opérations SQL autorisées. Les résultats lourds sont retournés par memfd. Les artefacts binaires restent dans leur stockage durable adressé par digest ; PostgreSQL conserve leurs descripteurs et références. OpenVINO/E5 assure la vectorisation avec un espace explicitement versionné. Qdrant reste une projection/rappel reconstructible, réconciliable depuis PostgreSQL. Le câblage complet du runtime, l'outbox durable, la reprise des projections, l'isolation logique et les tests bout-en-bout restent à terminer avant les laboratoires et spécialistes.
+
 ## 01. Issue racine, contexte serveur et réponses Copilot
 
 L'Issue racine de `newicody/projects` est l'identité durable du projet

@@ -1,21 +1,32 @@
-"""PostgreSQL authority as a lifecycle-managed MissiPy component.
+"""PostgreSQL authority as an autonomous, request-driven MissiPy component.
 
-The component owns the existing authority binding. It does not create a
-Scheduler, register handlers, or expose the raw DB-API connection. Composition
-code may obtain the typed stores after component initialization and inject
-those existing ports into Scheduler handler builders.
+Cellular EventBus messages carry typed operation metadata and correlation.
+Large request/result bodies travel as DataHandle-referenced memfd blocks.
+The component owns the PostgreSQL binding and never exposes its DB-API
+connection or executes caller-supplied SQL.
 """
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncGenerator, Callable
+from collections.abc import AsyncGenerator, Callable, Mapping
+import hashlib
+import json
 from typing import Any
 
 from context.love_postgresql_authority_binding_0287 import (
     LovePostgreSqlAuthorityBinding,
 )
 from contracts.component import Component
-from contracts.event import Event, EventType
+from contracts.data_handle import DataHandle
+from contracts.event import CellMessageResponse, Event, EventType
+from context.context_revision_sql_authority_0287 import (
+    ContextArtifactDescriptor,
+    ContextAuthorityObject,
+    ContextRelation,
+    ContextRevision,
+    ContextRevisionMembership,
+    VectorProjectionMetadata,
+)
 
 LOVE_POSTGRESQL_AUTHORITY_COMPONENT_REF = (
     "component:love-postgresql-authority"
@@ -40,6 +51,7 @@ class LovePostgreSqlAuthorityComponent(Component):
         self._binding_factory = binding_factory
         self._idle_interval_seconds = idle_interval_seconds
         self._binding: LovePostgreSqlAuthorityBinding | None = None
+        self._data_blocks: Any | None = None
 
     @property
     def binding(self) -> LovePostgreSqlAuthorityBinding:
@@ -69,6 +81,160 @@ class LovePostgreSqlAuthorityComponent(Component):
         while True:
             await asyncio.sleep(self._idle_interval_seconds)
 
+
+    def bind_data_blocks_access(self, access: Any) -> None:
+        """Bind the proxy-owned memfd access surface without owning its FDs."""
+        if self._data_blocks is not None:
+            raise RuntimeError("l'accès memfd PostgreSQL est déjà lié")
+        self._data_blocks = access
+
+    async def on_cell_message(self, event: Event) -> CellMessageResponse:
+        """Execute one allowlisted SQL operation and return its result via memfd."""
+        if event.dest != self.name:
+            raise ValueError("la requête PostgreSQL doit être adressée au composant")
+        if not isinstance(event.payload, Mapping):
+            raise TypeError("la commande PostgreSQL doit être un objet")
+        payload = event.payload
+        if payload.get("kind") != "postgresql.command":
+            raise ValueError("kind de commande PostgreSQL non pris en charge")
+        if payload.get("schema") != "missipy.postgresql.command.v1":
+            raise ValueError("schéma de commande PostgreSQL non pris en charge")
+        operation = payload.get("operation")
+        if not isinstance(operation, str) or not operation:
+            raise ValueError("operation PostgreSQL absente")
+        arguments = payload.get("arguments", {})
+        if not isinstance(arguments, Mapping):
+            raise TypeError("arguments PostgreSQL doit être un objet")
+        if self._data_blocks is None:
+            raise RuntimeError("le transport memfd PostgreSQL n'est pas lié")
+        result = self._execute_operation(operation, arguments, event)
+        encoded = json.dumps(
+            result,
+            ensure_ascii=False,
+            allow_nan=False,
+            separators=(",", ":"),
+        ).encode("utf-8")
+        handle = self._data_blocks.create(
+            encoded,
+            content_schema="missipy.postgresql.result.v1",
+            zone="postgresql-result",
+        )
+        return CellMessageResponse(
+            payload={
+                "kind": "postgresql.result",
+                "schema": "missipy.postgresql.result-envelope.v1",
+                "ok": True,
+                "operation": operation,
+                "result_handle_id": handle.handle_id,
+                "result_content_schema": handle.content_schema,
+                "result_size_bytes": handle.size_bytes,
+                "result_hash": handle.hash,
+            },
+            data_handles=(handle,),
+        )
+
+    def _execute_operation(
+        self,
+        operation: str,
+        arguments: Mapping[str, Any],
+        event: Event,
+    ) -> dict[str, Any]:
+        """Dispatch only declared SQL operations over existing typed stores."""
+        store = self.binding.authority_store
+        if operation == "context.object.put":
+            self._require_no_input_blocks(event)
+            item = ContextAuthorityObject(**dict(arguments))
+            return store.put_object(item).to_mapping()
+        if operation == "context.object.get":
+            self._require_no_input_blocks(event)
+            item = store.get_object(self._required_ref(arguments, "object_ref"))
+            return {"object": None if item is None else item.to_mapping()}
+        if operation == "context.relation.put":
+            self._require_no_input_blocks(event)
+            item = ContextRelation(**dict(arguments))
+            return store.put_relation(item).to_mapping()
+        if operation == "context.relation.get":
+            self._require_no_input_blocks(event)
+            item = store.get_relation(self._required_ref(arguments, "relation_ref"))
+            return {"relation": None if item is None else item.to_mapping()}
+        if operation == "context.revision.put":
+            self._require_no_input_blocks(event)
+            raw = dict(arguments)
+            memberships = raw.get("memberships")
+            if not isinstance(memberships, (list, tuple)):
+                raise TypeError("revision memberships must be a sequence")
+            raw["memberships"] = tuple(
+                ContextRevisionMembership(**dict(item))
+                for item in memberships
+                if isinstance(item, Mapping)
+            )
+            if len(raw["memberships"]) != len(memberships):
+                raise TypeError("every revision membership must be an object")
+            return store.put_revision(ContextRevision(**raw)).to_mapping()
+        if operation == "context.revision.get":
+            self._require_no_input_blocks(event)
+            item = store.get_revision(self._required_ref(arguments, "revision_ref"))
+            return {"revision": None if item is None else item.to_mapping()}
+        if operation == "context.revision.list":
+            self._require_no_input_blocks(event)
+            items = store.list_context_revisions(
+                self._required_ref(arguments, "context_ref")
+            )
+            return {"revisions": [item.to_mapping() for item in items]}
+        if operation == "context.revision.bundle.read":
+            self._require_no_input_blocks(event)
+            bundle = store.read_revision_bundle(
+                self._required_ref(arguments, "revision_ref")
+            )
+            return bundle.to_mapping()
+        if operation == "context.artifact.put":
+            if len(event.data_handles) != 1:
+                raise ValueError("artifact.put exige exactement un bloc memfd")
+            handle = event.data_handles[0]
+            expected_ref = self._required_ref(arguments, "input_handle_id")
+            if handle.handle_id != expected_ref:
+                raise ValueError("le bloc memfd ne correspond pas à input_handle_id")
+            raw_bytes = self._data_blocks.read(handle.handle_id)
+            descriptor_values = dict(arguments)
+            descriptor_values.pop("input_handle_id")
+            descriptor = ContextArtifactDescriptor(**descriptor_values)
+            digest = "sha256:" + hashlib.sha256(raw_bytes).hexdigest()
+            if digest != descriptor.content_digest:
+                raise ValueError("le digest du bloc memfd ne correspond pas à l'artefact")
+            if len(raw_bytes) != descriptor.byte_count:
+                raise ValueError("la taille du bloc memfd ne correspond pas à l'artefact")
+            try:
+                return store.put_artifact(descriptor).to_mapping()
+            finally:
+                self._data_blocks.release(handle.handle_id)
+        if operation == "context.artifact.get":
+            self._require_no_input_blocks(event)
+            item = store.get_artifact(self._required_ref(arguments, "artifact_ref"))
+            return {"artifact": None if item is None else item.to_mapping()}
+        if operation == "context.vector_projection.put":
+            self._require_no_input_blocks(event)
+            item = VectorProjectionMetadata(**dict(arguments))
+            return store.put_projection(item).to_mapping()
+        if operation == "context.vector_projection.get":
+            self._require_no_input_blocks(event)
+            item = store.get_projection(
+                self._required_ref(arguments, "projection_ref")
+            )
+            return {"projection": None if item is None else item.to_mapping()}
+        raise ValueError(f"opération PostgreSQL non autorisée: {operation}")
+
+    @staticmethod
+    def _required_ref(arguments: Mapping[str, Any], name: str) -> str:
+        value = arguments.get(name)
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"{name} doit être une référence non vide")
+        return value
+
+    @staticmethod
+    def _require_no_input_blocks(event: Event) -> None:
+        if event.data_handles:
+            raise ValueError("cette opération n'accepte pas de bloc de données")
+
     async def context(self) -> dict[str, Any]:
         binding = self._binding
         return {
@@ -92,6 +258,7 @@ class LovePostgreSqlAuthorityComponent(Component):
                 if binding is not None
                 else False
             ),
+            "cellular_request_transport_bound": self._data_blocks is not None,
             "scheduler_handler_execution_transaction_bound": (
                 binding.scheduler_handler_execution_transaction is not None
                 if binding is not None

@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Any
 
 from contracts.component import Component
 from contracts.data_handle import DataHandle
-from contracts.event import Event, EventType
+from contracts.event import CellMessageResponse, Event, EventType
 from contracts.execution import ExecutionRecorder
 from contracts.lifecycle import ComponentState
 from runtime.memfd_data_block import MemfdDataBlock
@@ -132,6 +132,23 @@ class ComponentProxyBase(ABC):
         """Wait for the component's cooperative execution task to finish."""
         if self._tick_task is not None:
             await self._tick_task
+
+
+    def release_all_data_blocks(self) -> None:
+        """Release every descriptor still owned by this component proxy."""
+        errors: list[Exception] = []
+        for collection in (self._owned_data_blocks, self._received_data_blocks):
+            for handle_id, block in tuple(collection.items()):
+                collection.pop(handle_id, None)
+                try:
+                    block.close()
+                except Exception as exc:  # noqa: BLE001 - attempt every descriptor
+                    errors.append(exc)
+        if errors:
+            raise ExceptionGroup(
+                "component proxy could not release every memfd descriptor",
+                errors,
+            )
 
     def create_data_block(
         self,
@@ -372,6 +389,7 @@ class ComponentProxyBase(ABC):
         event: Event,
         *,
         payload: Any,
+        data_handles: tuple[DataHandle, ...] = (),
     ) -> tuple[DataHandle, ...]:
         """Reply through Scheduler admission and return its persistent blocks."""
         if event.request is None or event.request.reply is None:
@@ -394,5 +412,6 @@ class ComponentProxyBase(ABC):
             correlation_id=event.correlation_id,
             request=event.request,
             metadata={"in_reply_to": event.id},
+            data_handles=data_handles,
         )
         return await self.emit_event(response)
