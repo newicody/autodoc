@@ -1645,3 +1645,8 @@ Le producteur `tools/run_autodoc_copilot_orientation.py` doit interpréter `--ou
 État au 14 décembre 2026 : défaut identifié lors du premier essai réel de l'Issue #83 ; correction du parseur en cours de livraison, validation locale mainteneur en attente. Le fonctionnement de bout en bout ne sera déclaré opérationnel qu'après un nouveau run réussi, la création du candidat, sa réception par le serveur et la publication du second avis.
 
 Correction complémentaire après validation locale du commit `067ef767c6c050df61d0dcffcfcb4f3414216f9d` : un flux JSONL reconnu comme flux d'événements ne doit jamais retomber sur l'analyse générique du document complet lorsque aucun événement assistant valide n'a été extrait. Cette reprise générique permettait à tort de trouver un objet d'orientation imbriqué dans un événement `tool.result`. Le parseur conserve désormais la distinction « flux d'événements reconnu » même lorsque celui-ci ne contient aucun événement assistant, et échoue explicitement dans ce cas. Le test négatif couvre plusieurs lignes JSONL. Validation locale du correctif en attente.
+
+
+Correction du test négatif JSONL — 14 décembre 2026
+
+La validation locale du commit `4cf05f483b338a63d37446ed7e8439b5bde5bf71` a montré que le test négatif utilisait le séparateur littéral `\\n` (deux caractères) au lieu du retour à la ligne `\n`. Le test ne construisait donc pas deux événements JSONL distincts et ne vérifiait pas le cas annoncé. Le séparateur est corrigé ; le parseur de production reste inchangé. La validation locale Ruff, pytest et `git show --check` de cette correction reste à effectuer.
