@@ -8,7 +8,6 @@ import pytest
 
 from context.context_revision_sql_authority_0287 import (
     CONTEXT_ARTIFACT_DESCRIPTOR_SCHEMA,
-    ContextArtifactDescriptor,
 )
 from context.love_postgresql_authority_binding_0287 import (
     LovePostgreSqlAuthorityBinding,
@@ -51,6 +50,7 @@ class _DataBlocks:
 
     def create(self, data, *, content_schema, zone):
         import uuid
+
         handle_id = "block:" + uuid.uuid4().hex
         digest = "sha256:" + hashlib.sha256(data).hexdigest()
         handle = DataHandle(

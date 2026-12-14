@@ -18876,3 +18876,10 @@ Le format `patch/<patch-id>/` et `apply_patch_queue.py` restent dans le dépôt 
 - Fichiers normatifs mis à jour dans le même commit : Code Rules, présent contrat et roadmap.
 - Validation locale : en attente du mainteneur.
 - Prochaine étape : reprendre l'audit et la mise à jour documentaire de l'architecture de recherche/Copilot, sans changement fonctionnel avant validation de cette étape et nouveau `go`.
+
+
+## Composant PostgreSQL et transport des données
+
+Le composant PostgreSQL est un service cellulaire autonome. Les composants appelants utilisent des commandes métier typées via `CELL_MESSAGE` / EventBus. Les blocs de données sont transférés directement via les mécanismes memfd existants et référencés par `DataHandle`. Le contenu des blocs ne doit pas être sérialisé dans le payload EventBus. Le composant PostgreSQL garde la propriété de sa connexion et de ses transactions ; il n'expose ni connexion brute ni SQL arbitraire. Les résultats volumineux sont renvoyés dans des blocs memfd. Les artefacts lourds restent dans leur stockage durable adressé par digest, PostgreSQL ne conservant que leurs descripteurs.
+
+Qdrant reste une projection sémantique reconstructible et un moteur de rappel, OpenVINO/E5 le service de vectorisation versionné. Pour les connaissances durables validées, SQL précède la projection Qdrant asynchrone/idempotente ; les contenus provisoires peuvent être indexés seulement dans un scope isolé, qualifié et borné. Les références rappelées sont vérifiées et réhydratées depuis PostgreSQL.

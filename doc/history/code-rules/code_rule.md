@@ -1340,3 +1340,18 @@ PostgreSQL est l'autorité des faits, états et relations qui doivent être dura
 - **Décision :** le Scheduler choisit, selon la tâche et les permissions, s'il faut lire SQL, rechercher dans Qdrant, indexer un contenu provisoire, promouvoir une connaissance ou reconstruire une projection. Aucun passage systématique par PostgreSQL n'est exigé pour une simple recherche ; aucune écriture Qdrant ne peut remplacer la validation durable.
 
 Cette règle ne crée ni second magasin d'autorité, ni orchestrateur, ni manager : elle précise le rôle des composants PostgreSQL, Qdrant et OpenVINO/E5 déjà prévus.
+
+
+## Addendum — composant PostgreSQL autonome et transport cellulaire memfd
+
+PostgreSQL est un composant de service autonome, pas un port injecté dans tous les handlers du Scheduler. Les autres composants l'adressent par un `CELL_MESSAGE` au moyen du contrat versionné `missipy.postgresql.command.v1`. Le Scheduler conserve l'admission et l'orchestration ; EventBus assure la livraison cellulaire et la corrélation, sans devenir une autorité SQL.
+
+- Le composant PostgreSQL possède exclusivement son binding, sa connexion, ses transactions, ses stores et leur fermeture.
+- Les commandes sont typées et limitées à une liste d'opérations métier explicitement autorisées. Le composant n'accepte jamais du SQL arbitraire, n'expose pas la connexion DB-API et ne devient pas un nouveau manager.
+- Les métadonnées de commande, événements et réponses légères transitent par EventBus. Les données binaires et résultats structurés volumineux transitent par les blocs memfd existants, référencés par `DataHandle`.
+- Une réponse memfd est publiée comme un `CellMessageResponse` : l'événement porte les métadonnées et les handles, tandis que le contenu reste dans les blocs. Le proxy destinataire acquiert une référence indépendante et la libère explicitement.
+- Tout bloc entrant est validé par identité, schéma, taille et digest, puis libéré après traitement, y compris en cas d'erreur. Les blocs appartenant au proxy sont tous libérés à l'arrêt du composant, après son hook `finalize()`.
+- Pour un artefact lourd, PostgreSQL conserve le descripteur, le digest et la référence vers le stockage durable externe ; le transfert memfd ne transforme pas PostgreSQL en stockage blob.
+- Les transactions restent locales au composant PostgreSQL. Aucun verrou transactionnel ou transaction distribuée n'est transporté par EventBus ou memfd.
+
+Les lectures Qdrant peuvent précéder la réhydratation SQL. Les connaissances durables validées sont enregistrées dans PostgreSQL avant leur projection Qdrant asynchrone, idempotente et versionnée. OpenVINO/E5 produit les vecteurs dans un espace explicitement identifié par modèle, version et dimension. La présence d'un vecteur ne valide jamais une connaissance.

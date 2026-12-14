@@ -8,16 +8,15 @@ connection or executes caller-supplied SQL.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncGenerator, Callable, Mapping
 import hashlib
 import json
+from collections.abc import AsyncGenerator, Callable, Mapping
 from typing import Any
 
 from context.love_postgresql_authority_binding_0287 import (
     LovePostgreSqlAuthorityBinding,
 )
 from contracts.component import Component
-from contracts.data_handle import DataHandle
 from contracts.event import CellMessageResponse, Event, EventType
 from context.context_revision_sql_authority_0287 import (
     ContextArtifactDescriptor,
@@ -81,7 +80,6 @@ class LovePostgreSqlAuthorityComponent(Component):
         while True:
             await asyncio.sleep(self._idle_interval_seconds)
 
-
     def bind_data_blocks_access(self, access: Any) -> None:
         """Bind the proxy-owned memfd access surface without owning its FDs."""
         if self._data_blocks is not None:
@@ -107,7 +105,11 @@ class LovePostgreSqlAuthorityComponent(Component):
             raise TypeError("arguments PostgreSQL doit être un objet")
         if self._data_blocks is None:
             raise RuntimeError("le transport memfd PostgreSQL n'est pas lié")
-        result = self._execute_operation(operation, arguments, event)
+        try:
+            result = self._execute_operation(operation, arguments, event)
+        finally:
+            for handle in event.data_handles:
+                self._data_blocks.release(handle.handle_id)
         encoded = json.dumps(
             result,
             ensure_ascii=False,
@@ -198,15 +200,14 @@ class LovePostgreSqlAuthorityComponent(Component):
             descriptor_values = dict(arguments)
             descriptor_values.pop("input_handle_id")
             descriptor = ContextArtifactDescriptor(**descriptor_values)
+            if handle.content_schema != descriptor.content_schema_ref:
+                raise ValueError("le schéma du bloc memfd ne correspond pas à l'artefact")
             digest = "sha256:" + hashlib.sha256(raw_bytes).hexdigest()
-            if digest != descriptor.content_digest:
+            if digest != descriptor.content_digest or digest != handle.hash:
                 raise ValueError("le digest du bloc memfd ne correspond pas à l'artefact")
-            if len(raw_bytes) != descriptor.byte_count:
+            if len(raw_bytes) != descriptor.byte_count or len(raw_bytes) != handle.size_bytes:
                 raise ValueError("la taille du bloc memfd ne correspond pas à l'artefact")
-            try:
-                return store.put_artifact(descriptor).to_mapping()
-            finally:
-                self._data_blocks.release(handle.handle_id)
+            return store.put_artifact(descriptor).to_mapping()
         if operation == "context.artifact.get":
             self._require_no_input_blocks(event)
             item = store.get_artifact(self._required_ref(arguments, "artifact_ref"))

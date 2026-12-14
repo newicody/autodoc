@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Any
 
 from contracts.component import Component
 from contracts.data_handle import DataHandle
-from contracts.event import CellMessageResponse, Event, EventType
+from contracts.event import Event, EventType
 from contracts.execution import ExecutionRecorder
 from contracts.lifecycle import ComponentState
 from runtime.memfd_data_block import MemfdDataBlock
@@ -398,6 +398,10 @@ class ComponentProxyBase(ABC):
         # the EventBus compatibility RPC path. Component-to-component replies
         # must pass through Scheduler admission and the shared memfd encoder.
         if event.source not in self.scheduler.registry.all():
+            if data_handles:
+                raise ValueError(
+                    "memfd reply blocks require a registered cellular recipient"
+                )
             await self.scheduler.event_bus.reply(
                 event,
                 source=self.name,
