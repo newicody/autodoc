@@ -13,7 +13,7 @@ Les étapes peuvent nécessiter plusieurs patches intermédiaires. Une étape n'
 - Les informations communicables comprennent la disponibilité, les capacités, les réservations, les compétences, les interfaces, l'état des communications et les statistiques d'utilisation.
 - Les statistiques décrivent séparément l'utilisation des composants et l'évolution des recherches/cellules.
 - Les mécanismes de sécurité et de politique prévus doivent encadrer les demandes, les communications, l'admission et les mutations. Ils sont réutilisés ; aucun système de sécurité parallèle n'est créé.
-- PostgreSQL est l'autorité durable. Qdrant est une projection de recherche/rappel reconstructible ; il ne remplace pas PostgreSQL.
+- PostgreSQL est l'autorité des données durables et validées. Qdrant est un index de rappel sémantique et une projection reconstructible, jamais une autorité. L'ordre SQL puis Qdrant concerne la projection durable des connaissances validées, pas les lectures : le Scheduler peut rechercher dans Qdrant avant de réhydrater les sources SQL. Les contenus provisoires éventuellement indexés restent explicitement isolés, qualifiés et bornés.
 - Les laboratoires et spécialistes sont des capacités appelées par les handlers sous l'autorité du Scheduler. Ils ne possèdent pas de Scheduler, queue, bus, registre ou orchestrateur parallèle.
 - Les laboratoires peuvent collaborer en échangeant des résultats et en lisant les données persistées dans PostgreSQL. Ces données peuvent être moins fraîches que l'état courant d'un autre laboratoire ; leur date, version et provenance doivent rester explicites.
 - EventBus transporte les messages cellulaires adressés ou diffusés ainsi que les événements destinés à l'observation. Il ne décide ni de l'admission ni de l'exécution. Cell Lens, PassiveSupervisor et VisPy restent des mécanismes d'observation/représentation, sans autorité de décision. KernelTelemetry est un composant consommateur parmi les autres, jamais un passage obligatoire.
@@ -313,7 +313,7 @@ Les échanges doivent conserver :
 
 La fraîcheur requise dépend de la tâche. Une donnée persistée plus ancienne peut être acceptable pour une synthèse ou une collaboration asynchrone ; elle ne doit pas être présentée comme l'état instantané d'un autre laboratoire.
 
-PostgreSQL demeure l'autorité durable. Qdrant fournit une projection de recherche/rappel ; les éléments retenus sont réhydratés depuis SQL lorsque nécessaire. Le profil E5 canonique reste en 384 dimensions.
+PostgreSQL demeure l'autorité des connaissances durables et validées. Qdrant fournit le rappel sémantique ; une recherche peut commencer par Qdrant et les éléments durables retenus sont réhydratés/vérifiés depuis SQL lorsque nécessaire. Pour les écritures, l'enregistrement SQL précède uniquement la projection durable des connaissances validées. Les entrées exploratoires provisoires doivent être isolées, explicitement qualifiées et bornées ; elles ne valent jamais validation. Le profil E5 canonique reste en 384 dimensions.
 
 **Résultat attendu :** les laboratoires et spécialistes collaborent sans orchestrateur parallèle, avec une fraîcheur et une provenance explicites des données échangées.
 
@@ -1681,7 +1681,7 @@ La relecture des contrats, de l'architecture et des Code Rules confirme une sép
 
 - Le Scheduler garde l'état d'exécution vivant et les décisions de continuation.
 - Le spécialiste conserve une expérience structurée et réutilisable à travers ses sorties, preuves, résultats, mesures, runs, lots, checkpoints et révisions de capacités autorisées. Cette expérience n'est pas une copie de son runtime.
-- PostgreSQL conserve les identités, révisions, liaisons de contexte minimales et reçus transactionnels ; Qdrant ne reçoit que des projections sémantiques reconstructibles après persistance SQL ; OpenVINO/E5 encode les contenus textuels sélectionnés.
+- PostgreSQL conserve les identités, révisions, liaisons de contexte minimales et reçus transactionnels ; les connaissances durables validées sont projetées vers Qdrant après leur enregistrement SQL. Cette précédence ne bloque ni les recherches Qdrant en amont ni, sous statut et durée de vie explicites, les indexations exploratoires provisoires. OpenVINO/E5 encode les contenus textuels sélectionnés.
 - Les LLM partagent les autorités de mémoire MissiPy. L'application compose leurs contextes, historiques et permissions ; les contenus produits gardent la provenance du modèle/version et des sources.
 
 Première implémentation : `PostgreSQLSchedulerTaskMutationPort` persiste seulement les champs de liaison de révision et les reçus idempotents. Il reçoit un port d'état Scheduler vivant ; il ne stocke ni `TaskContextRuntimeState` complet, ni état de session LLM, ni environnement d'exécution spécialiste. Le contrôle de version de liaison est distinct de la version de cycle de vie de `scheduler_tasks`. Les mutations de liaison et le reçu sont atomiques ; la synchronisation du runtime intervient après commit et peut être réconciliée par replay exact.
@@ -1691,3 +1691,17 @@ Le fork crée également une liaison de contexte pour la tâche spécialiste dé
 **Fichiers de cette tranche :** `src/context/scheduler_task_context_mutation_sql_authority_0287.py`, son test DB-API/SQLite, `doc/architecture/RESEARCH_AND_CONTEXT.md` et `doc/architecture/RESEARCH_EXPERIMENT_DATA_MODEL.md`.
 
 **État :** implémentation préparée sur la branche unique ; Ruff et pytest ne sont pas exécutés ici. La composition effective dans Scheduler B, la réhydratation du runtime depuis les autorités existantes et l'intégration de la filiation des forks restent des étapes distinctes à valider.
+
+
+## Doctrine de circulation PostgreSQL / Qdrant — précision du 14 décembre 2026
+
+La règle de projection ne doit pas être interprétée comme un pipeline global imposant PostgreSQL avant toute interaction Qdrant.
+
+- PostgreSQL est l'autorité transactionnelle des objets durables, identités, versions, relations, preuves et validations.
+- Qdrant est une projection de rappel sémantique reconstructible. Le Scheduler et les spécialistes peuvent le consulter en premier, puis réhydrater les objets durables depuis PostgreSQL et vérifier leur version, digest, provenance, fraîcheur, statut et périmètre de sécurité.
+- Pour une connaissance validée destinée à la mémoire durable, l'objet faisant autorité est enregistré dans PostgreSQL avant la projection Qdrant. La projection est asynchrone, idempotente et versionnée ; elle peut être retardée, rejouée ou reconstruite.
+- Une hypothèse ou un artefact exploratoire peut être indexé avant promotion uniquement dans un périmètre provisoire explicitement isolé, avec statut, provenance, portée et expiration/nettoyage. Il ne peut être présenté comme preuve ou connaissance validée.
+- Les embeddings E5/OpenVINO ne sont produits que pour les contenus textuels sélectionnés. Les mesures numériques brutes, lots Monte-Carlo et états runtime ne sont pas vectorisés en masse. Les dimensions et versions d'espaces vectoriels restent explicites et incompatibles entre elles sans transformation dédiée.
+- La similarité Qdrant sert à retrouver des candidats, jamais à établir vérité, confiance, probabilité ou validité scientifique. La validation, la promotion et les arbitrages restent sous les contrats métier et l'autorité du Scheduler.
+
+Cette précision ne change pas le runtime. Elle corrige la portée de l'ordre d'écriture, et sera appliquée lors du raccordement des composants PostgreSQL, Qdrant et OpenVINO/E5 dans Scheduler B.

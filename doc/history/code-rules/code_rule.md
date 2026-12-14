@@ -1325,3 +1325,18 @@ Toute unité substantielle met à jour `doc/ROADMAP.md` et les documents d'archi
 - `doc/ROADMAP.md` : état et progression du travail.
 
 La progression indique le commit livré, les contrôles à exécuter, leur état réel et l'unique prochaine unité proposée. Aucune progression automatique n'est effectuée au-delà du gate explicite du mainteneur.
+
+
+## Addendum — Autorité SQL et circulation sémantique PostgreSQL / Qdrant
+
+PostgreSQL est l'autorité des faits, états et relations qui doivent être durables et transactionnels. Qdrant est un index de rappel sémantique et une projection reconstructible. Cette séparation de responsabilités ne prescrit pas un ordre universel de lecture ou de circulation.
+
+- **Lecture et recherche :** le Scheduler, un composant ou un spécialiste peut interroger Qdrant en premier pour découvrir des éléments pertinents, puis réhydrater depuis PostgreSQL les objets durables nécessaires. La recherche vectorielle n'est ni une validation ni une preuve.
+- **Connaissance durable validée :** l'enregistrement de l'objet faisant autorité et de sa provenance dans PostgreSQL précède sa projection durable dans Qdrant. La projection est asynchrone, idempotente, versionnée et reconstructible ; son retard ou son échec ne doit pas annuler la transaction métier déjà validée.
+- **Exploration provisoire :** un contenu de travail peut être indexé avant sa promotion durable uniquement dans un périmètre explicitement provisoire et isolé des connaissances validées. Il porte son statut, son origine, sa portée et une politique de durée de vie/nettoyage ; il ne devient jamais une preuve ni une connaissance validée par sa seule présence dans Qdrant. Sa promotion exige la validation métier et l'enregistrement durable correspondant.
+- **Sélection :** ne vectoriser que des descriptions, hypothèses, méthodes, interprétations, synthèses et résultats textuels sélectionnés. Les mesures brutes, lots Monte-Carlo, compteurs, événements cellulaires et états runtime volatils ne sont pas vectorisés en masse.
+- **Réhydratation et classement :** les références SQL, versions, digests, provenance, validité, fraîcheur, portée de sécurité et statut sont vérifiés après le rappel. La similarité et le score du moteur vectoriel ne sont ni une confiance, ni une probabilité, ni une autorité de classement scientifique.
+- **Espaces d'embedding :** chaque projection identifie explicitement le modèle, sa version, sa dimension et l'espace vectoriel. Des espaces incompatibles ne sont jamais comparés directement.
+- **Décision :** le Scheduler choisit, selon la tâche et les permissions, s'il faut lire SQL, rechercher dans Qdrant, indexer un contenu provisoire, promouvoir une connaissance ou reconstruire une projection. Aucun passage systématique par PostgreSQL n'est exigé pour une simple recherche ; aucune écriture Qdrant ne peut remplacer la validation durable.
+
+Cette règle ne crée ni second magasin d'autorité, ni orchestrateur, ni manager : elle précise le rôle des composants PostgreSQL, Qdrant et OpenVINO/E5 déjà prévus.

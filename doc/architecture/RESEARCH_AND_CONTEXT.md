@@ -34,8 +34,10 @@ Les données d'autres laboratoires peuvent être moins fraîches que leur état 
 
 ## Autorité et persistance
 
-- PostgreSQL est l'autorité durable des commandes, graphes, transitions, tentatives et résultats.
-- Qdrant est une projection/rappel reconstructible, jamais l'autorité.
+- PostgreSQL est l'autorité durable des commandes, graphes, transitions, tentatives, résultats et connaissances validées.
+- Qdrant est un index de rappel sémantique et une projection reconstructible, jamais une autorité. Il peut être interrogé avant SQL ; les références durables utiles sont ensuite réhydratées et vérifiées depuis PostgreSQL.
+- La projection durable d'une connaissance validée suit son enregistrement SQL par un mécanisme asynchrone, versionné et idempotent. Ce séquencement protège l'autorité, mais ne s'impose pas aux lectures ni aux explorations provisoires explicitement isolées et bornées.
+- Un contenu provisoire rappelé ou indexé n'est jamais une preuve ni une connaissance validée. Son statut, sa provenance, sa portée et son expiration/nettoyage sont explicites ; sa promotion exige une validation métier et un enregistrement durable.
 - EventBus transporte les messages cellulaires et les événements observables ; il ne décide pas.
 - Les corps de données métier sont transférés par les blocs memfd selon le contrat commun ; les événements de contrôle restent légers.
 - Les laboratoires et spécialistes ne possèdent aucune autorité de scheduler ou de sécurité.
@@ -50,7 +52,7 @@ Le Scheduler demeure propriétaire du graphe exécutable. La projection research
 
 ResearchTaskBinding relie ensuite work package/révision/visite/laboratoire/spécialiste/hypothèse/expérience/solveur à task_ref et attempt_ref. ResearchProbabilityAssessment porte les probabilités et leur incertitude, calibration, nouveauté, diversité, utilité et coût, avec les preuves sources. ResearchPortfolioPolicy compare exploitation et exploration, tient compte de la marge logique disponible, puis transmet un ajustement de priorité borné à SchedulerTaskAdmissionCandidate ; SchedulerTaskAdmissionPlanner conserve l'autorité d'admission, de réservation et de lancement.
 
-Les contrats d'expérience ResearchSolverRun/SampleBatch/Metric restent liés aux task_ref/attempt_ref existants. PostgreSQL demeure l'autorité durable, Qdrant la projection sémantique, EventBus les échanges/événements significatifs et memfd le transfert de données. Les cgroups v2 ne sont que l'étape ultérieure d'application des budgets hiérarchiques décidés par Scheduler.
+Les contrats d'expérience ResearchSolverRun/SampleBatch/Metric restent liés aux task_ref/attempt_ref existants. PostgreSQL demeure l'autorité durable, Qdrant l'index de rappel/projection sémantique, EventBus les échanges/événements significatifs et memfd le transfert de données. Le Scheduler peut consulter Qdrant avant SQL ; les objets durables rappelés sont ensuite réhydratés et vérifiés dans PostgreSQL. Seule la projection durable d'une connaissance validée suit l'enregistrement SQL ; les entrées provisoires sont explicitement isolées, étiquetées et bornées. Les cgroups v2 ne sont que l'étape ultérieure d'application des budgets hiérarchiques décidés par Scheduler.
 
 La projection générale des plans et la politique probabiliste existent maintenant comme code, mais leur raccordement au point de composition durable qui reçoit les plans de spécialistes, la persistance dédiée des évaluations et la production/calibration de ces évaluations par les laboratoires restent à achever et à valider sur le runtime installé.
 
