@@ -1673,3 +1673,21 @@ Les tests couvrent le replay avec snapshots dynamiques différents, le rejet
 d'un contexte lié à un autre artefact initial et le maintien des contrôles de
 collision de filiation. Validation Ruff et pytest ciblés à effectuer après
 récupération du commit ; aucun résultat n'est présumé.
+
+
+## Raccordement SQL des mutations de contexte — première tranche — 14 décembre 2026
+
+La relecture des contrats, de l'architecture et des Code Rules confirme une séparation stricte entre runtime et mémoire durable :
+
+- Le Scheduler garde l'état d'exécution vivant et les décisions de continuation.
+- Le spécialiste conserve une expérience structurée et réutilisable à travers ses sorties, preuves, résultats, mesures, runs, lots, checkpoints et révisions de capacités autorisées. Cette expérience n'est pas une copie de son runtime.
+- PostgreSQL conserve les identités, révisions, liaisons de contexte minimales et reçus transactionnels ; Qdrant ne reçoit que des projections sémantiques reconstructibles après persistance SQL ; OpenVINO/E5 encode les contenus textuels sélectionnés.
+- Les LLM partagent les autorités de mémoire MissiPy. L'application compose leurs contextes, historiques et permissions ; les contenus produits gardent la provenance du modèle/version et des sources.
+
+Première implémentation : `PostgreSQLSchedulerTaskMutationPort` persiste seulement les champs de liaison de révision et les reçus idempotents. Il reçoit un port d'état Scheduler vivant ; il ne stocke ni `TaskContextRuntimeState` complet, ni état de session LLM, ni environnement d'exécution spécialiste. Le contrôle de version de liaison est distinct de la version de cycle de vie de `scheduler_tasks`. Les mutations de liaison et le reçu sont atomiques ; la synchronisation du runtime intervient après commit et peut être réconciliée par replay exact.
+
+Le fork crée également une liaison de contexte pour la tâche spécialiste dérivée, mais cette tranche ne prétend pas encore créer ni promouvoir un nouveau membre du graphe Scheduler. La liaison conserve explicitement la correspondance `specialist-task:` → `scheduler-task:` issue de la projection canonique ; elle reste nulle pour le fork tant que Scheduler n'a pas projeté/admis sa nouvelle tâche, puis peut être attachée par le port. Cette conséquence reste à raccorder par le mécanisme canonique de continuation/admission ; aucune création directe de Scheduler, graphe ou handler n'est autorisée dans le port SQL.
+
+**Fichiers de cette tranche :** `src/context/scheduler_task_context_mutation_sql_authority_0287.py`, son test DB-API/SQLite, `doc/architecture/RESEARCH_AND_CONTEXT.md` et `doc/architecture/RESEARCH_EXPERIMENT_DATA_MODEL.md`.
+
+**État :** implémentation préparée sur la branche unique ; Ruff et pytest ne sont pas exécutés ici. La composition effective dans Scheduler B, la réhydratation du runtime depuis les autorités existantes et l'intégration de la filiation des forks restent des étapes distinctes à valider.

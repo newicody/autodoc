@@ -104,6 +104,14 @@ Qdrant ne reçoit que des projections sémantiques reconstructibles : descriptio
 
 Les blocs de données transférés entre composants utilisent le memfd existant, JSON compris. EventBus transporte les événements, corrélations, métadonnées et références, pas une seconde copie des données métier. Le producteur garde ses résultats jusqu'à acquittement explicite du destinataire.
 
+### Séparation entre état runtime et expérience spécialiste
+
+Le runtime courant d'une tâche reste sous l'autorité du Scheduler. PostgreSQL ne reçoit pas une sérialisation complète de `TaskContextRuntimeState`, de la session d'un LLM ou de l'environnement d'un spécialiste. Pour l'impact de contexte, il conserve uniquement les liaisons nécessaires à la traçabilité et à la reprise : tâche spécialiste, révision liée, révision en attente, révision rendant le résultat obsolète, checkpoint actif et version propre à cette liaison. Le reçu de mutation immuable conserve le digest, la décision, l'action, les versions et les références résultantes.
+
+L'expérience d'un spécialiste est une suite de contributions durables et réutilisables : sorties validées, résultats, preuves, méthodes, mesures, runs de solveur, lots, checkpoints et révisions de capacités autorisées. Elle est liée aux références canoniques du spécialiste, de la visite, du work package, de la tâche et de la tentative. Les mécanismes existants de sortie SQL des spécialistes et d'historique append-only de croissance de capacité sont réutilisés ; aucune base privée ou copie intégrale du runtime n'est créée par spécialiste.
+
+Les LLM partagent les autorités SQL et la projection Qdrant de MissiPy. L'application compose pour chaque appel une vue de contexte adaptée au modèle, au spécialiste, au projet et aux permissions. Les résultats conservés indiquent le modèle/version, les sources et leurs digests, ainsi que la validation éventuelle. E5/OpenVINO encode les descriptions, synthèses et connaissances textuelles sélectionnées ; les mesures brutes, lots Monte-Carlo et états volatils ne sont pas vectorisés en masse.
+
 ## 7. VisPy : projection de l'état de recherche
 
 VisPy reçoit des instantanés bornés et décimés, pas un événement par échantillon. Une projection peut montrer le volume total et les sous-populations, la densité spatiale, les courbes et distributions, les fronts de Pareto, la progression par solveur, les zones explorées et les changements de contexte. Chaque point ou agrégat affiché doit pouvoir retrouver le lot ou l'artefact source. Les vues ne remplacent jamais les données brutes.
@@ -120,7 +128,7 @@ Scheduler seul décide de poursuivre, brancher, comparer, réallouer un budget, 
 
 Un changement de contexte crée une nouvelle révision immuable. Chaque tâche/tentative porte le digest de contexte sur lequel elle travaille et une politique d'impact : snapshot, notify_only, checkpoint_rebase, restart_on_material_change, fork_on_material_change ou ignore_noncritical.
 
-Le plan d'impact existant détermine quelles tâches sont affectées. Le raccordement de production doit persister les mutations au store SQL des tâches et au Dispatcher actif. Les branches indépendantes continuent ; les tâches invalidées sont annulées sélectivement ; les checkpoints ne sont repris que si le solveur et le nouveau contexte le permettent. Les résultats historiques demeurent liés à leur ancienne révision.
+Le plan d'impact existant détermine quelles tâches sont affectées. Le raccordement de production persiste uniquement les liaisons de révision et les reçus de mutation, avec version optimiste et idempotence ; il ne sérialise pas le runtime complet. Le Scheduler applique ensuite les conséquences d'exécution par ses mécanismes de continuation et le Dispatcher actif. Les branches indépendantes continuent ; les tâches invalidées sont annulées sélectivement ; les checkpoints ne sont repris que si le solveur et le nouveau contexte le permettent. Les résultats historiques demeurent liés à leur ancienne révision.
 
 ## 10. État de réalisation et séquence d'implémentation
 
