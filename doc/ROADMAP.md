@@ -1710,3 +1710,14 @@ La règle de projection ne doit pas être interprétée comme un pipeline global
 - La similarité Qdrant sert à retrouver des candidats, jamais à établir vérité, confiance, probabilité ou validité scientifique. La validation, la promotion et les arbitrages restent sous les contrats métier et l'autorité du Scheduler.
 
 Cette précision ne change pas le runtime. Elle corrige la portée de l'ordre d'écriture, et sera appliquée lors du raccordement des composants PostgreSQL, Qdrant et OpenVINO/E5 dans Scheduler B.
+
+
+## Exécution non bloquante des requêtes PostgreSQL cellulaires
+
+Le composant PostgreSQL conserve les adaptateurs DB-API synchrones déjà
+validés, mais leur exécution est déportée hors de la boucle asyncio avec
+`asyncio.to_thread`. La boîte de réception cellulaire du proxy traite les
+requêtes séquentiellement : cette sérialisation protège la connexion unique
+du composant tandis que le reste du runtime coopératif continue de progresser.
+Cette évolution ne crée ni pool de connexions ni worker/orchestrateur parallèle.
+Un test vérifie qu'une opération SQL lente ne bloque pas la boucle événementielle.

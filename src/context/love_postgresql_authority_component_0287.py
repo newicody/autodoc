@@ -106,7 +106,13 @@ class LovePostgreSqlAuthorityComponent(Component):
             arguments = payload.get("arguments", {})
             if not isinstance(arguments, Mapping):
                 raise TypeError("arguments PostgreSQL doit être un objet")
-            result = self._execute_operation(operation, arguments, event)
+            # DB-API stores are synchronous. Keep their work off the
+            # cooperative event loop so one SQL request cannot stall sibling
+            # components; the component inbox serializes requests on its
+            # single owned connection.
+            result = await asyncio.to_thread(
+                self._execute_operation, operation, arguments, event
+            )
             encoded = json.dumps(
                 result,
                 ensure_ascii=False,

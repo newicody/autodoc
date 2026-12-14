@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
+import time
 from types import SimpleNamespace
 
 import pytest
@@ -202,3 +204,37 @@ async def test_artifact_registration_rejects_digest_mismatch() -> None:
 
     assert "artifact:invalid" not in store.artifacts
     assert blocks.released == ["block:input"]
+
+
+
+@pytest.mark.asyncio
+async def test_postgresql_db_api_work_does_not_block_the_event_loop(monkeypatch) -> None:
+    component, _blocks, _store = _component()
+    event = Event(
+        EventType.CELL_MESSAGE,
+        source="component:requester",
+        dest=component.name,
+        payload={
+            "kind": "postgresql.command",
+            "schema": "missipy.postgresql.command.v1",
+            "operation": "context.artifact.get",
+            "arguments": {"artifact_ref": "artifact:slow"},
+        },
+    )
+    heartbeat = False
+    loop = asyncio.get_running_loop()
+
+    def mark_heartbeat() -> None:
+        nonlocal heartbeat
+        heartbeat = True
+
+    def slow_operation(_operation, _arguments, _event):
+        time.sleep(0.05)
+        return {"artifact": None}
+
+    monkeypatch.setattr(component, "_execute_operation", slow_operation)
+    loop.call_later(0.01, mark_heartbeat)
+
+    await component.on_cell_message(event)
+
+    assert heartbeat
