@@ -157,6 +157,63 @@ def test_v2_payload_collision_is_rejected(monkeypatch):
         publisher._publish_v2("newicody/projects", "main", new)
 
 
+def test_v2_server_context_replay_ignores_dynamic_snapshots_when_initial_is_same(monkeypatch):
+    initial_ref = "git-artifact:newicody/projects:initial"
+    initial_digest = "a" * 64
+    old = _v2_envelope({
+        "schema": "missipy.github.server_context.v1",
+        "request": {
+            "initial_artifact_ref": initial_ref,
+            "initial_payload_digest": initial_digest,
+        },
+        "scheduler_component_snapshots": [{"observed_at": "2026-12-14T02:00:00Z", "events": 4}],
+    })
+    incoming = _v2_envelope({
+        "schema": "missipy.github.server_context.v1",
+        "request": {
+            "initial_artifact_ref": initial_ref,
+            "initial_payload_digest": initial_digest,
+        },
+        "scheduler_component_snapshots": [{"observed_at": "2026-12-14T02:01:00Z", "events": 7}],
+    })
+    monkeypatch.setattr(publisher, "_read_remote", lambda *_args: old)
+    monkeypatch.setattr(
+        publisher, "_gh",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(AssertionError("unexpected write")),
+    )
+
+    assert old["payload_digest"] != incoming["payload_digest"]
+    assert publisher._publish_v2("newicody/projects", "main", incoming) == (
+        "replay-noop",
+        "",
+    )
+
+
+def test_v2_server_context_different_initial_artifact_is_collision(monkeypatch):
+    import pytest
+
+    old = _v2_envelope({
+        "schema": "missipy.github.server_context.v1",
+        "request": {
+            "initial_artifact_ref": "git-artifact:newicody/projects:initial-a",
+            "initial_payload_digest": "a" * 64,
+        },
+        "scheduler_component_snapshots": [],
+    })
+    incoming = _v2_envelope({
+        "schema": "missipy.github.server_context.v1",
+        "request": {
+            "initial_artifact_ref": "git-artifact:newicody/projects:initial-b",
+            "initial_payload_digest": "b" * 64,
+        },
+        "scheduler_component_snapshots": [],
+    })
+    monkeypatch.setattr(publisher, "_read_remote", lambda *_args: old)
+
+    with pytest.raises(Exception, match="collision"):
+        publisher._publish_v2("newicody/projects", "main", incoming)
+
+
 def test_v2_lineage_collision_is_rejected(monkeypatch):
     import pytest
     old_edges = [

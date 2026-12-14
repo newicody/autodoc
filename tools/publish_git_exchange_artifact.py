@@ -126,9 +126,31 @@ def _same_v2_identity_and_lineage(existing: Mapping[str, Any], incoming: Mapping
         return [(edge.get("parent_issue_ref"), edge.get("child_issue_ref")) for edge in edges if isinstance(edge, Mapping)]
     fields = (
         "repository", "root_issue_ref", "source_issue_ref", "result_issue_ref",
-        "cycle_ordinal", "role", "payload_digest", "artifact_path", "artifact_ref",
+        "cycle_ordinal", "role", "artifact_path", "artifact_ref",
     )
-    return all(existing.get(field) == incoming.get(field) for field in fields) and edge_identity(old_edges) == edge_identity(new_edges)
+    if not all(existing.get(field) == incoming.get(field) for field in fields):
+        return False
+    if edge_identity(old_edges) != edge_identity(new_edges):
+        return False
+
+    if existing.get("payload_digest") == incoming.get("payload_digest"):
+        return True
+    if existing.get("role") != "server_context":
+        return False
+
+    old_payload = existing.get("payload")
+    new_payload = incoming.get("payload")
+    old_request = old_payload.get("request") if isinstance(old_payload, Mapping) else None
+    new_request = new_payload.get("request") if isinstance(new_payload, Mapping) else None
+    if not isinstance(old_request, Mapping) or not isinstance(new_request, Mapping):
+        return False
+    linkage_fields = ("initial_artifact_ref", "initial_payload_digest")
+    return all(
+        isinstance(old_request.get(field), str)
+        and bool(old_request[field])
+        and old_request.get(field) == new_request.get(field)
+        for field in linkage_fields
+    )
 
 
 def _publish_v2(repository: str, branch: str, envelope: Mapping[str, Any]) -> tuple[str, str]:

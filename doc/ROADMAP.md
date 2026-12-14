@@ -1650,3 +1650,26 @@ Correction complémentaire après validation locale du commit `067ef767c6c050df6
 Correction du test négatif JSONL — 14 décembre 2026
 
 La validation locale du commit `4cf05f483b338a63d37446ed7e8439b5bde5bf71` a montré que le test négatif utilisait le séparateur littéral `\\n` (deux caractères) au lieu du retour à la ligne `\n`. Le test ne construisait donc pas deux événements JSONL distincts et ne vérifiait pas le cas annoncé. Le séparateur est corrigé ; le parseur de production reste inchangé. La validation locale Ruff, pytest et `git show --check` de cette correction reste à effectuer.
+
+
+## Idempotence de la reprise du contexte serveur v2 — 14 décembre 2026
+
+Le chemin canonique d'un artefact `server_context` est unique par dépôt,
+racine, cycle, source et rôle. Une reprise du watcher peut donc reconstruire
+le même contexte initial avec des horodatages et des compteurs de snapshots
+différents. Ces mesures dynamiques modifient le digest du payload sans
+constituer une nouvelle contribution pour le même artefact initial.
+
+Le publisher traite désormais cette situation comme un replay sans écriture
+uniquement si l'identité v2 et la filiation parent-enfant sont identiques et
+si `payload.request.initial_artifact_ref` ainsi que
+`payload.request.initial_payload_digest` sont présents et identiques entre
+les deux enveloppes. Une liaison absente ou différente reste une collision.
+Pour tous les autres rôles v2, l'égalité du digest reste obligatoire. Cette
+règle ne remplace pas l'append-only : une nouvelle observation substantielle
+nécessite un nouveau cycle.
+
+Les tests couvrent le replay avec snapshots dynamiques différents, le rejet
+d'un contexte lié à un autre artefact initial et le maintien des contrôles de
+collision de filiation. Validation Ruff et pytest ciblés à effectuer après
+récupération du commit ; aucun résultat n'est présumé.
