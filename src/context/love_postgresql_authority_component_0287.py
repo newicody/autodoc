@@ -13,11 +13,6 @@ import json
 from collections.abc import AsyncGenerator, Callable, Mapping
 from typing import Any
 
-from context.love_postgresql_authority_binding_0287 import (
-    LovePostgreSqlAuthorityBinding,
-)
-from contracts.component import Component
-from contracts.event import CellMessageResponse, Event, EventType
 from context.context_revision_sql_authority_0287 import (
     ContextArtifactDescriptor,
     ContextAuthorityObject,
@@ -26,6 +21,11 @@ from context.context_revision_sql_authority_0287 import (
     ContextRevisionMembership,
     VectorProjectionMetadata,
 )
+from context.love_postgresql_authority_binding_0287 import (
+    LovePostgreSqlAuthorityBinding,
+)
+from contracts.component import Component
+from contracts.event import CellMessageResponse, Event, EventType
 
 LOVE_POSTGRESQL_AUTHORITY_COMPONENT_REF = (
     "component:love-postgresql-authority"
@@ -88,52 +88,52 @@ class LovePostgreSqlAuthorityComponent(Component):
 
     async def on_cell_message(self, event: Event) -> CellMessageResponse:
         """Execute one allowlisted SQL operation and return its result via memfd."""
-        if event.dest != self.name:
-            raise ValueError("la requête PostgreSQL doit être adressée au composant")
-        if not isinstance(event.payload, Mapping):
-            raise TypeError("la commande PostgreSQL doit être un objet")
-        payload = event.payload
-        if payload.get("kind") != "postgresql.command":
-            raise ValueError("kind de commande PostgreSQL non pris en charge")
-        if payload.get("schema") != "missipy.postgresql.command.v1":
-            raise ValueError("schéma de commande PostgreSQL non pris en charge")
-        operation = payload.get("operation")
-        if not isinstance(operation, str) or not operation:
-            raise ValueError("operation PostgreSQL absente")
-        arguments = payload.get("arguments", {})
-        if not isinstance(arguments, Mapping):
-            raise TypeError("arguments PostgreSQL doit être un objet")
         if self._data_blocks is None:
             raise RuntimeError("le transport memfd PostgreSQL n'est pas lié")
         try:
+            if event.dest != self.name:
+                raise ValueError("la requête PostgreSQL doit être adressée au composant")
+            if not isinstance(event.payload, Mapping):
+                raise TypeError("la commande PostgreSQL doit être un objet")
+            payload = event.payload
+            if payload.get("kind") != "postgresql.command":
+                raise ValueError("kind de commande PostgreSQL non pris en charge")
+            if payload.get("schema") != "missipy.postgresql.command.v1":
+                raise ValueError("schéma de commande PostgreSQL non pris en charge")
+            operation = payload.get("operation")
+            if not isinstance(operation, str) or not operation:
+                raise ValueError("operation PostgreSQL absente")
+            arguments = payload.get("arguments", {})
+            if not isinstance(arguments, Mapping):
+                raise TypeError("arguments PostgreSQL doit être un objet")
             result = self._execute_operation(operation, arguments, event)
+            encoded = json.dumps(
+                result,
+                ensure_ascii=False,
+                allow_nan=False,
+                separators=(",", ":"),
+            ).encode("utf-8")
+            handle = self._data_blocks.create(
+                encoded,
+                content_schema="missipy.postgresql.result.v1",
+                zone="postgresql-result",
+            )
+            return CellMessageResponse(
+                payload={
+                    "kind": "postgresql.result",
+                    "schema": "missipy.postgresql.result-envelope.v1",
+                    "ok": True,
+                    "operation": operation,
+                    "result_handle_id": handle.handle_id,
+                    "result_content_schema": handle.content_schema,
+                    "result_size_bytes": handle.size_bytes,
+                    "result_hash": handle.hash,
+                },
+                data_handles=(handle,),
+            )
         finally:
-            for handle in event.data_handles:
-                self._data_blocks.release(handle.handle_id)
-        encoded = json.dumps(
-            result,
-            ensure_ascii=False,
-            allow_nan=False,
-            separators=(",", ":"),
-        ).encode("utf-8")
-        handle = self._data_blocks.create(
-            encoded,
-            content_schema="missipy.postgresql.result.v1",
-            zone="postgresql-result",
-        )
-        return CellMessageResponse(
-            payload={
-                "kind": "postgresql.result",
-                "schema": "missipy.postgresql.result-envelope.v1",
-                "ok": True,
-                "operation": operation,
-                "result_handle_id": handle.handle_id,
-                "result_content_schema": handle.content_schema,
-                "result_size_bytes": handle.size_bytes,
-                "result_hash": handle.hash,
-            },
-            data_handles=(handle,),
-        )
+            for input_handle in event.data_handles:
+                self._data_blocks.release(input_handle.handle_id)
 
     def _execute_operation(
         self,

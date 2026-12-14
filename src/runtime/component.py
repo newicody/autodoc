@@ -475,7 +475,11 @@ class ComponentProxy(ComponentProxyBase):
                         )
                     except (RuntimeError, ValueError):
                         # The requester may have timed out or cancelled its Future.
-                        pass
+                        for handle in response_data_handles:
+                            try:
+                                self.release_data_block(handle.handle_id)
+                            except KeyError:
+                                pass
                     else:
                         # The inbox owns this internally generated reply; no caller
                         # receives its handles, so release them after Scheduler.emit()
