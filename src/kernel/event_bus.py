@@ -3,8 +3,8 @@ from __future__ import annotations
 import asyncio
 import json
 import uuid
-from dataclasses import replace
 from collections import defaultdict
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from contracts.data_handle import DataHandle
