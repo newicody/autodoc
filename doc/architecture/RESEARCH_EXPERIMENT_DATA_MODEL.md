@@ -233,3 +233,42 @@ PostgreSQL, le protocole de requête/réponse et les opérations allowlistées d
 existantes. Il n'introduit ni nouvelle dépendance ni nouvelle frontière
 d'exécution. Les tests de règle vérifient l'absence de store direct et de
 construction d'infrastructure dans les nouvelles fonctions.
+
+
+## 13. Persistance cellulaire des campagnes et expériences — tranche 1B, deuxième lot
+
+Le module `src/context/research_hierarchy_durable_0287.py` ajoute les use-cases
+asynchrones de persistance et de relecture de `ResearchCampaign` et
+`ResearchExperiment`. Ils utilisent exclusivement le `PostgreSqlCellClient`
+fourni par le runtime existant et les opérations allowlistées
+`context.object.get/put`, `context.revision.get/put` et
+`context.relation.get/put`.
+
+Chaque campagne doit référencer une révision dont le `context_ref` est son
+projet ; chaque expérience doit référencer une révision dont le
+`context_ref` est sa campagne. La révision enfant porte le parent dans
+`parent_revision_refs` et son objet dans ses memberships. La relation
+hiérarchique référence ensuite cette révision enfant. L'ordre d'écriture est
+objet, révision, relation : l'autorité SQL refuse ainsi une relation qui
+pointerait vers une révision inexistante.
+
+Les trois entités immuables sont préinspectées avant écriture. Les collisions
+sont refusées, les replays identiques sont idempotents et les readbacks sont
+comparés exactement. La relecture valide le digest du corps, le contrat
+métier, le sens de la relation, la membership de la révision et la filiation
+jusqu'à la révision parente. Le lien relationnel conserve ses preuves et son
+référencement de révision.
+
+Le module ne crée ni table, ni store, ni connexion, ni EventBus, ni Scheduler.
+Les contrats purs de `research_hierarchy.py` restent indépendants de toute
+persistance. Aucun nouveau paquet externe n'est ajouté.
+
+Code Rules : `code_rule_review: done` ;
+`code_rule_update_required: false`. La tranche réutilise le client cellulaire
+et les opérations typées existantes ; elle n'introduit pas de nouvelle
+frontière d'IO ni d'exception aux règles. Les tests de règle interdisent les
+accès directs au store et la création d'infrastructure runtime.
+
+État : contrats et use-cases cellulaires de projet, campagne et expérience
+présents ; validation locale du deuxième lot en attente. Le raccordement
+end-to-end au launcher OpenRC reste un contrôle distinct.
