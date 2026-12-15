@@ -54,8 +54,8 @@ digraph Research {
   HandlerFactory [label="HandlerFactory", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
   ResearchHandlers [label="Handlers recherche", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
   ContextServices [label="Services contexte / spécialistes", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
-  PostgreSQL [label="PostgreSQL Authority Component\\nservice cellulaire autonome / SQL durable", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
-  PostgreSqlCellClient [label="PostgreSqlCellClient\\nopérations typées / réponse memfd", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+  PostgreSQL [label="PostgreSQL Authority Component\nservice cellulaire autonome / SQL durable", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  PostgreSqlCellClient [label="PostgreSqlCellClient\nopérations typées / réponse memfd", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
   Scheduler -> PostgreSqlCellClient [label="requête cellulaire via ComponentProxy"];
   PostgreSqlCellClient -> PostgreSQL [label="EventBus + enveloppe memfd / DataHandle"];
   Scheduler -> HandlerCatalog [style=dashed,label="parcours ready_run distinct / runtime composé"];
@@ -64,7 +64,7 @@ digraph Research {
   ResearchHandlers -> ContextServices [style=dashed,label="résultats / évidences"];
   ContextServices -> PostgreSqlCellClient [style=dashed,label="accès cellulaire à généraliser"];
   Ready -> Scheduler [style=dashed,label="candidats réutilisables"];
-  LegacyImportedActions [label="ImportedActionsRuntimePorts\\nauthority_store direct — legacy à migrer", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];
+  LegacyImportedActions [label="ImportedActionsRuntimePorts\nauthority_store direct — legacy à migrer", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];
   LegacyImportedActions -> PostgreSQL [style=dashed,label="accès direct store actuel / retrait progressif"];
   ReadyRunArtifacts [label="GitHub Actions ready_run\ntriplet artefacts", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
   ReadyRunScanFetch [label="Scan / fetch / assemblage 0287", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
@@ -93,16 +93,16 @@ digraph Research {
 
   subgraph cluster_probabilistic_research {
     label="Boucle de recherche probabiliste — raccordement progressif";
-    WorkPackage [label="CorrelatedResearchWorkPackage\\nwork_package_ref + ticket_revision_id", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
-    LabPlans [label="Laboratoires / spécialistes\\nSpecialistTaskPlan + messages + visites", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
-    GraphProjection [label="ResearchSpecialistSchedulerGraph\\nprojection multi-plans + dépendances inter-labs", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
-    TaskGraph [label="SchedulerTaskGraph\\ntâches + dépendances + branches", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
-    Attempts [label="SchedulerTaskAttempt\\nhandlers + solveurs + budgets", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
-    Probability [label="ResearchProbabilityAssessment\\nposterior + intervalle + incertitude + nouveauté", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
-    Portfolio [label="ResearchPortfolioPolicy\\nexploitation / exploration", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
-    Admission [label="SchedulerTaskAdmissionPlanner\\npriorité + équité + réservations", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
-    ExperimentData [label="ResearchSolverRun / SampleBatch / Metric\\nissues optimales et non optimales conservées", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
-    Cgroups [label="cgroups v2 hiérarchiques\\napplication des budgets Scheduler", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
+    WorkPackage [label="CorrelatedResearchWorkPackage\nwork_package_ref + ticket_revision_id", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    LabPlans [label="Laboratoires / spécialistes\nSpecialistTaskPlan + messages + visites", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+    GraphProjection [label="ResearchSpecialistSchedulerGraph\nprojection multi-plans + dépendances inter-labs", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+    TaskGraph [label="SchedulerTaskGraph\ntâches + dépendances + branches", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    Attempts [label="SchedulerTaskAttempt\nhandlers + solveurs + budgets", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    Probability [label="ResearchProbabilityAssessment\nposterior + intervalle + incertitude + nouveauté", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+    Portfolio [label="ResearchPortfolioPolicy\nexploitation / exploration", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+    Admission [label="SchedulerTaskAdmissionPlanner\npriorité + équité + réservations", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    ExperimentData [label="ResearchSolverRun / SampleBatch / Metric\nissues optimales et non optimales conservées", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+    Cgroups [label="cgroups v2 hiérarchiques\napplication des budgets Scheduler", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
     WorkPackage -> LabPlans [label="projet + contexte + hypothèses"];
     LabPlans -> GraphProjection [label="plans spécialistes + échanges"];
     GraphProjection -> TaskGraph [label="mapping capability / task refs"];
@@ -119,5 +119,5 @@ digraph Research {
   }
   GitReceiver -> WorkPackage [style=dashed,label="commande durable à composer / admission requise"];
 
-  note [shape=note,label="Le flux courant est initial → rapport serveur en Issue enfant → copilot-server-plan.json ; le receiver actuel soumet une proposition consultative et sa composition durable work package → plans laboratoires → SchedulerTaskGraph doit être vérifiée/raccordée.\\nLa projection multi-plans et la politique probabiliste existent comme code, mais la production/calibration des assessments et leur persistance dédiée restent à intégrer.\\nLe Scheduler décide l’admission ; cgroups v2 appliquera ensuite ses budgets, sans devenir moteur de recherche.\\nSignature/XKMS et préchauffage restent à raccorder."];
+  note [shape=note,label="Le flux courant est initial → rapport serveur en Issue enfant → copilot-server-plan.json ; le receiver actuel soumet une proposition consultative et sa composition durable work package → plans laboratoires → SchedulerTaskGraph doit être vérifiée/raccordée.\nLa projection multi-plans et la politique probabiliste existent comme code, mais la production/calibration des assessments et leur persistance dédiée restent à intégrer.\nLe Scheduler décide l’admission ; cgroups v2 appliquera ensuite ses budgets, sans devenir moteur de recherche.\nSignature/XKMS et préchauffage restent à raccorder."];
 }

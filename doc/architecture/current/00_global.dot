@@ -15,7 +15,7 @@ digraph MissiPy {
   subgraph cluster_security {
     label="Sécurité des artefacts";
     SignatureContracts [label="Contrats de preuve\ncanonicalisation + empreinte SHA-256", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];
-    SignatureVerifier [label="Port ArtifactSignatureVerifier\\nimplémentation concrète absente", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];
+    SignatureVerifier [label="Port ArtifactSignatureVerifier\nimplémentation concrète absente", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];
     XKMS [label="Résolution / découverte XKMS\nsource ouverte optionnelle", style="rounded,dashed,filled", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
     LocalPolicy [label="Politique locale\nclé → principal → groupes → permissions", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];
     SignatureContracts -> SignatureVerifier [style=dashed,label="adaptateur à raccorder"];
@@ -34,7 +34,7 @@ digraph MissiPy {
     PriorityQueue [label="PriorityQueue", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
     Dispatcher [label="Dispatcher", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
     Registry [label="Registry / composants composés", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
-    EventBus [label="EventBus\nmessages cellulaires + observations", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    EventBus [label="EventBus\nmessages cellulaires + enveloppes JSON memfd", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
     ComponentProxy [label="ComponentProxy\ncontrat commun / inbox / coroutine", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
     SchedulerTelemetry [label="SchedulerTelemetry\ncompteurs queue / dispatch", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
     KernelTelemetry [label="KernelTelemetry\ncomposant utilisant eBPF", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
@@ -62,8 +62,8 @@ digraph MissiPy {
     label="Recherche, contexte et capacités";
     ServerProcessor [label="GitExchangeServerProcessor\ncollecte ponctuelle", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
     ComponentSnapshots [label="Snapshots composants\nétat + capacités + fraîcheur", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
-    Labs [label="Laboratoires\\nmodules présents / non composés", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];
-    Specialists [label="Spécialistes / handlers\\nmodules présents / non composés", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];
+    Labs [label="Laboratoires\nmodules présents / non composés", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];
+    Specialists [label="Spécialistes / handlers\nmodules présents / non composés", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];
     ServerProcessor -> ComponentSnapshots;
     Registry -> ComponentSnapshots [label="requêtes aux proxies"];
     Scheduler -> Labs [style=dashed,label="dispatch autorisé"];
@@ -74,8 +74,8 @@ digraph MissiPy {
     label="Données et inférence";
     NVMe [label="NVMe\nstockage + préchargement asynchrone", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];
     RAM [label="RAM\nbuffers + lots + données de travail", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
-    Memfd [label="memfd / DataHandle\npartage local processuel présent", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
-    PostgreSQL [label="PostgreSQL\nautorité durable", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    Memfd [label="memfd\nenveloppe JSON + blocs binaires bruts / DataHandle", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    PostgreSQL [label="PostgreSQL Authority Component\nconnexion + transactions + opérations allowlistées", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
     OpenVINO_E5 [label="OpenVINO / E5\nembeddings 384-D + inférence", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
     Qdrant [label="Qdrant\nprojection vectorielle reconstructible", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
     NVMe -> RAM [label="lecture anticipée"];
@@ -90,7 +90,7 @@ digraph MissiPy {
 
   subgraph cluster_postgresql_cas {
     label="Service PostgreSQL autonome et artefacts";
-    CAS [label="CAS local\\ncas:sha256:<digest>\\nblob opaque / mode privé", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    CAS [label="CAS local\ncas:sha256:<digest>\nblob opaque / mode privé", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
     ComponentProxy -> EventBus [label="CELL_MESSAGE : enveloppe JSON memfd"];
     EventBus -> PostgreSQL [label="commande typée + DataHandle"];
     PostgreSQL -> EventBus [label="résultat JSON + blocs memfd"];
@@ -152,5 +152,5 @@ digraph MissiPy {
     LegendPlanned [label="Cible / non implémenté", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
     LegendContract [label="Contrat seul / interface", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];
   }
-  note [shape=note,label="Le zoom architectural concerne la navigation entre graphes logiciels globaux, domaines et détails ; ce drill-down interactif reste à réaliser. Il est distinct du zoom caméra de Cell Lens.\\nLe flux Git raffiné est conservé en mémoire par le handler natif : pas de persistance métier via ce chemin.\nLe parcours ready_run / commande SQL / runtime externe est distinct et dépend de sa composition/configuration.\nSignature/XKMS et préparation anticipée ne sont pas raccordés. Aucun élément n'est déclaré abandonné sans preuve explicite. Scheduler reste l'autorité unique."];
+  note [shape=note,label="Le zoom architectural concerne la navigation entre graphes logiciels globaux, domaines et détails ; ce drill-down interactif reste à réaliser. Il est distinct du zoom caméra de Cell Lens.\nLe flux Git raffiné est conservé en mémoire par le handler natif : pas de persistance métier via ce chemin.\nLe parcours ready_run / commande SQL / runtime externe est distinct et dépend de sa composition/configuration.\nSignature/XKMS et préparation anticipée ne sont pas raccordés. Aucun élément n'est déclaré abandonné sans preuve explicite. Scheduler reste l'autorité unique."];
 }

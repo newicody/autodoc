@@ -63,12 +63,12 @@ digraph Runtime {
 
   subgraph cluster_data {
     label="Ressources de traitement";
-    ControlProxy [label="ControlProxy / routes\\nmodule présent / rôle à réexaminer", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];
-    ControlFS [label="ControlFS\\nparcours optionnel / à réexaminer", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];
-    SharedMemory [label="memfd / DataHandle\\nenveloppes JSON + blocs binaires bruts", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];
+    ControlProxy [label="ControlProxy / routes\nmodule présent / rôle à réexaminer", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];
+    ControlFS [label="ControlFS\nparcours optionnel / à réexaminer", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];
+    SharedMemory [label="memfd / DataHandle\nenveloppes JSON + blocs binaires bruts", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];
     OpenVINO [label="OpenVINO / E5", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
     Qdrant [label="Qdrant", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
-    PostgreSQL [label="PostgreSQL Authority Component\\nservice cellulaire autonome", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    PostgreSQL [label="PostgreSQL Authority Component\nservice cellulaire autonome", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
     NVMe [label="NVMe", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];
     Scheduler -> ControlProxy [style=dashed,label="intégration optionnelle / non active dans le runtime canonique"];
     ControlProxy -> ControlFS [style=dashed,label="route optionnelle"];
@@ -78,7 +78,7 @@ digraph Runtime {
     PostgreSQL -> NVMe [label="persistance"];
   }
 
-  CAS [label="CAS local\\ncas:sha256:<digest>\\ncontenu immuable", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  CAS [label="CAS local\ncas:sha256:<digest>\ncontenu immuable", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   ComponentProxy -> EventBus [label="requête/réponse : enveloppe memfd"];
   EventBus -> PostgreSQL [label="commande typée + DataHandle"];
   PostgreSQL -> EventBus [label="résultat JSON + bloc(s) memfd"];
@@ -106,5 +106,5 @@ digraph Runtime {
     LegendPlanned [label="Cible / non implémenté", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
     LegendContract [label="Contrat seul / interface", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];
   }
-  note [shape=note,label="Les couleurs de maturité des composants ne décrivent pas les couleurs des cellules dans Cell Lens.\\nLe récepteur Git valide l'enveloppe et émet SCHEDULER_ROUTE_REQUEST ; le handler natif conserve l'événement en mémoire. Le parcours ready_run/SQL/runtime externe est distinct.\nSignature vérifiée, XKMS et préparation restent à raccorder. Le Scheduler décide seul et pilote les deux composants via ComponentProxy. KernelTelemetry utilise eBPF ; LinuxHardwareCollector mesure les ressources matérielles non couvertes via sysconf/sysfs, sans /proc.\nLe chemin local CELL_MESSAGE utilise une enveloppe JSON memfd et des blocs bruts attachés. Le CAS local est validé par test réel PostgreSQL ; SCM_RIGHTS reste un adaptateur interprocessus non raccordé au runtime."];
+  note [shape=note,label="Les couleurs de maturité des composants ne décrivent pas les couleurs des cellules dans Cell Lens.\nLe récepteur Git valide l'enveloppe et émet SCHEDULER_ROUTE_REQUEST ; le handler natif conserve l'événement en mémoire. Le parcours ready_run/SQL/runtime externe est distinct.\nSignature vérifiée, XKMS et préparation restent à raccorder. Le Scheduler décide seul et pilote les deux composants via ComponentProxy. KernelTelemetry utilise eBPF ; LinuxHardwareCollector mesure les ressources matérielles non couvertes via sysconf/sysfs, sans /proc.\nLe chemin local CELL_MESSAGE utilise une enveloppe JSON memfd et des blocs bruts attachés. Le CAS local est validé par test réel PostgreSQL ; SCM_RIGHTS reste un adaptateur interprocessus non raccordé au runtime."];
 }
