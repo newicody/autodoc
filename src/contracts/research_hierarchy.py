@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from enum import Enum
+from typing import Literal
 
 _TYPED_REF_RE = re.compile(r"^[a-z][a-z0-9-]*:[^\s].*$")
 _SHA256_RE = re.compile(r"^(?:sha256:)?[0-9a-f]{64}$")
@@ -192,8 +193,7 @@ class ResearchHierarchyRelation:
     relation_ref: str
     source_ref: str
     target_ref: str
-    relation_kind: str
-    evidence_refs: tuple[str, ...] = ()
+    relation_kind: Literal[\n        "project_contains_campaign",\n        "campaign_contains_experiment",\n    ]\n    context_revision_ref: str | None = None\n    evidence_refs: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         _typed_ref("relation_ref", self.relation_ref, "context-relation:")
@@ -207,7 +207,7 @@ class ResearchHierarchyRelation:
             raise ResearchHierarchyContractError(
                 "unsupported research hierarchy relation_kind"
             )
-        if self.source_ref == self.target_ref:
+        _optional_typed_ref(\n            "context_revision_ref", self.context_revision_ref, "context-revision:"\n        )\n        if self.source_ref == self.target_ref:
             raise ResearchHierarchyContractError(
                 "a hierarchy relation cannot target its source"
             )
@@ -217,11 +217,12 @@ class ResearchHierarchyRelation:
 
     def to_mapping(self) -> dict[str, object]:
         return {
-            "schema": "missipy.research.hierarchy_relation.v1",
+            "schema": "missipy.context.relation.v1",
             "relation_ref": self.relation_ref,
             "source_ref": self.source_ref,
             "target_ref": self.target_ref,
             "relation_kind": self.relation_kind,
+            "context_revision_ref": self.context_revision_ref,
             "evidence_refs": list(self.evidence_refs),
         }
 
