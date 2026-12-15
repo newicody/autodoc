@@ -115,7 +115,7 @@ digraph Research {
     Portfolio -> Scheduler [label="ajustement de priorité référencé"];
     Scheduler -> Cgroups [label="budgets hiérarchiques"];
     Cgroups -> Attempts [label="CPU / mémoire / I/O / pids"];
-    ExperimentData -> PostgreSQL [label="autorité durable"];
+    ExperimentData -> PostgreSqlCellClient [label="autorité durable via service cellulaire"];
   }
   GitReceiver -> WorkPackage [style=dashed,label="commande durable à composer / admission requise"];
 

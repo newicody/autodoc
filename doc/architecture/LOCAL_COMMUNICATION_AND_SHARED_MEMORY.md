@@ -273,9 +273,11 @@ commande et les références `DataHandle` ; les blocs de données supplémentair
 restent bruts et séparés. Des blocs
 supplémentaires (par exemple des données binaires) peuvent accompagner le
 message lorsque le composant émetteur les possède et les fournit explicitement.
-Le destinataire acquiert ses propres descripteurs via son proxy ; les références
-producteur, bus et destinataire ont des durées de vie distinctes et sont libérées
-explicitement par leur propriétaire respectif.
+Le destinataire acquiert sa propre référence FD via son proxy. Les blocs associés
+à une tâche sont libérés à sa fin ou à son annulation, après qu'aucun worker ne
+les utilise encore ; les blocs appartenant au composant sont libérés à son arrêt.
+La fermeture d'une référence ne ferme pas les duplicatas indépendants des autres
+consommateurs.
 
 L'accès direct aux opérations de blocs n'est pas ajouté au contrat universel
 `Component`. Un composant ne reçoit la façade `data_blocks` que s'il expose
@@ -287,8 +289,8 @@ de manipulation memfd.
 
 Les messages cellulaires passent par le chemin Scheduler/PolicyEngine/Dispatcher/EventBus existant et utilisent tous une enveloppe JSON memfd. La capacité memfd ne constitue ni une autorisation de routage ni un chemin de communication parallèle. Les paramètres simples restent lisibles dans l'enveloppe ; les données volumineuses sont des blocs bruts distincts. Les autres types d'événements conservent leur contrat Event propre.
 
-Pour la première réponse d'issue, cette capacité est activée uniquement sur
-les composants dont la production ou l'assemblage du bilan de disponibilité
-des services, d'état du matériel et d'occupation des ressources nécessite
-réellement de manipuler des blocs. Ce périmètre correspond au livrable en cours,
-pas à une règle définitive limitant les futurs utilisateurs de memfd.
+La capacité d'accès aux blocs reste opt-in par composant : seuls les composants
+qui doivent lire ou produire des données binaires de tâche reçoivent la façade.
+Le composant PostgreSQL l'utilise pour recevoir et restituer les artefacts CAS ;
+les composants qui ne manipulent que des paramètres simples n'ont pas besoin
+d'une API métier de manipulation des descripteurs.

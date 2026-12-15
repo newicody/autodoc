@@ -1923,7 +1923,7 @@ Le test `tests/context/test_love_postgresql_live_cell_integration_0287.py` a ét
 
 La requête SQL indépendante confirme `artifact:postgresql-live-cas-integration-v1`, `byte_count=103`, le digest `sha256:b072d045c49669bcf142bf9d161ad44630f874ba3c9e87c050c9a6736b9f3896` et la référence CAS correspondante. Le fichier `.var/state/artifacts/b0/72d045c49669bcf142bf9d161ad44630f874ba3c9e87c050c9a6736b9f3896` existe en mode `0600` ; son SHA-256 calculé directement sur disque correspond au descripteur SQL.
 
-**Étape suivante :** inventorier les consommateurs de l'autorité PostgreSQL, distinguer les appels déjà cellulaires des accès directs aux stores/bindings, puis migrer un consommateur à la fois vers `PostgreSqlCellClient` et les opérations allowlistées. Vérifier le propriétaire du flux et la composition Scheduler B réelle avant chaque migration. Ne pas injecter les stores ou la connexion PostgreSQL dans les builders/handlers. L'outbox durable, la reprise des projections Qdrant et le rafraîchissement des contextes restent des chantiers distincts.
+L'audit initial des consommateurs est consigné ci-dessous. La migration commencera par le contrat `ImportedActionsRuntimePorts` et le flux de persistance des analyses ; l'outbox durable, la reprise des projections Qdrant et le rafraîchissement des contextes restent des chantiers distincts.
 
 
 ## Audit des consommateurs PostgreSQL — 15 décembre 2026
