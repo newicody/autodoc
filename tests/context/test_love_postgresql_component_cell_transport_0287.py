@@ -19,10 +19,10 @@ from context.love_postgresql_authority_binding_0287 import (
 from context.love_postgresql_authority_component_0287 import (
     LovePostgreSqlAuthorityComponent,
 )
+from context.postgresql_cell_client_0287 import PostgreSqlCellClient
 from contracts.component import Component
 from contracts.data_handle import DATA_HANDLE_SCHEMA, DataHandle
 from contracts.event import CellMessageResponse, Event, EventType
-from context.postgresql_cell_client_0287 import PostgreSqlCellClient
 from kernel.dispatcher import Dispatcher
 from kernel.event_bus import EventBus
 from kernel.lifecycle import LifecycleManager
@@ -404,7 +404,7 @@ class _CellRequester(Component):
 
 @pytest.mark.asyncio
 async def test_postgresql_artifact_roundtrip_through_real_component_proxies() -> None:
-    raw = (b"opaque PostgreSQL artifact payload\\x00" * 2048) + b"end"
+    raw = (b"opaque PostgreSQL artifact payload\x00" * 2048) + b"end"
     digest = "sha256:" + hashlib.sha256(raw).hexdigest()
     store = _Store()
     binding = LovePostgreSqlAuthorityBinding(
