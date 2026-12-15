@@ -18,7 +18,7 @@ name="autodoc"
 
 depend() {
     need net
-    need "${AUTODOC_POSTGRESQL_SERVICE}"
+    after "${AUTODOC_POSTGRESQL_SERVICE}"
 }
 
 start_pre() {
