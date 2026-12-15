@@ -304,9 +304,48 @@ def build_github_research_love_sql_persistence_plan(
     second_dispatch: Mapping[str, Any],
     created_at: str,
 ) -> GitHubResearchLoveSqlPersistencePlan:
-    """Build two immutable objects/artifacts and one accepted child revision."""
+    """Legacy adapter: resolve SQL inputs, then delegate to the pure builder."""
 
     ports = validate_imported_actions_runtime_ports(runtime_ports)
+    authority_store = _authority_store(ports.authority_store)
+    parent = authority_store.get_revision(ports.base_revision_ref)
+    if parent is None:
+        raise GitHubResearchLoveSqlPersistenceError(
+            "installed base revision does not exist"
+        )
+    initial_plan = build_github_research_love_sql_persistence_plan_pure(
+        base_revision_ref=ports.base_revision_ref,
+        parent_revision=parent.to_mapping(),
+        first_dispatch=first_dispatch,
+        second_dispatch=second_dispatch,
+        created_at=created_at,
+    )
+    suffix = initial_plan.first_artifact.artifact_ref.rsplit("-", 1)[-1]
+    persistence_created_at = _resolve_persistence_created_at(
+        authority_store,
+        suffix=suffix,
+        requested_created_at=created_at,
+    )
+    if persistence_created_at == initial_plan.revision.created_at:
+        return initial_plan
+    return build_github_research_love_sql_persistence_plan_pure(
+        base_revision_ref=ports.base_revision_ref,
+        parent_revision=parent.to_mapping(),
+        first_dispatch=first_dispatch,
+        second_dispatch=second_dispatch,
+        created_at=persistence_created_at,
+    )
+
+
+def build_github_research_love_sql_persistence_plan_pure(
+    *,
+    base_revision_ref: str,
+    parent_revision: Mapping[str, Any],
+    first_dispatch: Mapping[str, Any],
+    second_dispatch: Mapping[str, Any],
+    created_at: str,
+) -> GitHubResearchLoveSqlPersistencePlan:
+    """Build the immutable plan from validated inputs without SQL or runtime ports."""
     if not isinstance(first_dispatch, Mapping):
         raise TypeError("first_dispatch must be a mapping")
     if not isinstance(second_dispatch, Mapping):
@@ -329,16 +368,26 @@ def build_github_research_love_sql_persistence_plan(
             "second visit does not continue the first visit"
         )
 
-    authority_store = _authority_store(ports.authority_store)
-    parent = authority_store.get_revision(ports.base_revision_ref)
-    if parent is None:
+    base_revision_ref = _required_text(
+        {"base_revision_ref": base_revision_ref}, "base_revision_ref"
+    )
+    if not base_revision_ref.startswith("context-revision:"):
         raise GitHubResearchLoveSqlPersistenceError(
-            "installed base revision does not exist"
+            "base_revision_ref must start with context-revision:"
         )
-    if parent.validation_status != "accepted":
+    if not isinstance(parent_revision, Mapping):
+        raise GitHubResearchLoveSqlPersistenceError(
+            "parent_revision must be a mapping"
+        )
+    if parent_revision.get("revision_ref") != base_revision_ref:
+        raise GitHubResearchLoveSqlPersistenceError(
+            "parent revision reference does not match base_revision_ref"
+        )
+    if parent_revision.get("validation_status") != "accepted":
         raise GitHubResearchLoveSqlPersistenceError(
             "installed base revision is not accepted"
         )
+    parent_context_ref = _required_text(parent_revision, "context_ref")
 
     first_body, first_digest = _canonical_body_and_digest(first_result)
     second_body, second_digest = _canonical_body_and_digest(second_result)
@@ -352,11 +401,7 @@ def build_github_research_love_sql_persistence_plan(
         ).encode("utf-8")
     ).hexdigest()
     suffix = pair_digest[:20]
-    persistence_created_at = _resolve_persistence_created_at(
-        authority_store,
-        suffix=suffix,
-        requested_created_at=created_at,
-    )
+    persistence_created_at = created_at
 
     first_object = _authority_object(
         stage="first",
@@ -414,8 +459,8 @@ def build_github_research_love_sql_persistence_plan(
     revision = ContextRevision(
         schema=CONTEXT_REVISION_SCHEMA,
         revision_ref=f"context-revision:github-love-pair-{suffix}",
-        context_ref=parent.context_ref,
-        parent_revision_refs=(ports.base_revision_ref,),
+        context_ref=parent_context_ref,
+        parent_revision_refs=(base_revision_ref,),
         memberships=memberships,
         validation_status="accepted",
         significance="minor",
@@ -435,7 +480,7 @@ def build_github_research_love_sql_persistence_plan(
     )
     return GitHubResearchLoveSqlPersistencePlan(
         schema=PLAN_SCHEMA,
-        parent_revision_ref=ports.base_revision_ref,
+        parent_revision_ref=base_revision_ref,
         first_object=first_object,
         second_object=second_object,
         first_artifact=first_artifact,
@@ -1146,6 +1191,7 @@ __all__ = (
     "GitHubResearchLoveSqlPersistenceReceipt",
     "GitHubResearchLoveSqlPersistenceResult",
     "build_github_research_love_sql_persistence_plan",
+    "build_github_research_love_sql_persistence_plan_pure",
     "execute_github_research_love_sql_persistence",
     "execute_github_research_love_sql_persistence_cellular",
     "inspect_github_research_love_sql_persistence",
