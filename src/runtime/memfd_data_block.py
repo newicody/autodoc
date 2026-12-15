@@ -14,7 +14,7 @@ import os
 import stat
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from typing import Self
 
 from contracts.data_handle import DATA_HANDLE_SCHEMA, DataHandle
@@ -102,6 +102,8 @@ class MemfdDataBlock:
                 if not isinstance(chunk, (bytes, bytearray, memoryview)):
                     raise TypeError("every data chunk must be bytes-like")
                 view = memoryview(chunk)
+                if not view.contiguous:
+                    view = memoryview(bytes(view))
                 digest.update(view)
                 offset = 0
                 while offset < len(view):
@@ -215,7 +217,7 @@ class MemfdDataBlock:
                 )
             raise
 
-    def iter_chunks(self, chunk_size: int = 1024 * 1024):
+    def iter_chunks(self, chunk_size: int = 1024 * 1024) -> Iterator[bytes]:
         """Yield verified content chunks; digest validation completes on exhaustion."""
         if isinstance(chunk_size, bool) or not isinstance(chunk_size, int) or chunk_size < 1:
             raise ValueError("chunk_size must be a positive integer")
