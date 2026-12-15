@@ -141,6 +141,74 @@ class ResearchScientistCapability:
         }
 
 
+class ScientistAptitudeLevel(str, Enum):
+    """Observed proficiency for operating a technical component capability."""
+
+    BASIC = "basic"
+    INTERMEDIATE = "intermediate"
+    ADVANCED = "advanced"
+    EXPERT = "expert"
+
+
+@dataclass(frozen=True, slots=True)
+class ResearchScientistComponentAptitude:
+    """Portable aptitude to operate a stable component capability.
+
+    The reference identifies a capability contract, not an installed runtime
+    instance. Availability and authorization remain laboratory/runtime facts.
+    """
+
+    aptitude_ref: str
+    scientist_ref: str
+    component_capability_ref: str
+    operations: tuple[str, ...]
+    level: ScientistAptitudeLevel
+    evidence_refs: tuple[str, ...]
+    recorded_at: str
+    assessment_ref: str | None = None
+    compatible_versions: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        _ref("aptitude_ref", self.aptitude_ref, "scientist-tool-aptitude:")
+        _ref("scientist_ref", self.scientist_ref, "research-scientist:")
+        _ref("component_capability_ref", self.component_capability_ref, "component-capability:")
+        if not isinstance(self.level, ScientistAptitudeLevel):
+            raise ResearchScientistContractError("level must be a ScientistAptitudeLevel")
+        operations = tuple(self.operations)
+        for operation in operations:
+            _text("operations item", operation)
+        if not operations:
+            raise ResearchScientistContractError("operations must not be empty")
+        if len(operations) != len(set(operations)):
+            raise ResearchScientistContractError("operations must be unique")
+        object.__setattr__(self, "operations", operations)
+        object.__setattr__(self, "evidence_refs", _refs("evidence_refs", self.evidence_refs))
+        versions = tuple(self.compatible_versions)
+        for version in versions:
+            _text("compatible_versions item", version)
+        if len(versions) != len(set(versions)):
+            raise ResearchScientistContractError("compatible_versions must be unique")
+        object.__setattr__(self, "compatible_versions", versions)
+        _utc("recorded_at", self.recorded_at)
+        if self.assessment_ref is not None:
+            _ref("assessment_ref", self.assessment_ref, "scientist-assessment:")
+
+    def to_mapping(self) -> dict[str, object]:
+        return {
+            "schema": "missipy.research.scientist_component_aptitude.v1",
+            "aptitude_ref": self.aptitude_ref,
+            "scientist_ref": self.scientist_ref,
+            "component_capability_ref": self.component_capability_ref,
+            "operations": list(self.operations),
+            "level": self.level.value,
+            "evidence_refs": list(self.evidence_refs),
+            "recorded_at": self.recorded_at,
+            "assessment_ref": self.assessment_ref,
+            "compatible_versions": list(self.compatible_versions),
+            "laboratory_qualification": False,
+        }
+
+
 @dataclass(frozen=True, slots=True)
 class ResearchScientistExperience:
     """Append-only account of work, retaining its originating laboratory."""
@@ -239,10 +307,12 @@ class ResearchScientistKnowledge:
 __all__ = (
     "ResearchScientist",
     "ResearchScientistCapability",
+    "ResearchScientistComponentAptitude",
     "ResearchScientistContractError",
     "ResearchScientistExperience",
     "ResearchScientistKnowledge",
     "ResearchScientistStatus",
+    "ScientistAptitudeLevel",
     "ScientistExperienceOutcome",
     "ScientistKnowledgeStatus",
 )

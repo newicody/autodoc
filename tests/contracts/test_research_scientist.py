@@ -5,10 +5,12 @@ import pytest
 from contracts.research_scientist import (
     ResearchScientist,
     ResearchScientistCapability,
+    ResearchScientistComponentAptitude,
     ResearchScientistContractError,
     ResearchScientistExperience,
     ResearchScientistKnowledge,
     ResearchScientistStatus,
+    ScientistAptitudeLevel,
     ScientistExperienceOutcome,
     ScientistKnowledgeStatus,
 )
