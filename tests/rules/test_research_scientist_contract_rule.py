@@ -20,3 +20,9 @@ def test_portable_scientist_contracts_remain_pure_and_lab_independent() -> None:
         "psycopg",
     ):
         assert forbidden not in source
+
+    assert "ResearchScientistComponentAptitude" in source
+    assert "component-capability:" in source
+    assert "ScientistAptitudeLevel" in source
+    assert '"laboratory_qualification": False' in source
+    assert "component_instance_ref" not in source

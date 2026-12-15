@@ -98,3 +98,50 @@ def test_scientist_rejects_self_predecessor() -> None:
             created_at=UTC,
             predecessor_ref="research-scientist:solver-1",
         )
+
+
+def test_component_aptitude_targets_stable_capability_not_lab_instance() -> None:
+    aptitude = ResearchScientistComponentAptitude(
+        aptitude_ref="scientist-tool-aptitude:vispy-rendering",
+        scientist_ref="research-scientist:solver-1",
+        component_capability_ref="component-capability:vispy.rendering",
+        operations=("render.mesh", "configure.camera"),
+        level=ScientistAptitudeLevel.ADVANCED,
+        evidence_refs=("research-experiment:exp-2",),
+        recorded_at=UTC,
+        compatible_versions=("1.x",),
+    )
+
+    mapping = aptitude.to_mapping()
+    assert mapping["component_capability_ref"] == "component-capability:vispy.rendering"
+    assert mapping["operations"] == ["render.mesh", "configure.camera"]
+    assert mapping["level"] == "advanced"
+    assert mapping["laboratory_qualification"] is False
+    assert "laboratory_ref" not in mapping
+    assert "component_instance_ref" not in mapping
+
+
+def test_component_aptitude_rejects_runtime_instance_as_capability_reference() -> None:
+    with pytest.raises(ResearchScientistContractError, match="component-capability"):
+        ResearchScientistComponentAptitude(
+            aptitude_ref="scientist-tool-aptitude:vispy-rendering",
+            scientist_ref="research-scientist:solver-1",
+            component_capability_ref="component:vispy-local",
+            operations=("render.mesh",),
+            level=ScientistAptitudeLevel.INTERMEDIATE,
+            evidence_refs=(),
+            recorded_at=UTC,
+        )
+
+
+def test_component_aptitude_requires_unique_operations() -> None:
+    with pytest.raises(ResearchScientistContractError, match="operations must be unique"):
+        ResearchScientistComponentAptitude(
+            aptitude_ref="scientist-tool-aptitude:vispy-rendering",
+            scientist_ref="research-scientist:solver-1",
+            component_capability_ref="component-capability:vispy.rendering",
+            operations=("render.mesh", "render.mesh"),
+            level=ScientistAptitudeLevel.BASIC,
+            evidence_refs=(),
+            recorded_at=UTC,
+        )
