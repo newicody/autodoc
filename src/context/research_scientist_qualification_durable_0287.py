@@ -15,7 +15,6 @@ from typing import Protocol
 from context.context_revision_sql_authority_0287 import (
     CONTEXT_AUTHORITY_OBJECT_SCHEMA,
     CONTEXT_RELATION_SCHEMA,
-    CONTEXT_REVISION_SCHEMA,
     ContextAuthorityObject,
     ContextRelation,
     ContextRevision,
