@@ -167,6 +167,7 @@ def _qualification_revision(
         producer_task_ref=producer_task_ref,
         producer_laboratory_ref=producer_laboratory_ref,
         producer_specialist_ref=producer_specialist_ref,
+        context_ref=context_ref,
     )
 
 
@@ -277,6 +278,7 @@ async def persist_research_scientist_qualification_assessment_cellular(
         producer_task_ref=request.task_ref,
         producer_specialist_ref=request.scientist_ref,
         producer_laboratory_ref=request.laboratory_ref,
+        context_ref=request.qualification_ref,
     )
     relation = _relation(
         scientist_ref=request.qualification_ref,
