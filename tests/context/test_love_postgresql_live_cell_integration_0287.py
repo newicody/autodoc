@@ -1,15 +1,16 @@
 """Opt-in live PostgreSQL cellular integration test.
 
 Set AUTODOC_RUN_POSTGRESQL_INTEGRATION=1 to use the protected installed
-runtime configuration and the locally running PostgreSQL service. Optionally
-set AUTODOC_POSTGRESQL_INTEGRATION_ARTIFACT_REF to verify a real CAS artifact
-readback through the same component-proxy/memfd path.
+runtime configuration and the locally running PostgreSQL service. The test
+writes and reads one deterministic, idempotent CAS artifact through the real
+component-proxy/memfd path.
 """
 from __future__ import annotations
 
 import asyncio
 import hashlib
 import os
+
 
 import pytest
 
@@ -24,6 +25,7 @@ from context.love_postgresql_authority_component_0287 import (
 )
 from context.postgresql_cell_client_0287 import PostgreSqlCellClient
 from contracts.component import Component
+from contracts.data_handle import DataHandle
 from contracts.event import Event, EventType
 from kernel.dispatcher import Dispatcher
 from kernel.event_bus import EventBus
@@ -102,28 +104,66 @@ async def test_live_postgresql_read_and_optional_cas_memfd_roundtrip() -> None:
         assert isinstance(bundle, dict)
         assert bundle
 
-        artifact_ref = os.environ.get(
-            "AUTODOC_POSTGRESQL_INTEGRATION_ARTIFACT_REF", ""
-        ).strip()
-        if artifact_ref:
-            artifact_result = await client.execute(
-                "context.artifact.get",
-                {"artifact_ref": artifact_ref},
+        # A fixed identity plus fixed bytes makes reruns safe: the SQL
+        # descriptor write is idempotent and the CAS object is content-addressed.
+        artifact_bytes = (
+            b"Autodoc live PostgreSQL/CAS integration payload v1\\n"
+            b"Transport: EventBus JSON envelope + raw memfd block\\n"
+        )
+        artifact_digest = "sha256:" + hashlib.sha256(artifact_bytes).hexdigest()
+        artifact_ref = "artifact:postgresql-live-cas-integration-v1"
+        content_schema = "missipy.integration.artifact_payload.v1"
+        input_handle = requester_component.cell_access.data_blocks.create(
+            artifact_bytes,
+            content_schema=content_schema,
+            zone="postgresql-integration-input",
+        )
+        try:
+            put_result = await client.execute(
+                "context.artifact.put",
+                {
+                    "schema": "missipy.context.artifact_descriptor.v1",
+                    "artifact_ref": artifact_ref,
+                    "content_schema_ref": content_schema,
+                    "content_digest": artifact_digest,
+                    "storage_ref": "cas:" + artifact_digest,
+                    "media_type": "application/octet-stream",
+                    "byte_count": len(artifact_bytes),
+                    "created_at": "2026-12-15T00:00:00Z",
+                    "metadata": {
+                        "purpose": "live-postgresql-cas-integration",
+                        "test_version": 1,
+                    },
+                    "input_handle_id": input_handle.handle_id,
+                },
+                data_handles=(input_handle,),
             )
-            artifact = artifact_result.get("artifact")
-            assert isinstance(artifact, dict), (
-                "the configured integration artifact does not exist in PostgreSQL"
+            assert put_result.get("entity_ref") == artifact_ref
+        finally:
+            requester_component.cell_access.data_blocks.release(
+                input_handle.handle_id
             )
-            handle = artifact_result["artifact_data_handle"]
-            chunks = client.iter_artifact_chunks(handle["handle_id"])
-            digest = hashlib.sha256()
-            byte_count = 0
-            for chunk in chunks:
-                digest.update(chunk)
-                byte_count += len(chunk)
-            assert byte_count == artifact["byte_count"]
-            assert "sha256:" + digest.hexdigest() == artifact["content_digest"]
-            client.release_artifact(handle["handle_id"])
+
+        artifact_result = await client.execute(
+            "context.artifact.get",
+            {"artifact_ref": artifact_ref},
+        )
+        artifact = artifact_result.get("artifact")
+        assert isinstance(artifact, dict)
+        handle = artifact_result["artifact_data_handle"]
+        chunks = client.iter_artifact_chunks(handle["handle_id"])
+        digest = hashlib.sha256()
+        byte_count = 0
+        recovered = bytearray()
+        for chunk in chunks:
+            digest.update(chunk)
+            byte_count += len(chunk)
+            recovered.extend(chunk)
+        assert bytes(recovered) == artifact_bytes
+        assert byte_count == artifact["byte_count"] == len(artifact_bytes)
+        assert "sha256:" + digest.hexdigest() == artifact["content_digest"]
+        assert artifact["artifact_ref"] == artifact_ref
+        client.release_artifact(handle["handle_id"])
     finally:
         await requester.stop()
         await postgres.stop()
