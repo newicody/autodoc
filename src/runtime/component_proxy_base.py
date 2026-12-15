@@ -6,8 +6,8 @@ import re
 import uuid
 from abc import ABC, abstractmethod
 from contextlib import suppress
-from dataclasses import replace
 from collections.abc import Iterable, Iterator
+from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
 from contracts.component import Component
