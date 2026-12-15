@@ -9,8 +9,6 @@ from context.autonomous_scheduler_openrc_service_0289 import (
     AutonomousSchedulerOpenRcService,
     build_autonomous_scheduler,
 )
-from contracts.event import Event, EventType, Request
-from contracts.hardware import HardwareHistoryRequest
 from kernel.scheduler import Scheduler
 
 
