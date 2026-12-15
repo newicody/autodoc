@@ -468,6 +468,54 @@ async def _load(
     )
     if raw_revision is None or raw_revision.get("context_ref") != entity_ref:
         raise ResearchHierarchyDurabilityError("research hierarchy revision mismatch")
+    try:
+        revision = ContextRevision(
+            **{
+                **dict(raw_revision),
+                "memberships": tuple(
+                    ContextRevisionMembership(**dict(item))
+                    for item in raw_revision.get("memberships", ())
+                    if isinstance(item, Mapping)
+                ),
+            }
+        )
+        hierarchy_edge = ResearchHierarchyRelation(
+            relation_ref=str(raw_relation["relation_ref"]),
+            source_ref=str(raw_relation["source_ref"]),
+            target_ref=str(raw_relation["target_ref"]),
+            relation_kind=str(raw_relation["relation_kind"]),  # type: ignore[arg-type]
+            context_revision_ref=revision_ref,
+            evidence_refs=tuple(raw_relation.get("evidence_refs", ())),
+        )
+    except (KeyError, TypeError, ValueError, ResearchHierarchyContractError) as exc:
+        raise ResearchHierarchyDurabilityError(
+            "stored hierarchy revision or relation violates its contract"
+        ) from exc
+    if (
+        hierarchy_edge.to_mapping()
+        != {
+            key: value
+            for key, value in raw_relation.items()
+            if key != "metadata"
+        }
+        or len(revision.memberships) != 1
+        or revision.memberships[0].object_ref != entity_ref
+        or len(revision.parent_revision_refs) != 1
+    ):
+        raise ResearchHierarchyDurabilityError(
+            "stored hierarchy revision lineage or relation mismatch"
+        )
+    parent_revision = await _get(
+        postgresql_client,
+        "context.revision.get",
+        "revision_ref",
+        revision.parent_revision_refs[0],
+        "revision",
+    )
+    if parent_revision is None or parent_revision.get("context_ref") != expected_source:
+        raise ResearchHierarchyDurabilityError(
+            "stored hierarchy parent revision does not match relation source"
+        )
     return entity, revision_ref
 
 
