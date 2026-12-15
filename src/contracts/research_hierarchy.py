@@ -193,7 +193,12 @@ class ResearchHierarchyRelation:
     relation_ref: str
     source_ref: str
     target_ref: str
-    relation_kind: Literal[\n        "project_contains_campaign",\n        "campaign_contains_experiment",\n    ]\n    context_revision_ref: str | None = None\n    evidence_refs: tuple[str, ...] = ()
+    relation_kind: Literal[
+        "project_contains_campaign",
+        "campaign_contains_experiment",
+    ]
+    context_revision_ref: str | None = None
+    evidence_refs: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         _typed_ref("relation_ref", self.relation_ref, "context-relation:")
@@ -207,7 +212,10 @@ class ResearchHierarchyRelation:
             raise ResearchHierarchyContractError(
                 "unsupported research hierarchy relation_kind"
             )
-        _optional_typed_ref(\n            "context_revision_ref", self.context_revision_ref, "context-revision:"\n        )\n        if self.source_ref == self.target_ref:
+        _optional_typed_ref(
+            "context_revision_ref", self.context_revision_ref, "context-revision:"
+        )
+        if self.source_ref == self.target_ref:
             raise ResearchHierarchyContractError(
                 "a hierarchy relation cannot target its source"
             )

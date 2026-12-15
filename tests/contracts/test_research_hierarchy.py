@@ -6,7 +6,6 @@ import pytest
 
 from contracts.research_hierarchy import (
     ResearchCampaign,
-    ResearchCampaignStatus,
     ResearchExperiment,
     ResearchExperimentStatus,
     ResearchHierarchyContractError,
@@ -71,7 +70,12 @@ def test_hierarchy_relations_enforce_project_campaign_experiment_direction() -> 
     )
 
     assert project_campaign.to_mapping()["relation_kind"] == "project_contains_campaign"
-    assert campaign_experiment.to_mapping()["target_ref"] == (\n        "research-experiment:experiment-1"\n    )\n    assert campaign_experiment.to_mapping()["context_revision_ref"] == (\n        "context-revision:revision-1"\n    )
+    assert campaign_experiment.to_mapping()["target_ref"] == (
+        "research-experiment:experiment-1"
+    )
+    assert campaign_experiment.to_mapping()["context_revision_ref"] == (
+        "context-revision:revision-1"
+    )
 
 
 def test_campaign_is_immutable_and_normalizes_reference_sequences() -> None:
