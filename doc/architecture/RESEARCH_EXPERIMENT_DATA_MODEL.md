@@ -307,7 +307,7 @@ parallèle.
 
 ## 15. Identité portable et expérience durable du scientifique — tranche 2A
 
-Le module `src/contracts/research_scientist.py` définit quatre contrats purs :
+Le module `src/contracts/research_scientist.py` définit cinq contrats purs :
 
 - `ResearchScientist` : identité portable, indépendante de tout laboratoire ;
 - `ResearchScientistCapability` : domaine, capacité, méthodes référencées,
@@ -347,3 +347,44 @@ Code Rules : `code_rule_review: done` ;
 existantes (stdlib-only, dataclasses immuables à slots, validation typée,
 sérialisation explicite, absence d'effets de bord). Les tests de frontière
 sont dans `tests/rules/test_research_scientist_contract_rule.py`.
+
+
+## 16. Persistance cellulaire de l'historique portable du scientifique — tranche 2B
+
+`research_scientist_durable_0287.py` persiste les contrats purs de
+`research_scientist.py` dans l'autorité SQL existante. L'objet du scientifique
+et sa révision sans parent forment la racine durable. Les capacités, aptitudes
+techniques, expériences et connaissances sont des objets immuables distincts,
+chacun avec sa révision enfant et une relation orientée depuis le scientifique.
+
+La révision enfant référence la révision racine du scientifique. Les relations
+ne sont pas des relations de propriété : elles expriment les catégories
+d'historique (`scientist_has_capability`, `scientist_has_aptitude`,
+`scientist_has_experience`, `scientist_has_knowledge`). L'expérience garde
+son laboratoire d'origine, ses projet, expérience, tâche, méthodes et preuves
+comme provenance. Le scientifique peut ainsi être réutilisé dans plusieurs
+laboratoires sans duplication de son identité ou de son historique portable.
+
+Les cinq contrats disposent de fonctions de persistance et de relecture
+cellulaires. Les écritures vérifient les collisions avant insertion, écrivent
+dans l'ordre objet → révision → relation et comparent les mappings relus.
+Les chargements contrôlent le digest, le schéma métier, la relation, les preuves,
+la membership et le parent. Les identifiants sont immuables : une évolution
+significative produit un nouvel enregistrement historique plutôt que d'écraser
+une expérience antérieure.
+
+Le statut épistémique d'une connaissance est conservé dans son mapping métier
+et reflété dans le statut de révision SQL : provisional → proposed,
+validated → accepted, refuted → rejected, superseded → superseded. La
+référence de validation est également incluse dans les preuves de révision.
+Une expérience, même réussie, ne promeut jamais automatiquement une
+connaissance.
+
+Le parcours live utilise le même Scheduler B, le même EventBus et le même
+composant PostgreSQL que le service OpenRC. Aucun store, table, gestionnaire,
+canal de communication ou Scheduler parallèle n'est créé.
+
+Code Rules : `code_rule_review: done` ;
+`code_rule_update_required: false`. La persistance reprend les contrats
+immuables et la frontière d'IO cellulaire déjà validée ; elle n'ajoute aucune
+dépendance externe ni technique normative nouvelle.

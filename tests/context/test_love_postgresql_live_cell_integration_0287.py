@@ -33,6 +33,12 @@ from context.research_hierarchy_durable_0287 import (
     persist_research_campaign_cellular,
     persist_research_experiment_cellular,
 )
+from context.research_scientist_durable_0287 import (
+    load_research_scientist_cellular,
+    load_research_scientist_experience_cellular,
+    persist_research_scientist_cellular,
+    persist_research_scientist_experience_cellular,
+)
 from context.research_project_durable_snapshot_0287 import (
     ResearchProjectSnapshot,
     load_research_project_snapshot_cellular,
@@ -41,6 +47,11 @@ from context.research_project_durable_snapshot_0287 import (
 from contracts.component import Component
 from contracts.event import Event, EventType
 from contracts.lifecycle import ComponentState
+from contracts.research_scientist import (
+    ResearchScientist,
+    ResearchScientistExperience,
+    ScientistExperienceOutcome,
+)
 from contracts.research_hierarchy import (
     ResearchCampaign,
     ResearchExperiment,
@@ -347,6 +358,56 @@ async def test_live_project_campaign_experiment_via_openrc_scheduler_b() -> None
 
         assert project_receipt.revision_ref != campaign_receipt.revision_ref
         assert campaign_receipt.revision_ref != experiment_receipt.revision_ref
+
+        scientist = ResearchScientist(
+            scientist_ref="research-scientist:postgresql-live-portable-v1",
+            display_name="Live portable scientist",
+            created_at="2026-12-15T00:03:00Z",
+        )
+        scientist_receipt = await persist_research_scientist_cellular(
+            scientist, postgresql_client=client
+        )
+        scientist_replay = await persist_research_scientist_cellular(
+            scientist, postgresql_client=client
+        )
+        assert scientist_replay.idempotent_replay
+        loaded_scientist, loaded_scientist_revision = (
+            await load_research_scientist_cellular(
+                scientist.scientist_ref, postgresql_client=client
+            )
+        )
+        assert loaded_scientist == scientist
+        assert loaded_scientist_revision == scientist_receipt.revision_ref
+
+        scientist_experience = ResearchScientistExperience(
+            experience_ref="scientist-experience:postgresql-live-lab-b-v1",
+            scientist_ref=scientist.scientist_ref,
+            summary="The specialist reused knowledge acquired in another laboratory.",
+            outcome=ScientistExperienceOutcome.PARTIAL,
+            recorded_at="2026-12-15T00:04:00Z",
+            originating_laboratory_ref="laboratory:postgresql-live-lab-b",
+            project_ref=project_receipt.project_ref,
+            experiment_ref=experiment.experiment_ref,
+            task_ref="scheduler-task:postgresql-live-scientist-v1",
+            method_refs=("research-method:live-validation",),
+            evidence_refs=("research-experiment:postgresql-live-hierarchy-v1",),
+        )
+        scientist_experience_receipt = (
+            await persist_research_scientist_experience_cellular(
+                scientist_experience,
+                parent_revision_ref=scientist_receipt.revision_ref,
+                postgresql_client=client,
+            )
+        )
+        loaded_experience, loaded_experience_revision = (
+            await load_research_scientist_experience_cellular(
+                scientist_experience.experience_ref,
+                scientist_ref=scientist.scientist_ref,
+                postgresql_client=client,
+            )
+        )
+        assert loaded_experience == scientist_experience
+        assert loaded_experience_revision == scientist_experience_receipt.revision_ref
     finally:
         stop_event.set()
         await asyncio.wait_for(service_task, timeout=5)

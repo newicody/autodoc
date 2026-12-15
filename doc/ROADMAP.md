@@ -2286,9 +2286,8 @@ Revue Code Rules : `code_rule_review: done` ;
 `code_rule_update_required: false`. Les frontières existantes sont réutilisées,
 sans nouvelle infrastructure ni exception normative.
 
-État : code et documentation livrés ; exécution live sur l'environnement
-PostgreSQL installé en attente de validation locale. La tranche 1B ne sera
-considérée intégrée qu'après réussite de ce test live.
+État : tranche 1B validée localement. Ruff et les tests ciblés passent ; le
+parcours PostgreSQL live via Scheduler B/OpenRC a réussi (2 tests).
 
 
 ## Tranche 2 — lot 2A : contrats du scientifique portable
@@ -2335,3 +2334,41 @@ replay idempotent que si l'objet, la révision et la relation ont tous trois
 été retrouvés à l'identique. Une reprise qui complète une écriture partielle
 reste une réussite, mais n'est pas présentée comme un replay intégral.
 Un test couvre explicitement ce cas.
+
+
+## Tranche 2 — lot 2B : persistance cellulaire de l'historique portable
+
+Le module `src/context/research_scientist_durable_0287.py` persiste et relit
+les cinq contrats du scientifique : identité, capacités, aptitudes techniques,
+expériences et connaissances. Il réutilise exclusivement les opérations
+PostgreSQL cellulaires existantes pour les objets, révisions et relations.
+
+L'identité du scientifique forme la racine durable. Chaque capacité, aptitude,
+expérience ou connaissance est un enregistrement immuable distinct, relié à
+cette identité par une relation et une révision enfant. Les références de
+laboratoire, projet, expérience, tâche, méthodes, preuves et validations sont
+conservées comme provenance. Un laboratoire n'est jamais propriétaire du
+scientifique. Les connaissances provisoires, validées, réfutées et remplacées
+restent distinctes ; le statut de révision SQL reflète explicitement le statut
+épistémique sans le déduire d'une expérience.
+
+Les écritures sont préinspectées, protégées contre les collisions, ordonnées
+objet → révision → relation, puis relues exactement. Les replays complets sont
+idempotents ; une reprise partielle n'est pas déclarée comme un replay complet.
+Les chargements vérifient digest, schéma, contrat, relation, preuves et filiation
+jusqu'à la révision racine du scientifique.
+
+Le parcours d'intégration live étend le scénario du Scheduler B/OpenRC déjà
+utilisé pour la hiérarchie projet-campagne-expérience. Il vérifie également
+l'identité portable et une expérience issue d'un autre laboratoire via le
+même `PostgreSqlCellClient(scheduler)`.
+
+Code Rules : `code_rule_review: done` ;
+`code_rule_update_required: false`. La tranche réutilise les dataclasses
+immutables, les mappings explicites et la frontière asynchrone du client
+cellulaire existant. Aucun pilote, paquet externe, store, table, EventBus ou
+Scheduler supplémentaire n'est ajouté. Les tests de règles interdisent les
+accès directs au store et toute infrastructure parallèle.
+
+État : code et tests livrés ; validation locale Ruff, tests unitaires et test
+PostgreSQL live en attente.
