@@ -11,6 +11,7 @@ import pytest
 
 from context.context_revision_sql_authority_0287 import (
     CONTEXT_ARTIFACT_DESCRIPTOR_SCHEMA,
+    ContextArtifactDescriptor,
 )
 from context.love_postgresql_authority_binding_0287 import (
     LovePostgreSqlAuthorityBinding,
@@ -39,6 +40,28 @@ class _Store:
         return self.artifacts.get(artifact_ref)
 
 
+class _FakeArtifactContentStore:
+    def __init__(self):
+        self.content = {}
+
+    @staticmethod
+    def storage_ref_for_digest(content_digest):
+        return "cas:sha256:" + content_digest.removeprefix("sha256:")
+
+    def put_chunks(self, chunks, *, content_digest, byte_count):
+        raw = b"".join(chunks)
+        assert len(raw) == byte_count
+        assert "sha256:" + hashlib.sha256(raw).hexdigest() == content_digest
+        storage_ref = self.storage_ref_for_digest(content_digest)
+        self.content[storage_ref] = raw
+        return storage_ref
+
+    def iter_chunks(self, descriptor, *, chunk_size=1024 * 1024):
+        raw = self.content[descriptor.storage_ref]
+        for offset in range(0, len(raw), chunk_size):
+            yield raw[offset : offset + chunk_size]
+
+
 class _DataBlocks:
     def __init__(self, incoming=None):
         self.incoming = incoming or {}
@@ -46,7 +69,18 @@ class _DataBlocks:
         self.released = []
 
     def read(self, handle_id):
-        return self.incoming[handle_id]
+        if handle_id in self.incoming:
+            return self.incoming[handle_id]
+        return self.created[handle_id]
+
+    def iter_chunks(self, handle_id, *, chunk_size=1024 * 1024):
+        raw = self.read(handle_id)
+        for offset in range(0, len(raw), chunk_size):
+            yield raw[offset : offset + chunk_size]
+
+    def create_from_chunks(self, chunks, *, content_schema, zone):
+        raw = b"".join(chunks)
+        return self.create(raw, content_schema=content_schema, zone=zone)
 
     def release(self, handle_id):
         self.released.append(handle_id)
@@ -81,6 +115,7 @@ def _component():
     )
     component = LovePostgreSqlAuthorityComponent(lambda: binding)
     component._binding = binding
+    binding.artifact_content_store = _FakeArtifactContentStore()
     blocks = _DataBlocks()
     component.bind_data_blocks_access(blocks)
     return component, blocks, store
@@ -142,7 +177,7 @@ async def test_artifact_registration_verifies_memfd_bytes_before_sql_write() -> 
                 "artifact_ref": "artifact:sample",
                 "content_schema_ref": "missipy.artifact.payload.v1",
                 "content_digest": digest,
-                "storage_ref": "object-store:sha256-sample",
+                "storage_ref": "cas:sha256:" + digest.removeprefix("sha256:"),
                 "media_type": "application/octet-stream",
                 "byte_count": len(raw),
                 "created_at": "2026-12-15T00:00:00Z",
@@ -190,7 +225,7 @@ async def test_artifact_registration_rejects_digest_mismatch() -> None:
                 "artifact_ref": "artifact:invalid",
                 "content_schema_ref": "missipy.artifact.payload.v1",
                 "content_digest": expected,
-                "storage_ref": "object-store:sha256-invalid",
+                "storage_ref": "cas:sha256:" + expected.removeprefix("sha256:"),
                 "media_type": "application/octet-stream",
                 "byte_count": len(raw),
                 "created_at": "2026-12-15T00:00:00Z",
@@ -297,3 +332,44 @@ async def test_cancelled_request_keeps_input_block_until_sql_worker_stops(
         await request
 
     assert blocks.released == ["block:input"]
+
+
+@pytest.mark.asyncio
+async def test_artifact_readback_returns_descriptor_and_raw_memfd_block() -> None:
+    raw = b"raw artifact readback"
+    digest = "sha256:" + hashlib.sha256(raw).hexdigest()
+    component, blocks, store = _component()
+    storage_ref = "cas:sha256:" + digest.removeprefix("sha256:")
+    descriptor = ContextArtifactDescriptor(
+        schema=CONTEXT_ARTIFACT_DESCRIPTOR_SCHEMA,
+        artifact_ref="artifact:readback",
+        content_schema_ref="missipy.artifact.payload.v1",
+        content_digest=digest,
+        storage_ref=storage_ref,
+        media_type="application/octet-stream",
+        byte_count=len(raw),
+        created_at="2026-12-15T00:00:00Z",
+    )
+    store.artifacts[descriptor.artifact_ref] = descriptor
+    component.binding.artifact_content_store.content[storage_ref] = raw
+    event = Event(
+        EventType.CELL_MESSAGE,
+        source="component:requester",
+        dest=component.name,
+        payload={
+            "kind": "postgresql.command",
+            "schema": "missipy.postgresql.command.v1",
+            "operation": "context.artifact.get",
+            "arguments": {"artifact_ref": descriptor.artifact_ref},
+        },
+    )
+
+    response = await component.on_cell_message(event)
+
+    assert len(response.data_handles) == 2
+    metadata = json.loads(blocks.created[response.data_handles[0].handle_id])
+    raw_handle = response.data_handles[1]
+    assert metadata["artifact"]["storage_ref"] == storage_ref
+    assert metadata["artifact_data_handle"]["handle_id"] == raw_handle.handle_id
+    assert raw_handle.content_schema == descriptor.content_schema_ref
+    assert blocks.created[raw_handle.handle_id] == raw

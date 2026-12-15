@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import importlib
 import re
+from contextlib import suppress
+from pathlib import Path
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from threading import RLock
@@ -384,7 +386,7 @@ def open_love_postgresql_authority(
         ),
         scheduler_task_context_mutation_store=scheduler_task_context_mutation_store,
         artifact_content_store=ContextArtifactContentStore(
-            __import__("pathlib").Path(settings.config_path).resolve().parent.parent
+            Path(settings.config_path).resolve().parent.parent
             / "state"
             / "artifacts"
         ),
@@ -498,10 +500,8 @@ def _rollback_connection_quietly(connection: object | None) -> None:
         return
     rollback = getattr(connection, "rollback", None)
     if callable(rollback):
-        try:
+        with suppress(Exception):
             rollback()
-        except Exception:  # noqa: BLE001 - preserve original sanitized error
-            pass
 
 
 def _verify_postgresql_schema(
