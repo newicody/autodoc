@@ -35,8 +35,12 @@ from contracts.research_scientist_qualification import (
     ScientistQualificationDecision,
 )
 
-QUALIFICATION_REQUEST_CONTENT_SCHEMA = "missipy.research.scientist_qualification_request.v1"
-QUALIFICATION_ASSESSMENT_CONTENT_SCHEMA = "missipy.research.scientist_qualification_assessment.v1"
+QUALIFICATION_REQUEST_CONTENT_SCHEMA = (
+    "missipy.research.scientist_qualification_request.v1"
+)
+QUALIFICATION_ASSESSMENT_CONTENT_SCHEMA = (
+    "missipy.research.scientist_qualification_assessment.v1"
+)
 
 
 class ResearchScientistQualificationDurabilityError(ValueError):
@@ -56,7 +60,9 @@ class ResearchScientistQualificationHistory:
     revision_refs: tuple[str, ...]
 
 
-def _decode_request(payload: Mapping[str, object]) -> ResearchScientistQualificationRequest:
+def _decode_request(
+    payload: Mapping[str, object],
+) -> ResearchScientistQualificationRequest:
     try:
         return ResearchScientistQualificationRequest(
             qualification_ref=str(payload["qualification_ref"]),
@@ -66,7 +72,9 @@ def _decode_request(payload: Mapping[str, object]) -> ResearchScientistQualifica
             component_capability_ref=str(payload["component_capability_ref"]),
             context_revision_ref=str(payload["context_revision_ref"]),
             context_digest_sha256=str(payload["context_digest_sha256"]),
-            laboratory_context_digest_sha256=str(payload["laboratory_context_digest_sha256"]),
+            laboratory_context_digest_sha256=str(
+                payload["laboratory_context_digest_sha256"]
+            ),
             required_operations=tuple(payload["required_operations"]),
             evidence_refs=tuple(payload["evidence_refs"]),
             policy_ref=str(payload["policy_ref"]),
@@ -78,7 +86,9 @@ def _decode_request(payload: Mapping[str, object]) -> ResearchScientistQualifica
         ) from exc
 
 
-def _decode_assessment(payload: Mapping[str, object]) -> ResearchScientistQualificationAssessment:
+def _decode_assessment(
+    payload: Mapping[str, object],
+) -> ResearchScientistQualificationAssessment:
     try:
         return ResearchScientistQualificationAssessment(
             assessment_ref=str(payload["assessment_ref"]),
@@ -88,7 +98,11 @@ def _decode_assessment(payload: Mapping[str, object]) -> ResearchScientistQualif
             evaluated_evidence_refs=tuple(payload["evaluated_evidence_refs"]),
             rationale=str(payload["rationale"]),
             assessed_at=str(payload["assessed_at"]),
-            valid_until=payload.get("valid_until") if isinstance(payload.get("valid_until"), str) else None,
+            valid_until=(
+                payload.get("valid_until")
+                if isinstance(payload.get("valid_until"), str)
+                else None
+            ),
             supersedes_assessment_ref=(
                 payload.get("supersedes_assessment_ref")
                 if isinstance(payload.get("supersedes_assessment_ref"), str)
@@ -359,7 +373,8 @@ async def load_research_scientist_qualification_assessment_cellular(
     )
     if (
         raw_relation is None or dict(raw_relation) != expected_relation.to_mapping()
-        or stored_revision is None or dict(stored_revision) != expected_revision.to_mapping()
+        or stored_revision is None
+        or dict(stored_revision) != expected_revision.to_mapping()
     ):
         raise ResearchScientistQualificationDurabilityError(
             "qualification assessment relation or revision mismatch"
@@ -412,9 +427,11 @@ async def load_research_scientist_qualification_history_cellular(
             raise ResearchScientistQualificationDurabilityError(
                 "qualification assessment bundle object is invalid"
             )
-        assessment, loaded_ref = await load_research_scientist_qualification_assessment_cellular(
+        assessment, loaded_ref = (
+            await load_research_scientist_qualification_assessment_cellular(
             str(obj.get("object_ref")), qualification_ref=qualification_ref,
-            postgresql_client=postgresql_client,
+                postgresql_client=postgresql_client,
+            )
         )
         if loaded_ref != revision_ref:
             raise ResearchScientistQualificationDurabilityError(

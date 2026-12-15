@@ -503,8 +503,10 @@ async def test_live_scientist_qualification_history_via_openrc_scheduler_b() -> 
         receipt = await persist_research_scientist_qualification_assessment_cellular(
             assessment, postgresql_client=client
         )
-        assessment_replay = await persist_research_scientist_qualification_assessment_cellular(
-            assessment, postgresql_client=client
+        assessment_replay = (
+            await persist_research_scientist_qualification_assessment_cellular(
+                assessment, postgresql_client=client
+            )
         )
         assert assessment_replay.idempotent_replay
         history = await load_research_scientist_qualification_history_cellular(
