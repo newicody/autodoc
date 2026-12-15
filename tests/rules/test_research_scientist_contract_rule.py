@@ -13,8 +13,8 @@ def test_portable_scientist_contracts_remain_pure_and_lab_independent() -> None:
     assert "laboratory_owner_ref" in source
     assert "laboratory_qualification" in source
     assert "originating_laboratory_ref" in source
-    assert "ScientistKnowledgeStatus.PROVISIONAL" in source
-    assert "ScientistKnowledgeStatus.VALIDATED" in source
+    assert "PROVISIONAL = \"provisional\"" in source
+    assert "VALIDATED = \"validated\"" in source
     assert "validation_ref" in source
     for forbidden in (
         "PostgreSqlCellClient",
