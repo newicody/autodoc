@@ -202,7 +202,11 @@ def test_campaign_persists_idempotently_and_loads_with_parent_lineage() -> None:
 
     assert loaded == campaign
     assert revision_ref == first.revision_ref
-    assert first.object_inserted and first.revision_inserted and first.relation_inserted
+    assert (
+        first.object_inserted
+        and first.revision_inserted
+        and first.relation_inserted
+    )
     assert replay.idempotent_replay
     assert client.operations.index("context.revision.put") < client.operations.index(
         "context.relation.put"
@@ -246,7 +250,6 @@ def test_experiment_persists_under_campaign_revision_and_loads() -> None:
     assert client.revisions[revision_ref]["parent_revision_refs"] == [
         campaign_receipt.revision_ref
     ]
-
 
 
 def test_partial_replay_is_not_reported_as_a_full_idempotent_replay() -> None:
