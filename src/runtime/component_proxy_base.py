@@ -352,7 +352,16 @@ class ComponentProxyBase(ABC):
                 event,
                 data_blocks=(json_block, *supplied_blocks),
             )
-        except BaseException:
+        except BaseException as primary_error:
+            try:
+                self.scheduler.event_bus.cancel_data_delivery(
+                    event,
+                    consumer_id=destination,
+                )
+            except Exception as cleanup_error:  # noqa: BLE001 - preserve publication failure
+                primary_error.add_note(
+                    f"cell request publication cleanup also failed: {cleanup_error!r}"
+                )
             self.release_data_block(json_handle.handle_id)
             raise
         self.release_data_block(json_handle.handle_id)
@@ -392,8 +401,16 @@ class ComponentProxyBase(ABC):
             or response.dest != self.name
             or response.correlation_id != request_id
             or response.metadata.get("in_reply_to") != event.id
+            or not response.data_handles
         ):
-            raise ValueError("cell service response correlation is invalid")
+            try:
+                self.scheduler.event_bus.cancel_data_delivery(
+                    response,
+                    consumer_id=self.name,
+                )
+            except Exception:
+                pass
+            raise ValueError("cell service response correlation or memfd data is invalid")
         try:
             decoded = self.decode_cell_message(response)
         except BaseException:
