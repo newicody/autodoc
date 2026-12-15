@@ -12,7 +12,7 @@ Les valeurs inconnues, indisponibles, partielles ou périmées restent explicite
 
 ## Collecte pour l'Issue résultat
 
-Le watcher surveille l'arbre Git du dépôt d'échange. À la détection de `copilot-initial.json`, `GitExchangeServerProcessor` déclenche une collecte ponctuelle :
+Le composant `component:git-exchange`, enregistré dans la composition canonique du Scheduler B, porte le watcher, le processeur de contexte et le récepteur des propositions Copilot. Son cycle coopératif effectue les scans Git ; il n'existe plus de tâche watcher sœur du Scheduler ni de callback injecté depuis le lanceur. À la détection de `copilot-initial.json`, le composant déclenche une collecte ponctuelle :
 
 - compteurs du Scheduler issus de sa télémétrie ;
 - contextes des composants enregistrés, demandés via `Scheduler.emit(EventType.CONTEXT_REQUEST)` et le `ContextRequestHandler` existant ;
@@ -22,7 +22,7 @@ Cette collecte ne lance pas une seconde mesure matérielle et ne fait pas d'appe
 
 ## Publication et réponse Copilot
 
-Le serveur construit le contenu de l'Issue résultat en mémoire, puis le publie dans `newicody/projects`, comme sous-issue de l'Issue initiale et élément du ProjectV2 n° 3. Le marqueur idempotent permet de retrouver une publication déjà créée et de vérifier à nouveau son rattachement.
+Le composant Git Exchange construit le contenu de l'Issue résultat en mémoire, puis le publie dans `newicody/projects`, comme sous-issue de l'Issue initiale et élément du ProjectV2 n° 3. Le marqueur idempotent permet de retrouver une publication déjà créée et de vérifier à nouveau son rattachement. Le composant reste un producteur/transport : il ne décide ni de l'admission ni de l'exécution.
 
 Le flux courant ne publie aucun fichier `server-response.json`. Le workflow Copilot `autodoc-copilot-server-plan.yml` lit l'Issue résultat et l'artefact initial, puis publie `copilot-server-plan.json`. Le watcher valide ce nouvel artefact et le remet à `GitExchangeServerPlanArtifactReceiver`, qui le soumet au Scheduler comme proposition non autoritative.
 

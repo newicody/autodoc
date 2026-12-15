@@ -545,11 +545,13 @@ class GitExchangeServerProcessor:
             if not reply.done():
                 reply.cancel()
 
-        for name, proxy in sorted(self.scheduler.registry.all().items()):
-            component_name = str(getattr(proxy, "name", name))
+        for raw_name, result in sorted(
+            component_contexts.items(), key=lambda item: str(item[0])
+        ):
+            name = str(raw_name)
+            component_name = name.removeprefix("component:")
             component_ref = "component:" + _slug(component_name)
             source_ref = "component-state-source:" + _slug(component_name) + "-context"
-            result = component_contexts.get(name)
             if not isinstance(result, Mapping) or result.get("ok") is not True:
                 detail = (
                     str(result.get("error", "component context unavailable"))
@@ -576,7 +578,7 @@ class GitExchangeServerProcessor:
             raw = context.get("component", {})
             if not isinstance(raw, Mapping):
                 raw = {}
-            state = str(context.get("proxy_state", getattr(proxy, "state", "unknown")))
+            state = str(context.get("proxy_state", "unknown"))
             availability = raw.get("availability")
             if availability == "declared":
                 # A laboratory profile declares intent and capabilities; it

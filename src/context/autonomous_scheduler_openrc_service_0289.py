@@ -1,7 +1,7 @@
 """Lifecycle boundary for the canonical MissiPy Scheduler process.
 
-OpenRC starts and stops this process. Git artifact intake is application
-composition and is deliberately kept outside this lifecycle service.
+OpenRC starts and stops this process. Git Exchange is registered as a
+cooperative component in the canonical Scheduler B composition.
 """
 from __future__ import annotations
 
@@ -63,6 +63,9 @@ class AutonomousSchedulerReceipt:
 def build_autonomous_scheduler(
     *,
     postgresql_component: LovePostgreSqlAuthorityComponent | None = None,
+    git_exchange_repository: str | None = None,
+    git_exchange_branch: str | None = None,
+    git_exchange_interval_seconds: float = 30.0,
 ) -> Scheduler:
     """Build the canonical core and register explicitly enabled backend components."""
     event_bus = EventBus()
@@ -84,6 +87,17 @@ def build_autonomous_scheduler(
         if not isinstance(postgresql_component, LovePostgreSqlAuthorityComponent):
             raise TypeError("postgresql_component doit être LovePostgreSqlAuthorityComponent")
         components.append(postgresql_component)
+    if (git_exchange_repository is None) != (git_exchange_branch is None):
+        raise ValueError("git_exchange_repository et git_exchange_branch doivent être fournis ensemble")
+    if git_exchange_repository is not None and git_exchange_branch is not None:
+        from context.git_exchange_component_0289 import GitExchangeComponent
+
+        components.append(GitExchangeComponent(
+            scheduler=scheduler,
+            repository=git_exchange_repository,
+            branch=git_exchange_branch,
+            interval_seconds=git_exchange_interval_seconds,
+        ))
     for component in components:
         proxy = ComponentProxy(component, scheduler)
         registry.register(proxy.name, proxy)
@@ -164,6 +178,8 @@ class AutonomousSchedulerOpenRcService:
                 "qdrant_or_openvino_required_for_core_start": False,
                 "background_operational_polling": False,
                 "background_cell_polling": True,
-                "git_exchange_artifact_watcher_owned": False,
+                "git_exchange_artifact_watcher_owned": (
+                    "component:git-exchange" in self.scheduler.registry.all()
+                ),
             }),
         )

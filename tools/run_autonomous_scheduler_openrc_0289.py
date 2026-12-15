@@ -25,11 +25,6 @@ from context.autonomous_scheduler_openrc_service_0289 import (
     AutonomousSchedulerOpenRcService,
     build_autonomous_scheduler,
 )
-from context.git_exchange_artifact_watcher import GitExchangeArtifactWatcher
-from context.git_exchange_refined_artifact_receiver import (
-    GitExchangeRefinedArtifactReceiver,
-)
-from context.git_exchange_server_processor import GitExchangeServerProcessor
 from context.love_manual_runtime_configuration_0287 import (
     load_manual_installed_runtime_settings,
 )
@@ -79,104 +74,17 @@ async def _run(args: argparse.Namespace) -> int:
     postgresql_component = LovePostgreSqlAuthorityComponent(
         lambda: open_love_postgresql_authority(settings)
     )
-    scheduler = build_autonomous_scheduler(
-        postgresql_component=postgresql_component
-    )
-    stop_event = asyncio.Event()
-    _install_signal_handlers(stop_event)
-
-    cell_lens = None
-    cell_lens_enabled = os.environ.get("AUTODOC_CELL_LENS_ENABLED", "true").strip().lower()
-    if cell_lens_enabled not in {"0", "false", "no", "off"}:
-        root_value = os.environ.get("AUTODOC_ROOT", str(ROOT)).strip()
-        journal_value = os.environ.get("AUTODOC_CELL_LENS_JOURNAL_PATH", "").strip()
-        transport_value = os.environ.get(
-            "AUTODOC_CELL_LENS_TRANSPORT_JOURNAL_PATH", ""
-        ).strip()
-        journal_path = (
-            Path(journal_value)
-            if journal_value
-            else Path(root_value) / ".var" / "state" / "cell-lens" / "cells.jsonl"
-        )
-        try:
-            cell_lens = AutonomousSchedulerCellLens0289(
-                scheduler,
-                journal_path,
-                transport_journal_path=Path(transport_value) if transport_value else None,
-            )
-            await cell_lens.start()
-            if cell_lens.errors:
-                for error in cell_lens.errors:
-                    _LOG.error("Cell Lens passif indisponible: %s", error)
-            else:
-                _LOG.info("Cell Lens passif raccordé à l'EventBus canonique: %s", journal_path)
-        except Exception as exc:  # noqa: BLE001 - passive Cell Lens startup must not prevent Scheduler startup
-            # Observation is deliberately non-blocking for the canonical Scheduler.
-            _LOG.exception("Cell Lens passif non démarré: %s", exc)
-            cell_lens = None
-
-    repository = os.environ.get("AUTODOC_EXCHANGE_GIT_REPOSITORY", "").strip() or "newicody/projects"
-    branch = os.environ.get("AUTODOC_EXCHANGE_GIT_BRANCH", "").strip() or "master"
-    watcher = None
-    receiver = None
-    if repository and branch:
-        processor = GitExchangeServerProcessor(
-            scheduler=scheduler, repository=repository, branch=branch
-        )
-        receiver = GitExchangeRefinedArtifactReceiver(repository=repository, scheduler=scheduler)
-        watcher = GitExchangeArtifactWatcher(
-            repository=repository,
-            branch=branch,
-            on_initial_artifact=processor,
-            on_refined_artifact=receiver,
-            on_copilot_orientation_candidate=processor.on_orientation_candidate,
-            interval_seconds=float(
-                os.environ.get("AUTODOC_EXCHANGE_SCAN_INTERVAL_SECONDS", "30")
-            ),
-            on_error=lambda exc: _LOG.exception(
-                "Échec de lecture/traitement GitHub (%s@%s): %s",
-                repository, branch, exc,
-            ),
-            on_scan=lambda receipt: (
-                _LOG.info(
-                    "Artefacts Git détectés: dépôt=%s branche=%s commit=%s chemins=%s candidats=%s distribués=%s",
-                    receipt["repository"], receipt["branch"], receipt["commit_sha"],
-                    receipt["tree_path_count"], receipt["candidate_count"],
-                    receipt["dispatched_count"],
-                )
-                if receipt["candidate_count"] or receipt["dispatched_count"]
-                else None
-            ),
-        )
-
     _LOG.info(
-        "Surveillance Git active: dépôt=%s branche=%s intervalle=%ss",
-        repository, branch,
-        os.environ.get("AUTODOC_EXCHANGE_SCAN_INTERVAL_SECONDS", "30"),
+        "Git Exchange enregistré comme composant du Scheduler B: dépôt=%s branche=%s intervalle=%ss",
+        repository, branch, scan_interval,
     )
 
-    # OpenRC lifecycle controls only the Scheduler process. Artifact intake is
-    # a sibling application task composed here, not inside the lifecycle class.
+    # OpenRC controls the process; Scheduler B owns the lifecycle of every component.
     service_task = asyncio.create_task(
         AutonomousSchedulerOpenRcService(scheduler).run(stop_event),
         name="missipy-openrc-scheduler-lifecycle",
     )
-    watcher_task = (
-        asyncio.create_task(watcher.run(stop_event), name="missipy-git-artifact-intake")
-        if watcher is not None else None
-    )
     try:
-        wait_tasks = (
-            (service_task, watcher_task)
-            if watcher_task is not None
-            else (service_task,)
-        )
-        done, _pending = await asyncio.wait(
-            wait_tasks, return_when=asyncio.FIRST_COMPLETED
-        )
-        if watcher_task is not None and watcher_task in done and not stop_event.is_set():
-            await watcher_task
-            raise RuntimeError("Git artifact watcher stopped unexpectedly")
         receipt = await service_task
         _emit(receipt.to_mapping(), args.format)
         return 0
@@ -186,12 +94,6 @@ async def _run(args: argparse.Namespace) -> int:
             await cell_lens.stop()
             for error in cell_lens.errors:
                 _LOG.error("Cell Lens passif: %s", error)
-        if watcher_task is not None and not watcher_task.done():
-            watcher_task.cancel()
-            try:
-                await watcher_task
-            except asyncio.CancelledError:
-                pass
         if not service_task.done():
             await service_task
 

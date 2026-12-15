@@ -2525,3 +2525,27 @@ effectuer après récupération. Le raccordement au runtime Scheduler/handler
 et le rafraîchissement en cours d'exécution restent hors de cette tranche.
 `live_path_status: transition` — ce resolver n'est pas encore invoqué par
 un handler du Scheduler B.
+
+
+## Tranche 4C.2.a — intégration du Git Exchange au Scheduler B
+
+Le watcher Git, le processeur du contexte serveur et le récepteur des propositions
+Copilot sont désormais composés dans `GitExchangeComponent`, enregistré sous
+`component:git-exchange` dans le Scheduler B. Le lanceur OpenRC ne crée plus
+de tâche watcher sœur : il configure le composant puis démarre uniquement le
+cycle de vie du Scheduler canonique. Le scan Git est une boucle coopérative
+du composant et s'arrête avec son proxy.
+
+Le processeur récupère les contextes retournés par le
+`ContextRequestHandler` existant ; il ne parcourt plus directement le
+Registry ni les proxies. Le Registry reste la responsabilité du noyau, qui
+fournit les réponses de contexte des composants propriétaires.
+
+Le flux v2 reste inchangé : Issue résultat et artefact `server_context`
+versionné, puis candidat d'orientation Copilot lié au digest. Les noms et
+contrats historiques `server-response.json` / `copilot-refined.json`
+restent pris en charge pour les cycles legacy ; ils ne sont pas substitués au
+flux v2 actif.
+
+État : code et tests ciblés ajoutés ; validation locale Ruff et pytest à
+effectuer après récupération. Revue Code Rules à confirmer sur le lot complet.
