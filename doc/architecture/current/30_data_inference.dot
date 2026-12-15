@@ -34,6 +34,11 @@ digraph Data {
   Prepare -> RAM [style=dashed,label="réserver buffers bornés"];
 
 
+  CAS [label="CAS local\\ncas:sha256:<digest>\\nblob opaque / fichier privé", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  Scheduler -> PostgreSQL [label="opérations allowlistées via proxy"];
+  PostgreSQL -> CAS [label="put/get streamés + SHA-256"];
+  CAS -> Memfd [label="restitution brute par blocs"];
+
   subgraph cluster_status_legend {
     label="Maturité du code et du raccordement"; color="#AAB4C0"; fontsize=10;
     LegendActive [label="Raccordé / opérationnel", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
@@ -44,5 +49,5 @@ digraph Data {
     LegendPlanned [label="Cible / non implémenté", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
     LegendContract [label="Contrat seul / interface", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];
   }
-  note [shape=note,label="Les couleurs de ce diagramme indiquent uniquement la maturité logicielle. La palette de la représentation cellulaire est indépendante.\\nOpenVINO calcule ; Qdrant indexe et rappelle : ils ne forment pas une chaîne obligatoire.\nPostgreSQL est l'autorité durable ; Qdrant est reconstructible.\nLe transfert de FD memfd entre processus n'est pas implémenté. Le préchauffage anticipé est une cible."];
+  note [shape=note,label="Les couleurs de ce diagramme indiquent uniquement la maturité logicielle. La palette de la représentation cellulaire est indépendante.\\nOpenVINO calcule ; Qdrant indexe et rappelle : ils ne forment pas une chaîne obligatoire.\nPostgreSQL est l'autorité durable ; Qdrant est reconstructible.\nLe transport cellulaire local utilise des enveloppes JSON memfd et des blocs bruts attachés ; SCM_RIGHTS interprocessus reste un adaptateur distinct non raccordé au runtime Scheduler. Le CAS local et le descripteur SQL sont validés en intégration réelle. Le préchauffage anticipé est une cible."];
 }

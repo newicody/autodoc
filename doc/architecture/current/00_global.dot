@@ -88,6 +88,16 @@ digraph MissiPy {
     PostgreSQL -> NVMe [label="persistance"];
   }
 
+  subgraph cluster_postgresql_cas {
+    label="Service PostgreSQL autonome et artefacts";
+    CAS [label="CAS local\\ncas:sha256:<digest>\\nblob opaque / mode privé", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    ComponentProxy -> EventBus [label="CELL_MESSAGE : enveloppe JSON memfd"];
+    EventBus -> PostgreSQL [label="commande typée + DataHandle"];
+    PostgreSQL -> EventBus [label="résultat JSON + blocs memfd"];
+    PostgreSQL -> CAS [label="context.artifact.put/get"];
+    CAS -> NVMe [label="octets immuables adressés par digest"];
+  }
+
   subgraph cluster_prepare {
     label="Préparation anticipée — cible non autoritative";
     Prepare [label="Préparer ressources candidates\nmodèles, index, références, buffers", style="rounded,dashed,filled", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];

@@ -160,68 +160,50 @@ delivery, lifecycle management, or crash recovery.
   of the existing EventBus.
 
 
-### Component-owned persistent memfd resources
+### Task-scoped memfd resources and ownership
 
-A memfd block is a component-owned resource, not a temporary allocation whose
-lifetime is tied to one message. The owning proxy creates it through
-`create_data_block()`, retains its descriptor in its local ownership table,
-and releases it only through the explicit `release_data_block(handle_id)`
-operation. `get_data_handle()` returns the stable metadata reference while
-the resource remains owned.
+A memfd block is an immutable transport resource associated with the work that
+needs its contents. It is not a general-purpose persistent shared-memory
+registry. The laboratory or specialist defines the functional data and task
+scope; Scheduler admits and coordinates the task but does not manage file
+descriptors. The runtime/proxy creates the physical memfd, duplicates the
+descriptor for recipients, and releases the references it owns.
 
-Publishing a message creates independent descriptor references for its
-recipients. Delivery completion, recipient timeout, request cancellation,
-consumer descriptor closure, and EventBus delivery cleanup release only the
-references owned by those respective paths; none of them releases the
-producer's original block. The owner may explicitly release its reference
-after publication. Existing recipient references remain valid until those
-recipients release them.
+The default cleanup rule is tied to actual use: task-associated blocks are
+closed when the task completes or is cancelled; blocks owned by a component
+are closed when that component stops. Cancellation must not close a descriptor
+while a worker thread or process is still reading it. The runtime waits for
+effective completion/quiescence before releasing the corresponding reference.
+This is a resource-safety condition, not a separate lifetime manager or
+registry.
 
-JSON cellular message bodies use the same persistent ownership rule: the
-common proxy creates a sealed JSON memfd and returns its DataHandle from
-`emit_event()`. The producer can retain that handle for later publication or
-release it explicitly. There is no implicit expiration, eviction, or deletion
-on message completion. A future resource-retirement policy must remain
-explicit and must not conflate cancelling a delivery with deleting a block.
+Each recipient owns only its received descriptor reference. Delivery cleanup
+closes unclaimed recipient copies; a component releases a claimed data block
+when its task/use is finished. Closing one reference does not invalidate
+independent duplicates held by other recipients or the producer. EventBus
+manages only its temporary delivery duplicates, not the lifetime of task data.
 
-A receiving proxy retains its own descriptor references for attached
-binary blocks after claiming a delivery. The receiver can enumerate those
-references with `active_data_handles`, inspect metadata with
-`get_data_handle()`, read bytes with `read_data_block()`, or obtain an
-independent descriptor with `duplicate_data_block()`. It releases each
-binary reference explicitly through `release_data_block()`; this does not
-affect the producer or other recipients.
+The JSON envelope is also transported in a sealed memfd. Once decoded, its
+received descriptor is closed because the compact Python mapping is now the
+message representation. This does not change the lifetime of additional
+binary blocks attached to the same message. The direct EventBus request
+compatibility API uses the same JSON memfd envelope for control requests and
+responses; it does not retain binary response blocks. Bulk result consumers
+use ComponentCellAccess/PostgreSqlCellClient, which can retain and explicitly
+release the returned data handle.
 
-The JSON body block is different: after successful decoding, the receiver
-closes its received JSON descriptor because the decoded Python payload is now
-the message body. On a same-component loopback, the producer's original
-descriptor remains owned by that component. The sender's public
-`emit_event()` and direct `reply_to()` calls return their created DataHandles
-so the caller can track and release them. The internal inbox reply path owns
-its generated reply handles itself and releases them after Scheduler has
-duplicated the descriptors for delivery.
+Direct block access remains an explicit component capability, not part of the
+universal `Component` contract. Components that need binary task data opt in
+through the existing proxy data-block facade. No new block manager, registry,
+or parallel transport is introduced.
 
-Direct block access is an explicit component capability, not part
-of the universal `Component` contract. Only a component that implements
-`bind_data_blocks_access(access)` opts in to receiving the proxy-backed
-`data_blocks` facade. Ordinary components have no such attribute and work
-only with EventBus messages and DataHandle references in their contracts.
+A CELL_MESSAGE carries its JSON envelope in one JSON-schema memfd and may
+carry additional raw binary memfd blocks alongside it. The envelope is decoded
+for dispatch; attached data blocks remain available to the receiving component
+for the associated task/use and are released at task completion or
+cancellation, subject to worker quiescence. Component-owned blocks are
+released at component shutdown.
 
-For opted-in components, the facade exposes `create(data, content_schema=...)`,
-`active`, `get(handle_id)`, `read(handle_id)`,
-`reference(handle_id)`, `duplicate(handle_id)`, and
-`release(handle_id)`. A component attaches a shared reference to an outgoing
-cellular event by placing `data_blocks.reference(handle_id)` in
-`Event.data_handles`; its own proxy resolves that reference to the owned
-memfd block and sends it through Scheduler admission. The receiver obtains
-the facade only if it independently opts in and holds its own reference.
-Both sides explicitly release only the reference they own.
-
-A CELL_MESSAGE carries its JSON envelope/body in one JSON-schema memfd and may
-carry additional binary memfd blocks alongside it. The envelope is decoded for
-message dispatch, while all attached blocks remain available from the receiving
-proxy until explicitly released. The EventBus delivery is only the handoff;
-it is not the lifetime owner of the resource.
 
 ### EventBus handoff of process-local memfd blocks
 
@@ -429,7 +411,7 @@ authorization is already implemented. Artifact-signature security and the
 minimal Scheduler PolicyEngine are not substitutes for that missing contract.
 
 
-## Chemin de données memfd unifié — contrat cible
+## Chemin de données memfd unifié — contrat implémenté
 
 Les échanges utilisent deux plans complémentaires, pas deux bus concurrents :
 
@@ -438,19 +420,23 @@ Les échanges utilisent deux plans complémentaires, pas deux bus concurrents :
 - **Blocs memfd :** contenu de chaque échange de données métier, quelle que
   soit sa taille.
 
-Les corps structurés utilisent JSON UTF-8 dans un bloc memfd scellé. Les
-objets volumineux adaptés à un format binaire utilisent un schéma binaire
-typé et versionné. Son descripteur identifie le schéma, la version, la taille
-et, si applicable, dtype, shape et ordre mémoire. Pickle n'est pas un format
-de communication inter-composants. Les événements de cycle de vie et les
-commandes de contrôle sans données métier restent de simples événements
-EventBus.
+Chaque message cellulaire CELL_MESSAGE, y compris les commandes de contrôle,
+les requêtes et les réponses corrélées, transporte son enveloppe JSON UTF-8
+dans un bloc memfd scellé. L'enveloppe porte le type, l'identité, la
+corrélation, les paramètres simples et les références DataHandle. Le chemin
+compatibilité EventBus.request/reply utilise lui aussi cette enveloppe memfd.
 
-Event.payload ne doit jamais contenir une seconde copie du corps métier.
-Il conserve uniquement l'enveloppe minimale permettant d'identifier le type
-de message et son interprétation ; les DataHandle désignent les blocs. À
-terme, un CELL_MESSAGE transportant des données métier sans bloc memfd
-correspondant doit être refusé.
+Les blocs de données métier volumineux restent des memfd bruts séparés,
+référencés par DataHandle ; ils ne sont pas sérialisés dans l'enveloppe,
+encodés en Base64 ou transformés arbitrairement en JSON. Les paramètres
+simples et les noms d'opérations restent lisibles dans l'enveloppe afin que le
+composant destinataire puisse valider l'opération et construire ses appels
+métier/SQL typés. Les formats structurés binaires utilisent un schéma typé et
+versionné ; Pickle n'est pas un format de communication inter-composants.
+
+Event.payload ne contient pas une seconde copie du corps métier : il conserve
+uniquement les champs minimaux de l'enveloppe et les références des blocs.
+Il n'existe pas de chemin de communication cellulaire sans memfd en parallèle.
 
 ## Relations logiques entre blocs
 
@@ -497,7 +483,7 @@ raccordement au contrôle de route est décrit ci-dessous.
 
 ## Appartenance au groupe Core
 
-Le Scheduler, PolicyEngine, EventBus, PriorityQueue, Dispatcher, ComponentProxyBase, ComponentProxy, ControlProxy et RouteProxy relèvent du groupe architectural Core. Les primitives MemfdDataBlock, CellMessageMemfdConsumer et DataHandle en constituent l'infrastructure de transfert. La distinction entre disponibilité du canal de contrôle EventBus et disponibilité du transport des corps métier par memfd est contractuelle : voir [Groupe architectural Core](KERNEL_AND_SCHEDULER.md#groupe-architectural-core).
+Le Scheduler, PolicyEngine, EventBus, PriorityQueue, Dispatcher, ComponentProxyBase, ComponentProxy, ControlProxy et RouteProxy relèvent du groupe architectural Core. Les primitives MemfdDataBlock, CellMessageMemfdConsumer et DataHandle en constituent l'infrastructure de transfert. Les messages cellulaires et les blocs de données métier utilisent le même chemin EventBus et les enveloppes memfd ; les blocs volumineux restent des pièces jointes brutes référencées par DataHandle. Voir [Groupe architectural Core](KERNEL_AND_SCHEDULER.md#groupe-architectural-core).
 
 
 ## Initial issue response: system availability and load
