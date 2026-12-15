@@ -1290,6 +1290,6 @@ __all__ = (
     "execute_github_research_love_sql_persistence_cellular",
     "inspect_github_research_love_sql_persistence",
     "inspect_github_research_love_sql_persistence_cellular",
-    "prepare_github_research_love_sql_persistence_plan_cellular",
     "persist_github_research_love_analyses",
+    "prepare_github_research_love_sql_persistence_plan_cellular",
 )
