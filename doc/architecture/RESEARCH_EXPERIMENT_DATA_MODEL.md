@@ -272,3 +272,34 @@ accès directs au store et la création d'infrastructure runtime.
 État : contrats et use-cases cellulaires de projet, campagne et expérience
 présents ; validation locale du deuxième lot en attente. Le raccordement
 end-to-end au launcher OpenRC reste un contrôle distinct.
+
+
+
+## 14. Parcours d'intégration live de la hiérarchie dans Scheduler B
+
+Le parcours d'intégration PostgreSQL de la hiérarchie scientifique utilise le
+même builder et le même service que le lancement OpenRC :
+`build_autonomous_scheduler(postgresql_component=...)`, puis
+`AutonomousSchedulerOpenRcService`. Le composant PostgreSQL est inscrit dans
+le Registry comme `ComponentProxy` du Scheduler canonique. Le test construit
+`PostgreSqlCellClient(scheduler)` ; les opérations de métadonnées passent donc
+par `Scheduler.request_cell()`, le routage EventBus et le protocole
+`CELL_MESSAGE`/memfd déjà en place.
+
+Le scénario live écrit puis relit successivement le snapshot projet, la
+campagne et l'expérience. Chaque niveau transmet au suivant la référence de sa
+révision persistée. Les relations projet-campagne et campagne-expérience sont
+également relues et vérifiées. Les références et contenus de test déterministes
+permettent de répéter le scénario sans créer de doublons.
+
+Ce test est opt-in via `AUTODOC_RUN_POSTGRESQL_INTEGRATION=1`, car il utilise
+la configuration PostgreSQL protégée de l'installation locale. Les tests
+unitaires avec faux client restent complémentaires : ils ne remplacent pas ce
+parcours live. Le test CAS/memfd existant conserve son requester de composant,
+nécessaire à la manipulation de blocs binaires ; le nouveau test de hiérarchie
+n'ajoute aucun composant, EventBus ou Scheduler.
+
+Revue Code Rules : `code_rule_review: done` ;
+`code_rule_update_required: false`. Aucun changement normatif n'est requis :
+le test vérifie l'utilisation du câblage canonique et interdit une infrastructure
+parallèle.
