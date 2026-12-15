@@ -252,6 +252,18 @@ class LovePostgreSqlAuthorityComponent(Component):
                 self._required_ref(arguments, "projection_ref")
             )
             return {"projection": None if item is None else item.to_mapping()}
+        if operation == "scheduler.task_context.mutation.apply":
+            self._require_no_input_blocks(event)
+            mutation = arguments.get("mutation")
+            state = arguments.get("state")
+            scheduler_task_ref = self._required_ref(arguments, "scheduler_task_ref")
+            if not isinstance(mutation, Mapping) or not isinstance(state, Mapping):
+                raise TypeError("mutation et state doivent être des objets typés")
+            mutation_store = self.binding.scheduler_task_context_mutation_store
+            if mutation_store is None:
+                raise RuntimeError("le store de mutation de contexte n'est pas configuré")
+            receipt = mutation_store.apply(mutation, state, scheduler_task_ref)
+            return {"receipt": receipt.to_mapping()}
         raise ValueError(f"opération PostgreSQL non autorisée: {operation}")
 
     @staticmethod
@@ -292,6 +304,11 @@ class LovePostgreSqlAuthorityComponent(Component):
             "cellular_request_transport_bound": self._data_blocks is not None,
             "scheduler_handler_execution_transaction_bound": (
                 binding.scheduler_handler_execution_transaction is not None
+                if binding is not None
+                else False
+            ),
+            "scheduler_task_context_mutation_store_bound": (
+                binding.scheduler_task_context_mutation_store is not None
                 if binding is not None
                 else False
             ),

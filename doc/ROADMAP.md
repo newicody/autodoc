@@ -1752,3 +1752,26 @@ accès physique soit réellement terminé.
 L'exécution d'un impact de contexte adresse désormais ses notifications aux composants laboratoire avec le message cellulaire typé `laboratory.context.update`, et non avec un événement métier non adressé à leur boîte de réception. La notification conserve ses références de tâche, décision, plan et révision cible ; le laboratoire vérifie son schéma et son destinataire, puis conserve la dernière notification reçue par tâche dans son état de travail.
 
 Cette première liaison rend le changement de révision visible au laboratoire sans lui transférer l'autorité de décision ni prétendre que le contexte de calcul du spécialiste est déjà reconstruit. Le prochain raccordement doit faire consommer ces références par l'assemblage du contexte et relier la mutation des tâches à l'autorité PostgreSQL autonome, via les opérations cellulaires existantes.
+
+
+## Autorité SQL des mutations de contexte découplée du runtime — 15 décembre 2026
+
+Le composant PostgreSQL possède maintenant un store dédié aux mutations de
+liaison de contexte. Il reçoit une commande de mutation, un snapshot minimal
+et versionné de l'état fourni par le Scheduler, ainsi que la référence de la
+tâche Scheduler canonique. Il valide les invariants de mutation et la version
+optimiste, puis enregistre atomiquement la liaison et le reçu idempotent.
+
+Le store ne reçoit aucun port runtime, ne résout aucune tâche dans le graphe
+Scheduler et ne modifie aucun état d'exécution. En cas de replay exact, il
+retourne le reçu SQL existant ; c'est au Scheduler de réconcilier son propre
+runtime. Les forks conservent une liaison spécialiste préparée, sans identité
+Scheduler tant que la projection/admission canonique n'a pas eu lieu.
+
+Le composant expose cette capacité par l'opération allowlistée
+`scheduler.task_context.mutation.apply`, sur le contrat cellulaire PostgreSQL
+existant. La connexion et la transaction restent détenues par le composant.
+Cette tranche prépare la frontière SQL autonome ; le client cellulaire
+Scheduler, l'application runtime après commit et la réconciliation du replay
+restent à raccorder avant de déclarer l'exécution de bout en bout opérationnelle.
+Validation locale Ruff et pytest ciblés requise après récupération du commit.

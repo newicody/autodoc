@@ -45,6 +45,9 @@ from context.scheduler_handler_execution_sql_authority_0287 import (
 from context.scheduler_task_launch_sql_authority_0287 import (
     DbApiSchedulerTaskLaunchTransaction,
 )
+from context.scheduler_task_context_mutation_store_0287 import (
+    PostgreSQLTaskContextMutationStore,
+)
 from context.sql_context_store import SqlContextStorePolicy
 
 LOVE_POSTGRESQL_AUTHORITY_BINDING_SCHEMA = (
@@ -181,6 +184,7 @@ class LovePostgreSqlAuthorityBinding:
     scheduler_handler_execution_transaction: (
         DbApiSchedulerHandlerExecutionTransaction | None
     ) = None
+    scheduler_task_context_mutation_store: PostgreSQLTaskContextMutationStore | None = None
     _closed: bool = field(default=False, init=False, repr=False)
     _lock: RLock = field(
         default_factory=RLock,
@@ -316,6 +320,11 @@ def open_love_postgresql_authority(
             )
         )
         scheduler_handler_execution_transaction.initialize_schema()
+        scheduler_task_context_mutation_store = PostgreSQLTaskContextMutationStore(
+            connection,  # type: ignore[arg-type]
+            paramstyle="format",
+        )
+        scheduler_task_context_mutation_store.initialize_schema()
         seed = ensure_love_base_revision(authority_store, settings)
     except LovePostgreSqlAuthorityBindingError:
         _close_connection_quietly(connection)
@@ -378,6 +387,7 @@ def open_love_postgresql_authority(
         scheduler_handler_execution_transaction=(
             scheduler_handler_execution_transaction
         ),
+        scheduler_task_context_mutation_store=scheduler_task_context_mutation_store,
         receipt=receipt,
     )
 
