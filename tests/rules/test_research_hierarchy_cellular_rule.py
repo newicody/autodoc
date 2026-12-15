@@ -69,3 +69,39 @@ def test_hierarchy_persistence_does_not_create_runtime_or_sql_infrastructure() -
         "sqlite3",
     ):
         assert forbidden not in source
+
+
+def test_live_hierarchy_integration_uses_the_canonical_scheduler_b() -> None:
+    integration = ROOT / (
+        "tests/context/test_love_postgresql_live_cell_integration_0287.py"
+    )
+    source = integration.read_text(encoding="utf-8")
+    tree = ast.parse(source)
+    target = next(
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.AsyncFunctionDef)
+        and node.name == "test_live_project_campaign_experiment_via_openrc_scheduler_b"
+    )
+    function_source = ast.get_source_segment(source, target)
+    assert function_source is not None
+    assert "build_autonomous_scheduler(" in function_source
+    assert "AutonomousSchedulerOpenRcService(" in function_source
+    assert "PostgreSqlCellClient(scheduler)" in function_source
+    for use_case in (
+        "persist_research_project_snapshot_cellular(",
+        "load_research_project_snapshot_cellular(",
+        "persist_research_campaign_cellular(",
+        "load_research_campaign_cellular(",
+        "persist_research_experiment_cellular(",
+        "load_research_experiment_cellular(",
+    ):
+        assert use_case in function_source
+    for forbidden in (
+        "EventBus(",
+        "Dispatcher(",
+        "Registry(",
+        "Scheduler(",
+        "ComponentProxy(",
+    ):
+        assert forbidden not in function_source
