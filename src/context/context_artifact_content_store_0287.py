@@ -27,9 +27,14 @@ class ContextArtifactContentStore:
     """Small CAS filesystem adapter owned by the PostgreSQL component binding."""
 
     def __init__(self, root: str | os.PathLike[str]) -> None:
-        self._root = Path(root).expanduser().resolve()
+        requested_root = Path(root).expanduser()
+        if requested_root.is_symlink():
+            raise ContextArtifactContentStoreError(
+                "artifact CAS root must not be a symbolic link"
+            )
+        self._root = requested_root.resolve()
         self._root.mkdir(mode=0o700, parents=True, exist_ok=True)
-        if self._root.is_symlink() or self._root.stat().st_mode & 0o077:
+        if not self._root.is_dir() or self._root.stat().st_mode & 0o077:
             raise ContextArtifactContentStoreError(
                 "artifact CAS root must be a private, non-symlink directory"
             )
@@ -55,6 +60,10 @@ class ContextArtifactContentStore:
         digest_hex = content_digest.removeprefix("sha256:")
         target = self._path_for_digest(digest_hex)
         target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if target.parent.stat().st_mode & 0o077:
+            raise ContextArtifactContentStoreError(
+                "artifact CAS shard directory must be private"
+            )
         fd, temporary_name = tempfile.mkstemp(prefix=".artifact-", dir=target.parent)
         temporary = Path(temporary_name)
         digest = hashlib.sha256()

@@ -27,6 +27,8 @@ class PostgreSqlCellDataAccess(Protocol):
 
     def read(self, handle_id: str) -> bytes: ...
 
+    def iter_chunks(self, handle_id: str) -> Any: ...
+
     def release(self, handle_id: str) -> None: ...
 
 
@@ -97,6 +99,12 @@ class PostgreSqlCellClient:
             raise ValueError("PostgreSQL operation must be non-empty")
         if not isinstance(arguments, Mapping):
             raise TypeError("PostgreSQL operation arguments must be a mapping")
+        if operation == "context.artifact.get" and not hasattr(
+            self._access, "data_blocks"
+        ):
+            raise PostgreSqlCellClientError(
+                "artifact.get bulk results require component-level cellular access"
+            )
         if data_handles and not hasattr(self._access, "data_blocks"):
             raise PostgreSqlCellClientError(
                 "Scheduler.request_cell does not accept caller-owned data blocks"
