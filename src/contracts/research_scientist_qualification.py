@@ -14,14 +14,20 @@ class ResearchScientistQualificationContractError(ValueError):
 
 
 def _ref(name: str, value: str, prefix: str) -> None:
-    if not isinstance(value, str) or not value.startswith(prefix) or not _REF.fullmatch(value):
+    if (
+        not isinstance(value, str)
+        or not value.startswith(prefix)
+        or not _REF.fullmatch(value)
+    ):
         raise ResearchScientistQualificationContractError(f"{name} must be a typed {prefix} reference")
 
 
 def _refs(name: str, values: tuple[str, ...]) -> tuple[str, ...]:
     result = tuple(values)
     if any(not isinstance(value, str) or not _REF.fullmatch(value) for value in result):
-        raise ResearchScientistQualificationContractError(f"{name} items must be typed references")
+        raise ResearchScientistQualificationContractError(
+            f"{name} items must be typed references"
+        )
     if len(result) != len(set(result)):
         raise ResearchScientistQualificationContractError(f"{name} must be unique")
     return result
@@ -29,7 +35,9 @@ def _refs(name: str, values: tuple[str, ...]) -> tuple[str, ...]:
 
 def _utc(name: str, value: str) -> None:
     if not isinstance(value, str) or not value.endswith(("Z", "+00:00")):
-        raise ResearchScientistQualificationContractError(f"{name} must be an explicit UTC timestamp")
+        raise ResearchScientistQualificationContractError(
+            f"{name} must be an explicit UTC timestamp"
+        )
 
 
 class ScientistQualificationDecision(str, Enum):
@@ -62,7 +70,11 @@ class ResearchScientistQualificationRequest:
             ("scientist_ref", self.scientist_ref, "research-scientist:"),
             ("laboratory_ref", self.laboratory_ref, "laboratory:"),
             ("task_ref", self.task_ref, "scheduler-task:"),
-            ("component_capability_ref", self.component_capability_ref, "component-capability:"),
+            (
+                "component_capability_ref",
+                self.component_capability_ref,
+                "component-capability:",
+            ),
             ("context_revision_ref", self.context_revision_ref, "context-revision:"),
             ("policy_ref", self.policy_ref, "qualification-policy:"),
         ):
@@ -74,14 +86,24 @@ class ResearchScientistQualificationRequest:
             if not isinstance(value, str) or not _SHA256.fullmatch(value):
                 raise ResearchScientistQualificationContractError(f"{name} must be a lowercase SHA-256 digest")
         operations = tuple(self.required_operations)
-        if not operations or any(not isinstance(item, str) or not item.strip() for item in operations):
-            raise ResearchScientistQualificationContractError("required_operations must be non-empty")
+        if not operations or any(
+            not isinstance(item, str) or not item.strip() for item in operations
+        ):
+            raise ResearchScientistQualificationContractError(
+                "required_operations must be non-empty"
+            )
         if len(operations) != len(set(operations)):
-            raise ResearchScientistQualificationContractError("required_operations must be unique")
+            raise ResearchScientistQualificationContractError(
+                "required_operations must be unique"
+            )
         object.__setattr__(self, "required_operations", operations)
-        object.__setattr__(self, "evidence_refs", _refs("evidence_refs", self.evidence_refs))
+        object.__setattr__(
+            self, "evidence_refs", _refs("evidence_refs", self.evidence_refs)
+        )
         if not self.evidence_refs:
-            raise ResearchScientistQualificationContractError("evidence_refs must not be empty")
+            raise ResearchScientistQualificationContractError(
+                "evidence_refs must not be empty"
+            )
         _utc("requested_at", self.requested_at)
 
     def to_mapping(self) -> dict[str, object]:
@@ -120,26 +142,44 @@ class ResearchScientistQualificationAssessment:
     supersedes_assessment_ref: str | None = None
 
     def __post_init__(self) -> None:
-        _ref("assessment_ref", self.assessment_ref, "scientist-qualification-assessment:")
+        _ref(
+            "assessment_ref",
+            self.assessment_ref,
+            "scientist-qualification-assessment:",
+        )
         _ref("qualification_ref", self.qualification_ref, "scientist-qualification:")
         _ref("assessor_ref", self.assessor_ref, "research-assessor:")
         if not isinstance(self.decision, ScientistQualificationDecision):
-            raise ResearchScientistQualificationContractError("decision must be a ScientistQualificationDecision")
+            raise ResearchScientistQualificationContractError(
+                "decision must be a ScientistQualificationDecision"
+            )
         evidence = _refs("evaluated_evidence_refs", self.evaluated_evidence_refs)
         if not evidence:
-            raise ResearchScientistQualificationContractError("evaluated_evidence_refs must not be empty")
+            raise ResearchScientistQualificationContractError(
+                "evaluated_evidence_refs must not be empty"
+            )
         object.__setattr__(self, "evaluated_evidence_refs", evidence)
         if not isinstance(self.rationale, str) or not self.rationale.strip():
-            raise ResearchScientistQualificationContractError("rationale must not be empty")
+            raise ResearchScientistQualificationContractError(
+                "rationale must not be empty"
+            )
         _utc("assessed_at", self.assessed_at)
         if self.valid_until is not None:
             _utc("valid_until", self.valid_until)
             if self.valid_until <= self.assessed_at:
-                raise ResearchScientistQualificationContractError("valid_until must be later than assessed_at")
+                raise ResearchScientistQualificationContractError(
+                    "valid_until must be later than assessed_at"
+                )
         if self.supersedes_assessment_ref is not None:
-            _ref("supersedes_assessment_ref", self.supersedes_assessment_ref, "scientist-qualification-assessment:")
+            _ref(
+                "supersedes_assessment_ref",
+                self.supersedes_assessment_ref,
+                "scientist-qualification-assessment:",
+            )
             if self.supersedes_assessment_ref == self.assessment_ref:
-                raise ResearchScientistQualificationContractError("an assessment cannot supersede itself")
+                raise ResearchScientistQualificationContractError(
+                    "an assessment cannot supersede itself"
+                )
 
     def to_mapping(self) -> dict[str, object]:
         return {
