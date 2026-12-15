@@ -381,6 +381,66 @@ def open_love_postgresql_authority(
     )
 
 
+def install_love_postgresql_schema(
+    settings: ManualInstalledRuntimeSettings,
+    *,
+    connector: DbApiConnector | None = None,
+) -> LovePostgreSqlBaseRevisionSeedReceipt:
+    """Create the application schema and all currently declared SQL tables.
+
+    This is an explicit installation/migration operation. Runtime startup uses
+    open_love_postgresql_authority(), which only verifies the installed schema.
+    """
+    postgres = settings.postgresql
+    connection_factory = connector or _load_psycopg_connector()
+    connection: object | None = None
+    try:
+        connection = connection_factory(
+            host=postgres.host,
+            port=postgres.port,
+            dbname=postgres.database,
+            user=postgres.user,
+            password=postgres.password,
+            sslmode=postgres.sslmode,
+            connect_timeout=postgres.connect_timeout_seconds,
+            application_name=f"{LOVE_POSTGRESQL_APPLICATION_NAME}-install",
+        )
+        _create_postgresql_schema(connection, postgres)
+        policy = SqlContextStorePolicy(paramstyle="format", auto_commit=True)
+        authority_store = DbApiContextRevisionAuthorityStore(connection, policy)
+        authority_store.initialize_schema()
+        command_store = DbApiGitHubResearchSchedulerCommandStore(connection, policy)
+        command_store.initialize_schema()
+        task_launch_store = DbApiSchedulerTaskLaunchTransaction(
+            connection, paramstyle="format"
+        )
+        task_launch_store.initialize_schema()
+        handler_execution_store = DbApiSchedulerHandlerExecutionTransaction(
+            connection, paramstyle="format"
+        )
+        handler_execution_store.initialize_schema()
+        task_context_store = PostgreSQLTaskContextMutationStore(
+            connection, paramstyle="format"
+        )
+        task_context_store.initialize_schema()
+        seed = ensure_love_base_revision(authority_store, settings)
+        commit = getattr(connection, "commit", None)
+        if callable(commit):
+            commit()
+        return seed
+    except LovePostgreSqlAuthorityBindingError:
+        _rollback_connection_quietly(connection)
+        raise
+    except Exception as exc:  # noqa: BLE001 - never expose driver secrets
+        _rollback_connection_quietly(connection)
+        raise LovePostgreSqlAuthorityBindingError(
+            "PostgreSQL schema installation failed "
+            f"({type(exc).__name__})"
+        ) from None
+    finally:
+        _close_connection_quietly(connection)
+
+
 def _load_psycopg_connector() -> Callable[..., object]:
     try:
         module = importlib.import_module("psycopg")
@@ -395,6 +455,42 @@ def _load_psycopg_connector() -> Callable[..., object]:
             "psycopg.connect is not callable"
         )
     return connect
+
+
+def _create_postgresql_schema(
+    connection: object,
+    settings: PostgreSqlRuntimeSettings,
+) -> None:
+    identifier = _quoted_identifier(settings.schema_name)
+    cursor_factory = getattr(connection, "cursor", None)
+    if not callable(cursor_factory):
+        raise LovePostgreSqlAuthorityBindingError(
+            "PostgreSQL connection must expose cursor()"
+        )
+    cursor = cursor_factory()
+    execute = getattr(cursor, "execute", None)
+    if not callable(execute):
+        raise LovePostgreSqlAuthorityBindingError(
+            "PostgreSQL cursor must expose execute()"
+        )
+    try:
+        execute(f"CREATE SCHEMA IF NOT EXISTS {identifier}")
+        execute(f"SET search_path TO {identifier}")
+    finally:
+        close = getattr(cursor, "close", None)
+        if callable(close):
+            close()
+
+
+def _rollback_connection_quietly(connection: object | None) -> None:
+    if connection is None:
+        return
+    rollback = getattr(connection, "rollback", None)
+    if callable(rollback):
+        try:
+            rollback()
+        except Exception:  # noqa: BLE001 - preserve original sanitized error
+            pass
 
 
 def _verify_postgresql_schema(
@@ -470,5 +566,6 @@ __all__ = (
     "LovePostgreSqlSharedAdapterPort",
     "build_love_base_revision",
     "ensure_love_base_revision",
+    "install_love_postgresql_schema",
     "open_love_postgresql_authority",
 )
