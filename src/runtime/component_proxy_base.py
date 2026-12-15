@@ -64,6 +64,7 @@ class ComponentDataBlockAccess:
     def release(self, handle_id: str) -> None:
         self._proxy.release_data_block(handle_id)
 
+
 class ComponentCellAccess:
     """Component-facing access to correlated cellular requests and memfd data."""
 
@@ -349,13 +350,18 @@ class ComponentProxyBase(ABC):
             metadata=metadata or {},
             data_handles=(json_handle, *supplied_handles),
         )
-        decision = self.scheduler.policy_engine.decide(
-            event,
-            self.scheduler.registry.all().keys(),
-        )
-        if not decision.allowed:
+        try:
+            decision = self.scheduler.policy_engine.decide(
+                event,
+                self.scheduler.registry.all().keys(),
+            )
+            if not decision.allowed:
+                raise PermissionError(
+                    f"component denied cellular request: {decision}"
+                )
+        except BaseException:
             self.release_data_block(json_handle.handle_id)
-            raise PermissionError(f"component denied cellular request: {decision}")
+            raise
 
         try:
             await self.scheduler.event_bus.publish(
