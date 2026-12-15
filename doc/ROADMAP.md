@@ -2142,3 +2142,37 @@ suivantes.
 Ce point d'étape remplace les intentions plus anciennes ci-dessus lorsqu'elles
 décrivent encore le handler comme synchrone ou non migré. Les autres
 consommateurs SQL directs restent, eux, à migrer.
+
+
+### Précision d'architecture — projection sémantique dans le réseau cellulaire
+
+La projection sémantique ne constitue pas un second chemin de communication et
+ne doit pas être conçue comme un appel direct handler → OpenVINO → Qdrant.
+PostgreSQL, OpenVINO/E5, Qdrant, les handlers et les laboratoires sont des
+composants du même réseau cellulaire : leurs échanges passent par l'EventBus.
+Les enveloppes `CELL_MESSAGE` sont transportées par memfd ; les données
+volumineuses sont référencées par `DataHandle` et transférées dans des blocs
+memfd bruts. Il n'existe pas de canal applicatif parallèle réservé à la
+projection sémantique.
+
+Le Scheduler B reste l'autorité d'orchestration et d'admission des tâches.
+Il n'est toutefois pas un proxy obligatoire pour chaque échange entre deux
+composants : ceux-ci utilisent les mécanismes de publication/réception de
+l'EventBus et les contrats cellulaires existants. Le client PostgreSQL utilise
+la frontière `request_cell()` déjà exposée par le Scheduler pour ses
+opérations SQL typées ; cela ne définit pas un modèle de communication
+différent pour OpenVINO ou Qdrant.
+
+Le handler Love actuel persiste les analyses par le client SQL cellulaire,
+puis appelle encore la projection avec les ports runtime historiques. Ce
+dernier appel est une étape transitoire, pas l'architecture cible. Il reste à
+extraire/raccorder les opérations de projection dans les composants cellulaires
+OpenVINO/E5 et Qdrant, à transmettre les contenus ou embeddings par
+DataHandle/memfd lorsque leur taille le justifie, et à faire transiter les
+résultats/reçus par EventBus. Les métadonnées et états durables de projection
+restent sous autorité PostgreSQL, via son composant cellulaire.
+
+La reprise durable de la projection devra être déclenchée par un état/outbox
+SQL versionné et idempotent, puis exécutée par le Scheduler B selon ses
+politiques. L'outbox ne devient pas un nouveau bus : elle conserve le travail
+à reprendre après panne ; EventBus transporte les messages d'exécution.
