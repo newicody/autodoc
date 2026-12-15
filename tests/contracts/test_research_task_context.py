@@ -7,7 +7,10 @@ from contracts.research_scientist_qualification import (
     ResearchScientistQualificationRequest,
     ScientistQualificationDecision,
 )
-from contracts.research_task_context import ResearchTaskContextError, assemble_research_task_context
+from contracts.research_task_context import (
+    ResearchTaskContextError,
+    assemble_research_task_context,
+)
 
 UTC = "2026-12-15T16:00:00Z"
 
@@ -31,7 +34,10 @@ def _request(**changes: object) -> ResearchScientistQualificationRequest:
     return ResearchScientistQualificationRequest(**values)  # type: ignore[arg-type]
 
 
-def _assessment(decision: ScientistQualificationDecision = ScientistQualificationDecision.APPROVED, **changes: object) -> ResearchScientistQualificationAssessment:
+def _assessment(
+    decision: ScientistQualificationDecision = ScientistQualificationDecision.APPROVED,
+    **changes: object,
+) -> ResearchScientistQualificationAssessment:
     values: dict[str, object] = {
         "assessment_ref": "scientist-qualification-assessment:a1",
         "qualification_ref": "scientist-qualification:q1",
@@ -144,4 +150,5 @@ def test_non_approved_qualification_decision_is_preserved_and_optional() -> None
 
 
 def test_non_ready_laboratory_is_not_promoted() -> None:
-    assert _assemble(laboratory_availability="unknown").to_mapping()["laboratory"]["availability"] == "unknown"
+    manifest = _assemble(laboratory_availability="unknown")
+    assert manifest.to_mapping()["laboratory"]["availability"] == "unknown"
