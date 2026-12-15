@@ -228,7 +228,7 @@ async def _persist(
         object_inserted=object_inserted,
         revision_inserted=revision_inserted,
         relation_inserted=relation_inserted,
-        idempotent_replay=object_replay or revision_replay or relation_replay,
+        idempotent_replay=object_replay and revision_replay and relation_replay,
     )
 
 

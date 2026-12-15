@@ -248,6 +248,39 @@ def test_experiment_persists_under_campaign_revision_and_loads() -> None:
     ]
 
 
+
+def test_partial_replay_is_not_reported_as_a_full_idempotent_replay() -> None:
+    client = _FakePostgreSqlCellClient()
+    parent_ref = _project_revision(client)
+    campaign = _campaign()
+    relation = _campaign_relation()
+
+    first = asyncio.run(
+        persist_research_campaign_cellular(
+            campaign,
+            parent_revision_ref=parent_ref,
+            relation=relation,
+            postgresql_client=client,
+        )
+    )
+    del client.relations[relation.relation_ref]
+
+    recovered = asyncio.run(
+        persist_research_campaign_cellular(
+            campaign,
+            parent_revision_ref=parent_ref,
+            relation=relation,
+            postgresql_client=client,
+        )
+    )
+
+    assert first.object_inserted and first.revision_inserted and first.relation_inserted
+    assert not recovered.object_inserted
+    assert not recovered.revision_inserted
+    assert recovered.relation_inserted
+    assert not recovered.idempotent_replay
+
+
 def test_campaign_rejects_a_parent_revision_from_another_project() -> None:
     client = _FakePostgreSqlCellClient()
     wrong_parent = ContextRevision(

@@ -2326,3 +2326,12 @@ compétence portable et qualification locale.
 
 État : contrats purs livrés ; persistance PostgreSQL cellulaire et
 reconstruction de l'historique restent à réaliser dans le lot suivant.
+
+
+### Correction — reçu de replay hiérarchique
+
+Le reçu de persistance des campagnes et expériences ne déclare désormais un
+replay idempotent que si l'objet, la révision et la relation ont tous trois
+été retrouvés à l'identique. Une reprise qui complète une écriture partielle
+reste une réussite, mais n'est pas présentée comme un replay intégral.
+Un test couvre explicitement ce cas.
