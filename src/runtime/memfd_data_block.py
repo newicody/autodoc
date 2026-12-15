@@ -12,9 +12,9 @@ import fcntl
 import hashlib
 import os
 import stat
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from collections.abc import Iterable, Iterator
 from typing import Self
 
 from contracts.data_handle import DATA_HANDLE_SCHEMA, DataHandle
@@ -102,8 +102,9 @@ class MemfdDataBlock:
                 if not isinstance(chunk, (bytes, bytearray, memoryview)):
                     raise TypeError("every data chunk must be bytes-like")
                 view = memoryview(chunk)
-                if not view.contiguous:
+                if not view.c_contiguous:
                     view = memoryview(bytes(view))
+                view = view.cast("B")
                 digest.update(view)
                 offset = 0
                 while offset < len(view):
