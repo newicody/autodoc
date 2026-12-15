@@ -1940,6 +1940,8 @@ distinct de `context.artifact.put/get`, qui transfère les octets bruts via memf
 le stockage CAS. Les deux opérations refusent tout bloc d'entrée et n'acceptent
 aucune instruction SQL fournie par l'appelant.
 
+**Première tranche d'exécution cellulaire livrée :** le module de persistance expose maintenant les fonctions asynchrones `inspect_github_research_love_sql_persistence_cellular` et `execute_github_research_love_sql_persistence_cellular`. Elles utilisent exclusivement `PostgreSqlCellClient.execute()` pour lire la révision parente, inspecter les cinq entités immuables, écrire les deux objets puis les deux descripteurs, écrire la révision enfant en dernier et relire chaque entité. Les collisions bloquent les écritures ; le reçu conserve l'idempotence et n'est produit qu'après relecture exacte. Les anciennes fonctions synchrones restent présentes pendant la migration et ne sont pas déclarées retirées. Cette tranche ne prouve pas encore le raccordement du planificateur d'analyses au runtime B.
+
 **Prochaine unité de migration :** faire évoluer le contrat des consommateurs
 d'analyses pour recevoir le client cellulaire PostgreSQL adossé au Scheduler B
 déjà en service, puis rendre le flux de persistance des analyses asynchrone :
