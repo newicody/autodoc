@@ -2474,10 +2474,15 @@ Aucun store, table, gestionnaire, EventBus, Scheduler ou tâche asynchrone
 parallèle n'est ajouté. Les lectures SQL passent par le client PostgreSQL
 cellulaire et les chargeurs déjà responsables de la validation des sources.
 
-Code Rules : revue effectuée ; `code_rule_update_required: false`.
-Le lot réutilise les frontières cellulaires existantes et n'introduit aucune
-dépendance externe ni accès SQL direct.
+Code Rules :
+`code_rule_review: done`
+`code_rule_update_required: false`
+`code_rule_reason: le resolver réutilise les chargeurs et le client PostgreSQL
+cellulaire existants ; aucune nouvelle frontière d'IO ni technique normative
+n'est introduite.`
 
-État : code et tests ciblés livrés ; validation locale Ruff et pytest à
+État : code et 3 tests ciblés livrés ; validation locale Ruff et pytest à
 effectuer après récupération. Le raccordement au runtime Scheduler/handler
 et le rafraîchissement en cours d'exécution restent hors de cette tranche.
+`live_path_status: transition` — ce resolver n'est pas encore invoqué par
+un handler du Scheduler B.
