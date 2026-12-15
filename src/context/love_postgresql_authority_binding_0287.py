@@ -42,11 +42,11 @@ from context.love_postgresql_shared_adapter_port_0287 import (
 from context.scheduler_handler_execution_sql_authority_0287 import (
     DbApiSchedulerHandlerExecutionTransaction,
 )
-from context.scheduler_task_launch_sql_authority_0287 import (
-    DbApiSchedulerTaskLaunchTransaction,
-)
 from context.scheduler_task_context_mutation_store_0287 import (
     PostgreSQLTaskContextMutationStore,
+)
+from context.scheduler_task_launch_sql_authority_0287 import (
+    DbApiSchedulerTaskLaunchTransaction,
 )
 from context.sql_context_store import SqlContextStorePolicy
 
