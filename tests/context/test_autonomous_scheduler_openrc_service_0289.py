@@ -93,32 +93,22 @@ async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
         loop = asyncio.get_running_loop()
         deadline = loop.time() + 3.0
         while loop.time() < deadline:
-            reply = loop.create_future()
-            event = Event(
-                type=EventType.CELL_MESSAGE,
-                source="test:hardware-history",
-                dest="component:linux-hardware-collector",
-                payload=HardwareHistoryRequest(
-                    limit=1,
-                    pending_only=True,
-                    order="newest",
-                    max_bytes=65_536,
-                ),
-                request=Request(reply=reply, timeout=0.5),
-            )
-            await scheduler.emit(event)
             try:
-                response = await asyncio.wait_for(reply, timeout=0.75)
+                payload = await scheduler.request_cell(
+                    "component:linux-hardware-collector",
+                    {
+                        "kind": "hardware.history.request",
+                        "limit": 1,
+                        "pending_only": True,
+                        "order": "newest",
+                        "max_bytes": 65_536,
+                    },
+                    timeout=0.75,
+                )
             except TimeoutError:
                 await asyncio.sleep(0.01)
                 continue
-            assert isinstance(response, Event), (
-                "hardware history reply must be a cellular Event"
-            )
-            if response.correlation_id != event.correlation_id:
-                raise AssertionError("hardware history reply correlation does not match request")
-            payload = response.payload
-            if isinstance(payload, dict) and payload.get("ok") and payload.get("selected_count", 0):
+            if payload.get("ok") and payload.get("selected_count", 0):
                 history = payload
                 break
             await asyncio.sleep(0.01)
@@ -144,20 +134,13 @@ async def test_configured_laboratory_answers_through_the_canonical_cell_bus():
     task = asyncio.create_task(service.run(stop_event))
     try:
         await _wait_for_components_running(scheduler)
-        reply = asyncio.get_running_loop().create_future()
-        event = Event(
-            type=EventType.CELL_MESSAGE,
-            source="test:laboratory-context",
-            dest="component:laboratory-mathematics",
-            payload={"kind": "laboratory.context.request"},
-            request=Request(reply=reply, timeout=1.0),
+        response = await scheduler.request_cell(
+            "component:laboratory-mathematics",
+            {"kind": "laboratory.context.request"},
+            timeout=1.5,
         )
-        await scheduler.emit(event)
-        response = await asyncio.wait_for(reply, timeout=1.5)
-        assert isinstance(response, Event)
-        assert response.correlation_id == event.correlation_id
-        assert response.payload["ok"] is True
-        assert response.payload["context"]["laboratory_ref"] == "laboratory:mathematics"
+        assert response["ok"] is True
+        assert response["context"]["laboratory_ref"] == "laboratory:mathematics"
     finally:
         stop_event.set()
         await asyncio.wait_for(task, timeout=3)
