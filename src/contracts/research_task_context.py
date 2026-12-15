@@ -71,7 +71,6 @@ class ResearchTaskContextManifest:
     experience_refs: tuple[str, ...]
     knowledge_refs: tuple[str, ...]
     laboratory_ref: str
-    laboratory_revision_ref: str
     laboratory_context_digest: str
     laboratory_observed_at: str
     laboratory_availability: LaboratoryAvailability
@@ -90,7 +89,7 @@ class ResearchTaskContextManifest:
     qualification_assessment_ref: str | None
     qualification_decision: ScientistQualificationDecision | None
     attempt_ref: str | None = None
-    assembled_at: str = ""
+    assembled_at: str
 
     def __post_init__(self) -> None:
         for name, value, prefix in (
@@ -102,11 +101,6 @@ class ResearchTaskContextManifest:
                 "context-revision:",
             ),
             ("laboratory_ref", self.laboratory_ref, "laboratory:"),
-            (
-                "laboratory_revision_ref",
-                self.laboratory_revision_ref,
-                "context-revision:",
-            ),
             ("project_ref", self.project_ref, "research-project:"),
             ("project_revision_ref", self.project_revision_ref, "context-revision:"),
             ("campaign_ref", self.campaign_ref, "research-campaign:"),
@@ -146,8 +140,7 @@ class ResearchTaskContextManifest:
         }:
             raise ResearchTaskContextError("unsupported laboratory_availability")
         _utc("laboratory_observed_at", self.laboratory_observed_at)
-        if self.assembled_at:
-            _utc("assembled_at", self.assembled_at)
+        _utc("assembled_at", self.assembled_at)
         operations = tuple(self.required_operations)
         if not operations or any(
             not isinstance(item, str) or not item.strip() for item in operations
@@ -210,7 +203,6 @@ class ResearchTaskContextManifest:
             },
             "laboratory": {
                 "ref": self.laboratory_ref,
-                "revision_ref": self.laboratory_revision_ref,
                 "context_digest": self.laboratory_context_digest,
                 "observed_at": self.laboratory_observed_at,
                 "availability": self.laboratory_availability,
@@ -270,7 +262,6 @@ def assemble_research_task_context(
     experience_refs: tuple[str, ...],
     knowledge_refs: tuple[str, ...],
     laboratory_ref: str,
-    laboratory_revision_ref: str,
     laboratory_context_digest: str,
     laboratory_observed_at: str,
     laboratory_availability: LaboratoryAvailability,
@@ -355,14 +346,13 @@ def assemble_research_task_context(
             raise ResearchTaskContextError(
                 "qualification assessment is later than context assembly"
             )
-        if qualification_assessment.decision is ScientistQualificationDecision.APPROVED:
-            if (
-                qualification_assessment.valid_until is not None
-                and qualification_assessment.valid_until <= assembled_at
-            ):
-                raise ResearchTaskContextError(
-                    "qualification assessment has expired"
-                )
+        if (
+            qualification_assessment.valid_until is not None
+            and qualification_assessment.valid_until <= assembled_at
+        ):
+            raise ResearchTaskContextError(
+                "qualification assessment has expired"
+            )
     return ResearchTaskContextManifest(
         task_ref=task_ref,
         scientist_ref=scientist_ref,
@@ -373,7 +363,6 @@ def assemble_research_task_context(
         experience_refs=experience_refs,
         knowledge_refs=knowledge_refs,
         laboratory_ref=laboratory_ref,
-        laboratory_revision_ref=laboratory_revision_ref,
         laboratory_context_digest=laboratory_context_digest,
         laboratory_observed_at=laboratory_observed_at,
         laboratory_availability=laboratory_availability,
@@ -392,7 +381,9 @@ def assemble_research_task_context(
             qualification_request.qualification_ref if qualification_request else None
         ),
         qualification_assessment_ref=(
-            qualification_assessment.assessment_ref if qualification_assessment else None
+            qualification_assessment.assessment_ref
+            if qualification_assessment
+            else None
         ),
         qualification_decision=(
             qualification_assessment.decision if qualification_assessment else None

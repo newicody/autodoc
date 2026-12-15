@@ -2419,7 +2419,7 @@ Le contrat pur `ResearchTaskContextManifest` et la fonction
 des sources d'une tâche, sans copier leurs contenus ni persister un snapshot
 runtime. Le manifeste référence les révisions et digests du scientifique
 (portable, y compris capacités, aptitudes, expériences et connaissances),
-du laboratoire (date d'observation et disponibilité explicite), du projet,
+du laboratoire (digest, date d'observation et disponibilité explicite), du projet,
 de la campagne et de l'expérience, ainsi que la tâche/tentative, la capacité
 fonctionnelle, les opérations et les preuves.
 

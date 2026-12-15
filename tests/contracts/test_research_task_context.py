@@ -63,7 +63,6 @@ def _assemble(**changes: object):
         "experience_refs": ("scientist-experience:e1",),
         "knowledge_refs": ("scientist-knowledge:k1",),
         "laboratory_ref": "laboratory:materials",
-        "laboratory_revision_ref": "context-revision:lab1",
         "laboratory_context_digest": "b" * 64,
         "laboratory_observed_at": UTC,
         "laboratory_availability": "ready",
@@ -96,7 +95,9 @@ def test_manifest_captures_four_sources_without_copying_payloads() -> None:
 
 
 def test_digest_is_independent_of_build_time_and_reference_order() -> None:
-    first = _assemble(capability_refs=("scientist-capability:c2", "scientist-capability:c1"))
+    first = _assemble(
+        capability_refs=("scientist-capability:c2", "scientist-capability:c1")
+    )
     second = _assemble(
         capability_refs=("scientist-capability:c1", "scientist-capability:c2"),
         assembled_at="2026-12-15T17:00:00Z",
@@ -119,13 +120,18 @@ def test_qualification_must_match_exact_task_lab_scientist_and_context() -> None
         )
     with pytest.raises(ResearchTaskContextError, match="revision"):
         _assemble(
-            qualification_request=_request(context_revision_ref="context-revision:other"),
+            qualification_request=_request(
+                context_revision_ref="context-revision:other"
+            ),
             qualification_assessment=_assessment(),
         )
 
 
 def test_qualification_assessment_is_bound_to_request_and_expiry() -> None:
-    manifest = _assemble(qualification_request=_request(), qualification_assessment=_assessment())
+    manifest = _assemble(
+        qualification_request=_request(),
+        qualification_assessment=_assessment(),
+    )
     assert manifest.to_mapping()["qualification"]["decision"] == "approved"
     with pytest.raises(ResearchTaskContextError, match="expired"):
         _assemble(
@@ -136,14 +142,18 @@ def test_qualification_assessment_is_bound_to_request_and_expiry() -> None:
     with pytest.raises(ResearchTaskContextError, match="another request"):
         _assemble(
             qualification_request=_request(),
-            qualification_assessment=_assessment(qualification_ref="scientist-qualification:other"),
+            qualification_assessment=_assessment(
+                qualification_ref="scientist-qualification:other"
+            ),
         )
 
 
 def test_non_approved_qualification_decision_is_preserved_and_optional() -> None:
     manifest = _assemble(
         qualification_request=_request(),
-        qualification_assessment=_assessment(ScientistQualificationDecision.CONDITIONAL),
+        qualification_assessment=_assessment(
+            ScientistQualificationDecision.CONDITIONAL
+        ),
     )
     assert manifest.qualification_decision is ScientistQualificationDecision.CONDITIONAL
     assert _assemble().qualification_assessment_ref is None

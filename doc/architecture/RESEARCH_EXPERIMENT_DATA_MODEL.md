@@ -442,8 +442,9 @@ cellulaires et les contrats immuables existants.
 Le contexte d'une tâche est assemblé à la demande à partir de références
 durables et d'observations locales, et non enregistré comme une copie
 complète de l'état runtime. `ResearchTaskContextManifest` sélectionne
-explicitement les révisions du scientifique, du laboratoire, du projet, de
-la campagne et de l'expérience, ainsi que les digests, la tâche/tentative,
+explicitement les révisions du scientifique, du projet, de la campagne et de
+l'expérience, ainsi que le digest et l'horodatage de l'observation du laboratoire,
+la tâche/tentative,
 la capacité fonctionnelle, les opérations et les preuves consommées.
 
 L'historique portable du scientifique reste transversal aux laboratoires :
