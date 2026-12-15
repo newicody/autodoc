@@ -528,7 +528,6 @@ async def prepare_github_research_love_sql_persistence_plan_cellular(
         second_dispatch=second_dispatch,
         created_at=requested_created_at,
     )
-    suffix = plan.first_artifact.artifact_ref.rsplit("-", 1)[-1]
     existing_requests = (
         (
             "first_artifact",
