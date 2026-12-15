@@ -2247,8 +2247,42 @@ digests, les contrats, les relations et la filiation.
 Code Rules relues : `code_rule_review: done`,
 `code_rule_update_required: false`. Tests ajoutés pour le replay, la chaîne
 Projet → Campagne → Expérience, les parents incorrects et les frontières
-cellulaires. Validation locale en attente.
+cellulaires. Validation locale confirmée : Ruff et 18 tests ciblés réussis.
 
-Après validation : vérifier le câblage effectif du composant PostgreSQL dans
-le Scheduler B lancé par OpenRC et exécuter un parcours d'intégration réel.
-Ne pas créer de Scheduler ni d'EventBus supplémentaire.
+Le contrôle d'intégration OpenRC est décrit dans la section suivante. Ne pas
+créer de Scheduler ni d'EventBus supplémentaire.
+
+
+
+## Tranche 1B — contrôle d'intégration Scheduler B / PostgreSQL
+
+L'audit du câblage confirme que `tools/run_autonomous_scheduler_openrc_0289.py`
+construit le Scheduler canonique avec `LovePostgreSqlAuthorityComponent`.
+`build_autonomous_scheduler()` enregistre ce composant sous
+`component:love-postgresql-authority` à travers un `ComponentProxy` rattaché
+au même Scheduler et au même EventBus. Le service OpenRC pilote le cycle de vie
+de ce Scheduler ; il ne crée ni bus ni Scheduler secondaire.
+
+Le test de composant vérifie déjà l'enregistrement dans le builder. Le test
+d'intégration live existant couvre les opérations PostgreSQL et le transport
+CAS/memfd, mais utilisait un Scheduler assemblé séparément et ne parcourait pas
+la hiérarchie scientifique.
+
+Un second parcours live opt-in a donc été ajouté dans
+`tests/context/test_love_postgresql_live_cell_integration_0287.py`. Il passe
+par le builder et le service OpenRC canoniques, construit
+`PostgreSqlCellClient(scheduler)`, puis persiste et relit le snapshot projet,
+la campagne, l'expérience, leurs relations et leurs révisions parentes dans
+PostgreSQL réel. Les identifiants sont déterministes afin que les replays
+successifs restent idempotents. Le test n'est exécuté que lorsque
+`AUTODOC_RUN_POSTGRESQL_INTEGRATION=1` est défini.
+
+Le test de règle associé interdit la création d'un EventBus, Dispatcher,
+Registry, Scheduler ou ComponentProxy supplémentaire dans ce parcours.
+Revue Code Rules : `code_rule_review: done` ;
+`code_rule_update_required: false`. Les frontières existantes sont réutilisées,
+sans nouvelle infrastructure ni exception normative.
+
+État : code et documentation livrés ; exécution live sur l'environnement
+PostgreSQL installé en attente de validation locale. La tranche 1B ne sera
+considérée intégrée qu'après réussite de ce test live.
