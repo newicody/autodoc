@@ -601,7 +601,9 @@ async def _load_child(
         or raw_relation.get("relation_kind") != relation_kind
         or raw_relation.get("metadata") != {}
     ):
-        raise ResearchScientistDurabilityError("scientist history relation mismatch")
+        raise ResearchScientistDurabilityError(
+            "scientist history relation, lineage or provenance mismatch"
+        )
     revision_ref = raw_relation.get("context_revision_ref")
     if not isinstance(revision_ref, str):
         raise ResearchScientistDurabilityError("scientist history relation has no revision")

@@ -312,6 +312,9 @@ Le module `src/contracts/research_scientist.py` définit cinq contrats purs :
 - `ResearchScientist` : identité portable, indépendante de tout laboratoire ;
 - `ResearchScientistCapability` : domaine, capacité, méthodes référencées,
   preuves et éventuelle évaluation de compétence ;
+- `ResearchScientistComponentAptitude` : aptitude portable à utiliser une
+  capacité fonctionnelle stable d'un composant, indépendante d'une instance
+  installée et d'une qualification locale ;
 - `ResearchScientistExperience` : contribution historique, résultat,
   laboratoire d'origine facultatif, projet, expérience, tâche, méthodes et
   preuves ;
