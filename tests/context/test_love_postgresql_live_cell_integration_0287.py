@@ -247,6 +247,11 @@ async def test_live_project_campaign_experiment_via_openrc_scheduler_b() -> None
             snapshot,
             postgresql_client=client,
         )
+        project_replay = await persist_research_project_snapshot_cellular(
+            snapshot,
+            postgresql_client=client,
+        )
+        assert project_replay.idempotent_replay
         assert await load_research_project_snapshot_cellular(
             project_receipt.snapshot_ref,
             postgresql_client=client,
@@ -272,6 +277,13 @@ async def test_live_project_campaign_experiment_via_openrc_scheduler_b() -> None
             relation=campaign_relation,
             postgresql_client=client,
         )
+        campaign_replay = await persist_research_campaign_cellular(
+            campaign,
+            parent_revision_ref=project_receipt.revision_ref,
+            relation=campaign_relation,
+            postgresql_client=client,
+        )
+        assert campaign_replay.idempotent_replay
         loaded_campaign, loaded_campaign_revision = (
             await load_research_campaign_cellular(
                 campaign.campaign_ref,
@@ -303,6 +315,13 @@ async def test_live_project_campaign_experiment_via_openrc_scheduler_b() -> None
             relation=experiment_relation,
             postgresql_client=client,
         )
+        experiment_replay = await persist_research_experiment_cellular(
+            experiment,
+            parent_revision_ref=campaign_receipt.revision_ref,
+            relation=experiment_relation,
+            postgresql_client=client,
+        )
+        assert experiment_replay.idempotent_replay
         loaded_experiment, loaded_experiment_revision = (
             await load_research_experiment_cellular(
                 experiment.experiment_ref,
@@ -315,8 +334,6 @@ async def test_live_project_campaign_experiment_via_openrc_scheduler_b() -> None
 
         assert project_receipt.revision_ref != campaign_receipt.revision_ref
         assert campaign_receipt.revision_ref != experiment_receipt.revision_ref
-        assert campaign_receipt.idempotent_replay is False
-        assert experiment_receipt.idempotent_replay is False
     finally:
         stop_event.set()
         await asyncio.wait_for(service_task, timeout=5)
