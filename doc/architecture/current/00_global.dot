@@ -83,15 +83,17 @@ digraph MissiPy {
     RAM -> Memfd [label="blocs partagés selon besoin"];
     RAM -> OpenVINO_E5 [label="lots préparés"];
     OpenVINO_E5 -> Qdrant [label="indexation vectorielle"];
-    Qdrant -> PostgreSQL [label="références à réhydrater"];
+    Qdrant -> PostgreSqlCellClient [label="références à réhydrater"];
     Qdrant -> RAM [label="rappel des références"];
     PostgreSQL -> NVMe [label="persistance"];
   }
 
   subgraph cluster_postgresql_cas {
     label="Service PostgreSQL autonome et artefacts";
+    PostgreSqlCellClient [label="PostgreSqlCellClient\nopérations typées / réhydratation SQL", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
     CAS [label="CAS local\ncas:sha256:<digest>\nblob opaque / mode privé", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
     ComponentProxy -> EventBus [label="CELL_MESSAGE : enveloppe JSON memfd"];
+    PostgreSqlCellClient -> EventBus [label="requête cellulaire typée"];
     EventBus -> PostgreSQL [label="commande typée + DataHandle"];
     PostgreSQL -> EventBus [label="résultat JSON + blocs memfd"];
     PostgreSQL -> CAS [label="context.artifact.put/get"];

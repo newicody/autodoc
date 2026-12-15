@@ -26,7 +26,7 @@ digraph Data {
   Scheduler -> OpenVINO [label="inférence décidée"];
   OpenVINO -> Qdrant [label="embedding / indexation"];
   Qdrant -> Retrieval [label="similarité / rappel"];
-  Retrieval -> PostgreSQL [label="réhydratation autoritative"];
+  Retrieval -> PostgreSqlCellClient [label="réhydratation autoritative via client"];
   PostgreSQL -> RAM [label="données retrouvées"];
 
   Prepare [label="Préparation anticipée\nmodèle candidat + collection + buffers",style="rounded,dashed,filled", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
@@ -36,10 +36,11 @@ digraph Data {
   Prepare -> RAM [style=dashed,label="réserver buffers bornés"];
 
 
+  PostgreSqlCellClient [label="PostgreSqlCellClient\nopérations typées / réhydratation SQL", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
   CAS [label="CAS local\ncas:sha256:<digest>\nblob opaque / fichier privé", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
-  Scheduler -> PostgreSQL [label="opérations allowlistées via proxy"];
+  Scheduler -> PostgreSqlCellClient [label="opérations allowlistées via proxy"];
+  PostgreSqlCellClient -> PostgreSQL [label="EventBus / enveloppe JSON memfd"];
   PostgreSQL -> CAS [label="put/get streamés + SHA-256"];
-  CAS -> Memfd [label="restitution brute par blocs"];
 
   subgraph cluster_status_legend {
     label="Maturité du code et du raccordement"; color="#AAB4C0"; fontsize=10;
