@@ -11,7 +11,6 @@ import asyncio
 import hashlib
 import os
 
-
 import pytest
 
 from context.love_manual_runtime_configuration_0287 import (
@@ -25,7 +24,6 @@ from context.love_postgresql_authority_component_0287 import (
 )
 from context.postgresql_cell_client_0287 import PostgreSqlCellClient
 from contracts.component import Component
-from contracts.data_handle import DataHandle
 from contracts.event import Event, EventType
 from kernel.dispatcher import Dispatcher
 from kernel.event_bus import EventBus
@@ -60,7 +58,7 @@ class _LiveCellRequester(Component):
 
 
 @pytest.mark.asyncio
-async def test_live_postgresql_read_and_optional_cas_memfd_roundtrip() -> None:
+async def test_live_postgresql_read_and_cas_memfd_roundtrip() -> None:
     settings = load_manual_installed_runtime_settings()
     registry = Registry()
     bus = EventBus()
@@ -107,8 +105,8 @@ async def test_live_postgresql_read_and_optional_cas_memfd_roundtrip() -> None:
         # A fixed identity plus fixed bytes makes reruns safe: the SQL
         # descriptor write is idempotent and the CAS object is content-addressed.
         artifact_bytes = (
-            b"Autodoc live PostgreSQL/CAS integration payload v1\\n"
-            b"Transport: EventBus JSON envelope + raw memfd block\\n"
+            b"Autodoc live PostgreSQL/CAS integration payload v1\n"
+            b"Transport: EventBus JSON envelope + raw memfd block\n"
         )
         artifact_digest = "sha256:" + hashlib.sha256(artifact_bytes).hexdigest()
         artifact_ref = "artifact:postgresql-live-cas-integration-v1"
@@ -151,19 +149,21 @@ async def test_live_postgresql_read_and_optional_cas_memfd_roundtrip() -> None:
         artifact = artifact_result.get("artifact")
         assert isinstance(artifact, dict)
         handle = artifact_result["artifact_data_handle"]
-        chunks = client.iter_artifact_chunks(handle["handle_id"])
-        digest = hashlib.sha256()
-        byte_count = 0
-        recovered = bytearray()
-        for chunk in chunks:
-            digest.update(chunk)
-            byte_count += len(chunk)
-            recovered.extend(chunk)
-        assert bytes(recovered) == artifact_bytes
-        assert byte_count == artifact["byte_count"] == len(artifact_bytes)
-        assert "sha256:" + digest.hexdigest() == artifact["content_digest"]
-        assert artifact["artifact_ref"] == artifact_ref
-        client.release_artifact(handle["handle_id"])
+        try:
+            chunks = client.iter_artifact_chunks(handle["handle_id"])
+            digest = hashlib.sha256()
+            byte_count = 0
+            recovered = bytearray()
+            for chunk in chunks:
+                digest.update(chunk)
+                byte_count += len(chunk)
+                recovered.extend(chunk)
+            assert bytes(recovered) == artifact_bytes
+            assert byte_count == artifact["byte_count"] == len(artifact_bytes)
+            assert "sha256:" + digest.hexdigest() == artifact["content_digest"]
+            assert artifact["artifact_ref"] == artifact_ref
+        finally:
+            client.release_artifact(handle["handle_id"])
     finally:
         await requester.stop()
         await postgres.stop()
