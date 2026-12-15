@@ -1783,3 +1783,13 @@ Validation locale Ruff et pytest ciblés requise après récupération du commit
 - Les réponses utilisent le même mécanisme : le canal Request est conservé jusqu'à la publication, la réponse est livrée par memfd au point d'entrée Scheduler, puis décodée et libérée.
 - Le chemin direct de réponse EventBus est réservé à la réponse corrélée imbriquée afin d'éviter de bloquer la boucle de dispatch du Scheduler en attendant un événement qu'il devrait lui-même dépiler.
 - Reste à connecter ce client au port de mutation des révisions, puis à appliquer et réconcilier l'état runtime Scheduler après le commit PostgreSQL.
+
+## Client cellulaire générique et client PostgreSQL typé — 15 décembre 2026
+
+Le proxy de composant expose maintenant une surface ComponentCellAccess distincte de l'accès aux blocs, injectée via le hook facultatif bind_cell_access. Son appel request_cell utilise l'identité de la cellule, l'EventBus canonique, la corrélation Request/réponse, le contrôle de politique et le même transport memfd que les autres messages cellulaires.
+
+Le corps JSON de commande est un bloc memfd d'enveloppe. Les données volumineuses restent dans des blocs distincts référencés par DataHandle ; elles ne sont ni copiées en base64 dans le JSON ni sérialisées dans l'enveloppe. La réponse est corrélée et décodée par le proxy ; les blocs binaires reçus restent détenus par le proxy appelant jusqu'à leur consommation et leur libération explicite. Les délais dépassés, annulations, erreurs de publication, refus de politique et réponses invalides déclenchent le nettoyage des livraisons et des descripteurs concernés.
+
+Un client PostgreSQL typé utilise ce chemin avec le contrat missipy.postgresql.command.v1, les opérations allowlistées et une enveloppe de résultat qui référence un bloc memfd vérifié (schéma, taille et digest). Il ne reçoit ni connexion PostgreSQL ni possibilité d'envoyer du SQL arbitraire.
+
+**Périmètre livré :** primitive d'appel cellulaire pour les composants et client typé PostgreSQL. Ce lot ne prétend pas encore raccorder le client à l'exécution des mutations de contexte ni activer PostgreSQL dans la composition OpenRC. L'introspection du serveur, la vérification de disponibilité PostgreSQL par OpenRC, la configuration locale des identifiants et les tests intégrés restent à réaliser dans cet ordre. Les tests de développement seront ajoutés après l'implémentation fonctionnelle complète, conformément à la décision du mainteneur.
