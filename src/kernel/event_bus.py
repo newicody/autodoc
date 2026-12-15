@@ -370,10 +370,12 @@ class EventBus:
             dest=request.source,
             payload=payload,
             correlation_id=request.correlation_id,
+            request=request.request,
             metadata={"in_reply_to": request.id},
             data_handles=data_handles,
         )
+        # Carry the original Request channel so publish() recognizes this as
+        # the correlated reply: it resolves the Future and does not enqueue a
+        # duplicate response into the requester's cellular inbox.
         await self.publish(response, data_blocks=data_blocks)
-        if not future.done():
-            future.set_result(response)
         return response
