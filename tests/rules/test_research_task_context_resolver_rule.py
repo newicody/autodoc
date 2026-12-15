@@ -1,9 +1,6 @@
 """Boundary rules for the durable research task-context resolver."""
 
-from pathlib import Path
-
-
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = __import__("pathlib").Path(__file__).resolve().parents[2]
 
 
 def test_task_context_resolver_reuses_existing_cellular_loaders() -> None:
