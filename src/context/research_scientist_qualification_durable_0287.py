@@ -450,10 +450,11 @@ async def load_research_scientist_qualification_history_cellular(
                 "qualification assessment bundle object is invalid"
             )
         assessment, loaded_ref = (
-            await load_research_scientist_qualification_assessment_cellular(
-            str(obj.get("object_ref")), qualification_ref=qualification_ref,
-                postgresql_client=postgresql_client,
-            )
+                await load_research_scientist_qualification_assessment_cellular(
+                    str(obj.get("object_ref")),
+                    qualification_ref=qualification_ref,
+                    postgresql_client=postgresql_client,
+                )
         )
         if loaded_ref != revision_ref:
             raise ResearchScientistQualificationDurabilityError(
