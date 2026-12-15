@@ -107,6 +107,8 @@ class GitExchangeComponent(Component):
     def _record_error(self, error: Exception) -> None:
         detail = f"{type(error).__name__}: {error}"
         self._errors.append(detail)
+        if len(self._errors) > 64:
+            del self._errors[:-64]
         _LOG.exception(
             "Échec de lecture/traitement GitHub (%s@%s): %s",
             self.repository,

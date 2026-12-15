@@ -2547,5 +2547,12 @@ contrats historiques `server-response.json` / `copilot-refined.json`
 restent pris en charge pour les cycles legacy ; ils ne sont pas substitués au
 flux v2 actif.
 
+Code Rules :
+`code_rule_review: done`
+`code_rule_update_required: false`
+`code_rule_reason: le Git Exchange est intégré au contrat Component/ComponentProxy
+existant ; aucune dépendance, frontière de transport ou règle normative nouvelle
+n'est introduite.`
+
 État : code et tests ciblés ajoutés ; validation locale Ruff et pytest à
-effectuer après récupération. Revue Code Rules à confirmer sur le lot complet.
+effectuer après récupération.
