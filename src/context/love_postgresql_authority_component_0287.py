@@ -110,8 +110,8 @@ class LovePostgreSqlAuthorityComponent(Component):
             # cooperative event loop so one SQL request cannot stall sibling
             # components; the component inbox serializes requests on its
             # single owned connection.
-            result = await asyncio.to_thread(
-                self._execute_operation, operation, arguments, event
+            result = await self._execute_operation_without_abandoning_worker(
+                operation, arguments, event
             )
             encoded = json.dumps(
                 result,
@@ -140,6 +140,39 @@ class LovePostgreSqlAuthorityComponent(Component):
         finally:
             for input_handle in event.data_handles:
                 self._data_blocks.release(input_handle.handle_id)
+
+    async def _execute_operation_without_abandoning_worker(
+        self,
+        operation: str,
+        arguments: Mapping[str, Any],
+        event: Event,
+    ) -> dict[str, Any]:
+        """Wait for synchronous DB work to quiesce before releasing its inputs."""
+        worker = asyncio.create_task(
+            asyncio.to_thread(self._execute_operation, operation, arguments, event)
+        )
+        try:
+            return await asyncio.shield(worker)
+        except asyncio.CancelledError as cancellation:
+            # Cancelling to_thread's awaiter does not stop its worker thread.
+            # Keep the request alive until that thread has stopped touching
+            # the connection and input memfd blocks; repeated cancellation
+            # requests must not make cleanup race the still-running worker.
+            while not worker.done():
+                try:
+                    await asyncio.shield(worker)
+                except asyncio.CancelledError:
+                    continue
+                except Exception:
+                    break
+            try:
+                worker.result()
+            except Exception as worker_error:
+                cancellation.add_note(
+                    f"PostgreSQL worker also failed while cancellation drained: "
+                    f"{worker_error!r}"
+                )
+            raise cancellation
 
     def _execute_operation(
         self,
