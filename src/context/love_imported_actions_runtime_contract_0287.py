@@ -245,6 +245,7 @@ class ImportedActionsRuntimePorts:
         _require_callable(self.scheduler, "emit")
         _require_callable(self.scheduler, "run")
         _require_callable(self.scheduler, "shutdown")
+        _require_callable(self.scheduler, "request_cell")
         _require_callable(self.dispatcher, "register")
         for method in (
             "get_revision",
