@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import uuid
+from dataclasses import replace
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
@@ -308,45 +310,111 @@ class EventBus:
         data_handles: tuple[DataHandle, ...] = (),
         data_blocks: tuple[MemfdDataBlock, ...] = (),
     ) -> Event:
-        """Envoie une demande cellulaire et attend sa réponse corrélée."""
+        """Envoie une requête cellulaire JSON/memfd et attend sa réponse corrélée.
 
+        This low-level convenience API temporarily subscribes an otherwise
+        external requester so the correlated JSON reply can use the same
+        EventBus memfd delivery path as component-to-component requests.
+        Binary response blocks require ComponentCellAccess and are rejected
+        here because this API returns an Event rather than an owned consumer.
+        """
         if timeout <= 0:
             raise ValueError("timeout must be positive")
+        if not isinstance(payload, dict):
+            raise TypeError("CELL_MESSAGE request payloads must be JSON objects")
+        from runtime.component_proxy_base import (
+            JSON_MESSAGE_ENVELOPE,
+            JSON_MESSAGE_SCHEMA,
+        )
+        from runtime.memfd_data_block import MemfdDataBlock
+
+        supplied = tuple(data_blocks)
+        if tuple(block.handle for block in supplied) != tuple(data_handles):
+            if data_handles or supplied:
+                raise ValueError("data_blocks must match data_handles")
+        encoded = json.dumps(
+            payload,
+            ensure_ascii=False,
+            allow_nan=False,
+            separators=(",", ":"),
+        ).encode("utf-8")
+        json_block = MemfdDataBlock.create(
+            encoded,
+            handle_id=f"block:eventbus-request-{uuid.uuid4().hex}",
+            content_schema=JSON_MESSAGE_SCHEMA,
+            producer=source,
+            zone="eventbus-request",
+        )
+        handles = (json_block.handle, *data_handles)
         loop = asyncio.get_running_loop()
         future: asyncio.Future[Event] = loop.create_future()
         event = Event(
             type=EventType.CELL_MESSAGE,
             source=source,
             dest=dest,
-            payload=payload,
+            payload={"kind": JSON_MESSAGE_ENVELOPE},
             correlation_id=uuid.uuid4().hex,
             request=Request(reply=future, timeout=timeout),
             metadata=metadata or {},
-            data_handles=data_handles,
+            data_handles=handles,
         )
-        await self.publish(event, data_blocks=data_blocks)
+        temporary_subscription = source not in self._cells
+        if temporary_subscription:
+            self.subscribe_component(source)
         try:
-            return await asyncio.wait_for(future, timeout=timeout)
-        except TimeoutError as primary_error:
-            if not future.done():
-                future.cancel()
             try:
-                self.cancel_data_delivery(event, consumer_id=dest)
-            except Exception as cleanup_error:  # noqa: BLE001 - preserve the request timeout
-                primary_error.add_note(
-                    f"request cleanup failure after timeout: {cleanup_error!r}"
+                await self.publish(
+                    event,
+                    data_blocks=(json_block, *supplied),
                 )
-            raise
-        except asyncio.CancelledError as primary_error:
-            if not future.done():
-                future.cancel()
+            finally:
+                json_block.close()
             try:
-                self.cancel_data_delivery(event, consumer_id=dest)
-            except Exception as cleanup_error:  # noqa: BLE001 - preserve task cancellation
-                primary_error.add_note(
-                    f"request cleanup failure after cancellation: {cleanup_error!r}"
+                response = await asyncio.wait_for(future, timeout=timeout)
+            except TimeoutError as primary_error:
+                if not future.done():
+                    future.cancel()
+                try:
+                    self.cancel_data_delivery(event, consumer_id=dest)
+                except Exception as cleanup_error:  # noqa: BLE001 - preserve the request timeout
+                    primary_error.add_note(
+                        f"request cleanup failure after timeout: {cleanup_error!r}"
+                    )
+                raise
+            if not response.data_handles:
+                return response
+            consumer = self.acquire_data_blocks(response, consumer_id=source)
+            try:
+                json_blocks = tuple(
+                    block for block in consumer.blocks
+                    if block.handle.content_schema == JSON_MESSAGE_SCHEMA
                 )
-            raise
+                binary_blocks = tuple(
+                    block for block in consumer.blocks
+                    if block.handle.content_schema != JSON_MESSAGE_SCHEMA
+                )
+                if len(json_blocks) != 1:
+                    raise ValueError(
+                        "EventBus.request replies require exactly one JSON memfd envelope"
+                    )
+                if binary_blocks:
+                    raise ValueError(
+                        "binary replies require ComponentCellAccess to retain their memfd blocks"
+                    )
+                if (
+                    not isinstance(response.payload, dict)
+                    or response.payload.get("kind") != JSON_MESSAGE_ENVELOPE
+                ):
+                    raise ValueError("CELL_MESSAGE reply memfd envelope is invalid")
+                decoded = json.loads(json_blocks[0].read_bytes().decode("utf-8"))
+                if not isinstance(decoded, dict):
+                    raise TypeError("CELL_MESSAGE reply body must decode to an object")
+                return replace(response, payload=decoded, data_handles=())
+            finally:
+                consumer.close()
+        finally:
+            if temporary_subscription:
+                self.unsubscribe_component(source)
 
     async def reply(
         self,
