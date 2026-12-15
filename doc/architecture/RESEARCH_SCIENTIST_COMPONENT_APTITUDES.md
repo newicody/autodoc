@@ -95,12 +95,17 @@ disponibilité du logiciel, les droits d'accès, les ressources et la politique
 d'admission restent des faits et décisions distincts sous l'autorité du
 laboratoire et du Scheduler B.
 
-## État de réalisation — lot 3A
+## État de réalisation — lots 3A et 3B
 
 Les contrats purs sont définis dans
-`src/contracts/research_scientist_qualification.py`. Ils n'effectuent aucune
-persistance, communication EventBus ou orchestration. La persistance cellulaire
-de la demande et de l'historique d'évaluation reste le lot suivant.
+`src/contracts/research_scientist_qualification.py`. Leur persistance est
+implémentée dans `src/context/research_scientist_qualification_durable_0287.py` :
+la demande est la racine d'un contexte de qualification, les évaluations sont
+des objets immuables liés par révisions parentes et relations. La relecture
+reconstruit l'historique complet à partir de la référence de demande. Ces
+fonctions passent exclusivement par le client PostgreSQL cellulaire existant ;
+elles n'ajoutent ni table, ni store, ni EventBus, ni Scheduler. Le parcours
+live opt-in utilise le Scheduler B/OpenRC canonique.
 
 Code Rules : revue effectuée ; aucune mise à jour normative requise
 (`code_rule_review: done`, `code_rule_update_required: false`). Le lot

@@ -2398,3 +2398,16 @@ externe, IO, store, EventBus ou Scheduler supplémentaire n'est introduit.
 Suite : lot 3B, persistance/relecture cellulaire des demandes et évaluations
 append-only via les objets, révisions et relations PostgreSQL existants, puis
 contrôle d'intégration Scheduler B/OpenRC.
+
+
+## Tranche 3 — lot 3B : persistance cellulaire des qualifications
+
+Le module `research_scientist_qualification_durable_0287.py` persiste la demande comme racine immuable et chaque évaluation comme objet enfant. Les révisions d'évaluation ont pour parent la révision de la demande et partagent son `context_ref` ; la relation `qualification_has_assessment` relie explicitement chaque décision à sa demande. L'historique est reconstruit par `context.revision.list` et les bundles existants.
+
+Les écritures vérifient les collisions, ordonnent objet → révision → relation, effectuent un readback exact et distinguent replay complet et réparation partielle. La relecture vérifie le digest, le mapping métier, les révisions, la relation et la filiation. Une référence de supersession doit désigner une évaluation existante de la même demande. Les évaluations précédentes ne sont jamais réécrites.
+
+Le parcours d'intégration opt-in passe par le Scheduler B, le service OpenRC et le composant PostgreSQL déjà enregistrés. Aucun schéma de table, store, gestionnaire, EventBus ou Scheduler parallèle n'est ajouté.
+
+Code Rules : revue effectuée (`code_rule_review: done`) ; `code_rule_update_required: false`. Aucun changement normatif n'est requis : la tranche réutilise les contrats immuables et la frontière PostgreSQL cellulaire existante.
+
+État : code et tests livrés ; validation locale Ruff, tests unitaires et test PostgreSQL live en attente.

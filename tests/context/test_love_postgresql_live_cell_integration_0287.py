@@ -38,6 +38,11 @@ from context.research_project_durable_snapshot_0287 import (
     load_research_project_snapshot_cellular,
     persist_research_project_snapshot_cellular,
 )
+from context.research_scientist_qualification_durable_0287 import (
+    load_research_scientist_qualification_history_cellular,
+    persist_research_scientist_qualification_assessment_cellular,
+    persist_research_scientist_qualification_request_cellular,
+)
 from context.research_scientist_durable_0287 import (
     load_research_scientist_cellular,
     load_research_scientist_experience_cellular,
@@ -52,6 +57,11 @@ from contracts.research_hierarchy import (
     ResearchCampaign,
     ResearchExperiment,
     ResearchHierarchyRelation,
+)
+from contracts.research_scientist_qualification import (
+    ResearchScientistQualificationAssessment,
+    ResearchScientistQualificationRequest,
+    ScientistQualificationDecision,
 )
 from contracts.research_scientist import (
     ResearchScientist,
@@ -415,6 +425,94 @@ async def test_live_project_campaign_experiment_via_openrc_scheduler_b() -> None
         )
         assert scientist_history.scientist == scientist
         assert scientist_experience in scientist_history.records
+    finally:
+        stop_event.set()
+        await asyncio.wait_for(service_task, timeout=5)
+
+
+@pytest.mark.asyncio
+async def test_live_scientist_qualification_history_via_openrc_scheduler_b() -> None:
+    """Persist and reload task-scoped qualification history through Scheduler B."""
+    settings = load_manual_installed_runtime_settings()
+    postgresql_component = LovePostgreSqlAuthorityComponent(
+        lambda: open_love_postgresql_authority(settings)
+    )
+    scheduler = build_autonomous_scheduler(
+        postgresql_component=postgresql_component
+    )
+    service = AutonomousSchedulerOpenRcService(scheduler)
+    stop_event = asyncio.Event()
+    service_task = asyncio.create_task(service.run(stop_event))
+
+    try:
+        for _ in range(256):
+            if scheduler.running:
+                break
+            await asyncio.sleep(0)
+        assert scheduler.running
+        postgresql_proxy = scheduler.registry.get(
+            "component:love-postgresql-authority"
+        )
+        assert postgresql_proxy is not None
+        for _ in range(500):
+            if postgresql_proxy.state in {
+                ComponentState.STARTED,
+                ComponentState.RUNNING,
+                ComponentState.ERROR,
+            }:
+                break
+            await asyncio.sleep(0.01)
+        assert postgresql_proxy.state in {
+            ComponentState.STARTED,
+            ComponentState.RUNNING,
+        }, f"PostgreSQL component did not start: {postgresql_proxy.last_error!r}"
+        client = PostgreSqlCellClient(scheduler)
+
+        request = ResearchScientistQualificationRequest(
+            qualification_ref="scientist-qualification:postgresql-live-lab-a-task-v1",
+            scientist_ref="research-scientist:postgresql-live-portable-v1",
+            laboratory_ref="laboratory:postgresql-live-lab-a",
+            task_ref="scheduler-task:postgresql-live-qualification-v1",
+            component_capability_ref="component-capability:solver-run",
+            context_revision_ref=settings.base_revision_ref,
+            context_digest_sha256="d" * 64,
+            laboratory_context_digest_sha256="e" * 64,
+            required_operations=("solver.configure", "solver.execute"),
+            evidence_refs=("scientist-experience:postgresql-live-lab-b-v1",),
+            policy_ref="qualification-policy:postgresql-live-v1",
+            requested_at="2026-12-15T00:05:00Z",
+        )
+        first = await persist_research_scientist_qualification_request_cellular(
+            request, postgresql_client=client
+        )
+        replay = await persist_research_scientist_qualification_request_cellular(
+            request, postgresql_client=client
+        )
+        assert replay.idempotent_replay
+
+        assessment = ResearchScientistQualificationAssessment(
+            assessment_ref="scientist-qualification-assessment:postgresql-live-v1",
+            qualification_ref=request.qualification_ref,
+            decision=ScientistQualificationDecision.APPROVED,
+            assessor_ref="research-assessor:postgresql-live-reviewer",
+            evaluated_evidence_refs=request.evidence_refs,
+            rationale="The scoped evidence satisfies the required operations.",
+            assessed_at="2026-12-15T00:06:00Z",
+            valid_until="2027-01-15T00:06:00Z",
+        )
+        receipt = await persist_research_scientist_qualification_assessment_cellular(
+            assessment, postgresql_client=client
+        )
+        assessment_replay = await persist_research_scientist_qualification_assessment_cellular(
+            assessment, postgresql_client=client
+        )
+        assert assessment_replay.idempotent_replay
+        history = await load_research_scientist_qualification_history_cellular(
+            request.qualification_ref, postgresql_client=client
+        )
+        assert history.request == request
+        assert history.assessments == (assessment,)
+        assert history.revision_refs == (first.revision_ref, receipt.revision_ref)
     finally:
         stop_event.set()
         await asyncio.wait_for(service_task, timeout=5)

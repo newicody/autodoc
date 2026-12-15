@@ -417,6 +417,22 @@ antérieure dans un autre laboratoire ne valent pas approbation automatique.
 La qualification ne confère pas d'autorisation d'exécution. La disponibilité
 des outils, les accès, les ressources et l'admission de la tâche restent
 indépendants ; le Scheduler B garde l'autorité d'admission et d'orchestration.
-La présence de contrats purs ne prouve pas encore la persistance ni le
-parcours opérationnel. La persistance PostgreSQL cellulaire et la reconstruction
-de l'historique d'évaluation sont à réaliser dans le lot 3B.
+
+Le module `research_scientist_qualification_durable_0287.py` persiste la
+demande comme racine immuable et chaque évaluation comme objet enfant, avec
+révision parente et relation `qualification_has_assessment`. Les révisions
+d'évaluation partagent le `context_ref` de la demande ; l'historique est donc
+découvrable par `context.revision.list` et vérifiable par les bundles. Les
+écritures contrôlent les collisions, l'ordre objet → révision → relation et le
+readback exact. Les replays complets sont idempotents ; une référence de
+supersession doit désigner une évaluation de la même demande. La relecture
+vérifie digest, mapping métier, relation et filiation.
+
+Les fonctions utilisent exclusivement `PostgreSqlCellClient` et les opérations
+existantes sur les objets, révisions et relations. Aucun schéma de table, store,
+gestionnaire, EventBus ou Scheduler supplémentaire n'est créé. Le test
+opt-in passe par le Scheduler B et le service OpenRC canoniques.
+
+Code Rules : revue effectuée (`code_rule_review: done`) ;
+`code_rule_update_required: false`. La tranche réutilise les frontières
+cellulaires et les contrats immuables existants.
