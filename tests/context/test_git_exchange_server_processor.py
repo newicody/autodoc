@@ -436,7 +436,7 @@ async def test_emits_correlated_exchange_lifecycle_on_canonical_event_bus(tmp_pa
     assert all(event.metadata["cycle_ordinal"] == 2 for event in report_events)
     assert all(event.metadata["issue_title"] == "Cell Lens issue title" for event in report_events)
     assert report_events[2].metadata["component_refs"] == [
-        "component:git-exchange-server", "component:scheduler", "component:linux-hardware"
+        "component:git-exchange", "component:scheduler", "component:linux-hardware"
     ]
     assert report_events[1].metadata["lifecycle_state"] == "running"
     assert report_events[-1].metadata["lifecycle_state"] == "completed"

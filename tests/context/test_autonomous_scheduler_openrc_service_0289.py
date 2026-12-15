@@ -14,6 +14,28 @@ from contracts.hardware import HardwareHistoryRequest
 from kernel.scheduler import Scheduler
 
 
+async def _wait_for_components_running(scheduler: Scheduler) -> None:
+    """Wait until every registered component has attached its cellular inbox."""
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + 10.0
+    while loop.time() < deadline:
+        states = {
+            name: proxy.state.name
+            for name, proxy in scheduler.registry.all().items()
+        }
+        failed = {
+            name: proxy.last_error
+            for name, proxy in scheduler.registry.all().items()
+            if proxy.state.name == "ERROR"
+        }
+        if failed:
+            raise AssertionError(f"components failed during startup: {failed}")
+        if states and all(state == "RUNNING" for state in states.values()):
+            return
+        await asyncio.sleep(0.01)
+    raise AssertionError(f"components did not become ready: {states}")
+
+
 @pytest.mark.asyncio
 async def test_autonomous_scheduler_starts_without_managed_services_and_stops_cleanly():
     scheduler = build_autonomous_scheduler()
@@ -66,6 +88,7 @@ async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
     stop_event = asyncio.Event()
     task = asyncio.create_task(service.run(stop_event))
     try:
+        await _wait_for_components_running(scheduler)
         history = None
         loop = asyncio.get_running_loop()
         deadline = loop.time() + 3.0
@@ -120,10 +143,7 @@ async def test_configured_laboratory_answers_through_the_canonical_cell_bus():
     stop_event = asyncio.Event()
     task = asyncio.create_task(service.run(stop_event))
     try:
-        for _ in range(256):
-            if scheduler.running:
-                break
-            await asyncio.sleep(0)
+        await _wait_for_components_running(scheduler)
         reply = asyncio.get_running_loop().create_future()
         event = Event(
             type=EventType.CELL_MESSAGE,
