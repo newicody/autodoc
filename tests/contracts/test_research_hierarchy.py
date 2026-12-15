@@ -69,7 +69,9 @@ def test_hierarchy_relations_enforce_project_campaign_experiment_direction() -> 
         context_revision_ref="context-revision:revision-1",
     )
 
-    assert project_campaign.to_mapping()["relation_kind"] == (\n        "project_contains_campaign"\n    )
+    assert project_campaign.to_mapping()["relation_kind"] == (
+        "project_contains_campaign"
+    )
     assert campaign_experiment.to_mapping()["target_ref"] == (
         "research-experiment:experiment-1"
     )
