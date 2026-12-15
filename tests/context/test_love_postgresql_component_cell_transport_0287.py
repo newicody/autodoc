@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import json
 import time
+import threading
 from types import SimpleNamespace
 
 import pytest
@@ -238,3 +239,62 @@ async def test_postgresql_db_api_work_does_not_block_the_event_loop(monkeypatch)
     await component.on_cell_message(event)
 
     assert heartbeat
+
+@pytest.mark.asyncio
+async def test_cancelled_request_keeps_input_block_until_sql_worker_stops(
+    monkeypatch,
+) -> None:
+    component, blocks, _store = _component()
+    raw = b"worker-owned input"
+    blocks.incoming["block:input"] = raw
+    input_handle = DataHandle(
+        schema=DATA_HANDLE_SCHEMA,
+        handle_id="block:input",
+        storage="memfd",
+        uri="memfd://block:input",
+        content_schema="missipy.request.payload.v1",
+        size_bytes=len(raw),
+        hash="sha256:" + hashlib.sha256(raw).hexdigest(),
+        producer="component:requester",
+        zone="request",
+        created_at="2026-12-15T00:00:00Z",
+    )
+    event = Event(
+        EventType.CELL_MESSAGE,
+        source="component:requester",
+        dest=component.name,
+        payload={
+            "kind": "postgresql.command",
+            "schema": "missipy.postgresql.command.v1",
+            "operation": "context.artifact.put",
+            "arguments": {},
+        },
+        data_handles=(input_handle,),
+    )
+    worker_started = threading.Event()
+    allow_worker_to_finish = threading.Event()
+
+    def slow_operation(_operation, _arguments, _event):
+        assert blocks.read("block:input") == raw
+        worker_started.set()
+        if not allow_worker_to_finish.wait(timeout=2):
+            raise TimeoutError("test did not release the SQL worker")
+        assert blocks.read("block:input") == raw
+        return {}
+
+    monkeypatch.setattr(component, "_execute_operation", slow_operation)
+    request = asyncio.create_task(component.on_cell_message(event))
+    assert await asyncio.to_thread(worker_started.wait, 1)
+
+    request.cancel()
+    await asyncio.sleep(0.02)
+
+    assert not request.done()
+    assert blocks.released == []
+
+    allow_worker_to_finish.set()
+    with pytest.raises(asyncio.CancelledError):
+        await request
+
+    assert blocks.released == ["block:input"]
+\n
