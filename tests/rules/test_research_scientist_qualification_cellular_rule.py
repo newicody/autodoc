@@ -5,6 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/research_scientist_qualification_durable_0287.py"
+SHARED_PERSISTENCE = ROOT / "src/context/research_scientist_durable_0287.py"
 
 
 def test_qualification_history_uses_existing_cellular_authority() -> None:
@@ -22,12 +23,15 @@ def test_qualification_history_uses_existing_cellular_authority() -> None:
         "load_research_scientist_qualification_history_cellular",
     }
     assert required <= functions.keys()
+    shared_persistence = SHARED_PERSISTENCE.read_text(encoding="utf-8")
+    assert "_persist(" in source
     for operation in (
         "context.object.get", "context.object.put",
         "context.revision.get", "context.revision.put",
         "context.relation.get", "context.relation.put",
-        "context.revision.list", "context.revision.bundle.read",
     ):
+        assert operation in shared_persistence
+    for operation in ("context.revision.list", "context.revision.bundle.read"):
         assert operation in source
     for forbidden in (
         "authority_store", "build_autonomous_scheduler(", "EventBus(",

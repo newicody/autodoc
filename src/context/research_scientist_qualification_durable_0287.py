@@ -257,6 +257,7 @@ async def load_research_scientist_qualification_request_cellular(
         validation_status="proposed", producer_task_ref=request.task_ref,
         producer_specialist_ref=request.scientist_ref,
         producer_laboratory_ref=request.laboratory_ref,
+        context_ref=request.qualification_ref,
     )
     stored_revision = await _get(
         postgresql_client, "context.revision.get", "revision_ref",

@@ -38,17 +38,17 @@ from context.research_project_durable_snapshot_0287 import (
     load_research_project_snapshot_cellular,
     persist_research_project_snapshot_cellular,
 )
-from context.research_scientist_qualification_durable_0287 import (
-    load_research_scientist_qualification_history_cellular,
-    persist_research_scientist_qualification_assessment_cellular,
-    persist_research_scientist_qualification_request_cellular,
-)
 from context.research_scientist_durable_0287 import (
     load_research_scientist_cellular,
     load_research_scientist_experience_cellular,
     load_research_scientist_history_cellular,
     persist_research_scientist_cellular,
     persist_research_scientist_experience_cellular,
+)
+from context.research_scientist_qualification_durable_0287 import (
+    load_research_scientist_qualification_history_cellular,
+    persist_research_scientist_qualification_assessment_cellular,
+    persist_research_scientist_qualification_request_cellular,
 )
 from contracts.component import Component
 from contracts.event import Event, EventType
@@ -58,15 +58,15 @@ from contracts.research_hierarchy import (
     ResearchExperiment,
     ResearchHierarchyRelation,
 )
-from contracts.research_scientist_qualification import (
-    ResearchScientistQualificationAssessment,
-    ResearchScientistQualificationRequest,
-    ScientistQualificationDecision,
-)
 from contracts.research_scientist import (
     ResearchScientist,
     ResearchScientistExperience,
     ScientistExperienceOutcome,
+)
+from contracts.research_scientist_qualification import (
+    ResearchScientistQualificationAssessment,
+    ResearchScientistQualificationRequest,
+    ScientistQualificationDecision,
 )
 from kernel.dispatcher import Dispatcher
 from kernel.event_bus import EventBus
