@@ -286,7 +286,7 @@ def test_history_load_rejects_tampered_relation() -> None:
     )
     client.relations[receipt.relation_ref]["source_ref"] = "research-scientist:other"
 
-    with pytest.raises(ResearchScientistDurabilityError, match="relation mismatch"):
+    with pytest.raises(ResearchScientistDurabilityError, match="relation, lineage or provenance mismatch"):
         asyncio.run(
             load_research_scientist_experience_cellular(
                 experience.experience_ref,

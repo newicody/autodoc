@@ -499,7 +499,12 @@ async def load_research_scientist_cellular(
     if raw is None:
         raise ResearchScientistDurabilityError("scientist identity does not exist")
     stored = ContextAuthorityObject(**dict(raw))
-    if stored.object_kind != "research_scientist" or stored.content_schema_ref != SCIENTIST_CONTENT_SCHEMA:
+    if (
+        stored.object_ref != scientist_ref
+        or stored.object_kind != "research_scientist"
+        or stored.content_schema_ref != SCIENTIST_CONTENT_SCHEMA
+        or stored.metadata.get("portable_scientist_record") is not True
+    ):
         raise ResearchScientistDurabilityError("scientist identity schema mismatch")
     if _digest(stored.body) != stored.content_digest:
         raise ResearchScientistDurabilityError("scientist identity digest mismatch")
@@ -507,7 +512,11 @@ async def load_research_scientist_cellular(
     if not isinstance(payload, Mapping):
         raise ResearchScientistDurabilityError("scientist identity body must be an object")
     scientist = _decode_entity("scientist", payload)
-    if not isinstance(scientist, ResearchScientist) or scientist.to_mapping() != dict(payload):
+    if (
+        not isinstance(scientist, ResearchScientist)
+        or scientist.scientist_ref != scientist_ref
+        or scientist.to_mapping() != dict(payload)
+    ):
         raise ResearchScientistDurabilityError("scientist identity payload mismatch")
     expected = _revision(
         entity_ref=scientist_ref, item=stored, parent_revision_ref=None,
@@ -547,7 +556,12 @@ async def _load_child(
     if raw_object is None or raw_relation is None:
         raise ResearchScientistDurabilityError("scientist history record or relation does not exist")
     stored = ContextAuthorityObject(**dict(raw_object))
-    if stored.object_kind != object_kind or stored.content_schema_ref != content_schema:
+    if (
+        stored.object_ref != entity_ref
+        or stored.object_kind != object_kind
+        or stored.content_schema_ref != content_schema
+        or stored.metadata.get("portable_scientist_record") is not True
+    ):
         raise ResearchScientistDurabilityError("scientist history schema mismatch")
     if _digest(stored.body) != stored.content_digest:
         raise ResearchScientistDurabilityError("scientist history digest mismatch")
@@ -647,7 +661,7 @@ async def _load_child(
         or relation.to_mapping() != expected_relation.to_mapping()
     ):
         raise ResearchScientistDurabilityError(
-            "scientist history lineage or provenance mismatch"
+            "scientist history relation, lineage or provenance mismatch"
         )
     return entity, revision_ref
 

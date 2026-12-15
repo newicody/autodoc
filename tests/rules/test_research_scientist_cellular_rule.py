@@ -62,6 +62,7 @@ def test_scientist_durable_use_cases_cover_every_portable_contract() -> None:
     for contract in contracts:
         assert contract in source
 
+
 def test_live_scientist_persistence_uses_the_canonical_scheduler_b() -> None:
     integration = ROOT / (
         "tests/context/test_love_postgresql_live_cell_integration_0287.py"
