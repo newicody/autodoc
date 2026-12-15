@@ -74,6 +74,38 @@ Le script OpenRC passe explicitement `HOME=/home/eric` et
 Le Scheduler ne remplace pas l'init système et ne doit pas démarrer un second
 orchestrateur.
 
+### Dépendance PostgreSQL du service OpenRC
+
+Sur l'installation Gentoo actuellement inventoriée, PostgreSQL est géré par
+son propre service versionné `postgresql-18`. Le modèle
+`contrib/openrc/init.d/autodoc` déclare cette dépendance avec `need` et
+vérifie explicitement `rc-service postgresql-18 status` avant de lancer
+l'application. Il ne démarre, n'arrête ni ne configure PostgreSQL.
+
+Le fichier `/etc/conf.d/autodoc` définit
+`AUTODOC_POSTGRESQL_SERVICE` et
+`AUTODOC_LOVE_INSTALLED_RUNTIME_CONFIG`. Ce dernier pointe par défaut vers
+`$AUTODOC_ROOT/.var/config/love_installed_runtime.ini`. Ce fichier contient
+les paramètres PostgreSQL et le mot de passe du rôle de base de données
+`autodoc` ; il doit appartenir à l'utilisateur applicatif et être en mode
+`0600`. Le script OpenRC contrôle le statut du service et ces permissions
+système. La connexion psycopg du composant Python reste le contrôle
+fonctionnel : elle vérifie réellement l'accès, l'authentification et le
+schéma installé.
+
+Exemple de préparation du fichier, après l'avoir créé et renseigné :
+
+```sh
+chown eric:eric /home/eric/projet/git/autodoc/.var/config/love_installed_runtime.ini
+chmod 0600 /home/eric/projet/git/autodoc/.var/config/love_installed_runtime.ini
+```
+
+Si le nom du service PostgreSQL diffère sur une autre machine, adapter
+`AUTODOC_POSTGRESQL_SERVICE` dans `/etc/conf.d/autodoc`. Les tables sont
+créées par `tools/install_postgresql_schema_0287.py` pendant l'installation,
+jamais au démarrage normal du Scheduler.
+
+
 ## Bundle GitHub Projects
 
 La source canonique du bundle est
