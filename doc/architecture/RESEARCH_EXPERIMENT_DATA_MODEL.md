@@ -200,3 +200,36 @@ exécutables.
 État : contrats et tests de frontière présents ; persistance SQL, création des
 révisions, vérification des relations au chargement et chemin vivant Scheduler
 restent à réaliser dans les lots suivants.
+
+
+## 12. Persistance cellulaire du snapshot projet — tranche 1B, premier lot
+
+Le snapshot projet conserve ses contrats et sa construction pure. Deux nouvelles
+frontières asynchrones, `load_research_project_snapshot_cellular()` et
+`persist_research_project_snapshot_cellular()`, utilisent exclusivement le
+`PostgreSqlCellClient` fourni par le runtime Scheduler B.
+
+La persistance inspecte d'abord l'objet et la révision immuables. Toute collision
+de contenu est refusée avant écriture. Elle écrit ensuite l'objet, puis la
+révision (qui référence l'objet et vérifie ses parents dans l'autorité SQL),
+et relit les deux mappings pour en vérifier l'égalité exacte. Une reprise
+identique est idempotente. Le chargement cellulaire reconstitue le contrat
+`ContextAuthorityObject`, vérifie son digest, son schéma, son identité et
+réhydrate le snapshot avec les mêmes validations que le chemin historique.
+
+Les anciennes fonctions synchrones sur `authority_store` restent disponibles
+pour les consommateurs non migrés ; elles ne sont pas utilisées par les deux
+nouvelles fonctions cellulaires. Aucun accès SQL direct, pilote, connexion,
+table, EventBus ou Scheduler n'est créé dans ce module.
+
+Ce premier lot 1B migre le snapshot projet. La persistance des campagnes,
+expériences et relations hiérarchiques via les mêmes opérations cellulaires
+reste dans le lot suivant ; aucun statut de hiérarchie complète opérationnelle
+n'est revendiqué à ce stade.
+
+Revue Code Rules : `code_rule_review: done` ;
+`code_rule_update_required: false`. Le lot réutilise le client cellulaire
+PostgreSQL, le protocole de requête/réponse et les opérations allowlistées déjà
+existantes. Il n'introduit ni nouvelle dépendance ni nouvelle frontière
+d'exécution. Les tests de règle vérifient l'absence de store direct et de
+construction d'infrastructure dans les nouvelles fonctions.

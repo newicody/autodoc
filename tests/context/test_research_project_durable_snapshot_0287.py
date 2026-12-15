@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import sqlite3
@@ -19,7 +20,9 @@ from context.research_project_durable_snapshot_0287 import (
     build_research_project_authority_store,
     build_research_project_snapshot,
     load_research_project_snapshot,
+    load_research_project_snapshot_cellular,
     persist_research_project_snapshot,
+    persist_research_project_snapshot_cellular,
     research_project_snapshot_from_mapping,
 )
 
@@ -302,3 +305,124 @@ def test_snapshot_rehydration_rejects_execution_authority_claims() -> None:
         match="cannot claim execution",
     ):
         research_project_snapshot_from_mapping(payload)
+
+
+class _FakePostgreSqlCellClient:
+    def __init__(self) -> None:
+        self.objects: dict[str, dict[str, object]] = {}
+        self.revisions: dict[str, dict[str, object]] = {}
+        self.operations: list[str] = []
+
+    async def execute(
+        self,
+        operation: str,
+        arguments: dict[str, object],
+    ) -> dict[str, object]:
+        self.operations.append(operation)
+        if operation == "context.object.get":
+            return {"object": self.objects.get(str(arguments["object_ref"]))}
+        if operation == "context.revision.get":
+            return {"revision": self.revisions.get(str(arguments["revision_ref"]))}
+        if operation == "context.object.put":
+            object_ref = str(arguments["object_ref"])
+            existing = self.objects.get(object_ref)
+            if existing is not None and existing != arguments:
+                raise ValueError("immutable object collision")
+            inserted = existing is None
+            self.objects[object_ref] = dict(arguments)
+            return {
+                "entity_ref": object_ref,
+                "inserted": inserted,
+                "idempotent_replay": not inserted,
+            }
+        if operation == "context.revision.put":
+            revision_ref = str(arguments["revision_ref"])
+            for parent_ref in arguments["parent_revision_refs"]:
+                if parent_ref not in self.revisions:
+                    raise ValueError("missing parent revision")
+            for membership in arguments["memberships"]:
+                if membership["object_ref"] not in self.objects:
+                    raise ValueError("missing revision member")
+            existing = self.revisions.get(revision_ref)
+            if existing is not None and existing != arguments:
+                raise ValueError("immutable revision collision")
+            inserted = existing is None
+            self.revisions[revision_ref] = dict(arguments)
+            return {
+                "entity_ref": revision_ref,
+                "inserted": inserted,
+                "idempotent_replay": not inserted,
+            }
+        raise AssertionError(f"unexpected PostgreSQL operation: {operation}")
+
+
+def test_project_snapshot_persists_and_replays_through_cellular_client() -> None:
+    client = _FakePostgreSqlCellClient()
+    snapshot = _snapshot()
+
+    first = asyncio.run(
+        persist_research_project_snapshot_cellular(
+            snapshot,
+            postgresql_client=client,
+        )
+    )
+    replay = asyncio.run(
+        persist_research_project_snapshot_cellular(
+            snapshot,
+            postgresql_client=client,
+        )
+    )
+
+    assert first.object_inserted is True
+    assert first.revision_inserted is True
+    assert replay.object_inserted is False
+    assert replay.revision_inserted is False
+    assert replay.idempotent_replay is True
+    assert first.snapshot_ref in client.objects
+    assert first.revision_ref in client.revisions
+    assert client.operations.index("context.object.put") < client.operations.index(
+        "context.revision.put"
+    )
+
+
+def test_project_snapshot_loads_through_cellular_client() -> None:
+    client = _FakePostgreSqlCellClient()
+    snapshot = _snapshot()
+    receipt = asyncio.run(
+        persist_research_project_snapshot_cellular(
+            snapshot,
+            postgresql_client=client,
+        )
+    )
+
+    loaded = asyncio.run(
+        load_research_project_snapshot_cellular(
+            receipt.snapshot_ref,
+            postgresql_client=client,
+        )
+    )
+
+    assert loaded == snapshot
+
+
+def test_project_snapshot_cellular_persistence_rejects_immutable_collision() -> None:
+    client = _FakePostgreSqlCellClient()
+    project_object, _ = build_research_project_snapshot(_snapshot())
+    client.objects[project_object.object_ref] = {
+        **project_object.to_mapping(),
+        "title": "conflicting immutable title",
+    }
+
+    with pytest.raises(
+        ResearchProjectDurabilityError,
+        match="immutable project snapshot object collision",
+    ):
+        asyncio.run(
+            persist_research_project_snapshot_cellular(
+                _snapshot(),
+                postgresql_client=client,
+            )
+        )
+
+    assert "context.object.put" not in client.operations
+    assert "context.revision.put" not in client.operations

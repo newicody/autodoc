@@ -2204,3 +2204,32 @@ La règle de séparation contrat/runtime est couverte par
 Suite : lot 1B, migration de la lecture/écriture des snapshots projet vers
 `PostgreSqlCellClient`, création idempotente des objets/relations/révisions
 via le composant PostgreSQL du Scheduler B, et test du câblage OpenRC.
+
+
+## Tranche 1B — persistance cellulaire du snapshot projet
+
+Premier lot livré sur `docs/unification-027x` : ajout des fonctions
+asynchrones `persist_research_project_snapshot_cellular()` et
+`load_research_project_snapshot_cellular()`. Elles passent par
+`PostgreSqlCellClient` et les opérations allowlistées
+`context.object.get/put` et `context.revision.get/put` du composant
+PostgreSQL déjà enregistré dans Scheduler B.
+
+La persistance préinspecte les collisions, écrit l'objet avant sa révision,
+puis vérifie les deux relectures exactes. Le replay identique est idempotent.
+Le chargement réutilise la validation et la réhydratation du snapshot existant.
+Les API synchrones historiques restent présentes pour compatibilité.
+
+Tests ajoutés : replay, ordre d'écriture, chargement cellulaire, collision
+immuable et règles de frontière runtime/store. Aucune exécution locale de ces
+nouveaux tests n'est revendiquée avant validation du mainteneur.
+
+Code Rules : revue effectuée ; aucune mise à jour normative requise, car le lot
+réutilise les frontières cellulaires existantes sans nouvelle technique,
+dépendance ou exception.
+
+État : snapshot projet cellulaire livré, validation locale en attente.
+Suite après validation : persistance/relecture des objets Campaign et
+Experiment, relations hiérarchiques et révisions parentes via les mêmes
+opérations PostgreSQL cellulaires. Le raccordement OpenRC end-to-end restera
+un contrôle distinct ; aucun second Scheduler n'est créé.

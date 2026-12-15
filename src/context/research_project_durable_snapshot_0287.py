@@ -450,6 +450,15 @@ def load_research_project_snapshot(
     stored = authority_store.get_object(snapshot_ref)
     if stored is None:
         raise ResearchProjectDurabilityError("project snapshot does not exist")
+    return _load_research_project_snapshot_object(snapshot_ref, stored)
+
+
+def _load_research_project_snapshot_object(
+    snapshot_ref: str,
+    stored: ContextAuthorityObject,
+) -> ResearchProjectSnapshot:
+    if stored.object_ref != snapshot_ref:
+        raise ResearchProjectDurabilityError("stored project snapshot reference mismatch")
     if (
         stored.object_kind != "research_project_snapshot"
         or stored.content_schema_ref not in {
@@ -495,6 +504,140 @@ def load_research_project_snapshot(
             "stored project snapshot does not match its validated payload"
         )
     return snapshot
+
+
+class ResearchProjectPostgreSqlCellClient(Protocol):
+    """Typed PostgreSQL cell operations required by project persistence."""
+
+    async def execute(
+        self,
+        operation: str,
+        arguments: Mapping[str, object],
+    ) -> dict[str, object]: ...
+
+
+async def load_research_project_snapshot_cellular(
+    snapshot_ref: str,
+    *,
+    postgresql_client: ResearchProjectPostgreSqlCellClient,
+) -> ResearchProjectSnapshot:
+    """Load and verify a project snapshot through the Scheduler cell network."""
+    if not isinstance(snapshot_ref, str) or not snapshot_ref.startswith(
+        "research-project-snapshot:"
+    ):
+        raise ResearchProjectDurabilityError(
+            "snapshot_ref must identify a project snapshot"
+        )
+    result = await postgresql_client.execute(
+        "context.object.get",
+        {"object_ref": snapshot_ref},
+    )
+    raw_object = result.get("object")
+    if not isinstance(raw_object, Mapping):
+        raise ResearchProjectDurabilityError("project snapshot does not exist")
+    try:
+        stored = ContextAuthorityObject(**dict(raw_object))
+    except (TypeError, ValueError) as exc:
+        raise ResearchProjectDurabilityError(
+            "PostgreSQL returned an invalid project snapshot object"
+        ) from exc
+    return _load_research_project_snapshot_object(snapshot_ref, stored)
+
+
+def _cell_write_flags(
+    result: Mapping[str, object],
+    *,
+    expected_ref: str,
+) -> tuple[bool, bool]:
+    if (
+        result.get("entity_ref") != expected_ref
+        or not isinstance(result.get("inserted"), bool)
+        or not isinstance(result.get("idempotent_replay"), bool)
+    ):
+        raise ResearchProjectDurabilityError(
+            "PostgreSQL returned an invalid immutable-write receipt"
+        )
+    return bool(result["inserted"]), bool(result["idempotent_replay"])
+
+
+async def persist_research_project_snapshot_cellular(
+    snapshot: ResearchProjectSnapshot,
+    *,
+    postgresql_client: ResearchProjectPostgreSqlCellClient,
+) -> ResearchProjectPersistenceReceipt:
+    """Persist and verify a project snapshot through PostgreSQL's cell API."""
+    object_item, revision = build_research_project_snapshot(snapshot)
+    object_ref = object_item.object_ref
+    revision_ref = revision.revision_ref
+
+    existing_object_result = await postgresql_client.execute(
+        "context.object.get",
+        {"object_ref": object_ref},
+    )
+    existing_revision_result = await postgresql_client.execute(
+        "context.revision.get",
+        {"revision_ref": revision_ref},
+    )
+    existing_object = existing_object_result.get("object")
+    existing_revision = existing_revision_result.get("revision")
+    if existing_object is not None and existing_object != object_item.to_mapping():
+        raise ResearchProjectDurabilityError(
+            "immutable project snapshot object collision"
+        )
+    if existing_revision is not None and existing_revision != revision.to_mapping():
+        raise ResearchProjectDurabilityError(
+            "immutable project snapshot revision collision"
+        )
+
+    if existing_object is None:
+        object_write = await postgresql_client.execute(
+            "context.object.put",
+            object_item.to_mapping(),
+        )
+        object_inserted, object_replay = _cell_write_flags(
+            object_write,
+            expected_ref=object_ref,
+        )
+    else:
+        object_inserted, object_replay = False, True
+
+    if existing_revision is None:
+        revision_write = await postgresql_client.execute(
+            "context.revision.put",
+            revision.to_mapping(),
+        )
+        revision_inserted, revision_replay = _cell_write_flags(
+            revision_write,
+            expected_ref=revision_ref,
+        )
+    else:
+        revision_inserted, revision_replay = False, True
+
+    verified_object_result = await postgresql_client.execute(
+        "context.object.get",
+        {"object_ref": object_ref},
+    )
+    verified_revision_result = await postgresql_client.execute(
+        "context.revision.get",
+        {"revision_ref": revision_ref},
+    )
+    verified_object = verified_object_result.get("object")
+    verified_revision = verified_revision_result.get("revision")
+    if verified_object != object_item.to_mapping():
+        raise ResearchProjectDurabilityError("project object cell readback mismatch")
+    if verified_revision != revision.to_mapping():
+        raise ResearchProjectDurabilityError("project revision cell readback mismatch")
+
+    return ResearchProjectPersistenceReceipt(
+        project_ref=str(revision.context_ref),
+        snapshot_ref=object_ref,
+        revision_ref=revision_ref,
+        project_digest=str(revision.context_ref).removeprefix("research-project:"),
+        snapshot_digest=object_item.content_digest.removeprefix("sha256:"),
+        object_inserted=object_inserted,
+        revision_inserted=revision_inserted,
+        idempotent_replay=object_replay or revision_replay,
+    )
 
 
 def persist_research_project_snapshot(
@@ -592,6 +735,8 @@ __all__ = (
     "build_research_project_authority_store",
     "build_research_project_snapshot",
     "load_research_project_snapshot",
+    "load_research_project_snapshot_cellular",
     "persist_research_project_snapshot",
+    "persist_research_project_snapshot_cellular",
     "research_project_snapshot_from_mapping",
 )
