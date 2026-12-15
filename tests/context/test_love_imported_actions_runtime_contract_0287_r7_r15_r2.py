@@ -25,6 +25,16 @@ class _Scheduler(SchedulerContract):
     async def shutdown(self):
         return None
 
+    async def request_cell(
+        self,
+        destination,
+        payload,
+        *,
+        timeout=5.0,
+        metadata=None,
+    ):
+        return {"ok": True}
+
 
 class _Dispatcher:
     def register(self, event_type, handler):
