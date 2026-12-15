@@ -30,6 +30,15 @@ from context.git_exchange_refined_artifact_receiver import (
     GitExchangeRefinedArtifactReceiver,
 )
 from context.git_exchange_server_processor import GitExchangeServerProcessor
+from context.love_manual_runtime_configuration_0287 import (
+    load_manual_installed_runtime_settings,
+)
+from context.love_postgresql_authority_binding_0287 import (
+    open_love_postgresql_authority,
+)
+from context.love_postgresql_authority_component_0287 import (
+    LovePostgreSqlAuthorityComponent,
+)
 
 _LOG = logging.getLogger("missipy.git_exchange")
 
@@ -63,7 +72,16 @@ def _emit(payload: Mapping[str, object], output_format: str) -> None:
 
 
 async def _run(args: argparse.Namespace) -> int:
-    scheduler = build_autonomous_scheduler()
+    # PostgreSQL is a required autonomous service component. OpenRC checks the
+    # external service; this Python boundary validates the protected runtime
+    # configuration and the real psycopg connection/authentication.
+    settings = load_manual_installed_runtime_settings()
+    postgresql_component = LovePostgreSqlAuthorityComponent(
+        lambda: open_love_postgresql_authority(settings)
+    )
+    scheduler = build_autonomous_scheduler(
+        postgresql_component=postgresql_component
+    )
     stop_event = asyncio.Event()
     _install_signal_handlers(stop_event)
 
