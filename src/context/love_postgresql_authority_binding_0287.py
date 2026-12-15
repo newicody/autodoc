@@ -15,9 +15,9 @@ from __future__ import annotations
 
 import importlib
 import re
+from collections.abc import Callable, Mapping
 from contextlib import suppress
 from pathlib import Path
-from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from threading import RLock
 from types import MappingProxyType
