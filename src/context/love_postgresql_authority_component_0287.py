@@ -153,26 +153,17 @@ class LovePostgreSqlAuthorityComponent(Component):
         )
         try:
             return await asyncio.shield(worker)
-        except asyncio.CancelledError as cancellation:
+        except asyncio.CancelledError:
             # Cancelling to_thread's awaiter does not stop its worker thread.
-            # Keep the request alive until that thread has stopped touching
-            # the connection and input memfd blocks; repeated cancellation
-            # requests must not make cleanup race the still-running worker.
-            while not worker.done():
+            # Drain it before the caller's finally block releases input blocks.
+            # return_exceptions keeps a worker failure from interrupting cleanup.
+            drained_worker = asyncio.gather(worker, return_exceptions=True)
+            while not drained_worker.done():
                 try:
-                    await asyncio.shield(worker)
+                    await asyncio.shield(drained_worker)
                 except asyncio.CancelledError:
                     continue
-                except Exception:
-                    break
-            try:
-                worker.result()
-            except Exception as worker_error:
-                cancellation.add_note(
-                    f"PostgreSQL worker also failed while cancellation drained: "
-                    f"{worker_error!r}"
-                )
-            raise cancellation
+            raise
 
     def _execute_operation(
         self,
