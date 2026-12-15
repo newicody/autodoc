@@ -26,8 +26,8 @@ from context.github_research_love_sql_persistence_0287 import (
     GitHubResearchLoveSqlPersistencePlan,
     build_github_research_love_sql_persistence_plan_pure,
     execute_github_research_love_sql_persistence_cellular,
-    prepare_github_research_love_sql_persistence_plan_cellular,
     persist_github_research_love_analyses_cellular,
+    prepare_github_research_love_sql_persistence_plan_cellular,
 )
 
 
