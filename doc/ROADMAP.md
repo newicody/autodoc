@@ -1951,3 +1951,34 @@ intégrale. Le composeur tool-bounded reste une source historique pour comprendr
 les anciens ports ; il ne doit pas être réutilisé ni développer un Scheduler
 parallèle. Ne pas supprimer les autres consommateurs directs avant d'avoir
 migré et validé ce premier flux.
+
+
+
+## Séparation du plan de persistance et de l'autorité SQL — 15 décembre 2026
+
+Le constructeur `build_github_research_love_sql_persistence_plan_pure()`
+produit maintenant le plan immuable à partir des deux résultats de visite,
+d'une représentation validée de la révision parente et d'un horodatage UTC.
+Il ne reçoit ni `ImportedActionsRuntimePorts`, ni store, ni client SQL, et
+n'effectue aucune lecture ou écriture. Les identifiants, corps canoniques,
+digests, descripteurs et memberships restent déterministes.
+
+L'ancien constructeur conserve temporairement sa signature comme adaptateur
+de compatibilité : il lit la révision parente et les horodatages déjà persistés,
+puis délègue au constructeur pur. Il préserve ainsi l'horodatage initial lors
+d'une reprise idempotente, sans imposer cette dépendance SQL au calcul du plan.
+Un test vérifie la reproductibilité du plan à entrées identiques.
+
+**Suite immédiate :** préparer ce même plan depuis le client cellulaire
+PostgreSQL du Scheduler B : lire la révision parente et les horodatages
+immuables existants par opérations typées, puis appeler le constructeur pur.
+Ensuite, remplacer progressivement les ports directs du flux d'analyses par
+ce client cellulaire, sans réutiliser le composeur tool-bounded ni créer un
+Scheduler parallèle.
+
+La projection sémantique reste une étape distincte : après persistance SQL,
+les contenus textuels sélectionnés devront alimenter une projection
+asynchrone, idempotente et versionnée OpenVINO/E5 vers Qdrant. La présence
+vectorielle ne validera jamais une connaissance ; la relecture SQL restera
+l'autorité. Cette tranche de planification pure ne réalise encore aucune
+inférence OpenVINO ni écriture Qdrant.
