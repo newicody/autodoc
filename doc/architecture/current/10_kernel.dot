@@ -14,14 +14,14 @@ digraph Kernel {
   KernelTelemetry [label="KernelTelemetry · composant utilisant eBPF", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   LinuxHardwareCollector [label="LinuxHardwareCollector · sysconf / sysfs", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   Scheduler [label="Scheduler — autorité unique", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
-  EventBus [label="EventBus — transport cellulaire", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  EventBus [label="EventBus — CELL_MESSAGE avec enveloppe JSON memfd", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   Scheduler -> PolicyEngine [label="admission / permissions"];
   Scheduler -> PriorityQueue [label="put / get"];
   Scheduler -> Dispatcher [label="dispatch autorisé"];
   Scheduler -> Registry [label="composants composés"];
   Scheduler -> ContextEngine [label="contexte"];
-  Dispatcher -> EventBus [label="publication d'événements"];
-  EventBus -> ComponentProxies [label="messages ciblés / diffusion"];
+  Dispatcher -> EventBus [label="publication CELL_MESSAGE / enveloppe memfd"];
+  EventBus -> ComponentProxies [label="messages ciblés / diffusion + DataHandle"];
   ComponentProxies -> EventBus [label="réponses corrélées / publications"];
   EventBus -> Observers [label="même flux observable"];
   Scheduler -> SchedulerTelemetry [label="compteurs queue / dispatch"];

@@ -4,7 +4,7 @@
 
 Ce document décrit les mécanismes déjà définis dans le dépôt et distingue leur état d'implémentation. Il ne transforme pas une proposition de transport en décision obligatoire.
 
-Les échanges internes au Scheduler et au noyau doivent réutiliser les interfaces déjà prévues : demandes/réponses corrélées dans le chemin du noyau, commandes et contrats de routes pour les échanges de travail, notifications et journalisation associées. Ils ne nécessitent pas par principe un socket supplémentaire.
+Les échanges internes au Scheduler et au noyau réutilisent les interfaces déjà prévues. Tous les messages cellulaires `CELL_MESSAGE`, y compris les commandes, les requêtes/réponses corrélées et les appels de compatibilité EventBus, transportent leur enveloppe JSON scellée par memfd. Les blocs volumineux restent des memfd bruts séparés référencés par DataHandle. Aucun socket ou canal de communication parallèle n'est ajouté pour ce chemin local.
 
 ## Principe
 
@@ -224,20 +224,17 @@ introduit.
 
 ## Décision de transport unifié : EventBus + memfd
 
-La cible est un chemin unique pour les données métier, petites ou volumineuses.
+Le contrat implémenté est un chemin unique pour les messages cellulaires et les données métier, petites ou volumineuses.
 EventBus n'est pas remplacé par memfd :
 
-- **EventBus** transporte l'enveloppe de contrôle : type, producteur,
-  destinataire, corrélation, métadonnées et références DataHandle.
-- **memfd** porte le contenu de chaque échange métier, sans seuil de taille ;
-  le contenu n'est pas recopié dans Event.payload.
+- **EventBus** reste le transport et l'autorité de distribution du flux cellulaire ; il ne décide pas de l'admission.
+- **memfd** porte l'enveloppe JSON de chaque `CELL_MESSAGE` et les blocs de données métier, dans des blocs distincts ; les références DataHandle identifient les blocs binaires.
 - **JSON UTF-8** est le format des corps de messages structurés et réside dans
   un bloc memfd comme les autres contenus.
 - **Binaire typé et versionné** est réservé aux gros objets pour lesquels il
   évite une conversion JSON coûteuse. Le descripteur annonce schéma, version,
   taille et, selon le type, dtype, shape et ordre mémoire.
-- Les événements de cycle de vie et commandes de contrôle sans données métier
-  restent de simples événements EventBus.
+- Les événements non cellulaires restent soumis à leur contrat Event propre ; ils ne constituent pas une voie de communication `CELL_MESSAGE` parallèle.
 
 Un DataHandle est une référence, pas un descripteur. Le producteur conserve
 la propriété du bloc initial ; chaque destinataire reçoit une référence FD
@@ -265,14 +262,15 @@ Le chemin des composants et de l'EventBus reste intra-processus. Les primitives 
 
 ## État de raccordement
 
-Les blocs memfd scellés sont intégrés au chemin existant `Scheduler.emit()` → PolicyEngine → PriorityQueue → Dispatcher → EventBus. Pour les composants, `ComponentProxyBase.emit_event()` encode le corps JSON des `CELL_MESSAGE` dans un bloc memfd et transmet les blocs binaires possédés par l'émetteur. Le chemin reste optionnel pour les autres formes d'événements et les appels EventBus de compatibilité ; il n'ajoute ni file parallèle ni contournement de la politique.
+Les enveloppes JSON memfd des `CELL_MESSAGE` sont intégrées au chemin existant `Scheduler.emit()` → PolicyEngine → PriorityQueue → Dispatcher → EventBus. `ComponentProxyBase` et `EventBus.request/reply` utilisent ce même format d'enveloppe ; les blocs binaires bruts sont attachés séparément lorsqu'ils sont nécessaires. Il n'existe pas de chemin de communication cellulaire en clair ou parallèle.
 
 
 ## Accès memfd par capacité de composant
 
 Le proxy commun encode le corps JSON de chaque message `CELL_MESSAGE`
-émis par un composant dans un bloc memfd. L'enveloppe EventBus ne transporte
-que le type d'enveloppe et les références `DataHandle`. Des blocs
+dans un bloc memfd scellé. L'enveloppe décodée contient les champs typés de
+commande et les références `DataHandle` ; les blocs de données supplémentaires
+restent bruts et séparés. Des blocs
 supplémentaires (par exemple des données binaires) peuvent accompagner le
 message lorsque le composant émetteur les possède et les fournit explicitement.
 Le destinataire acquiert ses propres descripteurs via son proxy ; les références
@@ -287,13 +285,7 @@ actives : création, lecture, duplication, consultation et libération. Les
 composants qui ne déclarent pas cette capacité n'obtiennent pas d'API directe
 de manipulation memfd.
 
-Les messages cellulaires des composants continuent de passer par
-`Scheduler.emit()`, puis `PolicyEngine`, la file, le Dispatcher et l'EventBus.
-La capacité memfd ne constitue ni une autorisation de routage ni un chemin de
-communication parallèle. Les échanges de contrôle et les contrats de requête
-restent des messages JSON ; leur corps est stocké dans le bloc memfd commun.
-Les signaux de cycle de vie qui ne sont pas des messages cellulaires de données
-restent sur leur mécanisme EventBus habituel.
+Les messages cellulaires passent par le chemin Scheduler/PolicyEngine/Dispatcher/EventBus existant et utilisent tous une enveloppe JSON memfd. La capacité memfd ne constitue ni une autorisation de routage ni un chemin de communication parallèle. Les paramètres simples restent lisibles dans l'enveloppe ; les données volumineuses sont des blocs bruts distincts. Les autres types d'événements conservent leur contrat Event propre.
 
 Pour la première réponse d'issue, cette capacité est activée uniquement sur
 les composants dont la production ou l'assemblage du bilan de disponibilité
