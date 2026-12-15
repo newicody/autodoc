@@ -56,3 +56,14 @@ Il reste stdlib-only, immuable, sans IO ni orchestration. Le préfixe
 `component-capability:` constitue ici une référence typée vers le futur
 descripteur fonctionnel stable ; il ne prétend pas qu'un catalogue universel
 de capacités de composants est déjà implémenté.
+
+## Revue Code Rules
+
+Revue effectuée : `code_rule_review: done`.
+Mise à jour normative : `code_rule_update_required: false`.
+
+Le contrat suit les règles existantes : bibliothèque standard uniquement,
+dataclass immuable à slots, références typées, validation à la construction,
+mapping explicite et absence d'IO, de dépendance runtime ou d'orchestration.
+Les tests de contrat vérifient la référence fonctionnelle stable, les
+opérations uniques et la séparation avec l'instance locale et la qualification.
