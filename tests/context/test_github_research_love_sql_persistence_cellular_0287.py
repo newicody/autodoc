@@ -16,8 +16,8 @@ from context.context_revision_sql_authority_0287 import (
 )
 from context.github_research_love_sql_persistence_0287 import (
     PLAN_SCHEMA,
-    GitHubResearchLoveSqlPersistencePlan,
     GitHubResearchLoveSqlPersistenceError,
+    GitHubResearchLoveSqlPersistencePlan,
     execute_github_research_love_sql_persistence_cellular,
 )
 
