@@ -2042,3 +2042,31 @@ de l'instance Scheduler B déjà existante, puis remplacer le chemin synchrone
 du handler par ce use-case asynchrone. Conserver les ports Qdrant/OpenVINO
 existants pour la projection après validation SQL. Ne créer ni Scheduler,
 ni Dispatcher, ni EventBus parallèle.
+
+
+## Handler de persistance raccordé au Scheduler cellulaire — 15 décembre 2026
+
+Le handler `GitHubResearchLovePersistProjectPairHandler` utilise désormais
+`PostgreSqlCellClient(inputs.runtime_ports.scheduler)` et appelle le use-case
+asynchrone `persist_github_research_love_analyses_cellular()`. Il ne passe plus
+par `ImportedActionsRuntimePorts.authority_store` pour écrire les deux analyses.
+La révision parente, les collisions, les écritures typées ordonnées et les
+readbacks sont traités par le composant PostgreSQL au travers de la requête
+cellulaire imbriquée du Scheduler.
+
+Le contrat canonique `SchedulerContract` déclare maintenant
+`request_cell()` comme méthode obligatoire ; le runtime importé vérifie cette
+capacité. L'implémentation concrète reste celle de `Scheduler` :
+EventBus + CELL_MESSAGE + enveloppe memfd, avec décision de politique et
+corrélation de réponse. Aucun Scheduler, EventBus ou transport parallèle n'est
+créé par le handler.
+
+Les ports `runtime_ports` sont conservés pour la projection existante
+OpenVINO/E5 vers Qdrant et les références de recherche. Cette projection ne
+démarre qu'après confirmation de la persistance SQL. L'ancien
+`authority_store` reste présent dans le contrat historique et dans les autres
+consommateurs non encore migrés ; sa suppression globale n'est pas déclarée
+terminée. Le raccordement du graphe complet de recherche dans le processus
+OpenRC Scheduler B reste à vérifier séparément : cette migration prouve le
+chemin du handler lorsqu'il est exécuté avec le Scheduler B et son composant
+PostgreSQL enregistrés, pas encore l'activation du graphe dans le launcher.
