@@ -167,7 +167,7 @@ async def _persist(
     )
     expected_object = item.to_mapping()
     expected_revision = revision.to_mapping()
-    expected_relation = relation.to_mapping()
+    expected_relation = {**relation.to_mapping(), "metadata": {}}
     for existing, expected, label in (
         (existing_object, expected_object, "object"),
         (existing_revision, expected_revision, "revision"),
