@@ -8,7 +8,6 @@ connection or executes caller-supplied SQL.
 from __future__ import annotations
 
 import asyncio
-import hashlib
 import json
 from collections.abc import AsyncGenerator, Callable, Mapping
 from typing import Any
@@ -226,17 +225,22 @@ class LovePostgreSqlAuthorityComponent(Component):
             expected_ref = self._required_ref(arguments, "input_handle_id")
             if handle.handle_id != expected_ref:
                 raise ValueError("le bloc memfd ne correspond pas à input_handle_id")
-            raw_bytes = self._data_blocks.read(handle.handle_id)
             descriptor_values = dict(arguments)
             descriptor_values.pop("input_handle_id")
             descriptor = ContextArtifactDescriptor(**descriptor_values)
             if handle.content_schema != descriptor.content_schema_ref:
                 raise ValueError("le schéma du bloc memfd ne correspond pas à l'artefact")
-            digest = "sha256:" + hashlib.sha256(raw_bytes).hexdigest()
-            if digest != descriptor.content_digest or digest != handle.hash:
-                raise ValueError("le digest du bloc memfd ne correspond pas à l'artefact")
-            if len(raw_bytes) != descriptor.byte_count or len(raw_bytes) != handle.size_bytes:
-                raise ValueError("la taille du bloc memfd ne correspond pas à l'artefact")
+            if (
+                handle.hash != descriptor.content_digest
+                or handle.size_bytes != descriptor.byte_count
+            ):
+                raise ValueError("le digest ou la taille du bloc memfd ne correspond pas à l'artefact")
+            # Consume the sealed block incrementally: this verifies its digest
+            # without materializing a second full-size bytes object. The
+            # descriptor points to the artifact storage selected by the caller;
+            # PostgreSQL stores only its durable metadata.
+            for _chunk in self._data_blocks.iter_chunks(handle.handle_id):
+                pass
             return store.put_artifact(descriptor).to_mapping()
         if operation == "context.artifact.get":
             self._require_no_input_blocks(event)
