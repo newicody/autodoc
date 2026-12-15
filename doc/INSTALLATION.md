@@ -78,7 +78,7 @@ orchestrateur.
 
 Sur l'installation Gentoo actuellement inventoriée, PostgreSQL est géré par
 son propre service versionné `postgresql-18`. Le modèle
-`contrib/openrc/init.d/autodoc` déclare cette dépendance avec `need` et
+`contrib/openrc/init.d/autodoc` place le service dans l'ordre de démarrage avec `after` et
 vérifie explicitement `rc-service postgresql-18 status` avant de lancer
 l'application. Il ne démarre, n'arrête ni ne configure PostgreSQL.
 
