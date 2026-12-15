@@ -243,8 +243,11 @@ async def _persist(
 
     relation_inserted = False
     relation_replay = True
-    if relation is not None and expected_relation is not None:
-        if existing_relation is None:
+    if (
+        relation is not None
+        and expected_relation is not None
+        and existing_relation is None
+    ):
             relation_inserted, relation_replay = _write_flags(
                 await client.execute("context.relation.put", expected_relation),
                 relation.relation_ref,
@@ -578,11 +581,9 @@ async def _load_child(
         raise ResearchScientistDurabilityError("scientist history identity mismatch")
     if entity.to_mapping() != dict(payload):
         raise ResearchScientistDurabilityError("scientist history payload mismatch")
-    if isinstance(entity, ResearchScientistCapability):
-        expected_evidence_refs = entity.evidence_refs
-        expected_task_ref = None
-        expected_laboratory_ref = None
-    elif isinstance(entity, ResearchScientistComponentAptitude):
+    if isinstance(
+        entity, (ResearchScientistCapability, ResearchScientistComponentAptitude)
+    ):
         expected_evidence_refs = entity.evidence_refs
         expected_task_ref = None
         expected_laboratory_ref = None
@@ -875,15 +876,15 @@ __all__ = (
     "ResearchScientistDurabilityError",
     "ResearchScientistHistory",
     "ResearchScientistPersistenceReceipt",
-    "load_research_scientist_cellular",
-    "load_research_scientist_history_cellular",
-    "load_research_scientist_capability_cellular",
     "load_research_scientist_aptitude_cellular",
+    "load_research_scientist_capability_cellular",
+    "load_research_scientist_cellular",
     "load_research_scientist_experience_cellular",
+    "load_research_scientist_history_cellular",
     "load_research_scientist_knowledge_cellular",
-    "persist_research_scientist_cellular",
-    "persist_research_scientist_capability_cellular",
     "persist_research_scientist_aptitude_cellular",
+    "persist_research_scientist_capability_cellular",
+    "persist_research_scientist_cellular",
     "persist_research_scientist_experience_cellular",
     "persist_research_scientist_knowledge_cellular",
 )

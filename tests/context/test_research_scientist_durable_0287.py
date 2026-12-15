@@ -7,11 +7,11 @@ import pytest
 
 from context.research_scientist_durable_0287 import (
     ResearchScientistDurabilityError,
-    load_research_scientist_history_cellular,
     load_research_scientist_aptitude_cellular,
     load_research_scientist_capability_cellular,
     load_research_scientist_cellular,
     load_research_scientist_experience_cellular,
+    load_research_scientist_history_cellular,
     load_research_scientist_knowledge_cellular,
     persist_research_scientist_aptitude_cellular,
     persist_research_scientist_capability_cellular,
