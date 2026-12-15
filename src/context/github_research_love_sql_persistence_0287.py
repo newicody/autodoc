@@ -600,15 +600,6 @@ async def inspect_github_research_love_sql_persistence_cellular(
 ) -> GitHubResearchLoveSqlPersistenceReadiness:
     """Inspect parent and immutable collisions through the PostgreSQL cell service."""
 
-    async def read(operation: str, key: str, reference: str) -> Mapping[str, Any] | None:
-        result = await postgresql_client.execute(operation, {key: reference})
-        value = result.get(key.removesuffix("_ref").replace("object", "object"))
-        if value is not None and not isinstance(value, Mapping):
-            raise GitHubResearchLoveSqlPersistenceError(
-                f"{operation} returned a malformed entity"
-            )
-        return value
-
     parent_result = await postgresql_client.execute(
         "context.revision.get", {"revision_ref": plan.parent_revision_ref}
     )
