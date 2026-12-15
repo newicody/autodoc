@@ -880,6 +880,59 @@ async def execute_github_research_love_sql_persistence_cellular(
     )
 
 
+async def persist_github_research_love_analyses_cellular(
+    *,
+    postgresql_client: Any,
+    base_revision_ref: str,
+    first_dispatch: Mapping[str, Any],
+    second_dispatch: Mapping[str, Any],
+    created_at: str,
+) -> GitHubResearchLoveSqlPersistenceResult:
+    """Prepare, inspect and persist analyses through the PostgreSQL cell service."""
+
+    try:
+        plan = await prepare_github_research_love_sql_persistence_plan_cellular(
+            postgresql_client,
+            base_revision_ref=base_revision_ref,
+            first_dispatch=first_dispatch,
+            second_dispatch=second_dispatch,
+            created_at=created_at,
+        )
+        readiness = await inspect_github_research_love_sql_persistence_cellular(
+            postgresql_client,
+            plan,
+        )
+        if not readiness.ready:
+            return GitHubResearchLoveSqlPersistenceResult(
+                schema=RESULT_SCHEMA,
+                valid=False,
+                status="not-ready",
+                issues=readiness.issues,
+                plan=plan,
+                readiness=readiness,
+            )
+        receipt = await execute_github_research_love_sql_persistence_cellular(
+            postgresql_client,
+            plan,
+        )
+        return GitHubResearchLoveSqlPersistenceResult(
+            schema=RESULT_SCHEMA,
+            valid=True,
+            status="persisted",
+            issues=(),
+            plan=plan,
+            readiness=readiness,
+            receipt=receipt,
+        )
+    except (TypeError, ValueError, RuntimeError) as exc:
+        return GitHubResearchLoveSqlPersistenceResult(
+            schema=RESULT_SCHEMA,
+            valid=False,
+            status="failed",
+            issues=(f"{type(exc).__name__}: {exc}",),
+        )
+
+
 def persist_github_research_love_analyses(
     *,
     runtime_ports: ImportedActionsRuntimePorts,
@@ -1290,6 +1343,7 @@ __all__ = (
     "execute_github_research_love_sql_persistence_cellular",
     "inspect_github_research_love_sql_persistence",
     "inspect_github_research_love_sql_persistence_cellular",
+    "persist_github_research_love_analyses_cellular",
     "persist_github_research_love_analyses",
     "prepare_github_research_love_sql_persistence_plan_cellular",
 )
