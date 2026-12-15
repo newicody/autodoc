@@ -1,18 +1,21 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import time
+import uuid
 from contextlib import suppress
 from datetime import UTC, datetime
 
 from context.engine import ContextEngine
 from context.handlers import ContextRequestHandler
 from contracts.cell import CellState
-from contracts.event import Event, EventType
+from contracts.event import Event, EventType, Request
 from contracts.policy import Decision
 from contracts.scheduler import SCHEDULER_RUNTIME_COMPONENT_SPECS, SchedulerContract
 from contracts.telemetry import NullTelemetry, TelemetryRecorder
 from policy.engine import PolicyEngine
+from runtime.component_proxy_base import JSON_MESSAGE_ENVELOPE, JSON_MESSAGE_SCHEMA
 from runtime.memfd_data_block import MemfdDataBlock
 
 from .dispatcher import Dispatcher, Handler
@@ -67,6 +70,8 @@ class Scheduler(SchedulerContract):
         self._dispatch_error_count = 0
         self._observation_errors: list[str] = []
         self.received_route_requests: dict[str, Event] = {}
+        self._cell_identity = "scheduler:main"
+        self._cell_message_queue: asyncio.Queue[Event] | None = None
         self._scheduler_route_request_handler = _SchedulerRouteRequestHandler(self)
         if EventType.SCHEDULER_ROUTE_REQUEST not in self.dispatcher.handlers:
             self.dispatcher.register(
@@ -89,6 +94,117 @@ class Scheduler(SchedulerContract):
     @property
     def running(self) -> bool:
         return self._running
+
+    async def request_cell(
+        self,
+        destination: str,
+        payload: dict[str, object],
+        *,
+        timeout: float = 5.0,
+        metadata: dict[str, object] | None = None,
+    ) -> dict[str, object]:
+        """Request a component through the existing correlated memfd cell path.
+
+        This is a nested Scheduler service call: policy is checked here, while
+        the request/reply transport remains EventBus + CELL_MESSAGE + memfd.
+        It deliberately does not enqueue a second Scheduler dispatch while the
+        current handler is awaiting the service response.
+        """
+        if not isinstance(destination, str) or not destination:
+            raise ValueError("destination must be a non-empty component reference")
+        if not isinstance(payload, dict):
+            raise TypeError("cell request payload must be a JSON object")
+        if timeout <= 0:
+            raise ValueError("timeout must be positive")
+        if self._cell_message_queue is None:
+            self._cell_message_queue = self.event_bus.subscribe_component(
+                self._cell_identity
+            )
+
+        encoded = json.dumps(
+            payload,
+            ensure_ascii=False,
+            allow_nan=False,
+            separators=(",", ":"),
+        ).encode("utf-8")
+        request_id = uuid.uuid4().hex
+        block = MemfdDataBlock.create(
+            encoded,
+            handle_id=f"block:scheduler-request-{request_id}",
+            content_schema=JSON_MESSAGE_SCHEMA,
+            producer=self._cell_identity,
+            zone="scheduler",
+        )
+        loop = asyncio.get_running_loop()
+        future: asyncio.Future[Event] = loop.create_future()
+        event = Event(
+            type=EventType.CELL_MESSAGE,
+            source=self._cell_identity,
+            dest=destination,
+            payload={"kind": JSON_MESSAGE_ENVELOPE},
+            correlation_id=request_id,
+            request=Request(reply=future, timeout=timeout),
+            metadata=metadata or {},
+            data_handles=(block.handle,),
+        )
+        decision = self.policy_engine.decide(event, self.registry.all().keys())
+        if not decision.allowed:
+            block.close()
+            raise PermissionError(f"Scheduler denied cellular request: {decision}")
+        try:
+            await self.event_bus.publish(event, data_blocks=(block,))
+        finally:
+            block.close()
+
+        try:
+            response = await asyncio.wait_for(future, timeout=timeout)
+        except TimeoutError as primary_error:
+            if not future.done():
+                future.cancel()
+            try:
+                self.event_bus.cancel_data_delivery(
+                    event,
+                    consumer_id=destination,
+                )
+            except Exception as cleanup_error:  # noqa: BLE001 - preserve timeout
+                primary_error.add_note(
+                    f"cell request cleanup after timeout failed: {cleanup_error!r}"
+                )
+            raise
+        except asyncio.CancelledError as primary_error:
+            if not future.done():
+                future.cancel()
+            try:
+                self.event_bus.cancel_data_delivery(
+                    event,
+                    consumer_id=destination,
+                )
+            except Exception as cleanup_error:  # noqa: BLE001 - preserve cancellation
+                primary_error.add_note(
+                    f"cell request cleanup after cancellation failed: {cleanup_error!r}"
+                )
+            raise
+
+        consumer = self.event_bus.acquire_data_blocks(
+            response,
+            consumer_id=self._cell_identity,
+        )
+        try:
+            blocks = consumer.blocks
+            json_blocks = tuple(
+                item for item in blocks
+                if item.handle.content_schema == JSON_MESSAGE_SCHEMA
+            )
+            if len(json_blocks) != 1 or len(blocks) != 1:
+                raise ValueError(
+                    "Scheduler service replies require exactly one JSON memfd block"
+                )
+            decoded = json.loads(json_blocks[0].read_bytes().decode("utf-8"))
+            if not isinstance(decoded, dict):
+                raise TypeError("Scheduler service reply must decode to a JSON object")
+            return decoded
+        finally:
+            consumer.close()
 
     async def emit(
         self,
@@ -410,6 +526,9 @@ class Scheduler(SchedulerContract):
             with suppress(asyncio.CancelledError):
                 await self._clock_task
         await self._stop_registered_components()
+        if self._cell_message_queue is not None:
+            self.event_bus.unsubscribe_component(self._cell_identity)
+            self._cell_message_queue = None
         try:
             await self.telemetry.stop()
         except Exception as exc:  # noqa: BLE001 - telemetry cleanup is isolated
