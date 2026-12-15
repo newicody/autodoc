@@ -3,8 +3,8 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
-import time
 import threading
+import time
 from types import SimpleNamespace
 
 import pytest
@@ -297,4 +297,4 @@ async def test_cancelled_request_keeps_input_block_until_sql_worker_stops(
         await request
 
     assert blocks.released == ["block:input"]
-\n
+
