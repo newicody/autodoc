@@ -2,8 +2,8 @@
 
 Set AUTODOC_RUN_POSTGRESQL_INTEGRATION=1 to use the protected installed
 runtime configuration and the locally running PostgreSQL service. The test
-writes and reads one deterministic, idempotent CAS artifact through the real
-component-proxy/memfd path.
+writes and reads a deterministic, idempotent CAS artifact and the complete
+project/campaign/experiment hierarchy through canonical Scheduler B.
 """
 from __future__ import annotations
 
