@@ -1845,3 +1845,24 @@ Le démarrage du composant ne doit plus créer de schéma ni initialiser des tab
 Le composant PostgreSQL n'est pas encore activé dans la composition du lanceur OpenRC. Il reste à raccorder le contrôle de statut `postgresql-18` et les vérifications de permissions standard au service OpenRC Autodoc, puis à charger la configuration et ouvrir le composant Python au démarrage. La connexion psycopg constitue le contrôle fonctionnel réel d'accès à la base ; le statut OpenRC ne doit pas se substituer à ce contrôle.
 
 Le stockage CAS générique des octets d'artefacts n'est pas encore implémenté. Le contrat retenu reste : fichiers binaires immuables adressés par `cas:sha256:<digest>`, transfert incrémental memfd, écriture temporaire puis renommage atomique, et métadonnées/provenance uniquement dans PostgreSQL. Il faut encore créer ce backend et raccorder `context.artifact.put/get` à son écriture/lecture réelle. Les tests de développement restent différés jusqu'à l'achèvement de l'implémentation fonctionnelle complète.
+
+
+## Contrôle OpenRC PostgreSQL Gentoo — 15 décembre 2026
+
+Le modèle OpenRC Autodoc dépend maintenant explicitement du service PostgreSQL
+versionné `postgresql-18` (surchargeable via
+`AUTODOC_POSTGRESQL_SERVICE`). Le hook de préparation vérifie son statut
+réel avec `rc-service ... status`, puis contrôle que le fichier de runtime
+PostgreSQL existe, appartient à l'utilisateur applicatif et possède le mode
+strict `0600`. Le chemin est configurable par
+`AUTODOC_LOVE_INSTALLED_RUNTIME_CONFIG`.
+
+OpenRC reste limité à la disponibilité du service externe et aux permissions
+système. La connexion psycopg du composant Python réalise le contrôle
+fonctionnel d'accès, d'authentification et de schéma. PostgreSQL conserve son
+propre cycle de vie ; le script Autodoc ne le démarre ni ne l'arrête. Le guide
+d'installation décrit désormais cette séparation et la préparation du fichier
+de configuration protégé.
+
+Le stockage CAS générique des artefacts et son raccordement aux opérations
+cellulaires memfd `context.artifact.put/get` restent la prochaine tranche.
