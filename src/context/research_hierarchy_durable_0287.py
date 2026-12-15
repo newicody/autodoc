@@ -279,6 +279,10 @@ async def persist_research_campaign_cellular(
         evidence_refs=campaign.evidence_refs,
         entity_digest=digest,
     )
+    if relation.context_revision_ref not in (None, revision.revision_ref):
+        raise ResearchHierarchyDurabilityError(
+            "experiment relation references a different context revision"
+        )
     bound_relation = ResearchHierarchyRelation(
         relation_ref=relation.relation_ref,
         source_ref=relation.source_ref,
