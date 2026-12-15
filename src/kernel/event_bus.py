@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import uuid
 from collections import defaultdict
 from dataclasses import replace
@@ -329,9 +330,11 @@ class EventBus:
         from runtime.memfd_data_block import MemfdDataBlock
 
         supplied = tuple(data_blocks)
-        if tuple(block.handle for block in supplied) != tuple(data_handles):
-            if data_handles or supplied:
-                raise ValueError("data_blocks must match data_handles")
+        if (
+            tuple(block.handle for block in supplied) != tuple(data_handles)
+            and (data_handles or supplied)
+        ):
+            raise ValueError("data_blocks must match data_handles")
         encoded = json.dumps(
             payload,
             ensure_ascii=False,
@@ -342,7 +345,7 @@ class EventBus:
             encoded,
             handle_id=f"block:eventbus-request-{uuid.uuid4().hex}",
             content_schema=JSON_MESSAGE_SCHEMA,
-            producer=source,
+            producer=re.sub(r"[^a-z0-9_.:-]", "-", source.lower()),
             zone="eventbus-request",
         )
         handles = (json_block.handle, *data_handles)
