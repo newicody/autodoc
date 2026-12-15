@@ -64,6 +64,13 @@ class ComponentDataBlockAccess:
     def release(self, handle_id: str) -> None:
         self._proxy.release_data_block(handle_id)
 
+class ComponentCellAccess:
+    """Component-facing access to correlated cellular requests and memfd data."""
+
+    def __init__(self, proxy: ComponentProxyBase) -> None:
+        self._proxy = proxy
+        self.data_blocks = ComponentDataBlockAccess(proxy)
+
     async def request_cell(
         self,
         destination: str,
@@ -73,7 +80,7 @@ class ComponentDataBlockAccess:
         metadata: dict[str, object] | None = None,
         data_handles: tuple[DataHandle, ...] = (),
     ) -> Event:
-        """Call another component through the correlated memfd cell transport."""
+        """Call another component through the canonical correlated cell path."""
         return await self._proxy.request_cell(
             destination,
             payload,
@@ -97,6 +104,9 @@ class ComponentProxyBase(ABC):
         bind_data_blocks = getattr(real, "bind_data_blocks_access", None)
         if callable(bind_data_blocks):
             bind_data_blocks(ComponentDataBlockAccess(self))
+        bind_cell_access = getattr(real, "bind_cell_access", None)
+        if callable(bind_cell_access):
+            bind_cell_access(ComponentCellAccess(self))
         self.scheduler = scheduler
         self._tick_task: asyncio.Task[None] | None = None
         self._cell_message_task: asyncio.Task[None] | None = None
