@@ -42,13 +42,13 @@ from context.github_research_love_two_qdrant_projections_0287 import (
     ReferencePointReader,
     project_github_research_love_analyses,
 )
-from context.postgresql_cell_client_0287 import PostgreSqlCellClient
 from context.github_research_scheduler_command_0287 import (
     GitHubResearchSchedulerCommand,
 )
 from context.love_imported_actions_runtime_contract_0287 import (
     ImportedActionsRuntimePorts,
 )
+from context.postgresql_cell_client_0287 import PostgreSqlCellClient
 from kernel.scheduler_handler_catalog import SchedulerHandlerCatalog
 from kernel.scheduler_handler_contract import (
     HandlerExecutionPolicy,
