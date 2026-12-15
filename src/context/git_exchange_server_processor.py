@@ -116,13 +116,13 @@ class GitExchangeServerProcessor:
         if not callable(publish):
             self.observation_errors.append("canonical EventBus has no publish()")
             return
-        component_ref = "component:git-exchange-server"
+        component_ref = "component:git-exchange"
         observed_at = _now()
         lifecycle = "running" if status == "running" else (
             "failed" if status == "failed" else "completed"
         )
         state = CellState(
-            cell_id="cell:git-exchange-server",
+            cell_id="cell:git-exchange",
             component_id=component_ref,
             activity_type="git_exchange",
             observed_at=observed_at,
@@ -244,7 +244,7 @@ class GitExchangeServerProcessor:
                     else "completed"
                 ),
                 "component_refs": list(dict.fromkeys((
-                    "component:git-exchange-server", *component_refs,
+                    "component:git-exchange", *component_refs,
                 ))),
             },
         )

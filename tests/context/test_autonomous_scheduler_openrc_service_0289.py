@@ -144,7 +144,8 @@ async def test_configured_laboratory_answers_through_the_canonical_cell_bus():
 
 
 
-def test_git_exchange_is_registered_as_a_scheduler_component():
+@pytest.mark.asyncio
+async def test_git_exchange_is_registered_as_a_scheduler_component():
     from context.git_exchange_component_0289 import GitExchangeComponent
 
     scheduler = build_autonomous_scheduler(
@@ -155,5 +156,7 @@ def test_git_exchange_is_registered_as_a_scheduler_component():
     proxy = scheduler.registry.get("component:git-exchange")
     assert proxy is not None
     assert type(proxy).__name__ == "ComponentProxy"
-    assert isinstance(proxy._real, GitExchangeComponent)
-    assert proxy._real.interval_seconds == 12.0
+    assert proxy.name == GitExchangeComponent.name
+    context = await proxy.context()
+    assert context["component"]["schema"] == "missipy.git_exchange_component_context.v1"
+    assert context["component"]["interval_seconds"] == 12.0

@@ -93,7 +93,6 @@ class GitExchangeComponent(Component):
             "interval_seconds": self.interval_seconds,
             "scan_count": self._scan_count,
             "last_scan": dict(self._last_scan) if self._last_scan is not None else None,
-            "processed_artifact_count": len(self.watcher._processed),
             "errors": tuple(self._errors[-8:]),
             "observation_errors": tuple(self.processor.observation_errors[-8:]),
             "capabilities": (
