@@ -106,6 +106,15 @@ créées par `tools/install_postgresql_schema_0287.py` pendant l'installation,
 jamais au démarrage normal du Scheduler.
 
 
+### Réinitialisation PostgreSQL
+
+Pour repartir d'une base applicative vierge, suivre le runbook
+[Réinitialisation et réinstallation PostgreSQL](runbooks/POSTGRESQL_RESET_AND_REINSTALL.md).
+Il sauvegarde d'abord la base existante, ne supprime que `autodoc`, conserve
+le rôle applicatif et les bases système, puis recrée le schéma avec
+`tools/install_postgresql_schema_0287.py`. Cette opération destructive est
+manuelle et ne fait jamais partie du démarrage OpenRC.
+
 ## Bundle GitHub Projects
 
 La source canonique du bundle est
