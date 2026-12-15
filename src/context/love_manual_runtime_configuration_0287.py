@@ -7,6 +7,7 @@ environment-variable name and are never returned by public mappings.
 from __future__ import annotations
 
 import os
+import stat
 from collections.abc import Mapping
 from configparser import ConfigParser
 from dataclasses import dataclass
@@ -89,7 +90,7 @@ class PostgreSqlRuntimeSettings:
     port: int
     database: str
     user: str
-    password_env: str
+    password: str
     sslmode: str
     schema_name: str
     connect_timeout_seconds: int = 5
@@ -99,7 +100,7 @@ class PostgreSqlRuntimeSettings:
         for name, value in {
             "database": self.database,
             "user": self.user,
-            "password_env": self.password_env,
+            "password": self.password,
             "sslmode": self.sslmode,
             "schema": self.schema_name,
         }.items():
@@ -119,8 +120,7 @@ class PostgreSqlRuntimeSettings:
                 "port": self.port,
                 "database": self.database,
                 "user": self.user,
-                "password_env": self.password_env,
-                "password_loaded": bool(os.environ.get(self.password_env, "")),
+                "password_configured": bool(self.password),
                 "secret_value_serialized": False,
                 "sslmode": self.sslmode,
                 "schema": self.schema_name,
@@ -370,6 +370,17 @@ def load_manual_installed_runtime_settings(
         raise ManualRuntimeConfigurationError(
             f"manual installed runtime configuration not found: {path}"
         )
+    try:
+        permissions = stat.S_IMODE(path.stat().st_mode)
+    except OSError as exc:
+        raise ManualRuntimeConfigurationError(
+            f"cannot inspect manual runtime configuration permissions: {path}"
+        ) from exc
+    if permissions & 0o077:
+        raise ManualRuntimeConfigurationError(
+            "manual runtime configuration must not be accessible by group or others"
+        )
+
     parser = ConfigParser(interpolation=None)
     try:
         parser.read(path, encoding="utf-8")
@@ -383,7 +394,7 @@ def load_manual_installed_runtime_settings(
         port=_positive_int(parser, "postgresql", "port", fallback=5432),
         database=_required(parser, "postgresql", "database"),
         user=_required(parser, "postgresql", "user"),
-        password_env=_required(parser, "postgresql", "password_env"),
+        password=_required(parser, "postgresql", "password"),
         sslmode=parser.get(
             "postgresql", "sslmode", fallback="disable"
         ).strip(),
