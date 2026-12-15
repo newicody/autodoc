@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import importlib
 import re
-from contextlib import suppress
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from threading import RLock
@@ -499,8 +498,10 @@ def _rollback_connection_quietly(connection: object | None) -> None:
         return
     rollback = getattr(connection, "rollback", None)
     if callable(rollback):
-        with suppress(Exception):
+        try:
             rollback()
+        except Exception:  # noqa: BLE001 - preserve original sanitized error
+            pass
 
 
 def _verify_postgresql_schema(

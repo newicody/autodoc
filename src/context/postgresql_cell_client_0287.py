@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from typing import Any, Protocol
 
 from contracts.data_handle import DataHandle
@@ -27,7 +27,7 @@ class PostgreSqlCellDataAccess(Protocol):
 
     def read(self, handle_id: str) -> bytes: ...
 
-    def iter_chunks(self, handle_id: str) -> Any: ...
+    def iter_chunks(self, handle_id: str) -> Iterator[bytes]: ...
 
     def release(self, handle_id: str) -> None: ...
 
@@ -248,7 +248,7 @@ class PostgreSqlCellClient:
             )
         return dict(result)
 
-    def iter_artifact_chunks(self, handle_id: str):
+    def iter_artifact_chunks(self, handle_id: str) -> Iterator[bytes]:
         """Stream a retained artifact result block without materializing it."""
         data_blocks = getattr(self._access, "data_blocks", None)
         if data_blocks is None:

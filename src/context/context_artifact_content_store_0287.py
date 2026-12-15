@@ -131,7 +131,12 @@ class ContextArtifactContentStore:
             )
         self._ensure_root()
         path = self._path_for_digest(digest_hex)
-        if path.is_symlink() or not path.is_file():
+        if (
+            path.parent.is_symlink()
+            or path.parent.stat().st_mode & 0o077
+            or path.is_symlink()
+            or not path.is_file()
+        ):
             raise ContextArtifactContentStoreError(
                 "artifact CAS target is missing or is not a regular file"
             )
