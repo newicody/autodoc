@@ -26,6 +26,7 @@ from context.github_research_love_sql_persistence_0287 import (
     GitHubResearchLoveSqlPersistencePlan,
     build_github_research_love_sql_persistence_plan_pure,
     execute_github_research_love_sql_persistence_cellular,
+    prepare_github_research_love_sql_persistence_plan_cellular,
 )
 
 
@@ -289,3 +290,116 @@ def test_pure_builder_is_deterministic_and_needs_no_runtime_ports() -> None:
     assert plan.plan_digest == replay.plan_digest
     assert plan.revision.context_ref == parent["context_ref"]
     assert plan.revision.parent_revision_refs == ("context-revision:base",)
+
+
+@pytest.mark.asyncio
+async def test_cellular_plan_preparation_preserves_existing_sql_timestamp() -> None:
+    first, second = _dispatches()
+    parent = {
+        "revision_ref": "context-revision:base",
+        "context_ref": "context:love-base",
+        "validation_status": "accepted",
+        "parent_revision_refs": [],
+        "memberships": [],
+        "significance": "minor",
+        "evidence_refs": [],
+        "created_at": "2026-12-14T00:00:00Z",
+        "metadata": {},
+    }
+    client = _CellClient(_plan())
+    client.parent = parent
+    original = build_github_research_love_sql_persistence_plan_pure(
+        base_revision_ref=parent["revision_ref"],
+        parent_revision=parent,
+        first_dispatch=first,
+        second_dispatch=second,
+        created_at="2026-12-15T00:00:00Z",
+    )
+    persisted_at = "2026-12-14T12:30:00Z"
+    first_artifact = original.first_artifact.to_mapping()
+    second_artifact = original.second_artifact.to_mapping()
+    persisted_revision = original.revision.to_mapping()
+    first_artifact["created_at"] = persisted_at
+    second_artifact["created_at"] = persisted_at
+    persisted_revision["created_at"] = persisted_at
+    client.entities[original.first_artifact.artifact_ref] = first_artifact
+    client.entities[original.second_artifact.artifact_ref] = second_artifact
+    client.entities[original.revision.revision_ref] = persisted_revision
+
+    plan = await prepare_github_research_love_sql_persistence_plan_cellular(
+        client,
+        base_revision_ref=parent["revision_ref"],
+        first_dispatch=first,
+        second_dispatch=second,
+        created_at="2026-12-15T00:00:00Z",
+    )
+
+    assert plan.revision.created_at == persisted_at
+    assert plan.first_artifact.created_at == persisted_at
+    assert plan.second_artifact.created_at == persisted_at
+    assert [operation for operation, _ in client.calls] == [
+        "context.revision.get",
+        "context.artifact.descriptor.get",
+        "context.artifact.descriptor.get",
+        "context.revision.get",
+    ]
+
+
+@pytest.mark.asyncio
+async def test_cellular_plan_preparation_rejects_timestamp_conflict() -> None:
+    first, second = _dispatches()
+    parent = {
+        "revision_ref": "context-revision:base",
+        "context_ref": "context:love-base",
+        "validation_status": "accepted",
+    }
+    client = _CellClient(_plan())
+    client.parent = parent
+    original = build_github_research_love_sql_persistence_plan_pure(
+        base_revision_ref=parent["revision_ref"],
+        parent_revision=parent,
+        first_dispatch=first,
+        second_dispatch=second,
+        created_at="2026-12-15T00:00:00Z",
+    )
+    first_artifact = original.first_artifact.to_mapping()
+    second_artifact = original.second_artifact.to_mapping()
+    first_artifact["created_at"] = "2026-12-14T12:30:00Z"
+    second_artifact["created_at"] = "2026-12-14T13:30:00Z"
+    client.entities[original.first_artifact.artifact_ref] = first_artifact
+    client.entities[original.second_artifact.artifact_ref] = second_artifact
+
+    with pytest.raises(
+        GitHubResearchLoveSqlPersistenceError,
+        match="disagree on created_at",
+    ):
+        await prepare_github_research_love_sql_persistence_plan_cellular(
+            client,
+            base_revision_ref=parent["revision_ref"],
+            first_dispatch=first,
+            second_dispatch=second,
+            created_at="2026-12-15T00:00:00Z",
+        )
+
+
+@pytest.mark.asyncio
+async def test_cellular_plan_preparation_requires_accepted_parent() -> None:
+    first, second = _dispatches()
+    client = _CellClient(_plan())
+    client.parent = {
+        "revision_ref": "context-revision:base",
+        "context_ref": "context:love-base",
+        "validation_status": "proposed",
+    }
+
+    with pytest.raises(
+        GitHubResearchLoveSqlPersistenceError,
+        match="not accepted",
+    ):
+        await prepare_github_research_love_sql_persistence_plan_cellular(
+            client,
+            base_revision_ref="context-revision:base",
+            first_dispatch=first,
+            second_dispatch=second,
+            created_at="2026-12-15T00:00:00Z",
+        )
