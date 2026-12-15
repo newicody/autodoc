@@ -31,7 +31,7 @@ def make_request(**changes: object) -> ResearchScientistQualificationRequest:
     return ResearchScientistQualificationRequest(**values)  # type: ignore[arg-type]
 
 
-def test_request_is_bound_to_scientist_lab_task_capability_context_and_evidence() -> None:
+def test_request_binds_scientist_lab_task_capability_context_and_evidence() -> None:
     mapping = make_request().to_mapping()
     assert mapping["laboratory_ref"] == "laboratory:materials"
     assert mapping["task_ref"] == "scheduler-task:task-1"
@@ -65,7 +65,9 @@ def test_assessment_records_decision_expiry_and_evaluated_evidence() -> None:
 
 
 def test_assessment_requires_evidence_and_later_expiry() -> None:
-    with pytest.raises(ResearchScientistQualificationContractError, match="must not be empty"):
+    with pytest.raises(
+        ResearchScientistQualificationContractError, match="must not be empty"
+    ):
         ResearchScientistQualificationAssessment(
             assessment_ref="scientist-qualification-assessment:a-1",
             qualification_ref="scientist-qualification:q-1",

@@ -19,7 +19,9 @@ def _ref(name: str, value: str, prefix: str) -> None:
         or not value.startswith(prefix)
         or not _REF.fullmatch(value)
     ):
-        raise ResearchScientistQualificationContractError(f"{name} must be a typed {prefix} reference")
+        raise ResearchScientistQualificationContractError(
+            f"{name} must be a typed {prefix} reference"
+        )
 
 
 def _refs(name: str, values: tuple[str, ...]) -> tuple[str, ...]:
@@ -84,7 +86,9 @@ class ResearchScientistQualificationRequest:
             ("laboratory_context_digest_sha256", self.laboratory_context_digest_sha256),
         ):
             if not isinstance(value, str) or not _SHA256.fullmatch(value):
-                raise ResearchScientistQualificationContractError(f"{name} must be a lowercase SHA-256 digest")
+                raise ResearchScientistQualificationContractError(
+                    f"{name} must be a lowercase SHA-256 digest"
+                )
         operations = tuple(self.required_operations)
         if not operations or any(
             not isinstance(item, str) or not item.strip() for item in operations
