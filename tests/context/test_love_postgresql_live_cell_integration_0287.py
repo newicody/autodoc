@@ -48,6 +48,9 @@ class _LiveCellRequester(Component):
     def bind_cell_access(self, access) -> None:
         self.cell_access = access
 
+    async def context(self) -> dict[str, object]:
+        return {"status": "ready"}
+
     async def tick(self):
         while True:
             await asyncio.sleep(60)
