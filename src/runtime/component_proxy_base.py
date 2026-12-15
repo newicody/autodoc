@@ -7,6 +7,7 @@ import uuid
 from abc import ABC, abstractmethod
 from contextlib import suppress
 from dataclasses import replace
+from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any
 
 from contracts.component import Component
@@ -46,6 +47,32 @@ class ComponentDataBlockAccess:
             content_schema=content_schema,
             zone=zone,
             handle_id=handle_id,
+        )
+
+    def create_from_chunks(
+        self,
+        chunks: Iterable[bytes | bytearray | memoryview],
+        *,
+        content_schema: str,
+        zone: str = "component",
+        handle_id: str | None = None,
+    ) -> DataHandle:
+        return self._proxy.create_data_block_from_chunks(
+            chunks,
+            content_schema=content_schema,
+            zone=zone,
+            handle_id=handle_id,
+        )
+
+    def iter_chunks(
+        self,
+        handle_id: str,
+        *,
+        chunk_size: int = 1024 * 1024,
+    ):
+        return self._proxy.iter_data_block_chunks(
+            handle_id,
+            chunk_size=chunk_size,
         )
 
     def get(self, handle_id: str) -> DataHandle:
@@ -205,6 +232,47 @@ class ComponentProxyBase(ABC):
         )
         self._owned_data_blocks[identity] = block
         return block.handle
+
+    def create_data_block_from_chunks(
+        self,
+        chunks: Iterable[bytes | bytearray | memoryview],
+        *,
+        content_schema: str,
+        zone: str = "component",
+        handle_id: str | None = None,
+    ) -> DataHandle:
+        """Create a sealed component-owned block from a streaming source."""
+        identity = handle_id or f"block:{uuid.uuid4().hex}"
+        if (
+            identity in self._owned_data_blocks
+            or identity in self._received_data_blocks
+        ):
+            raise ValueError(f"data block already exists: {identity}")
+        producer = re.sub(r"[^a-z0-9_.:-]", "-", self.name.lower())
+        producer = producer.strip("-") or "component"
+        block = MemfdDataBlock.create_from_chunks(
+            chunks,
+            handle_id=identity,
+            content_schema=content_schema,
+            producer=producer,
+            zone=zone,
+        )
+        self._owned_data_blocks[identity] = block
+        return block.handle
+
+    def iter_data_block_chunks(
+        self,
+        handle_id: str,
+        *,
+        chunk_size: int = 1024 * 1024,
+    ):
+        """Read a component-owned block incrementally and verify its digest."""
+        block = self._owned_data_blocks.get(handle_id)
+        if block is None:
+            block = self._received_data_blocks.get(handle_id)
+        if block is None:
+            raise KeyError(f"component has no active data block: {handle_id}")
+        return block.iter_chunks(chunk_size)
 
     @property
     def active_data_handles(self) -> tuple[DataHandle, ...]:
