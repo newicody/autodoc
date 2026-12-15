@@ -1737,4 +1737,3 @@ terminer et vérifie le nettoyage. Cette correction ne crée ni contrat de
 durée de vie autonome, ni gestionnaire de blocs, ni pool de connexions :
 la fin effective de la tâche déclenche le nettoyage, sous réserve que tout
 accès physique soit réellement terminé.
-
