@@ -594,6 +594,162 @@ def execute_github_research_love_sql_persistence(
     )
 
 
+async def inspect_github_research_love_sql_persistence_cellular(
+    postgresql_client: Any,
+    plan: GitHubResearchLoveSqlPersistencePlan,
+) -> GitHubResearchLoveSqlPersistenceReadiness:
+    """Inspect parent and immutable collisions through the PostgreSQL cell service."""
+
+    async def read(operation: str, key: str, reference: str) -> Mapping[str, Any] | None:
+        result = await postgresql_client.execute(operation, {key: reference})
+        value = result.get(key.removesuffix("_ref").replace("object", "object"))
+        if value is not None and not isinstance(value, Mapping):
+            raise GitHubResearchLoveSqlPersistenceError(
+                f"{operation} returned a malformed entity"
+            )
+        return value
+
+    parent_result = await postgresql_client.execute(
+        "context.revision.get", {"revision_ref": plan.parent_revision_ref}
+    )
+    parent = parent_result.get("revision")
+    if parent is not None and not isinstance(parent, Mapping):
+        raise GitHubResearchLoveSqlPersistenceError(
+            "parent revision response is malformed"
+        )
+
+    requests = (
+        ("first_object", "context.object.get", "object_ref", plan.first_object.object_ref,
+         "object", plan.first_object.to_mapping()),
+        ("second_object", "context.object.get", "object_ref", plan.second_object.object_ref,
+         "object", plan.second_object.to_mapping()),
+        ("first_artifact", "context.artifact.descriptor.get", "artifact_ref",
+         plan.first_artifact.artifact_ref, "artifact", plan.first_artifact.to_mapping()),
+        ("second_artifact", "context.artifact.descriptor.get", "artifact_ref",
+         plan.second_artifact.artifact_ref, "artifact", plan.second_artifact.to_mapping()),
+        ("revision", "context.revision.get", "revision_ref", plan.revision.revision_ref,
+         "revision", plan.revision.to_mapping()),
+    )
+    states: dict[str, str] = {}
+    for name, operation, argument, reference, result_key, expected in requests:
+        result = await postgresql_client.execute(operation, {argument: reference})
+        actual = result.get(result_key)
+        if actual is not None and not isinstance(actual, Mapping):
+            raise GitHubResearchLoveSqlPersistenceError(
+                f"{name} readback is not an object"
+            )
+        states[name] = (
+            "missing" if actual is None
+            else "identical" if dict(actual) == expected
+            else "collision"
+        )
+
+    issues: list[str] = []
+    if parent is None:
+        issues.append("installed base revision does not exist")
+    else:
+        if parent.get("validation_status") != "accepted":
+            issues.append("installed base revision is not accepted")
+        if parent.get("context_ref") != plan.revision.context_ref:
+            issues.append("child revision context_ref differs from base revision")
+    for name, state in states.items():
+        if state == "collision":
+            issues.append(f"immutable {name} collision")
+    if states["revision"] == "identical":
+        for name in ("first_object", "second_object", "first_artifact", "second_artifact"):
+            if states[name] != "identical":
+                issues.append(
+                    "existing child revision requires every member to exist "
+                    f"identically: {name}"
+                )
+    return GitHubResearchLoveSqlPersistenceReadiness(
+        schema=READINESS_SCHEMA,
+        plan_digest=plan.plan_digest,
+        ready=not issues,
+        issues=tuple(issues),
+        states=states,
+    )
+
+
+async def execute_github_research_love_sql_persistence_cellular(
+    postgresql_client: Any,
+    plan: GitHubResearchLoveSqlPersistencePlan,
+) -> GitHubResearchLoveSqlPersistenceReceipt:
+    """Persist via typed PostgreSQL cell operations; commit the child revision last."""
+
+    readiness = await inspect_github_research_love_sql_persistence_cellular(
+        postgresql_client, plan
+    )
+    if not readiness.ready:
+        raise GitHubResearchLoveSqlPersistenceError(
+            "SQL persistence readiness failed: " + "; ".join(readiness.issues)
+        )
+
+    writes: dict[str, Mapping[str, bool]] = {}
+    operations = (
+        ("first_object", "context.object.put", plan.first_object.to_mapping()),
+        ("second_object", "context.object.put", plan.second_object.to_mapping()),
+        ("first_artifact", "context.artifact.descriptor.put",
+         plan.first_artifact.to_mapping()),
+        ("second_artifact", "context.artifact.descriptor.put",
+         plan.second_artifact.to_mapping()),
+        ("revision", "context.revision.put", plan.revision.to_mapping()),
+    )
+    for name, operation, arguments in operations:
+        result = await postgresql_client.execute(operation, arguments)
+        if not isinstance(result.get("inserted"), bool) or not isinstance(
+            result.get("idempotent_replay"), bool
+        ):
+            raise GitHubResearchLoveSqlPersistenceError(
+                f"{name} write returned an invalid SQL receipt"
+            )
+        writes[name] = {
+            "inserted": result["inserted"],
+            "idempotent_replay": result["idempotent_replay"],
+        }
+
+    readbacks = (
+        ("first_object", "context.object.get", "object_ref",
+         plan.first_object.object_ref, "object", plan.first_object.to_mapping()),
+        ("second_object", "context.object.get", "object_ref",
+         plan.second_object.object_ref, "object", plan.second_object.to_mapping()),
+        ("first_artifact", "context.artifact.descriptor.get", "artifact_ref",
+         plan.first_artifact.artifact_ref, "artifact", plan.first_artifact.to_mapping()),
+        ("second_artifact", "context.artifact.descriptor.get", "artifact_ref",
+         plan.second_artifact.artifact_ref, "artifact", plan.second_artifact.to_mapping()),
+        ("revision", "context.revision.get", "revision_ref",
+         plan.revision.revision_ref, "revision", plan.revision.to_mapping()),
+    )
+    for name, operation, argument, reference, result_key, expected in readbacks:
+        result = await postgresql_client.execute(operation, {argument: reference})
+        actual = result.get(result_key)
+        if not isinstance(actual, Mapping) or dict(actual) != expected:
+            raise GitHubResearchLoveSqlPersistenceError(
+                f"SQL analysis persistence readback mismatch: {name}"
+            )
+
+    inserted = sum(1 for value in writes.values() if value["inserted"])
+    replayed = sum(1 for value in writes.values() if value["idempotent_replay"])
+    action = (
+        "created" if inserted == len(writes)
+        else "replay" if replayed == len(writes)
+        else "mixed"
+    )
+    return GitHubResearchLoveSqlPersistenceReceipt(
+        schema=RECEIPT_SCHEMA,
+        plan_digest=plan.plan_digest,
+        work_package_ref=plan.work_package_ref,
+        first_object_ref=plan.first_object.object_ref,
+        second_object_ref=plan.second_object.object_ref,
+        first_artifact_ref=plan.first_artifact.artifact_ref,
+        second_artifact_ref=plan.second_artifact.artifact_ref,
+        revision_ref=plan.revision.revision_ref,
+        writes=writes,
+        readback_verified=True,
+        action=action,
+    )
+
+
 def persist_github_research_love_analyses(
     *,
     runtime_ports: ImportedActionsRuntimePorts,
@@ -1000,6 +1156,8 @@ __all__ = (
     "GitHubResearchLoveSqlPersistenceResult",
     "build_github_research_love_sql_persistence_plan",
     "execute_github_research_love_sql_persistence",
+    "execute_github_research_love_sql_persistence_cellular",
+    "inspect_github_research_love_sql_persistence_cellular",
     "inspect_github_research_love_sql_persistence",
     "persist_github_research_love_analyses",
 )
