@@ -2279,6 +2279,9 @@ successifs restent idempotents. Le test n'est exécuté que lorsque
 
 Le test de règle associé interdit la création d'un EventBus, Dispatcher,
 Registry, Scheduler ou ComponentProxy supplémentaire dans ce parcours.
+Le scénario attend explicitement l'état démarré du proxy PostgreSQL avant
+le premier RPC : `Scheduler.running` seul ne garantit pas que les abonnements
+cellulaires des composants sont déjà établis.
 Revue Code Rules : `code_rule_review: done` ;
 `code_rule_update_required: false`. Les frontières existantes sont réutilisées,
 sans nouvelle infrastructure ni exception normative.
