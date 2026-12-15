@@ -195,14 +195,38 @@ class Scheduler(SchedulerContract):
                 item for item in blocks
                 if item.handle.content_schema == JSON_MESSAGE_SCHEMA
             )
-            if len(json_blocks) != 1 or len(blocks) != 1:
+            result_blocks = tuple(
+                item for item in blocks
+                if item.handle.content_schema != JSON_MESSAGE_SCHEMA
+            )
+            if len(json_blocks) != 1:
                 raise ValueError(
-                    "Scheduler service replies require exactly one JSON memfd block"
+                    "Scheduler service replies require exactly one JSON envelope block"
                 )
-            decoded = json.loads(json_blocks[0].read_bytes().decode("utf-8"))
-            if not isinstance(decoded, dict):
-                raise TypeError("Scheduler service reply must decode to a JSON object")
-            return decoded
+            envelope = json.loads(json_blocks[0].read_bytes().decode("utf-8"))
+            if not isinstance(envelope, dict):
+                raise TypeError("Scheduler service envelope must decode to an object")
+
+            result_handle_id = envelope.get("result_handle_id")
+            if result_handle_id is None:
+                if result_blocks:
+                    raise ValueError("unreferenced binary result blocks in service reply")
+                return envelope
+            if not isinstance(result_handle_id, str) or len(result_blocks) != 1:
+                raise ValueError("service reply must reference exactly one result block")
+            result_block = result_blocks[0]
+            result_handle = result_block.handle
+            if (
+                result_handle.handle_id != result_handle_id
+                or result_handle.content_schema != envelope.get("result_content_schema")
+                or result_handle.size_bytes != envelope.get("result_size_bytes")
+                or result_handle.hash != envelope.get("result_hash")
+            ):
+                raise ValueError("service result metadata does not match its memfd block")
+            result = json.loads(result_block.read_bytes().decode("utf-8"))
+            if not isinstance(result, dict):
+                raise TypeError("Scheduler service result must decode to an object")
+            return {**envelope, "result": result}
         finally:
             consumer.close()
 
