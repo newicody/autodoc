@@ -163,3 +163,40 @@ Séquence restante :
 7. Campagne de référence avec plusieurs solveurs open source comparés sur une même instance, puis extension aux autres thèmes.
 
 Chaque étape doit conserver un chemin vivant testable ; tant que le SQL de campagne et l'exécution solver ne sont pas raccordés, cette architecture reste un contrat cible et non une capacité déclarée opérationnelle.
+
+
+## 11. Contrats d'identité Projet → Campagne → Expérience (tranche 1A)
+
+Les identités scientifiques sont maintenant décrites par les contrats purs
+`ResearchCampaign`, `ResearchExperiment` et
+`ResearchHierarchyRelation` dans `src/contracts/research_hierarchy.py`.
+Une campagne appartient à un seul `research-project:` et porte son objectif,
+son protocole, son budget référencé et ses preuves. Une expérience appartient
+à une seule `research-campaign:`, porte une question scientifique, un protocole,
+un digest de contexte reproductible, ses hypothèses et ses preuves.
+
+Les relations explicites autorisées sont `project_contains_campaign` et
+`campaign_contains_experiment`. Leur direction et leurs types de références
+sont validés à la construction. Elles sont destinées à être persistées comme
+`ContextRelation` dans l'autorité SQL existante ; elles ne créent ni table,
+ni store, ni gestionnaire supplémentaire. La filiation des révisions reste
+portée par `ContextRevision.parent_revision_refs`, et non par une révision
+mutuellement référencée depuis l'objet métier.
+
+Ces contrats sont des identités/snapshots immuables, pas des tâches Scheduler,
+des tentatives, des runs de solveur ou des résultats d'exécution. Les contrats
+`ResearchSolverRun`, `ResearchSampleBatch` et `ResearchMetric` restent
+complémentaires. Le `cycle_ref` GitHub/Copilot du snapshot projet n'est pas
+une campagne scientifique et ne doit jamais être réinterprété comme telle.
+
+Revue Code Rules : `code_rule_review: done` ;
+`code_rule_update_required: false`. Le lot applique les conventions
+existantes (stdlib-only, dataclasses immuables à slots, validation typée,
+sérialisation explicite, absence d'IO et de dépendance runtime dans les
+contrats). Aucun nouveau mécanisme de programmation ni aucune exception
+architecturale ne sont introduits. Les tests de règles rendent ces frontières
+exécutables.
+
+État : contrats et tests de frontière présents ; persistance SQL, création des
+révisions, vérification des relations au chargement et chemin vivant Scheduler
+restent à réaliser dans les lots suivants.

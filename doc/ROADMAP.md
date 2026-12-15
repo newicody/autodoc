@@ -2176,3 +2176,31 @@ La reprise durable de la projection devra être déclenchée par un état/outbox
 SQL versionné et idempotent, puis exécutée par le Scheduler B selon ses
 politiques. L'outbox ne devient pas un nouveau bus : elle conserve le travail
 à reprendre après panne ; EventBus transporte les messages d'exécution.
+
+
+## Modèle scientifique — tranche 1A : identités et filiation
+
+Les contrats purs `ResearchCampaign`, `ResearchExperiment` et
+`ResearchHierarchyRelation` sont ajoutés dans
+`src/contracts/research_hierarchy.py`. Ils ferment la première partie de la
+hiérarchie Projet → Campagne → Expérience : références parentes typées,
+protocoles, budget référencé, état scientifique, digest de contexte,
+hypothèses et preuves. Les deux seules relations hiérarchiques admises sont
+Projet→Campagne et Campagne→Expérience.
+
+La persistance cible réutilise `ContextAuthorityObject`,
+`ContextRelation` et `ContextRevision` de l'autorité SQL existante. Aucun
+schéma de table, gestionnaire ou Scheduler parallèle n'est ajouté. Le
+`cycle_ref` GitHub/Copilot demeure un cycle d'échange et ne constitue jamais
+une campagne scientifique. Les contrats ne sont pas encore persistés et ne
+prouvent pas un parcours opérationnel.
+
+Code Rules : revue effectuée (`code_rule_review: done`) ;
+aucune mise à jour requise (`code_rule_update_required: false`) car le lot
+respecte les conventions immuables, typées, stdlib-only et sans effets de bord.
+La règle de séparation contrat/runtime est couverte par
+`tests/rules/test_research_hierarchy_contract_rule.py`.
+
+Suite : lot 1B, migration de la lecture/écriture des snapshots projet vers
+`PostgreSqlCellClient`, création idempotente des objets/relations/révisions
+via le composant PostgreSQL du Scheduler B, et test du câblage OpenRC.
