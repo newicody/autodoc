@@ -35,6 +35,7 @@ class SchedulerContract(ABC):
 
         raise NotImplementedError
 
+    @abstractmethod
     async def request_cell(
         self,
         destination: str,
@@ -45,6 +46,4 @@ class SchedulerContract(ABC):
     ) -> dict[str, object]:
         """Requête cellulaire imbriquée vers un composant du même Scheduler."""
 
-        raise NotImplementedError(
-            "le Scheduler doit exposer son transport cellulaire corrélé"
-        )
+        raise NotImplementedError
