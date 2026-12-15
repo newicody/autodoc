@@ -1721,3 +1721,20 @@ requêtes séquentiellement : cette sérialisation protège la connexion unique
 du composant tandis que le reste du runtime coopératif continue de progresser.
 Cette évolution ne crée ni pool de connexions ni worker/orchestrateur parallèle.
 Un test vérifie qu'une opération SQL lente ne bloque pas la boucle événementielle.
+
+## Nettoyage memfd après annulation d'une requête PostgreSQL — 15 décembre 2026
+
+Une requête DB-API exécutée avec `asyncio.to_thread` ne s'arrête pas lorsque
+la coroutine qui l'attend est annulée. Le composant PostgreSQL attend donc
+désormais la fin effective du worker avant de propager l'annulation et de
+libérer les blocs memfd entrants. La connexion détenue par le composant ne
+peut ainsi pas être fermée pendant qu'un thread l'utilise encore au moment
+de l'arrêt ordonné du composant.
+
+Le test de régression bloque volontairement le worker, annule la requête,
+vérifie que le bloc reste lisible et non libéré, puis autorise le worker à
+terminer et vérifie le nettoyage. Cette correction ne crée ni contrat de
+durée de vie autonome, ni gestionnaire de blocs, ni pool de connexions :
+la fin effective de la tâche déclenche le nettoyage, sous réserve que tout
+accès physique soit réellement terminé.
+
