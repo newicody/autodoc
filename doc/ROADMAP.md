@@ -2394,7 +2394,7 @@ Code Rules : `code_rule_review: done`,
 `code_rule_update_required: false`. Aucun changement normatif, dépendance
 externe, IO, store, EventBus ou Scheduler supplémentaire n'est introduit.
 
-État : contrats purs livrés ; validation locale en attente.
+État : contrats purs livrés et validés (Ruff et 5 tests ciblés).
 Suite : lot 3B, persistance/relecture cellulaire des demandes et évaluations
 append-only via les objets, révisions et relations PostgreSQL existants, puis
 contrôle d'intégration Scheduler B/OpenRC.

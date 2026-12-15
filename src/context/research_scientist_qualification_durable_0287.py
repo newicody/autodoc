@@ -26,7 +26,6 @@ from context.research_scientist_durable_0287 import (
     _digest,
     _get,
     _persist,
-    _relation,
     _revision,
 )
 from contracts.research_scientist_qualification import (
@@ -163,6 +162,24 @@ def _qualification_object(
     )
 
 
+def _qualification_relation(
+    *, qualification_ref: str, assessment_ref: str,
+    revision_ref: str, evidence_refs: tuple[str, ...],
+) -> ContextRelation:
+    relation_digest = hashlib.sha256(
+        assessment_ref.encode("utf-8")
+    ).hexdigest()
+    return ContextRelation(
+        schema=CONTEXT_RELATION_SCHEMA,
+        relation_ref=f"context-relation:qualification-assessment:{relation_digest}",
+        source_ref=qualification_ref,
+        target_ref=assessment_ref,
+        relation_kind="qualification_has_assessment",
+        context_revision_ref=revision_ref,
+        evidence_refs=evidence_refs,
+    )
+
+
 def _qualification_revision(
     *, entity_ref: str, item: ContextAuthorityObject,
     parent_revision_ref: str | None, created_at: str,
@@ -294,11 +311,10 @@ async def persist_research_scientist_qualification_assessment_cellular(
         producer_laboratory_ref=request.laboratory_ref,
         context_ref=request.qualification_ref,
     )
-    relation = _relation(
-        scientist_ref=request.qualification_ref,
-        entity_ref=assessment.assessment_ref,
+    relation = _qualification_relation(
+        qualification_ref=request.qualification_ref,
+        assessment_ref=assessment.assessment_ref,
         revision_ref=revision.revision_ref,
-        relation_kind="qualification_has_assessment",
         evidence_refs=assessment.evaluated_evidence_refs,
     )
     return await _persist(
@@ -335,7 +351,7 @@ async def load_research_scientist_qualification_assessment_cellular(
             "qualification assessment identity or payload mismatch"
         )
     relation_ref = (
-        "context-relation:scientist-qualification_has_assessment:"
+        "context-relation:qualification-assessment:"
         + hashlib.sha256(assessment_ref.encode("utf-8")).hexdigest()
     )
     raw_relation = await _get(
@@ -417,8 +433,14 @@ async def load_research_scientist_qualification_history_cellular(
         bundle = await postgresql_client.execute(
             "context.revision.bundle.read", {"revision_ref": revision_ref}
         )
+        bundle_revision = bundle.get("revision")
         objects = bundle.get("objects")
-        if not isinstance(objects, (list, tuple)) or len(objects) != 1:
+        if (
+            not isinstance(bundle_revision, Mapping)
+            or bundle_revision.get("revision_ref") != revision_ref
+            or not isinstance(objects, (list, tuple))
+            or len(objects) != 1
+        ):
             raise ResearchScientistQualificationDurabilityError(
                 "qualification assessment bundle is invalid"
             )
