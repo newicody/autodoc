@@ -97,6 +97,10 @@ class PostgreSqlCellClient:
             raise ValueError("PostgreSQL operation must be non-empty")
         if not isinstance(arguments, Mapping):
             raise TypeError("PostgreSQL operation arguments must be a mapping")
+        if data_handles and not hasattr(self._access, "data_blocks"):
+            raise PostgreSqlCellClientError(
+                "Scheduler.request_cell does not accept caller-owned data blocks"
+            )
         command = {
             "kind": POSTGRESQL_COMMAND_KIND,
             "schema": POSTGRESQL_COMMAND_SCHEMA,
