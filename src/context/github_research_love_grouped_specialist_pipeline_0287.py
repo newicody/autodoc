@@ -34,8 +34,9 @@ from context.github_research_love_second_visit_dispatch_0287 import (
 )
 from context.github_research_love_sql_persistence_0287 import (
     GitHubResearchLoveSqlPersistenceResult,
-    persist_github_research_love_analyses,
+    persist_github_research_love_analyses_cellular,
 )
+from context.postgresql_cell_client_0287 import PostgreSqlCellClient
 from context.github_research_love_two_qdrant_projections_0287 import (
     GitHubResearchLoveTwoProjectionCommand,
     GitHubResearchLoveTwoProjectionResult,
@@ -528,8 +529,10 @@ class GitHubResearchLovePersistProjectPairHandler(
             raise TypeError(
                 "load_pair_stage_input doit retourner GitHubResearchLovePairStageInput"
             )
-        persistence = persist_github_research_love_analyses(
-            runtime_ports=inputs.runtime_ports,
+        postgresql_client = PostgreSqlCellClient(inputs.runtime_ports.scheduler)
+        persistence = await persist_github_research_love_analyses_cellular(
+            postgresql_client=postgresql_client,
+            base_revision_ref=inputs.runtime_ports.base_revision_ref,
             first_dispatch=inputs.first_dispatch,
             second_dispatch=inputs.second_dispatch,
             created_at=execution_context.started_at,
