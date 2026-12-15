@@ -69,9 +69,9 @@ digraph Research {
   PurePersistencePlan [label="Constructeur pur du plan\nentrées validées + révision parente + UTC\naucun accès SQL / aucun runtime", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];
   AnalysisPersistence -> PurePersistencePlan [label="résultats spécialistes + snapshot"];
   PurePersistencePlan -> AnalysisPersistence [label="plan immuable déterministe"];
-  ResearchHandlers -> AnalysisPersistence [style=dashed,label="cible : handler pair à migrer / résultats des deux visites"];
+  ResearchHandlers -> AnalysisPersistence [label="GitHubResearchLovePersistProjectPairHandler / résultats des deux visites"];
   Ready -> Scheduler [style=dashed,label="candidats réutilisables"];
-  LegacyImportedActions [label="ImportedActionsRuntimePorts\nauthority_store direct — legacy à migrer", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];
+  LegacyImportedActions [label="ImportedActionsRuntimePorts\nauthority_store direct — autres consommateurs legacy", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];
   LegacyImportedActions -> PostgreSQL [style=dashed,label="accès direct store du handler historique / retrait progressif"];
   ReadyRunArtifacts [label="GitHub Actions ready_run\ntriplet artefacts", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
   ReadyRunScanFetch [label="Scan / fetch / assemblage 0287", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
