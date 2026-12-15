@@ -6,6 +6,7 @@ objects, revisions and relations. A decision is not runtime authorization.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -14,19 +15,16 @@ from typing import Protocol
 from context.context_revision_sql_authority_0287 import (
     CONTEXT_AUTHORITY_OBJECT_SCHEMA,
     CONTEXT_RELATION_SCHEMA,
-    CONTEXT_REVISION_MEMBERSHIP_SCHEMA,
     CONTEXT_REVISION_SCHEMA,
     ContextAuthorityObject,
     ContextRelation,
     ContextRevision,
-    ContextRevisionMembership,
 )
 from context.research_scientist_durable_0287 import (
     ResearchScientistPersistenceReceipt,
     _canonical_json,
     _digest,
     _get,
-    _object,
     _persist,
     _relation,
     _revision,
@@ -157,6 +155,7 @@ def _qualification_revision(
     evidence_refs: tuple[str, ...], validation_status: str,
     producer_task_ref: str, producer_specialist_ref: str,
     producer_laboratory_ref: str,
+    context_ref: str,
 ) -> ContextRevision:
     return _revision(
         entity_ref=entity_ref,
@@ -191,6 +190,7 @@ async def persist_research_scientist_qualification_request_cellular(
         producer_task_ref=request.task_ref,
         producer_specialist_ref=request.scientist_ref,
         producer_laboratory_ref=request.laboratory_ref,
+        context_ref=request.qualification_ref,
     )
     return await _persist(
         client=postgresql_client, item=item, revision=revision, relation=None
@@ -318,7 +318,10 @@ async def load_research_scientist_qualification_assessment_cellular(
         raise ResearchScientistQualificationDurabilityError(
             "qualification assessment identity or payload mismatch"
         )
-    relation_ref = "context-relation:scientist-qualification_has_assessment:" + __import__("hashlib").sha256(assessment_ref.encode("utf-8")).hexdigest()
+    relation_ref = (
+        "context-relation:scientist-qualification_has_assessment:"
+        + hashlib.sha256(assessment_ref.encode("utf-8")).hexdigest()
+    )
     raw_relation = await _get(
         postgresql_client, "context.relation.get", "relation_ref",
         relation_ref, "relation",
@@ -337,6 +340,7 @@ async def load_research_scientist_qualification_assessment_cellular(
         validation_status=status, producer_task_ref=request.task_ref,
         producer_specialist_ref=request.scientist_ref,
         producer_laboratory_ref=request.laboratory_ref,
+        context_ref=qualification_ref,
     )
     expected_relation = ContextRelation(
         schema=CONTEXT_RELATION_SCHEMA,

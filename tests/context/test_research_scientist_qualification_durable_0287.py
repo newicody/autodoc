@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+from dataclasses import replace
 from collections.abc import Mapping
 
 import pytest
@@ -85,10 +86,10 @@ def _request() -> ResearchScientistQualificationRequest:
     )
 
 
-def _assessment(ref: str = "scientist-qualification-assessment:first", supersedes: str | None = None) -> ResearchScientistQualificationAssessment:
+def _assessment(ref: str = "scientist-qualification-assessment:first", supersedes: str | None = None, qualification_ref: str | None = None) -> ResearchScientistQualificationAssessment:
     return ResearchScientistQualificationAssessment(
         assessment_ref=ref,
-        qualification_ref=_request().qualification_ref,
+        qualification_ref=qualification_ref or _request().qualification_ref,
         decision=ScientistQualificationDecision.APPROVED,
         assessor_ref="research-assessor:lab-a-reviewer",
         evaluated_evidence_refs=("scientist-experience:prior-lab-b", "research-experiment:validation"),
@@ -137,13 +138,18 @@ def test_supersession_cannot_cross_qualification_boundaries() -> None:
     client = _FakeCellClient()
     request = _request()
     asyncio.run(persist_research_scientist_qualification_request_cellular(request, postgresql_client=client))
-    foreign = _assessment("scientist-qualification-assessment:foreign")
-    foreign_request = ResearchScientistQualificationRequest(
-        **{**request.__dict__, "qualification_ref": "scientist-qualification:other"}
+    foreign_request = replace(
+        request, qualification_ref="scientist-qualification:other"
+    )
+    foreign = _assessment(
+        "scientist-qualification-assessment:foreign",
+        qualification_ref=foreign_request.qualification_ref,
     )
     asyncio.run(persist_research_scientist_qualification_request_cellular(foreign_request, postgresql_client=client))
     asyncio.run(persist_research_scientist_qualification_assessment_cellular(foreign, postgresql_client=client))
-    invalid = _assessment("scientist-qualification-assessment:invalid", foreign.assessment_ref)
+    invalid = _assessment(
+        "scientist-qualification-assessment:invalid", foreign.assessment_ref
+    )
     with pytest.raises(ResearchScientistQualificationDurabilityError):
         asyncio.run(persist_research_scientist_qualification_assessment_cellular(invalid, postgresql_client=client))
 
