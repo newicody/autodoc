@@ -394,19 +394,50 @@ class ComponentProxyBase(ABC):
         """Reply through Scheduler admission and return its persistent blocks."""
         if event.request is None or event.request.reply is None:
             raise ValueError("event has no reply channel")
-        # External callers that are not registered cellular components retain
-        # the EventBus compatibility RPC path. Component-to-component replies
-        # must pass through Scheduler admission and the shared memfd encoder.
+        # Scheduler and other non-Registry cellular endpoints use the
+        # EventBus correlated reply path directly. Their response body still
+        # follows the same JSON-memfd envelope as component-to-component
+        # messages; EventBus owns recipient duplication and correlation.
         if event.source not in self.scheduler.registry.all():
+            if not isinstance(payload, dict):
+                raise TypeError("CELL_MESSAGE reply payloads must be JSON objects")
+            supplied: tuple[MemfdDataBlock, ...] = ()
             if data_handles:
-                raise ValueError(
-                    "memfd reply blocks require a registered cellular recipient"
-                )
-            await self.scheduler.event_bus.reply(
-                event,
-                source=self.name,
-                payload=payload,
+                try:
+                    supplied = tuple(
+                        self._owned_data_blocks[handle.handle_id]
+                        for handle in data_handles
+                    )
+                except KeyError as exc:
+                    raise ValueError(
+                        f"component does not own reply block: {exc.args[0]}"
+                    ) from exc
+                if tuple(block.handle for block in supplied) != data_handles:
+                    raise ValueError("reply DataHandles do not match owned blocks")
+            encoded = json.dumps(
+                payload,
+                ensure_ascii=False,
+                allow_nan=False,
+                separators=(",", ":"),
+            ).encode("utf-8")
+            json_block = MemfdDataBlock.create(
+                encoded,
+                handle_id=f"block:{uuid.uuid4().hex}",
+                content_schema=JSON_MESSAGE_SCHEMA,
+                producer=re.sub(r"[^a-z0-9_.:-]", "-", self.name.lower()),
+                zone="component",
             )
+            try:
+                handles = (json_block.handle, *data_handles)
+                await self.scheduler.event_bus.reply(
+                    event,
+                    source=self.name,
+                    payload={"kind": JSON_MESSAGE_ENVELOPE},
+                    data_handles=handles,
+                    data_blocks=(json_block, *supplied),
+                )
+            finally:
+                json_block.close()
             return ()
         response = Event(
             type=EventType.CELL_MESSAGE,
