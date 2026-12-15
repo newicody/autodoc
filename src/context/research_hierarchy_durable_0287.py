@@ -465,6 +465,7 @@ async def _load(
         raw_relation.get("relation_kind") != relation_kind
         or raw_relation.get("source_ref") != expected_source
         or raw_relation.get("target_ref") != entity_ref
+        or raw_relation.get("metadata") != {}
     ):
         raise ResearchHierarchyDurabilityError("research hierarchy relation mismatch")
     revision_ref = raw_relation.get("context_revision_ref")
@@ -474,7 +475,11 @@ async def _load(
         postgresql_client, "context.revision.get", "revision_ref",
         revision_ref, "revision"
     )
-    if raw_revision is None or raw_revision.get("context_ref") != entity_ref:
+    if (
+        raw_revision is None
+        or raw_revision.get("revision_ref") != revision_ref
+        or raw_revision.get("context_ref") != entity_ref
+    ):
         raise ResearchHierarchyDurabilityError("research hierarchy revision mismatch")
     try:
         revision = ContextRevision(
@@ -520,7 +525,11 @@ async def _load(
         revision.parent_revision_refs[0],
         "revision",
     )
-    if parent_revision is None or parent_revision.get("context_ref") != expected_source:
+    if (
+        parent_revision is None
+        or parent_revision.get("revision_ref") != revision.parent_revision_refs[0]
+        or parent_revision.get("context_ref") != expected_source
+    ):
         raise ResearchHierarchyDurabilityError(
             "stored hierarchy parent revision does not match relation source"
         )
