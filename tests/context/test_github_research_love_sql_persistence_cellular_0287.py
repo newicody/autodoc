@@ -27,6 +27,7 @@ from context.github_research_love_sql_persistence_0287 import (
     build_github_research_love_sql_persistence_plan_pure,
     execute_github_research_love_sql_persistence_cellular,
     prepare_github_research_love_sql_persistence_plan_cellular,
+    persist_github_research_love_analyses_cellular,
 )
 
 
@@ -403,3 +404,26 @@ async def test_cellular_plan_preparation_requires_accepted_parent() -> None:
             second_dispatch=second,
             created_at="2026-12-15T00:00:00Z",
         )
+
+
+@pytest.mark.asyncio
+async def test_cellular_persistence_use_case_prepares_inspects_and_commits() -> None:
+    first, second = _dispatches()
+    client = _CellClient(_plan())
+
+    result = await persist_github_research_love_analyses_cellular(
+        postgresql_client=client,
+        base_revision_ref=client.parent["revision_ref"],
+        first_dispatch=first,
+        second_dispatch=second,
+        created_at="2026-12-15T00:00:00Z",
+    )
+
+    assert result.valid is True
+    assert result.status == "persisted"
+    assert result.readiness is not None and result.readiness.ready
+    assert result.receipt is not None and result.receipt.readback_verified
+    assert result.plan is not None
+    assert client.entities[result.plan.revision.revision_ref] == (
+        result.plan.revision.to_mapping()
+    )
