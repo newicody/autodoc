@@ -43,10 +43,10 @@ if command -v pg_config >/dev/null 2>&1; then
 else
     echo 'pg_config: unavailable in root PATH'
 fi
-if command -v psql >/dev/null 2>&1; then
-    psql --version
+if su - postgres -s /bin/sh -c 'command -v psql >/dev/null 2>&1'; then
+    echo 'psql: available in postgres login environment'
 else
-    echo 'psql: unavailable in root PATH (SQL inventory cannot run)'
+    echo 'psql: unavailable in postgres login environment (SQL inventory cannot run)'
     exit 3
 fi
 
