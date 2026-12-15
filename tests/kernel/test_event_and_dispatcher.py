@@ -562,8 +562,11 @@ async def test_event_bus_request_reply_transfers_local_memfd_blocks() -> None:
             data_blocks=(producer,),
             timeout=1.0,
         )
-        received_response = await inbox_a.get()
-        assert received_response.id == response.id
+        # EventBus.request() returns the correlated response directly.
+        # EventBus.publish() intentionally does not enqueue that same reply
+        # a second time in the requester's inbox.
+        assert inbox_a.empty()
+        assert response.dest == "component:a"
         with bus.acquire_data_blocks(response, consumer_id="component:a") as returned:
             assert returned.blocks[0].read_bytes() == b"request and reply payload"
         await task
