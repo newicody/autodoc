@@ -14,10 +14,17 @@ from context.context_revision_sql_authority_0287 import (
     ContextRevision,
     ContextRevisionMembership,
 )
+from context.github_research_love_first_visit_dispatch_0287 import (
+    SCHEMA as FIRST_VISIT_DISPATCH_SCHEMA,
+)
+from context.github_research_love_second_visit_dispatch_0287 import (
+    SCHEMA as SECOND_VISIT_DISPATCH_SCHEMA,
+)
 from context.github_research_love_sql_persistence_0287 import (
     PLAN_SCHEMA,
     GitHubResearchLoveSqlPersistenceError,
     GitHubResearchLoveSqlPersistencePlan,
+    build_github_research_love_sql_persistence_plan_pure,
     execute_github_research_love_sql_persistence_cellular,
 )
 
@@ -187,3 +194,98 @@ async def test_cellular_persistence_rejects_collision_before_any_write() -> None
         await execute_github_research_love_sql_persistence_cellular(client, plan)
 
     assert not any(operation.endswith(".put") for operation, _ in client.calls)
+
+
+def _dispatches() -> tuple[dict[str, Any], dict[str, Any]]:
+    first_task = {
+        "task_ref": "task:first",
+        "expected_output_contract_ref": "contract:first",
+    }
+    second_task = {
+        "task_ref": "task:second",
+        "expected_output_contract_ref": "contract:second",
+    }
+    first_visit = {
+        "visit_ref": "visit:first",
+        "specialist_ref": "specialist:first",
+        "laboratory_ref": "laboratory:first",
+    }
+    second_visit = {
+        "visit_ref": "visit:second",
+        "parent_visit_ref": "visit:first",
+        "specialist_ref": "specialist:second",
+        "laboratory_ref": "laboratory:second",
+    }
+
+    def result(visit: dict[str, Any], task: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "schema": "missipy.laboratory.visit_result.v1",
+            "status": "completed",
+            "visit_ref": visit["visit_ref"],
+            "specialist_ref": visit["specialist_ref"],
+            "laboratory_ref": visit["laboratory_ref"],
+            "output_contract_ref": task["expected_output_contract_ref"],
+            "machine_result": {
+                "schema": "missipy.analysis.result.v1",
+                "analysis_ref": f"analysis:{visit['visit_ref']}",
+                "specialist_ref": visit["specialist_ref"],
+            },
+        }
+
+    first = {
+        "schema": FIRST_VISIT_DISPATCH_SCHEMA,
+        "valid": True,
+        "status": "first-specialist-completed",
+        "work_package_ref": "research-work-package:pure-builder-test",
+        "surface": {"first_task": first_task, "first_visit": first_visit},
+        "scheduler_receipt": {
+            "execution": {
+                "specialist_stage": "first_analysis",
+                "result_valid": True,
+                "result": result(first_visit, first_task),
+            }
+        },
+    }
+    second = {
+        "schema": SECOND_VISIT_DISPATCH_SCHEMA,
+        "valid": True,
+        "status": "second-specialist-completed",
+        "work_package_ref": first["work_package_ref"],
+        "first_visit_ref": first_visit["visit_ref"],
+        "preparation": {
+            "second_task": second_task,
+            "second_visit": second_visit,
+        },
+        "scheduler_receipt": {
+            "execution": {
+                "specialist_stage": "second_analysis",
+                "result_valid": True,
+                "result": result(second_visit, second_task),
+            }
+        },
+    }
+    return first, second
+
+
+def test_pure_builder_is_deterministic_and_needs_no_runtime_ports() -> None:
+    first, second = _dispatches()
+    parent = {
+        "revision_ref": "context-revision:base",
+        "context_ref": "context:love-base",
+        "validation_status": "accepted",
+    }
+    arguments = {
+        "base_revision_ref": "context-revision:base",
+        "parent_revision": parent,
+        "first_dispatch": first,
+        "second_dispatch": second,
+        "created_at": "2026-12-15T00:00:00Z",
+    }
+
+    plan = build_github_research_love_sql_persistence_plan_pure(**arguments)
+    replay = build_github_research_love_sql_persistence_plan_pure(**arguments)
+
+    assert plan.to_mapping() == replay.to_mapping()
+    assert plan.plan_digest == replay.plan_digest
+    assert plan.revision.context_ref == parent["context_ref"]
+    assert plan.revision.parent_revision_refs == ("context-revision:base",)
