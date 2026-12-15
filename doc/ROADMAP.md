@@ -2070,3 +2070,75 @@ terminée. Le raccordement du graphe complet de recherche dans le processus
 OpenRC Scheduler B reste à vérifier séparément : cette migration prouve le
 chemin du handler lorsqu'il est exécuté avec le Scheduler B et son composant
 PostgreSQL enregistrés, pas encore l'activation du graphe dans le launcher.
+
+
+## Point d'étape — handler SQL cellulaire et projection sémantique — 15 décembre 2026
+
+L'audit du code à la tête de branche `9eca7da0` confirme les frontières
+suivantes.
+
+**Réalisé dans le code :**
+- `SchedulerContract` expose maintenant `request_cell()`, implémenté par le
+  Scheduler canonique B. Le client `PostgreSqlCellClient` sait utiliser cette
+  frontière imbriquée et valide les enveloppes/résultats du service.
+- Le composant PostgreSQL est construit par le lanceur OpenRC et enregistré
+  dans le Registry du Scheduler B. Le test d'intégration PostgreSQL réel a
+  précédemment validé le transport cellulaire et l'aller-retour CAS/memfd.
+- `GitHubResearchLovePersistProjectPairHandler` appelle désormais le
+  use-case asynchrone `persist_github_research_love_analyses_cellular()`
+  avec `PostgreSqlCellClient(inputs.runtime_ports.scheduler)`. La préparation
+  du plan, l'inspection des collisions, les écritures ordonnées et les
+  readbacks passent par les opérations typées du composant PostgreSQL.
+- Après le reçu SQL vérifié, le handler appelle la projection des deux
+  analyses. Le code de projection utilise le chemin OpenVINO/E5
+  `multilingual-e5-small` en 384 dimensions et Qdrant, avec deux points
+  distincts, lecture de contrôle et reçu sans vecteurs ni corps autoritatifs.
+- La validation locale rapportée sur cette tranche est Ruff vert et
+  **18 tests passés** sur les contrats runtime, le graphe groupé et la
+  persistance cellulaire.
+
+**Limites confirmées par lecture du code :**
+- Le bootstrap du catalogue groupé expose quatre handlers, mais
+  `build_autonomous_scheduler()` et le lanceur OpenRC ne composent pas encore
+  ce catalogue/factory dans le Scheduler B. Le handler est donc implémenté,
+  mais son exécution réelle dans le processus canonique n'est pas encore
+  démontrée.
+- Le handler prend le Scheduler depuis `inputs.runtime_ports.scheduler`.
+  Il faut garantir que le fournisseur lui transmet l'instance B déjà en
+  service ; le contrat historique accepte encore les cycles
+  `tool-bounded` et `externally-managed`. Aucun chemin ne doit créer ou
+  démarrer un Scheduler supplémentaire.
+- La persistance des analyses est cellulaire, mais la projection sémantique
+  n'a pas encore migré sa frontière SQL : `build_github_research_love_two_projection_plan()`
+  réhydrate les objets et la révision via `runtime_ports.authority_store` ;
+  l'inspection et l'exécution des probes utilisent également ce store pour
+  les projections SQL et leurs horodatages de replay. Le contrat
+  `ImportedActionsRuntimePorts` exige toujours ce store.
+- La projection OpenVINO/E5 → Qdrant est actuellement appelée en ligne après
+  la transaction logique SQL. Il n'existe pas encore, dans ce parcours, de
+  preuve d'une outbox durable, d'une reprise asynchrone indépendante ou d'une
+  réconciliation après panne entre SQL et Qdrant.
+- Les tests actuels valident séparément les contrats, le graphe, le use-case
+  SQL cellulaire et les probes de projection ; ils ne constituent pas encore
+  un test bout-en-bout du handler exécuté par le Scheduler B canonique avec
+  PostgreSQL, OpenVINO/E5 et Qdrant réels.
+
+**Suite ordonnée, sans nouveau Scheduler ni nouveau gestionnaire :**
+1. raccorder le fournisseur d'entrées et le catalogue/factory Love au cycle
+   d'exécution existant du Scheduler B, en lui passant exactement cette
+   instance et le composant PostgreSQL déjà enregistré ;
+2. migrer les lectures de réhydratation, l'inspection de replay et les
+   écritures de métadonnées de projection SQL vers des opérations cellulaires
+   allowlistées du composant PostgreSQL ; conserver les ports OpenVINO/E5 et
+   Qdrant comme capacités distinctes ;
+3. rendre la projection durablement reprenable (outbox/projection state
+   idempotent et versionné), sans transaction distribuée SQL/Qdrant ;
+4. ajouter un test d'intégration du handler dans le Scheduler B réel, puis
+   valider le cycle SQL → embedding E5/OpenVINO → Qdrant → reçu et
+   réconciliation ;
+5. seulement ensuite, migrer les autres consommateurs directs
+   `authority_store` et retirer progressivement ce port historique.
+
+Ce point d'étape remplace les intentions plus anciennes ci-dessus lorsqu'elles
+décrivent encore le handler comme synchrone ou non migré. Les autres
+consommateurs SQL directs restent, eux, à migrer.
