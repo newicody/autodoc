@@ -67,3 +67,42 @@ dataclass immuable à slots, références typées, validation à la construction
 mapping explicite et absence d'IO, de dépendance runtime ou d'orchestration.
 Les tests de contrat vérifient la référence fonctionnelle stable, les
 opérations uniques et la séparation avec l'instance locale et la qualification.
+
+## Qualification à la demande
+
+La qualification est distincte de l'aptitude portable et de la disponibilité
+locale. Une demande `ResearchScientistQualificationRequest` lie explicitement
+un scientifique, un laboratoire, une tâche Scheduler, une capacité
+fonctionnelle stable, les opérations exigées, les preuves, une politique
+d'évaluation versionnée, une révision et un digest du contexte, ainsi que le
+digest du contexte local du laboratoire.
+
+L'évaluation produit un enregistrement immuable
+`ResearchScientistQualificationAssessment`, lié à la demande. Elle conserve
+la décision (approved, rejected, conditional ou inconclusive), l'évaluateur,
+les preuves effectivement évaluées, la justification, la date et une
+éventuelle échéance. Une nouvelle évaluation peut superséder la précédente
+sans réécrire l'historique.
+
+La qualification est bornée au triplet scientifique / laboratoire / tâche,
+à la capacité et au contexte évalués. Elle ne se transfère pas automatiquement
+à un autre laboratoire, une autre tâche, une autre capacité ou une nouvelle
+révision de contexte. Les connaissances et expériences portables du
+scientifique peuvent alimenter l'évaluation, mais ne la remplacent pas.
+
+Une décision de qualification n'est pas une autorisation d'exécution. La
+disponibilité du logiciel, les droits d'accès, les ressources et la politique
+d'admission restent des faits et décisions distincts sous l'autorité du
+laboratoire et du Scheduler B.
+
+## État de réalisation — lot 3A
+
+Les contrats purs sont définis dans
+`src/contracts/research_scientist_qualification.py`. Ils n'effectuent aucune
+persistance, communication EventBus ou orchestration. La persistance cellulaire
+de la demande et de l'historique d'évaluation reste le lot suivant.
+
+Code Rules : revue effectuée ; aucune mise à jour normative requise
+(`code_rule_review: done`, `code_rule_update_required: false`). Le lot
+réutilise les dataclasses immuables, références typées, validation à la
+construction et mappings explicites déjà prescrits.

@@ -2374,3 +2374,27 @@ accès directs au store et toute infrastructure parallèle.
 
 État : code et tests livrés ; validation locale Ruff, tests unitaires et test
 PostgreSQL live en attente.
+
+## Tranche 3 — lot 3A : contrats de qualification à la demande
+
+Les contrats purs `ResearchScientistQualificationRequest` et
+`ResearchScientistQualificationAssessment` définissent une évaluation
+contextualisée par scientifique, laboratoire, tâche Scheduler, capacité
+fonctionnelle, opérations requises, preuves, politique et révision/digests de
+contexte. Le résultat conserve une décision explicite, l'évaluateur, les
+preuves évaluées, la justification, l'horodatage, une éventuelle échéance et
+le lien de supersession d'une évaluation antérieure.
+
+Une qualification ne devient pas un attribut permanent du scientifique et
+ne se transfère pas implicitement entre laboratoires, tâches ou révisions de
+contexte. Elle ne constitue pas une autorisation d'exécution ; disponibilité,
+droits, ressources et admission restent distincts.
+
+Code Rules : `code_rule_review: done`,
+`code_rule_update_required: false`. Aucun changement normatif, dépendance
+externe, IO, store, EventBus ou Scheduler supplémentaire n'est introduit.
+
+État : contrats purs livrés ; validation locale en attente.
+Suite : lot 3B, persistance/relecture cellulaire des demandes et évaluations
+append-only via les objets, révisions et relations PostgreSQL existants, puis
+contrôle d'intégration Scheduler B/OpenRC.

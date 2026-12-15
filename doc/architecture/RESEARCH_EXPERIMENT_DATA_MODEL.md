@@ -397,3 +397,26 @@ Code Rules : `code_rule_review: done` ;
 `code_rule_update_required: false`. La persistance reprend les contrats
 immuables et la frontière d'IO cellulaire déjà validée ; elle n'ajoute aucune
 dépendance externe ni technique normative nouvelle.
+
+## 17. Qualification scientifique contextualisée
+
+La qualification est une évaluation à la demande, pas une propriété du
+scientifique ni du laboratoire. La demande lie une identité scientifique
+portable à un laboratoire, une tâche Scheduler, une capacité fonctionnelle
+stable, les opérations exigées, les preuves disponibles, une politique
+d'évaluation, une révision de contexte et les digests du contexte scientifique
+et du contexte local du laboratoire.
+
+Le résultat d'évaluation est un enregistrement distinct et immuable :
+décision explicite (approved, rejected, conditional, inconclusive), évaluateur,
+preuves réellement examinées, justification, date et éventuelle échéance.
+Les réévaluations sont append-only et peuvent superséder une décision
+antérieure. Une preuve d'expérience, une aptitude portable ou une qualification
+antérieure dans un autre laboratoire ne valent pas approbation automatique.
+
+La qualification ne confère pas d'autorisation d'exécution. La disponibilité
+des outils, les accès, les ressources et l'admission de la tâche restent
+indépendants ; le Scheduler B garde l'autorité d'admission et d'orchestration.
+La présence de contrats purs ne prouve pas encore la persistance ni le
+parcours opérationnel. La persistance PostgreSQL cellulaire et la reconstruction
+de l'historique d'évaluation sont à réaliser dans le lot 3B.
