@@ -1982,3 +1982,35 @@ asynchrone, idempotente et versionnée OpenVINO/E5 vers Qdrant. La présence
 vectorielle ne validera jamais une connaissance ; la relecture SQL restera
 l'autorité. Cette tranche de planification pure ne réalise encore aucune
 inférence OpenVINO ni écriture Qdrant.
+
+
+## Préparation du plan par le service PostgreSQL cellulaire — 15 décembre 2026
+
+La fonction asynchrone
+`prepare_github_research_love_sql_persistence_plan_cellular()` prépare
+désormais les entrées du constructeur pur exclusivement via
+`PostgreSqlCellClient.execute()` :
+
+- lecture de la révision parente et validation de son statut par le
+  constructeur pur ;
+- calcul des références immuables à partir des deux résultats spécialistes ;
+- lecture des deux descripteurs d'artefact et de la révision enfant éventuelle ;
+- conservation de l'horodatage UTC déjà enregistré lors d'une reprise ;
+- refus explicite si les entités existantes ne partagent pas le même
+  `created_at` ou si une réponse SQL est mal formée.
+
+Aucun store SQL, pilote, connexion ou SQL arbitraire n'est exposé à cette
+fonction. Le client cellulaire peut être adossé au chemin
+`Scheduler.request_cell()` existant du Scheduler B ou au proxy composant,
+selon le contexte d'exécution. La fonction de préparation ne crée aucun
+Scheduler et ne modifie aucune donnée SQL.
+
+Les tests couvrent la préservation de l'horodatage, le conflit d'horodatages
+et le refus d'une révision parente non acceptée. La prochaine migration devra
+raccorder ce client au runtime réel des handlers d'analyses B, puis exécuter
+inspection, écritures ordonnées et relecture via le même service cellulaire.
+Les ports directs `authority_store` restent transitoires jusqu'à validation
+du parcours complet.
+
+La projection OpenVINO/E5 vers Qdrant reste une étape séparée après validation
+du stockage SQL ; cette fonction n'effectue ni embedding ni écriture vectorielle.
