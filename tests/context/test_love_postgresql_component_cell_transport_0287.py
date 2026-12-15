@@ -297,4 +297,3 @@ async def test_cancelled_request_keeps_input_block_until_sql_worker_stops(
         await request
 
     assert blocks.released == ["block:input"]
-
