@@ -1849,8 +1849,8 @@ Le stockage CAS générique des octets d'artefacts n'est pas encore implémenté
 
 ## Contrôle OpenRC PostgreSQL Gentoo — 15 décembre 2026
 
-Le modèle OpenRC Autodoc dépend maintenant explicitement du service PostgreSQL
-versionné `postgresql-18` (surchargeable via
+Le modèle OpenRC Autodoc ordonne son démarrage après le service PostgreSQL
+versionné `postgresql-18` sans en prendre le cycle de vie en charge (nom surchargeable via
 `AUTODOC_POSTGRESQL_SERVICE`). Le hook de préparation vérifie son statut
 réel avec `rc-service ... status`, puis contrôle que le fichier de runtime
 PostgreSQL existe, appartient à l'utilisateur applicatif et possède le mode
