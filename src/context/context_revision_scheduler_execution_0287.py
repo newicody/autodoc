@@ -705,9 +705,16 @@ class ContextImpactExecutionReport:
 
 
 class SchedulerTaskMutationPort(Protocol):
-    """Scheduler-owned task state boundary used by the execution adapter."""
+    """Scheduler-owned task state boundary used by the execution adapter.
 
-    def apply(self, mutation: TaskContextMutation) -> TaskContextMutationReceipt:
+    Implementations may be synchronous in local/reference compositions or
+    awaitable when they cross the cellular PostgreSQL service boundary.
+    """
+
+    def apply(
+        self,
+        mutation: TaskContextMutation,
+    ) -> TaskContextMutationReceipt | Awaitable[TaskContextMutationReceipt]:
         """Apply one idempotent task mutation."""
         ...
 
@@ -791,13 +798,24 @@ async def execute_context_impact_command(
             target=target,
             route_ref=route_ref,
         )
-        receipt = task_mutation_port.apply(mutation)
+        receipt = await _call_maybe_async(
+            task_mutation_port.apply,
+            mutation,
+        )
+        if not isinstance(receipt, TaskContextMutationReceipt):
+            raise ContextImpactExecutionError(
+                "task mutation port returned an invalid receipt"
+            )
+        task_state = await _read_task_state(
+            task_mutation_port,
+            receipt.task_ref,
+        )
         notifications = build_laboratory_notifications(
             command=command,
             decision=decision,
             receipt=receipt,
             target=target,
-            task_state=_read_task_state(task_mutation_port, receipt.task_ref),
+            task_state=task_state,
         )
         for notification in notifications:
             laboratory_id = notification.laboratory_ref.removeprefix(
@@ -1250,14 +1268,14 @@ def _derived_execution_ref(mutation: TaskContextMutation, purpose: str) -> str:
     return f"task-execution:{purpose}-{digest[:24]}"
 
 
-def _read_task_state(
+async def _read_task_state(
     port: SchedulerTaskMutationPort,
     task_ref: str,
 ) -> TaskContextRuntimeState | None:
     reader = getattr(port, "state", None)
     if not callable(reader):
         return None
-    value = reader(task_ref)
+    value = await _call_maybe_async(reader, task_ref)
     if not isinstance(value, TaskContextRuntimeState):
         raise ContextImpactExecutionError("task state readback has invalid type")
     return value

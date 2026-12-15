@@ -178,6 +178,31 @@ def test_queued_task_rebinds_and_notifies_laboratory() -> None:
     assert scheduled[0].payload["notification"]["target_revision_ref"] == TARGET
 
 
+def test_async_task_mutation_port_is_awaited_for_apply_and_readback() -> None:
+    decision = _decision()
+    plan = _plan(decision)
+    memory_port = InMemorySchedulerTaskMutationPort((_state(),))
+
+    class AsyncMutationPort:
+        async def apply(self, mutation):
+            await asyncio.sleep(0)
+            return memory_port.apply(mutation)
+
+        async def state(self, task_ref):
+            await asyncio.sleep(0)
+            return memory_port.state(task_ref)
+
+    report, observed, scheduled = _execute(
+        _command(plan, _target()),
+        AsyncMutationPort(),
+    )
+
+    assert report.items[0].mutation_receipt.status == "applied"
+    assert observed[0].type is EventType.CONTEXT_IMPACT_EXECUTION_RESULT
+    assert scheduled[0].type is EventType.CELL_MESSAGE
+    assert memory_port.state("specialist-task:one").bound_revision_ref == TARGET
+
+
 def test_snapshot_continues_on_old_revision_but_marks_staleness() -> None:
     decision = _decision(state="running", action="continue_snapshot")
     plan = _plan(decision)
