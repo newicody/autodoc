@@ -17,8 +17,8 @@ import importlib
 import re
 from collections.abc import Callable, Mapping
 from contextlib import suppress
-from pathlib import Path
 from dataclasses import dataclass, field
+from pathlib import Path
 from threading import RLock
 from types import MappingProxyType
 from typing import Protocol

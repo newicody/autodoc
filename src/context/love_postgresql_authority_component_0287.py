@@ -12,9 +12,6 @@ import json
 from collections.abc import AsyncGenerator, Callable, Mapping
 from typing import Any
 
-from contracts.component import Component
-from contracts.data_handle import DataHandle
-from contracts.event import CellMessageResponse, Event, EventType
 from context.context_revision_sql_authority_0287 import (
     ContextArtifactDescriptor,
     ContextAuthorityObject,
@@ -26,6 +23,9 @@ from context.context_revision_sql_authority_0287 import (
 from context.love_postgresql_authority_binding_0287 import (
     LovePostgreSqlAuthorityBinding,
 )
+from contracts.component import Component
+from contracts.data_handle import DataHandle
+from contracts.event import CellMessageResponse, Event, EventType
 
 LOVE_POSTGRESQL_AUTHORITY_COMPONENT_REF = (
     "component:love-postgresql-authority"
