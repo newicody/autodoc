@@ -1251,15 +1251,25 @@ async def test_scheduler_service_request_uses_memfd_for_request_and_reply() -> N
         response_block = MemfdDataBlock.create(
             json.dumps(expected_response, separators=(",", ":")).encode(),
             handle_id="block:postgresql-service-reply",
-            content_schema="missipy.message.json.v1",
+            content_schema="missipy.postgresql.result.v1",
             producer=destination,
             zone="component",
         )
+        response_envelope = {
+            "kind": "postgresql.result",
+            "schema": "missipy.postgresql.result-envelope.v1",
+            "ok": True,
+            "operation": "scheduler.task_context.mutation.apply",
+            "result_handle_id": response_block.handle.handle_id,
+            "result_content_schema": response_block.handle.content_schema,
+            "result_size_bytes": response_block.handle.size_bytes,
+            "result_hash": response_block.handle.hash,
+        }
         try:
             await bus.reply(
                 request,
                 source=destination,
-                payload={"kind": "missipy.memfd.json.v1"},
+                payload=response_envelope,
                 data_handles=(response_block.handle,),
                 data_blocks=(response_block,),
             )
@@ -1275,7 +1285,8 @@ async def test_scheduler_service_request_uses_memfd_for_request_and_reply() -> N
         )
         await responder_task
 
-        assert result == expected_response
+        assert result["result"] == expected_response
+        assert result["kind"] == "postgresql.result"
         assert scheduler._cell_message_queue is not None
         assert scheduler._cell_message_queue.empty()
         assert bus._memfd_deliveries == {}
