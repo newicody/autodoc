@@ -500,6 +500,101 @@ def build_github_research_love_sql_persistence_plan_pure(
     )
 
 
+async def prepare_github_research_love_sql_persistence_plan_cellular(
+    postgresql_client: Any,
+    *,
+    base_revision_ref: str,
+    first_dispatch: Mapping[str, Any],
+    second_dispatch: Mapping[str, Any],
+    created_at: str,
+) -> GitHubResearchLoveSqlPersistencePlan:
+    """Prepare a deterministic plan using only the PostgreSQL cell service."""
+
+    parent_result = await postgresql_client.execute(
+        "context.revision.get",
+        {"revision_ref": base_revision_ref},
+    )
+    parent = parent_result.get("revision")
+    if not isinstance(parent, Mapping):
+        raise GitHubResearchLoveSqlPersistenceError(
+            "installed base revision does not exist"
+        )
+
+    requested_created_at = _utc_text("created_at", created_at)
+    plan = build_github_research_love_sql_persistence_plan_pure(
+        base_revision_ref=base_revision_ref,
+        parent_revision=parent,
+        first_dispatch=first_dispatch,
+        second_dispatch=second_dispatch,
+        created_at=requested_created_at,
+    )
+    suffix = plan.first_artifact.artifact_ref.rsplit("-", 1)[-1]
+    existing_requests = (
+        (
+            "first_artifact",
+            "context.artifact.descriptor.get",
+            "artifact_ref",
+            plan.first_artifact.artifact_ref,
+            "artifact",
+        ),
+        (
+            "second_artifact",
+            "context.artifact.descriptor.get",
+            "artifact_ref",
+            plan.second_artifact.artifact_ref,
+            "artifact",
+        ),
+        (
+            "revision",
+            "context.revision.get",
+            "revision_ref",
+            plan.revision.revision_ref,
+            "revision",
+        ),
+    )
+    timestamps: list[tuple[str, str]] = []
+    for name, operation, argument, reference, result_key in existing_requests:
+        result = await postgresql_client.execute(operation, {argument: reference})
+        existing = result.get(result_key)
+        if existing is None:
+            continue
+        if not isinstance(existing, Mapping):
+            raise GitHubResearchLoveSqlPersistenceError(
+                f"existing {name} response is malformed"
+            )
+        timestamps.append(
+            (
+                name,
+                _utc_text(
+                    f"existing {name} created_at",
+                    existing.get("created_at"),
+                ),
+            )
+        )
+
+    distinct_timestamps = tuple(dict.fromkeys(value for _, value in timestamps))
+    if len(distinct_timestamps) > 1:
+        details = ", ".join(
+            f"{name}={value}" for name, value in timestamps
+        )
+        raise GitHubResearchLoveSqlPersistenceError(
+            "existing immutable analysis entities disagree on created_at: "
+            + details
+        )
+    persistence_created_at = (
+        distinct_timestamps[0] if distinct_timestamps else requested_created_at
+    )
+    if persistence_created_at == requested_created_at:
+        return plan
+    return build_github_research_love_sql_persistence_plan_pure(
+        base_revision_ref=base_revision_ref,
+        parent_revision=parent,
+        first_dispatch=first_dispatch,
+        second_dispatch=second_dispatch,
+        created_at=persistence_created_at,
+    )
+
+
 def inspect_github_research_love_sql_persistence(
     authority_store: GitHubResearchLoveSqlAuthorityStore,
     plan: GitHubResearchLoveSqlPersistencePlan,
@@ -1196,5 +1291,6 @@ __all__ = (
     "execute_github_research_love_sql_persistence_cellular",
     "inspect_github_research_love_sql_persistence",
     "inspect_github_research_love_sql_persistence_cellular",
+    "prepare_github_research_love_sql_persistence_plan_cellular",
     "persist_github_research_love_analyses",
 )
