@@ -88,8 +88,8 @@ class ResearchTaskContextManifest:
     qualification_request_ref: str | None
     qualification_assessment_ref: str | None
     qualification_decision: ScientistQualificationDecision | None
-    attempt_ref: str | None = None
     assembled_at: str
+    attempt_ref: str | None = None
 
     def __post_init__(self) -> None:
         for name, value, prefix in (

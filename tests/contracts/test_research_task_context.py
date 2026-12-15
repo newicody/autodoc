@@ -162,3 +162,32 @@ def test_non_approved_qualification_decision_is_preserved_and_optional() -> None
 def test_non_ready_laboratory_is_not_promoted() -> None:
     manifest = _assemble(laboratory_availability="unknown")
     assert manifest.to_mapping()["laboratory"]["availability"] == "unknown"
+
+
+
+def test_qualification_operations_and_evidence_must_be_in_assembled_context() -> None:
+    with pytest.raises(ResearchTaskContextError, match="operations"):
+        _assemble(
+            qualification_request=_request(required_operations=("solver.solve",)),
+            qualification_assessment=_assessment(),
+        )
+    with pytest.raises(ResearchTaskContextError, match="evidence"):
+        _assemble(
+            qualification_request=_request(evidence_refs=("artifact:missing",)),
+            qualification_assessment=_assessment(),
+        )
+
+
+def test_qualification_cannot_be_requested_or_assessed_in_the_future() -> None:
+    with pytest.raises(ResearchTaskContextError, match="later than"):
+        _assemble(
+            qualification_request=_request(requested_at="2026-12-16T00:00:00Z"),
+            qualification_assessment=_assessment(),
+        )
+    with pytest.raises(ResearchTaskContextError, match="later than"):
+        _assemble(
+            qualification_request=_request(),
+            qualification_assessment=_assessment(
+                assessed_at="2026-12-16T00:00:00Z"
+            ),
+        )
