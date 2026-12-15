@@ -36,6 +36,7 @@ from context.research_hierarchy_durable_0287 import (
 from context.research_scientist_durable_0287 import (
     load_research_scientist_cellular,
     load_research_scientist_experience_cellular,
+    load_research_scientist_history_cellular,
     persist_research_scientist_cellular,
     persist_research_scientist_experience_cellular,
 )
@@ -408,6 +409,12 @@ async def test_live_project_campaign_experiment_via_openrc_scheduler_b() -> None
         )
         assert loaded_experience == scientist_experience
         assert loaded_experience_revision == scientist_experience_receipt.revision_ref
+
+        scientist_history = await load_research_scientist_history_cellular(
+            scientist.scientist_ref, postgresql_client=client
+        )
+        assert scientist_history.scientist == scientist
+        assert scientist_experience in scientist_history.records
     finally:
         stop_event.set()
         await asyncio.wait_for(service_task, timeout=5)

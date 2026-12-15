@@ -126,6 +126,7 @@ def _revision(
     producer_task_ref: str | None = None,
     producer_laboratory_ref: str | None = None,
     producer_specialist_ref: str | None = None,
+    context_ref: str | None = None,
 ) -> ContextRevision:
     parents = () if parent_revision_ref is None else (parent_revision_ref,)
     return ContextRevision(
@@ -133,7 +134,7 @@ def _revision(
         revision_ref=_revision_ref(
             entity_ref, parent_revision_ref, item.content_digest, created_at
         ),
-        context_ref=entity_ref,
+        context_ref=entity_ref if context_ref is None else context_ref,
         parent_revision_refs=parents,
         memberships=(
             ContextRevisionMembership(
@@ -348,6 +349,7 @@ async def _persist_child(
         producer_task_ref=producer_task_ref,
         producer_laboratory_ref=producer_laboratory_ref,
         producer_specialist_ref=scientist_ref,
+        context_ref=scientist_ref,
     )
     relation = _relation(
         scientist_ref=scientist_ref, entity_ref=entity_ref,
@@ -625,6 +627,7 @@ async def _load_child(
         entity_ref=entity_ref,
         item=stored,
         parent_revision_ref=parent_revision_ref,
+        context_ref=scientist_ref,
         created_at=(
             entity.created_at if isinstance(entity, ResearchScientist)
             else entity.recorded_at
@@ -666,6 +669,153 @@ async def _load_child(
             "scientist history relation, lineage or provenance mismatch"
         )
     return entity, revision_ref
+
+
+@dataclass(frozen=True, slots=True)
+class ResearchScientistHistory:
+    """Rehydrated portable identity and its immutable append-only records."""
+
+    scientist: ResearchScientist
+    records: tuple[ScientistRecord, ...]
+    revision_refs: tuple[str, ...]
+
+
+async def load_research_scientist_history_cellular(
+    scientist_ref: str, *,
+    postgresql_client: ResearchScientistPostgreSqlCellClient,
+) -> ResearchScientistHistory:
+    """Load every portable record discoverable from one scientist context."""
+    scientist, root_revision_ref = await load_research_scientist_cellular(
+        scientist_ref, postgresql_client=postgresql_client
+    )
+    result = await postgresql_client.execute(
+        "context.revision.list", {"context_ref": scientist_ref}
+    )
+    raw_revisions = result.get("revisions")
+    if not isinstance(raw_revisions, (list, tuple)):
+        raise ResearchScientistDurabilityError(
+            "PostgreSQL returned an invalid scientist revision list"
+        )
+    discovered: list[tuple[str, str, ScientistRecord]] = []
+    for raw_revision in raw_revisions:
+        if not isinstance(raw_revision, Mapping):
+            raise ResearchScientistDurabilityError(
+                "scientist revision list contains a non-object"
+            )
+        revision_ref = raw_revision.get("revision_ref")
+        if not isinstance(revision_ref, str):
+            raise ResearchScientistDurabilityError(
+                "scientist revision list contains an invalid revision reference"
+            )
+        if revision_ref == root_revision_ref:
+            continue
+        if (
+            raw_revision.get("context_ref") != scientist_ref
+            or raw_revision.get("parent_revision_refs") != [root_revision_ref]
+        ):
+            raise ResearchScientistDurabilityError(
+                "scientist history revision has invalid context lineage"
+            )
+        memberships = raw_revision.get("memberships")
+        if not isinstance(memberships, (list, tuple)) or len(memberships) != 1:
+            raise ResearchScientistDurabilityError(
+                "scientist history revision must contain one record"
+            )
+        membership = memberships[0]
+        if not isinstance(membership, Mapping):
+            raise ResearchScientistDurabilityError(
+                "scientist history membership is invalid"
+            )
+        entity_ref = membership.get("object_ref")
+        if not isinstance(entity_ref, str):
+            raise ResearchScientistDurabilityError(
+                "scientist history membership has no object reference"
+            )
+        bundle = await postgresql_client.execute(
+            "context.revision.bundle.read", {"revision_ref": revision_ref}
+        )
+        bundle_revision = bundle.get("revision")
+        objects = bundle.get("objects")
+        relations = bundle.get("relations")
+        if (
+            not isinstance(bundle_revision, Mapping)
+            or bundle_revision.get("revision_ref") != revision_ref
+            or not isinstance(objects, (list, tuple))
+            or not isinstance(relations, (list, tuple))
+        ):
+            raise ResearchScientistDurabilityError(
+                "scientist history revision bundle is invalid"
+            )
+        matching_objects = [
+            item for item in objects
+            if isinstance(item, Mapping) and item.get("object_ref") == entity_ref
+        ]
+        matching_relations = [
+            item for item in relations
+            if isinstance(item, Mapping)
+            and item.get("context_revision_ref") == revision_ref
+            and item.get("source_ref") == scientist_ref
+            and item.get("target_ref") == entity_ref
+        ]
+        if len(matching_objects) != 1 or len(matching_relations) != 1:
+            raise ResearchScientistDurabilityError(
+                "scientist history bundle is missing its record or relation"
+            )
+        object_kind = matching_objects[0].get("object_kind")
+        loaders = {
+            "research_scientist_capability": (
+                "scientist_has_capability",
+                load_research_scientist_capability_cellular,
+            ),
+            "research_scientist_aptitude": (
+                "scientist_has_aptitude",
+                load_research_scientist_aptitude_cellular,
+            ),
+            "research_scientist_experience": (
+                "scientist_has_experience",
+                load_research_scientist_experience_cellular,
+            ),
+            "research_scientist_knowledge": (
+                "scientist_has_knowledge",
+                load_research_scientist_knowledge_cellular,
+            ),
+        }
+        loader_spec = loaders.get(str(object_kind))
+        if loader_spec is None:
+            raise ResearchScientistDurabilityError(
+                "scientist history contains an unsupported object kind"
+            )
+        relation_kind, loader = loader_spec
+        if matching_relations[0].get("relation_kind") != relation_kind:
+            raise ResearchScientistDurabilityError(
+                "scientist history relation kind does not match its object"
+            )
+        record, loaded_revision_ref = await loader(
+            entity_ref,
+            scientist_ref=scientist_ref,
+            postgresql_client=postgresql_client,
+        )
+        if loaded_revision_ref != revision_ref:
+            raise ResearchScientistDurabilityError(
+                "scientist history bundle revision does not match its record"
+            )
+        created_at = raw_revision.get("created_at")
+        if not isinstance(created_at, str) or not isinstance(record, (
+            ResearchScientistCapability,
+            ResearchScientistComponentAptitude,
+            ResearchScientistExperience,
+            ResearchScientistKnowledge,
+        )):
+            raise ResearchScientistDurabilityError(
+                "scientist history record has invalid timestamp or type"
+            )
+        discovered.append((created_at, revision_ref, record))
+    discovered.sort(key=lambda item: (item[0], item[1]))
+    return ResearchScientistHistory(
+        scientist=scientist,
+        records=tuple(item[2] for item in discovered),
+        revision_refs=(root_revision_ref,) + tuple(item[1] for item in discovered),
+    )
 
 
 async def load_research_scientist_capability_cellular(
@@ -722,8 +872,10 @@ async def load_research_scientist_knowledge_cellular(
 
 __all__ = (
     "ResearchScientistDurabilityError",
+    "ResearchScientistHistory",
     "ResearchScientistPersistenceReceipt",
     "load_research_scientist_cellular",
+    "load_research_scientist_history_cellular",
     "load_research_scientist_capability_cellular",
     "load_research_scientist_aptitude_cellular",
     "load_research_scientist_experience_cellular",

@@ -321,6 +321,12 @@ Le module `src/contracts/research_scientist.py` définit cinq contrats purs :
 - `ResearchScientistKnowledge` : affirmation sourcée, portée explicite et
   état provisoire, validé, réfuté ou remplacé.
 
+Les révisions des éléments d'historique partagent le `context_ref` du
+scientifique et conservent la révision racine comme parent. L'opération
+`context.revision.list`, suivie de `context.revision.bundle.read`, permet donc
+de reconstruire l'historique complet depuis la seule identité portable, sans
+ajouter de recherche de relations ni de registre.
+
 Le laboratoire d'origine d'une expérience est une donnée de provenance et
 n'est jamais un propriétaire du scientifique. Les références de méthodes,
 d'expériences, de tâches et de preuves restent des références typées vers les

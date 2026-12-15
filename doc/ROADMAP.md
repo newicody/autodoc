@@ -2356,7 +2356,9 @@ Les écritures sont préinspectées, protégées contre les collisions, ordonné
 objet → révision → relation, puis relues exactement. Les replays complets sont
 idempotents ; une reprise partielle n'est pas déclarée comme un replay complet.
 Les chargements vérifient digest, schéma, contrat, relation, preuves et filiation
-jusqu'à la révision racine du scientifique.
+jusqu'à la révision racine du scientifique. Les révisions enfants restent dans
+le contexte du scientifique : `context.revision.list` et les bundles permettent
+de reconstruire l'historique complet à partir de sa seule identité.
 
 Le parcours d'intégration live étend le scénario du Scheduler B/OpenRC déjà
 utilisé pour la hiérarchie projet-campagne-expérience. Il vérifie également

@@ -7,6 +7,7 @@ import pytest
 
 from context.research_scientist_durable_0287 import (
     ResearchScientistDurabilityError,
+    load_research_scientist_history_cellular,
     load_research_scientist_aptitude_cellular,
     load_research_scientist_capability_cellular,
     load_research_scientist_cellular,
@@ -47,6 +48,27 @@ class _FakePostgreSqlCellClient:
             return {"object": self.objects.get(str(arguments["object_ref"]))}
         if operation == "context.revision.get":
             return {"revision": self.revisions.get(str(arguments["revision_ref"]))}
+        if operation == "context.revision.list":
+            context_ref = str(arguments["context_ref"])
+            return {
+                "revisions": [
+                    item for item in self.revisions.values()
+                    if item["context_ref"] == context_ref
+                ]
+            }
+        if operation == "context.revision.bundle.read":
+            revision = self.revisions.get(str(arguments["revision_ref"]))
+            if revision is None:
+                return {}
+            objects = [
+                self.objects[str(member["object_ref"])]
+                for member in revision["memberships"]
+            ]
+            relations = [
+                item for item in self.relations.values()
+                if item["context_revision_ref"] == revision["revision_ref"]
+            ]
+            return {"revision": revision, "objects": objects, "relations": relations}
         if operation == "context.relation.get":
             return {"relation": self.relations.get(str(arguments["relation_ref"]))}
         if operation == "context.object.put":
@@ -341,3 +363,37 @@ def test_partial_replay_is_not_reported_as_full_idempotent_replay() -> None:
     assert not recovered.revision_inserted
     assert recovered.relation_inserted
     assert not recovered.idempotent_replay
+
+
+
+def test_complete_scientist_history_can_be_rehydrated_from_its_identity() -> None:
+    client = _FakePostgreSqlCellClient()
+    root_ref = _root(client)
+    records = (
+        (_capability(), persist_research_scientist_capability_cellular),
+        (_aptitude(), persist_research_scientist_aptitude_cellular),
+        (_experience(), persist_research_scientist_experience_cellular),
+        (_knowledge(), persist_research_scientist_knowledge_cellular),
+    )
+    for entity, persist in records:
+        asyncio.run(
+            persist(
+                entity, parent_revision_ref=root_ref, postgresql_client=client
+            )
+        )
+
+    history = asyncio.run(
+        load_research_scientist_history_cellular(
+            _scientist().scientist_ref, postgresql_client=client
+        )
+    )
+
+    assert history.scientist == _scientist()
+    assert len(history.records) == 4
+    assert {type(item) for item in history.records} == {
+        ResearchScientistCapability,
+        ResearchScientistComponentAptitude,
+        ResearchScientistExperience,
+        ResearchScientistKnowledge,
+    }
+    assert len(history.revision_refs) == 5

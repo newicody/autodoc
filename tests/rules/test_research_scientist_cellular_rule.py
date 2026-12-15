@@ -22,6 +22,7 @@ def test_scientist_history_uses_only_cellular_authority_operations() -> None:
         "persist_research_scientist_experience_cellular",
         "persist_research_scientist_knowledge_cellular",
         "load_research_scientist_cellular",
+        "load_research_scientist_history_cellular",
         "load_research_scientist_capability_cellular",
         "load_research_scientist_aptitude_cellular",
         "load_research_scientist_experience_cellular",
@@ -40,6 +41,8 @@ def test_scientist_history_uses_only_cellular_authority_operations() -> None:
         assert operation in source
     assert "await client.execute(" in ast.get_source_segment(source, functions["_get"])
     assert "await client.execute(" in ast.get_source_segment(source, functions["_persist"])
+    assert "context.revision.list" in source
+    assert "context.revision.bundle.read" in source
 
 
 def test_scientist_persistence_does_not_create_parallel_runtime_or_storage() -> None:
