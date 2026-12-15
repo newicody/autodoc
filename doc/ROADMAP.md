@@ -2440,7 +2440,44 @@ Code Rules : revue effectuée ; `code_rule_update_required: false`.
 Le lot reste stdlib-only, immuable, sans IO ni orchestration.
 La validation locale Ruff et pytest est à effectuer après récupération.
 
-État : contrat et tests de frontière livrés. La suite est un adaptateur de
-résolution/validation des sources durables, puis le raccordement au runtime
-Scheduler/handler existant. Ce lot ne revendique pas encore le rafraîchissement
-effectif d'un contexte pendant un calcul.
+État : contrat et tests de frontière livrés et validés (Ruff et 10 tests).
+La suite est l'adaptateur de résolution/validation des sources durables, puis
+le raccordement au runtime Scheduler/handler existant. Ce lot ne revendique
+pas encore le rafraîchissement effectif d'un contexte pendant un calcul.
+
+## Tranche 4B — résolution cellulaire des sources durables
+
+Le module `research_task_context_resolver_0287.py` assemble le manifeste 4A
+à partir des chargeurs cellulaires existants : historique portable du
+scientifique, snapshot projet, campagne, expérience et, si demandé, demande
+et évaluation de qualification. Il vérifie la révision durable du snapshot
+projet, la filiation projet → campagne → expérience, puis délègue les
+contrôles croisés de tâche, laboratoire, capacité, contexte, opérations,
+preuves et validité de qualification au contrat 4A.
+
+Le digest du scientifique est calculé canoniquement à partir de son identité,
+de ses enregistrements portables et de leurs révisions. Les preuves attachées
+aux capacités, aptitudes, expériences, connaissances, campagne, expérience
+scientifique et qualification sont réunies sans copier leurs contenus dans
+le manifeste. Les références restent triées et le manifeste demeure
+éphémère/reproductible.
+
+Limite explicitement conservée : aucun contrat/chargeur durable de contexte
+laboratoire ni chargeur de tâche Scheduler n'existe dans les sources
+actuellement disponibles. Le resolver reçoit donc une observation laboratoire
+explicite (référence, digest, date et disponibilité) et la référence de tâche
+du contexte appelant ; il ne prétend ni les reconstituer ni les persister.
+La révision et le digest de contexte de recherche sont ceux de l'expérience
+chargée, et non une nouvelle autorité implicite.
+
+Aucun store, table, gestionnaire, EventBus, Scheduler ou tâche asynchrone
+parallèle n'est ajouté. Les lectures SQL passent par le client PostgreSQL
+cellulaire et les chargeurs déjà responsables de la validation des sources.
+
+Code Rules : revue effectuée ; `code_rule_update_required: false`.
+Le lot réutilise les frontières cellulaires existantes et n'introduit aucune
+dépendance externe ni accès SQL direct.
+
+État : code et tests ciblés livrés ; validation locale Ruff et pytest à
+effectuer après récupération. Le raccordement au runtime Scheduler/handler
+et le rafraîchissement en cours d'exécution restent hors de cette tranche.

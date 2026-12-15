@@ -9,7 +9,7 @@ import hashlib
 import json
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Literal, Protocol
+from typing import Protocol
 
 from context.research_hierarchy_durable_0287 import (
     load_research_campaign_cellular,
@@ -130,6 +130,22 @@ def _record_refs(
     )
 
 
+def _record_evidence_refs(history: ResearchScientistHistory) -> tuple[str, ...]:
+    evidence: set[str] = set()
+    for record in history.records:
+        if isinstance(
+            record, (ResearchScientistCapability, ResearchScientistComponentAptitude)
+        ):
+            evidence.update(record.evidence_refs)
+        elif isinstance(record, ResearchScientistExperience):
+            evidence.update(record.evidence_refs)
+        elif isinstance(record, ResearchScientistKnowledge):
+            evidence.update(record.source_refs)
+            if record.validation_ref is not None:
+                evidence.add(record.validation_ref)
+    return tuple(sorted(evidence))
+
+
 async def resolve_research_task_context_cellular(
     *,
     task_ref: str,
@@ -227,13 +243,19 @@ async def resolve_research_task_context_cellular(
         capability_refs, aptitude_refs, experience_refs, knowledge_refs = (
             _record_refs(history)
         )
-        selected_evidence = tuple(
-            sorted(
-                set(evidence_refs)
-                | set(campaign.evidence_refs)
-                | set(experiment.evidence_refs)
-            )
+        selected_evidence_set = (
+            set(evidence_refs)
+            | set(campaign.evidence_refs)
+            | set(experiment.evidence_refs)
+            | set(_record_evidence_refs(history))
         )
+        if qualification_request is not None:
+            selected_evidence_set.update(qualification_request.evidence_refs)
+        if qualification_assessment is not None:
+            selected_evidence_set.update(
+                qualification_assessment.evaluated_evidence_refs
+            )
+        selected_evidence = tuple(sorted(selected_evidence_set))
         return assemble_research_task_context(
             task_ref=task_ref,
             attempt_ref=attempt_ref,
