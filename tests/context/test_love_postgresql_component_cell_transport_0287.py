@@ -19,8 +19,17 @@ from context.love_postgresql_authority_binding_0287 import (
 from context.love_postgresql_authority_component_0287 import (
     LovePostgreSqlAuthorityComponent,
 )
+from contracts.component import Component
 from contracts.data_handle import DATA_HANDLE_SCHEMA, DataHandle
 from contracts.event import CellMessageResponse, Event, EventType
+from context.postgresql_cell_client_0287 import PostgreSqlCellClient
+from kernel.dispatcher import Dispatcher
+from kernel.event_bus import EventBus
+from kernel.lifecycle import LifecycleManager
+from kernel.queue import PriorityQueue
+from kernel.registry import Registry
+from kernel.scheduler import Scheduler
+from runtime.component import ComponentProxy
 
 
 class _Store:
@@ -373,3 +382,91 @@ async def test_artifact_readback_returns_descriptor_and_raw_memfd_block() -> Non
     assert metadata["artifact_data_handle"]["handle_id"] == raw_handle.handle_id
     assert raw_handle.content_schema == descriptor.content_schema_ref
     assert blocks.created[raw_handle.handle_id] == raw
+
+
+class _CellRequester(Component):
+    name = "component:postgresql-cell-requester"
+
+    def __init__(self) -> None:
+        self.cell_access = None
+
+    def bind_cell_access(self, access) -> None:
+        self.cell_access = access
+
+    async def tick(self):
+        while True:
+            await asyncio.sleep(60)
+            yield Event(EventType.TICK, source=self.name)
+
+    async def context(self):
+        return {"status": "ready"}
+
+
+@pytest.mark.asyncio
+async def test_postgresql_artifact_roundtrip_through_real_component_proxies() -> None:
+    raw = (b"opaque PostgreSQL artifact payload\\x00" * 2048) + b"end"
+    digest = "sha256:" + hashlib.sha256(raw).hexdigest()
+    store = _Store()
+    binding = LovePostgreSqlAuthorityBinding(
+        authority_store=store,  # type: ignore[arg-type]
+        shared_adapter_port=object(),  # type: ignore[arg-type]
+        receipt=SimpleNamespace(sql_authority_ref="sql-authority:proxy-test"),  # type: ignore[arg-type]
+    )
+    binding.artifact_content_store = _FakeArtifactContentStore()
+    storage_ref = _FakeArtifactContentStore.storage_ref_for_digest(digest)
+    descriptor = ContextArtifactDescriptor(
+        schema=CONTEXT_ARTIFACT_DESCRIPTOR_SCHEMA,
+        artifact_ref="artifact:proxy-roundtrip",
+        content_schema_ref="missipy.artifact.payload.v1",
+        content_digest=digest,
+        storage_ref=storage_ref,
+        media_type="application/octet-stream",
+        byte_count=len(raw),
+        created_at="2026-12-15T00:00:00Z",
+    )
+    store.artifacts[descriptor.artifact_ref] = descriptor
+    binding.artifact_content_store.content[storage_ref] = raw
+
+    registry = Registry()
+    bus = EventBus()
+    dispatcher = Dispatcher(bus)
+    lifecycle = LifecycleManager()
+    lifecycle.register_handlers(dispatcher)
+    scheduler = Scheduler(
+        PriorityQueue(),
+        dispatcher,
+        bus,
+        registry,
+        context_interval=60.0,
+    )
+    requester_component = _CellRequester()
+    requester = ComponentProxy(requester_component, scheduler)
+    postgres_component = LovePostgreSqlAuthorityComponent(lambda: binding)
+    postgres = ComponentProxy(postgres_component, scheduler)
+    registry.register(requester.name, requester)
+    registry.register(postgres.name, postgres)
+    scheduler_task = asyncio.create_task(scheduler.run())
+
+    try:
+        await requester.start()
+        await postgres.start()
+        client = PostgreSqlCellClient(requester_component.cell_access)
+        result = await client.execute(
+            "context.artifact.get",
+            {"artifact_ref": descriptor.artifact_ref},
+        )
+        handle = result["artifact_data_handle"]
+        assert handle["content_schema"] == descriptor.content_schema_ref
+        assert handle["size_bytes"] == len(raw)
+        assert handle["hash"] == digest
+        assert b"".join(client.iter_artifact_chunks(handle["handle_id"])) == raw
+        client.release_artifact(handle["handle_id"])
+        assert bus._memfd_deliveries == {}
+        assert not postgres._owned_data_blocks
+        assert not postgres._received_data_blocks
+    finally:
+        await requester.stop()
+        await postgres.stop()
+        await scheduler.shutdown()
+        await scheduler_task
+        bus.close()
