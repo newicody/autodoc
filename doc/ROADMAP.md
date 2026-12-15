@@ -1793,3 +1793,17 @@ Le corps JSON de commande est un bloc memfd d'enveloppe. Les données volumineus
 Un client PostgreSQL typé utilise ce chemin avec le contrat missipy.postgresql.command.v1, les opérations allowlistées et une enveloppe de résultat qui référence un bloc memfd vérifié (schéma, taille et digest). Il ne reçoit ni connexion PostgreSQL ni possibilité d'envoyer du SQL arbitraire.
 
 **Périmètre livré :** primitive d'appel cellulaire pour les composants et client typé PostgreSQL. Ce lot ne prétend pas encore raccorder le client à l'exécution des mutations de contexte ni activer PostgreSQL dans la composition OpenRC. L'introspection du serveur, la vérification de disponibilité PostgreSQL par OpenRC, la configuration locale des identifiants et les tests intégrés restent à réaliser dans cet ordre. Les tests de développement seront ajoutés après l'implémentation fonctionnelle complète, conformément à la décision du mainteneur.
+
+
+## 2026-12-15 — Client PostgreSQL compatible avec les deux frontières cellulaires
+
+Le client PostgreSQL typé accepte maintenant les deux chemins cellulaires déjà présents, sans créer de transport parallèle :
+
+- depuis un composant, `ComponentCellAccess.request_cell()` retourne l'événement corrélé ; le client vérifie l'enveloppe, le DataHandle, la taille et le digest, lit le bloc résultat puis libère tous les handles reçus ;
+- depuis un handler du Scheduler, `Scheduler.request_cell()` retourne l'enveloppe et le résultat JSON déjà réhydraté après vérification des blocs memfd par le Scheduler ; le client valide à nouveau le type d'opération et la structure de résultat.
+
+Le chemin Scheduler ne prend pas encore en charge les blocs d'entrée volumineux ; le client refuse explicitement de les transmettre par ce chemin au lieu de les ignorer. Les opérations de mutation du contexte restent petites et utilisent le mapping JSON typé.
+
+Cette adaptation rend le client utilisable depuis un handler existant sans contourner le Scheduler. Elle ne câble pas encore l'exécution des impacts : le dépôt ne fournit pas actuellement de port runtime concret permettant de reconstruire `TaskContextRuntimeState` à partir des tâches Scheduler canoniques et de leur liaison explicite aux `specialist-task`. Le modèle `SchedulerTask` utilise `scheduler-task:`, tandis que les contrats d'impact utilisent `specialist-task:`; la projection métier existante doit fournir cette correspondance et les références laboratoire/spécialiste/conversation. Ne pas déduire ces champs de `context_refs` par heuristique ni réintroduire l'ancien adaptateur SQL injectant un runtime vivant.
+
+Prochaine étape obligatoire avant le câblage de l'impact : identifier le propriétaire runtime réel des graphes/tâches et la projection canonique `specialist-task` → `scheduler-task`, puis fournir à l'exécution Scheduler un port d'état/mutation qui applique la transition au runtime après le reçu SQL, avec reprise idempotente si la synchronisation runtime échoue. Le composant PostgreSQL conserve uniquement les liaisons de contexte et les reçus durables. Les tests restent différés jusqu'à l'achèvement fonctionnel demandé par le mainteneur.
