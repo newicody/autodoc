@@ -12,6 +12,7 @@ import json
 from collections.abc import AsyncGenerator, Callable, Mapping
 from typing import Any
 
+from contracts.data_handle import DataHandle
 from context.context_revision_sql_authority_0287 import (
     ContextArtifactDescriptor,
     ContextAuthorityObject,
@@ -112,6 +113,12 @@ class LovePostgreSqlAuthorityComponent(Component):
             result = await self._execute_operation_without_abandoning_worker(
                 operation, arguments, event
             )
+            bulk_handle_mapping = result.pop("__memfd_result_handle", None)
+            bulk_handle = (
+                DataHandle.from_mapping(bulk_handle_mapping)
+                if isinstance(bulk_handle_mapping, Mapping)
+                else None
+            )
             encoded = json.dumps(
                 result,
                 ensure_ascii=False,
@@ -123,6 +130,11 @@ class LovePostgreSqlAuthorityComponent(Component):
                 content_schema="missipy.postgresql.result.v1",
                 zone="postgresql-result",
             )
+            response_handles = (handle,)
+            if bulk_handle is not None:
+                if bulk_handle.handle_id == handle.handle_id:
+                    raise RuntimeError("result and artifact handles must be distinct")
+                response_handles = (handle, bulk_handle)
             return CellMessageResponse(
                 payload={
                     "kind": "postgresql.result",
@@ -133,8 +145,11 @@ class LovePostgreSqlAuthorityComponent(Component):
                     "result_content_schema": handle.content_schema,
                     "result_size_bytes": handle.size_bytes,
                     "result_hash": handle.hash,
+                    "bulk_result_handle_id": (
+                        bulk_handle.handle_id if bulk_handle is not None else None
+                    ),
                 },
-                data_handles=(handle,),
+                data_handles=response_handles,
             )
         finally:
             for input_handle in event.data_handles:
@@ -235,17 +250,36 @@ class LovePostgreSqlAuthorityComponent(Component):
                 or handle.size_bytes != descriptor.byte_count
             ):
                 raise ValueError("le digest ou la taille du bloc memfd ne correspond pas à l'artefact")
-            # Consume the sealed block incrementally: this verifies its digest
-            # without materializing a second full-size bytes object. The
-            # descriptor points to the artifact storage selected by the caller;
-            # PostgreSQL stores only its durable metadata.
-            for _chunk in self._data_blocks.iter_chunks(handle.handle_id):
-                pass
+            expected_storage_ref = (
+                self.binding.artifact_content_store.storage_ref_for_digest(
+                    descriptor.content_digest
+                )
+            )
+            if descriptor.storage_ref != expected_storage_ref:
+                raise ValueError("storage_ref doit être l'adresse CAS du digest")
+            storage_ref = self.binding.artifact_content_store.put_chunks(
+                self._data_blocks.iter_chunks(handle.handle_id),
+                content_digest=descriptor.content_digest,
+                byte_count=descriptor.byte_count,
+            )
+            if storage_ref != descriptor.storage_ref:
+                raise RuntimeError("le stockage CAS a retourné une référence inattendue")
+            # The CAS object is durable before PostgreSQL commits its descriptor.
             return store.put_artifact(descriptor).to_mapping()
         if operation == "context.artifact.get":
             self._require_no_input_blocks(event)
             item = store.get_artifact(self._required_ref(arguments, "artifact_ref"))
-            return {"artifact": None if item is None else item.to_mapping()}
+            if item is None:
+                return {"artifact": None}
+            handle = self._data_blocks.create_from_chunks(
+                self.binding.artifact_content_store.iter_chunks(item),
+                content_schema=item.content_schema_ref,
+                zone="postgresql-artifact",
+            )
+            return {
+                "artifact": item.to_mapping(),
+                "__memfd_result_handle": handle.to_mapping(),
+            }
         if operation == "context.vector_projection.put":
             self._require_no_input_blocks(event)
             item = VectorProjectionMetadata(**dict(arguments))

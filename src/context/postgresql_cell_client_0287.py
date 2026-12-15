@@ -148,17 +148,17 @@ class PostgreSqlCellClient:
                 )
 
             handle_id = envelope.get("result_handle_id")
-            if not isinstance(handle_id, str) or len(response.data_handles) != 1:
+            if not isinstance(handle_id, str) or not response.data_handles:
                 raise PostgreSqlCellClientError(
-                    "PostgreSQL response must reference exactly one result block"
+                    "PostgreSQL response must reference a result block"
                 )
-            handle = response.data_handles[0]
+            result_handle = response.data_handles[0]
             if (
-                handle.handle_id != handle_id
-                or handle.content_schema != POSTGRESQL_RESULT_CONTENT_SCHEMA
-                or handle.content_schema != envelope.get("result_content_schema")
-                or handle.size_bytes != envelope.get("result_size_bytes")
-                or handle.hash != envelope.get("result_hash")
+                result_handle.handle_id != handle_id
+                or result_handle.content_schema != POSTGRESQL_RESULT_CONTENT_SCHEMA
+                or result_handle.content_schema != envelope.get("result_content_schema")
+                or result_handle.size_bytes != envelope.get("result_size_bytes")
+                or result_handle.hash != envelope.get("result_hash")
             ):
                 raise PostgreSqlCellClientError(
                     "PostgreSQL result metadata does not match its memfd block"
@@ -166,7 +166,7 @@ class PostgreSqlCellClient:
 
             raw = self._access.data_blocks.read(handle_id)
             digest = "sha256:" + hashlib.sha256(raw).hexdigest()
-            if len(raw) != handle.size_bytes or digest != handle.hash:
+            if len(raw) != result_handle.size_bytes or digest != result_handle.hash:
                 raise PostgreSqlCellClientError(
                     "PostgreSQL result block failed size or digest verification"
                 )
@@ -180,10 +180,45 @@ class PostgreSqlCellClient:
                 raise PostgreSqlCellClientError(
                     "PostgreSQL result block must decode to an object"
                 )
+
+            bulk_handle_id = envelope.get("bulk_result_handle_id")
+            if operation == "context.artifact.get" and result.get("artifact") is not None:
+                if len(response.data_handles) != 2 or not isinstance(bulk_handle_id, str):
+                    raise PostgreSqlCellClientError(
+                        "artifact.get must return its raw content in a second memfd block"
+                    )
+                bulk_handle = response.data_handles[1]
+                declared = result.get("artifact_data_handle")
+                if not isinstance(declared, Mapping):
+                    raise PostgreSqlCellClientError(
+                        "artifact.get result is missing its DataHandle metadata"
+                    )
+                if (
+                    bulk_handle.handle_id != bulk_handle_id
+                    or declared.get("handle_id") != bulk_handle.handle_id
+                    or declared.get("content_schema") != bulk_handle.content_schema
+                    or declared.get("size_bytes") != bulk_handle.size_bytes
+                    or declared.get("hash") != bulk_handle.hash
+                    or bulk_handle.content_schema != result["artifact"].get("content_schema_ref")
+                    or bulk_handle.size_bytes != result["artifact"].get("byte_count")
+                    or bulk_handle.hash != result["artifact"].get("content_digest")
+                ):
+                    raise PostgreSqlCellClientError(
+                        "artifact descriptor does not match its raw memfd block"
+                    )
+                result["artifact_data_handle"] = bulk_handle.to_mapping()
+                retained_handle_id = bulk_handle.handle_id
+            else:
+                if len(response.data_handles) != 1 or bulk_handle_id is not None:
+                    raise PostgreSqlCellClientError(
+                        "unexpected additional PostgreSQL result blocks"
+                    )
+                retained_handle_id = None
             return result
         finally:
             for handle in response.data_handles:
-                self._release_quietly(handle.handle_id)
+                if handle.handle_id != locals().get("retained_handle_id"):
+                    self._release_quietly(handle.handle_id)
 
     @staticmethod
     def _decode_scheduler_response(
@@ -210,6 +245,24 @@ class PostgreSqlCellClient:
                 "Scheduler PostgreSQL response must contain a result object"
             )
         return dict(result)
+
+    def iter_artifact_chunks(self, handle_id: str):
+        """Stream a retained artifact result block without materializing it."""
+        data_blocks = getattr(self._access, "data_blocks", None)
+        if data_blocks is None:
+            raise PostgreSqlCellClientError(
+                "artifact streams require component-level cellular access"
+            )
+        return data_blocks.iter_chunks(handle_id)
+
+    def release_artifact(self, handle_id: str) -> None:
+        """Release a retained artifact block after its consumer has finished."""
+        data_blocks = getattr(self._access, "data_blocks", None)
+        if data_blocks is None:
+            raise PostgreSqlCellClientError(
+                "artifact blocks require component-level cellular access"
+            )
+        data_blocks.release(handle_id)
 
     def _release_quietly(self, handle_id: str) -> None:
         try:

@@ -1888,3 +1888,30 @@ Le backend doit écrire les octets avant le pointeur SQL, vérifier digest et
 taille, relire vers un bloc memfd, et traiter les blobs orphelins sans
 supprimer un contenu encore référencé. Les tests restent différés jusqu'à
 l'achèvement de l'implémentation fonctionnelle.
+
+
+## Stockage CAS réel des artefacts et restitution memfd — 15 décembre 2026
+
+Le composant PostgreSQL possède maintenant un adaptateur CAS local, créé avec
+son binding et fermé avec le cycle de vie de ce composant. Les octets sont
+adressés par `cas:sha256:<digest>`, écrits en flux dans un fichier temporaire
+privé, vérifiés (taille et SHA-256), synchronisés puis publiés par renommage
+atomique. Le contenu reste opaque : aucun Base64, JSON, BYTEA ou pickle n'est
+utilisé pour le blob. PostgreSQL conserve uniquement le descripteur et sa
+provenance.
+
+`context.artifact.put` persiste désormais le contenu CAS avant d'insérer le
+descripteur SQL. Si l'écriture SQL échoue, un blob orphelin peut subsister,
+mais aucun descripteur durable ne pointe vers un contenu absent.
+`context.artifact.get` relit et vérifie le blob en flux, puis crée un bloc
+memfd brut. La réponse cellulaire transporte le résultat JSON et le bloc
+d'artefact comme deux DataHandle distincts. Le client PostgreSQL valide leur
+correspondance ; il conserve le bloc brut jusqu'à ce que l'appelant ait fini
+de le consommer et appelle explicitement sa libération.
+
+Le répertoire par défaut est `.var/state/artifacts`, voisin de la
+configuration installée sous `.var/config`, avec des permissions privées.
+Cette première tranche ne supprime pas automatiquement les blobs orphelins :
+un nettoyage sûr devra d'abord comparer le CAS aux références SQL et ne jamais
+supprimer un contenu encore référencé. Les tests intégrés et la validation sur
+l'installation Gentoo restent à effectuer.

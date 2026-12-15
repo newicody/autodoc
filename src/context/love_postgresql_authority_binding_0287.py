@@ -21,6 +21,7 @@ from threading import RLock
 from types import MappingProxyType
 from typing import Protocol
 
+from context.context_artifact_content_store_0287 import ContextArtifactContentStore
 from context.context_revision_sql_authority_0287 import (
     CONTEXT_REVISION_SCHEMA,
     ContextRevision,
@@ -184,6 +185,11 @@ class LovePostgreSqlAuthorityBinding:
         DbApiSchedulerHandlerExecutionTransaction | None
     ) = None
     scheduler_task_context_mutation_store: PostgreSQLTaskContextMutationStore | None = None
+    artifact_content_store: ContextArtifactContentStore = field(
+        default_factory=lambda: ContextArtifactContentStore(
+            ".var/state/artifacts"
+        )
+    )
     _closed: bool = field(default=False, init=False, repr=False)
     _lock: RLock = field(
         default_factory=RLock,
@@ -377,6 +383,11 @@ def open_love_postgresql_authority(
             scheduler_handler_execution_transaction
         ),
         scheduler_task_context_mutation_store=scheduler_task_context_mutation_store,
+        artifact_content_store=ContextArtifactContentStore(
+            __import__("pathlib").Path(settings.config_path).resolve().parent.parent
+            / "state"
+            / "artifacts"
+        ),
         receipt=receipt,
     )
 
