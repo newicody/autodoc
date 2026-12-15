@@ -22,8 +22,18 @@ POSTGRESQL_RESULT_CONTENT_SCHEMA = "missipy.postgresql.result.v1"
 POSTGRESQL_AUTHORITY_COMPONENT_REF = "component:love-postgresql-authority"
 
 
+class PostgreSqlCellDataAccess(Protocol):
+    """Data-block operations exposed by the component cell access facade."""
+
+    def read(self, handle_id: str) -> bytes: ...
+
+    def release(self, handle_id: str) -> None: ...
+
+
 class PostgreSqlCellAccess(Protocol):
     """The narrow component-proxy surface required by this client."""
+
+    data_blocks: PostgreSqlCellDataAccess
 
     async def request_cell(
         self,
@@ -34,12 +44,6 @@ class PostgreSqlCellAccess(Protocol):
         metadata: dict[str, object] | None = None,
         data_handles: tuple[DataHandle, ...] = (),
     ) -> Event: ...
-
-    def read(self, handle_id: str) -> bytes: ...
-
-    def get(self, handle_id: str) -> DataHandle: ...
-
-    def release(self, handle_id: str) -> None: ...
 
 
 class PostgreSqlCellClientError(RuntimeError):
@@ -133,7 +137,7 @@ class PostgreSqlCellClient:
             )
 
         try:
-            raw = self._access.read(handle_id)
+            raw = self._access.data_blocks.read(handle_id)
             digest = "sha256:" + hashlib.sha256(raw).hexdigest()
             if len(raw) != handle.size_bytes or digest != handle.hash:
                 raise PostgreSqlCellClientError(
@@ -154,7 +158,7 @@ class PostgreSqlCellClient:
 
     def _release_quietly(self, handle_id: str) -> None:
         try:
-            self._access.release(handle_id)
+            self._access.data_blocks.release(handle_id)
         except KeyError:
             pass
 
