@@ -263,10 +263,14 @@ class PostgreSQLTaskContextMutationStore:
     def _rollback(self, primary: Exception) -> None:
         try:
             self._connection.rollback()
-        except Exception as rollback_error:
+        except Exception as rollback_error:  # noqa: BLE001 - DB drivers expose varied rollback errors
             raise SchedulerTaskContextMutationStoreError(
                 "échec SQL et rollback impossible"
             ) from ExceptionGroup("transaction et rollback échoués", [primary, rollback_error])
 
 
-__all__ = ("PostgreSQLTaskContextMutationStore", "SchedulerTaskContextMutationStoreError", "STORE_VERSION")
+__all__ = (
+    "STORE_VERSION",
+    "PostgreSQLTaskContextMutationStore",
+    "SchedulerTaskContextMutationStoreError",
+)
