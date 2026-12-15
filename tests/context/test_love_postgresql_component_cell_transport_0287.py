@@ -184,7 +184,14 @@ async def test_artifact_descriptor_operations_use_typed_sql_store_without_blob_t
 
     assert put_response.payload["ok"] is True
     assert descriptor.artifact_ref in store.artifacts
-    assert not put_response.data_handles
+    # The JSON response envelope itself is memfd-backed; descriptor.put must
+    # not add a second, raw artifact-data block.
+    assert len(put_response.data_handles) == 1
+    put_result_handle = put_response.data_handles[0]
+    assert put_result_handle.handle_id == put_response.payload["result_handle_id"]
+    assert put_result_handle.content_schema == "missipy.postgresql.result.v1"
+    put_result = json.loads(blocks.created[put_result_handle.handle_id])
+    assert put_result["entity_ref"] == descriptor.artifact_ref
     assert not blocks.released
 
     get_event = Event(
@@ -201,10 +208,12 @@ async def test_artifact_descriptor_operations_use_typed_sql_store_without_blob_t
     get_response = await component.on_cell_message(get_event)
 
     assert get_response.payload["ok"] is True
+    assert len(get_response.data_handles) == 1
     result_handle = get_response.data_handles[0]
+    assert result_handle.handle_id == get_response.payload["result_handle_id"]
+    assert result_handle.content_schema == "missipy.postgresql.result.v1"
     result = json.loads(blocks.created[result_handle.handle_id])
     assert result["artifact"] == descriptor.to_mapping()
-    assert len(get_response.data_handles) == 1
     assert not blocks.released
 
 
