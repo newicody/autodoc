@@ -14,6 +14,7 @@ import os
 import stat
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from collections.abc import Iterable
 from typing import Self
 
 from contracts.data_handle import DATA_HANDLE_SCHEMA, DataHandle
@@ -61,43 +62,72 @@ class MemfdDataBlock:
         ttl_seconds: int | None = None,
         created_at: str | None = None,
     ) -> MemfdDataBlock:
-        """Create, populate, seal and describe one immutable memfd block."""
-        if not memfd_available():
-            raise MemfdDataBlockError("Linux sealable memfd support is unavailable")
+        """Create a sealed block from one bytes-like value."""
         if not isinstance(data, (bytes, bytearray, memoryview)):
             raise TypeError("data must be bytes-like")
-        raw = bytes(data)
-        handle = DataHandle(
-            schema=DATA_HANDLE_SCHEMA,
+        return cls.create_from_chunks(
+            (data,),
             handle_id=handle_id,
-            storage="memfd",
-            uri=f"memfd://{handle_id}",
             content_schema=content_schema,
-            size_bytes=len(raw),
-            hash="sha256:" + hashlib.sha256(raw).hexdigest(),
             producer=producer,
             zone=zone,
-            created_at=created_at or _utc_now(),
             ttl_seconds=ttl_seconds,
+            created_at=created_at,
         )
+
+    @classmethod
+    def create_from_chunks(
+        cls,
+        chunks: Iterable[bytes | bytearray | memoryview],
+        *,
+        handle_id: str,
+        content_schema: str,
+        producer: str,
+        zone: str,
+        ttl_seconds: int | None = None,
+        created_at: str | None = None,
+    ) -> MemfdDataBlock:
+        """Create and seal a block incrementally without buffering its payload."""
+        if not memfd_available():
+            raise MemfdDataBlockError("Linux sealable memfd support is unavailable")
         flags = os.MFD_CLOEXEC | os.MFD_ALLOW_SEALING
         try:
             fd = os.memfd_create(f"missipy-{handle_id}", flags)
         except OSError as exc:
             raise MemfdDataBlockError(f"memfd_create failed: {exc}") from exc
+        digest = hashlib.sha256()
+        size_bytes = 0
         try:
-            view = memoryview(raw)
-            written = 0
-            while written < len(view):
-                try:
-                    count = os.write(fd, view[written:])
-                except OSError as exc:
-                    raise MemfdDataBlockError(
-                        f"could not write memfd data block: {exc}"
-                    ) from exc
-                if count <= 0:
-                    raise MemfdDataBlockError("memfd write made no progress")
-                written += count
+            for chunk in chunks:
+                if not isinstance(chunk, (bytes, bytearray, memoryview)):
+                    raise TypeError("every data chunk must be bytes-like")
+                view = memoryview(chunk)
+                digest.update(view)
+                offset = 0
+                while offset < len(view):
+                    try:
+                        written = os.write(fd, view[offset:])
+                    except OSError as exc:
+                        raise MemfdDataBlockError(
+                            f"could not write memfd data block: {exc}"
+                        ) from exc
+                    if written <= 0:
+                        raise MemfdDataBlockError("memfd write made no progress")
+                    offset += written
+                    size_bytes += written
+            handle = DataHandle(
+                schema=DATA_HANDLE_SCHEMA,
+                handle_id=handle_id,
+                storage="memfd",
+                uri=f"memfd://{handle_id}",
+                content_schema=content_schema,
+                size_bytes=size_bytes,
+                hash="sha256:" + digest.hexdigest(),
+                producer=producer,
+                zone=zone,
+                created_at=created_at or _utc_now(),
+                ttl_seconds=ttl_seconds,
+            )
             try:
                 fcntl.fcntl(fd, fcntl.F_ADD_SEALS, _REQUIRED_SEALS)
             except OSError as exc:
@@ -185,32 +215,35 @@ class MemfdDataBlock:
                 )
             raise
 
-    def read_bytes(self) -> bytes:
-        """Read the complete block and verify its declared SHA-256 digest."""
+    def iter_chunks(self, chunk_size: int = 1024 * 1024):
+        """Yield verified content chunks; digest validation completes on exhaustion."""
+        if isinstance(chunk_size, bool) or not isinstance(chunk_size, int) or chunk_size < 1:
+            raise ValueError("chunk_size must be a positive integer")
         fd = self.fd
         expected_size = self.handle.size_bytes
-        chunks: list[bytes] = []
+        digest = hashlib.sha256()
         offset = 0
         while offset < expected_size:
             try:
-                chunk = os.pread(
-                    fd,
-                    min(1024 * 1024, expected_size - offset),
-                    offset,
-                )
+                chunk = os.pread(fd, min(chunk_size, expected_size - offset), offset)
             except OSError as exc:
                 raise MemfdDataBlockError(
                     f"could not read memfd data block: {exc}"
                 ) from exc
             if not chunk:
                 raise MemfdDataBlockError("memfd ended before the declared size")
-            chunks.append(chunk)
+            digest.update(chunk)
             offset += len(chunk)
-        data = b"".join(chunks)
-        digest = "sha256:" + hashlib.sha256(data).hexdigest()
-        if digest != self.handle.hash:
-            raise MemfdDataBlockError("memfd content SHA-256 does not match DataHandle.hash")
-        return data
+            yield chunk
+        actual_digest = "sha256:" + digest.hexdigest()
+        if actual_digest != self.handle.hash:
+            raise MemfdDataBlockError(
+                "memfd content SHA-256 does not match DataHandle.hash"
+            )
+
+    def read_bytes(self) -> bytes:
+        """Read and verify the complete block, retaining the legacy bytes API."""
+        return b"".join(self.iter_chunks())
 
     def close(self) -> None:
         """Release this descriptor reference without retrying a failed close.
