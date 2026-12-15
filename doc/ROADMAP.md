@@ -2289,3 +2289,40 @@ sans nouvelle infrastructure ni exception normative.
 État : code et documentation livrés ; exécution live sur l'environnement
 PostgreSQL installé en attente de validation locale. La tranche 1B ne sera
 considérée intégrée qu'après réussite de ce test live.
+
+
+## Tranche 2 — lot 2A : contrats du scientifique portable
+
+Le contrat pur `ResearchScientist` établit une identité durable
+`research-scientist:` qui n'appartient à aucun laboratoire. Les contrats
+complémentaires `ResearchScientistCapability`,
+`ResearchScientistExperience` et `ResearchScientistKnowledge` séparent les
+capacités et méthodes, l'expérience issue des travaux et les affirmations de
+connaissance assorties de leur statut épistémique.
+
+Une expérience peut conserver le laboratoire d'origine, le projet,
+l'expérience scientifique, la tâche Scheduler, les méthodes et les preuves.
+Cette provenance ne crée aucun lien de propriété : le même scientifique peut
+contribuer dans plusieurs laboratoires et réutiliser son expérience dans un
+autre contexte. Les échecs, résultats partiels et contradictions sont
+conservés comme expériences, sans être transformés en connaissances validées.
+
+Une capacité personnelle ou une évaluation de compétence ne vaut pas
+qualification dans un laboratoire. La qualification à la demande reste le
+périmètre du lot 2B/3 : elle devra être évaluée pour un laboratoire, une tâche,
+une capacité requise et des preuves précises.
+
+Les connaissances provisoires, validées, réfutées et remplacées sont
+distinguées. Une connaissance déclarée validée exige une référence de
+validation explicite ; ni l'expérience ni la présence dans une projection
+vectorielle ne suffisent à la promouvoir.
+
+Code Rules : revue effectuée (`code_rule_review: done`) ;
+`code_rule_update_required: false`. Le lot reste stdlib-only, immuable,
+typé et sans IO. Il n'ajoute ni store, ni table, ni Scheduler, ni EventBus,
+ni dépendance externe. Les tests de contrat et de règle interdisent notamment
+la propriété d'un scientifique par un laboratoire et la confusion entre
+compétence portable et qualification locale.
+
+État : contrats purs livrés ; persistance PostgreSQL cellulaire et
+reconstruction de l'historique restent à réaliser dans le lot suivant.
