@@ -156,6 +156,59 @@ async def test_postgresql_cell_command_returns_result_in_memfd() -> None:
 
 
 @pytest.mark.asyncio
+async def test_artifact_descriptor_operations_use_typed_sql_store_without_blob_transport() -> None:
+    component, blocks, store = _component()
+    descriptor = ContextArtifactDescriptor(
+        schema=CONTEXT_ARTIFACT_DESCRIPTOR_SCHEMA,
+        artifact_ref="artifact:sql-backed-analysis",
+        content_schema_ref="missipy.analysis.result.v1",
+        content_digest="sha256:" + hashlib.sha256(b"analysis").hexdigest(),
+        storage_ref="sql:context-object:analysis",
+        media_type="application/json",
+        byte_count=len(b"analysis"),
+        created_at="2026-12-15T00:00:00Z",
+    )
+
+    put_event = Event(
+        EventType.CELL_MESSAGE,
+        source="component:analysis-persistence",
+        dest=component.name,
+        payload={
+            "kind": "postgresql.command",
+            "schema": "missipy.postgresql.command.v1",
+            "operation": "context.artifact.descriptor.put",
+            "arguments": descriptor.to_mapping(),
+        },
+    )
+    put_response = await component.on_cell_message(put_event)
+
+    assert put_response.payload["ok"] is True
+    assert descriptor.artifact_ref in store.artifacts
+    assert not put_response.data_handles
+    assert not blocks.released
+
+    get_event = Event(
+        EventType.CELL_MESSAGE,
+        source="component:analysis-persistence",
+        dest=component.name,
+        payload={
+            "kind": "postgresql.command",
+            "schema": "missipy.postgresql.command.v1",
+            "operation": "context.artifact.descriptor.get",
+            "arguments": {"artifact_ref": descriptor.artifact_ref},
+        },
+    )
+    get_response = await component.on_cell_message(get_event)
+
+    assert get_response.payload["ok"] is True
+    result_handle = get_response.data_handles[0]
+    result = json.loads(blocks.created[result_handle.handle_id])
+    assert result["artifact"] == descriptor.to_mapping()
+    assert len(get_response.data_handles) == 1
+    assert not blocks.released
+
+
+@pytest.mark.asyncio
 async def test_artifact_registration_verifies_memfd_bytes_before_sql_write() -> None:
     raw = b"durable artifact bytes"
     digest = "sha256:" + hashlib.sha256(raw).hexdigest()

@@ -1932,4 +1932,20 @@ Le lanceur `tools/run_autonomous_scheduler_openrc_0289.py` charge la configurati
 
 L'audit des consommateurs révèle toutefois une frontière encore non migrée : `ImportedActionsRuntimePorts` exige actuellement `authority_store` et valide directement ses méthodes SQL. Les modules `github_research_love_sql_persistence_0287.py`, `github_research_love_final_deliverable_sql_0287.py` et `github_research_love_publication_evidence_sql_0287.py` consomment ce store directement pour lire/écrire objets, artefacts et révisions. Le composeur `love_tool_bounded_installed_runtime_composer_0287.py` transmet lui aussi `postgres_binding.authority_store` dans ces ports. Ce chemin ne doit pas être confondu avec le composant autonome du Scheduler B ; il conserve une dépendance directe à supprimer progressivement.
 
-**Prochaine unité de migration :** faire évoluer le contrat `ImportedActionsRuntimePorts` pour porter le client cellulaire PostgreSQL et les capacités de requête nécessaires, puis adapter d'abord le cas de persistance des analyses (`github_research_love_sql_persistence_0287.py`) en préservant ses plans purs, son idempotence, ses vérifications de readback et ses reçus. Les opérations manquantes doivent être ajoutées à l'allowlist du composant, pas exposées comme SQL arbitraire. Ne pas supprimer le chemin historique A ni modifier les autres consommateurs avant d'avoir migré et validé ce premier flux.
+**Étape préparatoire livrée :** le composant PostgreSQL expose maintenant les opérations cellulaires typées
+`context.artifact.descriptor.put/get`. Elles enregistrent et relisent un descripteur SQL
+sans exiger de bloc CAS : ce chemin est nécessaire aux artefacts d'analyse dont le
+contenu canonique est déjà porté par un objet SQL (`storage_ref=sql:...`). Il reste
+distinct de `context.artifact.put/get`, qui transfère les octets bruts via memfd et
+le stockage CAS. Les deux opérations refusent tout bloc d'entrée et n'acceptent
+aucune instruction SQL fournie par l'appelant.
+
+**Prochaine unité de migration :** faire évoluer le contrat des consommateurs
+d'analyses pour recevoir le client cellulaire PostgreSQL adossé au Scheduler B
+déjà en service, puis rendre le flux de persistance des analyses asynchrone :
+lecture de la révision parente, inspection des collisions, écritures des objets
+et des descripteurs, écriture de la révision enfant en dernier et relecture
+intégrale. Le composeur tool-bounded reste une source historique pour comprendre
+les anciens ports ; il ne doit pas être réutilisé ni développer un Scheduler
+parallèle. Ne pas supprimer les autres consommateurs directs avant d'avoir
+migré et validé ce premier flux.

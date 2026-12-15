@@ -235,6 +235,20 @@ class LovePostgreSqlAuthorityComponent(Component):
                 self._required_ref(arguments, "revision_ref")
             )
             return bundle.to_mapping()
+        if operation == "context.artifact.descriptor.put":
+            self._require_no_input_blocks(event)
+            descriptor = ContextArtifactDescriptor(**dict(arguments))
+            return store.put_artifact(descriptor).to_mapping()
+        if operation == "context.artifact.descriptor.get":
+            self._require_no_input_blocks(event)
+            descriptor = store.get_artifact(
+                self._required_ref(arguments, "artifact_ref")
+            )
+            return {
+                "artifact": (
+                    None if descriptor is None else descriptor.to_mapping()
+                )
+            }
         if operation == "context.artifact.put":
             if len(event.data_handles) != 1:
                 raise ValueError("artifact.put exige exactement un bloc memfd")
