@@ -1866,3 +1866,25 @@ de configuration protégé.
 
 Le stockage CAS générique des artefacts et son raccordement aux opérations
 cellulaires memfd `context.artifact.put/get` restent la prochaine tranche.
+
+
+## Procédure contrôlée de réinitialisation PostgreSQL — 15 décembre 2026
+
+Le runbook `doc/runbooks/POSTGRESQL_RESET_AND_REINSTALL.md` documente la
+remise à zéro de la seule base applicative `autodoc` sur l'hôte Gentoo
+inventorié. Il impose une sauvegarde vérifiée avant suppression, conserve le
+rôle `autodoc` et les bases système PostgreSQL, recrée la base avec son
+propriétaire et sa locale constatés, puis exécute explicitement
+`tools/install_postgresql_schema_0287.py`. Cette opération reste manuelle,
+hors du cycle OpenRC. La suppression du rôle n'est pas incluse par défaut.
+
+Le runbook est référencé depuis `doc/INSTALLATION.md`. Il ne remplace pas
+encore la validation fonctionnelle sur l'hôte.
+
+**Prochaine tranche technique :** audit détaillé du contrat
+`ContextArtifactDescriptor`, des DataHandle et des opérations cellulaires
+`context.artifact.put/get`, puis implémentation du backend CAS streaming.
+Le backend doit écrire les octets avant le pointeur SQL, vérifier digest et
+taille, relire vers un bloc memfd, et traiter les blobs orphelins sans
+supprimer un contenu encore référencé. Les tests restent différés jusqu'à
+l'achèvement de l'implémentation fonctionnelle.
