@@ -23,6 +23,16 @@ Les étapes peuvent nécessiter plusieurs patches intermédiaires. Une étape n'
 - `AF_UNIX / SOCK_SEQPACKET` et `SCM_RIGHTS` ne sont pas imposés aux échanges internes du Scheduler. Ils ne seront envisagés que si la composition interprocessus réelle nécessite un transfert explicite de descripteur. Aucun nouveau bus ni canal gRPC général n'est introduit.
 - Le cycle de vie des espaces mémoire (création, attachement, détachement, fermeture/libération et contrôle des accès ou « vannes ») relève des modules dédiés, distincts du Scheduler et du transport.
 
+### Invariant transversal — tout est un composant
+
+Toute fonctionnalité autonome du runtime MissiPy est portée par un composant conforme au contrat commun : identité, état cellulaire, capacités, cycle de vie coopératif et échanges via les mécanismes cellulaires. Cette règle s'applique notamment au Scheduler, aux composants de collecte et de contexte, aux intégrations Git Exchange, à PostgreSQL, à Qdrant, à OpenVINO/E5, aux laboratoires, aux spécialistes et aux outils scientifiques (SALOME, vidéo, solveurs, etc.). Aucun service métier parallèle, manager, registre, bus ou orchestrateur autonome ne doit être ajouté en dehors de cette architecture.
+
+Un artefact (par exemple `server-context.json`), un contrat, une structure de données, une fonction pure ou un adaptateur interne ne devient pas pour autant un composant. En revanche, toute responsabilité autonome de collecte, de traitement, de conservation ou de fourniture d'une capacité doit être portée par un composant existant ou par un composant explicitement déclaré et composé dans le Scheduler B. Les outils externes restent des logiciels externes ; leur intégration MissiPy est un composant qui expose leurs capacités et leur cycle d'exécution.
+
+Les composants ne s'appellent pas directement. Ils expriment leurs demandes selon les contrats cellulaires ; le Scheduler applique les politiques et l'admission, puis le chemin EventBus canonique assure la livraison/corrélation. Les échanges de données volumineuses réutilisent DataHandle et memfd. Le Scheduler ne collecte pas lui-même l'état interne des composants : il sollicite les composants propriétaires ou fait solliciter ces composants par le composant responsable de l'assemblage du contexte.
+
+OpenVINO/E5 est une capacité portée par un composant sémantique mutualisé, pas une instance à embarquer dans chaque outil ou laboratoire. Les composants qui en ont besoin le sollicitent par le réseau cellulaire. Qdrant et PostgreSQL restent eux aussi des composants autonomes avec leurs responsabilités propres. La spécialisation fonctionnelle éventuelle est créée par des composants métier lorsqu'un besoin autonome est démontré, pas par duplication du modèle E5.
+
 
 ## Fondation des services de données — PostgreSQL, OpenVINO/E5, Qdrant et memfd
 
@@ -53,6 +63,8 @@ L'artefact initial `copilot-initial.json` existe pour l'Issue racine #79.
 L'Issue #80 historique ne doit pas être considérée comme enfant sans relation
 parent-enfant vérifiée. Le flux cible crée ou réutilise une Issue enfant
 rattachée à #79 pour porter le fil de travail du cycle.
+
+Le contexte serveur n'est pas construit par un agrégateur extérieur au modèle cellulaire. Les informations sont demandées aux composants propriétaires (Scheduler et composants concernés) au moyen des contrats de requête/réponse existants. Le composant MissiPy responsable de la production Git Exchange assemble les réponses bornées dans l'artefact ; il ne lit pas directement l'état interne d'un autre composant et ne devient pas une autorité de disponibilité. Si la responsabilité de production n'est pas déjà portée par un composant dans la composition B, son raccordement doit être réalisé dans un composant existant ou faire l'objet d'un composant explicitement déclaré, sans ajouter un manager parallèle.
 
 La chaîne cible comporte deux contributions Copilot distinctes :
 1. le Scheduler et les composants concernés fournissent les informations
@@ -185,6 +197,21 @@ Le flux de publication doit donc vérifier à chaque fois : identité de l'Issue
 parent, relation parent-enfant, appartenance au ProjectV2 attendu, cycle/révision
 et marqueur d'idempotence. Une réponse ne doit jamais être publiée comme une
 Issue autonome sans relation parent.
+
+
+### Reprise du contexte de recherche — tranches 4C et suivantes
+
+La tranche 4B (contrat et résolveur du contexte structuré) est validée. L'audit 4C.1 du chemin Scheduler B est effectué ; l'intégration n'est pas encore réalisée. La suite doit respecter l'invariant « tout est un composant » et le cycle Git Exchange déjà décrit ci-dessus :
+
+1. **4C.2 — collecte cellulaire du contexte serveur :** vérifier et compléter les contrats de demande/réponse d'état. Chaque composant fournit lui-même ses informations (rôle, état, capacités, profils logiciels sondés, backend, réservations, charge, fraîcheur et limites) ; inconnu reste inconnu. Le composant producteur Git Exchange assemble les réponses en `server-context.json`, avec provenance, horodatage, bornes et digest.
+2. **4C.3 — orientation Copilot :** publier le contexte exact dans le cycle GitHub, puis faire produire par Copilot une orientation intermédiaire liée au digest de ce contexte. L'orientation reste consultative et non exécutable.
+3. **4C.4 — plan détaillé et arbitrage :** obtenir le plan détaillé depuis l'orientation et le même contexte versionné ; un composant MissiPy vérifie indépendamment les contrats, versions, compatibilités, disponibilités communiquées et ressources, puis publie l'arbitrage motivé.
+4. **4C.5 — intake et préparation :** importer les artefacts vérifiés dans les contrats durables du projet et de la tâche ; conserver séparément orientation, plan, arbitrage et manifeste de contexte. Aucune proposition Copilot ne devient directement une commande.
+5. **4C.6 — contexte hybride et exécution :** enrichir le contexte structuré avec des références sémantiques retrouvées via les composants E5/Qdrant, vérifier les sources durables selon le besoin, puis transmettre les références et données utiles aux composants opératoires via le chemin Scheduler B existant.
+
+Les étapes ne créent pas un « ServerContextManager », un service d'agrégation hors composants ou un orchestrateur de recherche parallèle. Le Scheduler reste l'autorité d'admission, de priorité, de graphe, de lancement et de continuation. Les composants de collecte, Git Exchange, mémoire, sémantique et outils scientifiques conservent chacun leur responsabilité et communiquent par le réseau cellulaire.
+
+Après ce raccordement, les tranches E5/Qdrant poursuivent la mutualisation de la capacité sémantique et la projection reconstructible des connaissances acquises. La recherche vectorielle peut découvrir des éléments pertinents, mais ne valide ni une connaissance, ni une disponibilité, ni une qualification, ni une autorisation.
 
 ## 02. Communication à la demande et état propre des composants
 
@@ -330,6 +357,8 @@ Les échanges doivent conserver :
 La fraîcheur requise dépend de la tâche. Une donnée persistée plus ancienne peut être acceptable pour une synthèse ou une collaboration asynchrone ; elle ne doit pas être présentée comme l'état instantané d'un autre laboratoire.
 
 PostgreSQL demeure l'autorité des connaissances durables et validées. Qdrant fournit le rappel sémantique ; une recherche peut commencer par Qdrant et les éléments durables retenus sont réhydratés/vérifiés depuis SQL lorsque nécessaire. Pour les écritures, l'enregistrement SQL précède uniquement la projection durable des connaissances validées. Les entrées exploratoires provisoires doivent être isolées, explicitement qualifiées et bornées ; elles ne valent jamais validation. Le profil E5 canonique reste en 384 dimensions.
+
+E5/OpenVINO est exposé comme capacité mutualisée par son composant MissiPy ; les laboratoires, SALOME, les outils vidéo et les solveurs ne reçoivent pas chacun une copie du moteur et ne sont pas obligés de l'utiliser. Un composant opératoire expose ses capacités natives et peut solliciter le composant E5 lorsqu'une opération sémantique est utile. Les composants de traitement non textuel conservent leurs formats et algorithmes natifs : E5 n'est pas un encodeur vidéo, géométrique ou numérique universel. Toute extraction textuelle ou descriptive préalable relève du composant spécialisé qui connaît le format.
 
 **Résultat attendu :** les laboratoires et spécialistes collaborent sans orchestrateur parallèle, avec une fraîcheur et une provenance explicites des données échangées.
 
