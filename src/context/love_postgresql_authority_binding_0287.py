@@ -14,7 +14,6 @@ included in serializable receipts or exception messages.
 from __future__ import annotations
 
 import importlib
-import os
 import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
@@ -276,13 +275,7 @@ def open_love_postgresql_authority(
     """
 
     postgres = settings.postgresql
-    secret_source = os.environ if environment is None else environment
-    password = str(secret_source.get(postgres.password_env, ""))
-    if not password:
-        raise LovePostgreSqlAuthorityBindingError(
-            f"missing PostgreSQL password environment variable "
-            f"{postgres.password_env}"
-        )
+    password = postgres.password
 
     connection_factory = connector or _load_psycopg_connector()
     connection: object | None = None
@@ -297,34 +290,29 @@ def open_love_postgresql_authority(
             connect_timeout=postgres.connect_timeout_seconds,
             application_name=LOVE_POSTGRESQL_APPLICATION_NAME,
         )
-        _prepare_postgresql_schema(connection, postgres)
+        _verify_postgresql_schema(connection, postgres)
         authority_store = DbApiContextRevisionAuthorityStore(
             connection,  # type: ignore[arg-type]
             SqlContextStorePolicy(paramstyle="format", auto_commit=True),
         )
-        authority_store.initialize_schema()
         scheduler_command_store = DbApiGitHubResearchSchedulerCommandStore(
             connection,  # type: ignore[arg-type]
             SqlContextStorePolicy(paramstyle="format", auto_commit=True),
         )
-        scheduler_command_store.initialize_schema()
         scheduler_task_launch_transaction = DbApiSchedulerTaskLaunchTransaction(
             connection,  # type: ignore[arg-type]
             paramstyle="format",
         )
-        scheduler_task_launch_transaction.initialize_schema()
         scheduler_handler_execution_transaction = (
             DbApiSchedulerHandlerExecutionTransaction(
                 connection,  # type: ignore[arg-type]
                 paramstyle="format",
             )
         )
-        scheduler_handler_execution_transaction.initialize_schema()
         scheduler_task_context_mutation_store = PostgreSQLTaskContextMutationStore(
             connection,  # type: ignore[arg-type]
             paramstyle="format",
         )
-        scheduler_task_context_mutation_store.initialize_schema()
         seed = ensure_love_base_revision(authority_store, settings)
     except LovePostgreSqlAuthorityBindingError:
         _close_connection_quietly(connection)
@@ -350,7 +338,8 @@ def open_love_postgresql_authority(
         boundaries={
             "db_api_authority_reused": True,
             "postgresql_connection_owned": True,
-            "schema_initialized_idempotently": True,
+            "schema_initialized_idempotently": False,
+            "schema_verified_at_runtime": True,
             "base_revision_seeded_idempotently": True,
             "scheduler_command_store_bound": True,
             "scheduler_command_storage_is_relational": True,
@@ -408,10 +397,11 @@ def _load_psycopg_connector() -> Callable[..., object]:
     return connect
 
 
-def _prepare_postgresql_schema(
+def _verify_postgresql_schema(
     connection: object,
     settings: PostgreSqlRuntimeSettings,
 ) -> None:
+    """Verify the installation-created schema and set the session search path."""
     identifier = _quoted_identifier(settings.schema_name)
     cursor_factory = getattr(connection, "cursor", None)
     if not callable(cursor_factory):
@@ -425,7 +415,15 @@ def _prepare_postgresql_schema(
             "PostgreSQL cursor must expose execute()"
         )
     try:
-        execute(f"CREATE SCHEMA IF NOT EXISTS {identifier}")
+        execute(
+            "SELECT 1 FROM pg_namespace WHERE nspname = %s",
+            (settings.schema_name,),
+        )
+        fetchone = getattr(cursor, "fetchone", None)
+        if not callable(fetchone) or fetchone() is None:
+            raise LovePostgreSqlAuthorityBindingError(
+                "PostgreSQL application schema is missing; run installation migrations"
+            )
         execute(f"SET search_path TO {identifier}")
     finally:
         close = getattr(cursor, "close", None)
