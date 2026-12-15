@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from types import SimpleNamespace
 
 import pytest
 
@@ -1286,4 +1287,63 @@ async def test_scheduler_service_request_uses_memfd_for_request_and_reply() -> N
         if scheduler._cell_message_queue is not None:
             bus.unsubscribe_component(scheduler._cell_identity)
             scheduler._cell_message_queue = None
+        bus.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.skipif(
+    not memfd_available(),
+    reason="Linux sealable memfd support is unavailable",
+)
+async def test_component_proxy_replies_to_scheduler_with_json_memfd() -> None:
+    from kernel.registry import Registry
+    from kernel.scheduler import Scheduler
+    from runtime.component import ComponentProxy
+
+    bus = EventBus()
+    scheduler = Scheduler(
+        PriorityQueue(),
+        Dispatcher(bus),
+        bus,
+        Registry(),
+    )
+    scheduler_inbox = bus.subscribe_component("scheduler:main")
+    proxy = ComponentProxy(
+        SimpleNamespace(name="component:postgresql"),
+        scheduler,
+    )
+    loop = asyncio.get_running_loop()
+    future: asyncio.Future[Event] = loop.create_future()
+    request = Event(
+        EventType.CELL_MESSAGE,
+        source="scheduler:main",
+        dest="component:postgresql",
+        payload={"kind": "missipy.memfd.json.v1"},
+        request=Request(reply=future, timeout=2.0),
+    )
+    expected = {"ok": True, "receipt_ref": "receipt:component-proxy"}
+
+    try:
+        await proxy.reply_to(request, payload=expected)
+        response = await asyncio.wait_for(future, timeout=2.0)
+
+        assert response.payload == {"kind": "missipy.memfd.json.v1"}
+        assert response.data_handles
+        assert scheduler_inbox.empty()
+        consumer = bus.acquire_data_blocks(
+            response,
+            consumer_id="scheduler:main",
+        )
+        try:
+            json_blocks = tuple(
+                block for block in consumer.blocks
+                if block.handle.content_schema == "missipy.message.json.v1"
+            )
+            assert len(json_blocks) == 1
+            assert json.loads(json_blocks[0].read_bytes()) == expected
+        finally:
+            consumer.close()
+        assert bus._memfd_deliveries == {}
+    finally:
+        bus.unsubscribe_component("scheduler:main")
         bus.close()
