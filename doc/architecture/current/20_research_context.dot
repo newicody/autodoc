@@ -55,24 +55,27 @@ digraph Research {
   ResearchHandlers [label="Handlers recherche", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
   ContextServices [label="Services contexte / spécialistes", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
   AnalysisPersistence [label="Use-case SQL cellulaire\npréparation → inspection → écritures ordonnées → readback", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+  SemanticProjection [label="Projection après reçu SQL\nOpenVINO / E5 384-D → Qdrant ×2", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
   PostgreSQL [label="PostgreSQL Authority Component\nservice cellulaire autonome / SQL durable", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   PostgreSqlCellClient [label="PostgreSqlCellClient\nopérations typées / réponse memfd", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
   Scheduler -> PostgreSqlCellClient [label="PostgreSqlCellClient(scheduler) / Scheduler.request_cell()"];
   PostgreSqlCellClient -> PostgreSQL [label="EventBus + enveloppe memfd / DataHandle"];
-  Scheduler -> HandlerCatalog [style=dashed,label="parcours ready_run distinct / runtime composé"];
+  Scheduler -> HandlerCatalog [style=dashed,label="catalogue Love non encore composé dans OpenRC B"];
   HandlerCatalog -> HandlerFactory [style=dashed];
   HandlerFactory -> ResearchHandlers [style=dashed];
   ResearchHandlers -> ContextServices [style=dashed,label="résultats / évidences"];
-  ContextServices -> PostgreSqlCellClient [style=dashed,label="accès cellulaire à généraliser"];
+  ContextServices -> PostgreSqlCellClient [style=dashed,label="autres accès cellulaires à généraliser"];
   PostgreSqlCellClient -> AnalysisPersistence [label="révision parente + descripteurs + révision enfant / snapshot typé"];
   AnalysisPersistence -> PostgreSqlCellClient [label="PostgreSqlCellClient.execute() / opérations typées"];
   PurePersistencePlan [label="Constructeur pur du plan\nentrées validées + révision parente + UTC\naucun accès SQL / aucun runtime", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];
   AnalysisPersistence -> PurePersistencePlan [label="résultats spécialistes + snapshot"];
   PurePersistencePlan -> AnalysisPersistence [label="plan immuable déterministe"];
-  ResearchHandlers -> AnalysisPersistence [label="GitHubResearchLovePersistProjectPairHandler / résultats des deux visites"];
+  ResearchHandlers -> AnalysisPersistence [label="handler implémenté : PostgreSqlCellClient(inputs.runtime_ports.scheduler)"];
+  AnalysisPersistence -> SemanticProjection [label="après reçu SQL + readback vérifié"];
+  SemanticProjection -> Qdrant [label="embeddings OpenVINO/E5 + deux projections distinctes"];
   Ready -> Scheduler [style=dashed,label="candidats réutilisables"];
-  LegacyImportedActions [label="ImportedActionsRuntimePorts\nauthority_store direct — autres consommateurs legacy", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];
-  LegacyImportedActions -> PostgreSQL [style=dashed,label="accès direct store du handler historique / retrait progressif"];
+  LegacyImportedActions [label="ImportedActionsRuntimePorts.authority_store\nencore utilisé par la projection SQL et les consommateurs legacy", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];
+  LegacyImportedActions -> PostgreSQL [style=dashed,label="réhydratation / replay / métadonnées projection : frontière à migrer"];
   ReadyRunArtifacts [label="GitHub Actions ready_run\ntriplet artefacts", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
   ReadyRunScanFetch [label="Scan / fetch / assemblage 0287", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
   ResearchAdmissibility [label="Admissibilité + politique", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
@@ -126,5 +129,5 @@ digraph Research {
   }
   GitReceiver -> WorkPackage [style=dashed,label="commande durable à composer / admission requise"];
 
-  note [shape=note,label="Le flux courant est initial → rapport serveur en Issue enfant → copilot-server-plan.json ; le receiver actuel soumet une proposition consultative et sa composition durable work package → plans laboratoires → SchedulerTaskGraph doit être vérifiée/raccordée.\nLa projection multi-plans et la politique probabiliste existent comme code, mais la production/calibration des assessments et leur persistance dédiée restent à intégrer.\nLe Scheduler décide l’admission ; cgroups v2 appliquera ensuite ses budgets, sans devenir moteur de recherche.\nSignature/XKMS et préchauffage restent à raccorder."];
+  note [shape=note,label="Le handler Love possède maintenant le chemin SQL cellulaire et appelle ensuite la projection OpenVINO/E5 → Qdrant. Le catalogue/factory Love n’est pas encore composé dans le Scheduler B OpenRC ; le chemin d’exécution canonique reste à démontrer. La projection utilise encore authority_store pour réhydrater les sources et gérer les métadonnées SQL de replay : cette frontière doit migrer vers PostgreSqlCellClient. La projection est actuellement en ligne, sans outbox durable démontrée.\nLe flux courant est initial → rapport serveur en Issue enfant → copilot-server-plan.json ; le receiver actuel soumet une proposition consultative et sa composition durable work package → plans laboratoires → SchedulerTaskGraph doit être vérifiée/raccordée.\nLa projection multi-plans et la politique probabiliste existent comme code, mais la production/calibration des assessments et leur persistance dédiée restent à intégrer.\nLe Scheduler décide l’admission ; cgroups v2 appliquera ensuite ses budgets, sans devenir moteur de recherche.\nSignature/XKMS et préchauffage restent à raccorder."];
 }
