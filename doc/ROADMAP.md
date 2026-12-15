@@ -28,6 +28,15 @@ Les étapes peuvent nécessiter plusieurs patches intermédiaires. Une étape n'
 
 PostgreSQL est un composant autonome sollicité par les messages cellulaires. EventBus porte les commandes, corrélations et réponses légères ; les blocs de données sont transférés directement par memfd et référencés par DataHandle. Le composant conserve seul la connexion, les transactions et les opérations SQL autorisées. Les résultats lourds sont retournés par memfd. Les artefacts binaires restent dans leur stockage durable adressé par digest ; PostgreSQL conserve leurs descripteurs et références. OpenVINO/E5 assure la vectorisation avec un espace explicitement versionné. Qdrant reste une projection/rappel reconstructible, réconciliable depuis PostgreSQL. Le câblage complet du runtime, l'outbox durable, la reprise des projections, l'isolation logique et les tests bout-en-bout restent à terminer avant les laboratoires et spécialistes.
 
+### Priorité transversale — rafraîchissement continu des contextes de recherche
+
+Le rafraîchissement pendant les calculs est désormais prioritaire dans le raccordement SQL / Qdrant / E5 / memfd et dans la mise en service des laboratoires/spécialistes. Les contrats de révision SQL, d'évaluation d'impact et d'exécution autorisée existent déjà ; ils ne sont pas encore reliés de bout en bout aux états réels des tâches, aux handlers actifs et aux checkpoints des solveurs. Il faut terminer ce raccordement avant de généraliser l'accès des laboratoires et spécialistes aux données.
+
+Le cycle cible est : changement significatif signalé par un composant → référence/révision et corrélation sur EventBus → identification des tâches et tentatives affectées → évaluation d'impact → décision du Scheduler → intégration à une frontière sûre du calcul → poursuite, fork, reprise, redémarrage ou annulation. Le contexte d'un lot en cours reste immuable. Les calculs probabilistes et recherches adaptatives sont découpés en lots/checkpoints reproductibles ; les nouvelles observations peuvent influer sur les lots suivants sans contaminer statistiquement ceux déjà engagés. Les événements bruts et les échantillons ne sont pas diffusés individuellement : les composants publient des observations agrégées et utiles.
+
+Ordre de réalisation : (1) raccorder les ports d'impact aux liaisons et états de tâches réellement persistés ; (2) relier les changements de révision au Scheduler/Dispatcher actif et aux notifications cellulaires ; (3) définir et tester l'échange checkpoint/reprise des solveurs ; (4) seulement ensuite, brancher l'assemblage du contexte des visites Love sur les références SQL, le rappel Qdrant réhydraté et les blocs memfd ; (5) démontrer un calcul long qui reçoit une nouvelle preuve, évalue son impact et reprend sur une révision cohérente. Aucune nouvelle queue, aucun gestionnaire de contexte et aucun orchestrateur ne sont introduits.
+
+
 ## 01. Issue racine, contexte serveur et réponses Copilot
 
 L'Issue racine de `newicody/projects` est l'identité durable du projet
