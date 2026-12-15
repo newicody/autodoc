@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 
 import pytest
 
@@ -1196,3 +1197,93 @@ async def test_event_bus_partial_delivery_close_relinquishes_all_references(
         for block in producers:
             original_close(block)
 
+
+
+
+@pytest.mark.asyncio
+@pytest.mark.skipif(
+    not memfd_available(),
+    reason="Linux sealable memfd support is unavailable",
+)
+async def test_scheduler_service_request_uses_memfd_for_request_and_reply() -> None:
+    from kernel.registry import Registry
+    from kernel.scheduler import Scheduler
+    from policy.engine import PolicyConfig, PolicyEngine
+
+    bus = EventBus()
+    destination = "component:postgresql"
+    inbox = bus.subscribe_component(destination)
+    scheduler = Scheduler(
+        PriorityQueue(),
+        Dispatcher(bus),
+        bus,
+        Registry(),
+        policy_engine=PolicyEngine(
+            PolicyConfig(
+                allowed_destinations=frozenset({"scheduler", destination})
+            )
+        ),
+    )
+    request_payload = {
+        "operation": "scheduler.task_context.mutation.apply",
+        "mutation_ref": "mutation:test-001",
+    }
+    expected_response = {"ok": True, "receipt_ref": "receipt:test-001"}
+
+    async def responder() -> None:
+        request = await inbox.get()
+        assert request.payload == {"kind": "missipy.memfd.json.v1"}
+        request_consumer = bus.acquire_data_blocks(
+            request,
+            consumer_id=destination,
+        )
+        try:
+            request_json = tuple(
+                block for block in request_consumer.blocks
+                if block.handle.content_schema == "missipy.message.json.v1"
+            )
+            assert len(request_json) == 1
+            assert json.loads(request_json[0].read_bytes()) == request_payload
+        finally:
+            request_consumer.close()
+
+        response_block = MemfdDataBlock.create(
+            json.dumps(expected_response, separators=(",", ":")).encode(),
+            handle_id="block:postgresql-service-reply",
+            content_schema="missipy.message.json.v1",
+            producer=destination,
+            zone="component",
+        )
+        try:
+            await bus.reply(
+                request,
+                source=destination,
+                payload={"kind": "missipy.memfd.json.v1"},
+                data_handles=(response_block.handle,),
+                data_blocks=(response_block,),
+            )
+        finally:
+            response_block.close()
+
+    responder_task = asyncio.create_task(responder())
+    try:
+        result = await scheduler.request_cell(
+            destination,
+            request_payload,
+            timeout=2.0,
+        )
+        await responder_task
+
+        assert result == expected_response
+        assert scheduler._cell_message_queue is not None
+        assert scheduler._cell_message_queue.empty()
+        assert bus._memfd_deliveries == {}
+    finally:
+        if not responder_task.done():
+            responder_task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await responder_task
+        if scheduler._cell_message_queue is not None:
+            bus.unsubscribe_component(scheduler._cell_identity)
+            scheduler._cell_message_queue = None
+        bus.close()
