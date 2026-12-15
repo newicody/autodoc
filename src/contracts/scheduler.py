@@ -34,3 +34,17 @@ class SchedulerContract(ABC):
         """Demande un arrêt coopératif du kernel."""
 
         raise NotImplementedError
+
+    async def request_cell(
+        self,
+        destination: str,
+        payload: dict[str, object],
+        *,
+        timeout: float = 5.0,
+        metadata: dict[str, object] | None = None,
+    ) -> dict[str, object]:
+        """Requête cellulaire imbriquée vers un composant du même Scheduler."""
+
+        raise NotImplementedError(
+            "le Scheduler doit exposer son transport cellulaire corrélé"
+        )
