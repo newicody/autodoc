@@ -54,10 +54,10 @@ digraph Research {
   HandlerFactory [label="HandlerFactory", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
   ResearchHandlers [label="Handlers recherche", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
   ContextServices [label="Services contexte / spécialistes", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
-  AnalysisPersistence [label="Persistance analyses asynchrone\npréparation cellulaire → plan pur → inspection → écritures → readback", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+  AnalysisPersistence [label="Use-case SQL cellulaire\npréparation → inspection → écritures ordonnées → readback", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
   PostgreSQL [label="PostgreSQL Authority Component\nservice cellulaire autonome / SQL durable", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   PostgreSqlCellClient [label="PostgreSqlCellClient\nopérations typées / réponse memfd", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
-  Scheduler -> PostgreSqlCellClient [label="requête cellulaire via ComponentProxy"];
+  Scheduler -> PostgreSqlCellClient [label="PostgreSqlCellClient(scheduler) / Scheduler.request_cell()"];
   PostgreSqlCellClient -> PostgreSQL [label="EventBus + enveloppe memfd / DataHandle"];
   Scheduler -> HandlerCatalog [style=dashed,label="parcours ready_run distinct / runtime composé"];
   HandlerCatalog -> HandlerFactory [style=dashed];
@@ -69,10 +69,10 @@ digraph Research {
   PurePersistencePlan [label="Constructeur pur du plan\nentrées validées + révision parente + UTC\naucun accès SQL / aucun runtime", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];
   AnalysisPersistence -> PurePersistencePlan [label="résultats spécialistes + snapshot"];
   PurePersistencePlan -> AnalysisPersistence [label="plan immuable déterministe"];
-  ResearchHandlers -> AnalysisPersistence [style=dashed,label="résultats des deux visites / plan immuable"];
+  ResearchHandlers -> AnalysisPersistence [style=dashed,label="cible : handler pair à migrer / résultats des deux visites"];
   Ready -> Scheduler [style=dashed,label="candidats réutilisables"];
   LegacyImportedActions [label="ImportedActionsRuntimePorts\nauthority_store direct — legacy à migrer", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];
-  LegacyImportedActions -> PostgreSQL [style=dashed,label="accès direct store actuel / retrait progressif"];
+  LegacyImportedActions -> PostgreSQL [style=dashed,label="accès direct store du handler historique / retrait progressif"];
   ReadyRunArtifacts [label="GitHub Actions ready_run\ntriplet artefacts", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
   ReadyRunScanFetch [label="Scan / fetch / assemblage 0287", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
   ResearchAdmissibility [label="Admissibilité + politique", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
