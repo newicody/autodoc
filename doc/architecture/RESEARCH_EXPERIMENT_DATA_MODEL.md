@@ -436,3 +436,35 @@ opt-in passe par le Scheduler B et le service OpenRC canoniques.
 Code Rules : revue effectuée (`code_rule_review: done`) ;
 `code_rule_update_required: false`. La tranche réutilise les frontières
 cellulaires et les contrats immuables existants.
+
+## Manifeste reproductible du contexte de tâche — tranche 4A
+
+Le contexte d'une tâche est assemblé à la demande à partir de références
+durables et d'observations locales, et non enregistré comme une copie
+complète de l'état runtime. `ResearchTaskContextManifest` sélectionne
+explicitement les révisions du scientifique, du laboratoire, du projet, de
+la campagne et de l'expérience, ainsi que les digests, la tâche/tentative,
+la capacité fonctionnelle, les opérations et les preuves consommées.
+
+L'historique portable du scientifique reste transversal aux laboratoires :
+les expériences conservent leur laboratoire d'origine et les connaissances
+gardent leur statut épistémique. Le laboratoire cible est une source locale
+distincte, datée et assortie d'une disponibilité explicite (`ready`,
+`declared`, `disabled`, `unavailable` ou `unknown`). La sélection du
+contexte ne transforme jamais une déclaration en disponibilité réelle.
+
+Une demande/évaluation de qualification peut être attachée au manifeste.
+L'assemblage vérifie les identités et digests exacts, la filiation de
+l'évaluation et son échéance. Une décision conditionnelle, rejetée ou
+inconclusive est conservée comme telle ; elle ne vaut pas approbation. Même
+une décision approuvée ne devient pas une autorisation d'exécution : le
+Scheduler B garde l'admission, les permissions et l'orchestration.
+
+Le digest canonique décrit les seules références/digests sélectionnés ; il
+est indépendant de l'heure de construction et de l'ordre des références.
+Le manifeste est une preuve de composition, pas un snapshot durable du
+runtime, un gestionnaire de contexte ou une nouvelle autorité.
+
+Code Rules : `code_rule_review: done` ;
+`code_rule_update_required: false`. Aucun IO, dépendance externe,
+infrastructure ou orchestration n'est ajouté.

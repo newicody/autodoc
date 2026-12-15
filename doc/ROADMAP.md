@@ -2411,3 +2411,36 @@ Le parcours d'intégration opt-in passe par le Scheduler B, le service OpenRC et
 Code Rules : revue effectuée (`code_rule_review: done`) ; `code_rule_update_required: false`. Aucun changement normatif n'est requis : la tranche réutilise les contrats immuables et la frontière PostgreSQL cellulaire existante.
 
 État : code et tests livrés ; validation locale Ruff, tests unitaires et test PostgreSQL live en attente.
+
+## Tranche 4A — manifeste du contexte de tâche scientifique
+
+Le contrat pur `ResearchTaskContextManifest` et la fonction
+`assemble_research_task_context()` définissent la sélection reproductible
+des sources d'une tâche, sans copier leurs contenus ni persister un snapshot
+runtime. Le manifeste référence les révisions et digests du scientifique
+(portable, y compris capacités, aptitudes, expériences et connaissances),
+du laboratoire (date d'observation et disponibilité explicite), du projet,
+de la campagne et de l'expérience, ainsi que la tâche/tentative, la capacité
+fonctionnelle, les opérations et les preuves.
+
+La qualification est facultative pour les contextes de préparation. Si une
+demande et une évaluation sont fournies, leur correspondance avec le
+scientifique, le laboratoire, la tâche, la capacité et les digests/révisions
+est contrôlée ; une évaluation approuvée expirée est refusée. Les décisions
+non approuvées restent représentées comme telles. Ni le manifeste ni une
+qualification approuvée ne confèrent d'autorisation d'exécution. Une
+disponibilité `unknown` ou `declared` n'est jamais promue en `ready`.
+
+Le digest est canonique, indépendant de l'heure de construction et de
+l'ordre des références. Il porte sur les références/digests sélectionnés,
+pas sur une copie du contexte métier. Aucun nouveau store, table,
+gestionnaire, EventBus ou Scheduler n'est introduit.
+
+Code Rules : revue effectuée ; `code_rule_update_required: false`.
+Le lot reste stdlib-only, immuable, sans IO ni orchestration.
+La validation locale Ruff et pytest est à effectuer après récupération.
+
+État : contrat et tests de frontière livrés. La suite est un adaptateur de
+résolution/validation des sources durables, puis le raccordement au runtime
+Scheduler/handler existant. Ce lot ne revendique pas encore le rafraîchissement
+effectif d'un contexte pendant un calcul.
