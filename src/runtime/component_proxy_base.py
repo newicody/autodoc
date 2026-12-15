@@ -438,7 +438,9 @@ class ComponentProxyBase(ABC):
                 )
             finally:
                 json_block.close()
-            return ()
+            # The inbox loop releases component-owned result blocks once the
+            # EventBus has duplicated them for the Scheduler recipient.
+            return data_handles
         response = Event(
             type=EventType.CELL_MESSAGE,
             source=self.name,
