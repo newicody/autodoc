@@ -303,3 +303,47 @@ Revue Code Rules : `code_rule_review: done` ;
 `code_rule_update_required: false`. Aucun changement normatif n'est requis :
 le test vérifie l'utilisation du câblage canonique et interdit une infrastructure
 parallèle.
+
+
+## 15. Identité portable et expérience durable du scientifique — tranche 2A
+
+Le module `src/contracts/research_scientist.py` définit quatre contrats purs :
+
+- `ResearchScientist` : identité portable, indépendante de tout laboratoire ;
+- `ResearchScientistCapability` : domaine, capacité, méthodes référencées,
+  preuves et éventuelle évaluation de compétence ;
+- `ResearchScientistExperience` : contribution historique, résultat,
+  laboratoire d'origine facultatif, projet, expérience, tâche, méthodes et
+  preuves ;
+- `ResearchScientistKnowledge` : affirmation sourcée, portée explicite et
+  état provisoire, validé, réfuté ou remplacé.
+
+Le laboratoire d'origine d'une expérience est une donnée de provenance et
+n'est jamais un propriétaire du scientifique. Les références de méthodes,
+d'expériences, de tâches et de preuves restent des références typées vers les
+autorités correspondantes ; les contrats ne copient ni les contenus binaires
+ni les contextes runtime.
+
+Les résultats d'expérience `success`, `partial`, `failed`,
+`contradicted` et `inconclusive` sont tous conservables. L'historique n'est
+donc pas réduit aux succès. Une capacité portable n'est pas une qualification
+locale. La qualification devra être établie à la demande dans le contexte
+d'un laboratoire et d'une tâche, avec les preuves et l'évaluation propres à
+cette demande.
+
+Une connaissance au statut `validated` doit porter une référence de
+validation explicite ; les sources sont obligatoires pour tout statut.
+L'expérience d'un scientifique peut guider une recherche ultérieure, mais
+elle ne devient pas automatiquement une connaissance générale. Les
+validations et leur portée restent traçables.
+
+Ces contrats ne réalisent aucune persistance, admission Scheduler, publication
+EventBus, qualification ni projection Qdrant. Ils constituent la frontière
+métier pure du lot 2A ; le lot suivant devra les persister de façon
+append-only/idempotente via le client PostgreSQL cellulaire déjà existant.
+
+Code Rules : `code_rule_review: done` ;
+`code_rule_update_required: false`. Le lot respecte les conventions
+existantes (stdlib-only, dataclasses immuables à slots, validation typée,
+sérialisation explicite, absence d'effets de bord). Les tests de frontière
+sont dans `tests/rules/test_research_scientist_contract_rule.py`.
