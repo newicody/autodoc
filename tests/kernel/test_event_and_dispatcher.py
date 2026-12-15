@@ -1332,14 +1332,27 @@ async def test_component_proxy_replies_to_scheduler_with_json_memfd() -> None:
         payload={"kind": "missipy.memfd.json.v1"},
         request=Request(reply=future, timeout=2.0),
     )
-    expected = {"ok": True, "receipt_ref": "receipt:component-proxy"}
+    result_handle = proxy.create_data_block(
+        b"postgresql-result",
+        content_schema="missipy.postgresql.result.v1",
+    )
+    expected = {
+        "kind": "postgresql.result",
+        "result_handle_id": result_handle.handle_id,
+    }
 
     try:
-        await proxy.reply_to(request, payload=expected)
+        reply_handles = await proxy.reply_to(
+            request,
+            payload=expected,
+            data_handles=(result_handle,),
+        )
+        for handle in reply_handles:
+            proxy.release_data_block(handle.handle_id)
         response = await asyncio.wait_for(future, timeout=2.0)
 
         assert response.payload == {"kind": "missipy.memfd.json.v1"}
-        assert response.data_handles
+        assert len(response.data_handles) == 2
         assert scheduler_inbox.empty()
         consumer = bus.acquire_data_blocks(
             response,
@@ -1350,8 +1363,14 @@ async def test_component_proxy_replies_to_scheduler_with_json_memfd() -> None:
                 block for block in consumer.blocks
                 if block.handle.content_schema == "missipy.message.json.v1"
             )
+            result_blocks = tuple(
+                block for block in consumer.blocks
+                if block.handle.content_schema == "missipy.postgresql.result.v1"
+            )
             assert len(json_blocks) == 1
+            assert len(result_blocks) == 1
             assert json.loads(json_blocks[0].read_bytes()) == expected
+            assert result_blocks[0].read_bytes() == b"postgresql-result"
         finally:
             consumer.close()
         assert bus._memfd_deliveries == {}
