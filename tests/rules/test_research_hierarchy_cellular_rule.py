@@ -26,7 +26,25 @@ def test_campaign_and_experiment_persistence_use_cellular_authority_only() -> No
         function_source = ast.get_source_segment(source, functions[name])
         assert function_source is not None
         assert "authority_store" not in function_source
-        assert "postgresql_client.execute(" in function_source
+
+    assert "await _persist(" in ast.get_source_segment(
+        source, functions["persist_research_campaign_cellular"]
+    )
+    assert "await _persist(" in ast.get_source_segment(
+        source, functions["persist_research_experiment_cellular"]
+    )
+    assert "await _load(" in ast.get_source_segment(
+        source, functions["load_research_campaign_cellular"]
+    )
+    assert "await _load(" in ast.get_source_segment(
+        source, functions["load_research_experiment_cellular"]
+    )
+    assert "await client.execute(" in ast.get_source_segment(
+        source, functions["_get"]
+    )
+    assert "await client.execute(" in ast.get_source_segment(
+        source, functions["_persist"]
+    )
 
     for operation in (
         "context.object.get",
