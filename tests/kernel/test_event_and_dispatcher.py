@@ -1268,15 +1268,31 @@ async def test_scheduler_service_request_uses_memfd_for_request_and_reply() -> N
             "result_size_bytes": response_block.handle.size_bytes,
             "result_hash": response_block.handle.hash,
         }
+        response_json_block = MemfdDataBlock.create(
+            json.dumps(
+                response_envelope,
+                ensure_ascii=False,
+                allow_nan=False,
+                separators=(",", ":"),
+            ).encode(),
+            handle_id="block:postgresql-service-reply-envelope",
+            content_schema="missipy.message.json.v1",
+            producer=destination,
+            zone="component",
+        )
         try:
             await bus.reply(
                 request,
                 source=destination,
-                payload=response_envelope,
-                data_handles=(response_block.handle,),
-                data_blocks=(response_block,),
+                payload={"kind": "missipy.memfd.json.v1"},
+                data_handles=(
+                    response_json_block.handle,
+                    response_block.handle,
+                ),
+                data_blocks=(response_json_block, response_block),
             )
         finally:
+            response_json_block.close()
             response_block.close()
 
     responder_task = asyncio.create_task(responder())
