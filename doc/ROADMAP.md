@@ -1746,3 +1746,9 @@ terminer et vérifie le nettoyage. Cette correction ne crée ni contrat de
 durée de vie autonome, ni gestionnaire de blocs, ni pool de connexions :
 la fin effective de la tâche déclenche le nettoyage, sous réserve que tout
 accès physique soit réellement terminé.
+
+## Notifications de révision aux laboratoires par le transport cellulaire — 15 décembre 2026
+
+L'exécution d'un impact de contexte adresse désormais ses notifications aux composants laboratoire avec le message cellulaire typé `laboratory.context.update`, et non avec un événement métier non adressé à leur boîte de réception. La notification conserve ses références de tâche, décision, plan et révision cible ; le laboratoire vérifie son schéma et son destinataire, puis conserve la dernière notification reçue par tâche dans son état de travail.
+
+Cette première liaison rend le changement de révision visible au laboratoire sans lui transférer l'autorité de décision ni prétendre que le contexte de calcul du spécialiste est déjà reconstruit. Le prochain raccordement doit faire consommer ces références par l'assemblage du contexte et relier la mutation des tâches à l'autorité PostgreSQL autonome, via les opérations cellulaires existantes.

@@ -81,6 +81,7 @@ class ConfiguredLaboratoryComponent(Component):
         self._software: tuple[LaboratorySoftwareProbe, ...] = ()
         self._config_error: str | None = None
         self._observed_at: str | None = None
+        self._context_updates: dict[str, dict[str, object]] = {}
 
     async def initialize(self) -> None:
         """Load the declared configuration and probe software without launching it."""
@@ -214,6 +215,7 @@ class ConfiguredLaboratoryComponent(Component):
             "config_digest": self._config_digest,
             "observed_at": self._observed_at,
             "config_error": self._config_error,
+            "pending_context_updates": len(self._context_updates),
             "execution_backend": "not_configured",
             "execution_authority": "scheduler",
         }
@@ -222,6 +224,33 @@ class ConfiguredLaboratoryComponent(Component):
         """Answer targeted EventBus requests using this component's current context."""
         payload = event.payload
         kind = payload.get("kind") if isinstance(payload, Mapping) else None
+        if kind == "laboratory.context.update":
+            notification = payload.get("notification")
+            if (
+                payload.get("schema") != "missipy.context.impact_laboratory_notification.v1"
+                or not isinstance(notification, Mapping)
+                or notification.get("schema")
+                != "missipy.context.impact_laboratory_notification.v1"
+            ):
+                return {"ok": False, "error": "invalid_context_notification"}
+            if notification.get("laboratory_ref") != self._laboratory_ref:
+                return {"ok": False, "error": "context_notification_target_mismatch"}
+            task_ref = notification.get("task_ref")
+            target_revision_ref = notification.get("target_revision_ref")
+            notification_ref = notification.get("notification_ref")
+            if not all(
+                isinstance(value, str) and value.strip()
+                for value in (task_ref, target_revision_ref, notification_ref)
+            ):
+                return {"ok": False, "error": "invalid_context_notification_refs"}
+            self._context_updates[task_ref] = dict(notification)
+            return {
+                "ok": True,
+                "accepted": True,
+                "notification_ref": notification_ref,
+                "task_ref": task_ref,
+                "target_revision_ref": target_revision_ref,
+            }
         if kind in {"laboratory.context.request", "laboratory.capabilities.request"}:
             return {"ok": True, "context": await self.context()}
         if kind == "laboratory.software.request":

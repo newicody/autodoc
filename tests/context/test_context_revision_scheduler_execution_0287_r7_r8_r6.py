@@ -172,8 +172,10 @@ def test_queued_task_rebinds_and_notifies_laboratory() -> None:
     assert current.state_version == 1
     assert report.items[0].route_status == "not_requested"
     assert observed[0].type is EventType.CONTEXT_IMPACT_EXECUTION_RESULT
-    assert scheduled[0].type is EventType.LABORATORY_CONTEXT_UPDATE
-    assert scheduled[0].dest == "laboratory:two"
+    assert scheduled[0].type is EventType.CELL_MESSAGE
+    assert scheduled[0].dest == "component:laboratory-two"
+    assert scheduled[0].payload["kind"] == "laboratory.context.update"
+    assert scheduled[0].payload["notification"]["target_revision_ref"] == TARGET
 
 
 def test_snapshot_continues_on_old_revision_but_marks_staleness() -> None:

@@ -800,13 +800,20 @@ async def execute_context_impact_command(
             task_state=_read_task_state(task_mutation_port, receipt.task_ref),
         )
         for notification in notifications:
+            laboratory_id = notification.laboratory_ref.removeprefix(
+                "laboratory:"
+            )
             await _call_maybe_async(
                 scheduler_emit,
                 Event(
-                    EventType.LABORATORY_CONTEXT_UPDATE,
+                    EventType.CELL_MESSAGE,
                     source="scheduler.context-impact",
-                    dest=notification.laboratory_ref,
-                    payload=notification,
+                    dest=f"component:laboratory-{laboratory_id}",
+                    payload={
+                        "kind": "laboratory.context.update",
+                        "schema": notification.schema,
+                        "notification": notification.to_mapping(),
+                    },
                     correlation_id=command.command_ref,
                     metadata=MappingProxyType(
                         {

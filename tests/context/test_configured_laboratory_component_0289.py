@@ -66,6 +66,61 @@ async def test_laboratory_answers_context_and_software_requests() -> None:
     assert software_reply["software"]
 
 
+
+
+@pytest.mark.asyncio
+async def test_laboratory_accepts_scheduler_context_revision_update() -> None:
+    component = ConfiguredLaboratoryComponent("mathematics")
+    await component.initialize()
+    reply = await component.on_cell_message(Event(
+        EventType.CELL_MESSAGE,
+        source="scheduler.context-impact",
+        dest=component.name,
+        correlation_id="context-impact-command:test",
+        payload={
+            "kind": "laboratory.context.update",
+            "schema": "missipy.context.impact_laboratory_notification.v1",
+            "notification": {
+                "schema": "missipy.context.impact_laboratory_notification.v1",
+                "notification_ref": "context-impact-notification:test",
+                "laboratory_ref": "laboratory:mathematics",
+                "task_ref": "specialist-task:one",
+                "target_revision_ref": "context-revision:next",
+            },
+        },
+    ))
+    assert reply["ok"] is True
+    assert reply["accepted"] is True
+    assert reply["task_ref"] == "specialist-task:one"
+    context = await component.context()
+    assert context["pending_context_updates"] == 1
+
+
+@pytest.mark.asyncio
+async def test_laboratory_rejects_context_update_for_another_lab() -> None:
+    component = ConfiguredLaboratoryComponent("mathematics")
+    await component.initialize()
+    reply = await component.on_cell_message(Event(
+        EventType.CELL_MESSAGE,
+        source="scheduler.context-impact",
+        dest=component.name,
+        payload={
+            "kind": "laboratory.context.update",
+            "schema": "missipy.context.impact_laboratory_notification.v1",
+            "notification": {
+                "schema": "missipy.context.impact_laboratory_notification.v1",
+                "laboratory_ref": "laboratory:physics",
+                "task_ref": "specialist-task:one",
+                "target_revision_ref": "context-revision:next",
+                "notification_ref": "context-impact-notification:test",
+            },
+        },
+    ))
+    assert reply == {
+        "ok": False,
+        "error": "context_notification_target_mismatch",
+    }
+
 @pytest.mark.asyncio
 async def test_missing_laboratory_config_is_reported_without_raising(tmp_path: Path) -> None:
     component = ConfiguredLaboratoryComponent("missing", config_dir=tmp_path)
