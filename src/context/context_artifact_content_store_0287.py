@@ -33,11 +33,6 @@ class ContextArtifactContentStore:
                 "artifact CAS root must not be a symbolic link"
             )
         self._root = requested_root.resolve()
-        self._root.mkdir(mode=0o700, parents=True, exist_ok=True)
-        if not self._root.is_dir() or self._root.stat().st_mode & 0o077:
-            raise ContextArtifactContentStoreError(
-                "artifact CAS root must be a private, non-symlink directory"
-            )
 
     @staticmethod
     def storage_ref_for_digest(content_digest: str) -> str:
@@ -58,9 +53,10 @@ class ContextArtifactContentStore:
         if isinstance(byte_count, bool) or not isinstance(byte_count, int) or byte_count < 0:
             raise ValueError("byte_count must be a non-negative integer")
         digest_hex = content_digest.removeprefix("sha256:")
+        self._ensure_root()
         target = self._path_for_digest(digest_hex)
         target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        if target.parent.stat().st_mode & 0o077:
+        if target.parent.is_symlink() or target.parent.stat().st_mode & 0o077:
             raise ContextArtifactContentStoreError(
                 "artifact CAS shard directory must be private"
             )
@@ -130,6 +126,10 @@ class ContextArtifactContentStore:
                 "artifact storage_ref does not match its content digest"
             )
         path = self._path_for_digest(digest_hex)
+        if path.is_symlink() or not path.is_file():
+            raise ContextArtifactContentStoreError(
+                "artifact CAS target is missing or is not a regular file"
+            )
         digest = hashlib.sha256()
         size = 0
         try:
@@ -153,6 +153,13 @@ class ContextArtifactContentStore:
     def verify(self, descriptor: ContextArtifactDescriptor) -> None:
         for _chunk in self.iter_chunks(descriptor):
             pass
+
+    def _ensure_root(self) -> None:
+        self._root.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if not self._root.is_dir() or self._root.stat().st_mode & 0o077:
+            raise ContextArtifactContentStoreError(
+                "artifact CAS root must be a private directory"
+            )
 
     def _path_for_digest(self, digest_hex: str) -> Path:
         if not re.fullmatch(r"[0-9a-f]{64}", digest_hex):

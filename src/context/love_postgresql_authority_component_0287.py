@@ -119,8 +119,6 @@ class LovePostgreSqlAuthorityComponent(Component):
                 if isinstance(bulk_handle_mapping, Mapping)
                 else None
             )
-            if bulk_handle is not None:
-                result["artifact_data_handle"] = bulk_handle.to_mapping()
             encoded = json.dumps(
                 result,
                 ensure_ascii=False,

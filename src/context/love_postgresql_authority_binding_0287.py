@@ -17,7 +17,6 @@ import importlib
 import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from pathlib import Path
 from threading import RLock
 from types import MappingProxyType
 from typing import Protocol
@@ -385,7 +384,7 @@ def open_love_postgresql_authority(
         ),
         scheduler_task_context_mutation_store=scheduler_task_context_mutation_store,
         artifact_content_store=ContextArtifactContentStore(
-            Path(settings.config_path).resolve().parent.parent
+            __import__("pathlib").Path(settings.config_path).resolve().parent.parent
             / "state"
             / "artifacts"
         ),
