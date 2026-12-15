@@ -408,8 +408,10 @@ class ComponentProxyBase(ABC):
                     response,
                     consumer_id=self.name,
                 )
-            except Exception:
-                pass
+            except Exception as cleanup_error:  # noqa: BLE001 - preserve invalid response
+                raise ValueError(
+                    "cell response is invalid and its memfd delivery could not be released"
+                ) from cleanup_error
             raise ValueError("cell service response correlation or memfd data is invalid")
         try:
             decoded = self.decode_cell_message(response)
