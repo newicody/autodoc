@@ -13,10 +13,12 @@ name="autodoc"
 : "${AUTODOC_GH_CONFIG_DIR:=/home/eric/.config/gh}"
 : "${AUTODOC_RUN_DIR:=/run/autodoc}"
 : "${AUTODOC_STATE_DIR:=${AUTODOC_ROOT}/.var/state}"
+: "${AUTODOC_POSTGRESQL_SERVICE:=postgresql-18}"
+: "${AUTODOC_LOVE_INSTALLED_RUNTIME_CONFIG:=${AUTODOC_ROOT}/.var/config/love_installed_runtime.ini}"
 
 depend() {
     need net
-    use postgresql
+    need "${AUTODOC_POSTGRESQL_SERVICE}"
 }
 
 start_pre() {
@@ -25,6 +27,27 @@ start_pre() {
     mkdir -p "${AUTODOC_RUN_DIR}" "${AUTODOC_STATE_DIR}/cell-lens" "${AUTODOC_STATE_DIR}/logs" || return 1
     chown "${AUTODOC_USER}:${AUTODOC_GROUP}" "${AUTODOC_RUN_DIR}" "${AUTODOC_STATE_DIR}/cell-lens" "${AUTODOC_STATE_DIR}/logs" || return 1
     chmod 0750 "${AUTODOC_RUN_DIR}" "${AUTODOC_STATE_DIR}/cell-lens" "${AUTODOC_STATE_DIR}/logs" || return 1
+
+    if ! rc-service "${AUTODOC_POSTGRESQL_SERVICE}" status >/dev/null 2>&1; then
+        echo "autodoc: PostgreSQL OpenRC service is not running: ${AUTODOC_POSTGRESQL_SERVICE}" >&2
+        return 1
+    fi
+
+    if [ ! -f "${AUTODOC_LOVE_INSTALLED_RUNTIME_CONFIG}" ]; then
+        echo "autodoc: installed runtime configuration not found: ${AUTODOC_LOVE_INSTALLED_RUNTIME_CONFIG}" >&2
+        return 1
+    fi
+    local config_owner config_mode
+    config_owner="$(stat -c '%U' "${AUTODOC_LOVE_INSTALLED_RUNTIME_CONFIG}" 2>/dev/null)" || return 1
+    config_mode="$(stat -c '%a' "${AUTODOC_LOVE_INSTALLED_RUNTIME_CONFIG}" 2>/dev/null)" || return 1
+    if [ "${config_owner}" != "${AUTODOC_USER}" ] || [ "${config_mode}" != "600" ]; then
+        echo "autodoc: runtime configuration must be owned by ${AUTODOC_USER} with mode 0600" >&2
+        return 1
+    fi
+    if ! su -s /bin/sh "${AUTODOC_USER}" -c '[ -r "$1" ]' sh "${AUTODOC_LOVE_INSTALLED_RUNTIME_CONFIG}"; then
+        echo "autodoc: runtime configuration is not readable by ${AUTODOC_USER}" >&2
+        return 1
+    fi
 
     if [ ! -x "${AUTODOC_PYTHON}" ]; then
         echo "autodoc: Python executable not found or not executable: ${AUTODOC_PYTHON}" >&2
@@ -44,6 +67,7 @@ start_pre() {
     export LOGNAME="${AUTODOC_USER}"
     export PATH="/usr/local/bin:/usr/bin:/bin"
     export AUTODOC_ROOT
+    export AUTODOC_LOVE_INSTALLED_RUNTIME_CONFIG
     export GH_CONFIG_DIR="${AUTODOC_GH_CONFIG_DIR}"
     export AUTODOC_LOG_PATH="${AUTODOC_STATE_DIR}/logs/autodoc.log"
     export AUTODOC_EXCHANGE_GIT_REPOSITORY="${AUTODOC_EXCHANGE_GIT_REPOSITORY:-newicody/projects}"
