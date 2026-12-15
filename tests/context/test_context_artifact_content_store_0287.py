@@ -64,7 +64,10 @@ def test_cas_rejects_digest_or_size_mismatch_without_publishing(tmp_path) -> Non
             byte_count=len(raw) + 1,
         )
 
-    assert not (tmp_path / "artifacts" / descriptor.content_digest[7:9]).exists()
+    digest_hex = descriptor.content_digest.removeprefix("sha256:")
+    assert not (
+        tmp_path / "artifacts" / digest_hex[:2] / digest_hex[2:]
+    ).exists()
 
 
 def test_cas_read_detects_content_corruption(tmp_path) -> None:

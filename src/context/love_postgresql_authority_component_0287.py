@@ -249,7 +249,9 @@ class LovePostgreSqlAuthorityComponent(Component):
                 handle.hash != descriptor.content_digest
                 or handle.size_bytes != descriptor.byte_count
             ):
-                raise ValueError("le digest ou la taille du bloc memfd ne correspond pas à l'artefact")
+                raise ValueError(
+                    "le digest ou la taille du bloc memfd ne correspond pas à l'artefact"
+                )
             expected_storage_ref = (
                 self.binding.artifact_content_store.storage_ref_for_digest(
                     descriptor.content_digest
