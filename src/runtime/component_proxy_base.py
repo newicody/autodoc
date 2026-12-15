@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Any
 
 from contracts.component import Component
 from contracts.data_handle import DataHandle
-from contracts.event import Event, EventType
+from contracts.event import Event, EventType, Request
 from contracts.execution import ExecutionRecorder
 from contracts.lifecycle import ComponentState
 from runtime.memfd_data_block import MemfdDataBlock
@@ -63,6 +63,24 @@ class ComponentDataBlockAccess:
 
     def release(self, handle_id: str) -> None:
         self._proxy.release_data_block(handle_id)
+
+    async def request_cell(
+        self,
+        destination: str,
+        payload: dict[str, object],
+        *,
+        timeout: float = 5.0,
+        metadata: dict[str, object] | None = None,
+        data_handles: tuple[DataHandle, ...] = (),
+    ) -> Event:
+        """Call another component through the correlated memfd cell transport."""
+        return await self._proxy.request_cell(
+            destination,
+            payload,
+            timeout=timeout,
+            metadata=metadata,
+            data_handles=data_handles,
+        )
 
 
 class ComponentProxyBase(ABC):
@@ -259,6 +277,140 @@ class ComponentProxyBase(ABC):
                         f"received block rollback also failed: {cleanup_error!r}"
                     )
             raise
+
+    async def request_cell(
+        self,
+        destination: str,
+        payload: dict[str, object],
+        *,
+        timeout: float = 5.0,
+        metadata: dict[str, object] | None = None,
+        data_handles: tuple[DataHandle, ...] = (),
+    ) -> Event:
+        """Request a component using EventBus correlation and memfd envelopes.
+
+        The JSON command is a small envelope block. Optional bulk data remains
+        in separate DataHandle-referenced memfd blocks and is never embedded in
+        the JSON body. The returned Event has its JSON envelope decoded; any
+        binary response blocks remain owned by this proxy until release().
+        """
+        if not isinstance(destination, str) or not destination:
+            raise ValueError("destination must be a non-empty component reference")
+        if not isinstance(payload, dict):
+            raise TypeError("cell request payload must be a JSON object")
+        if timeout <= 0:
+            raise ValueError("timeout must be positive")
+        if self._cell_message_queue is None:
+            raise RuntimeError("component cellular inbox is not started")
+        supplied_handles = tuple(data_handles)
+        if len({item.handle_id for item in supplied_handles}) != len(supplied_handles):
+            raise ValueError("cell request DataHandle references must be unique")
+        supplied_blocks: list[MemfdDataBlock] = []
+        for handle in supplied_handles:
+            block = self._owned_data_blocks.get(handle.handle_id)
+            if block is None or block.handle != handle:
+                raise ValueError(
+                    f"component does not own request data block: {handle.handle_id}"
+                )
+            supplied_blocks.append(block)
+
+        encoded = json.dumps(
+            payload,
+            ensure_ascii=False,
+            allow_nan=False,
+            separators=(",", ":"),
+        ).encode("utf-8")
+        json_handle = self.create_data_block(
+            encoded,
+            content_schema=JSON_MESSAGE_SCHEMA,
+            zone="cell-request",
+        )
+        json_block = self._owned_data_blocks[json_handle.handle_id]
+        request_id = uuid.uuid4().hex
+        loop = asyncio.get_running_loop()
+        future: asyncio.Future[Event] = loop.create_future()
+        event = Event(
+            type=EventType.CELL_MESSAGE,
+            source=self.name,
+            dest=destination,
+            payload={"kind": JSON_MESSAGE_ENVELOPE},
+            correlation_id=request_id,
+            request=Request(reply=future, timeout=timeout),
+            metadata=metadata or {},
+            data_handles=(json_handle, *supplied_handles),
+        )
+        decision = self.scheduler.policy_engine.decide(
+            event,
+            self.scheduler.registry.all().keys(),
+        )
+        if not decision.allowed:
+            self.release_data_block(json_handle.handle_id)
+            raise PermissionError(f"component denied cellular request: {decision}")
+
+        try:
+            await self.scheduler.event_bus.publish(
+                event,
+                data_blocks=(json_block, *supplied_blocks),
+            )
+        except BaseException:
+            self.release_data_block(json_handle.handle_id)
+            raise
+        self.release_data_block(json_handle.handle_id)
+
+        try:
+            response = await asyncio.wait_for(future, timeout=timeout)
+        except TimeoutError as primary_error:
+            if not future.done():
+                future.cancel()
+            try:
+                self.scheduler.event_bus.cancel_data_delivery(
+                    event,
+                    consumer_id=destination,
+                )
+            except Exception as cleanup_error:  # noqa: BLE001 - preserve timeout
+                primary_error.add_note(
+                    f"cell request cleanup after timeout failed: {cleanup_error!r}"
+                )
+            raise
+        except asyncio.CancelledError as primary_error:
+            if not future.done():
+                future.cancel()
+            try:
+                self.scheduler.event_bus.cancel_data_delivery(
+                    event,
+                    consumer_id=destination,
+                )
+            except Exception as cleanup_error:  # noqa: BLE001 - preserve cancellation
+                primary_error.add_note(
+                    f"cell request cleanup after cancellation failed: {cleanup_error!r}"
+                )
+            raise
+
+        if (
+            response.type is not EventType.CELL_MESSAGE
+            or response.source != destination
+            or response.dest != self.name
+            or response.correlation_id != request_id
+            or response.metadata.get("in_reply_to") != event.id
+        ):
+            raise ValueError("cell service response correlation is invalid")
+        try:
+            decoded = self.decode_cell_message(response)
+        except BaseException:
+            for handle in response.data_handles:
+                try:
+                    self.release_data_block(handle.handle_id)
+                except KeyError:
+                    pass
+            raise
+        if not isinstance(decoded.payload, dict):
+            for handle in decoded.data_handles:
+                try:
+                    self.release_data_block(handle.handle_id)
+                except KeyError:
+                    pass
+            raise TypeError("cell service response payload must be a JSON object")
+        return decoded
 
     async def emit_event(
         self,
