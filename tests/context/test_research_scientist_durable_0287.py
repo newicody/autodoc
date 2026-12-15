@@ -365,7 +365,6 @@ def test_partial_replay_is_not_reported_as_full_idempotent_replay() -> None:
     assert not recovered.idempotent_replay
 
 
-
 def test_complete_scientist_history_can_be_rehydrated_from_its_identity() -> None:
     client = _FakePostgreSqlCellClient()
     root_ref = _root(client)

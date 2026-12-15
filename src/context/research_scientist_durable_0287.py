@@ -590,12 +590,16 @@ async def _load_child(
         expected_evidence_refs = entity.evidence_refs
         expected_task_ref = entity.task_ref
         expected_laboratory_ref = entity.originating_laboratory_ref
-    else:
+    elif isinstance(entity, ResearchScientistKnowledge):
         expected_evidence_refs = entity.source_refs
         if entity.validation_ref is not None:
             expected_evidence_refs += (entity.validation_ref,)
         expected_task_ref = None
         expected_laboratory_ref = None
+    else:
+        raise ResearchScientistDurabilityError(
+            "scientist identity cannot be loaded as a history record"
+        )
     if (
         raw_relation.get("relation_ref") != relation_ref
         or raw_relation.get("source_ref") != scientist_ref
@@ -628,10 +632,7 @@ async def _load_child(
         item=stored,
         parent_revision_ref=parent_revision_ref,
         context_ref=scientist_ref,
-        created_at=(
-            entity.created_at if isinstance(entity, ResearchScientist)
-            else entity.recorded_at
-        ),
+        created_at=entity.recorded_at,
         evidence_refs=expected_evidence_refs,
         validation_status=expected_revision_status,
         producer_task_ref=expected_task_ref,
