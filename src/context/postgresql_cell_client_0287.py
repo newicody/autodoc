@@ -31,7 +31,7 @@ class PostgreSqlCellDataAccess(Protocol):
 
 
 class PostgreSqlCellAccess(Protocol):
-    """The narrow component-proxy surface required by this client."""
+    """Component-proxy cellular access with memfd-backed response blocks."""
 
     data_blocks: PostgreSqlCellDataAccess
 
@@ -46,6 +46,19 @@ class PostgreSqlCellAccess(Protocol):
     ) -> Event: ...
 
 
+class PostgreSqlSchedulerCellAccess(Protocol):
+    """Scheduler's nested cell request surface for small typed operations."""
+
+    async def request_cell(
+        self,
+        destination: str,
+        payload: dict[str, object],
+        *,
+        timeout: float = 5.0,
+        metadata: dict[str, object] | None = None,
+    ) -> dict[str, object]: ...
+
+
 class PostgreSqlCellClientError(RuntimeError):
     """A PostgreSQL cellular request failed or violated its typed contract."""
 
@@ -55,7 +68,7 @@ class PostgreSqlCellClient:
 
     def __init__(
         self,
-        access: PostgreSqlCellAccess,
+        access: PostgreSqlCellAccess | PostgreSqlSchedulerCellAccess,
         *,
         destination: str = POSTGRESQL_AUTHORITY_COMPONENT_REF,
         timeout: float = 10.0,
@@ -75,7 +88,11 @@ class PostgreSqlCellClient:
         *,
         data_handles: tuple[DataHandle, ...] = (),
     ) -> dict[str, Any]:
-        """Execute one typed operation and rehydrate its JSON result block."""
+        """Execute through a component proxy or Scheduler cell boundary.
+
+        Component callers rehydrate a result DataHandle. Scheduler handlers
+        receive the already verified JSON result mapping from request_cell().
+        """
         if not isinstance(operation, str) or not operation.strip():
             raise ValueError("PostgreSQL operation must be non-empty")
         if not isinstance(arguments, Mapping):
@@ -92,12 +109,19 @@ class PostgreSqlCellClient:
                 command,
                 timeout=self._timeout,
                 metadata={"service": "postgresql", "operation": operation},
-                data_handles=tuple(data_handles),
+                **(
+                    {"data_handles": tuple(data_handles)}
+                    if hasattr(self._access, "data_blocks")
+                    else {}
+                ),
             )
         except (TimeoutError, PermissionError, ValueError, RuntimeError) as exc:
             raise PostgreSqlCellClientError(
                 f"PostgreSQL cellular operation failed: {type(exc).__name__}"
             ) from exc
+
+        if isinstance(response, Mapping):
+            return self._decode_scheduler_response(response, operation)
 
         try:
             envelope = response.payload
@@ -156,6 +180,32 @@ class PostgreSqlCellClient:
         finally:
             for handle in response.data_handles:
                 self._release_quietly(handle.handle_id)
+
+    @staticmethod
+    def _decode_scheduler_response(
+        response: Mapping[str, object],
+        operation: str,
+    ) -> dict[str, Any]:
+        """Validate Scheduler's decoded service envelope and result object."""
+        if response.get("ok") is not True:
+            error = response.get("error", "postgresql_operation_failed")
+            raise PostgreSqlCellClientError(
+                f"PostgreSQL operation rejected: {error}"
+            )
+        if (
+            response.get("kind") != POSTGRESQL_RESULT_KIND
+            or response.get("schema") != POSTGRESQL_RESULT_ENVELOPE_SCHEMA
+            or response.get("operation") != operation
+        ):
+            raise PostgreSqlCellClientError(
+                "PostgreSQL response envelope does not match the command"
+            )
+        result = response.get("result")
+        if not isinstance(result, Mapping):
+            raise PostgreSqlCellClientError(
+                "Scheduler PostgreSQL response must contain a result object"
+            )
+        return dict(result)
 
     def _release_quietly(self, handle_id: str) -> None:
         try:
