@@ -2014,3 +2014,31 @@ du parcours complet.
 
 La projection OpenVINO/E5 vers Qdrant reste une étape séparée après validation
 du stockage SQL ; cette fonction n'effectue ni embedding ni écriture vectorielle.
+
+
+## Use-case SQL cellulaire complet — 15 décembre 2026
+
+`persist_github_research_love_analyses_cellular()` assemble désormais le
+parcours complet sans `ImportedActionsRuntimePorts.authority_store` :
+préparation via le client cellulaire, inspection des collisions, écritures
+typées dans l'ordre (objets, descripteurs, révision enfant en dernier), puis
+relecture et vérification exacte. Le résultat conserve les états
+`persisted`, `not-ready` et `failed` du contrat de persistance existant.
+La projection Qdrant n'est pas déclenchée par cette fonction.
+
+Cette étape rend le cas d'usage SQL complet appelable par un handler, mais ne
+prétend pas que le handler historique l'utilise déjà. L'audit du raccordement
+a confirmé que le handler `GitHubResearchLovePersistProjectPairHandler`
+appelle encore le chemin synchrone fondé sur `runtime_ports.authority_store`.
+Le contrat `ImportedActionsRuntimePorts` exige toujours ce store. Par ailleurs,
+le Scheduler B expose réellement `request_cell()`, mais cette méthode n'est
+pas encore déclarée dans `SchedulerContract`; la composition OpenRC canonique
+enregistre le composant PostgreSQL sans encore enregistrer le graphe de
+recherche Love.
+
+Prochaine intégration : faire évoluer le contrat de runtime et le fournisseur
+d'entrées du handler pour injecter le `PostgreSqlCellClient` construit autour
+de l'instance Scheduler B déjà existante, puis remplacer le chemin synchrone
+du handler par ce use-case asynchrone. Conserver les ports Qdrant/OpenVINO
+existants pour la projection après validation SQL. Ne créer ni Scheduler,
+ni Dispatcher, ni EventBus parallèle.
