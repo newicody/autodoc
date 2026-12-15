@@ -99,62 +99,63 @@ class PostgreSqlCellClient:
                 f"PostgreSQL cellular operation failed: {type(exc).__name__}"
             ) from exc
 
-        envelope = response.payload
-        if not isinstance(envelope, Mapping):
-            raise PostgreSqlCellClientError(
-                "PostgreSQL response envelope must be an object"
-            )
-        if envelope.get("ok") is not True:
-            error = envelope.get("error", "postgresql_operation_failed")
-            raise PostgreSqlCellClientError(
-                f"PostgreSQL operation rejected: {error}"
-            )
-        if (
-            envelope.get("kind") != POSTGRESQL_RESULT_KIND
-            or envelope.get("schema") != POSTGRESQL_RESULT_ENVELOPE_SCHEMA
-            or envelope.get("operation") != operation
-        ):
-            raise PostgreSqlCellClientError(
-                "PostgreSQL response envelope does not match the command"
-            )
-
-        handle_id = envelope.get("result_handle_id")
-        if not isinstance(handle_id, str) or len(response.data_handles) != 1:
-            raise PostgreSqlCellClientError(
-                "PostgreSQL response must reference exactly one result block"
-            )
-        handle = response.data_handles[0]
-        if (
-            handle.handle_id != handle_id
-            or handle.content_schema != POSTGRESQL_RESULT_CONTENT_SCHEMA
-            or handle.content_schema != envelope.get("result_content_schema")
-            or handle.size_bytes != envelope.get("result_size_bytes")
-            or handle.hash != envelope.get("result_hash")
-        ):
-            self._release_quietly(handle_id)
-            raise PostgreSqlCellClientError(
-                "PostgreSQL result metadata does not match its memfd block"
-            )
-
         try:
+            envelope = response.payload
+            if not isinstance(envelope, Mapping):
+                raise PostgreSqlCellClientError(
+                    "PostgreSQL response envelope must be an object"
+                )
+            if envelope.get("ok") is not True:
+                error = envelope.get("error", "postgresql_operation_failed")
+                raise PostgreSqlCellClientError(
+                    f"PostgreSQL operation rejected: {error}"
+                )
+            if (
+                envelope.get("kind") != POSTGRESQL_RESULT_KIND
+                or envelope.get("schema") != POSTGRESQL_RESULT_ENVELOPE_SCHEMA
+                or envelope.get("operation") != operation
+            ):
+                raise PostgreSqlCellClientError(
+                    "PostgreSQL response envelope does not match the command"
+                )
+
+            handle_id = envelope.get("result_handle_id")
+            if not isinstance(handle_id, str) or len(response.data_handles) != 1:
+                raise PostgreSqlCellClientError(
+                    "PostgreSQL response must reference exactly one result block"
+                )
+            handle = response.data_handles[0]
+            if (
+                handle.handle_id != handle_id
+                or handle.content_schema != POSTGRESQL_RESULT_CONTENT_SCHEMA
+                or handle.content_schema != envelope.get("result_content_schema")
+                or handle.size_bytes != envelope.get("result_size_bytes")
+                or handle.hash != envelope.get("result_hash")
+            ):
+                raise PostgreSqlCellClientError(
+                    "PostgreSQL result metadata does not match its memfd block"
+                )
+
             raw = self._access.data_blocks.read(handle_id)
             digest = "sha256:" + hashlib.sha256(raw).hexdigest()
             if len(raw) != handle.size_bytes or digest != handle.hash:
                 raise PostgreSqlCellClientError(
                     "PostgreSQL result block failed size or digest verification"
                 )
-            result = json.loads(raw.decode("utf-8"))
+            try:
+                result = json.loads(raw.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                raise PostgreSqlCellClientError(
+                    "PostgreSQL result block is not valid UTF-8 JSON"
+                ) from exc
             if not isinstance(result, dict):
                 raise PostgreSqlCellClientError(
                     "PostgreSQL result block must decode to an object"
                 )
             return result
-        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-            raise PostgreSqlCellClientError(
-                "PostgreSQL result block is not valid UTF-8 JSON"
-            ) from exc
         finally:
-            self._release_quietly(handle_id)
+            for handle in response.data_handles:
+                self._release_quietly(handle.handle_id)
 
     def _release_quietly(self, handle_id: str) -> None:
         try:
