@@ -38,13 +38,14 @@ from context.research_project_durable_snapshot_0287 import (
     load_research_project_snapshot_cellular,
     persist_research_project_snapshot_cellular,
 )
+from contracts.component import Component
+from contracts.event import Event, EventType
+from contracts.lifecycle import ComponentState
 from contracts.research_hierarchy import (
     ResearchCampaign,
     ResearchExperiment,
     ResearchHierarchyRelation,
 )
-from contracts.component import Component
-from contracts.event import Event, EventType
 from kernel.dispatcher import Dispatcher
 from kernel.event_bus import EventBus
 from kernel.lifecycle import LifecycleManager
@@ -213,10 +214,22 @@ async def test_live_project_campaign_experiment_via_openrc_scheduler_b() -> None
                 break
             await asyncio.sleep(0)
         assert scheduler.running
-        assert (
-            scheduler.registry.get("component:love-postgresql-authority")
-            is not None
+        postgresql_proxy = scheduler.registry.get(
+            "component:love-postgresql-authority"
         )
+        assert postgresql_proxy is not None
+        for _ in range(500):
+            if postgresql_proxy.state in {
+                ComponentState.STARTED,
+                ComponentState.RUNNING,
+                ComponentState.ERROR,
+            }:
+                break
+            await asyncio.sleep(0.01)
+        assert postgresql_proxy.state in {
+            ComponentState.STARTED,
+            ComponentState.RUNNING,
+        }, f"PostgreSQL component did not start: {postgresql_proxy.last_error!r}"
         client = PostgreSqlCellClient(scheduler)
 
         snapshot = ResearchProjectSnapshot(
