@@ -1775,3 +1775,11 @@ Cette tranche prépare la frontière SQL autonome ; le client cellulaire
 Scheduler, l'application runtime après commit et la réconciliation du replay
 restent à raccorder avant de déclarer l'exécution de bout en bout opérationnelle.
 Validation locale Ruff et pytest ciblés requise après récupération du commit.
+
+
+### Requêtes de service cellulaires du Scheduler par memfd
+
+- Le Scheduler dispose désormais d'un chemin de requête interne corrélé vers un composant, autorisé par sa politique et transporté par l'EventBus avec enveloppe JSON memfd.
+- Les réponses utilisent le même mécanisme : le canal Request est conservé jusqu'à la publication, la réponse est livrée par memfd au point d'entrée Scheduler, puis décodée et libérée.
+- Le chemin direct de réponse EventBus est réservé à la réponse corrélée imbriquée afin d'éviter de bloquer la boucle de dispatch du Scheduler en attendant un événement qu'il devrait lui-même dépiler.
+- Reste à connecter ce client au port de mutation des révisions, puis à appliquer et réconcilier l'état runtime Scheduler après le commit PostgreSQL.
