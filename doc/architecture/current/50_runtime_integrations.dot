@@ -72,7 +72,7 @@ digraph Runtime {
     Qdrant [label="Qdrant", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
     PostgreSQL [label="PostgreSQL Authority Component\nservice cellulaire autonome", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
     PostgreSqlCellClient [label="PostgreSqlCellClient(scheduler B)\nrequêtes typées / request_cell", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
-    LoveSemanticProjection [label="Projection Love OpenVINO/E5 → Qdrant\naprès reçu SQL ; encore couplée à authority_store", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];
+    LoveSemanticProjection [label="Projection Love actuelle : appel runtime direct\ncible : composants cellulaires OpenVINO/E5 + Qdrant", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];
     NVMe [label="NVMe", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];
     Scheduler -> ControlProxy [style=dashed,label="intégration optionnelle / non active dans le runtime canonique"];
     ControlProxy -> ControlFS [style=dashed,label="route optionnelle"];
@@ -89,8 +89,12 @@ digraph Runtime {
   PostgreSqlCellClient -> EventBus [label="request_cell / enveloppe JSON memfd"];
   LoveHandlerCatalog -> PostgreSqlCellClient [style=dashed,label="handler SQL cellulaire prêt, catalogue non composé"];
   LoveHandlerCatalog -> LoveSemanticProjection [style=dashed,label="projection après SQL ; intégration handler B à démontrer"];
-  LoveSemanticProjection -> OpenVINO [label="E5 384-D"];
-  LoveSemanticProjection -> Qdrant [label="deux projections distinctes"];
+  LoveSemanticProjection -> Scheduler [style=dashed,label="demande de tâches / cible"];
+  Scheduler -> OpenVINO [style=dashed,label="CELL_MESSAGE + memfd / cible"];
+  OpenVINO -> EventBus [style=dashed,label="résultat + DataHandle / cible"];
+  EventBus -> Qdrant [style=dashed,label="commande cellulaire + DataHandle / cible"];
+  Qdrant -> EventBus [style=dashed,label="reçu / références / cible"];
+  LoveSemanticProjection -> PostgreSqlCellClient [style=dashed,label="état durable et reçus SQL via service cellulaire / cible"];
   PostgreSQL -> EventBus [label="résultat JSON + bloc(s) memfd"];
   PostgreSQL -> CAS [label="context.artifact.put/get"];
   CAS -> NVMe [label="octets des artefacts"];
@@ -116,5 +120,5 @@ digraph Runtime {
     LegendPlanned [label="Cible / non implémenté", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
     LegendContract [label="Contrat seul / interface", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];
   }
-  note [shape=note,label="Le composant PostgreSQL est bien enregistré dans le Scheduler B canonique. Le handler Love utilise déjà PostgreSqlCellClient(scheduler) pour les écritures SQL, mais son catalogue/factory n'est pas encore composé dans ce processus. La projection Love utilise encore authority_store pour les lectures SQL et les métadonnées de projection ; une outbox durable et une reprise asynchrone restent à construire.\nLes couleurs de maturité des composants ne décrivent pas les couleurs des cellules dans Cell Lens.\nLe récepteur Git valide l'enveloppe et émet SCHEDULER_ROUTE_REQUEST ; le handler natif conserve l'événement en mémoire. Le parcours ready_run/SQL/runtime externe est distinct.\nSignature vérifiée, XKMS et préparation restent à raccorder. Le Scheduler décide seul et pilote les deux composants via ComponentProxy. KernelTelemetry utilise eBPF ; LinuxHardwareCollector mesure les ressources matérielles non couvertes via sysconf/sysfs, sans /proc.\nLe chemin local CELL_MESSAGE utilise une enveloppe JSON memfd et des blocs bruts attachés. Le CAS local est validé par test réel PostgreSQL ; SCM_RIGHTS reste un adaptateur interprocessus non raccordé au runtime."];
+  note [shape=note,label="Le composant PostgreSQL est bien enregistré dans le Scheduler B canonique. Le handler Love utilise déjà PostgreSqlCellClient(scheduler) pour les écritures SQL, mais son catalogue/factory n'est pas encore composé dans ce processus. La projection Love est encore appelée directement par le runtime historique ; la cible est de faire communiquer OpenVINO/E5 et Qdrant comme composants du même EventBus, avec enveloppes memfd et DataHandle pour les blocs volumineux. Les états et reçus SQL doivent revenir via le composant PostgreSQL cellulaire. Une outbox durable et une reprise asynchrone restent à construire.\nLes couleurs de maturité des composants ne décrivent pas les couleurs des cellules dans Cell Lens.\nLe récepteur Git valide l'enveloppe et émet SCHEDULER_ROUTE_REQUEST ; le handler natif conserve l'événement en mémoire. Le parcours ready_run/SQL/runtime externe est distinct.\nSignature vérifiée, XKMS et préparation restent à raccorder. Le Scheduler décide seul et pilote les deux composants via ComponentProxy. KernelTelemetry utilise eBPF ; LinuxHardwareCollector mesure les ressources matérielles non couvertes via sysconf/sysfs, sans /proc.\nLe chemin local CELL_MESSAGE utilise une enveloppe JSON memfd et des blocs bruts attachés. Le CAS local est validé par test réel PostgreSQL ; SCM_RIGHTS reste un adaptateur interprocessus non raccordé au runtime."];
 }
