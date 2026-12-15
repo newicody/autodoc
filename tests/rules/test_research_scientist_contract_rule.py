@@ -1,7 +1,4 @@
-import pathlib
-
-
-ROOT = pathlib.Path(__file__).resolve().parents[2]
+ROOT = __import__("pathlib").Path(__file__).resolve().parents[2]
 
 
 def test_portable_scientist_contracts_remain_pure_and_lab_independent() -> None:
