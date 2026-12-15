@@ -22,12 +22,14 @@ printf 'postgres OS account: '
 id postgres
 
 printf '%s\n' '' '=== OPENRC SERVICE ==='
+OPENRC_POSTGRESQL_SERVICE=${AUTODOC_POSTGRESQL_OPENRC_SERVICE:-postgresql-18}
 if command -v rc-service >/dev/null 2>&1; then
-    if rc-service postgresql status; then
+    printf 'service: %s\n' "$OPENRC_POSTGRESQL_SERVICE"
+    if rc-service "$OPENRC_POSTGRESQL_SERVICE" status; then
         :
     else
         status=$?
-        printf 'rc-service postgresql status returned %s\n' "$status"
+        printf 'rc-service %s status returned %s\n' "$OPENRC_POSTGRESQL_SERVICE" "$status"
     fi
 else
     echo 'rc-service: unavailable'
