@@ -7,7 +7,7 @@ import uuid
 from abc import ABC, abstractmethod
 from contextlib import suppress
 from dataclasses import replace
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from typing import TYPE_CHECKING, Any
 
 from contracts.component import Component
@@ -69,7 +69,7 @@ class ComponentDataBlockAccess:
         handle_id: str,
         *,
         chunk_size: int = 1024 * 1024,
-    ):
+    ) -> Iterator[bytes]:
         return self._proxy.iter_data_block_chunks(
             handle_id,
             chunk_size=chunk_size,
@@ -265,7 +265,7 @@ class ComponentProxyBase(ABC):
         handle_id: str,
         *,
         chunk_size: int = 1024 * 1024,
-    ):
+    ) -> Iterator[bytes]:
         """Read a component-owned block incrementally and verify its digest."""
         block = self._owned_data_blocks.get(handle_id)
         if block is None:
