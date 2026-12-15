@@ -13,6 +13,10 @@ import os
 
 import pytest
 
+from context.autonomous_scheduler_openrc_service_0289 import (
+    AutonomousSchedulerOpenRcService,
+    build_autonomous_scheduler,
+)
 from context.love_manual_runtime_configuration_0287 import (
     load_manual_installed_runtime_settings,
 )
@@ -23,6 +27,22 @@ from context.love_postgresql_authority_component_0287 import (
     LovePostgreSqlAuthorityComponent,
 )
 from context.postgresql_cell_client_0287 import PostgreSqlCellClient
+from context.research_hierarchy_durable_0287 import (
+    load_research_campaign_cellular,
+    load_research_experiment_cellular,
+    persist_research_campaign_cellular,
+    persist_research_experiment_cellular,
+)
+from context.research_project_durable_snapshot_0287 import (
+    ResearchProjectSnapshot,
+    load_research_project_snapshot_cellular,
+    persist_research_project_snapshot_cellular,
+)
+from contracts.research_hierarchy import (
+    ResearchCampaign,
+    ResearchExperiment,
+    ResearchHierarchyRelation,
+)
 from contracts.component import Component
 from contracts.event import Event, EventType
 from kernel.dispatcher import Dispatcher
@@ -170,3 +190,133 @@ async def test_live_postgresql_read_and_cas_memfd_roundtrip() -> None:
         await scheduler.shutdown()
         await scheduler_task
         bus.close()
+
+
+
+@pytest.mark.asyncio
+async def test_live_project_campaign_experiment_via_openrc_scheduler_b() -> None:
+    """Persist the complete research hierarchy through the canonical Scheduler B."""
+    settings = load_manual_installed_runtime_settings()
+    postgresql_component = LovePostgreSqlAuthorityComponent(
+        lambda: open_love_postgresql_authority(settings)
+    )
+    scheduler = build_autonomous_scheduler(
+        postgresql_component=postgresql_component
+    )
+    service = AutonomousSchedulerOpenRcService(scheduler)
+    stop_event = asyncio.Event()
+    service_task = asyncio.create_task(service.run(stop_event))
+
+    try:
+        for _ in range(256):
+            if scheduler.running:
+                break
+            await asyncio.sleep(0)
+        assert scheduler.running
+        assert (
+            scheduler.registry.get("component:love-postgresql-authority")
+            is not None
+        )
+        client = PostgreSqlCellClient(scheduler)
+
+        snapshot = ResearchProjectSnapshot(
+            repository="newicody/autodoc",
+            root_issue_ref="github-frame:newicody/autodoc/issues/999999",
+            project_id=None,
+            cycle_ref=None,
+            cycle_ordinal=1,
+            initial_artifact_ref=(
+                "git-artifact:newicody/autodoc:"
+                "autodoc/exchanges/issues/999999/cycles/1/copilot-initial.json"
+            ),
+            initial_artifact_digest="a" * 64,
+            copilot_artifact_ref=(
+                "git-artifact:newicody/autodoc:"
+                "autodoc/exchanges/issues/999999/cycles/1/copilot-server-plan.json"
+            ),
+            copilot_response_digest="b" * 64,
+            source_revision="git-commit:" + "c" * 40,
+            created_at="2026-12-15T00:00:00Z",
+            approval_state="proposed",
+            proposal={
+                "purpose": "live-project-campaign-experiment-integration",
+                "version": 1,
+            },
+        )
+        project_receipt = await persist_research_project_snapshot_cellular(
+            snapshot,
+            postgresql_client=client,
+        )
+        assert await load_research_project_snapshot_cellular(
+            project_receipt.snapshot_ref,
+            postgresql_client=client,
+        ) == snapshot
+
+        campaign = ResearchCampaign(
+            campaign_ref="research-campaign:postgresql-live-hierarchy-v1",
+            project_ref=project_receipt.project_ref,
+            title="PostgreSQL live hierarchy integration",
+            objective="Verify the project-to-experiment durable lineage.",
+            protocol_ref="research-protocol:postgresql-live-hierarchy-v1",
+            created_at="2026-12-15T00:01:00Z",
+        )
+        campaign_relation = ResearchHierarchyRelation(
+            relation_ref="context-relation:postgresql-live-project-campaign-v1",
+            source_ref=project_receipt.project_ref,
+            target_ref=campaign.campaign_ref,
+            relation_kind="project_contains_campaign",
+        )
+        campaign_receipt = await persist_research_campaign_cellular(
+            campaign,
+            parent_revision_ref=project_receipt.revision_ref,
+            relation=campaign_relation,
+            postgresql_client=client,
+        )
+        loaded_campaign, loaded_campaign_revision = (
+            await load_research_campaign_cellular(
+                campaign.campaign_ref,
+                relation_ref=campaign_relation.relation_ref,
+                postgresql_client=client,
+            )
+        )
+        assert loaded_campaign == campaign
+        assert loaded_campaign_revision == campaign_receipt.revision_ref
+
+        experiment = ResearchExperiment(
+            experiment_ref="research-experiment:postgresql-live-hierarchy-v1",
+            campaign_ref=campaign.campaign_ref,
+            title="Project campaign experiment roundtrip",
+            research_question="Does the live SQL hierarchy preserve all parent links?",
+            protocol_ref="research-protocol:postgresql-live-hierarchy-v1",
+            context_digest="d" * 64,
+            created_at="2026-12-15T00:02:00Z",
+        )
+        experiment_relation = ResearchHierarchyRelation(
+            relation_ref="context-relation:postgresql-live-campaign-experiment-v1",
+            source_ref=campaign.campaign_ref,
+            target_ref=experiment.experiment_ref,
+            relation_kind="campaign_contains_experiment",
+        )
+        experiment_receipt = await persist_research_experiment_cellular(
+            experiment,
+            parent_revision_ref=campaign_receipt.revision_ref,
+            relation=experiment_relation,
+            postgresql_client=client,
+        )
+        loaded_experiment, loaded_experiment_revision = (
+            await load_research_experiment_cellular(
+                experiment.experiment_ref,
+                relation_ref=experiment_relation.relation_ref,
+                postgresql_client=client,
+            )
+        )
+        assert loaded_experiment == experiment
+        assert loaded_experiment_revision == experiment_receipt.revision_ref
+
+        assert project_receipt.revision_ref != campaign_receipt.revision_ref
+        assert campaign_receipt.revision_ref != experiment_receipt.revision_ref
+        assert campaign_receipt.idempotent_replay is False
+        assert experiment_receipt.idempotent_replay is False
+    finally:
+        stop_event.set()
+        await asyncio.wait_for(service_task, timeout=5)
