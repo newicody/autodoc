@@ -11,6 +11,7 @@ import pytest
 
 from context.context_revision_sql_authority_0287 import (
     CONTEXT_ARTIFACT_DESCRIPTOR_SCHEMA,
+    ContextArtifactDescriptor,
 )
 from context.love_postgresql_authority_binding_0287 import (
     LovePostgreSqlAuthorityBinding,
@@ -68,7 +69,9 @@ class _DataBlocks:
         self.released = []
 
     def read(self, handle_id):
-        return self.incoming.get(handle_id, self.created[handle_id])
+        if handle_id in self.incoming:
+            return self.incoming[handle_id]
+        return self.created[handle_id]
 
     def iter_chunks(self, handle_id, *, chunk_size=1024 * 1024):
         raw = self.read(handle_id)
@@ -351,10 +354,7 @@ async def test_artifact_readback_returns_raw_memfd_block() -> None:
     digest = "sha256:" + hashlib.sha256(raw).hexdigest()
     component, blocks, store = _component()
     storage_ref = "cas:sha256:" + digest.removeprefix("sha256:")
-    descriptor = __import__(
-        "context.context_revision_sql_authority_0287",
-        fromlist=["ContextArtifactDescriptor"],
-    ).ContextArtifactDescriptor(
+    descriptor = ContextArtifactDescriptor(
         schema=CONTEXT_ARTIFACT_DESCRIPTOR_SCHEMA,
         artifact_ref="artifact:readback",
         content_schema_ref="missipy.artifact.payload.v1",
