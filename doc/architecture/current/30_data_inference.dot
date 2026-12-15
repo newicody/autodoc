@@ -10,6 +10,7 @@ digraph Data {
   DataHandle [label="DataHandle\nréférence typée", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   Memfd [label="memfd\nenveloppes JSON + blocs bruts DataHandle", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   OpenVINO [label="OpenVINO / E5\nembeddings 384-D + inférence", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+  LoveProjection [label="Projection Love actuelle\naprès reçu SQL, exécution en ligne", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];
   Qdrant [label="Qdrant\nrecherche vectorielle / projection", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
   Retrieval [label="Rappel de références\néléments candidats", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
   Scheduler [label="Scheduler\ndécide les opérations", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
@@ -25,6 +26,9 @@ digraph Data {
   DataHandle -> Scheduler [label="référence dans Event.data_handles"];
   Scheduler -> OpenVINO [label="inférence décidée"];
   OpenVINO -> Qdrant [label="embedding / indexation"];
+  PostgreSQL -> LoveProjection [label="objets SQL validés"];
+  LoveProjection -> OpenVINO [label="texte sélectionné / E5 384-D"];
+  LoveProjection -> Qdrant [label="deux points / payload de références"];
   Qdrant -> Retrieval [label="similarité / rappel"];
   Retrieval -> PostgreSqlCellClient [label="réhydratation autoritative via client"];
   PostgreSQL -> RAM [label="données retrouvées"];
@@ -52,5 +56,5 @@ digraph Data {
     LegendPlanned [label="Cible / non implémenté", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
     LegendContract [label="Contrat seul / interface", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];
   }
-  note [shape=note,label="Les couleurs de ce diagramme indiquent uniquement la maturité logicielle. La palette de la représentation cellulaire est indépendante.\nOpenVINO calcule ; Qdrant indexe et rappelle : ils ne forment pas une chaîne obligatoire.\nPostgreSQL est l'autorité durable ; Qdrant est reconstructible.\nLe transport cellulaire local utilise des enveloppes JSON memfd et des blocs bruts attachés ; SCM_RIGHTS interprocessus reste un adaptateur distinct non raccordé au runtime Scheduler. Le CAS local et le descripteur SQL sont validés en intégration réelle. Le préchauffage anticipé est une cible."];
+  note [shape=note,label="Les couleurs de ce diagramme indiquent uniquement la maturité logicielle. La palette de la représentation cellulaire est indépendante.\nOpenVINO calcule ; Qdrant indexe et rappelle : ils ne forment pas une chaîne obligatoire.\nPostgreSQL est l'autorité durable ; Qdrant est reconstructible. Pour le parcours Love actuel, les écritures d'analyses passent par le client cellulaire, mais la projection réhydrate encore les objets et écrit ses métadonnées SQL via authority_store ; la projection est en ligne et sans outbox durable démontrée.\nLe transport cellulaire local utilise des enveloppes JSON memfd et des blocs bruts attachés ; SCM_RIGHTS interprocessus reste un adaptateur distinct non raccordé au runtime Scheduler. Le CAS local et le descripteur SQL sont validés en intégration réelle. Le préchauffage anticipé est une cible."];
 }
