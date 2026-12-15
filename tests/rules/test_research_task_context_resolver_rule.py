@@ -1,4 +1,5 @@
 """Boundary rules for the durable research task-context resolver."""
+
 from pathlib import Path
 
 

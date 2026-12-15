@@ -134,10 +134,13 @@ def _record_evidence_refs(history: ResearchScientistHistory) -> tuple[str, ...]:
     evidence: set[str] = set()
     for record in history.records:
         if isinstance(
-            record, (ResearchScientistCapability, ResearchScientistComponentAptitude)
+            record,
+            (
+                ResearchScientistCapability,
+                ResearchScientistComponentAptitude,
+                ResearchScientistExperience,
+            ),
         ):
-            evidence.update(record.evidence_refs)
-        elif isinstance(record, ResearchScientistExperience):
             evidence.update(record.evidence_refs)
         elif isinstance(record, ResearchScientistKnowledge):
             evidence.update(record.source_refs)
