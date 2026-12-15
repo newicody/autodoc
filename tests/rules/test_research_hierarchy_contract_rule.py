@@ -7,14 +7,14 @@ SOURCE = ROOT / "src/contracts/research_hierarchy.py"
 def test_hierarchy_contracts_are_immutable_typed_and_serializable() -> None:
     source = SOURCE.read_text(encoding="utf-8")
     for marker in (
-        "class ResearchCampaign(",
-        "class ResearchExperiment(",
-        "class ResearchHierarchyRelation(",
+        "class ResearchCampaign:",
+        "class ResearchExperiment:",
+        "class ResearchHierarchyRelation:",
         "ResearchCampaignStatus",
         "ResearchExperimentStatus",
         "missipy.research.campaign.v1",
         "missipy.research.experiment.v1",
-        "missipy.research.hierarchy_relation.v1",
+        "missipy.context.relation.v1",
     ):
         assert marker in source
     assert source.count("@dataclass(frozen=True, slots=True)") == 3
