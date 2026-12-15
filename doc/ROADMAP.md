@@ -2233,3 +2233,22 @@ Suite après validation : persistance/relecture des objets Campaign et
 Experiment, relations hiérarchiques et révisions parentes via les mêmes
 opérations PostgreSQL cellulaires. Le raccordement OpenRC end-to-end restera
 un contrôle distinct ; aucun second Scheduler n'est créé.
+
+
+### Tranche 1B — deuxième lot : campagnes, expériences et relations
+
+Ajout du module `research_hierarchy_durable_0287.py` pour persister et relire
+les campagnes et expériences par le client PostgreSQL cellulaire. Chaque
+écriture produit un objet immuable, une révision enfant liée à sa révision
+parente et une relation hiérarchique attachée à la révision créée. Les
+collisions, replays et readbacks sont contrôlés ; la relecture valide les
+digests, les contrats, les relations et la filiation.
+
+Code Rules relues : `code_rule_review: done`,
+`code_rule_update_required: false`. Tests ajoutés pour le replay, la chaîne
+Projet → Campagne → Expérience, les parents incorrects et les frontières
+cellulaires. Validation locale en attente.
+
+Après validation : vérifier le câblage effectif du composant PostgreSQL dans
+le Scheduler B lancé par OpenRC et exécuter un parcours d'intégration réel.
+Ne pas créer de Scheduler ni d'EventBus supplémentaire.
