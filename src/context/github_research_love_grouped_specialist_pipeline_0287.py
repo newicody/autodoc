@@ -36,13 +36,13 @@ from context.github_research_love_sql_persistence_0287 import (
     GitHubResearchLoveSqlPersistenceResult,
     persist_github_research_love_analyses_cellular,
 )
-from context.postgresql_cell_client_0287 import PostgreSqlCellClient
 from context.github_research_love_two_qdrant_projections_0287 import (
     GitHubResearchLoveTwoProjectionCommand,
     GitHubResearchLoveTwoProjectionResult,
     ReferencePointReader,
     project_github_research_love_analyses,
 )
+from context.postgresql_cell_client_0287 import PostgreSqlCellClient
 from context.github_research_scheduler_command_0287 import (
     GitHubResearchSchedulerCommand,
 )
