@@ -360,6 +360,33 @@ class GitExchangeComponent(Component):
             except Exception as exc:  # noqa: BLE001 - projection is retryable
                 self._record_error(exc)
 
+    async def _submit_trigger_to_scheduler(
+        self,
+        trigger: object,
+        lineage: GitHubIssueProjectLineage,
+        revision_ref: str,
+    ) -> None:
+        trigger_mapping = trigger.to_mapping()
+        await self.scheduler.emit(Event(
+            EventType.SCHEDULER_ROUTE_REQUEST,
+            source="git-exchange.github-issue-project-trigger",
+            dest="scheduler",
+            payload=dict(trigger_mapping),
+            correlation_id=str(trigger_mapping["trigger_ref"]),
+            metadata={
+                "schema": "missipy.github.issue_project_scheduler_route.v1",
+                "trigger_ref": trigger_mapping["trigger_ref"],
+                "durable_project_ref": lineage.project_ref,
+                "durable_trigger_revision_ref": revision_ref,
+                "root_issue_ref": lineage.root_issue_ref,
+                "trigger_kind": trigger_mapping["kind"],
+                "strategy_ref": trigger_mapping.get("strategy_ref"),
+                "proposal_only": True,
+                "execution_authorized": False,
+                "scheduler_admission_performed": False,
+            },
+        ))
+
     async def _publish_project_activity_from_sql(
         self,
         client: PostgreSqlCellClient,
@@ -435,10 +462,15 @@ class GitExchangeComponent(Component):
                 policy=GitHubIssueProjectTriggerPolicy(),
             )
             if trigger.valid:
-                await persist_github_issue_project_trigger_cellular(
+                revision_ref = await persist_github_issue_project_trigger_cellular(
                     trigger,
                     lineage,
                     postgresql_client=client,
+                )
+                await self._submit_trigger_to_scheduler(
+                    trigger,
+                    lineage,
+                    revision_ref,
                 )
                 await self._publish_project_activity_from_sql(
                     client,
@@ -1123,10 +1155,15 @@ class GitExchangeComponent(Component):
             ),
         )
         if trigger.valid:
-            await persist_github_issue_project_trigger_cellular(
+            revision_ref = await persist_github_issue_project_trigger_cellular(
                 trigger,
                 lineage,
                 postgresql_client=client,
+            )
+            await self._submit_trigger_to_scheduler(
+                trigger,
+                lineage,
+                revision_ref,
             )
             revision_cache[project_identity].append({
                 "created_at": updated_at,
