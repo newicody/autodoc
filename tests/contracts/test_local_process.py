@@ -3,6 +3,7 @@ from __future__ import annotations
 import pytest
 
 from contracts.local_process import (
+    LOCAL_PROCESS_GITHUB_SERVER_CONTEXT_PUBLISH_OPERATION,
     LOCAL_PROCESS_GITHUB_API_READ_OPERATION,
     LOCAL_PROCESS_GITHUB_GRAPHQL_OPERATION,
     LOCAL_PROCESS_GITHUB_ISSUE_BODY_UPDATE_OPERATION,
@@ -125,3 +126,28 @@ def test_legacy_local_process_request_mapping_remains_readable() -> None:
     })
     assert restored.issue_number is None
     assert restored.body is None
+
+
+def test_server_context_publication_request_round_trips_with_bounded_typed_inputs() -> None:
+    request = LocalProcessRequest(
+        operation=LOCAL_PROCESS_GITHUB_SERVER_CONTEXT_PUBLISH_OPERATION,
+        issue_number=12,
+        issue_cycle_ordinal=3,
+        branch="main",
+        initial_envelope={"repository": "newicody/projects", "issue_number": 12},
+        component_snapshots=({"component_ref": "component:scheduler"},),
+    )
+    restored = LocalProcessRequest.from_mapping(request.to_mapping())
+    assert restored == request
+    assert restored.component_snapshots[0]["component_ref"] == "component:scheduler"
+
+
+@pytest.mark.parametrize("branch", ["../main", "-x", "main;rm -rf /"])
+def test_server_context_publication_rejects_unsafe_branch(branch: str) -> None:
+    with pytest.raises(LocalProcessContractError):
+        LocalProcessRequest(
+            operation=LOCAL_PROCESS_GITHUB_SERVER_CONTEXT_PUBLISH_OPERATION,
+            issue_number=12, issue_cycle_ordinal=1, branch=branch,
+            initial_envelope={}, component_snapshots=(),
+        )
+
