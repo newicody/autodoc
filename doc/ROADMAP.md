@@ -2563,12 +2563,13 @@ Code Rules : revue effectuée ; le contrôle de filiation reste strict et les
 messages de rejet exposent maintenant les références utiles sans assouplir le
 contrat.
 
-État : aller-retour Issue/contexte serveur et workflow Actions/Copilot
-opérationnels au niveau des artefacts et de la hiérarchie vérifiée. La lecture
-SQL indépendante du snapshot du cycle #90 reste requise pour confirmer la
-révision, le digest, les références #90/#95 et l'état `proposed`, ainsi que
-l'absence d'autorisation d'exécution. La clôture de cette vérification n'est
-pas déduite des compteurs agrégés du watcher.
+État : validation SQL indépendante effectuée sur le cycle #90. Deux
+révisions de snapshot ont été relues dans `autodoc.context_revisions` ; elles
+conservent le dépôt et la racine/source #90, l'Issue résultat #95, le cycle 1,
+l'état `proposed` et `execution_authorized=false`. Les digests et références
+des deux révisions ont été contrôlés. L'Issue de réponse #95 est une enfant
+distincte de la racine #90. L'artefact reste consultatif : aucune autorisation
+d'exécution n'est déduite de sa réception ou de sa persistance.
 
 ## Tranche 4C.4 — observations de statut ProjectV2
 
@@ -2589,19 +2590,29 @@ Code Rules : l'implémentation réutilise GitExchangeComponent, le client
 PostgreSQL cellulaire, le Scheduler et le publisher d'activité existants ;
 aucun composant de surveillance ou stockage parallèle n'est ajouté.
 
-État : implémentation et configuration installée présentes. La validation
-opérationnelle d'une vraie transition reste à effectuer : déplacer un élément
-Issue vers une autre colonne, constater une seule nouvelle révision SQL avec
-ancien/nouveau statut, puis vérifier l'étape publiée sur l'Issue racine et
-l'absence de route/admission/exécution déclenchée par ce changement.
+État : validation opérationnelle de bout en bout effectuée le
+16 décembre 2026. La lecture SQL indépendante confirme 10 observations de
+référence, puis 10 observations de transition, chacune conservant
+`previous_status`, `current_status`, le ProjectV2, l'élément et le champ
+Status. Les transitions comprennent notamment l'Issue de réponse #95
+(`Cherche → Prod`), l'Issue #87 (`Cherche → Terminé`) et l'Issue #88
+(`Cherche → Dev`). L'Issue racine #90 a été relue sur GitHub : sa projection
+d'activité contient les deux transitions concernant #90 et #95 ainsi que
+leurs états initiaux. Le test du réconciliateur couvre également le rejeu sans
+nouvelle révision ni republication lorsque le statut est inchangé, la création
+d'une seule révision lors d'un changement, et l'absence d'autorisation
+d'exécution. Le changement de statut ne déclenche ni admission ni exécution
+du Scheduler.
 
 ## Clôture de la tranche 4
 
-Les lots 4A, 4B, 4C.1, 4C.2.a et 4C.2.b sont livrés et leurs validations ciblées
-sont acquises. Le parcours d'échange Copilot est raccordé ; sa preuve SQL
-indépendante sur le cycle #90 reste ouverte. La réconciliation ProjectV2 est
-implémentée et configurée ; sa transition réelle de bout en bout reste ouverte.
-La tranche 4 ne sera déclarée entièrement close qu'après ces deux contrôles.
+Les lots 4A, 4B, 4C.1, 4C.2.a, 4C.2.b, 4C.3 et 4C.4 sont livrés.
+Les preuves indépendantes SQL du cycle #90 et des transitions ProjectV2 sont
+acquises ; la projection d'activité sur l'Issue racine a également été relue
+sur GitHub. Les tests ciblés couvrent les contrats de persistance append-only,
+l'idempotence, la détection des changements et l'absence d'admission ou
+d'autorisation d'exécution. La tranche 4 est fonctionnellement close.
 Le rafraîchissement du contexte pendant un calcul, les checkpoints/reprises
 des solveurs et la composition complète des laboratoires/spécialistes restent
-hors de la tranche 4 et ne sont pas déclarés terminés ici.
+des axes ultérieurs distincts ; ils ne sont ni inclus ni déclarés terminés
+dans cette tranche.
