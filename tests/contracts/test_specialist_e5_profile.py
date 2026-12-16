@@ -86,6 +86,22 @@ def test_same_embedding_space_can_be_used_by_independent_specialist_instances() 
     assert embedding_spaces_compatible(left.embedding_space, right.embedding_space)
 
 
+def test_independent_specialists_can_use_compatible_spaces_without_sharing_instances() -> None:
+    concepts = make_profile()
+    relations = make_profile(
+        profile_ref="specialist-e5-profile:love-relations-v1",
+        specialist_ref="specialist:love-relational-dynamics-analyst",
+        instance_ref="e5-instance:love-relations-1",
+        memory_type="concepts",
+    )
+
+    assert concepts.specialist_ref != relations.specialist_ref
+    assert concepts.instance_ref != relations.instance_ref
+    assert embedding_spaces_compatible(
+        concepts.embedding_space, relations.embedding_space
+    )
+
+
 def test_profile_set_keeps_multiple_profiles_for_one_specialist() -> None:
     profiles = SpecialistE5ProfileSet(
         specialist_ref="specialist:love-concept-and-affect-analyst",
