@@ -752,51 +752,41 @@ Le composant local_process est une capacité portée par un composant d'exécuti
 
 ### État d'implémentation — frontière local_process sous GitExchange
 
-L'audit du runtime confirme que GitExchange est déjà un composant enregistré
-dans le Scheduler B, mais que ses appels gh api graphql passent encore par
-un callable run_process injecté et fondé par défaut sur subprocess.run.
-Le même runner est transmis au watcher, au processeur et au reconciler
-ProjectV2. Certains enrichissements passifs utilisent asyncio.to_thread,
-mais cela ne donne pas une propriété de processus ni un cycle de vie
-d'exécution géré comme composant.
+La hiérarchie de composants est intégrée au Registry canonique de Scheduler B.
+La composition OpenRC déclare `component:local-process` comme enfant
+réutilisable de `component:git-exchange`. Aucun processus n'est lancé à
+l'initialisation. Le composant enfant reçoit les demandes par
+`CELL_MESSAGE`, avec corrélation EventBus et enveloppe JSON/memfd existante.
+L'identité appelante est ajoutée par le proxy depuis
+`current_execution_frame()` et vérifiée contre le placement parent/enfant ;
+elle n'est jamais acceptée depuis le payload.
 
-La cible est un composant d'exécution local réutilisable, déclaré enfant de
-component:git-exchange dans la hiérarchie des composants. GitExchange lui
-adresse une demande cellulaire corrélée ; le composant enfant valide la
-commande autorisée, crée et possède le processus, collecte des sorties
-bornées et assure timeout, annulation, terminaison, attente et récolte. Le
-Scheduler demeure seul responsable de l'admission, de la priorité, du budget
-et de la décision d'annulation. Le composant enfant ne devient ni un
-ProcessManager ni un ordonnanceur.
+Le contrat `LocalProcessRequest` autorise actuellement deux opérations
+distinctes : `github.graphql` et `github.api.read`. La lecture REST doit
+rester dans le dépôt configuré et ne peut fournir ni méthode HTTP, ni
+exécutable, ni shell, ni argv, ni environnement arbitraire. Le composant
+filtre l'environnement GitHub, borne stdout/stderr et la durée, suit le
+processus actif par corrélation, puis termine et récolte le processus en cas
+de timeout, annulation ou arrêt.
 
-L'origine d'une demande imbriquée ne doit pas être acceptée comme un simple
-champ `requester_ref` fourni par l'appelant. Les scopes d'exécution existants
-portent déjà le `component_ref` et l'`execution_ref` actifs ;
-`current_execution_frame()` les expose sans installer de hook global. Le
-futur point d'entrée Scheduler devra dériver l'identité appelante de ce scope,
-la vérifier contre le Registry et la placer dans les métadonnées corrélées.
-Le composant enfant vérifiera alors que l'origine autorisée est bien
-`component:git-exchange`. Une requête sans scope actif ou provenant d'un autre
-composant sera refusée. Cette identité de contexte n'accorde pas à elle seule
-l'autorisation d'exécuter : le Scheduler conserve le contrôle de destination,
-de capacité et d'admission.
+GitExchange utilise désormais ce chemin pour les requêtes GraphQL de filiation
+et ProjectV2 ainsi que pour les lectures REST du watcher (commit, arbre Git,
+contenu d'artefact). Le watcher conserve un runner injectable comme seam de
+test, mais la composition installée lui fournit le callback cellulaire.
 
-La hiérarchie est une relation de composants, pas une hiérarchie de tâches :
-le cgroup est attaché au composant enfant et reste sous le plafond du parent.
-Les opérations et tentatives sont des corrélateurs transmis à l'exécution,
-pas des unités cgroup. Les attributs hérités (projet, laboratoire,
-corrélation, priorité et politiques) sont explicitement propagés sans fusion
-des identités ou cycles de vie.
+**Non migré :** le processor lance encore des scripts locaux pour publier
+certains artefacts/issues GitHub ; le reconciler ProjectV2 conserve des appels
+d'écriture via son runner. Ces chemins doivent être inventoriés et migrés vers
+des opérations métier explicitement allowlistées, sans endpoint d'écriture
+générique ni exécution de chemin fourni par l'appelant.
 
-**État : non raccordé.** La composition OpenRC actuelle enregistre une liste
-plate de proxies ; le contrat Component ne porte pas encore de relation
-parent/enfant exploitable. Le runner injectable actuel ne doit donc pas être
-présenté comme une exécution local_process déjà gérée. La prochaine tranche
-doit définir le binding hiérarchique minimal et le protocole cellulaire du
-composant enfant, puis migrer un premier appel GitExchange sans créer de
-gestionnaire parallèle. Le passage de descripteurs memfd entre processus
-distincts reste une capacité séparée à démontrer ; le transport intra-processus
-actuel ne suffit pas à le prouver.
+**Limites OS :** `cgroup_placement_verified=False` reste explicite. Le
+composant enfant possède logiquement les processus lancés, mais la composition
+Python actuelle co-localise les objets ComponentProxy dans le processus
+Scheduler ; le placement cgroup effectif et l'héritage du budget ne sont pas
+encore démontrés. Le transport memfd intra-processus ne prouve pas le transfert
+SCM_RIGHTS entre processus distincts.
+
 ### Contrat de placement hiérarchique — première tranche livrée
 
 Le contrat pur contracts.component_hierarchy matérialise maintenant la
