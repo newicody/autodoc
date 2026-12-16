@@ -59,12 +59,18 @@ def test_embedding_space_identity_includes_full_pipeline_not_only_dimension() ->
         original, preprocessing_revision="missipy-e5-preprocess-v2"
     )
     different_prefix = replace(original, query_prefix="query-v2:")
+    different_dimension = replace(original, dimension=768)
+    different_pooling = replace(original, pooling="cls")
+    different_distance = replace(original, distance_metric="dot")
 
     assert embedding_spaces_compatible(original, same)
     assert not embedding_spaces_compatible(original, different_model)
     assert not embedding_spaces_compatible(original, different_tokenizer)
     assert not embedding_spaces_compatible(original, different_preprocessing)
     assert not embedding_spaces_compatible(original, different_prefix)
+    assert not embedding_spaces_compatible(original, different_dimension)
+    assert not embedding_spaces_compatible(original, different_pooling)
+    assert not embedding_spaces_compatible(original, different_distance)
 
 
 def test_same_embedding_space_can_be_used_by_independent_specialist_instances() -> None:
