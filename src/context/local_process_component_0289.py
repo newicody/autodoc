@@ -18,8 +18,8 @@ from contracts.local_process import (
     LOCAL_PROCESS_GITHUB_API_READ_OPERATION,
     LOCAL_PROCESS_GITHUB_GRAPHQL_OPERATION,
     LOCAL_PROCESS_GITHUB_ISSUE_BODY_UPDATE_OPERATION,
-    LOCAL_PROCESS_GITHUB_SERVER_CONTEXT_PUBLISH_OPERATION,
     LOCAL_PROCESS_GITHUB_COPILOT_ORIENTATION_PUBLISH_OPERATION,
+    LOCAL_PROCESS_GITHUB_SERVER_CONTEXT_PUBLISH_OPERATION,
     LocalProcessContractError,
     LocalProcessRequest,
 )
@@ -273,7 +273,7 @@ class LocalProcessComponent(Component):
                 raise LocalProcessContractError("Copilot orientation publication requires repository and temporary input storage")
             candidate_path = Path(temporary_directory) / "copilot-orientation-candidate.json"
             candidate_path.write_text(
-                json.dumps(dict(request.candidate_envelope or {}), ensure_ascii=False, sort_keys=True) + "\\n",
+                json.dumps(dict(request.candidate_envelope or {}), ensure_ascii=False, sort_keys=True) + "\n",
                 encoding="utf-8",
             )
             return [
