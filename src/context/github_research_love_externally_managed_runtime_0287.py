@@ -27,7 +27,12 @@ from context.server_scientific_framing_assessment_0287 import (
     build_server_scientific_framing_assessment,
 )
 from contracts.cell import CellState
-from contracts.event import Event, EventType
+from contracts.event import (
+    SCHEDULER_CLOCK_TICK_SCHEMA,
+    SCHEDULER_CLOCK_TICK_SOURCE,
+    Event,
+    EventType,
+)
 from contracts.server_component_state import ServerComponentStateSnapshot
 from kernel.event_bus import EventBus
 from kernel.scheduler_canonical_continuation import (
@@ -406,6 +411,9 @@ class GitHubResearchLoveExternallyManagedRuntime:
 
     scheduler: RunningSchedulerView
     scheduler_ref: str
+    actor_ref: str
+    cause_ref: str
+    cycle_bound: SchedulerCanonicalCycleBound
     command_store: SchedulerCommandClaimStore
     bootstrap: FullGroupedSchedulerBootstrapView
     cycle: SchedulerCanonicalBoundedCycle
@@ -416,11 +424,21 @@ class GitHubResearchLoveExternallyManagedRuntime:
     passive_observers: tuple[RuntimePassiveObserver, ...] = ()
     observer_errors: list[str] = field(default_factory=list, init=False)
     _started_observers: list[RuntimePassiveObserver] = field(default_factory=list, init=False, repr=False)
+    _tick_count: int = field(default=0, init=False, repr=False)
+    _idle_tick_count: int = field(default=0, init=False, repr=False)
+    _executed_tick_count: int = field(default=0, init=False, repr=False)
+
+    @property
+    def tick_counts(self) -> tuple[int, int, int]:
+        return self._tick_count, self._idle_tick_count, self._executed_tick_count
 
     async def start(self) -> None:
         """Start optional observation consumers as part of application runtime startup."""
         self.observer_errors.clear()
         self._started_observers.clear()
+        self._tick_count = 0
+        self._idle_tick_count = 0
+        self._executed_tick_count = 0
         for observer in self.passive_observers:
             try:
                 await observer.start()
@@ -442,6 +460,12 @@ class GitHubResearchLoveExternallyManagedRuntime:
             raise GitHubResearchLoveExternallyManagedRuntimeError(
                 "scheduler_ref doit être typé"
             )
+        if not self.actor_ref.startswith("actor:") or not self.cause_ref.startswith("cause:"):
+            raise GitHubResearchLoveExternallyManagedRuntimeError(
+                "actor_ref et cause_ref doivent être des références typées"
+            )
+        if not isinstance(self.cycle_bound, SchedulerCanonicalCycleBound):
+            raise TypeError("cycle_bound doit être SchedulerCanonicalCycleBound")
         if len(self.bootstrap.handler_refs) != 10:
             raise GitHubResearchLoveExternallyManagedRuntimeError(
                 "le runtime exige le bootstrap complet des dix handlers"
@@ -508,6 +532,34 @@ class GitHubResearchLoveExternallyManagedRuntime:
             raise GitHubResearchLoveExternallyManagedRuntimeError(
                 f"état des composants invalide: {exc}"
             ) from exc
+
+    async def handle(self, event: Event) -> ExternallyManagedSchedulerTickReport:
+        """Run one Love continuation tick as a normal Scheduler dispatch."""
+
+        if (
+            event.type is not EventType.TICK
+            or event.source != SCHEDULER_CLOCK_TICK_SOURCE
+            or event.dest != "scheduler"
+            or event.payload != {"schema": SCHEDULER_CLOCK_TICK_SCHEMA}
+        ):
+            raise GitHubResearchLoveExternallyManagedRuntimeError(
+                "le runtime Love accepte uniquement le tick corrélé de l'horloge Scheduler"
+            )
+        report = await self.run_tick(
+            actor_ref=self.actor_ref,
+            cause_ref=self.cause_ref,
+            bound=self.cycle_bound,
+        )
+        self._tick_count += 1
+        if report.status == "idle":
+            self._idle_tick_count += 1
+        elif report.status == "cycle-executed":
+            self._executed_tick_count += 1
+        else:
+            raise GitHubResearchLoveExternallyManagedRuntimeError(
+                "le runtime Love a retourné un statut de tick inconnu"
+            )
+        return report
 
     async def run_tick(
         self,
