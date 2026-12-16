@@ -1,10 +1,10 @@
-"""Build the durable Scheduler execution core on one shared PostgreSQL port.
+"""Compose Scheduler execution through the installed PostgreSQL cell client.
 
-The installed foundation already owns the PostgreSQL connection, the canonical
-Scheduler, the launch transaction and the handler-completion transaction.  This
-module reuses those exact objects.  It builds the durable continuation store on
-the shared adapter port and exposes a ready-task step-runner builder that cannot
-replace the installed SQL transactions.
+The foundation owns the canonical Scheduler and the PostgreSQL component
+binding. That component retains the connection, continuation store and SQL
+transactions. This module gives the existing PostgreSqlCellClient to the
+bounded cycle and step runner; it does not construct a second SQL store or
+expose DB-API objects to handler execution.
 
 No backend, Scheduler, Dispatcher, EventBus, thread, process, JSON store or
 JSONL queue is created here.
@@ -46,7 +46,7 @@ class GitHubResearchLovePostgreSqlExecutionCoreError(RuntimeError):
 
 @dataclass(frozen=True, slots=True)
 class GitHubResearchLovePostgreSqlExecutionCore:
-    """Continuation and step runner bound to the installed SQL transactions."""
+    """Continuation and step runner bound to the installed PostgreSQL cell client."""
 
     schema: str
     adapter_port: LovePostgreSqlSharedAdapterPort = field(
