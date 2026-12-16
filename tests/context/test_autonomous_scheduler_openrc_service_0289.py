@@ -9,7 +9,9 @@ from context.autonomous_scheduler_openrc_service_0289 import (
     AutonomousSchedulerOpenRcService,
     build_autonomous_scheduler,
 )
-from context.love_postgresql_authority_binding_0287 import LovePostgreSqlAuthorityBinding
+from context.love_postgresql_authority_binding_0287 import (
+    LovePostgreSqlAuthorityBinding,
+)
 from context.love_postgresql_authority_component_0287 import (
     LovePostgreSqlAuthorityComponent,
 )
