@@ -244,7 +244,13 @@ class LoveStudyRequest:
             context_refs=tuple(value.get("context_refs", ())),
             evidence_refs=tuple(value.get("evidence_refs", ())),
             requested_specialist_refs=tuple(
-                value.get("requested_specialist_refs", ())
+                value.get(
+                    "requested_specialist_refs",
+                    (
+                        LOVE_CONCEPT_AFFECT_SPECIALIST_REF,
+                        LOVE_RELATIONAL_DYNAMICS_SPECIALIST_REF,
+                    ),
+                )
             ),
             language=value.get("language", "fr"),
             synthesis_policy=value.get(
