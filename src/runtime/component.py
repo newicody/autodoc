@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import asyncio
 import inspect
-import logging
 import json
+import logging
 import time
 from contextlib import suppress
 from dataclasses import replace
