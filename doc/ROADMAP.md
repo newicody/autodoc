@@ -2951,3 +2951,6 @@ dispatch CELL_MESSAGE depuis le handler de visite, persistance du résultat
 et migration du chemin provider R10/R11. Le composant ne confère aucune
 autorisation et ne remplace jamais l'admission du Scheduler. Backend actuel :
 `stdlib_lexical_v1`, sans OpenVINO/LLM.
+
+
+La frontière du premier spécialiste vérifie désormais l'intégrité du bloc d'étude avant décodage : taille annoncée et taille lue doivent correspondre, puis le SHA-256 recalculé doit être identique au digest du DataHandle. Un digest incohérent provoque le rejet et la libération du bloc d'entrée. Le test de falsification dédié couvre ce rejet ; il ne remplace pas les validations du transport réel par ComponentProxy.
