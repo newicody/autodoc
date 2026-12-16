@@ -9,10 +9,50 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Iterator, Mapping
+from dataclasses import fields, is_dataclass
+from enum import Enum
 from typing import Any, Protocol
 
 from contracts.data_handle import DataHandle
 from contracts.event import Event
+from kernel.scheduler_canonical_continuation import SchedulerDurableGraphSnapshot
+from kernel.scheduler_handler_execution_completion import SchedulerHandlerExecutionCommit
+from kernel.scheduler_task_admission import (
+    SchedulerAdmissionReason,
+    SchedulerAdmissionStatus,
+    SchedulerBudgetCharge,
+    SchedulerResourceRequirement,
+    SchedulerResourceReservation,
+)
+from kernel.scheduler_task_graph import (
+    SchedulerTaskBarrier,
+    SchedulerTaskBarrierKind,
+    SchedulerTaskBranchCondition,
+    SchedulerTaskBranchGate,
+    SchedulerTaskBranchMode,
+    SchedulerTaskBranchRule,
+    SchedulerTaskGraph,
+    SchedulerTaskGraphPromotion,
+    SchedulerTaskReadiness,
+    SchedulerTaskReadinessPlan,
+)
+from kernel.scheduler_task_launch_preparation import (
+    SchedulerCommandBudgetMutation,
+    SchedulerTaskLaunchCommit,
+)
+from kernel.scheduler_task_model import (
+    SchedulerTask,
+    SchedulerTaskAttempt,
+    SchedulerTaskAttemptStart,
+    SchedulerTaskAttemptState,
+    SchedulerTaskDependency,
+    SchedulerTaskDependencyKind,
+    SchedulerTaskFailure,
+    SchedulerTaskMutation,
+    SchedulerTaskResult,
+    SchedulerTaskState,
+    SchedulerTaskTransition,
+)
 
 POSTGRESQL_COMMAND_KIND = "postgresql.command"
 POSTGRESQL_COMMAND_SCHEMA = "missipy.postgresql.command.v1"
@@ -248,6 +288,174 @@ class PostgreSqlCellClient:
             )
         return dict(result)
 
+    async def claim_or_resume_active(
+        self,
+        *,
+        scheduler_ref: str,
+        claimed_at: str,
+    ) -> str | None:
+        result = await self.execute(
+            "scheduler.command.claim_or_resume",
+            {
+                "schema": "missipy.scheduler.command_claim_or_resume.v1",
+                "scheduler_ref": scheduler_ref,
+                "claimed_at": claimed_at,
+            },
+        )
+        command_ref = result.get("command_ref")
+        if command_ref is not None and not isinstance(command_ref, str):
+            raise PostgreSqlCellClientError("command_ref SQL mal typé")
+        return command_ref
+
+    async def load_snapshot(
+        self,
+        *,
+        command_ref: str,
+        scheduler_ref: str,
+        loaded_at: str,
+    ) -> SchedulerDurableGraphSnapshot:
+        result = await self.execute(
+            "scheduler.continuation.snapshot.load",
+            {
+                "schema": "missipy.scheduler.continuation_snapshot_load.v1",
+                "command_ref": command_ref,
+                "scheduler_ref": scheduler_ref,
+                "loaded_at": loaded_at,
+            },
+        )
+        snapshot = result.get("snapshot")
+        return decode_scheduler_snapshot(snapshot)
+
+    async def commit_promotion(
+        self,
+        *,
+        snapshot: SchedulerDurableGraphSnapshot,
+        promotion: SchedulerTaskGraphPromotion,
+        committed_at: str,
+        actor_ref: str,
+        cause_ref: str,
+    ) -> SchedulerDurableGraphSnapshot:
+        result = await self.execute(
+            "scheduler.continuation.promotion.commit",
+            {
+                "schema": "missipy.scheduler.continuation_promotion_commit.v1",
+                "snapshot": _wire_value(snapshot),
+                "promotion": _wire_value(promotion),
+                "committed_at": committed_at,
+                "actor_ref": actor_ref,
+                "cause_ref": cause_ref,
+            },
+        )
+        return decode_scheduler_snapshot(result.get("snapshot"))
+
+    async def commit_launch(
+        self,
+        *,
+        scheduler_ref: str,
+        plan: object,
+        decision: object,
+        task_before: SchedulerTask,
+        attempt_start: SchedulerTaskAttemptStart,
+        budget_mutation: SchedulerCommandBudgetMutation,
+        reservation: SchedulerResourceReservation,
+        handler_binding: object,
+        committed_at: str,
+    ) -> SchedulerTaskLaunchCommit:
+        plan_digest = getattr(plan, "plan_digest", None)
+        handler_ref = getattr(handler_binding, "handler_ref", None)
+        if not isinstance(plan_digest, str) or not isinstance(handler_ref, str):
+            raise PostgreSqlCellClientError(
+                "le plan d'admission ou le binding du handler est mal formé"
+            )
+        result = await self.execute(
+            "scheduler.task.launch.commit",
+            {
+                "schema": "missipy.scheduler.task_launch_commit_request.v1",
+                "scheduler_ref": scheduler_ref,
+                "admission_plan_digest": plan_digest,
+                "decision": _wire_value(decision),
+                "task_before": _wire_value(task_before),
+                "attempt_start": _wire_value(attempt_start),
+                "budget_mutation": _wire_value(budget_mutation),
+                "reservation": _wire_value(reservation),
+                "handler_ref": handler_ref,
+                "committed_at": committed_at,
+            },
+        )
+        commit = result.get("commit")
+        values = _wire_mapping(commit, "launch commit")
+        return SchedulerTaskLaunchCommit(**values)
+
+    async def commit_outcome(
+        self,
+        *,
+        outcome: object,
+        released_at: str,
+    ) -> SchedulerHandlerExecutionCommit:
+        lease = getattr(outcome, "lease", None)
+        created = getattr(lease, "created", None)
+        ticket = getattr(created, "ticket", None)
+        if ticket is None:
+            raise PostgreSqlCellClientError("l'issue ne référence pas son ticket")
+        completion = getattr(outcome, "completion", None)
+        failure_outcome = getattr(outcome, "failure_outcome", None)
+        interruption = getattr(outcome, "interruption", None)
+        terminal = completion or failure_outcome or interruption
+        if terminal is None:
+            raise PostgreSqlCellClientError("l'issue ne contient aucun bundle terminal")
+        result_value = getattr(completion, "result", None)
+        failure_value = getattr(failure_outcome, "failure", None)
+        transition = getattr(terminal, "transition", None)
+        task_after = getattr(terminal, "task", None)
+        attempt_after = getattr(terminal, "attempt", None)
+        close_receipt = getattr(outcome, "close_receipt", None)
+        status = getattr(getattr(outcome, "status", None), "value", None)
+        if (
+            transition is None
+            or task_after is None
+            or attempt_after is None
+            or not isinstance(status, str)
+            or not isinstance(getattr(close_receipt, "closed", None), bool)
+        ):
+            raise PostgreSqlCellClientError("l'issue terminale est incomplète")
+        terminal_ref = (
+            result_value.result_ref
+            if result_value is not None
+            else failure_value.failure_ref
+            if failure_value is not None
+            else transition.transition_ref
+        )
+        result = await self.execute(
+            "scheduler.handler_execution.commit",
+            {
+                "schema": "missipy.scheduler.handler_execution_commit_request.v1",
+                "scheduler_ref": ticket.scheduler_ref,
+                "command_ref": ticket.task_running.command_ref,
+                "task_ref": ticket.task_running.task_ref,
+                "attempt_ref": ticket.attempt.attempt_ref,
+                "reservation_ref": ticket.reservation.reservation_ref,
+                "launch_transaction_ref": ticket.launch_commit.transaction_ref,
+                "outcome_ref": getattr(outcome, "outcome_ref", ""),
+                "outcome_digest": getattr(outcome, "outcome_digest", ""),
+                "outcome_status": status,
+                "terminal_ref": terminal_ref,
+                "task_before": _wire_value(ticket.task_running),
+                "attempt_before": _wire_value(ticket.attempt),
+                "task_after": _wire_value(task_after),
+                "attempt_after": _wire_value(attempt_after),
+                "transition": _wire_value(transition),
+                "result": _wire_value(result_value),
+                "failure": _wire_value(failure_value),
+                "interruption_kind": (
+                    status if interruption is not None else ""
+                ),
+                "close_succeeded": close_receipt.closed,
+                "released_at": released_at,
+            },
+        )
+        values = _wire_mapping(result.get("commit"), "handler execution commit")
+        return SchedulerHandlerExecutionCommit(**values)
+
     def iter_artifact_chunks(self, handle_id: str) -> Iterator[bytes]:
         """Stream a retained artifact result block without materializing it."""
         data_blocks = getattr(self._access, "data_blocks", None)
@@ -271,6 +479,209 @@ class PostgreSqlCellClient:
             self._access.data_blocks.release(handle_id)
         except KeyError:
             pass
+
+
+def _wire_value(value: object) -> object:
+    """Encode only typed dataclasses/enums and JSON scalar containers."""
+    if isinstance(value, Enum):
+        return value.value
+    if is_dataclass(value) and not isinstance(value, type):
+        return {
+            item.name: _wire_value(getattr(value, item.name))
+            for item in fields(value)
+        }
+    if isinstance(value, Mapping):
+        if any(not isinstance(key, str) for key in value):
+            raise TypeError("les clés d'un message PostgreSQL doivent être textuelles")
+        return {key: _wire_value(item) for key, item in value.items()}
+    if isinstance(value, (tuple, list)):
+        return [_wire_value(item) for item in value]
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
+    raise TypeError(
+        f"type non sérialisable dans un message PostgreSQL: {type(value).__name__}"
+    )
+
+
+def _wire_mapping(value: object, label: str) -> dict[str, Any]:
+    if not isinstance(value, Mapping) or any(
+        not isinstance(key, str) for key in value
+    ):
+        raise PostgreSqlCellClientError(f"{label} doit être un objet")
+    return dict(value)
+
+
+def decode_scheduler_task(value: object) -> SchedulerTask:
+    raw = _wire_mapping(value, "SchedulerTask")
+    dependencies = raw.get("dependencies")
+    if not isinstance(dependencies, (list, tuple)):
+        raise PostgreSqlCellClientError("dependencies doit être une séquence")
+    raw["dependencies"] = tuple(
+        SchedulerTaskDependency(
+            task_ref=str(_wire_mapping(item, "task dependency")["task_ref"]),
+            kind=SchedulerTaskDependencyKind(
+                _wire_mapping(item, "task dependency")["kind"]
+            ),
+        )
+        for item in dependencies
+    )
+    raw["state"] = SchedulerTaskState(raw["state"])
+    raw["context_refs"] = tuple(raw.get("context_refs", ()))
+    raw["evidence_refs"] = tuple(raw.get("evidence_refs", ()))
+    return SchedulerTask(**raw)
+
+
+def decode_scheduler_transition(value: object) -> SchedulerTaskTransition:
+    raw = _wire_mapping(value, "SchedulerTaskTransition")
+    raw["from_state"] = SchedulerTaskState(raw["from_state"])
+    raw["to_state"] = SchedulerTaskState(raw["to_state"])
+    return SchedulerTaskTransition(**raw)
+
+
+def decode_scheduler_attempt(value: object) -> SchedulerTaskAttempt:
+    raw = _wire_mapping(value, "SchedulerTaskAttempt")
+    raw["state"] = SchedulerTaskAttemptState(raw["state"])
+    return SchedulerTaskAttempt(**raw)
+
+
+def decode_scheduler_graph(value: object) -> SchedulerTaskGraph:
+    raw = _wire_mapping(value, "SchedulerTaskGraph")
+    tasks = raw.get("tasks")
+    barriers = raw.get("barriers")
+    gates = raw.get("branch_gates")
+    if not all(isinstance(item, (list, tuple)) for item in (tasks, barriers, gates)):
+        raise PostgreSqlCellClientError("collections du graphe Scheduler mal formées")
+    raw["tasks"] = tuple(decode_scheduler_task(item) for item in tasks)
+    raw["barriers"] = tuple(
+        SchedulerTaskBarrier(
+            barrier_ref=item["barrier_ref"],
+            target_task_ref=item["target_task_ref"],
+            member_task_refs=tuple(item["member_task_refs"]),
+            kind=SchedulerTaskBarrierKind(item["kind"]),
+        )
+        for item in (_wire_mapping(entry, "barrier") for entry in barriers)
+    )
+    raw["branch_gates"] = tuple(
+        SchedulerTaskBranchGate(
+            gate_ref=item["gate_ref"],
+            target_task_ref=item["target_task_ref"],
+            mode=SchedulerTaskBranchMode(item["mode"]),
+            rules=tuple(
+                SchedulerTaskBranchRule(
+                    source_task_ref=rule["source_task_ref"],
+                    condition=SchedulerTaskBranchCondition(rule["condition"]),
+                )
+                for rule in item["rules"]
+            ),
+        )
+        for item in (_wire_mapping(entry, "branch gate") for entry in gates)
+    )
+    return SchedulerTaskGraph(**raw)
+
+
+def decode_scheduler_snapshot(value: object) -> SchedulerDurableGraphSnapshot:
+    raw = _wire_mapping(value, "SchedulerDurableGraphSnapshot")
+    return SchedulerDurableGraphSnapshot.create(
+        command_ref=raw["command_ref"],
+        scheduler_ref=raw["scheduler_ref"],
+        durable_revision=raw["durable_revision"],
+        loaded_at=raw["loaded_at"],
+        graph=decode_scheduler_graph(raw["graph"]),
+        source_transaction_ref=raw.get("source_transaction_ref", ""),
+    )
+
+
+def decode_scheduler_promotion(value: object) -> SchedulerTaskGraphPromotion:
+    raw = _wire_mapping(value, "SchedulerTaskGraphPromotion")
+    plan_raw = _wire_mapping(raw["plan"], "SchedulerTaskReadinessPlan")
+    evaluations = tuple(
+        SchedulerTaskReadiness(
+            task_ref=item["task_ref"],
+            ready=item["ready"],
+            dependency_blocked=item["dependency_blocked"],
+            barrier_refs_blocking=tuple(item["barrier_refs_blocking"]),
+            branch_gate_refs_blocking=tuple(item["branch_gate_refs_blocking"]),
+        )
+        for item in (
+            _wire_mapping(entry, "SchedulerTaskReadiness")
+            for entry in plan_raw["evaluations"]
+        )
+    )
+    plan = SchedulerTaskReadinessPlan(
+        graph_ref=plan_raw["graph_ref"],
+        graph_version=plan_raw["graph_version"],
+        evaluations=evaluations,
+        ready_task_refs=tuple(plan_raw["ready_task_refs"]),
+        plan_digest=plan_raw["plan_digest"],
+    )
+    mutations = tuple(
+        SchedulerTaskMutation(
+            task=decode_scheduler_task(item["task"]),
+            transition=decode_scheduler_transition(item["transition"]),
+        )
+        for item in (
+            _wire_mapping(entry, "SchedulerTaskMutation")
+            for entry in raw["mutations"]
+        )
+    )
+    return SchedulerTaskGraphPromotion(
+        graph=decode_scheduler_graph(raw["graph"]),
+        plan=plan,
+        mutations=mutations,
+        changed=raw["changed"],
+    )
+
+
+def decode_scheduler_reservation(value: object) -> SchedulerResourceReservation:
+    raw = _wire_mapping(value, "SchedulerResourceReservation")
+    requirements = raw.get("requirements")
+    if not isinstance(requirements, (list, tuple)):
+        raise PostgreSqlCellClientError("reservation requirements mal formées")
+    raw["requirements"] = tuple(
+        SchedulerResourceRequirement(**_wire_mapping(item, "resource requirement"))
+        for item in requirements
+    )
+    return SchedulerResourceReservation(**raw)
+
+
+def decode_scheduler_admission_decision(value: object):
+    raw = _wire_mapping(value, "SchedulerTaskAdmissionDecision")
+    raw["status"] = SchedulerAdmissionStatus(raw["status"])
+    raw["reason"] = SchedulerAdmissionReason(raw["reason"])
+    raw["reservation"] = (
+        decode_scheduler_reservation(raw["reservation"])
+        if raw.get("reservation") is not None
+        else None
+    )
+    return SchedulerTaskAdmissionDecision(**raw)
+
+
+def decode_scheduler_attempt_start(value: object) -> SchedulerTaskAttemptStart:
+    raw = _wire_mapping(value, "SchedulerTaskAttemptStart")
+    return SchedulerTaskAttemptStart(
+        task=decode_scheduler_task(raw["task"]),
+        attempt=decode_scheduler_attempt(raw["attempt"]),
+        transition=decode_scheduler_transition(raw["transition"]),
+    )
+
+
+def decode_scheduler_budget_mutation(value: object) -> SchedulerCommandBudgetMutation:
+    raw = _wire_mapping(value, "SchedulerCommandBudgetMutation")
+    charge = _wire_mapping(raw["charge"], "SchedulerBudgetCharge")
+    raw["charge"] = SchedulerBudgetCharge(**charge)
+    return SchedulerCommandBudgetMutation(**raw)
+
+
+def decode_scheduler_result(value: object) -> SchedulerTaskResult:
+    raw = _wire_mapping(value, "SchedulerTaskResult")
+    raw["evidence_refs"] = tuple(raw["evidence_refs"])
+    return SchedulerTaskResult(**raw)
+
+
+def decode_scheduler_failure(value: object) -> SchedulerTaskFailure:
+    raw = _wire_mapping(value, "SchedulerTaskFailure")
+    raw["evidence_refs"] = tuple(raw["evidence_refs"])
+    return SchedulerTaskFailure(**raw)
 
 
 __all__ = (
