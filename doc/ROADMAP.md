@@ -2759,7 +2759,7 @@ L'objectif est de raccorder les capacités déjà présentes pour obtenir un cyc
 - La composition OpenVINO Runtime/GenAI et l'exécution réelle des laboratoires restent à prouver.
 - Le rafraîchissement du contexte pendant les calculs, les checkpoints et le cycle probabiliste borné restent à intégrer.
 
-## 5.2 — Factoriser les modèles de composants par familles
+## 5.1 — Factoriser les modèles de composants par familles
 
 Cette étape précède l'extension du câblage runtime. Elle vise à réduire la complexité du développement et le coût de sérialisation, sans imposer une abstraction universelle à des composants qui ont des responsabilités différentes.
 
@@ -2930,4 +2930,4 @@ Le point 5 ne sera clos que lorsque le parcours complet est démontré : demande
 
 ## Prochaine unité de développement
 
-La prochaine unité est 5.1 — migration des publishers GitExchange vers LocalProcess, en commençant par server_context, puis orientation Copilot, création d'Issue de réponse et publications d'artefacts. Cette unité doit conserver les validations métier existantes et ne migrer que des opérations concrètes et allowlistées. La validation locale précédente (Ruff et 53 tests) couvre le lot de lecture REST et de mise à jour de corps d'Issue, pas les publishers restant à migrer.
+La prochaine unité est 5.1 — factoriser les modèles de composants par familles. La migration des publishers GitExchange vers LocalProcess devient l'étape 5.2 : server_context, puis orientation Copilot, création d'Issue de réponse et publications d'artefacts. Cette unité doit conserver les validations métier existantes et ne migrer que des opérations concrètes et allowlistées. La validation locale précédente (Ruff et 53 tests) couvre le lot de lecture REST et de mise à jour de corps d'Issue, pas les publishers restant à migrer.
