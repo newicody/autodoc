@@ -2886,6 +2886,13 @@ asyncio.to_thread/asyncio.shield et drainage effectif avant le nettoyage lors
 d'une annulation. Aucun worker, connexion, client, manager, queue ou transport
 supplémentaire n'est ajouté.
 
+La connexion partagée ne reste pas en transaction de lecture après une
+opération cellulaire : les lectures indépendantes de snapshot et les rejeux
+acceptés de lancement/clôture ferment par commit ; les collisions et erreurs
+rollbackent. La vérification de version précédant la promotion reste dans la
+même transaction d'écriture via le helper de lecture privé, sans commit
+intermédiaire.
+
 Les contrats cellulaires ont des encodeurs/décodeurs explicites par modèle.
 Aucun sérialiseur global de dataclasses ou de modèles n'est introduit. Le
 lancement transmet le digest du plan, la décision, les preuves tâche/tentative,
