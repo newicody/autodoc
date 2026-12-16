@@ -3,7 +3,10 @@ from __future__ import annotations
 import asyncio
 import subprocess
 
+import pytest
+
 from context.git_exchange_component_0289 import GitExchangeComponent
+from contracts.event import Event, EventType
 
 
 class _Scheduler:
@@ -65,3 +68,71 @@ def test_component_lifecycle_does_not_open_an_incoming_listener() -> None:
     assert asyncio.run(component.context())["status"] == "ready"
     asyncio.run(component.finalize())
     assert asyncio.run(component.context())["status"] == "stopped"
+
+
+
+class _CellAccess:
+    def __init__(self) -> None:
+        self.requests: list[tuple[str, dict[str, object], float]] = []
+
+    async def request_cell(
+        self,
+        destination: str,
+        payload: dict[str, object],
+        *,
+        timeout: float,
+    ) -> Event:
+        self.requests.append((destination, payload, timeout))
+        return Event(
+            type=EventType.CELL_MESSAGE,
+            source=destination,
+            dest="component:git-exchange",
+            payload={
+                "ok": True,
+                "result": {"data": {"repository": {"nameWithOwner": "newicody/projects"}}},
+            },
+        )
+
+
+def test_graphql_query_uses_child_local_process_cell_from_worker_thread() -> None:
+    async def scenario() -> None:
+        component = GitExchangeComponent(
+            scheduler=_Scheduler(),
+            repository="newicody/projects",
+            branch="master",
+        )
+        access = _CellAccess()
+        component.bind_cell_access(access)
+        await component.initialize()
+        try:
+            result = await asyncio.to_thread(
+                component._graphql_query,
+                "query Test { repository { nameWithOwner } }",
+                {"owner": "newicody", "name": "projects", "number": 42},
+            )
+            assert result["data"]["repository"]["nameWithOwner"] == "newicody/projects"
+            assert len(access.requests) == 1
+            destination, payload, timeout = access.requests[0]
+            assert destination == "component:local-process"
+            assert payload["operation"] == "github.graphql"
+            assert payload["query"].startswith("query Test")
+            assert payload["variables"] == {
+                "owner": "newicody",
+                "name": "projects",
+                "number": 42,
+            }
+            assert timeout == 12.0
+        finally:
+            await component.finalize()
+
+    asyncio.run(scenario())
+
+
+def test_graphql_query_fails_closed_without_proxy_cell_access() -> None:
+    component = GitExchangeComponent(
+        scheduler=_Scheduler(),
+        repository="newicody/projects",
+        branch="master",
+    )
+    with pytest.raises(RuntimeError, match="cellular access is not bound"):
+        component._graphql_query("query Test { viewer { login } }", {})
