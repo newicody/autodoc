@@ -18,7 +18,8 @@ from kernel.scheduler import Scheduler
 
 
 class ClockTickHandler:
-    def __init__(self) -> None:
+    def __init__(self, scheduler: Scheduler) -> None:
+        self.scheduler = scheduler
         self.calls = 0
         self.active = 0
         self.max_active = 0
@@ -41,14 +42,10 @@ class ClockTickHandler:
         finally:
             self.active -= 1
 
-    scheduler: Scheduler
-
-
 @pytest.mark.asyncio
 async def test_scheduler_clock_dispatches_ticks_through_its_queue_and_awaits_reply() -> None:
     event_bus = EventBus()
     dispatcher = Dispatcher(event_bus)
-    handler = ClockTickHandler()
     scheduler = Scheduler(
         queue=PriorityQueue(),
         dispatcher=dispatcher,
@@ -57,7 +54,7 @@ async def test_scheduler_clock_dispatches_ticks_through_its_queue_and_awaits_rep
         context_interval=0.005,
         cellular_producers_enabled=False,
     )
-    handler.scheduler = scheduler
+    handler = ClockTickHandler(scheduler)
     dispatcher.register(EventType.TICK, handler)
 
     scheduler_task = asyncio.create_task(scheduler.run())
