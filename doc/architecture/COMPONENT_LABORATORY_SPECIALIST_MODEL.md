@@ -197,6 +197,29 @@ peuvent être réutilisés. Il faut d'abord déterminer le mapping exact entre
 les blocs memfd ; ne pas réintroduire le résolveur mémoire de test dans le
 chemin installé.
 
+### Première tranche de réhydratation des contrats
+
+Le module `src/context/specialist_laboratory_request_codec_0289.py`
+réhydrate les contrats existants `LaboratoryVisitRequest`,
+`LoveStudyRequest` et `SpecialistTaskRequest` depuis leurs mappings JSON.
+Il reconstruit également les budgets, références d'artefacts et bindings
+d'exécution imbriqués. Chaque objet repasse par son constructeur de contrat :
+les schémas, références, limites et invariants métier sont donc revérifiés à
+la frontière au lieu de faire confiance au dictionnaire reçu.
+
+Le test
+`tests/context/test_specialist_laboratory_request_codec_0289.py` couvre les
+trois allers-retours mapping → contrat et le rejet de mappings malformés.
+
+Cette tranche est volontairement un codec de transport, pas un résolveur :
+elle ne transforme pas une référence SQL en contenu, ne décide pas qu'une
+visite est autorisée et n'exécute aucune tâche. Le texte d'étude doit être
+transporté dans un DataHandle/memfd distinct du mapping de contrôle, puis
+réinjecté avant la reconstruction du `LoveStudyRequest`. Le handler existant
+et son résolveur ne sont pas encore remplacés ; la prochaine tranche doit
+fournir le demandeur SQL cellulaire autorisé et le composant spécialiste
+autonome avant de migrer le dispatch.
+
 ### Statut de l'audit
 
 - `code_rule_review: done`
