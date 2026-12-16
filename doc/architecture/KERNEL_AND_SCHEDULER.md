@@ -114,3 +114,33 @@ Scheduler secondaire ou service OpenRC par logiciel n'est ajouté. Les
 capacités, le cycle d'exécution, l'actualisation et l'inventaire des logiciels
 sont décrits dans
 [Laboratoires spécialisés et exécution des recherches](LABORATORIES_AND_RESEARCH_EXECUTION.md).
+
+
+## Hiérarchie des composants et propagation des ressources
+
+La régulation cgroups v2 est attachée aux composants, et non aux tâches,
+tentatives ou processus descendants. Un composant parent transmet ses
+contraintes à tous ses descendants. Un composant enfant peut disposer de son
+propre rattachement cgroup sous celui du parent, avec un budget calculé sur le
+budget effectif hérité. Ainsi, un parent à 50 % borne toute sa descendance à
+50 % au plus ; un enfant recevant 10 % du budget effectif de ce parent reçoit
+5 % de la capacité de référence.
+
+Les composants enfants peuvent partager explicitement les attributs de
+contexte, de projet/laboratoire, de corrélation, de priorité et de politique de
+leur ascendant. Ils conservent leur identité, leur état, leurs mesures et leur
+cycle de vie propres. Le Scheduler B calcule et applique les allocations via
+l'adaptateur cgroups ; aucun composant ne modifie directement les cgroups.
+
+Les tâches, tentatives, opérations et processus sont des unités d'observation
+corrélées. KernelTelemetry suit les événements fork/exec/exit et la filiation
+PID/PPID ; cette télémétrie ne crée pas de cgroup par tentative et ne confère
+aucune autorité de régulation ou d'arrêt. Une annulation ciblée passe par le
+composant qui possède le processus.
+
+Un composant d'exécution local_process peut être placé comme enfant
+réutilisable du composant demandeur. Scheduler autorise et corrèle l'opération ;
+le composant enfant exécute et possède le processus. Les restrictions du parent
+se propagent à l'enfant. La compatibilité des composants existants, le
+raccordement effectif des cgroups et le nettoyage des processus externes
+restent à auditer et à démontrer.
