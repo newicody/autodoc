@@ -767,3 +767,53 @@ async def test_component_proxy_transfers_json_cell_body_through_memfd() -> None:
     await proxy.stop()
     await scheduler.shutdown()
     await scheduler_task
+
+
+class FailingCellMessageComponent(Component):
+    name = "FailingCellMessage"
+
+    async def tick(self) -> AsyncGenerator[Event, Any]:
+        await asyncio.Event().wait()
+        yield Event(EventType.TICK, source=self.name)
+
+    async def on_cell_message(self, event: Event) -> dict[str, Any]:
+        raise RuntimeError("database cursor is closed")
+
+    async def context(self) -> dict[str, Any]:
+        return {"status": "ready"}
+
+
+@pytest.mark.asyncio
+async def test_component_proxy_logs_cell_message_handler_exception(caplog) -> None:
+    scheduler, registry, _lifecycle, bus = build_kernel()
+    component = FailingCellMessageComponent()
+    proxy = ComponentProxy(component, scheduler)
+    registry.register(proxy.name, proxy)
+    scheduler_task = asyncio.create_task(scheduler.run())
+
+    try:
+        await proxy.start()
+        with caplog.at_level("ERROR", logger="runtime.component"):
+            response = await bus.request(
+                source="CellMessageRequester",
+                dest=proxy.name,
+                payload={
+                    "kind": "postgresql.command",
+                    "operation": "context.revision.list",
+                },
+                timeout=1.0,
+            )
+
+        assert response.payload == {
+            "ok": False,
+            "error": "component_cell_message_failed",
+            "error_type": "RuntimeError",
+        }
+        assert "Échec du traitement cellulaire" in caplog.text
+        assert "database cursor is closed" in caplog.text
+        assert "context.revision.list" in caplog.text
+    finally:
+        await proxy.stop()
+        await scheduler.shutdown()
+        await scheduler_task
+        bus.close()
