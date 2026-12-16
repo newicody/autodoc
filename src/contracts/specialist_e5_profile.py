@@ -23,7 +23,7 @@ _ALLOWED_MEMORY_TYPES = frozenset(
 )
 _ALLOWED_POOLING = frozenset({"mean", "cls", "model"})
 _ALLOWED_DISTANCE_METRICS = frozenset({"cosine", "dot", "euclid"})
-_TYPED_REF_RE = re.compile(r"^[a-z][a-z0-9-]*:[^\\s].*$")
+_TYPED_REF_RE = re.compile(r"^[a-z][a-z0-9-]*:[^\s].*$")
 
 
 class SpecialistE5ProfileContractError(ValueError):
