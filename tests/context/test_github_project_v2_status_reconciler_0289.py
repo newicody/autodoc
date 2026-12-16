@@ -169,3 +169,18 @@ def test_project_reconciler_uses_local_process_issue_read_and_update_callbacks()
         ("read", "repos/newicody/projects/issues/7"),
         ("update", (7, "after")),
     ]
+
+
+def test_issue_fallbacks_fail_closed_without_cellular_callbacks_or_runner() -> None:
+    reconciler = GitHubProjectV2StatusReconciler(
+        scheduler=object(),
+        repository="newicody/projects",
+        project_id="PVT_project",
+        status_field_id="PVTSSF_status",
+        resolve_issue_root=lambda _issue: (1, ()),
+        graphql_query=lambda _query, _variables: {},
+    )
+    with pytest.raises(RuntimeError, match="cellular read is unavailable"):
+        reconciler._read_issue("newicody/projects", 42)
+    with pytest.raises(RuntimeError, match="cellular update is unavailable"):
+        reconciler._update_issue("newicody/projects", 42, "body")
