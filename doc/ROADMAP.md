@@ -681,7 +681,7 @@ La direction est désormais clarifiée : l'identité durable d'un projet est le 
 
 Le contrat pur `GitHubIssueProjectLineage` pose cette identité et permet d'attacher un board de contrôle optionnel. Il vérifie que l'Issue racine, l'Issue source et l'Issue résultat appartiennent à la hiérarchie vérifiée. Le renderer `github_issue_project_activity_view_0288` produit une section Markdown GitHub maintenable dans le corps de l'Issue racine, avec groupes natifs `details/summary`, titres cliquables, états et dates d'activité issues des sources. Le remplacement de cette section préserve le texte rédigé par l'opérateur.
 
-Cette tranche ne raccorde pas encore le nouveau contrat au watcher, à l'intake durable ni au runtime. Le snapshot historique `ResearchProjectSnapshot` exige toujours un `project_id` et un `cycle_ref` ProjectV2 ; les références déjà persistées ne doivent pas être rendues inaccessibles. La prochaine étape est une évolution versionnée du snapshot et de la clé `research-project:`, avec lecture de compatibilité des objets v1 et vérification de l'état réel de la base avant toute migration destructive. Il faudra ensuite fournir une résolution GraphQL paginée de la hiérarchie parent/enfant, raccorder l'intake au watcher/runtime existant et alimenter la vue d'activité à partir des révisions SQL et des sources GitHub observées.
+Le contrat pur et son renderer sont raccordés au composant Git Exchange. Le snapshot durable v3 et l'intake cellulaire sont Issue-first : `repository + root_issue_ref` définissent `research-project:`, tandis que `project_id` reste une association ProjectV2 facultative ; les Issues source et résultat sont conservées distinctement et les snapshots v1/v2 restent lisibles. Le watcher transmet les plans Copilot à l'intake serveur ; celui-ci vérifie les chaînes parentales GraphQL, persiste le snapshot et sa révision via `PostgreSqlCellClient`, retrouve la révision du cycle précédent pour les cycles ultérieurs, puis publie la proposition consultative au Scheduler. L'admission et l'autorisation restent au Scheduler B.
 
 La vue d'activité ne doit pas publier un commentaire par événement brut. Le corps de l'Issue porte une projection synthétique actualisée et idempotente ; les commentaires sont réservés aux transitions ou résultats importants. Les dates affichées sont les dates d'activité de la source (Issue, commentaire, artefact, commit, révision ou tentative), jamais l'heure de rendu. Le Scheduler reste l'unique autorité d'admission et d'exécution.
 
@@ -690,7 +690,7 @@ La vue d'activité ne doit pas publier un commentaire par événement brut. Le c
 
 Le contrat pur `GitHubIssueProjectTrigger` unifie les deux origines de déclenchement : création vérifiée de l'Issue racine (initialisation automatique du projet) et changement de statut sur l'unique binding ProjectV2 explicitement configuré. Les Issues enfants ne créent pas de nouveaux projets. Les changements provenant d'un autre board, d'un autre item ou d'un autre champ sont rejetés. Chaque transition exige une stratégie serveur explicitement mappée ; un statut inconnu ne déclenche aucune démarche. Les références de déclenchement sont déterministes afin que webhook et réconciliation puissent converger vers la même clé d'idempotence. Le contrat ne donne aucune autorisation d'exécution et ne réalise aucune admission Scheduler.
 
-La vue repliable `github_issue_project_activity_view_0288` est déjà capable de présenter les activités par groupes avec titres cliquables et dates source, en préservant le texte opérateur de l'Issue racine. Il reste à raccorder les sources réelles (Issue et commentaires, artefacts Git, révisions PostgreSQL, transitions ProjectV2 et observations Scheduler), puis à publier cette projection dans le corps de l'Issue via un adaptateur GitHub idempotent. Il faut également implémenter la réception des webhooks et une réconciliation périodique query-only : le webhook réveille le traitement, la relecture GraphQL vérifie l'état courant, et la réconciliation récupère les événements manqués. Le contrat de déclenchement ajouté ici n'est pas encore un watcher actif et ne doit pas être présenté comme tel.
+La vue `github_issue_project_activity_view_0288` est publiée par `GitHubIssueProjectActivityPublisher` dans le corps de l'Issue racine. Elle agrège les révisions de proposition Copilot, les déclencheurs, les observations initiales et les transitions ProjectV2 ; les titres et dates proviennent des révisions SQL et des artefacts, et le remplacement idempotent préserve le texte opérateur. Les livraisons webhook sont authentifiées HMAC-SHA256, bornées, vérifiées pour le dépôt configuré et persistées par identifiant avant l'accusé 202. Une création d'Issue racine produit un déclencheur initial après vérification GraphQL ; les Issues enfants ne créent pas de projet. Les événements `projects_v2_item` vérifient le board, l'item, le champ Status configuré et la valeur courante par GraphQL avant de persister une transition. Le composant réconcilie aussi périodiquement toutes les pages du ProjectV2, conserve des baselines et détecte les transitions manquées ; les déclencheurs et états sont append-only dans PostgreSQL. L'ingress reste facultatif et s'active par configuration OpenRC (secret dans un fichier protégé, port/host, identifiant ProjectV2, identifiant du champ Status et table explicite statut→stratégie).
 
 
 ### Projet Issue-first — snapshot v3 et intake Git Exchange
@@ -715,10 +715,7 @@ la continuité de la chaîne sans rétablir ProjectV2 comme identité canonique.
 
 La persistance SQL précède toujours la publication vers le Scheduler. La
 proposition reste consultative (`proposal_only`, sans autorisation
-d'exécution ni admission effectuée). Cette tranche migre le contrat et ses
-tests ; elle ne raccorde toujours pas le résolveur GraphQL, le watcher ni la
-composition runtime. La validation locale Ruff et pytest est à effectuer après
-récupération des commits.
+d'exécution ni admission effectuée). Le snapshot v3, le résolveur GraphQL et l'intake cellulaire sont composés dans `GitExchangeComponent`. Le watcher appelle cet intake pour chaque plan Copilot v2 ; l'autorité PostgreSQL est interrogée exclusivement via `PostgreSqlCellClient`. Pour les cycles ultérieurs, l'intake recherche dans `context.revision.list` le snapshot de l'ordinal précédent, le relit et le valide avant de poursuivre. Après persistance, la proposition est transmise au Scheduler et la projection d'activité de l'Issue racine est actualisée.
 
 
 ### Résolution GraphQL de la filiation Issue-first
@@ -740,11 +737,13 @@ l'en-tête GraphQL `GraphQL-Features: sub_issues` nécessaire à la lecture des
 relations de parentage. Le transport reste réutilisé et injecté ; aucun second
 client GitHub ni service d'orchestration n'est ajouté.
 
-Cette tranche fournit le contrat et les tests du résolveur, mais ne le branche
-pas encore à la composition runtime. Il reste à connecter le callback de
-révision parente à l'autorité SQL existante, à injecter le transport CLI dans
-l'intake, puis à raccorder le watcher au runtime. La validation locale Ruff et
-pytest reste à effectuer.
+Le résolveur est injecté dans l'intake cellulaire et le watcher. Le transport
+CLI `gh api graphql` utilise l'en-tête `GraphQL-Features: sub_issues` ; les
+racines source/résultat sont vérifiées dans le même dépôt et le résultat doit
+descendre de la source. Pour un cycle ultérieur, l'intake résout le snapshot
+précédent via `context.revision.list` et le chargeur SQL cellulaire ; une
+absence ou ambiguïté échoue fermée. La validation locale Ruff et pytest reste
+à effectuer.
 
 L'audit comparatif des constructions a conduit à une décision explicite : conserver le Scheduler B de `build_autonomous_scheduler()` et tous ses composants OpenRC comme base canonique, même si le Scheduler A de la fondation externally-managed présente une implémentation plus aboutie sur certains aspects. Il ne faut donc pas remplacer B par A.
 

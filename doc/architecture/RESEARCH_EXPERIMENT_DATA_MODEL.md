@@ -8,24 +8,28 @@ Le modèle doit s'appuyer sur les contrats existants : `SchedulerTaskGraph`, `Sc
 
 ## 1 bis. Identité GitHub et filiation des réponses
 
-L'identité durable du projet est portée par une Issue parent unique du dépôt
-de projet, membre du ProjectV2/Kanban de référence. Le `research-work-package:`
-et ses révisions sont reliés à cette Issue parent ; ils ne créent pas une
-nouvelle Issue racine à chaque nouvelle proposition.
+L'identité durable du projet est le couple `repository + root_issue_ref`,
+où `root_issue_ref` désigne l'Issue racine vérifiée dans le dépôt. Le board
+ProjectV2/Kanban est une association de pilotage facultative : son absence ne
+change ni l'identité ni la persistance du projet. Lorsqu'il est configuré, le
+binding contrôlant doit désigner explicitement le board, l'item racine et le
+champ Status ; les changements d'un autre board, item ou champ sont ignorés
+ou rejetés. Une Issue racine peut donc exister avant son rattachement à un
+ProjectV2, et le rattachement ultérieur ne crée pas un nouveau projet.
 
 Les réponses serveur, plans Copilot, rapports et résultats nécessitant un
-suivi sont des sous-Issues de cette parent. Elles restent dans le même
-ProjectV2 et portent leurs propres références de cycle, révision, artefact et
-provenance. Une réponse ne doit pas être publiée comme Issue autonome. Les
-marqueurs d'idempotence et la vérification en lecture après écriture empêchent
-les doublons et garantissent la relation parent-enfant.
+suivi sont des Issues descendantes de cette racine, avec leurs propres
+références de cycle, révision, artefact et provenance. L'Issue source qui
+porte les artefacts Copilot et l'Issue résultat restent distinctes de la
+racine. Leur parentage doit être vérifié par lecture GitHub ; une simple
+proximité dans le même ProjectV2 ne prouve pas la filiation.
 
-La carte Kanban parent représente l'avancement global du projet. Elle évolue
-sur la base des transitions durables validées par le Scheduler et persistées
-par le parcours métier ; ni la création d'une sous-Issue, ni un artefact
-proposé par Copilot ne constituent à eux seuls une transition d'état. Les
-sous-Issues conservent le détail et l'historique sans fragmenter l'identité
-du projet.
+La carte Kanban racine, lorsqu'elle existe, représente l'avancement global du
+projet. Elle évolue sur la base des transitions durables validées par le
+Scheduler et persistées par le parcours métier ; ni la création d'une
+sous-Issue, ni un artefact proposé par Copilot ne constituent à eux seuls une
+transition d'état. Les sous-Issues conservent le détail et l'historique sans
+fragmenter l'identité du projet.
 
 
 ## Composant PostgreSQL autonome et transport des données
@@ -500,3 +504,68 @@ l'autorisation, les contrôles d'accès, les ressources ou la disponibilité que
 le Scheduler doit vérifier. Les tâches sans références de contexte scientifique
 restent compatibles ; les compositions scientifiques peuvent exiger leur
 présence explicitement.
+
+
+## 19. GitHub Project : intégration serveur Issue-first
+
+Le composant `GitExchangeComponent` du Scheduler B possède le cycle de vie
+de l'intégration GitHub. Il compose le watcher Git, le traitement des artefacts
+d'échange, l'intake des plans Copilot, l'ingress webhook facultatif et la
+réconciliation ProjectV2. Aucun watcher, serveur de planification ou
+gestionnaire autonome parallèle n'est ajouté.
+
+L'identité du projet reste `repository + root_issue_ref`. L'Issue source porte
+les artefacts Copilot ; l'Issue résultat porte la réponse serveur ; toutes
+deux doivent appartenir à la même chaîne parentale vérifiée jusqu'à l'Issue
+racine. L'intake cellulaire persiste le snapshot et sa révision par
+`PostgreSqlCellClient` avant de publier la proposition consultative au
+Scheduler. Pour un cycle ultérieur, il recherche le snapshot de l'ordinal
+précédent via `context.revision.list`, le recharge avec le validateur durable
+et exige une correspondance unique de dépôt, racine et ordinal. ProjectV2
+reste une association facultative dans le snapshot.
+
+L'ingress HTTP `POST /github/webhook` est activé uniquement lorsque le port et
+le secret sont configurés. Le runner OpenRC lit le secret depuis un fichier
+possédé par l'utilisateur de service et non accessible au groupe ou aux
+autres. Le composant vérifie HMAC-SHA256, dépôt, événement, identifiant de
+livraison et taille du corps. La livraison authentifiée est persistée dans
+l'autorité SQL sous une référence immuable avant l'accusé HTTP 202. Une
+reprise du même identifiant et du même contenu est idempotente ; un contenu
+différent sous le même identifiant est rejeté.
+
+La création d'une Issue racine est vérifiée par GraphQL avant de créer le
+déclencheur d'initialisation. Pour ProjectV2, le board et le champ Status
+doivent être explicitement configurés. Le webhook d'item est rapproché de
+l'état courant relu par GraphQL ; le dépôt, le board, l'item, le champ et
+l'Issue racine sont vérifiés avant de produire une transition. Les stratégies
+sont une table explicite statut → stratégie ; un statut non mappé ne déclenche
+aucune exécution.
+
+La réconciliation périodique interroge toutes les pages du ProjectV2 par
+GraphQL. Elle enregistre une baseline durable lorsqu'aucun état précédent
+n'existe, compare ensuite le statut observé à la dernière révision SQL du
+même item/champ et append les transitions vérifiées. Les déclencheurs et
+baselines sont des objets/révisions immuables dans l'autorité PostgreSQL ;
+aucune table ou connexion spécifique au board n'est créée. La réconciliation
+permet de récupérer un webhook manqué sans faire du webhook une autorité.
+
+La projection d'activité est assemblée depuis les révisions SQL du projet :
+propositions Copilot, déclencheurs, baselines et transitions ProjectV2. Elle
+est publiée par mise à jour idempotente du corps de l'Issue racine, dans la
+section MissiPy réservée, en préservant le texte opérateur. Les dates affichées
+sont les dates source des révisions/artefacts. Aucun commentaire brut n'est
+créé pour chaque événement.
+
+Configuration OpenRC facultative :
+- `AUTODOC_GITHUB_WEBHOOK_HOST`
+- `AUTODOC_GITHUB_WEBHOOK_PORT`
+- `AUTODOC_GITHUB_WEBHOOK_SECRET_FILE`
+- `AUTODOC_GITHUB_PROJECT_V2_ID`
+- `AUTODOC_GITHUB_PROJECT_V2_STATUS_FIELD_ID`
+- `AUTODOC_GITHUB_PROJECT_STATUS_STRATEGIES` (objet JSON statut → stratégie)
+
+L'ingress est désactivé si le port ou le secret manque. Le pilotage ProjectV2
+est désactivé si l'identifiant du board, l'identifiant exact du champ Status
+ou la table de stratégies manque. La configuration ne confère jamais
+d'autorisation d'exécution : le Scheduler B garde l'admission, les permissions,
+les ressources et le lancement.
