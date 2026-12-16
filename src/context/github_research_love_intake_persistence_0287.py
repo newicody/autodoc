@@ -198,7 +198,7 @@ def build_github_research_love_intake_bundle(
             "intake_ref": intake_ref,
             "work_package_ref": work_package_ref,
             "subject_artifact_ref": artifact_ref,
-            "source_issue": work_package.get("source_issue"),
+            "source_issue": _without_inline_content({"source_issue": work_package.get("source_issue")}).get("source_issue"),
             "source_candidate_ref": work_package.get("source_candidate_ref"),
             "request_authoritative": True,
         },
