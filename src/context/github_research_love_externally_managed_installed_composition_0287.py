@@ -57,6 +57,7 @@ from context.love_installed_runtime_factory_0287 import (
     InstalledRuntimeFactorySettings,
     load_installed_runtime_factory_settings,
 )
+from contracts.event import EventType
 from kernel.event_bus import EventBus
 from kernel.scheduler import Scheduler
 from kernel.scheduler_canonical_continuation import (
@@ -66,7 +67,6 @@ from kernel.scheduler_canonical_continuation import (
     SchedulerReadyTaskStepRunner,
 )
 from observability.cell_lens_linux_runtime_observer import CellLensLinuxRuntimeObserver
-from contracts.event import EventType
 
 EXTERNALLY_MANAGED_INSTALLED_COMPOSITION_SCHEMA = (
     "missipy.github.research_love_externally_managed_installed_composition.v1"
