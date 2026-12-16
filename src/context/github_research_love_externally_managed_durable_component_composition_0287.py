@@ -226,6 +226,8 @@ def build_github_research_love_externally_managed_durable_components(
                 "postgresql_boundary": postgresql,
                 "postgresql_adapter_port": postgresql.adapter_port,
                 "postgresql_execution_core": execution_core,
+                "postgresql_client": foundation.postgresql_client,
+                "command_store": foundation.postgresql_client,
                 "continuation_store": execution_core.continuation_store,
                 "step_runner_builder": execution_core.step_runner_builder,
                 "config_path": Path(config_path or settings.config_path),
@@ -258,7 +260,7 @@ def build_github_research_love_externally_managed_durable_components(
             + execution_core.evidence_refs
             + provided.evidence_refs
             + (
-                "evidence:externally-managed-durable-component-composition-r16-r64",
+                "evidence:externally-managed-durable-component-composition-r16-r68",
             )
         ),
     )
