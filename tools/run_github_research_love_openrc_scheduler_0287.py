@@ -20,6 +20,9 @@ for _path in (str(SRC_ROOT), str(ROOT)):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
+from context.autonomous_scheduler_openrc_service_0289 import (
+    build_autonomous_scheduler,
+)
 from context.github_research_love_openrc_scheduler_service_0287 import (
     GitHubResearchLoveOpenRcSchedulerServiceError,
     GitHubResearchLoveOpenRcServiceBundle,
@@ -103,10 +106,14 @@ def _build_bundle(args: argparse.Namespace) -> GitHubResearchLoveOpenRcServiceBu
             f"configuration runtime introuvable: {config_path}"
         )
     factory = _load_factory(reference)
+    # Build Scheduler B first. The Love foundation may register its owned
+    # PostgreSQL component, but it must reuse this exact kernel and bus.
+    scheduler = build_autonomous_scheduler()
     bundle = factory(
         **_supported_keywords(
             factory,
             {
+                "scheduler": scheduler,
                 "config_path": config_path,
                 "environment": os.environ,
             },
