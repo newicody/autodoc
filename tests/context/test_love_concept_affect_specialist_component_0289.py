@@ -108,6 +108,7 @@ def _inputs() -> tuple[LaboratoryVisitRequest, LoveStudyRequest, SpecialistTaskR
         constraints=("Rester lié aux preuves.",),
         success_criteria=("Retourner une analyse structurée.",),
         idempotency_key="component-test-idempotency-key",
+        metadata={"context_revision_ref": "context-revision:love-component-test-r1"},
     )
     visit = LaboratoryVisitRequest(
         schema=LABORATORY_VISIT_REQUEST_SCHEMA,
