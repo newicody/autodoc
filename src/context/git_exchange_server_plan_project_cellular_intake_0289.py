@@ -1,0 +1,240 @@
+"""Issue-first Copilot proposal intake through the PostgreSQL cell authority."""
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Awaitable, Callable, Mapping
+from typing import Any, Protocol
+
+from context.git_exchange_artifact_watcher import GitExchangeServerPlanArtifactContext
+from context.git_exchange_server_plan_artifact_receiver import (
+    GitExchangeServerPlanArtifactReceiver,
+)
+from context.github_issue_project_lineage_0288 import (
+    GitHubIssueProjectLineage,
+    issue_ref,
+    project_ref,
+)
+from context.postgresql_cell_client_0287 import PostgreSqlCellClient
+from context.research_project_durable_snapshot_0287 import (
+    ResearchProjectSnapshot,
+    load_research_project_snapshot_cellular,
+    persist_research_project_snapshot_cellular,
+)
+from contracts.git_artifact_exchange import validate_git_exchange_artifact
+
+
+class IssueRootResolver(Protocol):
+    def resolve_issue_root(self, issue_number: int) -> tuple[int, tuple[int, ...]]: ...
+
+
+class GitExchangeServerPlanCellularIntakeError(ValueError):
+    """Raised when a Copilot proposal cannot be bound to durable Issue lineage."""
+
+
+class GitExchangeServerPlanProjectCellularIntake:
+    """Persist Issue-first project snapshots and publish proposals to Scheduler B."""
+
+    def __init__(
+        self,
+        *,
+        repository: str,
+        scheduler: Any,
+        lineage_resolver: IssueRootResolver,
+        project_id: str | None = None,
+        receiver: Callable[..., Awaitable[None]] | None = None,
+    ) -> None:
+        if not repository.strip():
+            raise ValueError("repository must be non-empty")
+        if not callable(getattr(lineage_resolver, "resolve_issue_root", None)):
+            raise TypeError("lineage_resolver must resolve verified Issue roots")
+        if project_id is not None and not project_id.startswith("PVT_"):
+            raise ValueError("project_id must be a ProjectV2 node ID or None")
+        self.repository = repository
+        self.project_id = project_id
+        self.scheduler = scheduler
+        self.lineage_resolver = lineage_resolver
+        self.receiver = receiver or GitExchangeServerPlanArtifactReceiver(
+            repository=repository,
+            scheduler=scheduler,
+        )
+        self.last_persistence_receipt: object | None = None
+
+    async def __call__(
+        self,
+        context: GitExchangeServerPlanArtifactContext,
+    ) -> None:
+        if not isinstance(context, GitExchangeServerPlanArtifactContext):
+            raise TypeError("context must carry verified Git exchange provenance")
+        artifact = validate_git_exchange_artifact(context.artifact)
+        initial = validate_git_exchange_artifact(context.initial_artifact)
+        if (
+            artifact["repository"] != self.repository
+            or initial["repository"] != self.repository
+            or artifact["role"] != "copilot_server_plan"
+            or initial["role"] != "copilot_initial"
+            or artifact["issue_number"] != initial["issue_number"]
+            or artifact["cycle_ordinal"] != initial["cycle_ordinal"]
+            or artifact["predecessor_digest"] != initial["payload_digest"]
+        ):
+            raise GitExchangeServerPlanCellularIntakeError(
+                "server plan and initial artifact provenance do not match"
+            )
+        payload = artifact["payload"]
+        result_number = payload.get("server_issue_number")
+        source_number = artifact["issue_number"]
+        if (
+            isinstance(source_number, bool)
+            or not isinstance(source_number, int)
+            or isinstance(result_number, bool)
+            or not isinstance(result_number, int)
+            or source_number <= 0
+            or result_number <= 0
+        ):
+            raise GitExchangeServerPlanCellularIntakeError(
+                "source and result Issue numbers must be positive integers"
+            )
+        source_root, source_chain = await self._resolve_root(source_number)
+        result_root, result_chain = await self._resolve_root(result_number)
+        if source_root != result_root or source_number not in result_chain:
+            raise GitExchangeServerPlanCellularIntakeError(
+                "result Issue must descend from the source under one verified root"
+            )
+        root_ref = issue_ref(self.repository, source_root)
+        verified_refs = tuple(
+            issue_ref(self.repository, number)
+            for number in dict.fromkeys((*source_chain, *result_chain))
+        )
+        ordinal = int(artifact["cycle_ordinal"])
+        client = PostgreSqlCellClient(self.scheduler)
+        parent_revision_ref = ""
+        project_identity = project_ref(self.repository, root_ref)
+        if ordinal > 1:
+            parent_revision_ref = await self._find_parent_revision(
+                client,
+                project_ref=project_identity,
+                root_issue_ref=root_ref,
+                previous_ordinal=ordinal - 1,
+            )
+        lineage = GitHubIssueProjectLineage(
+            repository=self.repository,
+            root_issue_ref=root_ref,
+            cycle_ordinal=ordinal,
+            source_issue_ref=issue_ref(self.repository, source_number),
+            result_issue_ref=issue_ref(self.repository, result_number),
+            verified_issue_refs=verified_refs,
+            parent_revision_ref=parent_revision_ref,
+            metadata=(("lineage_source", "github_graphql_issue_parent"),),
+        )
+        snapshot = ResearchProjectSnapshot(
+            repository=self.repository,
+            root_issue_ref=root_ref,
+            source_issue_ref=lineage.source_issue_ref,
+            result_issue_ref=lineage.result_issue_ref,
+            project_id=self.project_id,
+            cycle_ref=lineage.cycle_ref,
+            cycle_ordinal=ordinal,
+            initial_artifact_ref=initial["artifact_ref"],
+            initial_artifact_digest=initial["payload_digest"],
+            copilot_artifact_ref=artifact["artifact_ref"],
+            copilot_response_digest=artifact["payload_digest"],
+            source_revision=context.source_revision,
+            created_at=artifact["created_at"],
+            approval_state="proposed",
+            proposal=payload["research_proposal"],
+            parent_revision_ref=parent_revision_ref or None,
+        )
+        receipt = await persist_research_project_snapshot_cellular(
+            snapshot,
+            postgresql_client=client,
+        )
+        self.last_persistence_receipt = receipt
+        await self.receiver(
+            artifact,
+            durable_project_ref=receipt.project_ref,
+            durable_snapshot_ref=receipt.snapshot_ref,
+            durable_revision_ref=receipt.revision_ref,
+        )
+
+    async def _resolve_root(
+        self,
+        issue_number: int,
+    ) -> tuple[int, tuple[int, ...]]:
+        try:
+            root, chain = await asyncio.to_thread(
+                self.lineage_resolver.resolve_issue_root,
+                issue_number,
+            )
+        except Exception as exc:
+            raise GitExchangeServerPlanCellularIntakeError(
+                f"GitHub Issue lineage could not be verified: {type(exc).__name__}"
+            ) from exc
+        if (
+            isinstance(root, bool)
+            or not isinstance(root, int)
+            or root <= 0
+            or not isinstance(chain, tuple)
+            or issue_number not in chain
+            or chain[-1] != root
+        ):
+            raise GitExchangeServerPlanCellularIntakeError(
+                "GitHub Issue root resolver returned an invalid parent chain"
+            )
+        return root, chain
+
+    async def _find_parent_revision(
+        self,
+        client: PostgreSqlCellClient,
+        *,
+        project_ref: str,
+        root_issue_ref: str,
+        previous_ordinal: int,
+    ) -> str:
+        result = await client.execute(
+            "context.revision.list",
+            {"context_ref": project_ref},
+        )
+        revisions = result.get("revisions")
+        if not isinstance(revisions, list):
+            raise GitExchangeServerPlanCellularIntakeError(
+                "PostgreSQL returned an invalid project revision list"
+            )
+        matches: list[str] = []
+        for revision in revisions:
+            if not isinstance(revision, Mapping):
+                continue
+            memberships = revision.get("memberships")
+            if not isinstance(memberships, list):
+                continue
+            for membership in memberships:
+                if not isinstance(membership, Mapping):
+                    continue
+                object_ref = membership.get("object_ref")
+                if not isinstance(object_ref, str) or not object_ref.startswith(
+                    "research-project-snapshot:"
+                ):
+                    continue
+                snapshot = await load_research_project_snapshot_cellular(
+                    object_ref,
+                    postgresql_client=client,
+                )
+                if (
+                    snapshot.repository == self.repository
+                    and snapshot.root_issue_ref == root_issue_ref
+                    and snapshot.cycle_ordinal == previous_ordinal
+                ):
+                    revision_ref = revision.get("revision_ref")
+                    if isinstance(revision_ref, str):
+                        matches.append(revision_ref)
+        if len(matches) != 1:
+            raise GitExchangeServerPlanCellularIntakeError(
+                "the previous Issue-first project cycle must resolve "
+                "to exactly one SQL revision"
+            )
+        return matches[0]
+
+
+__all__ = (
+    "GitExchangeServerPlanCellularIntake",
+    "GitExchangeServerPlanCellularIntakeError",
+    "IssueRootResolver",
+)

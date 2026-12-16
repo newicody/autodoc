@@ -339,8 +339,22 @@ def build_research_project_snapshot(
             "project_ref": project_ref,
             "project_identity_digest": project_digest,
             "snapshot_digest": digest,
-            "approval_state": snapshot.approval_state,
+            "repository": snapshot.repository,
+            "root_issue_ref": snapshot.root_issue_ref,
+            "source_issue_ref": snapshot.source_issue_ref,
+            "result_issue_ref": snapshot.result_issue_ref,
+            "project_id": snapshot.project_id,
             "cycle_ref": snapshot.cycle_ref,
+            "cycle_ordinal": snapshot.cycle_ordinal,
+            "initial_artifact_ref": snapshot.initial_artifact_ref,
+            "copilot_artifact_ref": snapshot.copilot_artifact_ref,
+            "proposal_objective": (
+                snapshot.proposal.get("objective")
+                if isinstance(snapshot.proposal.get("objective"), str)
+                else ""
+            ),
+            "approval_state": snapshot.approval_state,
+            "source_revision": snapshot.source_revision,
             "execution_authorized": False,
         },
     )

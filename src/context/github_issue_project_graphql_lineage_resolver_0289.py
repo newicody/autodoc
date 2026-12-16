@@ -168,6 +168,20 @@ class GitHubIssueProjectGraphQLLineageResolver:
             ),
         )
 
+    def resolve_issue_root(
+        self,
+        issue_number: int,
+    ) -> tuple[int, tuple[int, ...]]:
+        """Resolve one Issue to its verified root and ordered parent chain."""
+        if (
+            isinstance(issue_number, bool)
+            or not isinstance(issue_number, int)
+            or issue_number <= 0
+        ):
+            raise ValueError("issue_number must be positive")
+        chain = self._parent_chain(issue_number)
+        return chain[-1], chain
+
     def _parent_chain(self, issue_number: int) -> tuple[int, ...]:
         chain: list[int] = []
         visited: set[int] = set()
