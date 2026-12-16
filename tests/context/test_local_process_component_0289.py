@@ -5,6 +5,7 @@ import pytest
 from context.local_process_component_0289 import LocalProcessComponent
 from contracts.event import Event, EventType
 from contracts.local_process import (
+    LOCAL_PROCESS_GITHUB_SERVER_CONTEXT_PUBLISH_OPERATION,
     LOCAL_PROCESS_GITHUB_API_READ_OPERATION,
     LOCAL_PROCESS_GITHUB_GRAPHQL_OPERATION,
     LOCAL_PROCESS_GITHUB_ISSUE_BODY_UPDATE_OPERATION,
@@ -102,3 +103,22 @@ def test_local_process_builds_only_configured_issue_body_update() -> None:
         "gh", "api", "--method", "PATCH",
         "repos/newicody/projects/issues/42", "-f", "body=Updated activity",
     ]
+
+
+def test_local_process_builds_fixed_server_context_publisher_command(tmp_path) -> None:
+    component = LocalProcessComponent(repository="newicody/projects")
+    request = LocalProcessRequest(
+        operation=LOCAL_PROCESS_GITHUB_SERVER_CONTEXT_PUBLISH_OPERATION,
+        issue_number=12, issue_cycle_ordinal=3, branch="main",
+        initial_envelope={"repository": "newicody/projects", "issue_number": 12},
+        component_snapshots=({"component_ref": "component:scheduler"},),
+    )
+    command = component._build_command(request, str(tmp_path))
+    assert command[1].endswith("tools/publish_git_exchange_server_issue.py")
+    assert command[command.index("--repository") + 1] == "newicody/projects"
+    assert command[command.index("--branch") + 1] == "main"
+    assert command[command.index("--issue-number") + 1] == "12"
+    assert command[command.index("--cycle-ordinal") + 1] == "3"
+    assert "--initial-envelope" in command
+    assert "--component-snapshots" in command
+    assert "shell" not in command
