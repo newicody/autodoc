@@ -12,11 +12,26 @@ from context.autonomous_scheduler_openrc_service_0289 import (
 from context.love_installed_runtime_factory_0287 import InstalledRuntimeFactorySettings
 
 
-class _Continuation:
+class _CellClient:
+    async def claim_or_resume_active(
+        self, *, scheduler_ref: str, claimed_at: str
+    ) -> str | None:
+        del scheduler_ref, claimed_at
+        return None
+
+    def put_initial_graph(self, **kwargs: Any) -> Any:
+        return None
+
     def load_snapshot(self, **kwargs: Any) -> Any:
         return None
 
     def commit_promotion(self, **kwargs: Any) -> Any:
+        return None
+
+    def commit_launch(self, **kwargs: Any) -> Any:
+        return None
+
+    def commit_outcome(self, **kwargs: Any) -> Any:
         return None
 
 
@@ -85,6 +100,7 @@ def _foundation(closed: list[str], scheduler):
         scheduler=scheduler,
         scheduler_ref="scheduler:main",
         command_store=_CommandStore(),
+        postgresql_client=_CellClient(),
         authority_store=object(),
         task_launch_transaction=object(),
         handler_execution_transaction=object(),
@@ -101,14 +117,18 @@ def _foundation(closed: list[str], scheduler):
     )
 
 
-def _ports(*, collection_name: str = "autodoc-love"):
+def _ports(
+    continuation_store: object,
+    *,
+    collection_name: str = "autodoc-love",
+):
     return module.GitHubResearchLoveExternallyManagedDurablePorts(
         schema=module.EXTERNALLY_MANAGED_DURABLE_PORTS_SCHEMA,
         scheduler_ref="scheduler:main",
         base_revision_ref="context-revision:love-root",
         collection_name=collection_name,
         embedding_dimension=384,
-        continuation_store=_Continuation(),
+        continuation_store=continuation_store,
         step_runner_builder=_step_runner_builder,
         first_visit_input_provider=_FirstProvider(),
         grouped_input_provider=_GroupedProvider(),
@@ -127,7 +147,7 @@ def test_binding_returns_r16_r58_components_without_new_backend(monkeypatch) -> 
     closed: list[str] = []
     scheduler = build_autonomous_scheduler()
     foundation = _foundation(closed, scheduler)
-    ports = _ports()
+    ports = _ports(foundation.postgresql_client)
     foundation_arguments: dict[str, Any] = {}
 
     def build_foundation(**kwargs: Any):
@@ -149,8 +169,8 @@ def test_binding_returns_r16_r58_components_without_new_backend(monkeypatch) -> 
 
     assert foundation_arguments["scheduler"] is scheduler
     assert result.scheduler is scheduler
-    assert result.command_store is foundation.command_store
-    assert result.continuation_store is ports.continuation_store
+    assert result.command_store is foundation.postgresql_client
+    assert result.continuation_store is foundation.postgresql_client
     assert result.observation_store is ports.observation_store
     assert result.close_callbacks == foundation.close_callbacks
     assert result.evidence_refs == (
@@ -164,7 +184,10 @@ def test_alignment_error_closes_foundation_in_reverse_order(monkeypatch) -> None
     closed: list[str] = []
     scheduler = build_autonomous_scheduler()
     foundation = _foundation(closed, scheduler)
-    ports = _ports(collection_name="wrong-collection")
+    ports = _ports(
+        foundation.postgresql_client,
+        collection_name="wrong-collection",
+    )
     monkeypatch.setattr(
         module,
         "build_love_externally_managed_installed_backend_foundation",
@@ -212,7 +235,10 @@ def test_cleanup_failure_is_recorded_without_masking_alignment_error(monkeypatch
     closed: list[str] = []
     scheduler = build_autonomous_scheduler()
     foundation = _foundation(closed, scheduler)
-    ports = _ports(collection_name="wrong-collection")
+    ports = _ports(
+        foundation.postgresql_client,
+        collection_name="wrong-collection",
+    )
 
     def fail_qdrant_close() -> None:
         closed.append("qdrant")
