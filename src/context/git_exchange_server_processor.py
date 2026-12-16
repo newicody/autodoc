@@ -96,6 +96,7 @@ class GitExchangeServerProcessor:
         request_timeout: float = 5.0,
         run_process: ProcessRunner = subprocess.run,
         github_api_json: Callable[[str], Mapping[str, Any]] | None = None,
+        publish_server_context: Callable[[Mapping[str, Any], tuple[Mapping[str, Any], ...], int, int], Mapping[str, Any]] | None = None,
     ) -> None:
         self.scheduler = scheduler
         self.repository = repository
@@ -104,6 +105,7 @@ class GitExchangeServerProcessor:
         self.request_timeout = request_timeout
         self.run_process = run_process
         self.github_api_json = github_api_json
+        self.publish_server_context = publish_server_context
         self.observation_errors: list[str] = []
         self._issue_titles: dict[tuple[int, int], str] = {}
         self._issue_title_attempted: set[tuple[int, int]] = set()
@@ -321,15 +323,19 @@ class GitExchangeServerProcessor:
                 "--initial-envelope", str(initial_path),
                 "--component-snapshots", str(snapshot_path),
             ]
-            result = self.run_process(
-                command, cwd=_REPO_ROOT, text=True,
-                capture_output=True, check=False,
-            )
-            if result.returncode:
-                raise RuntimeError(
-                    "server_context Git publication failed: "
-                    + (result.stderr.strip() or result.stdout.strip())
+            if self.publish_server_context is not None:
+                receipt = self.publish_server_context(
+                    initial,
+                    tuple(item.to_mapping() for item in snapshots),
+                    issue,
+                    cycle,
                 )
+                if receipt.get("schema") != "missipy.github.server_context_publication.v1" or receipt.get("valid") is not True:
+                    raise RuntimeError("server_context LocalProcess returned an invalid publication receipt")
+                return
+            result = self.run_process(command, cwd=_REPO_ROOT, text=True, capture_output=True, check=False)
+            if result.returncode:
+                raise RuntimeError("server_context Git publication failed: " + (result.stderr.strip() or result.stdout.strip()))
 
 
         async def publish_exchange(directory: Path) -> None:
