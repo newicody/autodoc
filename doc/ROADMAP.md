@@ -3192,3 +3192,8 @@ classes/attributs déclarés ; aucun hook global ni collecte exhaustive ne doit
 composants/exécutions/processus et respectueuse des données sensibles. Elle
 reste hors du chemin critique de la hiérarchie et de local_process.
 
+
+
+### Complément LocalProcess — opérations GitHub
+
+La lecture REST passive du titre d'Issue et la mise à jour du corps d'Issue par le reconciler ProjectV2 passent par `component:local-process` via `CELL_MESSAGE`. La mutation est une opération dédiée `github.issue.body.update` : numéro d'Issue positif, corps textuel borné, dépôt fixé par la configuration. Les publishers `server_context`, orientation et artefacts restent à migrer ; ils conservent leurs validations de filiation, de digest et d'idempotence.
