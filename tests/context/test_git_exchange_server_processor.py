@@ -8,6 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
+import context.git_exchange_server_processor as processor_module
 from context.git_exchange_server_processor import GitExchangeServerProcessor
 
 
@@ -509,8 +510,6 @@ async def test_server_context_publication_uses_cellular_publisher_when_configure
 
 @pytest.mark.asyncio
 async def test_orientation_publication_uses_cellular_publisher_when_configured(monkeypatch):
-    import context.git_exchange_server_processor as processor_module
-
     candidate = {
         "issue_number": 12,
         "cycle_ordinal": 2,
