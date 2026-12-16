@@ -138,7 +138,12 @@ def test_laboratory_visit_request_round_trips_through_mapping() -> None:
 def test_love_study_request_round_trips_through_mapping() -> None:
     request = _study()
 
-    restored = love_study_request_from_mapping(request.to_mapping())
+    payload = request.to_mapping()
+    subject_text = payload.pop("subject_text")
+    restored = love_study_request_from_mapping(
+        payload,
+        subject_text=subject_text,
+    )
 
     assert restored == request
 
@@ -164,15 +169,25 @@ def test_visit_rejects_invalid_resource_budget_schema() -> None:
         laboratory_visit_request_from_mapping(payload)
 
 
-def test_study_rejects_non_string_subject_text() -> None:
+def test_study_rejects_inline_text_in_json_mapping() -> None:
     payload = _study().to_mapping()
-    payload["subject_text"] = {"text": "not a string"}
 
     with pytest.raises(
         SpecialistLaboratoryRequestCodecError,
-        match="subject_text must be a string",
+        match="subject_text must be transported separately",
     ):
-        love_study_request_from_mapping(payload)
+        love_study_request_from_mapping(payload, subject_text="ignored")
+
+
+def test_study_requires_separate_text_content() -> None:
+    payload = _study().to_mapping()
+    payload.pop("subject_text")
+
+    with pytest.raises(
+        SpecialistLaboratoryRequestCodecError,
+        match="subject_text must be supplied as a separate string",
+    ):
+        love_study_request_from_mapping(payload, subject_text=None)
 
 
 def test_task_rejects_unsupported_nested_execution_binding() -> None:
