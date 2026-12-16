@@ -23,6 +23,7 @@ from context.love_concept_affect_specialist_component_0289 import (
 from context.love_study_contracts_0287 import (
     LOVE_CONCEPT_AFFECT_ANALYSIS_CONTRACT_REF,
     LOVE_CONCEPT_AFFECT_SPECIALIST_REF,
+    LOVE_RELATIONAL_DYNAMICS_SPECIALIST_REF,
     LOVE_STUDIES_LABORATORY_REF,
     LOVE_STUDY_REQUEST_CONTRACT_REF,
     LOVE_STUDY_REQUEST_SCHEMA,
@@ -86,7 +87,10 @@ def _inputs() -> tuple[LaboratoryVisitRequest, LoveStudyRequest, SpecialistTaskR
         subject_text="Je ressens de la tendresse et de la confiance.",
         constraints=("Ne pas inférer les intentions absentes.",),
         success_criteria=("Relier les constats au texte.",),
-        requested_specialist_refs=(LOVE_CONCEPT_AFFECT_SPECIALIST_REF,),
+        requested_specialist_refs=(
+            LOVE_CONCEPT_AFFECT_SPECIALIST_REF,
+            LOVE_RELATIONAL_DYNAMICS_SPECIALIST_REF,
+        ),
     )
     task = SpecialistTaskRequest(
         schema=SPECIALIST_TASK_REQUEST_SCHEMA,
