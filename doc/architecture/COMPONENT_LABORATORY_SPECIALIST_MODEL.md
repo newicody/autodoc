@@ -101,3 +101,91 @@ Le plan de contrôle est d'abord adressé et corrélé sur le chemin cellulaire 
 ## Limites de cette tranche
 
 Cet audit documentaire ne prouve pas encore que chaque raccord actuel respecte le modèle cible, ni qu'un spécialiste autonome est déjà composé comme composant. Les migrations runtime, les tests de frontière et le chemin vivant Scheduler B restent à réaliser. Aucune capacité de laboratoire ou d'inférence n'est déclarée opérationnelle par ce document.
+
+
+## Audit runtime approfondi — premier raccord spécialiste
+
+L'inspection du code confirme le patron concret à réutiliser pour un composant autonome :
+`src/context/love_postgresql_authority_component_0287.py`. Il étend `Component`,
+possède ses ressources pendant son cycle de vie, implémente `initialize()`,
+`tick()`, `on_cell_message()`, `context()` et `finalize()`, reçoit
+`ComponentDataBlockAccess` via `bind_data_blocks_access()` et renvoie les
+résultats volumineux par `CellMessageResponse`. Le test
+`tests/context/test_love_postgresql_authority_component_0287.py` vérifie son
+hébergement par le `ComponentProxy` et son enregistrement par
+`build_autonomous_scheduler()`. C'est le patron de composant de référence,
+pas une classe à recopier avec un nouveau proxy.
+
+Le raccord memfd existant expose déjà précisément les opérations nécessaires :
+
+- `ComponentDataBlockAccess.create()`, `create_from_chunks()`,
+  `iter_chunks()`, `get()`, `reference()`, `read()`, `duplicate()`
+  et `release()`.
+- `ComponentCellAccess.request_cell()` construit une requête cellulaire
+  corrélée ; `ComponentProxyBase.request_cell()` place l'enveloppe JSON dans
+  un bloc memfd distinct des blocs métier et gère timeout, annulation et
+  nettoyage de la livraison.
+- `ComponentProxy.decode_cell_message()` acquiert les blocs reçus et décode
+  l'enveloppe ; `CellMessageMemfdConsumer.acquire()` permet une duplication
+  indépendante lorsque le consommateur doit posséder sa propre durée de vie.
+- `CellMessageResponse` permet au composant de renvoyer une enveloppe légère
+  avec un ou plusieurs DataHandle de résultat.
+
+### Écart précis à fermer
+
+Le chemin natif Love R10/R11 reste un prototype de visite exécuté dans le
+handler Scheduler :
+
+`NativeLoveLaboratoryVisitRequestHandler.handle()` appelle
+`execute_native_love_laboratory_visit()`, puis
+`NativeLoveLaboratoryProvider.execute()`. Ce provider résout directement
+l'étude et la tâche par `LoveLaboratoryInputResolver`, puis exécute la logique
+du spécialiste dans le même processus. Le chemin prouve une analyse locale
+dépendante du contenu et son admission par le Scheduler existant ; il ne prouve
+pas encore une frontière autonome de composant spécialiste ni un échange
+spécialiste/laboratoire par CELL_MESSAGE/memfd.
+
+Il ne faut donc pas déclarer les spécialistes Love déjà migrés vers le modèle
+unifié. Le fournisseur R10/R11 est à conserver comme implémentation métier et
+comme test de non-régression, mais son invocation directe doit devenir une
+transition explicitement bornée, puis être remplacée par une requête cellulaire
+adressée au composant spécialiste.
+
+### Prochaine migration runtime
+
+1. Extraire la responsabilité d'exécution spécialiste du provider laboratoire
+   sans réécrire l'algorithme métier.
+2. Héberger cette capacité derrière un composant `Component` enregistré par
+   le Scheduler B et son `ComponentProxy` existant.
+3. Faire porter l'appel par le contrat cellulaire existant : références de
+   tâche, spécialiste, visite et corrélation dans l'enveloppe ; texte, pièces
+   et autres corps volumineux dans DataHandle/memfd.
+4. Utiliser les opérations existantes de `ComponentCellAccess` et
+   `ComponentDataBlockAccess`. Le destinataire valide les DataHandle et leur
+   digest, traite le contenu, puis répond par CELL_MESSAGE et, si nécessaire,
+   un résultat memfd.
+5. Le laboratoire ne conserve pas de référence d'objet Python vers le
+   spécialiste et n'appelle aucune de ses méthodes. Le Scheduler reste
+   l'autorité d'admission et de dispatch.
+6. Reprendre le même patron pour le second spécialiste Love, puis pour SDF
+   et les futurs spécialistes, sans créer une hiérarchie parallèle de managers.
+
+La première migration ne doit pas introduire un nouveau transport ni un nouveau
+contrat de données si les contrats de tâche, visite, artefact et DataHandle
+peuvent être réutilisés. Il faut d'abord déterminer le mapping exact entre
+`SpecialistTaskRequest`, `LoveStudyRequest`, les artefacts persistés SQL et
+les blocs memfd ; ne pas réintroduire le résolveur mémoire de test dans le
+chemin installé.
+
+### Statut de l'audit
+
+- `code_rule_review: done`
+- `code_rule_update_required: false`
+- `code_rule_reason: le contrat Component, le ComponentProxy, le transport CELL_MESSAGE/memfd et les règles d'absence d'appel direct couvrent déjà le besoin ; la migration doit les réutiliser.`
+- `live_path_status: transition`
+- `live_path_uses_real_backend: false`
+- `specialist_component_runtime: not_yet_migrated`
+- `native_love_direct_provider_invocation: transition_to_remove`
+- `memfd_transport_reuse: confirmed`
+- `new_external_dependency: none`
+
