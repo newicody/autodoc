@@ -12,11 +12,13 @@ LOCAL_PROCESS_REQUEST_SCHEMA = "missipy.local_process.request.v1"
 LOCAL_PROCESS_GITHUB_GRAPHQL_OPERATION = "github.graphql"
 LOCAL_PROCESS_GITHUB_API_READ_OPERATION = "github.api.read"
 LOCAL_PROCESS_GITHUB_ISSUE_BODY_UPDATE_OPERATION = "github.issue.body.update"
+LOCAL_PROCESS_GITHUB_SERVER_CONTEXT_PUBLISH_OPERATION = "github.server_context.publish"
 _GRAPHQL_VARIABLE_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,127}$")
 _MAX_QUERY_BYTES = 262_144
 _MAX_VARIABLES = 128
 _MAX_SCALAR_BYTES = 65_536
 _MAX_ISSUE_BODY_BYTES = 65_536
+_MAX_PUBLICATION_INPUT_BYTES = 1_048_576
 
 
 class LocalProcessContractError(ValueError):
@@ -37,6 +39,9 @@ class LocalProcessRequest:
     endpoint: str | None = None
     issue_number: int | None = None
     body: str | None = None
+    issue_cycle_ordinal: int | None = None
+    initial_envelope: Mapping[str, Any] | None = None
+    component_snapshots: tuple[Mapping[str, Any], ...] = ()
     schema: str = LOCAL_PROCESS_REQUEST_SCHEMA
 
     def __post_init__(self) -> None:
@@ -81,6 +86,25 @@ class LocalProcessRequest:
                 raise LocalProcessContractError("Issue body update requires text")
             if len(self.body.encode("utf-8")) > _MAX_ISSUE_BODY_BYTES:
                 raise LocalProcessContractError("Issue body exceeds the byte limit")
+        elif self.operation == LOCAL_PROCESS_GITHUB_SERVER_CONTEXT_PUBLISH_OPERATION:
+            if (
+                self.query or self.variables or self.endpoint is not None or self.body is not None
+                or isinstance(self.issue_number, bool) or not isinstance(self.issue_number, int) or self.issue_number <= 0
+                or isinstance(self.issue_cycle_ordinal, bool) or not isinstance(self.issue_cycle_ordinal, int) or self.issue_cycle_ordinal <= 0
+                or not isinstance(self.initial_envelope, Mapping)
+                or not isinstance(self.component_snapshots, (list, tuple))
+                or any(not isinstance(item, Mapping) for item in self.component_snapshots)
+            ):
+                raise LocalProcessContractError("server_context publication fields are invalid")
+            import json
+            try:
+                encoded = json.dumps({"initial_envelope": dict(self.initial_envelope), "component_snapshots": [dict(item) for item in self.component_snapshots]}, ensure_ascii=False, sort_keys=True, allow_nan=False).encode("utf-8")
+            except (TypeError, ValueError) as exc:
+                raise LocalProcessContractError("server_context publication input must be JSON data") from exc
+            if len(encoded) > _MAX_PUBLICATION_INPUT_BYTES:
+                raise LocalProcessContractError("server_context publication input exceeds the byte limit")
+            object.__setattr__(self, "initial_envelope", MappingProxyType(dict(self.initial_envelope)))
+            object.__setattr__(self, "component_snapshots", tuple(MappingProxyType(dict(item)) for item in self.component_snapshots))
         else:
             raise LocalProcessContractError("local-process operation is not allowlisted")
         if not isinstance(self.variables, Mapping):
@@ -109,6 +133,9 @@ class LocalProcessRequest:
             "endpoint": self.endpoint,
             "issue_number": self.issue_number,
             "body": self.body,
+            "issue_cycle_ordinal": self.issue_cycle_ordinal,
+            "initial_envelope": dict(self.initial_envelope) if self.initial_envelope is not None else None,
+            "component_snapshots": [dict(item) for item in self.component_snapshots],
         }
 
     @classmethod
@@ -117,7 +144,8 @@ class LocalProcessRequest:
             raise LocalProcessContractError("local-process request must be a mapping")
         legacy_fields = {"schema", "operation", "query", "variables", "endpoint"}
         current_fields = legacy_fields | {"issue_number", "body"}
-        if set(value) not in (legacy_fields, current_fields):
+        publication_fields = current_fields | {"issue_cycle_ordinal", "initial_envelope", "component_snapshots"}
+        if set(value) not in (legacy_fields, current_fields, publication_fields):
             raise LocalProcessContractError("local-process request fields are incomplete or unknown")
         variables = value["variables"]
         if not isinstance(variables, Mapping):
@@ -130,6 +158,9 @@ class LocalProcessRequest:
             endpoint=value["endpoint"],
             issue_number=value.get("issue_number"),
             body=value.get("body"),
+            issue_cycle_ordinal=value.get("issue_cycle_ordinal"),
+            initial_envelope=value.get("initial_envelope"),
+            component_snapshots=tuple(value.get("component_snapshots", ())),
         )
 
 
@@ -137,6 +168,7 @@ __all__ = (
     "LOCAL_PROCESS_GITHUB_API_READ_OPERATION",
     "LOCAL_PROCESS_GITHUB_GRAPHQL_OPERATION",
     "LOCAL_PROCESS_GITHUB_ISSUE_BODY_UPDATE_OPERATION",
+    "LOCAL_PROCESS_GITHUB_SERVER_CONTEXT_PUBLISH_OPERATION",
     "LOCAL_PROCESS_REQUEST_SCHEMA",
     "LocalProcessContractError",
     "LocalProcessRequest",
