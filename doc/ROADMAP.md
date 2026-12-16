@@ -646,12 +646,16 @@ toute projection du graphe et toute soumission au Scheduler.
 - Auditer le chemin d'exécution réel, les frontières de processus, l'annulation et le nettoyage des descendants.
 - Définir les contrats de budget de référence, budget temporaire, plafond effectif hérité, consommation et marge disponible.
 - Détecter cgroups v2, contrôleurs et délégation ; démarrer en observation seule, sans prétendre appliquer des limites non autorisées.
-- Construire la hiérarchie MissiPy → laboratoire → composant → tentative isolée et calculer explicitement les fractions héritées.
-- Appliquer CPU, mémoire, I/O et limites de processus avec les sémantiques propres à chaque contrôleur.
+- Construire la hiérarchie MissiPy → composant parent → composant enfant ; attacher chaque cgroup à un composant, jamais à une tâche/tentative ou à chaque processus descendant.
+- Calculer les budgets effectifs relativement au parent et vérifier la propagation : un parent à 50 % limite toute sa descendance à 50 % au plus ; un enfant à 10 % de ce parent reçoit 5 % de la référence.
+- Définir les attributs de contexte/politique héritables et préserver l'identité, le cycle de vie et les mesures propres à chaque composant enfant.
+- Auditer les composants existants et adapter ceux qui supposent une régulation par tentative, un processus externe non corrélé ou une rupture d'héritage.
+- Raccorder local_process comme composant d'exécution local réutilisable, potentiellement enfant du composant demandeur (premier cas : Git Exchange), avec demande autorisée/corrélée par Scheduler.
+- Appliquer CPU, mémoire, I/O et limites de processus au niveau composant avec les sémantiques propres à chaque contrôleur.
 - Ajouter l'adaptation exploitation/exploration, les réserves hôte/Scheduler, l'hystérésis et les protections anti-famine.
-- Valider les limites, l'indisponibilité des contrôleurs, les permissions, les processus descendants, les changements de budget et la conservation des résultats.
+- Valider les limites, l'indisponibilité des contrôleurs, les permissions, l'héritage parent/enfant, le suivi PID/PPID, l'arrêt ciblé d'une opération et la conservation des résultats.
 
-**État :** décision d'architecture verrouillée le 2026-12-12 ; aucune intégration cgroups opérationnelle démontrée à cette date.
+**État :** règle de hiérarchie des composants verrouillée le 2026-12-16 ; la conception précédente qui autorisait un cgroup par tentative est remplacée. L'intégration cgroups opérationnelle et la compatibilité des composants restent à auditer et à démontrer.
 
 
 
