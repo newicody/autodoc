@@ -6,9 +6,9 @@ interfaces. Scheduler admission and execution are deliberately out of scope.
 """
 from __future__ import annotations
 
+import hashlib
 from collections import deque
 from collections.abc import Callable, Sequence
-import hashlib
 from dataclasses import dataclass
 from typing import Protocol
 
