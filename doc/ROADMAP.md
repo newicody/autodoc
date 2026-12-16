@@ -3082,3 +3082,47 @@ Le producteur doit d'abord définir une écriture immuable/idempotente avec
 provenance GitHub, digest, révision, droits et readback ; le demandeur
 autorisé pourra alors réhydrater les contrats et transmettre le texte par
 memfd au composant spécialiste.
+
+
+### Vérification de la fabrique réellement injectée — tranche suivante
+
+Le traçage de la composition installée précise maintenant où se trouve la
+frontière d'injection du fournisseur de première visite :
+
+- `GitHubResearchLoveExternallyManagedDurableComponents` reçoit le
+  `first_visit_input_provider` depuis la fabrique explicite
+  `AUTODOC_GITHUB_RESEARCH_EXTERNALLY_MANAGED_DURABLE_COMPONENT_FACTORY`.
+- La composition OpenRC transmet ce fournisseur au bootstrap Scheduler B ;
+  le handler `GitHubResearchLovePrepareFirstVisitHandler` appelle seulement
+  son `load(command, execution_context)`.
+- Le protocole `GitHubResearchLoveFirstVisitInputProvider` ne garantit que
+  cette méthode et le type de retour `GitHubResearchLoveFirstVisitInput`.
+  Il ne garantit ni persistance, ni réhydratation PostgreSQL, ni provenance,
+  ni vérification des droits.
+- Les tests des bundles r16-r61/r16-r63 utilisent des fournisseurs factices
+  dont `load()` renvoie les arguments reçus. Ils valident la composition
+  typée, pas le comportement du fournisseur installé.
+
+La fabrique effective est configurée hors de ces modules via une référence
+`module:function`. Son implémentation déployée n'est pas présente dans les
+sources inspectées ici ; il serait donc incorrect de prétendre que le chemin
+installé utilise déjà une réhydratation SQL durable. La prochaine modification
+doit porter sur cette fabrique et son fournisseur réel, ou fournir une
+implémentation dans le dépôt puis la sélectionner explicitement dans la
+configuration installée.
+
+**Décision de raccord :** ne pas modifier le handler Scheduler ni ajouter un
+second provider parallèle. Faire évoluer le fournisseur injecté pour qu'il
+utilise les ports déjà possédés par la fondation, et qu'il fournisse au
+spécialiste un message CELL_MESSAGE avec les contrats légers et un
+DataHandle/memfd distinct pour le corps. La lecture SQL doit passer par le
+composant PostgreSQL et la façade cellulaire existante ; aucun accès DB-API
+ne doit être injecté dans le spécialiste. Tant que la fabrique déployée n'est
+pas identifiée, la migration du chemin vivant reste bloquée et le résolveur
+mémoire reste explicitement transitoire.
+
+Les tests nécessaires devront couvrir le fournisseur concret, les collisions
+et replays idempotents, le readback des objets/révisions/artefacts, les
+contrôles de provenance et d'autorisation, puis le transport par le
+ComponentProxy existant. Aucun nouveau Scheduler de test n'est nécessaire.
+
