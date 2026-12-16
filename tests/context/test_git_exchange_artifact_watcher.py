@@ -11,6 +11,7 @@ import pytest
 from context.git_exchange_artifact_watcher import (
     GitExchangeArtifactRejectedError,
     GitExchangeArtifactWatcher,
+    GitExchangeArtifactWatcherError,
 )
 from contracts.git_artifact_exchange import build_git_exchange_artifact
 
