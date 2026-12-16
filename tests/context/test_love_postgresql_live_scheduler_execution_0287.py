@@ -16,6 +16,7 @@ from uuid import uuid4
 
 import pytest
 
+from contracts.lifecycle import ComponentState
 from context.autonomous_scheduler_openrc_service_0289 import (
     AutonomousSchedulerOpenRcService,
     build_autonomous_scheduler,
@@ -235,10 +236,17 @@ async def test_live_scheduler_launch_and_finish_use_postgresql_cellular_authorit
         )
         assert postgresql_proxy is not None
         for _ in range(500):
-            if postgresql_proxy.state.value in {"started", "running", "error"}:
+            if postgresql_proxy.state in {
+                ComponentState.STARTED,
+                ComponentState.RUNNING,
+                ComponentState.ERROR,
+            }:
                 break
             await asyncio.sleep(0.01)
-        assert postgresql_proxy.state.value in {"started", "running"}, (
+        assert postgresql_proxy.state in {
+            ComponentState.STARTED,
+            ComponentState.RUNNING,
+        }, (
             f"PostgreSQL component did not start: {postgresql_proxy.last_error!r}"
         )
 
