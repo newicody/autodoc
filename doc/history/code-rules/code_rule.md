@@ -1383,3 +1383,15 @@ Les lectures Qdrant peuvent précéder la réhydratation SQL. Les connaissances 
 ### Opérations LocalProcess GitHub
 
 Les opérations GitHub exécutées par `component:local-process` doivent rester explicitement allowlistées et typées. Une écriture REST ne peut pas accepter une méthode, une URL, un chemin, un exécutable ou des arguments arbitraires : chaque mutation expose uniquement les champs métier nécessaires, vérifie le dépôt configuré, borne la taille des données et conserve les validations/idempotences du cas d'usage. Les composants appelants utilisent `CELL_MESSAGE` ; ils ne lancent pas eux-mêmes `gh` ni un script de publication.
+
+
+## Addendum — périmètre memfd, processus externes et capture des sorties
+
+- EventBus/CELL_MESSAGE porte le contrôle, les références et la corrélation entre composants. DataHandle/memfd transporte les contenus et blocs de données lorsque le raccord l'exige.
+- PostgreSQL, Qdrant et OpenVINO disposent de raccordements memfd explicites dans l'architecture cible, même lorsqu'ils fonctionnent comme services ou runtimes externes.
+- L'utilisation de memfd par les autres composants est décidée selon le besoin réel ; elle n'est pas obligatoire par principe. Les processus externes hors de ces raccordements peuvent rester hors périmètre memfd.
+- Être hors périmètre memfd ne signifie jamais être hors observation ou hors contrôle : le composant propriétaire capture, lorsque disponibles, stdout/stderr, code de retour, signaux, états, métriques et résultats dans des objets Python typés et corrélés.
+- Les sorties sont bornées et validées. Leur transport ultérieur utilise le contrat cellulaire du composant ; DataHandle/memfd est retenu lorsque le volume ou le raccord le justifie.
+- SCM_RIGHTS et le transfert réel d'un FD entre processus sont facultatifs. Un raccord memfd ne suppose pas systématiquement le partage direct de FD ; copie bornée ou lecture par référence restent des options contrôlées.
+- Ne pas présenter la disponibilité d'un mécanisme comme la preuve qu'il est activé dans la composition runtime. Toute affirmation de transfert interprocessus doit être couverte par un test ou une preuve opérationnelle.
+- Les processus restent possédés par leur composant lanceur, rattachés à son cycle de vie, à ses budgets de ressources et à la corrélation d'origine. Les cgroups restent attachés aux composants, jamais aux tâches, tentatives ou PID.
