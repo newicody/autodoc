@@ -119,13 +119,16 @@ sont décrits dans
 ## Hiérarchie des composants et propagation des ressources
 
 La régulation cgroups v2 est attachée aux composants, et non aux tâches,
-tentatives ou processus descendants. Cette attache suppose une frontière OS
-de processus : plusieurs objets composants co-localisés dans le même processus
-Scheduler ne peuvent pas recevoir des cgroups indépendants. La composition
-Scheduler B actuelle enregistre les proxies dans un registre plat et ne
-démontre pas encore cette séparation de processus. Le binding/lancement des
-composants concernés devra être adapté sans introduire un Scheduler ou un
-gestionnaire de processus parallèle.
+tentatives ou processus descendants. Plusieurs objets composants co-localisés
+dans le processus Scheduler ne peuvent pas recevoir des quotas indépendants
+pour leur propre code Python. Un composant sans processus propre peut porter
+un groupe parent contenant les groupes de ses composants enfants et les
+processus qu'ils exécutent. Les processus externes possédés par un composant
+sont placés dans son enveloppe cgroup ; isoler la consommation de son propre
+code exige une frontière OS de processus réelle. La composition Scheduler B
+actuelle enregistre les proxies dans un registre plat et ne matérialise pas
+encore cette hiérarchie. Le binding/lancement des processus concernés devra
+être adapté sans introduire un Scheduler ou un gestionnaire parallèle.
 
 Un composant parent transmet ses contraintes à tous ses descendants. Un
 composant enfant peut disposer de son propre rattachement cgroup sous celui du
