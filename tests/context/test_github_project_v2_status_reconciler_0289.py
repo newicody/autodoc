@@ -141,3 +141,31 @@ def test_project_status_reconciliation_is_durable_and_idempotent() -> None:
         revision["metadata"]["execution_authorized"] is False
         for revision in scheduler.revisions.values()
     )
+
+
+def test_project_reconciler_uses_local_process_issue_read_and_update_callbacks() -> None:
+    calls: list[tuple[str, object]] = []
+    reconciler = GitHubProjectV2StatusReconciler(
+        repository="newicody/projects",
+        project_id="PVT_project",
+        status_field_id="PVTSSF_status",
+        scheduler=_Scheduler(),
+        resolve_issue_root=lambda number: (number, (number,)),
+        graphql_query=lambda _query, _variables: {},
+        github_api_json=lambda endpoint: (
+            calls.append(("read", endpoint)) or {"number": 7, "body": "before"}
+        ),
+        github_issue_body_update=lambda number, body: (
+            calls.append(("update", (number, body))) or {"number": number, "body": body}
+        ),
+        run_process=lambda *_args, **_kwargs: (_ for _ in ()).throw(
+            AssertionError("direct subprocess path must not be used")
+        ),
+    )
+
+    assert reconciler._read_issue("newicody/projects", 7)["body"] == "before"
+    assert reconciler._update_issue("newicody/projects", 7, "after")["body"] == "after"
+    assert calls == [
+        ("read", "repos/newicody/projects/issues/7"),
+        ("update", (7, "after")),
+    ]
