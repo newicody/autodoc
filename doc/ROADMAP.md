@@ -2759,7 +2759,7 @@ L'objectif est de raccorder les capacités déjà présentes pour obtenir un cyc
 - La composition OpenVINO Runtime/GenAI et l'exécution réelle des laboratoires restent à prouver.
 - Le rafraîchissement du contexte pendant les calculs, les checkpoints et le cycle probabiliste borné restent à intégrer.
 
-## 5.1 — Factoriser les modèles de composants par familles
+## 5.2 — Factoriser les modèles de composants par familles
 
 Cette étape précède l'extension du câblage runtime. Elle vise à réduire la complexité du développement et le coût de sérialisation, sans imposer une abstraction universelle à des composants qui ont des responsabilités différentes.
 
@@ -2777,9 +2777,9 @@ Sortie attendue : une carte des familles de composants, leurs contrats/noyaux mi
 
 Critères de validation : aucune abstraction universelle forcée ; aucune duplication de modèle supprimée au prix d'une perte sémantique ; sérialisation concentrée aux frontières nécessaires ; contrats versionnés et testés ; baisse vérifiable du nombre d'objets/conversions ou de la complexité d'implémentation.
 
-## 5.1 — Terminer la frontière GitExchange / LocalProcess
+## 5.2 — Terminer la frontière GitExchange / LocalProcess
 
-Cette étape est la reprise immédiate du développement après la validation du lot des 53 tests.
+Cette étape reprend la migration GitExchange/LocalProcess après la factorisation des modèles de composants et la validation du lot des 53 tests.
 
 1. Migrer la publication server_context vers LocalProcess en conservant le publisher et ses validations métier. GitExchange construit et valide la demande ; LocalProcess exécute uniquement l'opération typée autorisée.
 2. Migrer la vérification et la publication de l'orientation Copilot selon le même principe, en conservant le contexte exact, les digests, la filiation et le reçu canonique.
@@ -2795,7 +2795,7 @@ Sortie attendue : toutes les opérations GitHub de GitExchange sont adressées a
 
 Critères de validation : tests de contrat des requêtes, garde-fous de dépôt et de taille, commandes exactes, idempotence/rejeu, erreurs et timeouts, capture des sorties, tests du composant GitExchange, tests LocalProcess et test de composition OpenRC. Valider aussi sur le dépôt GitHub réel les readbacks des artefacts et de la filiation.
 
-## 5.2 — Durabiliser l'entrée GitExchange et la réhydratation métier
+## 5.3 — Durabiliser l'entrée GitExchange et la réhydratation métier
 
 1. Persister les contrats complets de demande, étude et tâche spécialiste comme objets/révisions SQL immuables, en réutilisant ContextAuthorityObject, ContextRevision, les descripteurs d'artefacts et le CAS existants.
 2. Lier chaque entrée à la provenance GitHub : dépôt, Issue racine/source/résultat, commit source, cycle, digest du contenu, références de pièces et rôle d'artefact.
@@ -2808,7 +2808,7 @@ Critères de validation : tests de contrat des requêtes, garde-fous de dépôt 
 
 Sortie attendue : une demande GitHub peut être arrêtée puis reprise sans perte de ses contrats, textes, pièces, relations ou provenance ; un composant autorisé peut la réhydrater depuis PostgreSQL et la transmettre au spécialiste.
 
-## 5.3 — Composants spécialistes, SDF et consultations cellulaires
+## 5.4 — Composants spécialistes, SDF et consultations cellulaires
 
 1. Finaliser l'enregistrement du premier spécialiste Love comme composant dans la composition réelle de Scheduler B, avec identité, cycle de vie et proxy propres.
 2. Remplacer le dispatch direct historique R10/R11/provider par une requête CELL_MESSAGE adressée au composant spécialiste ; conserver les contrats de visite, conversation, corrélation, idempotence et artefacts.
@@ -2821,7 +2821,7 @@ Sortie attendue : une demande GitHub peut être arrêtée puis reprise sans pert
 
 Sortie attendue : un cycle de visite traverse le Scheduler B, le demandeur SQL cellulaire, un spécialiste autonome, PostgreSQL et le retour Scheduler ; le SDF peut consulter un spécialiste autorisé et renvoyer une proposition consultative traçable.
 
-## 5.4 — Admission, graphe et cycle de vie Scheduler B
+## 5.5 — Admission, graphe et cycle de vie Scheduler B
 
 1. Relier la proposition GitExchange/SDF à un objectif scientifique structuré et versionné, avec provenance, contraintes, budget, critères de réussite et inconnues.
 2. Construire le graphe durable de campagne/expériences/tâches à partir des contrats existants. Préserver les relations Project → Campaign → Experiment et Task → Context.
@@ -2835,7 +2835,7 @@ Sortie attendue : un cycle de visite traverse le Scheduler B, le demandeur SQL c
 
 Sortie attendue : une demande aboutit à un graphe admis ou refusé avec motifs durables ; si admis, ses tâches sont exécutées et suivies par Scheduler B avec traçabilité complète des tentatives.
 
-## 5.5 — Laboratoires, processus et résultats observables
+## 5.6 — Laboratoires, processus et résultats observables
 
 1. Déclarer par les contrats cellulaires les capacités, versions, prérequis, dépendances, limites et disponibilités de chaque laboratoire.
 2. Distinguer une déclaration de capacité, un probe, un backend configuré et une exécution réelle. Aucun laboratoire n'est opérationnel tant qu'une exécution réelle représentative n'a pas été prouvée.
@@ -2849,7 +2849,7 @@ Sortie attendue : une demande aboutit à un graphe admis ou refusé avec motifs 
 
 Sortie attendue : une tâche admise est réellement exécutée par un laboratoire configuré ; ses sorties et résultats sont capturés dans les objets Python, corrélés et retournés au Scheduler par les contrats cellulaires.
 
-## 5.6 — Raccordements PostgreSQL, OpenVINO/E5 et Qdrant
+## 5.7 — Raccordements PostgreSQL, OpenVINO/E5 et Qdrant
 
 ### PostgreSQL
 
@@ -2881,7 +2881,7 @@ Sortie attendue : une tâche admise est réellement exécutée par un laboratoir
 
 Sortie attendue : un spécialiste encode, mémorise et retrouve ses contenus au moyen de ses profils E5 indépendants ; Qdrant retourne des références, PostgreSQL réhydrate et valide les contenus, et les deux raccordements utilisent les interfaces cellulaires/memfd prévues.
 
-## 5.7 — Évaluation scientifique, évolution et mémoire
+## 5.8 — Évaluation scientifique, évolution et mémoire
 
 1. Distinguer observation, résultat, hypothèse, expérience, interprétation et connaissance validée. Conserver contradictions, réfutations, incertitudes et preuves.
 2. Les évaluations restent multidimensionnelles : validité scientifique, faisabilité, pertinence, ressources, coût/temps, confiance, risques et incertitudes. Ne pas écraser ces dimensions dans un score opaque.
@@ -2893,7 +2893,7 @@ Sortie attendue : un spécialiste encode, mémorise et retrouve ses contenus au 
 
 Sortie attendue : les connaissances candidates sont traçables et évaluées ; les promotions en mémoire validée et les changements de modèle sont contrôlés, réversibles et reproductibles.
 
-## 5.8 — Rafraîchissement, recherche probabiliste et reprise
+## 5.9 — Rafraîchissement, recherche probabiliste et reprise
 
 1. Relier le rafraîchissement continu du contexte aux tâches Scheduler en cours, sans faire du SDF un superviseur permanent.
 2. Définir quelles modifications de contexte invalident, actualisent ou laissent inchangés les calculs en cours ; conserver versions et provenance des entrées réellement consommées.
@@ -2905,7 +2905,7 @@ Sortie attendue : les connaissances candidates sont traçables et évaluées ; l
 
 Sortie attendue : une recherche peut évoluer avec son contexte, reprendre après interruption et conserver une provenance complète des variantes, calculs, décisions et résultats.
 
-## 5.9 — Traçage Python fin (prévu, non activé)
+## 5.10 — Traçage Python fin (prévu, non activé)
 
 Cette capacité reste hors du chemin critique des tranches précédentes et ne doit pas être activée pendant leur développement.
 
@@ -2916,7 +2916,7 @@ Cette capacité reste hors du chemin critique des tranches précédentes et ne d
 - Les valeurs métier, secrets et données personnelles ne sont jamais capturés implicitement ; les identifiants d'objets Python ne sont pas des identités durables.
 - Tant que contrat, implémentation et validation dédiés n'existent pas, la capacité reste inactive.
 
-## 5.10 — Validation et clôture globale du point 5
+## 5.11 — Validation et clôture globale du point 5
 
 Chaque tranche est validée avant la suivante :
 1. Ruff, Pyright et tests unitaires des contrats/règles touchés.
