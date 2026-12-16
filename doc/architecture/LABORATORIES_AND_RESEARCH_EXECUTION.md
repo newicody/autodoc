@@ -785,4 +785,32 @@ composant enfant, puis migrer un premier appel GitExchange sans créer de
 gestionnaire parallèle. Le passage de descripteurs memfd entre processus
 distincts reste une capacité séparée à démontrer ; le transport intra-processus
 actuel ne suffit pas à le prouver.
+### Contrat de placement hiérarchique — première tranche livrée
+
+Le contrat pur contracts.component_hierarchy matérialise maintenant la
+topologie sans modifier le cycle de vie du Scheduler :
+
+- ComponentPlacement associe une référence component: à zéro ou un parent
+  component: et à une liste explicite de clés de contexte héritables ;
+- ComponentHierarchy valide les références uniques, l'existence des parents
+  et l'absence de cycles, y compris dans les sous-arbres déconnectés ;
+- une hiérarchie peut contenir plusieurs racines ; chaque composant déclaré
+  n'a qu'un seul parent, car le parent est un champ singulier ;
+- seules les clés project_ref, laboratory_ref, correlation_ref,
+  priority et policy_refs sont actuellement autorisées à l'héritage ;
+- le contrat ne transporte pas les valeurs, n'effectue aucune fusion
+  d'identité et ne crée ni cgroup, ni tâche, ni processus.
+
+Le contrat et ses tests sont livrés dans
+src/contracts/component_hierarchy.py et
+tests/contracts/test_component_hierarchy.py.
+
+**État : contrat livré, runtime non raccordé.** La composition OpenRC
+enregistre toujours une liste plate de proxies ; elle ne consomme pas encore
+ce contrat. La prochaine tranche doit déterminer le point d'intégration
+minimal dans la composition Scheduler B et y déclarer GitExchange puis
+local_process, sans introduire de registre hiérarchique parallèle. Le
+protocole cellulaire et la propriété effective des processus restent à
+développer. Le passage memfd entre processus distincts reste à démontrer.
+
 
