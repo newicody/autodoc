@@ -2786,6 +2786,8 @@ La divergence de composition est confirmée : `build_autonomous_scheduler()` con
 
 Aucun code runtime n'a été modifié dans cet audit. Prochaine tranche : concevoir et tester l'intégration minimale sur les objets Scheduler B existants, puis retirer le constructeur de noyau de la fondation Love. Ne pas lancer les deux services en parallèle.
 
+**Complément de l'audit du noyau :** les primitives d'admission et d'exécution des handlers existent déjà : `SchedulerTaskAdmissionPlanner`, `SchedulerHandlerInstanceLifecycleService`, `SchedulerHandlerExecutionService`, ainsi que le claim SQL atomique `claim_next_for_running_canonical_scheduler()`. Le cycle borné et le continuation store existent également. Il ne faut donc pas créer de nouvel orchestrateur ou service d'exécution. La vérification suivante porte sur la fabrique concrète du `step_runner_builder` : confirmer qu'elle assemble déjà ces primitives et les transactions PostgreSQL de lancement/fin, puis vérifier qu'un tick borné peut être déclenché par le délégué `SCHEDULER_ROUTE_REQUEST` du Scheduler B actif, sans deuxième boucle. Cette piste est une hypothèse d'intégration à valider, pas encore une modification runtime décidée.
+
 ## 5.3 — Spécialistes, SDF, graphe et cycle de vie Scheduler B
 
 **But :** faire traverser à une proposition scientifique le Scheduler canonique, les spécialistes autonomes et les consultations autorisées.
