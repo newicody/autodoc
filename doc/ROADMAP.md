@@ -2741,6 +2741,12 @@ Le code actuel de GitExchange conserve encore un `run_process` injectable transm
 
 La 5.2 ajoutera et fera évoluer les opérations typées de publication `server_context`, orientation Copilot, Issue résultat et artefacts. Il ne faut donc pas figer l'ancien `LocalProcessRequest` comme modèle générique ni factoriser les publishers sur cette forme transitoire. La 5.1 définit les invariants et les frontières ; la 5.2 fera évoluer les contrats de commande, résultat d'exécution et reçu métier avec les opérations effectivement migrées. Le résultat LocalProcess et le reçu GitExchange doivent rester deux sémantiques reliées par corrélation, pas un objet métier fusionné.
 
+### Résultat de conception 5.1-b
+
+La revue croisée des composants existants n'a pas trouvé deux composants cellulaires de même famille partageant déjà un invariant et une sémantique suffisants pour justifier une abstraction commune. Le proxy, l'accès cellulaire et l'accès DataHandle/memfd sont déjà factorisés. Les deux moteurs Love ont des règles d'évidence distinctes ; le laboratoire configuré est déclaratif et les deux collecteurs ont des modèles d'observation différents. **Aucune classe générique ni sérialisation commune supplémentaire ne sera créée sur cette seule base.**
+
+Cette conclusion évite une factorisation artificielle. La première factorisation effective sera choisie dès qu'une seconde implémentation cellulaire comparable sera disponible, notamment avec le raccordement du second spécialiste en 5.3 ou après stabilisation des contrats GitExchange/LocalProcess en 5.2. La revue des nouveaux objets de 5.2 reste obligatoire avant de figer les modèles d'intégration.
+
 ### Réalisation
 
 1. Terminer l'inventaire des composants, contrats, états, cycles de vie, entrées/sorties, capacités, dépendances, persistance et transport.
