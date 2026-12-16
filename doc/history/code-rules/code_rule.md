@@ -1361,6 +1361,14 @@ PostgreSQL est un composant de service autonome, pas un port injecté dans tous 
 Les lectures Qdrant peuvent précéder la réhydratation SQL. Les connaissances durables validées sont enregistrées dans PostgreSQL avant leur projection Qdrant asynchrone, idempotente et versionnée. OpenVINO/E5 produit les vecteurs dans un espace explicitement identifié par modèle, version et dimension. La présence d'un vecteur ne valide jamais une connaissance.
 
 ## Règle — observation Python et traçage fin des objets (prévu, non activé)
+## Règle — contrat de hiérarchie des composants
+
+- La relation parent/enfant porte exclusivement sur des composants identifiés par des références typées component:. Chaque composant déclaré possède au plus un parent ; les parents doivent être présents dans la hiérarchie et les cycles sont interdits.
+- Les attributs héritables sont des clés déclarées explicitement dans le contrat. Leur propagation ne fusionne ni identités, ni états, ni cycles de vie. Aucune valeur arbitraire ou environnement complet n'est hérité implicitement.
+- La hiérarchie ne crée pas de cgroup par tâche, tentative, opération ou PID. Le cgroup reste attaché au composant et l'enveloppe effective du parent contraint tous ses descendants.
+- Le contrat de placement est une description validée, pas un second registre runtime. La composition et le Scheduler B restent les autorités de l'enregistrement, de l'admission et du cycle de vie.
+- Toute exécution de processus externe doit être possédée par son composant d'exécution déclaré et corrélée à la demande d'origine. Une fonction injectable fondée sur subprocess.run n'est pas, à elle seule, une frontière d'exécution gérée.
+
 
 - La télémétrie eBPF/KernelTelemetry observe les processus et leur filiation OS ; elle ne décrit pas le graphe des objets Python.
 - Le mécanisme Python de scopes/observations existant reste opt-in. Ne pas installer de hook global permanent (sys.settrace, sys.setprofile) et ne pas activer un traçage exhaustif des objets, références ou mutations dans le runtime courant.
