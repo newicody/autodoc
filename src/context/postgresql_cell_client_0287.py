@@ -20,6 +20,7 @@ from kernel.scheduler_handler_execution_completion import SchedulerHandlerExecut
 from kernel.scheduler_task_admission import (
     SchedulerAdmissionReason,
     SchedulerAdmissionStatus,
+    SchedulerTaskAdmissionDecision,
     SchedulerBudgetCharge,
     SchedulerResourceRequirement,
     SchedulerResourceReservation,
