@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+from inspect import isawaitable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Generic, Protocol, TypeVar, runtime_checkable
@@ -380,7 +381,7 @@ class SchedulerHandlerLaunchTicket(Generic[CommandT]):
 
 
 class SchedulerTaskLaunchPreparationService:
-    """Applies one admitted decision and stops before handler construction."""
+    """Apply one admission, then create a ticket only after durable commit."""
 
     def apply(
         self,
@@ -393,6 +394,108 @@ class SchedulerTaskLaunchPreparationService:
         transaction: SchedulerTaskLaunchTransaction,
         applied_at: str,
     ) -> SchedulerHandlerLaunchTicket[CommandT]:
+        prepared = self._prepare(
+            scheduler_ref=scheduler_ref,
+            command=command,
+            candidate=candidate,
+            plan=plan,
+            catalog=catalog,
+            transaction=transaction,
+            applied_at=applied_at,
+        )
+        decision, reservation, binding, budget_mutation, attempt_start = prepared
+        commit = transaction.commit_launch(
+            scheduler_ref=scheduler_ref,
+            plan=plan,
+            decision=decision,
+            task_before=candidate.task,
+            attempt_start=attempt_start,
+            budget_mutation=budget_mutation,
+            reservation=reservation,
+            handler_binding=binding,
+            committed_at=applied_at,
+        )
+        return self._ticket(
+            scheduler_ref=scheduler_ref,
+            command=command,
+            candidate=candidate,
+            plan=plan,
+            decision=decision,
+            reservation=reservation,
+            binding=binding,
+            budget_mutation=budget_mutation,
+            attempt_start=attempt_start,
+            commit=commit,
+            applied_at=applied_at,
+        )
+
+    async def apply_async(
+        self,
+        *,
+        scheduler_ref: str,
+        command: CommandT,
+        candidate: SchedulerTaskAdmissionCandidate,
+        plan: SchedulerTaskAdmissionPlan,
+        catalog: SchedulerHandlerCatalog,
+        transaction: SchedulerTaskLaunchTransaction,
+        applied_at: str,
+    ) -> SchedulerHandlerLaunchTicket[CommandT]:
+        """Use the same preparation and validation with an async cell transaction."""
+        prepared = self._prepare(
+            scheduler_ref=scheduler_ref,
+            command=command,
+            candidate=candidate,
+            plan=plan,
+            catalog=catalog,
+            transaction=transaction,
+            applied_at=applied_at,
+        )
+        decision, reservation, binding, budget_mutation, attempt_start = prepared
+        commit_result = transaction.commit_launch(
+            scheduler_ref=scheduler_ref,
+            plan=plan,
+            decision=decision,
+            task_before=candidate.task,
+            attempt_start=attempt_start,
+            budget_mutation=budget_mutation,
+            reservation=reservation,
+            handler_binding=binding,
+            committed_at=applied_at,
+        )
+        commit = (
+            await commit_result if isawaitable(commit_result) else commit_result
+        )
+        return self._ticket(
+            scheduler_ref=scheduler_ref,
+            command=command,
+            candidate=candidate,
+            plan=plan,
+            decision=decision,
+            reservation=reservation,
+            binding=binding,
+            budget_mutation=budget_mutation,
+            attempt_start=attempt_start,
+            commit=commit,
+            applied_at=applied_at,
+        )
+
+    @staticmethod
+    def _prepare(
+        *,
+        scheduler_ref: str,
+        command: CommandT,
+        candidate: SchedulerTaskAdmissionCandidate,
+        plan: SchedulerTaskAdmissionPlan,
+        catalog: SchedulerHandlerCatalog,
+        transaction: SchedulerTaskLaunchTransaction,
+        applied_at: str,
+    ) -> tuple[
+        SchedulerTaskAdmissionDecision,
+        SchedulerResourceReservation,
+        SchedulerHandlerBinding,
+        SchedulerCommandBudgetMutation,
+        SchedulerTaskAttemptStart,
+    ]:
         _require_typed_ref("scheduler_ref", scheduler_ref, "scheduler:")
         _parse_utc("applied_at", applied_at)
         if not isinstance(transaction, SchedulerTaskLaunchTransaction):
@@ -440,17 +543,23 @@ class SchedulerTaskLaunchPreparationService:
             cause_ref=cause_ref,
             effective_priority=decision.effective_priority,
         )
-        commit = transaction.commit_launch(
-            scheduler_ref=scheduler_ref,
-            plan=plan,
-            decision=decision,
-            task_before=candidate.task,
-            attempt_start=attempt_start,
-            budget_mutation=budget_mutation,
-            reservation=reservation,
-            handler_binding=binding,
-            committed_at=applied_at,
-        )
+        return decision, reservation, binding, budget_mutation, attempt_start
+
+    @staticmethod
+    def _ticket(
+        *,
+        scheduler_ref: str,
+        command: CommandT,
+        candidate: SchedulerTaskAdmissionCandidate,
+        plan: SchedulerTaskAdmissionPlan,
+        decision: SchedulerTaskAdmissionDecision,
+        reservation: SchedulerResourceReservation,
+        binding: SchedulerHandlerBinding,
+        budget_mutation: SchedulerCommandBudgetMutation,
+        attempt_start: SchedulerTaskAttemptStart,
+        commit: SchedulerTaskLaunchCommit,
+        applied_at: str,
+    ) -> SchedulerHandlerLaunchTicket[CommandT]:
         _validate_commit(
             commit=commit,
             scheduler_ref=scheduler_ref,
