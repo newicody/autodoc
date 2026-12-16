@@ -373,8 +373,8 @@ __all__ = (
     "SDFResearchGateway",
     "SDFResearchResult",
     "SDFResearchSpecialist",
-    "SDFResearchSpecialistError",
-    "SDFVariantBatch",
     "SDF_SCIENTIST_REF",
     "SDF_SPECIALIST_REF",
+    "SDFResearchSpecialistError",
+    "SDFVariantBatch",
 )
