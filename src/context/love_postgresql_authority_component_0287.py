@@ -24,7 +24,9 @@ from context.love_postgresql_authority_binding_0287 import (
     LovePostgreSqlAuthorityBinding,
 )
 from context.postgresql_cell_client_0287 import (
-    _wire_value,
+    encode_scheduler_execution_commit,
+    encode_scheduler_launch_commit,
+    encode_scheduler_snapshot,
     decode_scheduler_admission_decision,
     decode_scheduler_attempt,
     decode_scheduler_attempt_start,
@@ -358,7 +360,7 @@ class LovePostgreSqlAuthorityComponent(Component):
                 scheduler_ref=self._required_ref(arguments, "scheduler_ref"),
                 loaded_at=self._required_ref(arguments, "loaded_at"),
             )
-            return {"snapshot": _wire_value(snapshot)}
+            return {"snapshot": encode_scheduler_snapshot(snapshot)}
         if operation == "scheduler.continuation.promotion.commit":
             self._require_no_input_blocks(event)
             if arguments.get("schema") != "missipy.scheduler.continuation_promotion_commit.v1":
@@ -375,7 +377,7 @@ class LovePostgreSqlAuthorityComponent(Component):
                 actor_ref=self._required_ref(arguments, "actor_ref"),
                 cause_ref=self._required_ref(arguments, "cause_ref"),
             )
-            return {"snapshot": _wire_value(updated)}
+            return {"snapshot": encode_scheduler_snapshot(updated)}
         if operation == "scheduler.task.launch.commit":
             self._require_no_input_blocks(event)
             if arguments.get("schema") != "missipy.scheduler.task_launch_commit_request.v1":
@@ -400,7 +402,7 @@ class LovePostgreSqlAuthorityComponent(Component):
                 handler_ref=self._required_ref(arguments, "handler_ref"),
                 committed_at=self._required_ref(arguments, "committed_at"),
             )
-            return {"commit": _wire_value(commit)}
+            return {"commit": encode_scheduler_launch_commit(commit)}
         if operation == "scheduler.handler_execution.commit":
             self._require_no_input_blocks(event)
             if arguments.get("schema") != "missipy.scheduler.handler_execution_commit_request.v1":
@@ -442,7 +444,7 @@ class LovePostgreSqlAuthorityComponent(Component):
                 close_succeeded=arguments.get("close_succeeded"),
                 released_at=self._required_ref(arguments, "released_at"),
             )
-            return {"commit": _wire_value(commit)}
+            return {"commit": encode_scheduler_execution_commit(commit)}
         raise ValueError(f"opération PostgreSQL non autorisée: {operation}")
 
     @staticmethod
