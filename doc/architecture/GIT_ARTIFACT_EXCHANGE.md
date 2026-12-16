@@ -3,260 +3,255 @@
 ## Principe
 
 Les échanges de cadrage sont asynchrones et passent par des artefacts versionnés
-dans le dépôt de gestion `newicody/projects`. Aucun RPC ni canal direct de
-messages Copilot–serveur n'est utilisé. Copilot publie ses artefacts par
-commit/push ; le serveur les récupère depuis Git. Le serveur publie son premier
-résultat comme une Issue enfant dans le ProjectV2, pas comme un artefact
-`server-response.json`.
+dans le dépôt de gestion `newicody/projects`. GitHub Actions est le pont entre
+les Issues, Copilot et le dépôt Git ; MissiPy ne communique pas directement
+avec une session Copilot. Le composant `GitExchangeComponent`, intégré au
+Scheduler B canonique, interroge périodiquement l'arbre Git et traite les
+artefacts découverts.
 
-Git assure le transport et la traçabilité. À l'étape actuelle, la réception de
-`copilot_refined` ne crée aucun état métier durable : aucun stockage PostgreSQL,
-aucune admission, aucune commande de recherche et aucune autorisation
-d'exécution ne sont produits par ce flux.
+L'Issue racine est l'identité durable du projet. Les Issues de réponse et de
+travail sont des enfants vérifiés de cette racine. ProjectV2 est une association
+de pilotage facultative : ses colonnes peuvent être déplacées manuellement ou
+automatiquement selon les habitudes de l'opérateur, mais elles ne déclenchent
+pas le cycle, ne définissent pas l'identité et ne valent jamais admission.
+
+Le parcours nominal v2 est :
+
+1. une Issue initiale est créée dans la hiérarchie GitHub ;
+2. GitHub Actions demande à Copilot le premier avis et publie
+   `copilot-initial.json` dans Git ;
+3. Git Exchange détecte cet artefact, collecte à la demande les états des
+   composants MissiPy via les interfaces cellulaires existantes, puis crée ou
+   retrouve une nouvelle Issue de réponse serveur, enfant directe de l'Issue
+   racine ;
+4. MissiPy publie `server-context.json` (rôle v2 `server_context`) avec les
+   références de la racine, de l'Issue source et de la nouvelle Issue de
+   réponse ;
+5. la publication Git déclenche GitHub Actions, qui relit le contexte exact et
+   l'Issue de réponse. Copilot affine l'orientation initiale en fonction de
+   l'activité réelle du serveur et publie un candidat non autoritatif ;
+6. Git Exchange récupère le candidat, vérifie le contexte et la filiation,
+   publie `copilot-orientation.json` (rôle v2 `copilot_orientation`), puis un
+   scan ultérieur relit l'artefact canonique et le persiste dans le snapshot
+   durable SQL avant de transmettre une proposition au Scheduler B.
+
+Aucun webhook entrant, endpoint HTTP, secret HMAC ou transition ProjectV2
+n'intervient dans ce parcours.
 
 ## Chemins canoniques
 
-Pour une Issue et un cycle :
+Pour une Issue source et un cycle :
 
-- `autodoc/exchanges/issues/<issue>/cycles/<cycle>/copilot-initial.json`
-- `autodoc/exchanges/issues/<issue>/cycles/<cycle>/copilot-server-plan.json` (nouveau retour Copilot lié à l’Issue résultat)
-- `autodoc/exchanges/issues/<issue>/cycles/<cycle>/copilot-refined.json` (cycles historiques)
+- premier avis Copilot v1 :
+  `autodoc/exchanges/issues/<source>/cycles/<cycle>/copilot-initial.json` ;
+- contexte serveur v2 :
+  `autodoc/exchanges/issues/<root>/cycles/<cycle>/sources/<source>/server-context.json` ;
+- candidat Copilot non autoritatif :
+  `autodoc/exchange-candidates/copilot-orientation/issues/<root>/cycles/<cycle>/sources/<source>/candidate.json` ;
+- orientation canonique v2 :
+  `autodoc/exchanges/issues/<root>/cycles/<cycle>/sources/<source>/copilot-orientation.json`.
+
+Les chemins v2 sont root-scoped. L'Issue source peut être la racine ou une
+Issue enfant. L'Issue de réponse serveur est une nouvelle Issue enfant directe
+de la racine, même lorsque l'Issue source est déjà une sous-Issue.
+
+Les enveloppes v2 portent le dépôt, les références distinctes de la racine, de
+la source et du résultat, le cycle, le rôle, l'horodatage, le payload, son
+digest SHA-256, le chemin canonique, les références/digests de prédécesseur et
+une preuve structurelle de filiation. La filiation est aussi revérifiée par
+lecture GitHub avant publication et avant persistance.
 
 ## Premier avis — producteur existant
 
 Le workflow source
 `templates/github/projects-repository/.github/workflows/autodoc-controlled-research.yml`
 réagit à `issues.opened` dans `newicody/projects`. Pour une Issue de recherche,
-il construit la demande autoritative, demande le premier avis Copilot v2,
-publie l'artefact initial dans Git avec `AUTODOC_EXCHANGE_GIT_TOKEN`, puis
-publie un commentaire consultatif.
+il construit la demande, demande le premier avis Copilot et publie
+`copilot-initial.json` avec `AUTODOC_EXCHANGE_GIT_TOKEN`. Cet artefact décrit
+l'objectif, le résultat attendu, les représentations, les données, analyses,
+visualisations, preuves et livrables envisagés. Il reste consultatif et ne
+déclenche aucun calcul.
 
-## Détection, collecte et publication de l’issue résultat
+## Détection, collecte et Issue de réponse serveur
 
-Le watcher Git examine l'arbre de la branche cible toutes les 30 secondes.
-Cette scrutation porte uniquement sur l'index Git : aucune collecte matérielle
-ou interrogation des composants n'est périodique.
+Le watcher Git examine l'arbre de la branche configurée à intervalle régulier
+(30 secondes par défaut). Cette scrutation porte uniquement sur l'index Git ;
+elle ne constitue pas une interrogation périodique de tous les composants.
+La collecte des états intervient lorsqu'un nouvel artefact initial est
+détecté.
 
-À la détection d'un artefact initial sans réponse correspondante,
-`GitExchangeServerProcessor` :
+Le processeur du composant Git Exchange :
 
-1. lit les compteurs du Scheduler ;
-2. demande les contextes des composants par
-   `Scheduler.emit(EventType.CONTEXT_REQUEST)` et le
-   `ContextRequestHandler` déjà enregistré ;
-3. agrège les états, en conservant les valeurs inconnues, partielles et leur
-   provenance ;
-4. construit en mémoire le contenu métier d'une nouvelle Issue à partir de
-   l'évaluation et des observations collectées ;
-5. publie cette Issue dans le dépôt `newicody/projects`, la rattache comme
-   sous-issue de l'Issue initiale et l'ajoute au ProjectV2
-   `newicody/projects` n° 3 ;
-6. termine le cycle après confirmation de l'issue et de son rattachement au
-   ProjectV2. Aucun artefact serveur intermédiaire n'est publié.
+1. lit les compteurs et l'activité exposés par le Scheduler ;
+2. demande les contextes aux composants propriétaires via
+   `EventType.CONTEXT_REQUEST` et le `ContextRequestHandler` déjà enregistré ;
+3. construit des `ServerComponentStateSnapshot` avec états, disponibilité,
+   fraîcheur, communication, capacités, réservations, interfaces, statistiques,
+   représentations, données disponibles/manquantes, contraintes et erreurs ;
+4. conserve les valeurs inconnues, partielles et leur provenance ; une capacité
+   déclarée ne devient pas automatiquement une ressource disponible ;
+5. construit le contenu de l'Issue de réponse serveur ;
+6. crée ou retrouve cette Issue de manière idempotente et la rattache à l'Issue
+   racine par l'API GitHub des sous-Issues ;
+7. publie ensuite le contexte serveur v2 dans Git.
 
-L'Issue résultat est le livrable métier : elle contient la disponibilité des
-composants, les statistiques de charge observées, les données disponibles et
-manquantes, les capacités vérifiées, les contraintes et leur provenance.
-Elle est créée dans le dépôt du Project, jamais dans le dépôt de développement
-`newicody/autodoc`.
+L'Issue de réponse est le livrable humain de la collecte. Elle décrit la
+disponibilité, l'activité en cours, l'architecture et les interfaces exposées,
+les possibilités, les limites et les inconnues. Elle ne remplace jamais
+l'Issue initiale et ne se réduit pas à une mise à jour du corps de l'Issue
+racine.
 
-La publication utilise un marqueur déterministe dérivé de l'artefact initial.
-Une reprise retrouve l'Issue résultat existante, vérifie le rattachement au
-parent et réutilise l'élément ProjectV2 au lieu de créer un doublon. Le
-marqueur ne remplace pas la vérification de l'Issue parente ni la confirmation
-de l'ajout au Project.
+Le marqueur `autodoc:server-result:<24 hex>` est déterministe pour le dépôt,
+la racine, la source, le cycle et le digest de l'artefact initial. Une reprise
+retrouve l'Issue, vérifie son parent et réutilise cette identité au lieu de
+créer un doublon. Le marqueur ne remplace pas la vérification de parentage.
 
-La publication de l'Issue résultat termine la collecte serveur, mais pas le
-cycle de cadrage Copilot. Aucun `server-response.json` n'est écrit.
+Le payload de `server_context` conserve notamment l'artefact initial et son
+digest, le numéro/URL/marqueur de l'Issue de réponse, les instantanés des
+composants, l'évaluation du cadrage scientifique et les limites d'autorité.
+L'Issue et l'artefact décrivent le même retour serveur ; l'artefact Git est la
+référence structurée consommée par Actions.
 
-## Réponse Copilot et reprise de la recherche
+## Réponse Copilot et orientation affinée
 
-Après création de l'Issue résultat, le workflow
-`templates/github/projects-repository/.github/workflows/autodoc-copilot-server-plan.yml`
-se déclenche sur `issues.opened` uniquement si le corps contient le marqueur
-serveur. Il récupère l'artefact initial, lit l'Issue résultat, demande à Copilot
-une proposition structurée et publie un nouvel artefact
-`copilot-server-plan.json` dans le même répertoire Git du cycle initial. Cet
-artefact doit contenir au minimum :
+Le workflow
+`templates/github/projects-repository/.github/workflows/autodoc-copilot-orientation.yml`
+se déclenche sur la publication Git de `server-context.json`. Il récupère
+l'enveloppe v2 exacte, puis relit l'Issue de réponse serveur référencée par
+`result_issue_ref`. Il transmet les deux à Copilot.
 
-- `server_issue_number` et `server_issue_url` : l'Issue résultat enfant ;
-- `server_issue_marker` : marqueur idempotent existant `autodoc:server-result:<24 hex>` ;
-- `responds_to_issue_number` et `cycle_ordinal` : identité du cycle initial ;
-- `initial_artifact_digest` : digest exact de `copilot-initial.json` ;
-- `research_proposal` : objet strict contenant objectif, résultat attendu,
-  besoins en ressources, composants candidats, sources, méthodes, étapes et
-  critères de réussite ;
-- `proposal_only: true` et `execution_authorized: false`.
+Copilot confronte la demande initiale à l'activité réellement observée et
+précise :
 
-Le contrat vérifie le dépôt, le rôle, le chemin, le digest du payload, le lien
-vers l'artefact initial, l'identité parent/cycle, le schéma strict de la
-proposition et les références de l'Issue résultat. Le watcher ne redispatche
-pas l'artefact initial si ce retour est déjà présent ; il remet le nouvel
-artefact à son callback dédié
-`on_server_plan_artifact`. La composition du serveur doit injecter
-`GitExchangeServerPlanArtifactReceiver` dans ce callback. Le récepteur le
-soumet ensuite au Scheduler avec `SCHEDULER_ROUTE_REQUEST`, en conservant
-l'artefact et ses références dans l'enveloppe.
+- la formulation du problème, l'axe de recherche et la forme de solution ;
+- l'architecture et les responsabilités des composants ;
+- les laboratoires candidats, sans les présenter comme affectés ou disponibles ;
+- les rôles spécialistes et les capacités nécessaires ;
+- les interactions, livrables, critères de réussite, alternatives et inconnues.
 
-Cette remise en file est une entrée de recherche consultative, pas une commande
-d'exécution. Le gestionnaire Scheduler par défaut conserve la demande dans
-`received_route_requests` ; un handler métier doit être lié via
-`Scheduler.bind_route_request_handler()` pour la transformer en travail de
-recherche durable. En l'absence de ce délégué, l'artefact est bien détecté,
-validé et remis au Scheduler, mais aucune recherche n'est lancée ni persistée.
-Le Scheduler et ses handlers restent responsables de l'admission, de
-l'autorisation et du dispatch. Le plan Copilot ne peut pas modifier les
-capacités observées dans l'Issue résultat, ni déclarer une ressource disponible
-sans preuve, ni autoriser une exécution. Le digest et les liens d'Issue
-assurent l'intégrité de la chaîne, mais ne remplacent pas la vérification
-cryptographique de l'identité Copilot : cette dernière n'est pas encore
-raccordée au watcher et reste une limite explicite.
+Le candidat est publié sous
+`autodoc/exchange-candidates/copilot-orientation/`. Il reste non fiable,
+consultatif et non autoritatif. Le workflow interdit les outils de lecture,
+d'écriture, de shell, d'URL et de mémoire ; Copilot ne peut ni modifier le
+dépôt ni lancer un travail.
 
-Les mesures physiques n'infèrent jamais la capacité logique d'admission du
-Scheduler. Aucun transport ou orchestrateur supplémentaire n'est introduit.
+## Retour serveur, persistance et Scheduler
 
-## Artefacts raffinés historiques
+Au scan suivant, Git Exchange récupère le candidat et vérifie :
 
-Le workflow historique
-`templates/github/projects-repository/.github/workflows/autodoc-copilot-refinement.yml`
-et le récepteur `GitExchangeRefinedArtifactReceiver` restent présents pour
-les anciens cycles qui possèdent déjà leur chaîne complète d'artefacts.
-Ils ne sont plus déclenchés par le flux serveur courant : celui-ci ne publie
-pas de `server-response.json` et termine son travail sur l'Issue ProjectV2.
-Aucun nouvel artefact `copilot-refined.json` n'est attendu dans ce flux.
+- le dépôt, le rôle, le chemin et le schéma strict du candidat ;
+- le digest et la référence exacte du `server_context` ;
+- l'identité de la racine, de l'Issue source, de l'Issue de réponse et du cycle ;
+- le parentage réel de l'Issue de réponse par lecture GitHub.
 
-## Responsabilités de processus
+Le processeur publie alors l'artefact canonique append-only
+`copilot-orientation.json`. Au scan ultérieur, le watcher relit cet artefact et
+son prédécesseur `server_context`, puis l'intake revérifie le digest, les
+drapeaux consultatifs et la filiation. Il résout les Issues dans la hiérarchie,
+construit le snapshot Issue-first et le persiste par `PostgreSqlCellClient`
+auprès du composant PostgreSQL existant. Les cycles ultérieurs retrouvent la
+révision SQL précédente.
 
-OpenRC démarre et arrête le processus du Scheduler. La composition applicative
-du point d'entrée lance séparément le watcher Git en parallèle du service
-Scheduler ; le service de cycle de vie OpenRC ne connaît pas le watcher et ne
-l'orchestre pas. La veille reste silencieuse entre deux scans Git.
+Après persistance, le récepteur transmet une proposition par
+`EventType.SCHEDULER_ROUTE_REQUEST`. Le payload et les métadonnées conservent
+le rôle, les références d'artefact et de snapshot, et les drapeaux
+`proposal_only=true` / `execution_authorized=false`. Le gestionnaire Scheduler
+natif conserve la demande dans `received_route_requests`. Sans handler métier
+lié, aucune tâche de recherche n'est lancée ; cette liaison relève de la suite
+du cycle.
 
-Le Scheduler demeure l'unique autorité pour exploiter ultérieurement la
-requête raffinée, notamment son traitement avec OpenVINO, l'évaluation selon
-les cellules et le dispatch vers les laboratoires. À cette étape, le handler
-de routage ne fait que conserver l'événement reçu en mémoire : aucun handler
-métier de recherche n'est appelé.
+Le snapshot durable conserve la demande initiale, les références de contexte
+serveur, l'artefact Copilot, les digests, le commit source, le cycle, la
+proposition et son état `proposed`. La réception Git ne vaut ni approbation,
+ni qualification, ni admission, ni autorisation d'exécution. Le Scheduler B
+reste l'unique autorité de ces décisions.
 
-## Intégrité et sécurité
+## Composition runtime
 
-Le contrat `missipy.github.git_artifact_exchange_envelope.v1` lie le dépôt,
-l'Issue, le cycle, le rôle, le producteur, l'horodatage, le payload, son digest
-SHA-256, le chemin canonique et les références/digests de l'artefact précédent.
-Les artefacts Copilot restent non fiables et non autoritatifs. Aucun artefact
-n'autorise l'exécution.
+`GitExchangeComponent` est enregistré dans la composition canonique
+`build_autonomous_scheduler()`. Il utilise le watcher périodique, le
+`GitExchangeServerProcessor`, les callbacks d'intake et les interfaces
+cellulaires existantes. Il ne crée ni serveur HTTP, ni webhook, ni watcher
+autonome en parallèle, ni manager, ni Scheduler supplémentaire.
 
-## Authentification
+La collecte des contextes utilise le `ContextRequestHandler` existant et les
+composants propriétaires. La persistance réutilise `PostgreSqlCellClient` et
+le composant PostgreSQL ; aucune connexion SQL directe ni nouvelle couche de
+stockage n'est introduite par Git Exchange. Les observations Cell Lens restent
+passives.
 
-Dans le dépôt cible `newicody/projects`, les workflows utilisent les secrets
-`AUTODOC_EXCHANGE_GIT_TOKEN` et `AUTODOC_ISSUE_COMMENT_TOKEN`. Le service
-local utilise l'authentification GitHub CLI du compte de service ; aucun jeton
-n'est versionné.
+ProjectV2 peut être conservé comme association de pilotage sur le snapshot.
+Les colonnes sont libres d'être gérées manuellement ou automatiquement selon
+le processus de l'opérateur. Elles ne constituent ni un trigger, ni une
+autorité, ni un prérequis du flux Git.
 
+## Compatibilité historique
 
-## Identité cryptographique et permissions locales
+Les cycles v1 restent lisibles :
 
-Le transport Git reste inchangé et ne constitue pas une preuve d'identité. Chaque
-artefact Copilot entrant doit porter une preuve de signature liée à une clé
-publique. Le serveur vérifie cryptographiquement cette preuve avant toute
-collecte de contexte, préparation de ressource ou admission.
+- `copilot-initial.json` → `server-response.json` →
+  `copilot-refined.json` ;
+- `copilot-initial.json` → `copilot-server-plan.json`.
 
-Le modèle d'identité ne dépend pas d'OpenID Connect ni d'un fournisseur
-d'identité central. Une empreinte de clé publique est associée localement à un
-principal Autodoc (utilisateur ou compte technique), puis à zéro ou plusieurs
-groupes. Les permissions sont attribuées aux groupes et peuvent être complétées
-par des permissions directes du principal. L'absence d'association, une
-association désactivée ou une permission absente entraîne un refus par défaut.
+Le watcher et les récepteurs conservent ces chemins historiques. Ils ne
+définissent pas le nouveau parcours v2, qui utilise explicitement
+`server_context` puis `copilot_orientation`. Les artefacts v1 ne doivent pas
+être confondus avec les enveloppes v2 root-scoped.
 
-XKMS peut être utilisé comme mécanisme ouvert de publication, découverte ou
-résolution de clés publiques. Il n'est ni l'autorité des permissions Autodoc,
-ni une preuve de possession de la clé privée. La vérification de signature
-reste obligatoire ; la clé publique déclarée dans un artefact n'est jamais
-acceptée sur simple déclaration. Les clés et leurs sources de confiance sont
-validées selon une politique locale, avec possibilité de cache, d'expiration et
-de révocation. Une source XKMS distante ne doit pas être appelée sans limites
-ni être considérée comme autorité de groupe.
+## Intégrité, identité et permissions
 
-L'identité cryptographique est stable entre l'artefact initial et l'artefact
-raffiné. Le second artefact doit être signé à nouveau et rester lié au premier
-par les références et digests de la chaîne. Le serveur vérifie à nouveau la
-signature et réévalue les permissions sur l'action précise ; la continuité
-d'identité ne vaut pas autorisation permanente.
+Le transport Git assure la traçabilité et l'intégrité par digest ; il ne
+constitue pas une preuve d'identité du producteur. Les artefacts Copilot
+restent non fiables et non autoritatifs. Le modèle cible de signature et de
+permissions demeure distinct du transport :
 
-Les permissions distinguent au minimum :
-- la soumission d'un cadrage initial ;
-- la consultation des capacités et ressources ;
-- la préparation anticipée de ressources ;
-- la soumission d'une demande raffinée ;
-- l'autorisation de traitement/exécution.
+- chaque artefact Copilot entrant devrait porter une preuve de signature liée
+  à une clé publique ;
+- une empreinte de clé devrait être associée localement à un principal
+  Autodoc, puis à zéro ou plusieurs groupes ;
+- les permissions effectives devraient être évaluées pour l'action précise
+  (soumission initiale, consultation, préparation, orientation, admission,
+  exécution) ;
+- l'absence d'association, une association désactivée ou une permission
+  absente devrait entraîner un refus par défaut ;
+- XKMS peut contribuer à la découverte ou à la résolution de clés publiques,
+  mais ne constitue ni une autorité de permissions ni une preuve de possession
+  de la clé privée.
 
-La première authentification peut autoriser la collecte de contexte et une
-préparation anticipée strictement bornée. Elle ne permet pas de lancer une
-inférence de recherche ni de dispatcher un laboratoire. Le serveur peut
-identifier des modèles, index Qdrant, données et composants candidats, vérifier
-leur disponibilité et préparer des ressources réutilisables. Le Scheduler
-reste seul décisionnaire de l'admission et de l'exécution après réception et
-validation de la demande raffinée.
+**État d'implémentation :** les contrats de sécurité et de permissions peuvent
+exister séparément, mais la vérification cryptographique concrète n'est pas
+raccordée au watcher ni au récepteur. Le parcours v2 vérifie les schémas,
+digests, références et parentages GitHub ; il ne doit pas être présenté comme
+une authentification cryptographique Copilot déjà active. La vérification de
+signature et la réévaluation des permissions restent à raccorder avant de
+considérer l'identité du producteur comme prouvée.
+
+## Permissions d'exploitation
+
+Le compte GitHub CLI du service doit pouvoir lire l'arbre Git, publier les
+artefacts et créer/rattacher les Issues enfants dans `newicody/projects`.
+Le workflow d'orientation utilise le jeton Actions pour lire les Issues et le
+secret `AUTODOC_EXCHANGE_GIT_TOKEN` pour publier le candidat dans Git. Aucun
+secret ou jeton n'est versionné.
+
+Le bundle de workflows est maintenu dans
+`templates/github/projects-repository/` et son installation dans
+`newicody/projects` reste une opération explicite. Le code présent dans
+Autodoc ne prouve pas, à lui seul, que le workflow est déjà déployé dans le
+dépôt Projects.
 
 ## Préparation anticipée et chemin de données
 
-La préparation anticipée est opportuniste, bornée et non autoritative. Elle
-peut réutiliser les contrats et adaptateurs existants :
-- PostgreSQL reste l'autorité durable des données et références ;
+Une éventuelle préparation anticipée reste opportuniste, bornée et non
+autoritative. Elle peut réutiliser les contrats et adaptateurs existants :
+
+- PostgreSQL reste l'autorité durable ;
 - Qdrant reste une projection vectorielle de rappel, réhydratable depuis SQL ;
 - OpenVINO exécute les modèles et produit notamment les embeddings E5 ;
-- la RAM héberge les données de travail et les buffers réutilisables ;
-- memfd/DataHandle transporte les références et blocs volumineux selon les
-  mécanismes déjà présents ;
-- NVMe sert au stockage durable et au préchargement asynchrone, pas au chemin
-  critique de chaque échange.
+- RAM, NVMe et memfd/DataHandle restent utilisés selon les chemins de données
+  existants.
 
-La préparation peut charger ou compiler un modèle candidat, vérifier une
-collection Qdrant, résoudre les références de données et préparer des buffers.
-Elle doit respecter des limites de mémoire, de durée de vie, de concurrence et
-de portée projet. Une ressource préparée n'est ni une admission ni une
-autorisation d'exécution. À réception de l'artefact raffiné, le Scheduler
-réévalue le besoin réel et décide de réutiliser, compléter ou libérer cette
-préparation.
-
-## Séquence d'autorité
-
-1. Vérifier la signature et résoudre la clé vers un principal local.
-2. Calculer les permissions effectives depuis les groupes et permissions
-   directes, dans le périmètre du dépôt/projet.
-3. Autoriser séparément la collecte et la préparation anticipée.
-4. Publier la réponse serveur avec capacités, ressources, provenance et état
-   de préparation, sans autoriser l'exécution.
-5. Vérifier la signature du raffinement, son identité, sa chaîne et ses droits.
-6. Transmettre la demande validée au Scheduler ; lui seul décide du traitement.
-
-La vérification cryptographique, la résolution XKMS et la politique locale
-d'accès sont des responsabilités séparées. Aucun de ces mécanismes ne devient
-un nouvel orchestrateur, registre de composants ou Scheduler parallèle.
-
-
-## État de raccordement dans le code actuel
-
-Le modèle de signature et de permissions décrit ci-dessus est la cible
-architecturale. Son état d'implémentation doit être lu séparément :
-
-- `src/contracts/artifact_security.py` fournit les contrats de preuve,
-  canonicalisation, empreinte de clé, protocole de vérification et politique
-  locale principal/groupes/permissions ;
-- aucune implémentation cryptographique concrète du protocole de vérification
-  n'est raccordée au watcher ou au récepteur ;
-- aucune résolution XKMS n'est intégrée ; XKMS reste une possibilité
-  optionnelle de découverte/résolution de clés, jamais une autorité de droits ;
-- le watcher et `GitExchangeServerProcessor` traitent actuellement les
-  enveloppes Git sans exiger une preuve de signature ;
-- `GitExchangeRefinedArtifactReceiver` valide l'enveloppe, le dépôt, le rôle,
-  l'horodatage et le payload, puis émet `SCHEDULER_ROUTE_REQUEST` ;
-- le handler natif conserve ensuite l'événement dans
-  `Scheduler.received_route_requests`, en mémoire du processus. Sans délégué
-  métier lié, ce chemin ne persiste pas la demande dans PostgreSQL et ne lance
-  pas de recherche.
-
-La vérification cryptographique avant collecte, la réévaluation des permissions
-avant admission et la liaison des clés publiques aux principaux/groupes locaux
-restent donc à raccorder. La présence des contrats et de la politique ne doit
-pas être présentée comme une authentification déjà active.
+Une ressource préparée n'est ni une admission ni une autorisation d'exécution.
+À réception de l'orientation, le Scheduler réévalue le besoin réel et décide
+de réutiliser, compléter ou libérer cette préparation. Aucun transport ou
+orchestrateur supplémentaire n'est introduit.

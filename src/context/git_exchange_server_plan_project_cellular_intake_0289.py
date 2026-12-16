@@ -211,12 +211,17 @@ class GitExchangeServerPlanProjectCellularIntake:
         payload = artifact["payload"]
         context_payload = server_context["payload"]
         if (
-            payload.get("server_context_artifact_ref") != server_context["artifact_ref"]
+            payload.get("schema") != "missipy.github.copilot_orientation.v1"
+            or context_payload.get("schema") != "missipy.github.server_context.v1"
+            or payload.get("producer_kind") != "github_copilot_cli"
+            or payload.get("server_context_artifact_ref") != server_context["artifact_ref"]
             or payload.get("server_context_digest") != server_context["payload_digest"]
             or payload.get("proposal_only") is not True
             or payload.get("execution_authorized") is not False
             or payload.get("trusted") is not False
             or payload.get("usable_as_authority") is not False
+            or not isinstance(context_payload.get("server_issue_marker"), str)
+            or not context_payload.get("server_issue_marker")
             or context_payload.get("server_issue_number") != result_number
             or context_payload.get("server_issue_url")
             != f"https://github.com/{self.repository}/issues/{result_number}"
