@@ -308,8 +308,8 @@ async def resolve_research_task_context_cellular(
 
 __all__ = (
     "LaboratoryContextReference",
-    "canonical_research_context_digest",
     "ResearchTaskContextPostgreSqlCellClient",
     "ResearchTaskContextResolutionError",
+    "canonical_research_context_digest",
     "resolve_research_task_context_cellular",
 )
