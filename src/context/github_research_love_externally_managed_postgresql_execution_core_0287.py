@@ -26,6 +26,7 @@ from context.love_externally_managed_installed_backend_foundation_0287 import (
 from context.love_postgresql_shared_adapter_port_0287 import (
     LovePostgreSqlSharedAdapterPort,
 )
+from context.postgresql_cell_client_0287 import PostgreSqlCellClient
 from kernel.scheduler_canonical_continuation import (
     SchedulerDurableContinuationStore,
     SchedulerReadyTaskStepRunner,
@@ -135,34 +136,31 @@ def build_github_research_love_postgresql_execution_core(
     _methods(foundation.handler_execution_transaction, ("commit_outcome",))
 
     env = os.environ if environment is None else environment
-    continuation_factory = _load_required_factory(
-        env,
-        CONTINUATION_STORE_FACTORY_ENV,
+    client = foundation.postgresql_client
+    if not isinstance(client, PostgreSqlCellClient):
+        raise GitHubResearchLovePostgreSqlExecutionCoreError(
+            "la fondation doit fournir son client PostgreSQL cellulaire"
+        )
+    _methods(
+        client,
+        (
+            "claim_or_resume_active",
+            "load_snapshot",
+            "commit_promotion",
+            "commit_launch",
+            "commit_outcome",
+        ),
     )
     step_runner_factory = _load_required_factory(
         env,
         TRANSACTIONAL_STEP_RUNNER_FACTORY_ENV,
     )
 
-    continuation_store = adapter_port.build_adapter(
-        continuation_factory,
-        required_methods=("load_snapshot", "commit_promotion"),
-        required_connection_methods=("cursor", "commit", "rollback"),
-        initialize_schema=True,
-        keyword_arguments={
-            "scheduler_ref": foundation.scheduler_ref,
-            "authority_store": foundation.authority_store,
-            "command_store": foundation.command_store,
-            "task_launch_transaction": foundation.task_launch_transaction,
-            "handler_execution_transaction": (
-                foundation.handler_execution_transaction
-            ),
-        },
-    )
-
+    continuation_store = client
     step_runner_builder = _build_bound_step_runner_builder(
         foundation=foundation,
         adapter_port=adapter_port,
+        postgresql_client=client,
         continuation_store=continuation_store,
         factory=step_runner_factory,
     )
@@ -178,8 +176,8 @@ def build_github_research_love_postgresql_execution_core(
             Callable[..., SchedulerReadyTaskStepRunner],
             step_runner_builder,
         ),
-        task_launch_transaction=foundation.task_launch_transaction,
-        handler_execution_transaction=foundation.handler_execution_transaction,
+        task_launch_transaction=client,
+        handler_execution_transaction=client,
         evidence_refs=(
             "evidence:github-research-love-postgresql-execution-core-r16-r64",
             "evidence:shared-postgresql-continuation-and-step-runner",
@@ -191,6 +189,7 @@ def _build_bound_step_runner_builder(
     *,
     foundation: LoveExternallyManagedInstalledBackendFoundation,
     adapter_port: LovePostgreSqlSharedAdapterPort,
+    postgresql_client: PostgreSqlCellClient,
     continuation_store: object,
     factory: Callable[..., object],
 ) -> Callable[..., object]:
@@ -206,14 +205,11 @@ def _build_bound_step_runner_builder(
                 "scheduler_ref": foundation.scheduler_ref,
                 "authority_store": foundation.authority_store,
                 "postgresql_adapter_port": adapter_port,
-                "command_store": foundation.command_store,
+                "postgresql_client": postgresql_client,
+                "command_store": postgresql_client,
                 "continuation_store": continuation_store,
-                "task_launch_transaction": (
-                    foundation.task_launch_transaction
-                ),
-                "handler_execution_transaction": (
-                    foundation.handler_execution_transaction
-                ),
+                "task_launch_transaction": postgresql_client,
+                "handler_execution_transaction": postgresql_client,
                 "projection_port": foundation.projection_port,
                 "embedder": foundation.embedder,
                 "retrieval_executor": foundation.retrieval_executor,
