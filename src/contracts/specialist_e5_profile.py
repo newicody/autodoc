@@ -41,7 +41,9 @@ def _require_ref(name: str, value: str, prefix: str) -> None:
         or not _TYPED_REF_RE.fullmatch(value)
         or not value.startswith(prefix)
     ):
-        raise SpecialistE5ProfileContractError(f"{name} must be a typed {prefix} reference")
+        raise SpecialistE5ProfileContractError(
+            f"{name} must be a typed {prefix} reference"
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,7 +73,9 @@ class E5EmbeddingSpace:
     def __post_init__(self) -> None:
         if self.schema != E5_EMBEDDING_SPACE_SCHEMA:
             raise SpecialistE5ProfileContractError("unsupported embedding-space schema")
-        _require_ref("embedding_space_ref", self.embedding_space_ref, "embedding-space:")
+        _require_ref(
+            "embedding_space_ref", self.embedding_space_ref, "embedding-space:"
+        )
         for name in (
             "model_id",
             "model_revision",
@@ -86,14 +90,22 @@ class E5EmbeddingSpace:
             raise SpecialistE5ProfileContractError("unsupported E5 pooling strategy")
         if self.distance_metric not in _ALLOWED_DISTANCE_METRICS:
             raise SpecialistE5ProfileContractError("unsupported vector distance metric")
-        if isinstance(self.dimension, bool) or not isinstance(self.dimension, int) or self.dimension <= 0:
-            raise SpecialistE5ProfileContractError("dimension must be a positive integer")
+        if (
+            isinstance(self.dimension, bool)
+            or not isinstance(self.dimension, int)
+            or self.dimension <= 0
+        ):
+            raise SpecialistE5ProfileContractError(
+                "dimension must be a positive integer"
+            )
         if (
             isinstance(self.max_sequence_length, bool)
             or not isinstance(self.max_sequence_length, int)
             or self.max_sequence_length <= 0
         ):
-            raise SpecialistE5ProfileContractError("max_sequence_length must be a positive integer")
+            raise SpecialistE5ProfileContractError(
+                "max_sequence_length must be a positive integer"
+            )
         if not isinstance(self.normalized, bool):
             raise SpecialistE5ProfileContractError("normalized must be a boolean")
 
@@ -149,7 +161,9 @@ class SpecialistE5Profile:
 
     def __post_init__(self) -> None:
         if self.schema != SPECIALIST_E5_PROFILE_SCHEMA:
-            raise SpecialistE5ProfileContractError("unsupported specialist E5 profile schema")
+            raise SpecialistE5ProfileContractError(
+                "unsupported specialist E5 profile schema"
+            )
         _require_ref("profile_ref", self.profile_ref, "specialist-e5-profile:")
         _require_ref("specialist_ref", self.specialist_ref, "specialist:")
         _require_ref("instance_ref", self.instance_ref, "e5-instance:")
@@ -157,7 +171,9 @@ class SpecialistE5Profile:
         if self.memory_type not in _ALLOWED_MEMORY_TYPES:
             raise SpecialistE5ProfileContractError("unsupported E5 memory type")
         if not isinstance(self.embedding_space, E5EmbeddingSpace):
-            raise SpecialistE5ProfileContractError("embedding_space must be an E5EmbeddingSpace")
+            raise SpecialistE5ProfileContractError(
+                "embedding_space must be an E5EmbeddingSpace"
+            )
 
     @property
     def embedding_space_ref(self) -> str:
@@ -185,29 +201,41 @@ class SpecialistE5ProfileSet:
 
     def __post_init__(self) -> None:
         if self.schema != SPECIALIST_E5_PROFILE_SET_SCHEMA:
-            raise SpecialistE5ProfileContractError("unsupported specialist E5 profile-set schema")
+            raise SpecialistE5ProfileContractError(
+                "unsupported specialist E5 profile-set schema"
+            )
         _require_ref("specialist_ref", self.specialist_ref, "specialist:")
         profiles = tuple(self.profiles)
         if not profiles:
             raise SpecialistE5ProfileContractError("profiles must not be empty")
         if not all(isinstance(item, SpecialistE5Profile) for item in profiles):
-            raise SpecialistE5ProfileContractError("profiles must contain SpecialistE5Profile values")
+            raise SpecialistE5ProfileContractError(
+                "profiles must contain SpecialistE5Profile values"
+            )
         if any(item.specialist_ref != self.specialist_ref for item in profiles):
-            raise SpecialistE5ProfileContractError("all profiles must belong to the profile-set specialist")
+            raise SpecialistE5ProfileContractError(
+                "all profiles must belong to the profile-set specialist"
+            )
         profile_refs = tuple(item.profile_ref for item in profiles)
         if len(profile_refs) != len(set(profile_refs)):
             raise SpecialistE5ProfileContractError("profile references must be unique")
         instance_refs = tuple(item.instance_ref for item in profiles)
         if len(instance_refs) != len(set(instance_refs)):
-            raise SpecialistE5ProfileContractError("E5 instance references must be unique")
+            raise SpecialistE5ProfileContractError(
+                "E5 instance references must be unique"
+            )
         object.__setattr__(self, "profiles", profiles)
 
-    def profiles_for(self, memory_type: E5MemoryType) -> tuple[SpecialistE5Profile, ...]:
+    def profiles_for(
+        self, memory_type: E5MemoryType
+    ) -> tuple[SpecialistE5Profile, ...]:
         """Return the specialist's profiles for one memory role in declaration order."""
 
         if memory_type not in _ALLOWED_MEMORY_TYPES:
             raise SpecialistE5ProfileContractError("unsupported E5 memory type")
-        return tuple(profile for profile in self.profiles if profile.memory_type == memory_type)
+        return tuple(
+            profile for profile in self.profiles if profile.memory_type == memory_type
+        )
 
     def to_mapping(self) -> dict[str, object]:
         return {
@@ -218,7 +246,9 @@ class SpecialistE5ProfileSet:
         }
 
 
-def embedding_spaces_compatible(left: E5EmbeddingSpace, right: E5EmbeddingSpace) -> bool:
+def embedding_spaces_compatible(
+    left: E5EmbeddingSpace, right: E5EmbeddingSpace
+) -> bool:
     """Return whether two profiles can safely share a vector index space."""
 
     return (
