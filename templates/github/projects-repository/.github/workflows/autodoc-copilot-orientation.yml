@@ -6,6 +6,20 @@ on:
       - "**"
     paths:
       - "autodoc/exchanges/issues/**/sources/**/server-context.json"
+  workflow_dispatch:
+    inputs:
+      root_issue_number:
+        description: Issue racine du projet
+        required: true
+        type: string
+      cycle_ordinal:
+        description: Numéro du cycle existant
+        required: true
+        type: string
+      source_issue_number:
+        description: Issue source du cycle
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -33,8 +47,8 @@ jobs:
       - name: Checkout Projects repository
         uses: actions/checkout@v6
         with:
-          ref: ${{ github.ref_name }}
-          fetch-depth: 2
+          ref: ${{ github.sha }}
+          fetch-depth: 1
 
       - name: Checkout Autodoc runtime
         uses: actions/checkout@v6
@@ -48,35 +62,48 @@ jobs:
         with:
           python-version: "3.14"
 
-      - name: Resolve root, source Issue and cycle from pushed path
+      - name: Resolve root, source Issue and cycle
         id: exchange
         shell: bash
+        env:
+          ROOT_ISSUE_NUMBER: ${{ inputs.root_issue_number || '' }}
+          CYCLE_ORDINAL: ${{ inputs.cycle_ordinal || '' }}
+          SOURCE_ISSUE_NUMBER: ${{ inputs.source_issue_number || '' }}
         run: |
           set -euo pipefail
           python - <<'PY' >> "$GITHUB_OUTPUT"
-          import json
+          import os
           import re
           import subprocess
-          from pathlib import Path
 
           pattern = re.compile(
               r"^autodoc/exchanges/issues/([1-9][0-9]*)/cycles/"
-              r"([1-9][0-9]*)/sources/([1-9][0-9]*)/server-context\.json$"
+              r"([1-9][0-9]*)/sources/([1-9][0-9]*)/server-context\\.json$"
           )
-          diff = subprocess.run(
-              ["git", "diff-tree", "--no-commit-id", "--name-only", "-r", "HEAD^", "HEAD"],
-              check=False, capture_output=True, text=True,
-          )
-          paths = diff.stdout.splitlines() if diff.returncode == 0 else []
-          if not paths:
-              event = json.loads(Path(__import__("os").environ["GITHUB_EVENT_PATH"]).read_text())
-              head = event.get("head_commit") or {}
-              paths = [*head.get("added", []), *head.get("modified", [])]
-          matches = [(path, pattern.fullmatch(path)) for path in paths]
-          matches = [(path, match) for path, match in matches if match is not None]
+          if os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch":
+              root = os.environ["ROOT_ISSUE_NUMBER"]
+              cycle = os.environ["CYCLE_ORDINAL"]
+              source = os.environ["SOURCE_ISSUE_NUMBER"]
+              if not all(re.fullmatch(r"[1-9][0-9]*", value) for value in (root, cycle, source)):
+                  raise SystemExit("workflow_dispatch requires positive root, cycle and source numbers")
+              path = (
+                  f"autodoc/exchanges/issues/{root}/cycles/{cycle}/"
+                  f"sources/{source}/server-context.json"
+              )
+              matches = [(path, pattern.fullmatch(path))]
+          else:
+              diff = subprocess.run(
+                  ["git", "show", "--format=", "--name-only", os.environ["GITHUB_SHA"]],
+                  check=False, capture_output=True, text=True,
+              )
+              if diff.returncode:
+                  raise SystemExit("cannot inspect the exact triggering Git commit")
+              paths = diff.stdout.splitlines()
+              matches = [(path, pattern.fullmatch(path)) for path in paths]
+              matches = [(path, match) for path, match in matches if match is not None]
           if len(matches) != 1:
               raise SystemExit(
-                  f"expected one server_context v2 path in pushed commit; found {len(matches)}"
+                  f"expected one server_context v2 path in triggering commit; found {len(matches)}"
               )
           _path, match = matches[0]
           root, cycle, source = match.groups()
@@ -147,6 +174,17 @@ jobs:
           PY
           )"
           gh api "repos/$GITHUB_REPOSITORY/issues/$issue_number" > out/server-response-issue.json
+
+      - name: Refuse to overwrite an existing orientation candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          candidate_path="autodoc/exchange-candidates/copilot-orientation/issues/${{ steps.exchange.outputs.root_issue_number }}/cycles/${{ steps.exchange.outputs.cycle_ordinal }}/sources/${{ steps.exchange.outputs.source_issue_number }}/candidate.json"
+          if gh api "repos/$GITHUB_REPOSITORY/contents/$candidate_path?ref=$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "The immutable orientation candidate already exists; refusing to overwrite it." >&2
+            exit 1
+          fi
 
       - name: Ask Copilot for one research orientation
         env:
