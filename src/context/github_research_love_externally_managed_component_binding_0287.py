@@ -1,14 +1,17 @@
-"""Bind the installed OpenRC backend foundation to durable handler ports.
+"""Bind installed backend resources and durable handler ports around Scheduler B.
 
-The r16-r59 foundation owns exactly one process-local Scheduler stack and the
-installed PostgreSQL, OpenVINO and Qdrant resources.  This module loads one
-explicit durable-port factory, verifies that every provider is aligned with
-that foundation, and returns the typed r16-r58 component bundle.
+The canonical Scheduler, Dispatcher, EventBus, queue and Registry are injected
+by the OpenRC launcher after construction through build_autonomous_scheduler().
+The r16-r59 foundation reuses those objects, opens the installed PostgreSQL,
+OpenVINO and Qdrant resources, and registers the PostgreSQL authority component
+in the canonical Registry.
 
-The durable-port factory may build adapters around the injected foundation. It
-must not open another SQL connection, Qdrant client, embedding runtime,
-Scheduler, Dispatcher or EventBus. PostgreSQL remains the durable authority;
-no internal JSON storage or JSONL queue is introduced.
+This module loads one explicit durable-port factory, verifies that every
+provider is aligned with the same foundation and Scheduler B, then returns the
+typed r16-r58 component bundle. The durable-port factory must not open another
+SQL connection, Qdrant client, embedding runtime, Scheduler, Dispatcher or
+EventBus. PostgreSQL remains the durable authority; no internal JSON storage
+or JSONL queue is introduced.
 """
 
 from __future__ import annotations
