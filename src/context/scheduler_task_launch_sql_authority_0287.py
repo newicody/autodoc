@@ -385,17 +385,42 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
         handler_binding: SchedulerHandlerBinding,
         committed_at: str,
     ) -> SchedulerTaskLaunchCommit:
-        """Commit one admitted launch atomically or roll back every mutation."""
-
-        expected = self._validate_and_build_commit(
+        """Preserve the in-process port while sharing its atomic SQL path."""
+        return self.commit_launch_cell_request(
             scheduler_ref=scheduler_ref,
-            plan=plan,
+            admission_plan_digest=admission_plan_digest,
             decision=decision,
             task_before=task_before,
             attempt_start=attempt_start,
             budget_mutation=budget_mutation,
             reservation=reservation,
-            handler_binding=handler_binding,
+            handler_ref=handler_binding.handler_ref,
+            committed_at=committed_at,
+        )
+
+    def commit_launch_cell_request(
+        self,
+        *,
+        scheduler_ref: str,
+        admission_plan_digest: str,
+        decision: SchedulerTaskAdmissionDecision,
+        task_before: SchedulerTask,
+        attempt_start: SchedulerTaskAttemptStart,
+        budget_mutation: SchedulerCommandBudgetMutation,
+        reservation: SchedulerResourceReservation,
+        handler_ref: str,
+        committed_at: str,
+    ) -> SchedulerTaskLaunchCommit:
+        """Commit a compact typed cell request through the same SQL transaction."""
+        expected = self._validate_and_build_commit(
+            scheduler_ref=scheduler_ref,
+            admission_plan_digest=admission_plan_digest,
+            decision=decision,
+            task_before=task_before,
+            attempt_start=attempt_start,
+            budget_mutation=budget_mutation,
+            reservation=reservation,
+            handler_ref=handler_ref,
             committed_at=committed_at,
         )
         replay = self._load_launch_commit(expected.transaction_ref)
@@ -444,13 +469,13 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
         self,
         *,
         scheduler_ref: str,
-        plan: SchedulerTaskAdmissionPlan,
+        admission_plan_digest: str,
         decision: SchedulerTaskAdmissionDecision,
         task_before: SchedulerTask,
         attempt_start: SchedulerTaskAttemptStart,
         budget_mutation: SchedulerCommandBudgetMutation,
         reservation: SchedulerResourceReservation,
-        handler_binding: SchedulerHandlerBinding,
+        handler_ref: str,
         committed_at: str,
     ) -> SchedulerTaskLaunchCommit:
         task_running = attempt_start.task
@@ -492,11 +517,11 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
             raise SchedulerTaskLaunchSqlAuthorityError(
                 "la réservation et la tâche divergent"
             )
-        if handler_binding.handler_ref != attempt.handler_ref:
+        if handler_ref != attempt.handler_ref:
             raise SchedulerTaskLaunchSqlAuthorityError(
                 "le handler résolu diverge de la tentative"
             )
-        if plan.plan_digest == "" or committed_at != attempt.started_at:
+        if not admission_plan_digest or committed_at != attempt.started_at:
             raise SchedulerTaskLaunchSqlAuthorityError(
                 "horodatage ou digest du lancement incohérent"
             )
