@@ -143,13 +143,14 @@ Le Scheduler B demeure l'autorité d'admission et d'exécution ; il n'est ni un 
 
 ## 7. Ordre de réalisation
 
-1. Corriger la documentation normative et les diagrammes pour supprimer le modèle E5 mutualisé.
-2. Auditer les profils E5, adaptateurs, projections Qdrant, contrats de provenance et composition OpenRC existants ; distinguer readiness, implémentation et exécution réelle.
-3. Contrats d'identité/version de profil E5 et d'espace vectoriel : implémentés dans `src/contracts/specialist_e5_profile.py` avec tests dédiés ; le routage runtime reste à réaliser.
-4. Compléter les tests d'isolation des profils et de compatibilité des espaces, puis définir le contrat de cible Qdrant lié à l'espace vectoriel.
-5. Raccorder le chemin cellulaire PostgreSQL → profil E5 du spécialiste → Qdrant, avec memfd/DataHandle, reçus, idempotence, outbox/état de projection et reprise.
-6. Adapter en premier les spécialistes Love déjà présents, sans prétendre que leur backend lexical actuel est déjà E5.
-7. Ajouter le rappel spécialisé au SDF, puis aux spécialistes ultérieurs, avec réhydratation SQL et consultations autorisées.
-8. Construire ensuite les jeux d'évaluation et le processus d'évolution/entraînement assisté par LLM.
+Le plan directeur détaillé de clôture du point 5 est défini dans doc/ROADMAP.md. Son ordre est désormais :
 
-Chaque étape doit être validée sur le Scheduler B canonique. La présence d'un contrat, d'un adaptateur, d'une configuration ou d'un test de readiness ne prouve pas à elle seule qu'un modèle est chargé ou qu'un parcours complet est opérationnel.
+1. **5.0 — Audit des raccords cellulaires** : inventorier les ports directs et exécuteurs injectés ; définir propriétaires, destinataires, contrats, corrélations, transports, ACK et cycle de vie memfd ; réutiliser exclusivement les mécanismes existants.
+2. **5.1 — Modèle commun et SDF** : raccorder le gateway SDF à des consultations cellulaires réelles, persister les propositions et évaluations, conserver le SDF comme spécialiste consultatif.
+3. **5.2 — Git Exchange et admission** : transformer les demandes en objectifs et graphes proposés ; le Scheduler B reste seul à admettre et lancer.
+4. **5.3 — Graphe et cycle de vie** : terminer l'affectation spécialiste/laboratoire, les tentatives, réservations, annulations, clôtures et reprises.
+5. **5.4 — Laboratoires** : raccorder les entrées/sorties par EventBus et DataHandle/memfd et prouver l'exécution réelle de chaque backend.
+6. **5.5 — Inférence, E5 et Qdrant** : séparer E5 et GenAI ; câbler les profils E5 indépendants par spécialiste, la projection/reprise Qdrant et le rappel/réhydratation PostgreSQL par le réseau cellulaire.
+7. **5.6 — Évaluation et évolution** : intégrer validation des connaissances, jeux d'évaluation E5, évolution réversible, rafraîchissement du contexte, checkpoints et validation de bout en bout.
+
+Chaque étape doit être validée sur le Scheduler B canonique. La présence d'un contrat, d'un adapter, d'une configuration ou d'un test de readiness ne prouve pas à elle seule qu'un modèle est chargé ou qu'un parcours complet est opérationnel. Le point 5 reste ouvert tant que les sorties attendues de 5.0 à 5.6 ne sont pas validées.
