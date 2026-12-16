@@ -7,6 +7,7 @@ import re
 import signal
 import sys
 import tempfile
+import time
 from collections.abc import AsyncGenerator, Mapping
 from pathlib import Path
 from typing import Any
@@ -90,6 +91,7 @@ class LocalProcessComponent(Component):
         stdout_task: asyncio.Task[tuple[bytes, bool]] | None = None
         stderr_task: asyncio.Task[tuple[bytes, bool]] | None = None
         wait_task: asyncio.Task[int] | None = None
+        started_at = time.monotonic()
         try:
             if request.operation == LOCAL_PROCESS_GITHUB_SERVER_CONTEXT_PUBLISH_OPERATION:
                 temporary_directory = tempfile.TemporaryDirectory(prefix="missipy-local-process-")
@@ -121,7 +123,7 @@ class LocalProcessComponent(Component):
                 await asyncio.gather(stdout_task, stderr_task, return_exceptions=True)
                 await wait_task
                 self._cancelled_count += 1
-                return {"ok": False, "error": "requester_cancelled"}
+                return {"ok": False, "error": "requester_cancelled", "duration_seconds": time.monotonic() - started_at}
             if wait_task not in done:
                 await self._terminate_process(process)
                 stdout_result, stderr_result = await asyncio.gather(
@@ -135,6 +137,7 @@ class LocalProcessComponent(Component):
                     "ok": False,
                     "error": "local_process_timeout",
                     "timeout_seconds": _MAX_TIMEOUT_SECONDS,
+                    "duration_seconds": time.monotonic() - started_at,
                     "returncode": process.returncode,
                     "stdout": stdout.decode("utf-8", errors="replace"),
                     "stderr": stderr.decode("utf-8", errors="replace"),
@@ -150,6 +153,7 @@ class LocalProcessComponent(Component):
                 return {
                     "ok": False,
                     "error": "local_process_output_limit_exceeded",
+                    "duration_seconds": time.monotonic() - started_at,
                     "stdout_limit_bytes": _MAX_STDOUT_BYTES,
                     "stderr_limit_bytes": _MAX_STDERR_BYTES,
                     "returncode": process.returncode,
@@ -161,6 +165,7 @@ class LocalProcessComponent(Component):
                 return {
                     "ok": False,
                     "error": "github_cli_failed",
+                    "duration_seconds": time.monotonic() - started_at,
                     "returncode": process.returncode,
                     "stdout": stdout.decode("utf-8", errors="replace"),
                     "stderr": stderr.decode("utf-8", errors="replace"),
@@ -169,7 +174,7 @@ class LocalProcessComponent(Component):
             if not isinstance(result, Mapping):
                 raise TypeError("GitHub API response must be an object")
             self._completed_count += 1
-            return {"ok": True, "result": dict(result), "returncode": 0, "stdout": stdout.decode("utf-8"), "stderr": stderr.decode("utf-8")}
+            return {"ok": True, "result": dict(result), "returncode": 0, "duration_seconds": time.monotonic() - started_at, "stdout": stdout.decode("utf-8"), "stderr": stderr.decode("utf-8")}
         except asyncio.CancelledError:
             if process is not None:
                 await self._terminate_process(process)
