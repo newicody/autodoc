@@ -186,6 +186,7 @@ class LovePostgreSqlAuthorityBinding:
     scheduler_handler_execution_transaction: (
         DbApiSchedulerHandlerExecutionTransaction | None
     ) = None
+    scheduler_continuation_store: object | None = None
     scheduler_task_context_mutation_store: PostgreSQLTaskContextMutationStore | None = None
     artifact_content_store: ContextArtifactContentStore = field(
         default_factory=lambda: ContextArtifactContentStore(
