@@ -143,8 +143,8 @@ L'inspection du code de la branche confirme les chemins suivants :
 - `GitExchangeComponent` ne transmet aucun runner de processus. Les appels GitHub runtime utilisent les callbacks cellulaires ; les chemins isolés exigent un runner explicite.
 - Les lectures GraphQL, les lectures REST et la mise à jour du corps d'une Issue utilisent déjà `ComponentCellAccess.request_cell()` vers `component:local-process` dans la composition GitExchange.
 - Le watcher utilise le callback REST cellulaire dans cette composition ; son fallback `gh` direct reste utile aux constructions isolées/tests, mais ne doit pas être le chemin runtime composé.
-- `GitExchangeServerProcessor._process_initial_artifact()` lance encore directement `tools/publish_git_exchange_server_issue.py` pour la publication `server_context`.
-- `GitExchangeServerProcessor.on_orientation_candidate()` lance encore directement `tools/publish_git_exchange_copilot_orientation.py`.
+- `GitExchangeServerProcessor._process_initial_artifact()` délègue `server_context` à `github.server_context.publish` par callback cellulaire ; son fallback direct exige un runner explicitement injecté dans une construction isolée.
+- `GitExchangeServerProcessor.on_orientation_candidate()` délègue l'orientation à `github.copilot_orientation.publish` par callback cellulaire ; son fallback direct exige lui aussi un runner explicite.
 - Le publisher server_context vérifie la filiation GitHub, crée ou retrouve idempotemment l'Issue résultat, vérifie son rattachement direct à la racine, construit la preuve de filiation et publie l'artefact v2 append-only. Ces règles restent métier GitExchange ; LocalProcess ne doit être que le propriétaire de l'exécution bornée.
 - Le publisher orientation recharge le server_context exact, vérifie les références et la filiation puis publie l'orientation canonique. Il doit rester une opération distincte, après server_context.
 
@@ -156,7 +156,7 @@ Dans la composition GitExchange, `GitExchangeServerProcessor` délègue désorma
 
 Le résultat du processus conserve désormais stdout/stderr bornés avec le reçu JSON, séparément des événements de cycle de vie GitExchange. Le contrat d'entrée est plafonné à 1 Mio ; ce plafond est une protection fail-closed, pas un remplacement du transport DataHandle/memfd pour les charges plus volumineuses. Les transferts de données de grande taille restent à traiter avec les mécanismes cellulaires existants.
 
-Cette tranche ne migre pas encore l'orientation Copilot, ne supprime pas le fallback de test et ne rend pas la publication opérationnelle validée : les tests ciblés et une lecture réelle GitHub restent nécessaires.
+Cette tranche a depuis été complétée par la migration de l'orientation Copilot. Les fallbacks isolés restent explicites ; les tests ciblés ont passé, mais une lecture réelle GitHub reste nécessaire.
 
 ### Deuxième tranche 5.2 — orientation Copilot raccordée à LocalProcess
 
